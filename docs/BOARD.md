@@ -82,7 +82,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-30 · Out-of-range target message on Subject Detail
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-target-range-message
+- State: done in PR #164
 - Areas: subject-detail
 - Spec: docs/ERROR_HANDLING_REVIEW.md E21 (T-21); AUDIT §12. Changes `SPEC.md` §4 through its protocol
 - Done when: a Subject Detail target outside 0–100 shows "Enter a target grade from 0 to 100." (wording approved at CP3, 2026-11-29: the sandbox's message; corrected 2026-11-30), as the sandbox does, instead of quietly going back to the old value
@@ -650,5 +650,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-30 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
