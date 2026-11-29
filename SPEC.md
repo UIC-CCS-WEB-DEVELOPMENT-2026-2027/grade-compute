@@ -207,6 +207,10 @@ and (e) by the `verification_requests` table and the administrator's workspace
 - **Study-group and peer-tutoring suggestions.**
 - **Integrations:** Google Classroom and Microsoft Teams sync, bulk Excel/CSV upload and export.
 - **Institutional integration:** automated sectioning, campus-wide adoption, verifiable reports and transcripts.
+- **A full school system:** CompUGrade grows, step by step, into a system for the whole school,
+  with class schedules, enrolment status ("Officially enrolled", seen by students and parents)
+  and more, after the research on deployment, onboarding and the registrar (T-JM-35; the Week 1
+  meeting, owner decision, CP3, 2026-11-29).
 - **Secondary audiences** in §1.
 
 ## 9. Backlog (not approved; nothing here is a commitment)
@@ -277,3 +281,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** `spec/api.md` §6 and §7: how the React app calls the API (one Axios instance, a sleeping host, cancelling, no double submits, retries, expired sessions, loading, messages, and the endpoints each screen uses) and the Laravel practices it follows (T-JM-1, CP3, owner approved).
 - **2026-11-29:** `spec/api.md` §5.6: a draft question number replaced by its reference. §4 (`spec/grading-rules.md`), History: a `[PLANNED]` note that the task order no longer needs the `CUSTOM-<ms>` timestamp with the back end (T-JM-1, CP3, owner approved).
 - **2026-11-29:** F1, F3, F4, F10 and F14 (`spec/features.md`): a "With the back end `[PLANNED]`" bullet each, for what students will see change: sign-in by email, the requests list, retakes, rule owners and templates, and Settings on the server (T-JM-1, CP3, owner approved).
+- **2026-11-29:** §8: "A full school system" added to the long-term vision: class schedules, enrolment status and more, after T-JM-35 (T-JM-1, CP3, owner approved).
