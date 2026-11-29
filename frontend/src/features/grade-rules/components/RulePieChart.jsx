@@ -41,6 +41,8 @@ export function RulePieChart({ tree, size = 220, showLegend = false }) {
                             endAngle={-270}
                             strokeWidth={2}
                             isAnimationActive={false}
+                            // Inside an image: Recharts' own tab stop would have no name (AX11).
+                            rootTabIndex={-1}
                         />
                     ))}
                 </PieChart>
