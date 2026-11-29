@@ -144,7 +144,7 @@ backend/          The Laravel API. Run php, composer and artisan commands here
 
 ## 6. Code conventions
 
-- Function components and hooks only.
+- Function components and hooks only. Exception (owner decision, 2026-11-29): `ErrorBoundary` in `frontend/src/components/ErrorBoundary.jsx` is a class, because React can only catch render errors in a class component.
 - Names: `PascalCase` for components and their files, `useCamelCase` for hooks, `camelCase` for functions and variables, `UPPER_SNAKE_CASE` for constants.
 - Named exports. Default exports only where a tool requires them.
 - Grade computation is pure functions in `lib/`: no React, no storage, no network. Components call them; components never redo the maths.
