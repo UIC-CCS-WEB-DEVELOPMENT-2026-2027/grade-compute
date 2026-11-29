@@ -279,6 +279,13 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: found after T-JM-17 (owner request, 2026-11-29). T-JM-17 added the back end's commands to `AGENTS.md` §4 and `docs/DEVELOPER_GUIDE.md` §2, but the checklists elsewhere name only the React app's. No spec change
 - Done when: every place that lists the checks to run before a commit or a pull request (`README.md`, `AGENTS.md` §6 and §8, `docs/DEVELOPER_GUIDE.md`'s steps, `docs/TEAM_WORKFLOW.md`'s formatting rule and pull-request checklist) also says that a change in `backend/` needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`; `README.md` says how to set up and start the API, or points to `docs/DEVELOPER_GUIDE.md` §2 for it
 
+### T-JM-45 · QA test accounts and scenarios
+
+- State: proposed
+- Areas: backend-data (`backend/database/seeders/`), backend-api (an Artisan command in `backend/routes/console.php`)
+- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-4. API5: sign-in is by email only
+- Done when: a `QaSeeder` makes one account per QA tester, `<lastname><n>@qa.test`, all with one shared password read from `.env`; it refuses to run when `APP_ENV=production`; each test scenario has its own seeded starting state, and `php artisan qa:reset <tester> <scenario>` restores it, so no test task depends on another
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -312,6 +319,20 @@ spec, and adds React screens and the API endpoints behind them.
 - Areas: docs/proposals/, then a privacy-notice page (its area set by the review)
 - Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user
 - Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified (the administrator's approval and its A/B test, `docs/proposals/README.md` M2), whether an adult student must also consent to a parent link, whether parents are told about the A/B test, how long the activity log (`audit_logs`) is kept, and what happens after a breach. Then the notice's wording and the Terms and Conditions (the Week 1 meeting; CP3, 2026-11-29) go into `SPEC.md` through its protocol, and the app shows them
+
+### T-JM-35 · Research: deployment, client onboarding and the registrar role
+
+- State: proposed
+- Areas: docs/proposals/
+- Spec: M3, M13, M15 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md`. Research only: any spec change goes through the protocol afterwards
+- Done when: a write-up in `docs/proposals/`, with open questions and recommended answers like the CP3 drafts, proposes: how a client school is set up before it starts (its official grade computation, its school level, which features are on, whether students may make their own rules, the first administrator); which settings users can change and which the school locks; support and updates after deployment; the registrar role (official grades only, and exports to Excel and print-ready school or government templates); and whether administrators work for the whole school or for one college or department
+
+### T-JM-39 · Advice for parents on low grades
+
+- State: proposed
+- Areas: set by its spec (the parent portal)
+- Spec: M6 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md` (undecided at the meeting: it may calm a parent's reaction, or feel intrusive). After T-JM-11
+- Done when: to be specified with the owner: opt-in for parents, tried in user testing, and removed if parents find it unhelpful or intrusive
 
 ## accessibility
 
@@ -460,6 +481,55 @@ owner makes its decisions during implementation.
 - Spec: docs/LARAVEL_PLAN.md §7 (the 404 case). Its wording goes in `SPEC.md` through its protocol. Today unknown URLs quietly redirect to `/` (`App.jsx`, the `path="*"` route)
 - Done when: an unknown URL shows a "Not found" page with a way back (the Dashboard when signed in, the login page otherwise), and the same page is used when the API answers 404 for a record
 
+### T-JM-36 · Chat for every role
+
+- State: todo
+- Areas: set by its spec (a new feature folder, backend-api, backend-data)
+- Spec: M5 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md`. Not in `SPEC.md` yet: its spec comes first, through the protocol. After the role workspaces it connects (T-JM-9 to T-JM-11) and the privacy review (T-JM-27)
+- Done when: students, professors, parents and administrators can message each other as the approved spec describes, including a professor's comments and follow-ups on a grade; who may message whom follows `SPEC.md` §6
+
+### T-JM-37 · Complaints and tickets for disputed scores
+
+- State: todo
+- Areas: set by its spec (a new feature folder, layout, backend-api, backend-data)
+- Spec: M5, M1, P5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-9
+- Done when: a student can raise a ticket on a score whose official value differs from their own entry, optionally with a photo from their device (resized and capped like the profile photo, D3) and pointing to the score's change history (P5); the class's professor answers it; tickets are reached from the sidebar; as the approved spec describes
+
+### T-JM-38 · Report a problem
+
+- State: todo
+- Areas: set by its spec (layout, backend-api, backend-data)
+- Spec: M5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol
+- Done when: any signed-in user can send a problem report (what happened, and on which page) to the administrators from a "Report a problem" button, and the administrators see the reports; QA bug reports move to it (T-JM-47)
+
+### T-JM-40 · First-time tutorial and Help button
+
+- State: proposed
+- Areas: shared, layout
+- Spec: M9 (CP3, 2026-11-29; `docs/proposals/README.md`)
+- Done when: to be specified with the owner: a new user gets a short guided tour with Continue and Skip, anyone can skip it, and a Help button opens it again at any time
+
+### T-JM-41 · An interface for each school level
+
+- State: proposed
+- Areas: set by its spec
+- Spec: M12 (CP3, 2026-11-29; `docs/proposals/README.md`); `SPEC.md` §1 (secondary audiences). After T-JM-35
+- Done when: to be specified with the owner after T-JM-35's research: a simpler, more visual interface for younger students, and the current one for college
+
+### T-JM-42 · Installable app with offline use (PWA)
+
+- State: proposed
+- Areas: tooling (`frontend/vite.config.js`), shared (`frontend/src/services/`), `frontend/public/`
+- Spec: M16, M1 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-6. A PWA plugin is a new dependency (the owner's approval, LOCK-deps); saves made offline need rules for conflicts (`spec/api.md`, 409); grades kept on a shared device are a question for T-JM-27
+- Done when: to be specified with the owner: the app can be installed, opens offline with the data it last loaded, and sends the saves made offline when the connection is back; keeping evidence photos on the device (M1) can come with it
+
+### T-JM-43 · Research: related systems for migration and integration
+
+- State: proposed
+- Areas: docs/proposals/
+- Spec: M16 (CP3, 2026-11-29; `docs/proposals/README.md`); `SPEC.md` §8 (integrations). Research only
+- Done when: a write-up in `docs/proposals/` compares Google Classroom, Blackboard, Google Chat, Microsoft Teams and the other systems schools use: what each does that CompUGrade overlaps, how their users can move to CompUGrade without trouble (familiar names and steps, importing their data), and which offer an integration (an API, import and export formats), with a recommendation for each
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -524,6 +594,27 @@ owner makes its decisions during implementation.
 - Areas: docs/
 - Spec: web.dev Core Web Vitals. Read-only. The figures so far come only from `npm run build`; no load time has been measured
 - Done when: LCP, INP and CLS are measured with Lighthouse in Chrome DevTools (no new dependency) on `npm run preview` at 375 and 1440 wide, for the login page, the Dashboard and Subject Detail, before and after T-JM-18 and T-JM-19, and written up in `docs/` with the budget to propose for T-JM-24
+
+### T-JM-44 · Security audit and penetration test
+
+- State: proposed
+- Areas: docs/
+- Spec: owner request (CP3, 2026-11-29; `docs/proposals/README.md`); OWASP Top 10:2025 and ASVS; `spec/api.md` §7. Run only when the owner asks: at big milestones (for example after T-JM-4 and after T-JM-6) and before deployment (T-JM-8). Never automatically, and never against a site without the owner's go-ahead
+- Done when: a report in `docs/` checks the API and the React app against the OWASP Top 10 and `spec/api.md` §7, with a penetration test on a local or test deployment (never production data), and lists each finding with its severity and a proposed fix; the fixes become tasks
+
+### T-JM-46 · QA task list and daily delivery
+
+- State: proposed
+- Areas: docs/qa/, tooling (`.github/`)
+- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-45
+- Done when: `docs/qa/` lists the test tasks, each with its scenario (T-JM-45), steps and expected result, handed out so no two testers overlap and none depends on another, and a tester may skip any; a scheduled GitHub Actions workflow posts each tester's tasks for the day to a Google Chat space through an incoming webhook kept as a GitHub secret (Messenger only if the owner approves a Facebook app). First check that UIC's Google Workspace allows webhooks
+
+### T-JM-47 · QA bug reports
+
+- State: proposed
+- Areas: tooling (`.github/ISSUE_TEMPLATE/`)
+- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`)
+- Done when: a GitHub issue form for QA bug reports (the task, the steps, what happened, what was expected, a screenshot, the tester's account), linked from the QA task list; it moves to "Report a problem" (T-JM-38) once that exists
 
 ---
 
