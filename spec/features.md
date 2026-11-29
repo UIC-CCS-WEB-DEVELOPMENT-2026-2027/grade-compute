@@ -142,7 +142,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
 
 - **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and Settings' own "Help & Resources" button beside them. Sections:
   - Profile (read-only)
-  - Account (edit details and photo)
+  - Account (edit details and photo). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Security (password change with a simulated code, 2FA, sessions)
   - Notifications (toggles)
   - Account Actions
@@ -159,7 +159,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   toggles are saved. "Download my data" gives a JSON file of everything the account owns, and
   "Delete my account" (students and parents, after typing their password) replaces "Clear". A
   student has a "Parents and guardians" section (`spec/roles/parent.md` §2).
-- **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/services/localAccountStore.js`, `frontend/src/services/prototypeVerification.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection}.jsx`
+- **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/localAccountStore.js`, `frontend/src/services/prototypeVerification.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection}.jsx`
 
 ### F15. Stored-data upgrade — [BUILT]
 

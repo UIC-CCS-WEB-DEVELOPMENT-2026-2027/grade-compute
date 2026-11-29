@@ -20,8 +20,14 @@ import {
     verifyPrototypeChallenge,
 } from "@/services/prototypeVerification";
 import { getSpaceSplitInitials } from "@/lib/format";
+import { resizePhoto } from "@/features/settings/resizePhoto";
 
 const legacySettingsThemeStorageKey = "compugrade-settings-theme";
+
+const PHOTO_ERRORS = {
+    unreadable: "That image couldn't be read. Try another file.",
+    "too-large": "This photo is too large.",
+};
 
 // onLogout(): called by the confirmed Log Out (never passed today, B1).
 export function useGlobalSettings(onLogout) {
@@ -70,7 +76,7 @@ export function useGlobalSettings(onLogout) {
         setProfile((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleImageSelect = (event) => {
+    const handleImageSelect = async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
 
@@ -79,11 +85,15 @@ export function useGlobalSettings(onLogout) {
             return;
         }
 
-        const reader = new FileReader();
-        reader.onload = () => {
-            setSelectedImage(reader.result);
-        };
-        reader.readAsDataURL(file);
+        // A choice that fails also clears the one before it, so Save photo
+        // never saves an older photo than the one just chosen.
+        const result = await resizePhoto(file);
+        if (!result.ok) {
+            setSelectedImage("");
+            updateStatus(PHOTO_ERRORS[result.reason]);
+            return;
+        }
+        setSelectedImage(result.dataUrl);
     };
 
     const saveProfilePicture = () => {

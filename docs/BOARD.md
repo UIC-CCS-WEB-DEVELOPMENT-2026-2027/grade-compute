@@ -160,7 +160,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-26 · Settings photo upload fails safely
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-settings-photo-upload
+- State: done in PR #166
 - Areas: settings
 - Spec: docs/ERROR_HANDLING_REVIEW.md E19 and E17's photo size (T-21); AUDIT §12; F14 in `SPEC.md` through its protocol. The photo size limit: resize, then cap (owner decision, CP3, 2026-11-29; `docs/proposals/data-model.md` D3). Narrowed (owner decision, 2026-11-28): E16, E18 and the rest of E17 only fix `localStorage`, so they are dropped
 - Done when: an unreadable image says "That image couldn't be read. Try another file."; a chosen photo is resized to 256 by 256 px (JPEG) before it is saved, and one still over 300 KB is refused with "This photo is too large."
@@ -650,5 +650,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-26 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
