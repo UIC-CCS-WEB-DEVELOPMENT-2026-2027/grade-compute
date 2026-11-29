@@ -211,7 +211,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-3 · Database schema and seed data
 
-- State: proposed
+- State: claimed by June-05 on 2026-11-30, branch Manla_feat-database-schema
 - Areas: backend/ (database/, app/Models/)
 - Spec: docs/LARAVEL_PLAN.md §3 (data-model notes), §8; spec/data-model.md §5; spec/roles/
 - Done when: migrations (made with `php artisan make:model <Name> -m`, never in Workbench), models and seeders cover every table in `spec/data-model.md`, the roles' tables included; the seeders are written fresh from `frontend/src/services/db.json`; `php artisan migrate:fresh --seed` runs on Laragon's MySQL (`webdev2`)
