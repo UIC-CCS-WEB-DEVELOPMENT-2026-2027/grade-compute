@@ -17,6 +17,7 @@ such as "SPEC.md §4" or "F9" still points to one place.
 | §3 Features (F1–F20) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
+| Professor role `[PLANNED]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
 
 **Role specs.** Professor, parent and administrator workspaces are `[PLANNED]` (§6, F20).
 When the owner approves a task for one, its spec starts as `spec/roles/<role>.md` (for
@@ -261,3 +262,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** §2: the back end and the three role workspaces added as `[PLANNED]` beside today's scope; registrar and school accounts not specified yet; chat, tickets and "Report a problem" excluded until their specs (T-JM-1, CP3, owner approved).
 - **2026-11-29:** §6: "With the back end `[PLANNED]`" added after today's roles, starting with the accounts: one role per account, the `active`, `pending` and `deactivated` statuses, and who registers (T-JM-1, CP3, owner approved).
 - **2026-11-29:** §6: the planned "Who may read and write what" table and its rules, the locked roles before their workspaces, and which of today's (a)–(e) the back end replaces (T-JM-1, CP3, owner approved).
+- **2026-11-29:** `spec/roles/professor.md` created, `[PLANNED]`: the professor's account, classes, roster with missing tasks, rules, tasks, official scores with their change history, and linking a student-made subject; with its row in "Where things are" (T-JM-1, CP3, owner approved).
