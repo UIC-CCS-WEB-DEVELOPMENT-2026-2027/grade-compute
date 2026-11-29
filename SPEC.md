@@ -292,3 +292,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** §6 and `spec/data-model.md` §5: a student's or parent's account still deactivated two years later is deleted with everything it owns, counted from the new `users.deactivated_at`; professors' and administrators' accounts are kept (T-JM-49, privacy review PR8, owner approved).
 - **2026-11-29:** F22 (`spec/features.md`): the app-wide error screen (T-25, owner approved).
 - **2026-11-30:** §4 (`spec/grading-rules.md`), Targets: a Subject Detail target that is empty, text or outside 0–100 shows "Enter a target grade from 0 to 100." and goes back to the saved target, as the sandbox does; `spec/api.md` §5: the target's 422 message uses the same words (T-30, owner approved).
+- **2026-11-30:** §5 (`spec/data-model.md`): `school_classes.created_by` is restrict on delete, not cascade, so deleting a professor can't remove their classes and their students' scores (T-JM-3, owner approved).

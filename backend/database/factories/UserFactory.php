@@ -18,7 +18,7 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
+     * Define the model's default state: an active student.
      *
      * @return array<string, mixed>
      */
@@ -29,6 +29,8 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => 'student',
+            'status' => 'active',
             'remember_token' => Str::random(10),
         ];
     }
@@ -40,6 +42,32 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function professor(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => 'professor']);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => 'admin']);
+    }
+
+    public function parent(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => 'parent']);
+    }
+
+    /**
+     * A deactivated account, deactivated at the given time (now by default).
+     */
+    public function deactivated(mixed $at = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'deactivated',
+            'deactivated_at' => $at ?? now(),
         ]);
     }
 }

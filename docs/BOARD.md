@@ -211,7 +211,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-3 · Database schema and seed data
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_feat-database-schema
+- State: done in PR #165
 - Areas: backend/ (database/, app/Models/)
 - Spec: docs/LARAVEL_PLAN.md §3 (data-model notes), §8; spec/data-model.md §5; spec/roles/
 - Done when: migrations (made with `php artisan make:model <Name> -m`, never in Workbench), models and seeders cover every table in `spec/data-model.md`, the roles' tables included; the seeders are written fresh from `frontend/src/services/db.json`; `php artisan migrate:fresh --seed` runs on Laragon's MySQL (`webdev2`)
@@ -247,9 +247,9 @@ T-JM-3 to T-JM-5, which follow in order.
 ### T-JM-8 · Switch over to the back end
 
 - State: proposed
-- Areas: hosting (frontend/vercel.json, backend/ Docker files), docs/
-- Spec: docs/LARAVEL_PLAN.md §1.6, §4 (B2), §5 step 9
-- Done when: the React app is on Vercel (Root Directory `frontend`) with rewrites for `/api/*` and `/sanctum/*` to the API and then an SPA catch-all, and `x-vercel-enable-rewrite-caching: 0` on `/api/*`; `frontend/vercel.json` also sets security headers: a `Content-Security-Policy` (with `frame-ancestors`), `X-Content-Type-Options: nosniff` and a `Referrer-Policy`, where the CSP's `style-src` allows shadcn's chart `<style>` and the inline accent-colour variables (`'unsafe-inline'` or hashes, decided in this task); the API runs with `APP_DEBUG=false` and `php artisan optimize` on every deploy (OWASP A02:2025, Security Misconfiguration); the API runs on Render in Docker (`rootDir` `backend`) with TiDB Cloud; every screen passes `docs/BEHAVIOUR_CHECKLIST.md`; `localStorage` holds only per-browser settings (such as the sidebar state). Needs the owner's TiDB, Render and Vercel accounts first
+- Areas: hosting (frontend/vercel.json, backend/ Docker files), backend-api (backend/routes/console.php), docs/
+- Spec: docs/LARAVEL_PLAN.md §1.6, §4 (B2), §5 step 9; spec/data-model.md §5 (`audit_logs`) and SPEC.md §6 (deactivated accounts) for the pruning
+- Done when: the React app is on Vercel (Root Directory `frontend`) with rewrites for `/api/*` and `/sanctum/*` to the API and then an SPA catch-all, and `x-vercel-enable-rewrite-caching: 0` on `/api/*`; `frontend/vercel.json` also sets security headers: a `Content-Security-Policy` (with `frame-ancestors`), `X-Content-Type-Options: nosniff` and a `Referrer-Policy`, where the CSP's `style-src` allows shadcn's chart `<style>` and the inline accent-colour variables (`'unsafe-inline'` or hashes, decided in this task); the API runs with `APP_DEBUG=false` and `php artisan optimize` on every deploy (OWASP A02:2025, Security Misconfiguration); the API runs on Render in Docker (`rootDir` `backend`) with TiDB Cloud; `backend/routes/console.php` schedules `php artisan model:prune` daily and the host runs Laravel's scheduler (check that Render's plan can), so activity log entries and deactivated student and parent accounts are deleted two years on (the models are prunable since T-JM-3; T-JM-45 also edits `routes/console.php`); every screen passes `docs/BEHAVIOUR_CHECKLIST.md`; `localStorage` holds only per-browser settings (such as the sidebar state). Needs the owner's TiDB, Render and Vercel accounts first
 
 ### T-JM-16 · Back-end spec drafts
 
@@ -650,5 +650,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-3 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
