@@ -20,6 +20,7 @@ such as "SPEC.md §4" or "F9" still points to one place.
 | Professor role `[PLANNED]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
 | Administrator role `[PLANNED]` | `spec/roles/admin.md` | touches the administrator workspace, verification requests, parent link requests or the activity log |
 | Parent role `[PLANNED]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
+| API `[PLANNED]` | `spec/api.md` | reads or writes data through the API, or adds an endpoint |
 
 **Role specs.** Professor, parent and administrator workspaces are `[PLANNED]` (§6, F20).
 When the owner approves a task for one, its spec starts as `spec/roles/<role>.md` (for
@@ -270,3 +271,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** §5 (`spec/data-model.md`): "With the back end `[PLANNED]`" added after today's storage, with the database's storage and naming and the tables `users` to `score_changes` (T-JM-1, CP3, owner approved).
 - **2026-11-29:** §5 (`spec/data-model.md`): the planned tables `verification_requests` to `audit_logs`, Laravel's own tables, the relationships, the mapping from today's data, the seed data and what stays in the browser (T-JM-1, CP3, owner approved).
 - **2026-11-29:** §5 (`spec/data-model.md`): two references to the drafts' question numbers removed from the planned tables; "(D7)" clashed with §10's D7 (T-JM-1, CP3, owner approved).
+- **2026-11-29:** `spec/api.md` created, `[PLANNED]`, with §1–§4: the basics (address, format, Sanctum sign-in, responses, ids), who may call what, rate limits and errors; with its row in "Where things are" (T-JM-1, CP3, owner approved).
