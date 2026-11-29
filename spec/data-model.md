@@ -128,6 +128,8 @@ is no default rule (owner decision, CP3, 2026-11-29).
 
 **`school_classes`** (one section of a subject in one semester; owner decision, CP3, 2026-11-29)
 
+The model is `SchoolClass`, because `class` is a reserved word in PHP.
+
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | id | |

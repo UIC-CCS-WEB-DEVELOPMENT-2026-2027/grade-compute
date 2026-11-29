@@ -45,8 +45,9 @@ A class is one section of one subject in one semester, taught by the professor.
 - **Missing tasks:** a student's missing tasks are the class's tasks with no official score for
   them yet. Pressing the number lists them; a "Missing tasks" view
   lists them for the whole class, by task, with the students who have no score.
-- **Join code:** shown with a copy button. "New code" makes another and stops the old one
-  working. "Turn off" stops anyone joining until a new code is made.
+- **Join code:** 8 letters and digits, without look-alike characters such as 0 and O, shown with
+  a copy button. "New code" makes another and stops the old one working. "Turn off" stops anyone
+  joining until a new code is made.
 - **Add by email:** the email of a registered student. If no student has it: "No student account
   uses this email." If that student already added this subject themselves in the same semester, they aren't added:
   "This student added this subject themselves. Ask them to join with the class code, so they can
@@ -63,6 +64,8 @@ A class is one section of one subject in one semester, taught by the professor.
   the professor's own, plus the template rules to duplicate.
 - The impact warning lists the professor's classes that use the rule and the number of students
   in each.
+- Tasks under a criterion the changed rule no longer has stay saved but don't count, as for
+  students (`spec/grading-rules.md` §4).
 - Students in the class can read the rule and duplicate it, but not change it (`SPEC.md` §6).
 
 ## 5. Tasks and official scores (`/professor/classes/:classId`, Scores tab)

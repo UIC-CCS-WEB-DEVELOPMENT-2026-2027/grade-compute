@@ -68,6 +68,10 @@ A card for each linked student: name, program section, and their official subjec
 current semester with each subject's official final grade and status (owner decision, CP3, 2026-11-29). A parent
 with no linked student sees how to link one (§2), and any waiting request.
 
+The status is worked out from the official final grade, with the student's thresholds:
+"Passing" at 75 or more, "Below passing" under 75, and "No grades yet" when there is none
+(`spec/grading-rules.md` §4). The student's own status uses the expected grade.
+
 ## 4. A student's subjects (`/parent/students/:studentId`)
 
 - A semester picker, and the student's official subjects for that semester (professors' classes
