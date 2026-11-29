@@ -397,7 +397,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-33 · Layout fixes: reflow, sticky header and touch targets
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_style-header-height-token, then Manla_fix-layout-a11y
+- State: done in PRs #170 and #171
 - Areas: term-records, layout, auth, grade-rules, settings, shared (frontend/src/index.css, rule file, for a header-height token)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX7, AX9, AX10 (T-JM-12); WCAG 2.2 SC 1.4.10, 2.4.11, 2.5.8; `AGENTS.md` §7 (44px targets). Owner request, 2026-11-29
 - Done when: Subject Detail doesn't scroll sideways at 320 pixels (the breakdown button's label wraps); a focused item is never scrolled under the sticky header on phones (`scroll-padding-top` from a header-height token); "Show password", "Add a criterion", a criterion's percentage box and the Notifications switches reach 44 pixels on phone and tablet with the `tap:` sizes; every screen touched checked at 320, 375, 768, 1024 and 1440
