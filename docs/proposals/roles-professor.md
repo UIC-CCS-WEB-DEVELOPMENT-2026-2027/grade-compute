@@ -9,7 +9,8 @@ endpoints in `spec/api.md` (draft: [`api.md`](api.md)), access in `SPEC.md` §6 
 
 ## Open questions
 
-The text below follows the recommended answers.
+The text below follows the recommended answers, except where the owner chose another at CP3
+(2026-11-29; [`README.md`](README.md)): P5.
 
 **P1 (`SPEC.md` §10, question 1). When a student-made subject is linked to a professor's class,
 what is overwritten?**
@@ -44,6 +45,10 @@ Recommended: **not in this version.** Each score keeps who entered it and when i
 entered; a change overwrites the value.
 Reason: a full history is a table of its own and a screen to read it. It belongs with disputes or
 verifiable reports (`SPEC.md` §8), which aren't planned yet.
+**CP3 answer: yes, keep a history.** Every change to an official score is recorded (the old and new
+score, who, when, an optional reason). The class's professor sees it for their classes, and the
+student for their own scores; administrators and parents don't. A dispute (the ticketing task)
+can point to a change.
 
 **P6. What does a professor see about each student?**
 Recommended: **the official term grades and final grade, and the official scores**, computed in
@@ -89,18 +94,22 @@ A class is one section of one subject in one semester, taught by the professor.
 
 ## 3. Students (`/professor/classes/:classId`, Students tab)
 
-- **The roster** lists each enrolled student: name, email, program section, and the official
-  prelim, midterm, finals and final grades (§4 of `spec/grading-rules.md`, official only).
+- **The roster** lists each enrolled student: name, email, program section, the official
+  prelim, midterm, finals and final grades (§4 of `spec/grading-rules.md`, official only), and
+  the number of missing tasks.
+- **Missing tasks:** a student's missing tasks are the class's tasks with no official score for
+  them yet. Pressing the number lists them; a "Missing tasks" view
+  lists them for the whole class, by task, with the students who have no score.
 - **Join code:** shown with a copy button. "New code" makes another and stops the old one
   working. "Turn off" stops anyone joining until a new code is made.
 - **Add by email:** the email of a registered student. If no student has it: "No student account
-  uses this email." If that student already added this subject themselves, they aren't added:
+  uses this email." If that student already added this subject themselves in the same semester, they aren't added:
   "This student added this subject themselves. Ask them to join with the class code, so they can
   link it." (a link needs the student's confirmation, §6).
 - **Remove a student** after a confirmation. It removes that student's enrolment in this class:
   their official scores, and their own tasks, scores, targets and sandbox plans for it.
 - A student joins with the code in Add subject. If they already have a student-made subject with
-  the same subject code, they're offered the link in §6 instead.
+  the same subject code in the same semester, they're offered the link in §6 instead.
 
 ## 4. Rules
 
@@ -135,6 +144,11 @@ A class is one section of one subject in one semester, taught by the professor.
   in both grades, and their entry becomes the history's ghost point (F11).
 - **Times:** a score's `officialScoredAt` is set when it's first entered, kept when it changes, and
   cleared when the score is cleared. The history orders tasks by it (`spec/grading-rules.md` §4).
+- **History** (open question P5): every change to a saved official score is recorded with the old
+  and new score, who made it, when, and the reason if the professor gives one (optional, up to 200
+  characters, typed in the grid before saving). A cell with changes shows a small "Changed" mark;
+  pressing it lists the changes. The student sees the same list for their own scores on Subject
+  Detail. Entering a first score isn't a change.
 - **Someone else changed it:** if one of the scores was saved elsewhere after this grid loaded
   (another tab), nothing is saved, and that cell shows "This was changed since you opened it" with
   the newer value (`spec/api.md`, 409).
@@ -185,4 +199,3 @@ follows `AGENTS.md` §7.
 - uploading or exporting scores as CSV or Excel (`SPEC.md` §8)
 - notifying students or parents when scores are posted (`SPEC.md` §8)
 - several professors on one class
-- a history of score changes (open question P5)

@@ -32,13 +32,13 @@ answer; anything else is written out. Where an answer differs, the draft is chan
 | [P2](roles-professor.md#open-questions) | How students join a professor's class | A join code, plus add by email | Recommended |
 | [P3](roles-professor.md#open-questions) | Changing a rule that has scores | Allowed, with the existing impact warning | Recommended |
 | [P4](roles-professor.md#open-questions) | Deleting a task that has official scores | Allowed, after a confirmation with the count | Recommended |
-| [P5](roles-professor.md#open-questions) | A history of official score changes | Not in this version | **Changed:** keep a history of official score changes. Who sees it: pending |
+| [P5](roles-professor.md#open-questions) | A history of official score changes | Not in this version | **Changed:** keep a history of official score changes, in its own `score_changes` table: the old and new score, who changed it, when, and an optional reason. The class's professor sees it for their classes, and the student for their own scores; administrators and parents don't |
 | [P6](roles-professor.md#open-questions) | What a professor sees about each student | Official scores and grades only | Recommended (M1) |
-| [A1](roles-admin.md#open-questions) | What verifying a subject means | Approve, link (the student confirms) or reject with a note | **Changed:** verifying a subject means approving the class as official together with its professor. The details: pending |
+| [A1](roles-admin.md#open-questions) | What verifying a subject means | Approve, link (the student confirms) or reject with a note | **Changed:** link only. A student-made subject is verified only when an administrator links it to its professor's class and the student confirms. Until then it stays pending and usable (D11); "Reject" stays for a subject that doesn't exist. The administrator also sees which students are enrolled in each class (no grades), because they manage the whole college |
 | [A2](roles-admin.md#open-questions) | Does the administrator see grades | No, not in this version | Recommended |
 | [A3](roles-admin.md#open-questions) | A forgotten password | A temporary password from an administrator until email reset exists | Recommended |
 | [A4](roles-admin.md#open-questions) | Can an administrator delete an account | No: deactivate | Recommended |
-| [A5](roles-admin.md#open-questions) | Recording administrators' actions | In Laravel's log; no table yet | **Changed:** administrators' actions must be logged. Where they are kept: pending |
+| [A5](roles-admin.md#open-questions) | Recording administrators' actions | In Laravel's log; no table yet | **Changed:** in an `audit_logs` table, read on a read-only administrator screen. A log file isn't enough: Render's disk is wiped on every redeploy. How long the records are kept: T-JM-27 |
 | [R1](roles-parent.md#open-questions) | How a parent is linked | A one-time code the student makes, valid 48 hours | **Replaced by M2** |
 | [R2](roles-parent.md#open-questions) | What a parent sees | Official data only | Recommended (the meeting). The class schedule and enrolment status come later (M4) |
 | [R3](roles-parent.md#open-questions) | A student-made subject in the parent's view | Listed, with "No official scores yet" | **Changed:** not listed until it is official (a professor's class) or approved by an administrator |
@@ -50,7 +50,7 @@ answer; anything else is written out. Where an answer differs, the draft is chan
 | [D5](data-model.md#open-questions) | Today's ids (`U1`, `CR-1`, `CUSTOM-<ms>`) | Numeric ids; the app treats them as opaque | Recommended |
 | [D6](data-model.md#open-questions) | Official and self-reported scores in one row | Yes, written by different endpoints | Recommended |
 | [D7](data-model.md#open-questions) | A subject's default rule | Dropped; the rule belongs to the class | Recommended |
-| [D8](data-model.md#open-questions) | The seed's `REQ-1`, which contradicts Add subject | Point it to a second, student-made seed subject | Pending: the owner asked for a clarification |
+| [D8](data-model.md#open-questions) | The seed's `REQ-1`, which contradicts Add subject | Point it to a second, student-made seed subject | Recommended. The seed accounts may change with it |
 | [API1](api.md#open-questions) | A sleeping host waking up | `GET /up` early, "Starting the server…" after 5 s, 90 s timeout, one automatic retry of reads | Recommended |
 | [API2](api.md#open-questions) | JSON key case | camelCase | Recommended |
 | [API3](api.md#open-questions) | The shape of an enrolment | The student-record shape `frontend/src/lib/` reads today | Recommended |
@@ -63,7 +63,7 @@ answer; anything else is written out. Where an answer differs, the draft is chan
 
 ## The team meeting's items
 
-From the team's meeting on the roles and features (notes: pending, M17). The owner decided these
+From the team's Week 1 meeting on the roles and features ([`meeting-week1.md`](meeting-week1.md)). The owner decided these
 at CP3 (2026-11-29).
 
 | # | Item | Owner's answer |
@@ -84,9 +84,11 @@ at CP3 (2026-11-29).
 | M14 | Terms and Conditions | Added to T-JM-27's "Done when", with the privacy notice |
 | M15 | Exports for the registrar (Excel, print-ready) and for parents | Part of M3's research; T-3 (CSV export) stays |
 | M16 | A PWA with offline use and syncing; research on related systems (Google Classroom, Blackboard, Google Chat, Microsoft Teams and others) for easy migration and integration | Two `proposed` tasks |
-| M17 | The meeting notes | Kept in `docs/proposals/`. The meeting's date: pending |
+| M17 | The meeting notes | Kept as [`meeting-week1.md`](meeting-week1.md), labelled Week 1 |
 | M18 | A QA tester workflow: an account per tester, independent test tasks, bug reports, daily tasks through Google Chat | Three `proposed` tasks, after T-JM-4: accounts and seeded scenarios (a shared password only on a test deployment or locally, never in production); the task list and its daily delivery; bug reports (a GitHub issue form, then "Report a problem") |
 | M19 | Every A/B variant of M2 ends with the administrator's approval | Yes |
+| I1 | Students with irregular status or schedules (transferees, retakes, classes from other years and sections) | The duplicate-code check in Add subject applies within one semester and academic year only, so a retake in a later semester is allowed, each attempt with its own grades and history. A class keeps its own section, and the profile's `program_section` is the home section. A transferee's grades from another school come later, with M4. F4 changes through the protocol, as an extra spec change |
+| — | File storage for later (the owner asked about Google Drive) | Pending: the owner's answer to the recommendation |
 | — | A security audit with penetration testing, at big milestones and before deployment | A `proposed` task; never run automatically |
 | — | The branch naming rule | Kept: `<Lastname>_<type>-<short-name>` (`docs/TEAM_WORKFLOW.md` §6) |
 
@@ -100,7 +102,8 @@ The owner's other decisions at CP3 (2026-11-29).
 | W2 | T-28's wording | Not needed: T-28 is dropped, because the API's error messages (`spec/api.md`, T-JM-6) replace the save errors it fixes |
 | W3 | T-30's wording | "Enter a target from 0 to 100.", the sandbox's existing message |
 | W4 | T-26's photo size limit | Resize to 256 by 256 px (JPEG), then refuse anything over 300 KB (D3) |
-| W5 | T-JM-30's focus-ring colour | Pending: the owner asked for a clarification |
+| W5 | T-JM-30's focus-ring colour | `--primary` (`#406093`), opaque and at full strength: 6.34:1 on cards, 5.89:1 on the page background, 5.74:1 on the sidebar (WCAG 2.2 SC 1.4.11 asks for 3:1) |
+| — | Spec changes outside T-JM-1's list | Approved for this PR, through the protocol: M4's line in `SPEC.md` §8, and I1's change to F4 in `spec/features.md` |
 | — | The *(CP3)* tasks in `docs/ROADMAP.md` ("The full order") | All approved, in their recommended places: T-JM-27, T-JM-20, T-JM-21, T-JM-25, T-JM-18, T-JM-19, T-JM-26 |
 
 ## Wording that changes
