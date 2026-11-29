@@ -70,26 +70,26 @@ at CP3 (2026-11-29).
 | --- | --- | --- |
 | M1 | Photo evidence for self-reported scores | Evidence is optional and private to the student. It is attached from the student's own device only when they raise a dispute about a score that differs from the official one; disputes are rare, so their photos can be kept in the database like the profile photo (D3). Official scores come only from the professor. Keeping a photo against each score on the device (IndexedDB) can come with the PWA task (M16) |
 | M2 | Confirming that a parent is really the parent | An administrator approves every parent link against the school's own guardian record. How the parent starts the request is A/B tested: (A) a link code the student makes, (B) details that must match the guardian details in the student's Settings, (C) a request by the student's name and number only |
-| M3 | Registrars, and the client school's first-time setup and support after deployment | One `proposed` research task |
+| M3 | Registrars, and the client school's first-time setup and support after deployment | One `proposed` research task (T-JM-35) |
 | M4 | Class schedules, enrolment status and a full school system | A line in `SPEC.md` §8 now; tasks after M3's research |
-| M5 | One chat for every role (with the professor's comments on grades), complaints and tickets, "Report a problem" | Three `todo` tasks, each specified through the protocol before it is built |
-| M6 | Advice for parents on low grades | `proposed`, opt-in, after the parent portal |
+| M5 | One chat for every role (with the professor's comments on grades), complaints and tickets, "Report a problem" | Three `todo` tasks, each specified through the protocol before it is built (T-JM-36 to T-JM-38) |
+| M6 | Advice for parents on low grades | `proposed`, opt-in, after the parent portal (T-JM-39) |
 | M7 | The professor's list of missing tasks | Into the professor spec now: for each student, the class's tasks with no official score |
 | M8 | Sign-in page: role tabs or one page | One page; the role is chosen only when registering |
-| M9 | A first-time tutorial and a Help button | One `proposed` task; anyone can skip the tutorial, and Help opens it again |
+| M9 | A first-time tutorial and a Help button | One `proposed` task; anyone can skip the tutorial, and Help opens it again (T-JM-40) |
 | M10 | Motivational quotes | Part of T-6 (conversational sandbox copy) |
 | M11 | Dark mode | Part of T-JM-13 (reading preferences) |
-| M12 | A different interface by school level | `proposed`, after M3's research |
+| M12 | A different interface by school level | `proposed`, after M3's research (T-JM-41) |
 | M13 | Which settings users can change, and which the school locks | Part of M3's research |
 | M14 | Terms and Conditions | Added to T-JM-27's "Done when", with the privacy notice |
 | M15 | Exports for the registrar (Excel, print-ready) and for parents | Part of M3's research; T-3 (CSV export) stays |
-| M16 | A PWA with offline use and syncing; research on related systems (Google Classroom, Blackboard, Google Chat, Microsoft Teams and others) for easy migration and integration | Two `proposed` tasks |
+| M16 | A PWA with offline use and syncing; research on related systems (Google Classroom, Blackboard, Google Chat, Microsoft Teams and others) for easy migration and integration | Two `proposed` tasks (T-JM-42, T-JM-43) |
 | M17 | The meeting notes | Kept as [`meeting-week1.md`](meeting-week1.md), labelled Week 1 |
-| M18 | A QA tester workflow: an account per tester, independent test tasks, bug reports, daily tasks through Google Chat | Three `proposed` tasks, after T-JM-4: accounts and seeded scenarios (a shared password only on a test deployment or locally, never in production); the task list and its daily delivery; bug reports (a GitHub issue form, then "Report a problem") |
+| M18 | A QA tester workflow: an account per tester, independent test tasks, bug reports, daily tasks through Google Chat | Three `proposed` tasks, after T-JM-4: accounts and seeded scenarios (a shared password only on a test deployment or locally, never in production); the task list and its daily delivery; bug reports (a GitHub issue form, then "Report a problem") (T-JM-45 to T-JM-47) |
 | M19 | Every A/B variant of M2 ends with the administrator's approval | Yes |
 | I1 | Students with irregular status or schedules (transferees, retakes, classes from other years and sections) | The duplicate-code check in Add subject applies within one semester and academic year only, so a retake in a later semester is allowed, each attempt with its own grades and history. A class keeps its own section, and the profile's `program_section` is the home section. A transferee's grades from another school come later, with M4. F4 changes through the protocol, as an extra spec change |
-| — | File storage for later (the owner asked about Google Drive) | Pending: the owner's answer to the recommendation |
-| — | A security audit with penetration testing, at big milestones and before deployment | A `proposed` task; never run automatically |
+| — | File storage for later (the owner asked about Google Drive) | No file storage now: photos and the rare dispute photos fit in the database (D3, M1), and the activity log is a table (A5). Google Drive isn't used. When a feature needs files, they go to S3-compatible object storage through Laravel's `s3` disk (noted on T-JM-37) |
+| — | A security audit with penetration testing, at big milestones and before deployment | A `proposed` task; never run automatically (T-JM-44) |
 | — | The branch naming rule | Kept: `<Lastname>_<type>-<short-name>` (`docs/TEAM_WORKFLOW.md` §6) |
 
 ## CP3 decisions
@@ -103,6 +103,7 @@ The owner's other decisions at CP3 (2026-11-29).
 | W3 | T-30's wording | "Enter a target from 0 to 100.", the sandbox's existing message |
 | W4 | T-26's photo size limit | Resize to 256 by 256 px (JPEG), then refuse anything over 300 KB (D3) |
 | W5 | T-JM-30's focus-ring colour | `--primary` (`#406093`), opaque and at full strength: 6.34:1 on cards, 5.89:1 on the page background, 5.74:1 on the sidebar (WCAG 2.2 SC 1.4.11 asks for 3:1) |
+| — | How the back end is written into the spec | Today's facts stay, and the back end is added beside them tagged `[PLANNED]` (a "with the back end" part in §2, §5 and §6; the new files `[PLANNED]` throughout), so the spec never says something the code doesn't do yet. T-JM-6's last area removes the old text at the switch-over |
 | — | Spec changes outside T-JM-1's list | Approved for this PR, through the protocol: M4's line in `SPEC.md` §8, and I1's change to F4 in `spec/features.md` |
 | — | The *(CP3)* tasks in `docs/ROADMAP.md` ("The full order") | All approved, in their recommended places: T-JM-27, T-JM-20, T-JM-21, T-JM-25, T-JM-18, T-JM-19, T-JM-26 |
 
