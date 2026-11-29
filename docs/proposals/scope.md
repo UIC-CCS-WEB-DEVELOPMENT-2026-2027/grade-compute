@@ -122,6 +122,8 @@ React app only hides what a role can't use. A request that breaks a rule is refu
 - **Not signed in:** only `/` (log in or register).
 - Students, professors and parents register themselves (F1). Administrators are created by
   another administrator, or by the seeder.
+- Registrar and school (client) accounts aren't specified yet. They come from the research on
+  deployment and onboarding (open question S2).
 
 **Who may read and write what**
 
