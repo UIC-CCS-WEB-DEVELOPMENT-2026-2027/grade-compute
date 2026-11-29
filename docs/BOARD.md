@@ -267,7 +267,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-26 · Database backup plan
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_docs-backup-plan
 - Areas: docs/, backend/ (only if the plan needs a scheduled export)
 - Spec: the hosted database's backup docs. TiDB Cloud Starter's free tier keeps automatic backups for 1 day, with no point-in-time restore
 - Done when: a backup plan in `docs/` says what is backed up, how often, where the copies are kept (never in the repository) and how long, and how a restore is tested once; it is agreed with the owner before T-JM-8 switches over
@@ -383,7 +383,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-31 · Focus and scroll after changing page
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_fix-route-focus-scroll
 - Areas: frontend/src/app/ (App.jsx is a rule file), frontend/src/pages/, layout
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX5 (T-JM-12); WCAG 2.2 SC 2.4.3. Owner request, 2026-11-29. The audit's AX4 (page titles) is T-JM-22
 - Done when: after a route change the page scrolls to the top, unless `?task=` asks for a task, and focus moves to the page's `h1` (`tabIndex={-1}`) so a screen reader reads it out; one small component in `frontend/src/app/` does it; a test covers the scroll, the `?task=` case and the focus; every screen checked at 375, 768, 1024 and 1440
@@ -476,14 +476,14 @@ owner makes its decisions during implementation.
 
 ### T-JM-19 · Smaller fonts that show text while loading
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_chore-woff2-fonts
 - Areas: frontend/src/assets/, frontend/src/index.css (rule file)
 - Spec: AGENTS.md §7 (Khand and General Sans only). After T-JM-14. Khand is a 347 kB TTF and General Sans Regular a 46 kB OTF; no `@font-face` sets `font-display`
 - Done when: every font file is WOFF2 (from the font's own source where it ships one, or converted where its licence allows; the conversion tool is not added to `frontend/package.json`); every `@font-face` sets `font-display: swap`; the fonts look the same at all four widths; the sizes before and after are in the PR
 
 ### T-JM-20 · Empty states on every screen
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_docs-empty-states (findings), then one branch per area
 - Areas: shared (one pattern) first, then each screen's area, one PR per area
 - Spec: SPEC.md §7 (UX principles); NN/g "Empty states in complex applications". Wording goes in `SPEC.md` through its protocol. Becomes urgent with the back end: a newly registered API account starts with no data on every screen
 - Done when: every list and screen is checked for three cases (never had data, no results, failed to load), against the full NN/g article; each one says what's happening and offers the next step, using shadcn's `Empty`; a new account with no data is usable on every screen; the findings and the wording are agreed with the owner before the per-area PRs
