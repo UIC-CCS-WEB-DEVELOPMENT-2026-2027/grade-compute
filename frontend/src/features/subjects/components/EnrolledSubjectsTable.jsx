@@ -156,7 +156,7 @@ export function EnrolledSubjectsTable({
                             ].map((label) => (
                                 <TableHead
                                     key={label}
-                                    className="type-caption tracking-wide text-muted-foreground uppercase"
+                                    className="type-small tracking-wide text-muted-foreground uppercase"
                                 >
                                     {label}
                                 </TableHead>
@@ -188,7 +188,7 @@ export function EnrolledSubjectsTable({
                                                 {subjectInitials(row.subjectCode)}
                                             </span>
                                             <span className="flex flex-col whitespace-normal">
-                                                <span className="type-caption tracking-wide text-muted-foreground">
+                                                <span className="type-small tracking-wide text-muted-foreground">
                                                     {row.subjectCode}
                                                 </span>
                                                 <span className="type-body font-semibold">
@@ -201,7 +201,7 @@ export function EnrolledSubjectsTable({
                                         </Link>
                                     </TableCell>
                                     <TableCell className="py-4.5 @max-2xl:order-1 @max-2xl:p-0 @max-2xl:whitespace-normal">
-                                        <span className="block type-caption tracking-wide text-muted-foreground uppercase @2xl:hidden">
+                                        <span className="block type-small tracking-wide text-muted-foreground uppercase @2xl:hidden">
                                             Official
                                         </span>
                                         <span className="block type-card-title text-foreground">
@@ -214,7 +214,7 @@ export function EnrolledSubjectsTable({
                                         </span>
                                     </TableCell>
                                     <TableCell className="py-4.5 @max-2xl:order-1 @max-2xl:col-span-2 @max-2xl:p-0 @max-2xl:whitespace-normal">
-                                        <span className="block type-caption tracking-wide text-muted-foreground uppercase @2xl:hidden">
+                                        <span className="block type-small tracking-wide text-muted-foreground uppercase @2xl:hidden">
                                             Expected
                                         </span>
                                         {/* Expected grades use the self-reported color. */}

@@ -263,7 +263,7 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
             </p>
 
             <Card className="gap-0 py-0">
-                <div className="flex min-h-10 items-center justify-between gap-2.5 border-b border-border bg-highlight-soft px-4 py-3 type-caption tracking-wide text-muted-foreground">
+                <div className="flex min-h-10 items-center justify-between gap-2.5 border-b border-border bg-highlight-soft px-4 py-3 type-small tracking-wide text-muted-foreground">
                     <span>{term.toUpperCase()} · SCORES &amp; TASKS</span>
                     <span className="whitespace-nowrap">Score / Max</span>
                 </div>

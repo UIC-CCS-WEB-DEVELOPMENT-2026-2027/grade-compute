@@ -47,6 +47,7 @@ export function AccountActionsSection({
                     <SettingText
                         title="Log out"
                         description="Sign out of your CompuGrade account."
+                        descriptionClassName="text-foreground"
                     />
                     <Button className={cn("shrink-0", DANGER_BUTTON)} onClick={onLogout}>
                         Log Out

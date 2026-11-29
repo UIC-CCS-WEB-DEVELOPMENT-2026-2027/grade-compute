@@ -54,7 +54,7 @@ export function ProfileSection({ profile, initials }) {
                 </div>
 
                 <Separator className="mb-4" />
-                <h4 className="m-0 mb-2 type-small font-semibold text-primary">Short bio</h4>
+                <h3 className="m-0 mb-2 type-small font-semibold text-primary">Short bio</h3>
                 <p className="m-0 type-small text-muted-foreground">{profile.bio}</p>
             </CardContent>
         </Card>
