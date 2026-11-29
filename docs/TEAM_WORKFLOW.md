@@ -166,7 +166,9 @@ run `npm install` in `frontend/`, and commit the regenerated file.
   ```
 
   Small conflicts resolved daily are easy. One big conflict after two weeks is not.
-- **Format before every commit.** Run `npm run format`. With the whole team on the same Prettier
+- **Format before every commit.** Run `npm run format` in `frontend/`. A change in `backend/` also
+  needs `vendor/bin/pint` (it fixes the formatting), and `vendor/bin/pint --test` and
+  `vendor/bin/pest` to pass, run in `backend/`. With the whole team on the same Prettier
   settings, nobody's commit reformats someone else's lines. Never reformat a file you aren't
   otherwise changing.
 - **Moves and renames go in their own PR**, announced to the team, merged quickly. A file moved in
@@ -177,6 +179,8 @@ run `npm install` in `frontend/`, and commit the regenerated file.
 ## 7. Pull requests
 
 1. Before opening: `npm run lint`, `npm run format:check`, `npm run build` and `npm test` all pass.
+   A change in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run
+   in `backend/`.
 2. In the PR's last commit, set your task's State to `done in PR #<n>`. (You'll know the number
    once the PR is open; push one more commit if needed.) It changes only your own block, so it
    merges cleanly with other people's claims.
@@ -190,7 +194,7 @@ run `npm install` in `frontend/`, and commit the regenerated file.
 7. **The owner reviews and merges every PR** (Jun Mari Manla), then deletes the branch.
 
 **CI checks step 1.** The GitHub Actions workflow in `.github/workflows/ci.yml` runs the same four
-checks on Node 22 for every pull request and every push to `main`. A PR with a failing run isn't
+checks on Node 22, and Pint and Pest on PHP 8.2, for every pull request and every push to `main`. A PR with a failing run isn't
 merged: fix it and push again. Still run the checks locally before you open the PR, because CI
 confirms them and doesn't replace them. Playwright and the screenshots aren't part of CI, so the
 screen checks in step 3 stay manual.
