@@ -231,6 +231,10 @@
     --spacing-control-lg: 3rem;
     --spacing-control-touch: 2.75rem;
 
+    /* The sticky header's height on phones (below md). Focused items scroll
+       to just below it (scroll-padding-top), not under it (AX9). */
+    --spacing-header-phone: 4rem;
+
     /* Lists in dialogs scroll past these heights: the sandbox subject
        picker, and the subjects in the rule dialogs. */
     --spacing-picker-list: min(55vh, 26.25rem);
