@@ -164,11 +164,11 @@ fixes that only protect `localStorage` are dropped:
 
 | Group | Tasks |
 | --- | --- |
-| Kept | T-23 (E9, E15), T-25 (E6), T-26 narrowed to E19 and the photo size limit, T-27 (E7, E8), T-28 (E11–E14), T-30 (E21), T-31 (E20) |
-| Dropped, because they only fix `localStorage` | T-24 (E1–E3), T-26's E16–E18, T-29 (E10) |
+| Kept | T-23 (E9, E15), T-25 (E6), T-26 narrowed to E19 and the photo size limit, T-27 (E7, E8), T-30 (E21), T-31 (E20) |
+| Dropped, because they only fix `localStorage` | T-24 (E1–E3), T-26's E16–E18, T-28 (E11–E14; owner decision, CP3, 2026-11-29: the API's error messages replace them), T-29 (E10) |
 
-**With the API, new cases join the list.** The `spec/api.md` draft says what the student sees
-for each of these. The save-error helper from T-28 extends to them:
+**With the API, new cases join the list.** `spec/api.md` §4 says what the student sees for each
+of these, and one message helper in `frontend/src/services/` (T-JM-6) words them:
 
 | Case | What the student should see |
 | --- | --- |
