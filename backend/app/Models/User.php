@@ -4,8 +4,10 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -16,13 +18,16 @@ use Illuminate\Support\Str;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, Prunable;
 
     /** The values of the `role` column. */
     public const ROLES = ['student', 'professor', 'admin', 'parent'];
 
     /** The values of the `status` column. */
     public const STATUSES = ['active', 'pending', 'deactivated'];
+
+    /** The roles whose accounts are deleted two years after deactivation. */
+    public const PRUNABLE_ROLES = ['student', 'parent'];
 
     /**
      * The attributes that are mass assignable.
@@ -73,6 +78,29 @@ class User extends Authenticatable
     protected function email(): Attribute
     {
         return Attribute::make(set: fn (string $value) => Str::lower($value));
+    }
+
+    /**
+     * A student's or parent's account still deactivated two years later is deleted
+     * with everything it owns. Professors' and administrators' accounts are kept.
+     */
+    public function prunable(): Builder
+    {
+        return static::query()
+            ->whereIn('role', self::PRUNABLE_ROLES)
+            ->where('status', 'deactivated')
+            ->where('deactivated_at', '<=', now()->subYears(2));
+    }
+
+    /**
+     * Runs before a pruned account is deleted. A user who made classes can't be
+     * deleted while those classes exist (`school_classes.created_by` is restrict), so
+     * a student's own classes go first, with their enrolments, tasks, scores and
+     * requests (cascade). Deleting the user then removes the rest through cascades.
+     */
+    protected function pruning(): void
+    {
+        $this->createdClasses()->delete();
     }
 
     public function profile(): HasOne
