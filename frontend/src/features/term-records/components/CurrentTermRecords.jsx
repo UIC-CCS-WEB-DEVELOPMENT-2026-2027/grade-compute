@@ -509,7 +509,8 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
             </Card>
 
             <Collapsible open={showBreakdown} onOpenChange={setShowBreakdown} className="mt-3">
-                <DisclosureTrigger className="-ml-2">
+                {/* The label wraps, so the page doesn't scroll sideways at 320 (AX7). */}
+                <DisclosureTrigger className="-ml-2 h-auto min-h-control py-1.5 text-left whitespace-normal">
                     {showBreakdown
                         ? "Hide Official Grade Breakdown"
                         : "View Complete Official Grade Breakdown"}
