@@ -19,6 +19,7 @@ such as "SPEC.md §4" or "F9" still points to one place.
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[PLANNED]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
 | Administrator role `[PLANNED]` | `spec/roles/admin.md` | touches the administrator workspace, verification requests, parent link requests or the activity log |
+| Parent role `[PLANNED]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
 
 **Role specs.** Professor, parent and administrator workspaces are `[PLANNED]` (§6, F20).
 When the owner approves a task for one, its spec starts as `spec/roles/<role>.md` (for
@@ -265,3 +266,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** §6: the planned "Who may read and write what" table and its rules, the locked roles before their workspaces, and which of today's (a)–(e) the back end replaces (T-JM-1, CP3, owner approved).
 - **2026-11-29:** `spec/roles/professor.md` created, `[PLANNED]`: the professor's account, classes, roster with missing tasks, rules, tasks, official scores with their change history, and linking a student-made subject; with its row in "Where things are" (T-JM-1, CP3, owner approved).
 - **2026-11-29:** `spec/roles/admin.md` created, `[PLANNED]`: professor approvals, verification by linking to the professor's class, accounts, classes with their rosters, subjects, parent link approvals and the activity log; with its row in "Where things are" (T-JM-1, CP3, owner approved).
+- **2026-11-29:** `spec/roles/parent.md` created, `[PLANNED]`: the parent's account, links approved by an administrator and started in three A/B variants, and a read-only view of a linked student's official subjects; with its row in "Where things are" (T-JM-1, CP3, owner approved).
