@@ -31,7 +31,7 @@ points to the decision in [`README.md`](README.md).
 | **Interface by school level:** a simple, Duolingo-like look for elementary, a professional one for college | `proposed`, after M3's research (M12) |
 | **The client school's first-time setup:** its official grade computation and school level set before it starts; custom rules can be turned off | The deployment and onboarding research (M3) |
 | **GitHub:** branches named `Lastname_Component` or `Lastname_Feature`, clear commit messages, no duplicate branches | The rule already in use is kept: `<Lastname>_<type>-<short-name>` (`docs/TEAM_WORKFLOW.md` §6) |
-| **Terms and Conditions** still need to be written | With the privacy notice in T-JM-27 (M14) |
+| **Terms and Conditions** still need to be written | With the privacy notice in T-JM-48, split from T-JM-27 (M14) |
 
 ## The meeting's open questions
 
