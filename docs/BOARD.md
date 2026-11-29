@@ -434,7 +434,7 @@ owner makes its decisions during implementation.
 
 ### T-25 · App-wide error boundary
 
-- State: todo
+- State: claimed by June-05 on 2026-11-29, branch Manla_feat-error-boundary
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5), shared (a new component)
 - Spec: docs/ERROR_HANDLING_REVIEW.md E6 (T-21); AUDIT §12. Its wording goes in `SPEC.md` through its protocol
 - Done when: an exception while a screen renders shows "Something went wrong" and "This screen ran into a problem. Reload the page, or go back to the Dashboard.", with the buttons "Reload" and "Go to the Dashboard" (wording approved at CP3, 2026-11-29), instead of a blank page, and the error is logged to the console
