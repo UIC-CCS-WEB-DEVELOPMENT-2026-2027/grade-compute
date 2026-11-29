@@ -226,7 +226,7 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
                                     aria-hidden="true"
                                 />
                                 {course.subjectCode}
-                                <small className="type-caption font-normal text-muted-foreground">
+                                <small className="type-small font-normal text-muted-foreground">
                                     {course.points.length === 0
                                         ? "no scores"
                                         : course.reachedIndex >= 0
