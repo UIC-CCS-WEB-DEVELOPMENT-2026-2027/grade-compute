@@ -377,7 +377,7 @@ owner makes its decisions during implementation.
 ### T-JM-30 · A visible focus ring everywhere
 
 - State: claimed by June-05 on 2026-11-30, branch Manla_style-focus-ring-token, then Manla_fix-focus-ring
-- Areas: shared (frontend/src/index.css, rule file), frontend/src/components/ui/, history (frontend/src/components/history-chart/), grade-rules
+- Areas: shared (frontend/src/index.css, rule file; `frontend/src/components/GradeGauge.jsx`, owner decision, 2026-11-30), frontend/src/components/ui/, history (frontend/src/components/history-chart/), grade-rules
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX1, AX2, AX3, AX11 (T-JM-12); WCAG 2.2 SC 1.4.11, 2.4.7, 4.1.2. Owner request, 2026-11-29. The ring colour is `--primary` (`#406093`; owner decision, CP3, 2026-11-29). The token change goes in its own small PR first
 - Done when: the `--ring` and `--sidebar-ring` tokens are `--primary` (`#406093`), opaque, with at least 3:1 against the card, the page background and the sidebar (6.34:1, 5.89:1 and 5.74:1), and the shadcn components use them at full strength; a focused input keeps a visible border; tab panels (`TabsContent`) show the ring when focused; the history charts have no silent tab stop (the accessibility layer off with `role="img"` on the wrapper, or kept with a visible ring if the arrow keys show the tooltip); the rule pie chart has no tab stop (`rootTabIndex={-1}`); every screen checked by keyboard at 375, 768, 1024 and 1440
 
