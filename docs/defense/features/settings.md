@@ -47,7 +47,7 @@ There are no automated tests for this feature yet.
    - new password: 8+ characters, an uppercase letter, a number; the two boxes match
    - the new password must differ from the current one
 3. `verifyLocalPassword` re-derives the hash with the stored salt and iterations and compares
-   byte by byte in constant time ([localAccountStore.js:175-192](../../../frontend/src/services/localAccountStore.js#L175-L192)).
+   byte by byte in constant time ([localAccountStore.js:179-196](../../../frontend/src/services/localAccountStore.js#L179-L196)).
 4. **Send code:** `createPrototypeChallenge` makes a random 6-digit code that lives 5 minutes, in
    memory only ([useGlobalSettings.js:167-177](../../../frontend/src/features/settings/hooks/useGlobalSettings.js#L167-L177),
    [prototypeVerification.js:28-42](../../../frontend/src/services/prototypeVerification.js#L28-L42)).
@@ -55,23 +55,23 @@ There are no automated tests for this feature yet.
 5. **Verify:** at most 5 tries, then the code is thrown away
    ([prototypeVerification.js:44-55](../../../frontend/src/services/prototypeVerification.js#L44-L55)).
 6. **Save:** `saveLocalPassword` makes a new 16-byte random salt and stores a PBKDF2-SHA-256 hash with
-   120,000 iterations ([localAccountStore.js:157-173](../../../frontend/src/services/localAccountStore.js#L157-L173),
-   [localAccountStore.js:58-69](../../../frontend/src/services/localAccountStore.js#L58-L69)).
+   120,000 iterations ([localAccountStore.js:161-177](../../../frontend/src/services/localAccountStore.js#L161-L177),
+   [localAccountStore.js:62-73](../../../frontend/src/services/localAccountStore.js#L62-L73)).
 
 **This password is not the login password.** Sign-in checks the plain-text password in the
 database's `users` list ([auth.md](auth.md) §5). The two are separate today (T-11, T-13).
 
 ## 4. Decisions and why
 
-- **The Web Crypto API (`crypto.subtle`) for hashing** ([localAccountStore.js:58-69](../../../frontend/src/services/localAccountStore.js#L58-L69)).
+- **The Web Crypto API (`crypto.subtle`) for hashing** ([localAccountStore.js:62-73](../../../frontend/src/services/localAccountStore.js#L62-L73)).
   - Why: built into the browser, no dependency; PBKDF2 with a salt is a standard password hash.
-- **Constant-time comparison** ([localAccountStore.js:185-191](../../../frontend/src/services/localAccountStore.js#L185-L191)).
+- **Constant-time comparison** ([localAccountStore.js:189-195](../../../frontend/src/services/localAccountStore.js#L189-L195)).
   - Why: comparing every byte avoids leaking how many leading bytes matched (a timing attack).
 - **Codes from `crypto.getRandomValues`, not `Math.random`** ([prototypeVerification.js:34](../../../frontend/src/services/prototypeVerification.js#L34)).
 - **Contacts are masked** (`j***@…`, `****1234`) ([prototypeVerification.js:5-15](../../../frontend/src/services/prototypeVerification.js#L5-L15)).
 - **State lives in one hook above the sections** ([useGlobalSettings.js:1-7](../../../frontend/src/features/settings/hooks/useGlobalSettings.js#L1-L7)).
   - Why: a half-done password change survives switching sections; the page's Help can open Security help.
-- **Older saved data is moved into one key** ([localAccountStore.js:98-125](../../../frontend/src/services/localAccountStore.js#L98-L125)).
+- **Older saved data is moved into one key** ([localAccountStore.js:102-129](../../../frontend/src/services/localAccountStore.js#L102-L129)).
 - **Only JPG and PNG photos** ([useGlobalSettings.js:73-87](../../../frontend/src/features/settings/hooks/useGlobalSettings.js#L73-L87)).
 
 ## 5. Likely questions
@@ -82,7 +82,7 @@ database's `users` list ([auth.md](auth.md) §5). The two are separate today (T-
 
 **"How do you store the Settings password?"**
 - PBKDF2-SHA-256, 120,000 iterations, a random 16-byte salt, stored in Base64
-  ([localAccountStore.js:4](../../../frontend/src/services/localAccountStore.js#L4), [localAccountStore.js:157-173](../../../frontend/src/services/localAccountStore.js#L157-L173))
+  ([localAccountStore.js:4](../../../frontend/src/services/localAccountStore.js#L4), [localAccountStore.js:161-177](../../../frontend/src/services/localAccountStore.js#L161-L177))
 - Not the plain password, and the salt makes two equal passwords hash differently
 
 **"Then why are login passwords plain text?"**
@@ -107,14 +107,13 @@ database's `users` list ([auth.md](auth.md) §5). The two are separate today (T-
   ([useGlobalSettings.js:198-199](../../../frontend/src/features/settings/hooks/useGlobalSettings.js#L198-L199)).
 - **The account is saved on every change** of the profile state ([useGlobalSettings.js:58-60](../../../frontend/src/features/settings/hooks/useGlobalSettings.js#L58-L60)).
 - **The default account is sample data** not linked to the signed-in student
-  ([localAccountStore.js:6-42](../../../frontend/src/services/localAccountStore.js#L6-L42)). Its
-  default bio is a placeholder word ("pangit", [localAccountStore.js:16](../../../frontend/src/services/localAccountStore.js#L16));
-  check what Settings shows before a live demo.
+  ([localAccountStore.js:6-42](../../../frontend/src/services/localAccountStore.js#L6-L42)).
 - **The 2FA "Turn on" error is set but not shown** when no contact is verified
   ([useGlobalSettings.js:217-224](../../../frontend/src/features/settings/hooks/useGlobalSettings.js#L217-L224)); board task T-20.
 - **HTTPS:** `crypto.subtle` only works in a secure context (HTTPS or `localhost`), so these features fail when
   the dev server is opened by its network address on a phone (board task T-31).
-- **No tests** cover this feature.
+- **Few tests** cover this feature: only the default account's clean-up of earlier defaults
+  ([localAccountStore.test.js](../../../frontend/src/services/localAccountStore.test.js)).
 
 ## 7. AI provenance
 
