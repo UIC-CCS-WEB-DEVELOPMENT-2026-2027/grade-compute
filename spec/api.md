@@ -213,3 +213,80 @@ Every endpoint here is for the `admin` role only. Lists are paginated (§1).
 Each administrator action writes an `audit_logs` row in the same transaction as the action itself:
 who, what, which record, a short summary, when (`spec/roles/admin.md` §9, owner decision, CP3, 2026-11-29). A
 temporary password is never written to it.
+
+## 6. How the React app calls the API
+
+All of this lives in `frontend/src/services/`; no component calls Axios itself.
+
+- **One Axios instance** (`frontend/src/services/api.js`): `baseURL: "/api"`, `withCredentials:
+  true`, `withXSRFToken: true`, `timeout` 20 seconds (90 seconds while the host is waking up, below).
+  It calls `GET /sanctum/csrf-cookie` before the first write.
+- **A sleeping host.** The free host sleeps after a while without traffic and can take up to a
+  minute to wake. The app sends `GET /up` as soon as the sign-in page opens, to wake it early.
+  If a request has had no answer after 5 seconds, its screen shows "Starting the server… This
+  can take up to a minute." in its status area, and the request waits up to 90 seconds.
+- **A request is cancelled when its screen closes.** Each screen's reads pass an `AbortController`
+  signal (Axios `signal`) and abort it when the component unmounts or its inputs change, so a slow
+  answer never lands on a screen that has moved on. A cancelled request shows nothing.
+- **A form can't be submitted twice.** While a write is on its way, its button is disabled and
+  shows that it's working, and pressing Enter again does nothing. The button comes back when the
+  answer arrives, whatever it is.
+- **Network errors can be retried.**
+  - Reads (`GET`) are retried automatically, once, after a network error or a 502, 503 or 504.
+  - Writes are never retried automatically, because a write that reached the server and lost its
+    answer could be made twice. The screen keeps what the user typed and offers "Try again".
+- **Expired session (401, 419):** the app goes to the sign-in page with the current path and query
+  (`?term=`, `?task=`), and returns there after signing in.
+- **Loading** follows T-JM-6's convention: shadcn's `Skeleton` where the layout's shape is known
+  (tables, cards, charts), and a pending button or spinner for actions.
+- **Messages** come from one helper in `frontend/src/services/` (T-JM-6), which turns the statuses
+  in §4 into their wording, so every screen words the same error the same way.
+- **Grades** are still computed in the browser with `frontend/src/lib/`, from the records the API
+  returns (§5.3).
+
+**Which endpoints each student screen uses:**
+
+| Screen | Reads | Writes |
+| --- | --- | --- |
+| Sign-in (F1) | `/up` | `register`, `login` |
+| Student Hub, My Subjects (F2, F3) | `enrolments`, `semesters/current` | `enrolments` (Add subject, join), `verification-requests/{id}/accept-link` or `decline-link` |
+| Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
+| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/score-changes` | `scores/{taskId}`, `tasks`, `PATCH enrolments/{id}/terms/{term}` |
+| Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
+| Rules (F10) | `rules`, `rules/{id}` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
+| Settings (F14) | `profile`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
+
+## 7. Laravel practices the API follows
+
+Each one is something to explain in the Code Defense (`docs/defense/`).
+
+- **Form Requests** validate every write (`php artisan make:request`), with the rules and messages
+  in one class per endpoint. A controller only sees input that passed.
+- **API Resources** shape every response (`php artisan make:resource`): the camelCase keys
+  (§1), the record shape (§5.3), and nothing the caller may not see (a professor's roster has no
+  self-reported scores).
+- **Policies** decide who may use each record (`php artisan make:policy`), as in §2, and the tests
+  try every role against every kind of record (T-JM-4; OWASP A01:2025, Broken Access Control).
+- **Rate limiting:** named limiters in `AppServiceProvider` (`RateLimiter::for`) and the `throttle`
+  middleware, as in §3.
+- **Pagination:** `paginate()` with API Resources for the administrator's lists; other lists are
+  bounded by one user's own data.
+- **Eager loading against N+1 queries:** queries load what the resource needs with `with()` (an
+  enrolment with its class, subject, rule, tasks and scores). `Model::preventLazyLoading()` is on
+  outside production, so a forgotten `with()` fails the tests instead of slowing the hosted app.
+- **Transactions** (`DB::transaction`) for writes that change several rows: joining with a link,
+  official scores and their history, deleting a rule with a replacement, deleting an account, and
+  every administrator action with its log entry.
+- **Mass assignment:** each model lists its `$fillable` columns, so a request can't set `role`,
+  `status` or `official_score` by adding a field.
+- **No raw SQL:** queries go through Eloquent and the query builder (`docs/LARAVEL_PLAN.md` §8).
+- **Secrets and errors:** keys live in `.env`, never in the repository; hosted, `APP_DEBUG=false`,
+  so a 500 shows no details (OWASP A02:2025, Security Misconfiguration).
+
+References: Laravel 12 docs for
+[Sanctum SPA authentication](https://laravel.com/docs/12.x/sanctum#spa-authentication),
+[validation (Form Requests)](https://laravel.com/docs/12.x/validation#form-request-validation),
+[API Resources](https://laravel.com/docs/12.x/eloquent-resources),
+[authorization (policies)](https://laravel.com/docs/12.x/authorization#creating-policies),
+[rate limiting](https://laravel.com/docs/12.x/routing#rate-limiting) and
+[preventing lazy loading](https://laravel.com/docs/12.x/eloquent-relationships#preventing-lazy-loading).
