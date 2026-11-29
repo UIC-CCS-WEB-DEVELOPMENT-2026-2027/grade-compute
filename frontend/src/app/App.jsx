@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { RequireStudent } from "./RequireStudent";
+import { RouteChangeFocus } from "./RouteChangeFocus";
 
 // Each page is its own chunk, downloaded when its route is first opened, so the
 // login page doesn't download Recharts and every screen (T-JM-18). The pages use
@@ -67,6 +68,7 @@ function PageLoading() {
 export function App() {
     return (
         <Router>
+            <RouteChangeFocus />
             <Suspense fallback={<PageLoading />}>
                 <Routes>
                     {/* Public / Authentication */}
