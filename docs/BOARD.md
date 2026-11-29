@@ -211,7 +211,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-3 · Database schema and seed data
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_feat-database-schema
+- State: done in PR #165
 - Areas: backend/ (database/, app/Models/)
 - Spec: docs/LARAVEL_PLAN.md §3 (data-model notes), §8; spec/data-model.md §5; spec/roles/
 - Done when: migrations (made with `php artisan make:model <Name> -m`, never in Workbench), models and seeders cover every table in `spec/data-model.md`, the roles' tables included; the seeders are written fresh from `frontend/src/services/db.json`; `php artisan migrate:fresh --seed` runs on Laragon's MySQL (`webdev2`)
@@ -650,5 +650,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-3 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
