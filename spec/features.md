@@ -184,3 +184,9 @@ The result messages are plain instructions, for example "Score at least {x} on e
 ### F20. Professor, parent and administrator workspaces — [PLANNED]
 
 See §6.
+
+### F22. When a screen fails — [BUILT]
+
+- If a screen throws an error while it renders, the app shows "Something went wrong" and "This screen ran into a problem. Reload the page, or go back to the Dashboard." instead of a blank page, with the buttons **Reload** (reloads the page) and **Go to the Dashboard** (a full page load of `/student/dashboard`; a signed-out visitor is then sent to `/`). The error is logged to the console (wording: owner decision, CP3, 2026-11-29).
+- Errors in event handlers and asynchronous code aren't caught.
+- **Files:** `frontend/src/components/ErrorBoundary.jsx`, used in `frontend/src/app/main.jsx`
