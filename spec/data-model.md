@@ -139,7 +139,7 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `subject_id` | foreign key to `subjects`, restrict on delete | |
 | `professor_id` | foreign key to `users`, null, restrict on delete | Set for a professor's class; null for a student-made one |
 | `professor_name` | string(100), null | The name a student typed for a student-made class |
-| `created_by` | foreign key to `users`, cascade on delete | The professor, or the student who added it |
+| `created_by` | foreign key to `users`, restrict on delete | The professor, or the student who added it. A professor with classes can't be deleted; a student's own classes are deleted before their account is (`SPEC.md` §6) |
 | `program_section` | string(30) | |
 | `semester` | enum: `first`, `second`, `summer` | |
 | `academic_year` | string(9) | For example `2026-2027` |
