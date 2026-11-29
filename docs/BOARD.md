@@ -404,7 +404,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-34 · Headings and small text
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_fix-headings-small-text
 - Areas: layout, settings, sandbox, subjects, term-records, auth
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX8, AX12, AX13, AX14 (T-JM-12); WCAG 2.2 SC 1.3.1, 1.4.3; `AGENTS.md` §7 (the `caption` role). Owner request, 2026-11-29
 - Done when: each signed-in page has one `h1`, its own title (the header's greeting becomes a `p` with the same look); Settings' row titles are `h3`; the sandbox's step numbers aren't read into their headings; the decorative "•" and "·" separators are `aria-hidden`; the text the audit lists in AX12 uses `type-small` instead of `caption`; the Account Actions description meets 4.5:1; every screen touched checked at 375, 768, 1024 and 1440
