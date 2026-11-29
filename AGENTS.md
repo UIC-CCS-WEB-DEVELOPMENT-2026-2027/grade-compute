@@ -157,7 +157,7 @@ backend/          The Laravel API. Run php, composer and artisan commands here
   - trailing commas wherever possible
   - lines up to 100 characters
 - Every JavaScript, JSX, CSS, JSON and HTML file follows it, including tests and scripts. Markdown is written by hand and is not formatted.
-- Run `npm run format` before committing. `npm run format:check` must pass.
+- Run `npm run format` before committing. `npm run format:check` must pass. A change in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/` (`vendor/bin/pint` fixes the formatting).
 - ESLint and Prettier decide formatting. Do not hand-format against them, change `frontend/.prettierrc.json`, or disable rules inline without a comment giving the reason. Changing the style needs the owner's approval.
 
 ## 7. UI standards
@@ -226,7 +226,7 @@ backend/          The Laravel API. Run php, composer and artisan commands here
   - it commits on a branch, never on `main`, and may push that branch (see Pushing below)
   - a developer who is not the owner can ask an agent only for a claim or a release, the same as their own board rights (`docs/TEAM_WORKFLOW.md` §5)
 - One logical change per commit. A pull request closes one task.
-- Before every commit: lint, format check (`npm run format:check`), build, and tests all pass.
+- Before every commit: lint, format check (`npm run format:check`), build, and tests all pass. A change in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`.
 - A commit that moves or renames files changes nothing else. Content changes go in a separate commit.
 - Commit messages: `type(scope): summary` — types `feat`, `fix`, `refactor`, `style`, `test`, `chore`, `docs`.
 - Stage files by name (`git add <path>`), never `git add .` or `-A`.

@@ -88,7 +88,9 @@ change)? Check `TEAM_WORKFLOW.md` §5. Some of those need a lock or a small PR o
 **5. Bring in `main` every day you work:** `git fetch origin` then `git merge origin/main`.
 
 **6. Before every commit:** `npm run format` (in `frontend/`). Before opening the PR:
-`npm run lint`, `npm run format:check`, `npm run build`, `npm test`. All four must pass.
+`npm run lint`, `npm run format:check`, `npm run build`, `npm test`. All four must pass. A change
+in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`
+(§2).
 
 **7. Open the PR.** Set your task's State to `done in PR #<n>` in the PR's last commit. Say which
 task it closes and which screen widths you checked (375, 768, 1024, 1440). Keep it small.
@@ -183,7 +185,7 @@ The full list is in `AGENTS.md` §5–7. These are the ones broken most often:
 | Problem | What to do |
 | --- | --- |
 | My claim push was rejected | `git pull --rebase`, then push again. A conflict on your State line means someone else got the task first (§3, step 2) |
-| Merge conflict in my feature branch | Resolve it, then run format, lint, build and tests again. If it's in someone else's area, ask them how their side should look |
+| Merge conflict in my feature branch | Resolve it, then run format, lint, build and tests again (and Pint and Pest, for a change in `backend/`). If it's in someone else's area, ask them how their side should look |
 | Conflict in `frontend/package-lock.json` | Don't edit it by hand. Take `main`'s copy, run `npm install` in `frontend/`, commit the result (`TEAM_WORKFLOW.md` §5) |
 | Lint or format check fails | Run `npm run format` first, then read the lint message. It usually names the rule |
 | The AI's code doesn't fit the project | Check you pasted the whole context pack. Then reply with the rule number it broke and ask for the full file again |
