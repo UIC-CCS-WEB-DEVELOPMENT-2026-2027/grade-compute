@@ -313,12 +313,12 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: F20; SPEC.md §1, §8; spec/roles/parent.md
 - Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only
 
-### T-JM-27 · Data privacy review and privacy notice
+### T-JM-27 · Data privacy review
 
 - State: claimed by June-05 on 2026-11-29, branch Manla_docs-privacy-review
-- Areas: docs/proposals/, then a privacy-notice page (its area set by the review)
-- Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user
-- Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified (the administrator's approval and its A/B test, `docs/proposals/README.md` M2), whether an adult student must also consent to a parent link, whether parents are told about the A/B test, how long the activity log (`audit_logs`) is kept, and what happens after a breach. Then the notice's wording and the Terms and Conditions (the Week 1 meeting; CP3, 2026-11-29) go into `SPEC.md` through its protocol, and the app shows them
+- Areas: docs/proposals/
+- Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user. M2's A/B test runs only during development; the deployed app keeps one variant for every parent (owner decision, 2026-11-29). The privacy notice and the Terms and Conditions are T-JM-48 (split, owner decision, 2026-11-29)
+- Done when: a review in `docs/proposals/`, checked against the primary sources, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified (the administrator's approval and its A/B test, `docs/proposals/README.md` M2), whether an adult student must also consent to a parent link, whether parents are told about the A/B test, how long the activity log (`audit_logs`) is kept, and what happens after a breach; it drafts the notice's wording and outlines the Terms and Conditions for T-JM-48, and lists the questions for the professor or UIC's data protection officer
 
 ### T-JM-35 · Research: deployment, client onboarding and the registrar role
 
@@ -333,6 +333,13 @@ spec, and adds React screens and the API endpoints behind them.
 - Areas: set by its spec (the parent portal)
 - Spec: M6 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md` (undecided at the meeting: it may calm a parent's reaction, or feel intrusive). After T-JM-11
 - Done when: to be specified with the owner: opt-in for parents, tried in user testing, and removed if parents find it unhelpful or intrusive
+
+### T-JM-48 · Privacy notice and Terms and Conditions
+
+- State: blocked: waits for T-JM-27's review, and for the owner to check it with the professor or UIC's data protection officer
+- Areas: set by T-JM-27's review (the page that shows them); SPEC.md with LOCK-spec
+- Spec: T-JM-27; M14 (CP3, 2026-11-29; `docs/proposals/README.md`); the Week 1 meeting (`docs/proposals/meeting-week1.md`). Split from T-JM-27 (owner decision, 2026-11-29)
+- Done when: the privacy notice's wording and the Terms and Conditions are in `SPEC.md` through its protocol (`AGENTS.md` §2), and the app shows them where T-JM-27's review says
 
 ## accessibility
 
