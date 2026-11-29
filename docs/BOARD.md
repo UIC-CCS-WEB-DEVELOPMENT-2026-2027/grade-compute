@@ -476,7 +476,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-19 · Smaller fonts that show text while loading
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_chore-woff2-fonts
 - Areas: frontend/src/assets/, frontend/src/index.css (rule file)
 - Spec: AGENTS.md §7 (Khand and General Sans only). After T-JM-14. Khand is a 347 kB TTF and General Sans Regular a 46 kB OTF; no `@font-face` sets `font-display`
 - Done when: every font file is WOFF2 (from the font's own source where it ships one, or converted where its licence allows; the conversion tool is not added to `frontend/package.json`); every `@font-face` sets `font-display: swap`; the fonts look the same at all four widths; the sizes before and after are in the PR
