@@ -293,3 +293,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** F22 (`spec/features.md`): the app-wide error screen (T-25, owner approved).
 - **2026-11-30:** §4 (`spec/grading-rules.md`), Targets: a Subject Detail target that is empty, text or outside 0–100 shows "Enter a target grade from 0 to 100." and goes back to the saved target, as the sandbox does; `spec/api.md` §5: the target's 422 message uses the same words (T-30, owner approved).
 - **2026-11-30:** §5 (`spec/data-model.md`): `school_classes.created_by` is restrict on delete, not cascade, so deleting a professor can't remove their classes and their students' scores (T-JM-3, owner approved).
+- **2026-11-30:** F14 (`spec/features.md`): a chosen Settings photo is cropped and resized to 256 by 256 px (JPEG) before it is saved, one still over 300 KB is refused, and a file that can't be read says so (T-26, owner approved).
