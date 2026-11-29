@@ -267,7 +267,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-26 · Database backup plan
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_docs-backup-plan
 - Areas: docs/, backend/ (only if the plan needs a scheduled export)
 - Spec: the hosted database's backup docs. TiDB Cloud Starter's free tier keeps automatic backups for 1 day, with no point-in-time restore
 - Done when: a backup plan in `docs/` says what is backed up, how often, where the copies are kept (never in the repository) and how long, and how a restore is tested once; it is agreed with the owner before T-JM-8 switches over
