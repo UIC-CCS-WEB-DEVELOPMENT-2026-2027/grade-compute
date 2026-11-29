@@ -85,7 +85,7 @@ ones in TEAM_WORKFLOW.md §4.
 - State: claimed by June-05 on 2026-11-30, branch Manla_fix-target-range-message
 - Areas: subject-detail
 - Spec: docs/ERROR_HANDLING_REVIEW.md E21 (T-21); AUDIT §12. Changes `SPEC.md` §4 through its protocol
-- Done when: a Subject Detail target outside 0–100 shows "Enter a target from 0 to 100." (wording approved at CP3, 2026-11-29), as the sandbox does, instead of quietly going back to the old value
+- Done when: a Subject Detail target outside 0–100 shows "Enter a target grade from 0 to 100." (wording approved at CP3, 2026-11-29: the sandbox's message; corrected 2026-11-30), as the sandbox does, instead of quietly going back to the old value
 
 ## sandbox
 
