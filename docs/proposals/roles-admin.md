@@ -8,7 +8,8 @@ tables in `spec/data-model.md` §5 (draft: [`data-model.md`](data-model.md)), en
 
 ## Open questions
 
-The text below follows the recommended answers.
+The text below follows the recommended answers, except where the owner chose another at CP3
+(2026-11-29; [`README.md`](README.md)): A1, A5, and the parent links (M2).
 
 **A1. What does "verifying a subject" (F3, D11) mean once professors have classes?**
 Recommended: **the administrator decides each request a student's Add subject makes, in one of
@@ -21,6 +22,11 @@ three ways:**
 Reason: it keeps D11 (unverified subjects are usable), gives the request a real end, and lets the
 administrator connect students to their professor's official scores without overwriting anything
 behind the student's back.
+**CP3 answer: link only.** Verifying a subject means making it official together with its
+professor: an administrator links it to the professor's class, and the student confirms. There is
+no "Approve" on its own; until a link is made, the request waits and the subject stays usable
+(D11). "Reject" stays, for a subject that doesn't exist. The administrator also sees which students
+are enrolled in each class (no grades), because they manage the whole college.
 
 **A2. Does the administrator see grades?**
 Recommended: **no, not in this version.** The administrator sees accounts, classes, subjects,
@@ -47,13 +53,18 @@ Recommended: **yes, in Laravel's log:** who did what to which record, and when. 
 screen in this version.
 Reason: approvals, deactivations and temporary passwords are the actions most worth tracing (OWASP
 A09:2025, Security Logging and Alerting Failures). The log needs no new table.
+**CP3 answer: an `audit_logs` table**, read on a read-only screen. A log file isn't enough: Render's
+disk is wiped on every redeploy. How long the records are kept is for the privacy review
+(T-JM-27).
 
 ---
 
 # CompUGrade — Administrator role [PLANNED]
 
 The administrator keeps CompUGrade's accounts and subjects trustworthy: they approve professor
-accounts, verify the subjects students add (F3, D11), and manage accounts. They don't see grades.
+accounts, verify the subjects students add by linking them to their professor's class (F3, D11),
+approve parent links, and manage accounts and classes for the whole college. They don't see
+grades.
 
 ## 1. Account
 
@@ -65,8 +76,8 @@ accounts, verify the subjects students add (F3, D11), and manage accounts. They 
 
 ## 2. Overview (`/admin`)
 
-Counts with links: professor accounts waiting for approval, verification requests waiting, and
-accounts by role.
+Counts with links: professor accounts waiting for approval, verification requests waiting,
+parent link requests waiting, and accounts by role.
 
 ## 3. Professor approvals (`/admin/professors`)
 
@@ -95,7 +106,6 @@ the student typed, and the date.
 
 For each request, the administrator chooses (open question A1):
 
-- **Approve:** the student's class becomes `verified`.
 - **Link** to a professor's class: the administrator searches the professor classes (by subject
   code, section or professor) and picks one. The request becomes `link proposed`, and the student
   sees on My Subjects: "Your professor has this subject in CompUGrade. Link it to see official
@@ -107,44 +117,80 @@ For each request, the administrator chooses (open question A1):
 Every decision records who made it and when. A student who removes the subject withdraws its
 request.
 
+A request whose professor's class isn't in CompUGrade yet stays waiting, and the subject stays
+usable and marked "Not verified" (D11). There is no approval without a professor's class.
+
 This makes F3's "Requests awaiting verification" list real: My Subjects shows the student's
 waiting, `link proposed` and rejected requests.
 
-## 6. Subjects (`/admin/subjects`)
+## 6. Classes (`/admin/classes`)
+
+- Every class in CompUGrade, 25 to a page, with search (subject code, section or professor) and
+  filters (semester, professor's or student-made).
+- **A class** (`/admin/classes/:classId`) shows its subject, section, semester, professor and rule,
+  and its roster: each enrolled student's name, email and program section. No scores or grades
+  (open question A2).
+
+## 7. Subjects (`/admin/subjects`)
 
 - The catalogue of subject codes and names, with search.
 - **Edit** fixes a code or a name (for example a typo). The change shows on every class of that
   subject. Two subjects can't end up with the same code and name.
 
-## 7. Parent links (`/admin/accounts/:userId`)
+## 8. Parent links (`/admin/parent-links`)
 
-- On a student's or parent's account, the administrator sees which parents and students are linked.
-- **Remove link**, after a confirmation, for example when a link was made by mistake. The student
-  and the parent each see that it's gone.
+Every parent link waits for an administrator (`spec/roles/parent.md` §2).
 
-## 8. What an administrator can't do
+- **The waiting list** shows, for each request: the parent's name, email and the relationship they
+  gave, the student's name, number and program section, how the request was made (a link code, the
+  guardian details, or the student's name and number), and the date.
+- **Approve** after checking the request against the school's own guardian record (the
+  enrolment form's guardian details, kept by the school outside CompUGrade). The link becomes
+  active, and the student and the parent each see it.
+- **Reject**, with a note of up to 200 characters that the parent sees.
+- On a student's or parent's account (`/admin/accounts/:userId`), the administrator sees which
+  parents and students are linked, and can **remove a link** after a confirmation, for example
+  when it was approved by mistake. The student and the parent each see that it's gone.
+
+## 9. Activity log (`/admin/activity`)
+
+Every administrator action is recorded (open question A5): approving or rejecting a professor,
+deciding a verification request, approving, rejecting or removing a parent link, deactivating or
+reactivating an account, setting a temporary password, creating an administrator, and editing a
+subject.
+
+- A read-only list, newest first, 25 to a page: when, which administrator, the action, the record,
+  and a short summary of the change. Filters: administrator, action, date.
+- Nobody can change or delete an entry from the app. A temporary password is never written to the
+  log, only that one was set.
+
+## 10. What an administrator can't do
 
 - See scores, grades, targets or sandbox plans (open question A2).
 - Change a class's tasks or scores, or anyone's rules.
 - Read a password: passwords are stored hashed. They can only set a temporary one (§4).
 - Delete an account (open question A4).
 
-## 9. Screens
+## 11. Screens
 
 | Route | Screen |
 | --- | --- |
 | `/admin` | Overview |
 | `/admin/professors` | Professor approvals |
 | `/admin/requests` | Verification requests |
+| `/admin/classes`, `/admin/classes/:classId` | Classes, and one class with its roster |
+| `/admin/parent-links` | Parent link requests |
 | `/admin/accounts`, `/admin/accounts/:userId` | Accounts, and one account with its parent links |
 | `/admin/subjects` | Subjects |
+| `/admin/activity` | Activity log |
 | `/settings` | Settings (F14) |
 
 Every screen follows `AGENTS.md` §7. The lists are paginated by the API (`spec/api.md`).
 
-## 10. Not in this version
+## 12. Not in this version
 
 - seeing grades or finding at-risk students (open question A2)
-- several schools, or administrators for one school only (`SPEC.md` §2)
+- several schools, or administrators for one college or department only (`SPEC.md` §2; the
+  deployment and onboarding research)
 - bulk account import
 - password reset by email (open question A3)
