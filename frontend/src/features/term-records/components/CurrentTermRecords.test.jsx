@@ -110,12 +110,15 @@ describe("entering a self-reported score", () => {
             expect(screen.getByRole("alert").textContent).toBe(
                 "Enter a score between 0 and 100, using no more than 3 digits before the decimal.",
             );
+            // The box points to its message, so it's read out again on return (AX15).
+            expect(input.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
         }
 
         // The next valid keystroke clears the message.
         type(input, "51");
         expect(screen.queryByRole("alert")).toBeNull();
         expect(input.getAttribute("aria-invalid")).toBe("false");
+        expect(input.hasAttribute("aria-describedby")).toBe(false);
     });
 
     it("uses the task’s own max score and digit count", () => {

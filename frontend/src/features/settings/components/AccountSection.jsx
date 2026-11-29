@@ -11,13 +11,13 @@ import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/features/settings/buttonStyl
 import { cn } from "@/lib/utils";
 
 const FIELDS = [
-    { name: "fullName", label: "Full name", type: "text" },
+    { name: "fullName", label: "Full name", type: "text", autoComplete: "name" },
     { name: "studentId", label: "Student ID", type: "text" },
     { name: "program", label: "Program / Course", type: "text" },
     { name: "yearLevel", label: "Year level", type: "text" },
     { name: "bio", label: "Short bio", multiline: true },
-    { name: "email", label: "Email address", type: "email" },
-    { name: "username", label: "Username", type: "text" },
+    { name: "email", label: "Email address", type: "email", autoComplete: "email" },
+    { name: "username", label: "Username", type: "text", autoComplete: "username" },
 ];
 
 // The photo and action buttons fill the width on phones, as before.
@@ -89,7 +89,7 @@ export function AccountSection({
                 </div>
 
                 <FieldGroup className="grid gap-4.5 lg:grid-cols-2">
-                    {FIELDS.map(({ name, label, type, multiline }) => {
+                    {FIELDS.map(({ name, label, type, multiline, autoComplete }) => {
                         const id = `account-${name}`;
                         const Control = multiline ? Textarea : Input;
                         return (
@@ -101,6 +101,7 @@ export function AccountSection({
                                     id={id}
                                     name={name}
                                     {...(multiline ? { rows: 4 } : { type })}
+                                    autoComplete={autoComplete}
                                     value={profile[name]}
                                     onChange={onFieldChange}
                                     disabled={!isEditing}
