@@ -9,7 +9,7 @@ time, through the protocol in `AGENTS.md` §2, in this order (`docs/LARAVEL_PLAN
 | [`scope.md`](scope.md) | `SPEC.md` §2 and §6 | The back end in scope; roles and access as the server enforces them |
 | [`roles-professor.md`](roles-professor.md) | `spec/roles/professor.md` | Classes, roster, tasks, official scores, linking a student's own subject |
 | [`roles-admin.md`](roles-admin.md) | `spec/roles/admin.md` | Professor approvals, verification requests, accounts, subjects |
-| [`roles-parent.md`](roles-parent.md) | `spec/roles/parent.md` | Linking with the student's code; official grades, read-only |
+| [`roles-parent.md`](roles-parent.md) | `spec/roles/parent.md` | Links an administrator approves (three A/B variants); official grades, read-only |
 | [`data-model.md`](data-model.md) | `spec/data-model.md` §5 | Every table, in Laravel's naming; seed data |
 | [`api.md`](api.md) | `spec/api.md` (new) | Every endpoint, who may call it, what it accepts, its errors; how the React app calls it; the Laravel practices |
 
