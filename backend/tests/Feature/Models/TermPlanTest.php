@@ -23,10 +23,11 @@ test('targets, criteria and draft scores are cast', function () {
         'draft_scores' => ['12' => '18'],
     ])->fresh();
 
+    // toEqual, not toBe: MySQL's JSON type doesn't keep the order of an object's keys.
     expect($plan->desired_final_grade)->toBe('85.50')
         ->and($plan->sandbox_desired_final_grade)->toBe('90.00')
-        ->and($plan->criteria)->toBe(['AT' => ['upcoming' => 2, 'expected' => 80]])
-        ->and($plan->draft_scores)->toBe([12 => '18']);
+        ->and($plan->criteria)->toEqual(['AT' => ['upcoming' => 2, 'expected' => 80]])
+        ->and($plan->draft_scores)->toEqual([12 => '18']);
 });
 
 test('the optional columns can be empty', function () {

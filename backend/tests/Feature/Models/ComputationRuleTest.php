@@ -28,10 +28,14 @@ test('the json columns come back as arrays', function () {
         'effective_multipliers' => ['AT' => 0.49, 'TLA' => 0.21, 'Exam' => 0.3],
     ])->fresh();
 
+    // Lists keep their order. Objects are compared with toEqual, because MySQL's JSON
+    // type doesn't keep the order of an object's keys.
     expect($rule->tags)->toBe(['Graduate', 'Undergraduate'])
         ->and($rule->schools)->toBe(['University of the Immaculate Conception'])
-        ->and($rule->criteria)->toBe($criteria)
-        ->and($rule->effective_multipliers)->toBe(['AT' => 0.49, 'TLA' => 0.21, 'Exam' => 0.3]);
+        ->and($rule->criteria)->toEqual($criteria)
+        ->and(array_column($rule->criteria, 'id'))->toBe(['classwork', 'Exam'])
+        ->and(array_column($rule->criteria[0]['children'], 'id'))->toBe(['AT', 'TLA'])
+        ->and($rule->effective_multipliers)->toEqual(['AT' => 0.49, 'TLA' => 0.21, 'Exam' => 0.3]);
 });
 
 test('a rule belongs to its owner, and a template to nobody', function () {
