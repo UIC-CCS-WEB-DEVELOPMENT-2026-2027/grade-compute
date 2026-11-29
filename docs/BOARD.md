@@ -274,7 +274,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-29 · Back-end checks in the docs
 
-- State: todo
+- State: claimed by June-05 on 2026-11-29, branch Manla_docs-backend-checks
 - Areas: README.md, AGENTS.md §6 and §8, docs/DEVELOPER_GUIDE.md, docs/TEAM_WORKFLOW.md
 - Spec: found after T-JM-17 (owner request, 2026-11-29). T-JM-17 added the back end's commands to `AGENTS.md` §4 and `docs/DEVELOPER_GUIDE.md` §2, but the checklists elsewhere name only the React app's. No spec change
 - Done when: every place that lists the checks to run before a commit or a pull request (`README.md`, `AGENTS.md` §6 and §8, `docs/DEVELOPER_GUIDE.md`'s steps, `docs/TEAM_WORKFLOW.md`'s formatting rule and pull-request checklist) also says that a change in `backend/` needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`; `README.md` says how to set up and start the API, or points to `docs/DEVELOPER_GUIDE.md` §2 for it
