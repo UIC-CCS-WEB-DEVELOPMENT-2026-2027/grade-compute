@@ -11,6 +11,11 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - **Register** as Student (the new user is signed in) or as Professor (see §6).
 - **Route guard:** every route except `/` needs a signed-in student. Anyone else is sent to `/`, and only the pathname is kept for the return trip (AUDIT B14).
 - **Passwords** are stored in plaintext (AUDIT B15).
+- **With the back end — `[PLANNED]`** (`spec/api.md` §5.1): one sign-in page for every role, by
+  email only. A failed sign-in says "The email or password is incorrect.", whether or not the
+  account exists. Registering offers Student, Professor or Parent ("Choose Student, Professor or
+  Parent."). Passwords are hashed on the server, and a new professor waits for an
+  administrator's approval (`SPEC.md` §6).
 - **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/app/RequireStudent.jsx`, `frontend/src/services/session.js`, `frontend/src/services/db.js`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
@@ -29,6 +34,9 @@ The Dashboard shows a "Recent Updates" list, but its content is fixed sample tex
 - The same subjects table, with a semester picker. Only the current semester can be selected.
 - **Missing:** the "Requests awaiting verification" list exists but can never appear (AUDIT B8).
 - **Verification:** an admin-side feature, `[PLANNED]` (§6). A pending (unverified) subject is fully usable by the student.
+- **With the back end — `[PLANNED]`:** "Requests awaiting verification" shows the student's
+  waiting, `link proposed` and rejected requests, and the student accepts or declines a proposed
+  link (`spec/roles/admin.md` §5).
 - **Files:** `frontend/src/pages/student/SubjectMenu.jsx`
 
 ### F4. Add subject — [BUILT]
@@ -38,6 +46,10 @@ The Dashboard shows a "Recent Updates" list, but its content is fixed sample tex
 - **What it creates:**
   - a class in the current semester, with status `pending`, 3 units and a target of 90
   - a `verificationQueue` request
+- **With the back end — `[PLANNED]`** (`spec/api.md` §5.3): a code the student already has is
+  refused only within the same semester and academic year, so a retake in a later semester is
+  allowed (owner decision, CP3, 2026-11-29). A student can also join a professor's class with its
+  join code (`spec/roles/professor.md` §3).
 - **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/lib/subjects.js` (`addSubject`, `getInitialRuleId`)
 
 ### F5. Remove subject — [BUILT]
@@ -97,6 +109,11 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment. 
   - A subject a professor creates uses that professor's rule.
   - A subject a student creates uses a rule the student makes.
   - If a student-made subject is later linked to a professor-made one, it is overwritten by the professor-made subject and its rule (see §10).
+- **With the back end — `[PLANNED]`** (`spec/api.md` §5.5): rules belong to their creator, and
+  template rules (with no owner) can be read and duplicated by everyone, so "At least one grade
+  computation rule must exist" no longer applies. A rule's usage counts the user's classes, and
+  deleting a rule moves classes to its replacement; subjects have no default rule
+  (`spec/data-model.md` §5). A rule's name is at most 100 characters.
 - **Files:** `frontend/src/lib/rules.js`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/features/grade-rules/hooks/useRuleEditor.js`, `frontend/src/features/grade-rules/components/{PillEditor,PillLevel,RuleCard,RuleBar,RuleFormula,RuleHierarchyTable,RulePieChart,RuleLegend,DeleteRuleDialog,DeleteRuleButton,RuleDialog,RuleSubjectList,RuleWarning}.jsx`
 
 ### F11. Historical analytics — [PARTIAL]
@@ -134,6 +151,14 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   - Help opens only from Security (B2)
   - Download and Clear do nothing, and the toggles aren't saved (B3)
   - the account is stored per browser, not per user, and changing the password here doesn't change the login password (B4)
+- **With the back end — `[PLANNED]`** (`spec/api.md` §5.2): the account is the signed-in user's,
+  kept on the server. The password change is real and signs out the other sessions, and the
+  sessions list shows real sessions. Two-factor sign-in and the simulated verification code
+  aren't offered; two-factor is `[PLANNED]` until a real second factor exists. A chosen photo is
+  resized to 256 by 256 px (JPEG) before it is saved, and one still over 300 KB is refused. The
+  toggles are saved. "Download my data" gives a JSON file of everything the account owns, and
+  "Delete my account" (students and parents, after typing their password) replaces "Clear". A
+  student has a "Parents and guardians" section (`spec/roles/parent.md` §2).
 - **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/services/localAccountStore.js`, `frontend/src/services/prototypeVerification.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection}.jsx`
 
 ### F15. Stored-data upgrade — [BUILT]
