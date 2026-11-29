@@ -43,7 +43,7 @@ Audience:
 
 ## 2. Scope by phase
 
-**Phase 1 (MVP) includes** the student experience only, as a standalone student environment:
+**Phase 1 (MVP)** is the student experience:
 
 - sign-in
 - the Student Hub
@@ -54,18 +54,43 @@ Audience:
 - grade history
 - account settings
 
-All data stays in the browser. There is no backend.
+**Today** all data stays in the browser. There is no backend.
 
-**Phase 1 excludes:**
+**The back end — `[PLANNED]`** (T-JM-3 to T-JM-8, `docs/LARAVEL_PLAN.md`). Phase 1 moves onto
+a shared back end: `backend/`, a Laravel 12 REST API with Sanctum's cookie sign-in, stores every
+account and record in a MySQL database (MySQL 8 on Laragon locally, TiDB Cloud when hosted). The
+React app (`frontend/`) calls it through `frontend/src/services/`. Grades are still computed in
+the browser by `frontend/src/lib/` (§4). The API stores rules and scores, checks every input, and
+decides who may read and write each record (§6). `spec/api.md` lists every endpoint, and
+`spec/data-model.md` §5 every table. Once it is built, only per-browser display choices stay in
+`localStorage`: the sidebar's minimised state and the rule-card thumbnail.
 
-- professor, parent and administrator workspaces (these roles are locked)
-- integrations, notifications and exports
+**After Phase 1, specified ahead and built one at a time** (`[PLANNED]`, each in `spec/roles/`):
+
+- **Professor workspace** (`spec/roles/professor.md`): classes with the professor's own rules,
+  a roster with missing tasks, tasks, and official scores with their change history.
+- **Administrator workspace** (`spec/roles/admin.md`): approving professor accounts and parent
+  links, verifying student-added subjects by linking them to their professor's class, managing
+  accounts and classes, and an activity log.
+- **Parent portal** (`spec/roles/parent.md`): a read-only view of a linked student's official
+  grades, once an administrator has approved the link.
+
+Until a workspace is built, its role can sign in only to a page that says the workspace is coming
+soon (§6). Registrar and school (client) accounts aren't specified yet (T-JM-35).
+
+**Excluded from Phase 1 and from the role workspaces:**
+
+- integrations (Google Classroom, Microsoft Teams), bulk CSV or Excel upload and export
+- email and SMS notifications and alerts
+- chat, tickets and "Report a problem", until their specs are approved (T-JM-36 to T-JM-38)
+- several schools in one deployment
 - everything in §8
 
 **After the clean-up job.** These are owner-approved follow-up branches, not part of this job, and none of them is built yet:
 
 - **Branding:** logo, product name, favicon and page title.
-- **Semesters:** show the class's real semester on Subject Detail (AUDIT B7), and assign semesters without depending on today's date (AUDIT B12).
+- **Semesters:** show the class's real semester on Subject Detail (AUDIT B7), and assign semesters without depending on today's date (AUDIT B12). With the back end, each class stores its semester
+  and academic year, and the server works out the current semester in Manila time.
 - **Features the UI already points to:** the CSV export promised in the sidebar Help, a real "Recent Updates" feed, and the header bell and profile menu (AUDIT B13).
 - **Gauge enhancements (F17):** details to be decided then.
 
@@ -173,3 +198,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-13:** F1, F5, F7, F9–F12, F14 and §4: file paths updated after the follow-up tasks (FU1–FU3, owner approved).
 - **2026-11-24:** §3, §4 and §5 moved word for word into `spec/features.md`, `spec/grading-rules.md` and `spec/data-model.md`. Added "Where things are" and the role-spec rule. Section and feature numbers are unchanged (owner approved).
 - **2026-11-28:** §6 (c), F1–F15, F17, F18 and §5: file paths start with `frontend/` after the React app moved there (T-JM-14, owner approved).
+- **2026-11-29:** §2: the back end and the three role workspaces added as `[PLANNED]` beside today's scope; registrar and school accounts not specified yet; chat, tickets and "Report a problem" excluded until their specs (T-JM-1, CP3, owner approved).
