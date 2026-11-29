@@ -14,20 +14,21 @@ end"), `SPEC.md` §6 (who may read and write what) and `spec/roles/` (the role w
 ## Open questions
 
 The text below follows the recommended answers. Each one needs the owner's decision, and the ones
-marked **DPO** need the professor's or the DPO's check too.
+marked **DPO** need the professor's or the DPO's check too. An approved answer still goes into the
+spec through the protocol in `AGENTS.md` §2.
 
-| # | Question | Recommended |
-| --- | --- | --- |
-| PR1 | Who is responsible for the data (§2) | In development, the team. Once a school deploys it, the school is the controller and the team its processor, under a written agreement. **DPO** |
-| PR2 | The lawful basis for grades (§3) | The student's consent, specific to CompUGrade's purposes, given when they register and recorded with the notice's version and the date. **DPO** |
-| PR3 | A record of that consent (§3) | Two columns on `users`, `privacy_accepted_at` and `privacy_notice_version`, added before B2 builds the tables |
-| PR4 | What each role sees (§4) | `SPEC.md` §6 already keeps each role to what it needs, except that an administrator reads whole accounts. Narrow that to the name, email, role, status and, for a student, the student number |
-| PR5 | How a parent link is verified, and must an adult student consent (§5) | **The student confirms every link** before the administrator decides it, whatever the variant. Most students are adults, and a parent's authority ends at 18. **DPO** |
-| PR6 | Are parents told about the A/B test (§6) | The test runs only during development (owner decision, 2026-11-29), with QA accounts. Anyone real who takes part in a test is told first and agrees. The deployed app keeps one variant, so there is nothing to tell |
-| PR7 | How long the activity log is kept (§7) | Two years from each entry, then deleted automatically. **DPO** |
-| PR8 | How long other data is kept (§7) | A deactivated account is deleted two years after it was deactivated; a deleted account is gone at once, with its records. **DPO** |
-| PR9 | What happens after a breach (§8) | A short breach procedure in `docs/`, with the 72-hour notice to the National Privacy Commission (NPC) and the people affected; in deployment, the team tells the school at once and the school notifies. **DPO** |
-| PR10 | Where the notice and the Terms are shown (§9) | Their own pages, linked from the sign-in page and Settings; registering needs a checkbox that isn't ticked in advance |
+| # | Question | Recommended | Owner's answer (2026-11-29) |
+| --- | --- | --- | --- |
+| PR1 | Who is responsible for the data (§2) | In development, the team. Once a school deploys it, the school is the controller and the team its processor, under a written agreement. **DPO** | — |
+| PR2 | The lawful basis for grades (§3) | The student's consent, specific to CompUGrade's purposes, given when they register and recorded with the notice's version and the date. **DPO** | — |
+| PR3 | A record of that consent (§3) | Two columns on `users`, `privacy_accepted_at` and `privacy_notice_version`, added before B2 builds the tables | Approved |
+| PR4 | What each role sees (§4) | `SPEC.md` §6 already keeps each role to what it needs, except that an administrator reads whole accounts. Narrow that to the name, email, role, status and, for a student, the student number | — |
+| PR5 | How a parent link is verified, and must an adult student consent (§5) | **The student confirms every link** before the administrator decides it, whatever the variant. Most students are adults, and a parent's authority ends at 18. **DPO** | Open. If variant A is kept in deployment, the student's link code is the consent and no extra step is needed (§5) |
+| PR6 | Are parents told about the A/B test (§6) | The test runs only during development (owner decision, 2026-11-29), with QA accounts. Anyone real who takes part in a test is told first and agrees. The deployed app keeps one variant, so there is nothing to tell | — |
+| PR7 | How long the activity log is kept (§7) | Two years from each entry, then deleted automatically. **DPO** | Approved, still to check with the DPO |
+| PR8 | How long other data is kept (§7) | A deactivated account is deleted two years after it was deactivated; a deleted account is gone at once, with its records. **DPO** | Approved, still to check with the DPO |
+| PR9 | What happens after a breach (§8) | A short breach procedure in `docs/`, with the 72-hour notice to the National Privacy Commission (NPC) and the people affected; in deployment, the team tells the school at once and the school notifies. **DPO** | — |
+| PR10 | Where the notice and the Terms are shown (§9) | Their own pages, linked from the sign-in page and Settings; registering needs a checkbox that isn't ticked in advance | — |
 
 ## 1. Sources
 
@@ -153,6 +154,10 @@ grades as your *relationship*. Allow / Decline." The administrator then checks t
 record as now. Every student confirms, whatever their age, so CompUGrade doesn't have to collect
 birth dates to tell minors from adults. A student can remove a link at any time, as now, which
 withdraws that consent.
+
+**If variant A is the one kept** (§6), the confirmation is already there: the student makes the
+code and gives it to the parent, and that is their consent. The link needs no extra step and no
+new status. Variants B and C need the confirmation.
 
 If a school wants parents of minor students linked without the student's confirmation, that is a
 school setting for T-JM-35, and needs the student's birth date. Not recommended for now.
