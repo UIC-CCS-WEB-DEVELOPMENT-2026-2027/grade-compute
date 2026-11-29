@@ -85,7 +85,7 @@ ones in TEAM_WORKFLOW.md §4.
 - State: todo
 - Areas: subject-detail
 - Spec: docs/ERROR_HANDLING_REVIEW.md E21 (T-21); AUDIT §12. Changes `SPEC.md` §4 through its protocol
-- Done when: a Subject Detail target outside 0–100 shows "Enter a target from 0 to 100.", as the sandbox does, instead of quietly going back to the old value
+- Done when: a Subject Detail target outside 0–100 shows "Enter a target from 0 to 100." (wording approved at CP3, 2026-11-29), as the sandbox does, instead of quietly going back to the old value
 
 ## sandbox
 
@@ -94,7 +94,7 @@ ones in TEAM_WORKFLOW.md §4.
 - State: proposed
 - Areas: sandbox
 - Spec: F18 [PARTIAL]; SPEC.md §10 D8
-- Done when: the sandbox result messages use encouraging wording approved by the owner
+- Done when: the sandbox result messages use encouraging wording approved by the owner, with short, light motivational quotes against burnout (the Week 1 meeting; CP3, 2026-11-29)
 
 ## grade-rules
 
@@ -162,8 +162,8 @@ ones in TEAM_WORKFLOW.md §4.
 
 - State: todo
 - Areas: settings
-- Spec: docs/ERROR_HANDLING_REVIEW.md E19 and E17's photo size (T-21); AUDIT §12; F14 in `SPEC.md` through its protocol. The photo size limit, or resizing, is the owner's decision. Narrowed (owner decision, 2026-11-28): E16, E18 and the rest of E17 only fix `localStorage`, so they are dropped
-- Done when: an unreadable image says "That image couldn't be read. Try another file."; a photo over the limit the owner sets is refused with a message, or resized, as the owner decides
+- Spec: docs/ERROR_HANDLING_REVIEW.md E19 and E17's photo size (T-21); AUDIT §12; F14 in `SPEC.md` through its protocol. The photo size limit: resize, then cap (owner decision, CP3, 2026-11-29; `docs/proposals/data-model.md` D3). Narrowed (owner decision, 2026-11-28): E16, E18 and the rest of E17 only fix `localStorage`, so they are dropped
+- Done when: an unreadable image says "That image couldn't be read. Try another file."; a chosen photo is resized to 256 by 256 px (JPEG) before it is saved, and one still over 300 KB is refused with "This photo is too large."
 
 ### T-JM-28 · Replace the placeholder Settings bio
 
@@ -311,7 +311,7 @@ spec, and adds React screens and the API endpoints behind them.
 - State: todo
 - Areas: docs/proposals/, then a privacy-notice page (its area set by the review)
 - Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user
-- Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified, and what happens after a breach. Then the notice's wording goes into `SPEC.md` through its protocol, and the app shows it
+- Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified (the administrator's approval and its A/B test, `docs/proposals/README.md` M2), whether an adult student must also consent to a parent link, whether parents are told about the A/B test, how long the activity log (`audit_logs`) is kept, and what happens after a breach. Then the notice's wording and the Terms and Conditions (the Week 1 meeting; CP3, 2026-11-29) go into `SPEC.md` through its protocol, and the app shows them
 
 ## accessibility
 
@@ -329,7 +329,7 @@ owner makes its decisions during implementation.
 
 - State: proposed
 - Areas: settings, frontend/src/index.css (rule file), frontend/index.html (coordinate with T-16)
-- Spec: docs/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol
+- Spec: docs/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol. The options include dark mode (the Week 1 meeting; CP3, 2026-11-29), which adds a second theme (`AGENTS.md` §7)
 - Done when: to be specified with the owner, one option at a time
 
 ### T-JM-22 · A title for every page
@@ -343,8 +343,8 @@ owner makes its decisions during implementation.
 
 - State: todo
 - Areas: shared (frontend/src/index.css, rule file), frontend/src/components/ui/, history (frontend/src/components/history-chart/), grade-rules
-- Spec: docs/ACCESSIBILITY_AUDIT.md AX1, AX2, AX3, AX11 (T-JM-12); WCAG 2.2 SC 1.4.11, 2.4.7, 4.1.2. Owner request, 2026-11-29. The ring colour is the owner's choice (the audit suggests `--primary`). The token change goes in its own small PR first
-- Done when: the `--ring` and `--sidebar-ring` tokens are opaque with at least 3:1 against the card, the page background and the sidebar, and the shadcn components use them at full strength; a focused input keeps a visible border; tab panels (`TabsContent`) show the ring when focused; the history charts have no silent tab stop (the accessibility layer off with `role="img"` on the wrapper, or kept with a visible ring if the arrow keys show the tooltip); the rule pie chart has no tab stop (`rootTabIndex={-1}`); every screen checked by keyboard at 375, 768, 1024 and 1440
+- Spec: docs/ACCESSIBILITY_AUDIT.md AX1, AX2, AX3, AX11 (T-JM-12); WCAG 2.2 SC 1.4.11, 2.4.7, 4.1.2. Owner request, 2026-11-29. The ring colour is `--primary` (`#406093`; owner decision, CP3, 2026-11-29). The token change goes in its own small PR first
+- Done when: the `--ring` and `--sidebar-ring` tokens are `--primary` (`#406093`), opaque, with at least 3:1 against the card, the page background and the sidebar (6.34:1, 5.89:1 and 5.74:1), and the shadcn components use them at full strength; a focused input keeps a visible border; tab panels (`TabsContent`) show the ring when focused; the history charts have no silent tab stop (the accessibility layer off with `role="img"` on the wrapper, or kept with a visible ring if the arrow keys show the tooltip); the rule pie chart has no tab stop (`rootTabIndex={-1}`); every screen checked by keyboard at 375, 768, 1024 and 1440
 
 ### T-JM-31 · Focus and scroll after changing page
 
@@ -416,7 +416,7 @@ owner makes its decisions during implementation.
 - State: todo
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5), shared (a new component)
 - Spec: docs/ERROR_HANDLING_REVIEW.md E6 (T-21); AUDIT §12. Its wording goes in `SPEC.md` through its protocol
-- Done when: an exception while a screen renders shows a short message with "Reload" and "Go to the Dashboard" instead of a blank page, and the error is logged to the console
+- Done when: an exception while a screen renders shows "Something went wrong" and "This screen ran into a problem. Reload the page, or go back to the Dashboard.", with the buttons "Reload" and "Go to the Dashboard" (wording approved at CP3, 2026-11-29), instead of a blank page, and the error is logged to the console
 
 ### T-28 · Plain-language save errors
 
