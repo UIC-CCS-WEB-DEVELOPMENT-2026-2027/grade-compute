@@ -170,7 +170,7 @@ whole link happens, or nothing changes.
 | `POST /api/classes/{id}/tasks` | its professor | `term`, `criterionKey`, `title`, `description`, `maxScore` | 201, the task, numbered next in its criterion | 422 |
 | `PATCH /api/tasks/{id}` | its class's professor | any of `title`, `description`, `maxScore`, and `updatedAt` | the task | 409; 422: "Some scores are higher than this maximum." |
 | `DELETE /api/tasks/{id}` | its class's professor | — | 204, with its scores | 404 |
-| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null and `reason` is optional (up to 200 characters) | 200, the saved scores. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (P5) | 409 with each changed entry's current score; 422 with `errors["entries.3.officialScore"]` |
+| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null and `reason` is optional (up to 200 characters) | 200, the saved scores. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with each changed entry's current score; 422 with `errors["entries.3.officialScore"]` |
 | `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes: task, student, old and new score, who, when, reason | — |
 
 ### 5.7 Parent links and the parent portal

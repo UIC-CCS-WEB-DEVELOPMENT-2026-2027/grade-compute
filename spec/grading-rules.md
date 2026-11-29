@@ -90,6 +90,10 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - **"Target reached":** the last point is at or above the target.
 - **Plan points:** criteria that use the required % come first, then those with an expected %. The fill is `required`, or 100 if the target is impossible, or the current grade clamped to 0–100 if it is already reached.
 
+> **With the back end — `[PLANNED]`** (`spec/data-model.md` §5). Every task has a `createdAt`,
+> so the task order no longer needs the timestamp in a `CUSTOM-<ms>` id. Ids become numbers and
+> are compared as they come.
+
 **Celebration** (`useSubjectDetail.js`, `celebration.js`)
 
 - Fires when the **official or the expected** term grade goes from below the target to at or above it.
