@@ -383,7 +383,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-31 · Focus and scroll after changing page
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-route-focus-scroll
+- State: done in PR #174
 - Areas: frontend/src/app/ (App.jsx is a rule file), frontend/src/pages/, layout
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX5 (T-JM-12); WCAG 2.2 SC 2.4.3. Owner request, 2026-11-29. The audit's AX4 (page titles) is T-JM-22
 - Done when: after a route change the page scrolls to the top, unless `?task=` asks for a task, and focus moves to the page's `h1` (`tabIndex={-1}`) so a screen reader reads it out; one small component in `frontend/src/app/` does it; a test covers the scroll, the `?task=` case and the focus; every screen checked at 375, 768, 1024 and 1440
