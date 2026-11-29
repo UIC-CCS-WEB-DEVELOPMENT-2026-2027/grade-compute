@@ -315,7 +315,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-27 · Data privacy review
 
-- State: claimed by June-05 on 2026-11-29, branch Manla_docs-privacy-review
+- State: done in PR #160
 - Areas: docs/proposals/
 - Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user. M2's A/B test runs only during development; the deployed app keeps one variant for every parent (owner decision, 2026-11-29). The privacy notice and the Terms and Conditions are T-JM-48 (split, owner decision, 2026-11-29)
 - Done when: a review in `docs/proposals/`, checked against the primary sources, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified (the administrator's approval and its A/B test, `docs/proposals/README.md` M2), whether an adult student must also consent to a parent link, whether parents are told about the A/B test, how long the activity log (`audit_logs`) is kept, and what happens after a breach; it drafts the notice's wording and outlines the Terms and Conditions for T-JM-48, and lists the questions for the professor or UIC's data protection officer
