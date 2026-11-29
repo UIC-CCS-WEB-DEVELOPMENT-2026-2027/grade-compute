@@ -492,7 +492,7 @@ owner makes its decisions during implementation.
 
 - State: todo
 - Areas: set by its spec (a new feature folder, layout, backend-api, backend-data)
-- Spec: M5, M1, P5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-9
+- Spec: M5, M1, P5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-9. Photos go in the database like the profile photo; if tickets need larger or many files, they go to S3-compatible object storage through Laravel's `s3` disk (a new package and account, the owner's approval; not Google Drive, owner decision, CP3, 2026-11-29)
 - Done when: a student can raise a ticket on a score whose official value differs from their own entry, optionally with a photo from their device (resized and capped like the profile photo, D3) and pointing to the score's change history (P5); the class's professor answers it; tickets are reached from the sidebar; as the approved spec describes
 
 ### T-JM-38 · Report a problem
