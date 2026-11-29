@@ -82,7 +82,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-30 · Out-of-range target message on Subject Detail
 
-- State: proposed
+- State: todo
 - Areas: subject-detail
 - Spec: docs/ERROR_HANDLING_REVIEW.md E21 (T-21); AUDIT §12. Changes `SPEC.md` §4 through its protocol
 - Done when: a Subject Detail target outside 0–100 shows "Enter a target from 0 to 100.", as the sandbox does, instead of quietly going back to the old value
@@ -160,7 +160,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-26 · Settings photo upload fails safely
 
-- State: proposed
+- State: todo
 - Areas: settings
 - Spec: docs/ERROR_HANDLING_REVIEW.md E19 and E17's photo size (T-21); AUDIT §12; F14 in `SPEC.md` through its protocol. The photo size limit, or resizing, is the owner's decision. Narrowed (owner decision, 2026-11-28): E16, E18 and the rest of E17 only fix `localStorage`, so they are dropped
 - Done when: an unreadable image says "That image couldn't be read. Try another file."; a photo over the limit the owner sets is refused with a message, or resized, as the owner decides
@@ -267,7 +267,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-26 · Database backup plan
 
-- State: proposed
+- State: todo
 - Areas: docs/, backend/ (only if the plan needs a scheduled export)
 - Spec: the hosted database's backup docs. TiDB Cloud Starter's free tier keeps automatic backups for 1 day, with no point-in-time restore
 - Done when: a backup plan in `docs/` says what is backed up, how often, where the copies are kept (never in the repository) and how long, and how a restore is tested once; it is agreed with the owner before T-JM-8 switches over
@@ -308,7 +308,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-27 · Data privacy review and privacy notice
 
-- State: proposed
+- State: todo
 - Areas: docs/proposals/, then a privacy-notice page (its area set by the review)
 - Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user
 - Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified, and what happens after a breach. Then the notice's wording goes into `SPEC.md` through its protocol, and the app shows it
@@ -413,14 +413,14 @@ owner makes its decisions during implementation.
 
 ### T-25 · App-wide error boundary
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5), shared (a new component)
 - Spec: docs/ERROR_HANDLING_REVIEW.md E6 (T-21); AUDIT §12. Its wording goes in `SPEC.md` through its protocol
 - Done when: an exception while a screen renders shows a short message with "Reload" and "Go to the Dashboard" instead of a blank page, and the error is logged to the console
 
 ### T-28 · Plain-language save errors
 
-- State: proposed
+- State: dropped: the API's error messages (`spec/api.md` §4, T-JM-6) replace the save errors it fixes (owner decision, CP3, 2026-11-29)
 - Areas: shared (the helper) first, then layout, sandbox, subject-detail, term-records, subjects, grade-rules
 - Spec: docs/ERROR_HANDLING_REVIEW.md E11–E14 (T-21); AUDIT §12. Wording goes in `SPEC.md` through its protocol. It touches six areas: one small shared PR for the helper, then one PR per area
 - Done when: one helper in `frontend/src/services/` turns a save error into plain words and logs the details, and every save message uses it; Remove subject shows its error in the dialog; the sandbox and the Subject Detail target say so when the data can't be read; Current Term Records no longer says "sandbox changes"
@@ -434,28 +434,28 @@ owner makes its decisions during implementation.
 
 ### T-JM-18 · Lazy-load the pages
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5)
 - Spec: React's `lazy` docs (react.dev/reference/react/lazy). After T-JM-14 and T-25. The build today is one 1.1 MB JavaScript file (331 kB gzipped), and the login page downloads Recharts and every screen
 - Done when: each page in `App.jsx` loads with `React.lazy` (named exports kept through `.then((m) => ({ default: m.X }))`) behind a `<Suspense>` fallback; a chunk that fails to load (for example after a new deploy) reaches T-25's error boundary with "Reload"; the login page no longer downloads Recharts; the build has no chunk over 500 kB; the size before and after is in the PR
 
 ### T-JM-19 · Smaller fonts that show text while loading
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/assets/, frontend/src/index.css (rule file)
 - Spec: AGENTS.md §7 (Khand and General Sans only). After T-JM-14. Khand is a 347 kB TTF and General Sans Regular a 46 kB OTF; no `@font-face` sets `font-display`
 - Done when: every font file is WOFF2 (from the font's own source where it ships one, or converted where its licence allows; the conversion tool is not added to `frontend/package.json`); every `@font-face` sets `font-display: swap`; the fonts look the same at all four widths; the sizes before and after are in the PR
 
 ### T-JM-20 · Empty states on every screen
 
-- State: proposed
+- State: todo
 - Areas: shared (one pattern) first, then each screen's area, one PR per area
 - Spec: SPEC.md §7 (UX principles); NN/g "Empty states in complex applications". Wording goes in `SPEC.md` through its protocol. Becomes urgent with the back end: a newly registered API account starts with no data on every screen
 - Done when: every list and screen is checked for three cases (never had data, no results, failed to load), against the full NN/g article; each one says what's happening and offers the next step, using shadcn's `Empty`; a new account with no data is usable on every screen; the findings and the wording are agreed with the owner before the per-area PRs
 
 ### T-JM-21 · A "Not found" page
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/app/ (`App.jsx` is a rule file), frontend/src/pages/
 - Spec: docs/LARAVEL_PLAN.md §7 (the 404 case). Its wording goes in `SPEC.md` through its protocol. Today unknown URLs quietly redirect to `/` (`App.jsx`, the `path="*"` route)
 - Done when: an unknown URL shows a "Not found" page with a way back (the Dashboard when signed in, the login page otherwise), and the same page is used when the API answers 404 for a record
@@ -520,7 +520,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-25 · Measure load performance
 
-- State: proposed
+- State: todo
 - Areas: docs/
 - Spec: web.dev Core Web Vitals. Read-only. The figures so far come only from `npm run build`; no load time has been measured
 - Done when: LCP, INP and CLS are measured with Lighthouse in Chrome DevTools (no new dependency) on `npm run preview` at 375 and 1440 wide, for the login page, the Dashboard and Subject Detail, before and after T-JM-18 and T-JM-19, and written up in `docs/` with the budget to propose for T-JM-24
