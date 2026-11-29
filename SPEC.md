@@ -147,6 +147,46 @@ record the caller may not see (`spec/api.md`).
   another administrator, or by the seeder.
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
+**Who may read and write what**
+
+| Record | Student | Professor | Administrator | Parent |
+| --- | --- | --- | --- | --- |
+| Their own account and Settings | read, write | read, write | read, write | read, write |
+| Other accounts | no | the names and emails of students in their classes | read; change status; set a temporary password | no |
+| Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | read, write | no |
+| A student-made class (one student's own subject) | its student: read, write, remove | no | read, with its roster; link or reject | no |
+| A professor's class | its students: read | its professor: read, write | read, with its roster | no |
+| Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read | no |
+| Tasks of a professor's class | its students: read | its professor: read, write | no | linked parents: read |
+| Custom tasks | their own: read, write | no | no | no |
+| Official scores | their own: read | their classes': read, write | no | linked students': read |
+| Changes to official scores | their own: read | their classes': read | no | no |
+| Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no | no |
+| Verification requests | their own: read; accept or decline a proposed link | no | read; decide | no |
+| Parent links | their own: read, create a link code, remove; their guardian details: read, write | no | read; approve or reject a request; remove | their own: read, request, remove |
+| The activity log (administrators' actions) | no | no | read | no |
+
+- **Official scores are written only by the class's professor.** A student can't write one, even
+  on their own student-made class: there, every score is self-reported (F6).
+- **A student can only see their own enrolments and scores**, as today.
+- **Rules belong to their creator.** Template rules (made by the seeder, with no owner) can be
+  read and duplicated by everyone. A student enrolled in a professor's class can read that
+  class's rule and duplicate it, but not change it.
+- Professors, administrators and parents never see self-reported scores, custom tasks, targets
+  or sandbox plans. A parent sees only what an approved link allows, and only official subjects
+  (`spec/roles/parent.md`).
+
+**Locked roles before their workspace is built.** A professor, administrator or parent who signs
+in while their workspace doesn't exist yet sees today's messages (§6 (b)): "Login verified. The
+Professor Workspace is coming soon." for a professor, and "Login verified. This workspace is not
+available yet." for the others. The commented-out professor and admin routes in
+`frontend/src/app/App.jsx` stay as they are until their workspace's task replaces them.
+
+When the back end is built, today's non-student pieces are replaced: (a) and (b) by the account
+statuses and the coming-soon page above, (d) by the seeder's accounts (`spec/data-model.md` §5),
+and (e) by the `verification_requests` table and the administrator's workspace
+(`spec/roles/admin.md`).
+
 ## 7. UX principles (from the project details)
 
 - **Supportive, not stressful:** the design aims to reduce academic anxiety. The Hub is a clean, distraction-free summary.
@@ -220,3 +260,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-28:** §6 (c), F1–F15, F17, F18 and §5: file paths start with `frontend/` after the React app moved there (T-JM-14, owner approved).
 - **2026-11-29:** §2: the back end and the three role workspaces added as `[PLANNED]` beside today's scope; registrar and school accounts not specified yet; chat, tickets and "Report a problem" excluded until their specs (T-JM-1, CP3, owner approved).
 - **2026-11-29:** §6: "With the back end `[PLANNED]`" added after today's roles, starting with the accounts: one role per account, the `active`, `pending` and `deactivated` statuses, and who registers (T-JM-1, CP3, owner approved).
+- **2026-11-29:** §6: the planned "Who may read and write what" table and its rules, the locked roles before their workspaces, and which of today's (a)–(e) the back end replaces (T-JM-1, CP3, owner approved).
