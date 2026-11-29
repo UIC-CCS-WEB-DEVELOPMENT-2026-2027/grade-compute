@@ -135,7 +135,7 @@ export function SubjectDetail() {
                             </small>
                             {targetGradeError && (
                                 <small
-                                    className="max-w-32 type-small text-destructive"
+                                    className="max-w-32 type-small text-destructive max-sm:max-w-none"
                                     role="alert"
                                 >
                                     {targetGradeError}

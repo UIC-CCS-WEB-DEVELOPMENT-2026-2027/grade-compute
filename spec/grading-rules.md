@@ -80,7 +80,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - **Sandbox:** `terms[t].sandboxDesiredFinalGrade` → `terms[t].desiredFinalGrade` → `sandboxDesiredFinalGrade` → `desiredFinalGrade` → 90. Each value must be 0–100.
 - **Subject (history):** `terms[t].desiredFinalGrade` → `desiredFinalGrade` → 90, range-checked.
 - **Subject Detail:** the same chain, but not range-checked (AUDIT B11).
-- **Target input on Subject Detail:** saves `terms[t].desiredFinalGrade` and ignores values outside 0–100.
+- **Target input on Subject Detail:** saves `terms[t].desiredFinalGrade`. An empty box, text, or a value outside 0–100 isn't saved: the box goes back to the saved target and shows "Enter a target grade from 0 to 100.", as the sandbox does (T-30).
 
 **History** (`history.js`)
 
