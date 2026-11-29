@@ -604,7 +604,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-25 · Measure load performance
 
-- State: todo
+- State: claimed by June-05 on 2026-11-30, branch Manla_docs-load-performance
 - Areas: docs/
 - Spec: web.dev Core Web Vitals. Read-only. The figures so far come only from `npm run build`; no load time has been measured
 - Done when: LCP, INP and CLS are measured with Lighthouse in Chrome DevTools (no new dependency) on `npm run preview` at 375 and 1440 wide, for the login page, the Dashboard and Subject Detail, before and after T-JM-18 and T-JM-19, and written up in `docs/` with the budget to propose for T-JM-24
