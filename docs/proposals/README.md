@@ -9,7 +9,7 @@ time, through the protocol in `AGENTS.md` §2, in this order (`docs/LARAVEL_PLAN
 | [`scope.md`](scope.md) | `SPEC.md` §2 and §6 | The back end in scope; roles and access as the server enforces them |
 | [`roles-professor.md`](roles-professor.md) | `spec/roles/professor.md` | Classes, roster, tasks, official scores, linking a student's own subject |
 | [`roles-admin.md`](roles-admin.md) | `spec/roles/admin.md` | Professor approvals, verification requests, accounts, subjects |
-| [`roles-parent.md`](roles-parent.md) | `spec/roles/parent.md` | Linking with the student's code; official grades, read-only |
+| [`roles-parent.md`](roles-parent.md) | `spec/roles/parent.md` | Links an administrator approves (three A/B variants); official grades, read-only |
 | [`data-model.md`](data-model.md) | `spec/data-model.md` §5 | Every table, in Laravel's naming; seed data |
 | [`api.md`](api.md) | `spec/api.md` (new) | Every endpoint, who may call it, what it accepts, its errors; how the React app calls it; the Laravel practices |
 
@@ -18,45 +18,94 @@ a different answer changes the text with it.
 
 ## Every open question
 
-| # | Question | Recommended |
+The owner answered these at CP3 (2026-11-29). "Recommended" means the owner chose the recommended
+answer; anything else is written out. Where an answer differs, the draft is changed to match.
+
+| # | Question | Recommended | Owner's answer |
+| --- | --- | --- | --- |
+| [S1](scope.md#open-questions) | (B5) Using CompUGrade without an account | No: everything but sign-in needs one, as today | Recommended |
+| [S2](scope.md#open-questions) | Who can register themselves | Students, professors (pending until approved) and parents; administrators only by another administrator or the seeder | Recommended. Registrar and school (client) accounts come from the deployment and onboarding research (M3) |
+| [S3](scope.md#open-questions) | One school or many | One per deployment for now | Recommended |
+| [S4](scope.md#open-questions) | How the phases change | Phase 1 includes the back end; the three workspaces are specified now and built after the switch-over | Recommended. `SPEC.md` §8 gains "a full school system" (M4) |
+| [S5](scope.md#open-questions) | Do other roles see self-reported scores, custom tasks, targets, the sandbox | No: official data only | Recommended (the meeting, and M1) |
+| [P1](roles-professor.md#open-questions) | (`SPEC.md` §10 q.1) What linking a student-made subject overwrites | The rule and task list become the professor's; the student's tasks stay as custom tasks; targets carry over; the student confirms first | Recommended |
+| [P2](roles-professor.md#open-questions) | How students join a professor's class | A join code, plus add by email | Recommended |
+| [P3](roles-professor.md#open-questions) | Changing a rule that has scores | Allowed, with the existing impact warning | Recommended |
+| [P4](roles-professor.md#open-questions) | Deleting a task that has official scores | Allowed, after a confirmation with the count | Recommended |
+| [P5](roles-professor.md#open-questions) | A history of official score changes | Not in this version | **Changed:** keep a history of official score changes, in its own `score_changes` table: the old and new score, who changed it, when, and an optional reason. The class's professor sees it for their classes, and the student for their own scores; administrators and parents don't |
+| [P6](roles-professor.md#open-questions) | What a professor sees about each student | Official scores and grades only | Recommended (M1) |
+| [A1](roles-admin.md#open-questions) | What verifying a subject means | Approve, link (the student confirms) or reject with a note | **Changed:** link only. A student-made subject is verified only when an administrator links it to its professor's class and the student confirms. Until then it stays pending and usable (D11); "Reject" stays for a subject that doesn't exist. The administrator also sees which students are enrolled in each class (no grades), because they manage the whole college |
+| [A2](roles-admin.md#open-questions) | Does the administrator see grades | No, not in this version | Recommended |
+| [A3](roles-admin.md#open-questions) | A forgotten password | A temporary password from an administrator until email reset exists | Recommended |
+| [A4](roles-admin.md#open-questions) | Can an administrator delete an account | No: deactivate | Recommended |
+| [A5](roles-admin.md#open-questions) | Recording administrators' actions | In Laravel's log; no table yet | **Changed:** in an `audit_logs` table, read on a read-only administrator screen. A log file isn't enough: Render's disk is wiped on every redeploy. How long the records are kept: T-JM-27 |
+| [R1](roles-parent.md#open-questions) | How a parent is linked | A one-time code the student makes, valid 48 hours | **Replaced by M2** |
+| [R2](roles-parent.md#open-questions) | What a parent sees | Official data only | Recommended (the meeting). The class schedule and enrolment status come later (M4) |
+| [R3](roles-parent.md#open-questions) | A student-made subject in the parent's view | Listed, with "No official scores yet" | **Changed:** not listed until it is official (a professor's class) or approved by an administrator |
+| [R4](roles-parent.md#open-questions) | The parent's status | From the official final grade | Recommended (follows from R2) |
+| [D1](data-model.md#open-questions) | What classes are called in the code | `SchoolClass`, table `school_classes` (`class` is reserved in PHP) | Recommended |
+| [D2](data-model.md#open-questions) | Criteria tree: JSON column or table | JSON column | Recommended |
+| [D3](data-model.md#open-questions) | Where profile photos are kept | In the database, resized to 256 px, at most 300 KB (also T-26's limit) | Recommended |
+| [D4](data-model.md#open-questions) | Dates | Stored in UTC, sent as ISO 8601, shown in Manila time | Recommended |
+| [D5](data-model.md#open-questions) | Today's ids (`U1`, `CR-1`, `CUSTOM-<ms>`) | Numeric ids; the app treats them as opaque | Recommended |
+| [D6](data-model.md#open-questions) | Official and self-reported scores in one row | Yes, written by different endpoints | Recommended |
+| [D7](data-model.md#open-questions) | A subject's default rule | Dropped; the rule belongs to the class | Recommended |
+| [D8](data-model.md#open-questions) | The seed's `REQ-1`, which contradicts Add subject | Point it to a second, student-made seed subject | Recommended. The seed accounts may change with it |
+| [API1](api.md#open-questions) | A sleeping host waking up | `GET /up` early, "Starting the server…" after 5 s, 90 s timeout, one automatic retry of reads | Recommended |
+| [API2](api.md#open-questions) | JSON key case | camelCase | Recommended |
+| [API3](api.md#open-questions) | The shape of an enrolment | The student-record shape `frontend/src/lib/` reads today | Recommended |
+| [API4](api.md#open-questions) | The error format | Laravel's own (`message`, `errors`), plus `current` on a 409 | Recommended |
+| [API5](api.md#open-questions) | Sign-in by user ID | Email only | Recommended. QA accounts use `<lastname><n>@qa.test` (M18) |
+| [API6](api.md#open-questions) | Saying whether an account exists | No: one message for an unknown email and a wrong password | Recommended |
+| [API7](api.md#open-questions) | Settings' simulated two-factor and verification code | Not offered; two-factor marked `[PLANNED]` | Recommended |
+| [API8](api.md#open-questions) | Settings' Download and Clear (T-10) | Download my data (JSON) and Delete my account | Recommended |
+| [API9](api.md#open-questions) | Which saves check for a newer change (409) | Rules, class settings, class tasks and official scores | Recommended |
+
+## The team meeting's items
+
+From the team's Week 1 meeting on the roles and features ([`meeting-week1.md`](meeting-week1.md)). The owner decided these
+at CP3 (2026-11-29).
+
+| # | Item | Owner's answer |
 | --- | --- | --- |
-| [S1](scope.md#open-questions) | (B5) Using CompUGrade without an account | No: everything but sign-in needs one, as today |
-| [S2](scope.md#open-questions) | Who can register themselves | Students, professors (pending until approved) and parents; administrators only by another administrator or the seeder |
-| [S3](scope.md#open-questions) | One school or many | One per deployment for now |
-| [S4](scope.md#open-questions) | How the phases change | Phase 1 includes the back end; the three workspaces are specified now and built after the switch-over |
-| [S5](scope.md#open-questions) | Do other roles see self-reported scores, custom tasks, targets, the sandbox | No: official data only |
-| [P1](roles-professor.md#open-questions) | (`SPEC.md` §10 q.1) What linking a student-made subject overwrites | The rule and task list become the professor's; the student's tasks stay as custom tasks; targets carry over; the student confirms first |
-| [P2](roles-professor.md#open-questions) | How students join a professor's class | A join code, plus add by email |
-| [P3](roles-professor.md#open-questions) | Changing a rule that has scores | Allowed, with the existing impact warning |
-| [P4](roles-professor.md#open-questions) | Deleting a task that has official scores | Allowed, after a confirmation with the count |
-| [P5](roles-professor.md#open-questions) | A history of official score changes | Not in this version |
-| [P6](roles-professor.md#open-questions) | What a professor sees about each student | Official scores and grades only |
-| [A1](roles-admin.md#open-questions) | What verifying a subject means | Approve, link (the student confirms) or reject with a note |
-| [A2](roles-admin.md#open-questions) | Does the administrator see grades | No, not in this version |
-| [A3](roles-admin.md#open-questions) | A forgotten password | A temporary password from an administrator until email reset exists |
-| [A4](roles-admin.md#open-questions) | Can an administrator delete an account | No: deactivate |
-| [A5](roles-admin.md#open-questions) | Recording administrators' actions | In Laravel's log; no table yet |
-| [R1](roles-parent.md#open-questions) | How a parent is linked | A one-time code the student makes, valid 48 hours |
-| [R2](roles-parent.md#open-questions) | What a parent sees | Official data only |
-| [R3](roles-parent.md#open-questions) | A student-made subject in the parent's view | Listed, with "No official scores yet" |
-| [R4](roles-parent.md#open-questions) | The parent's status | From the official final grade |
-| [D1](data-model.md#open-questions) | What classes are called in the code | `SchoolClass`, table `school_classes` (`class` is reserved in PHP) |
-| [D2](data-model.md#open-questions) | Criteria tree: JSON column or table | JSON column |
-| [D3](data-model.md#open-questions) | Where profile photos are kept | In the database, resized to 256 px, at most 300 KB (also T-26's limit) |
-| [D4](data-model.md#open-questions) | Dates | Stored in UTC, sent as ISO 8601, shown in Manila time |
-| [D5](data-model.md#open-questions) | Today's ids (`U1`, `CR-1`, `CUSTOM-<ms>`) | Numeric ids; the app treats them as opaque |
-| [D6](data-model.md#open-questions) | Official and self-reported scores in one row | Yes, written by different endpoints |
-| [D7](data-model.md#open-questions) | A subject's default rule | Dropped; the rule belongs to the class |
-| [D8](data-model.md#open-questions) | The seed's `REQ-1`, which contradicts Add subject | Point it to a second, student-made seed subject |
-| [API1](api.md#open-questions) | A sleeping host waking up | `GET /up` early, "Starting the server…" after 5 s, 90 s timeout, one automatic retry of reads |
-| [API2](api.md#open-questions) | JSON key case | camelCase |
-| [API3](api.md#open-questions) | The shape of an enrolment | The student-record shape `frontend/src/lib/` reads today |
-| [API4](api.md#open-questions) | The error format | Laravel's own (`message`, `errors`), plus `current` on a 409 |
-| [API5](api.md#open-questions) | Sign-in by user ID | Email only |
-| [API6](api.md#open-questions) | Saying whether an account exists | No: one message for an unknown email and a wrong password |
-| [API7](api.md#open-questions) | Settings' simulated two-factor and verification code | Not offered; two-factor marked `[PLANNED]` |
-| [API8](api.md#open-questions) | Settings' Download and Clear (T-10) | Download my data (JSON) and Delete my account |
-| [API9](api.md#open-questions) | Which saves check for a newer change (409) | Rules, class settings, class tasks and official scores |
+| M1 | Photo evidence for self-reported scores | Evidence is optional and private to the student. It is attached from the student's own device only when they raise a dispute about a score that differs from the official one; disputes are rare, so their photos can be kept in the database like the profile photo (D3). Official scores come only from the professor. Keeping a photo against each score on the device (IndexedDB) can come with the PWA task (M16) |
+| M2 | Confirming that a parent is really the parent | An administrator approves every parent link against the school's own guardian record. How the parent starts the request is A/B tested: (A) a link code the student makes, (B) details that must match the guardian details in the student's Settings, (C) a request by the student's name and number only |
+| M3 | Registrars, and the client school's first-time setup and support after deployment | One `proposed` research task (T-JM-35) |
+| M4 | Class schedules, enrolment status and a full school system | A line in `SPEC.md` §8 now; tasks after M3's research |
+| M5 | One chat for every role (with the professor's comments on grades), complaints and tickets, "Report a problem" | Three `todo` tasks, each specified through the protocol before it is built (T-JM-36 to T-JM-38) |
+| M6 | Advice for parents on low grades | `proposed`, opt-in, after the parent portal (T-JM-39) |
+| M7 | The professor's list of missing tasks | Into the professor spec now: for each student, the class's tasks with no official score |
+| M8 | Sign-in page: role tabs or one page | One page; the role is chosen only when registering |
+| M9 | A first-time tutorial and a Help button | One `proposed` task; anyone can skip the tutorial, and Help opens it again (T-JM-40) |
+| M10 | Motivational quotes | Part of T-6 (conversational sandbox copy) |
+| M11 | Dark mode | Part of T-JM-13 (reading preferences) |
+| M12 | A different interface by school level | `proposed`, after M3's research (T-JM-41) |
+| M13 | Which settings users can change, and which the school locks | Part of M3's research |
+| M14 | Terms and Conditions | Added to T-JM-27's "Done when", with the privacy notice |
+| M15 | Exports for the registrar (Excel, print-ready) and for parents | Part of M3's research; T-3 (CSV export) stays |
+| M16 | A PWA with offline use and syncing; research on related systems (Google Classroom, Blackboard, Google Chat, Microsoft Teams and others) for easy migration and integration | Two `proposed` tasks (T-JM-42, T-JM-43) |
+| M17 | The meeting notes | Kept as [`meeting-week1.md`](meeting-week1.md), labelled Week 1 |
+| M18 | A QA tester workflow: an account per tester, independent test tasks, bug reports, daily tasks through Google Chat | Three `proposed` tasks, after T-JM-4: accounts and seeded scenarios (a shared password only on a test deployment or locally, never in production); the task list and its daily delivery; bug reports (a GitHub issue form, then "Report a problem") (T-JM-45 to T-JM-47) |
+| M19 | Every A/B variant of M2 ends with the administrator's approval | Yes |
+| I1 | Students with irregular status or schedules (transferees, retakes, classes from other years and sections) | The duplicate-code check in Add subject applies within one semester and academic year only, so a retake in a later semester is allowed, each attempt with its own grades and history. A class keeps its own section, and the profile's `program_section` is the home section. A transferee's grades from another school come later, with M4. F4 changes through the protocol, as an extra spec change |
+| — | File storage for later (the owner asked about Google Drive) | No file storage now: photos and the rare dispute photos fit in the database (D3, M1), and the activity log is a table (A5). Google Drive isn't used. When a feature needs files, they go to S3-compatible object storage through Laravel's `s3` disk (noted on T-JM-37) |
+| — | A security audit with penetration testing, at big milestones and before deployment | A `proposed` task; never run automatically (T-JM-44) |
+| — | The branch naming rule | Kept: `<Lastname>_<type>-<short-name>` (`docs/TEAM_WORKFLOW.md` §6) |
+
+## CP3 decisions
+
+The owner's other decisions at CP3 (2026-11-29).
+
+| # | Decision | Owner's answer |
+| --- | --- | --- |
+| W1 | T-25's wording | **Something went wrong.** "This screen ran into a problem. Reload the page, or go back to the Dashboard." Buttons: "Reload" and "Go to the Dashboard" |
+| W2 | T-28's wording | Not needed: T-28 is dropped, because the API's error messages (`spec/api.md`, T-JM-6) replace the save errors it fixes |
+| W3 | T-30's wording | "Enter a target from 0 to 100.", the sandbox's existing message |
+| W4 | T-26's photo size limit | Resize to 256 by 256 px (JPEG), then refuse anything over 300 KB (D3) |
+| W5 | T-JM-30's focus-ring colour | `--primary` (`#406093`), opaque and at full strength: 6.34:1 on cards, 5.89:1 on the page background, 5.74:1 on the sidebar (WCAG 2.2 SC 1.4.11 asks for 3:1) |
+| — | How the back end is written into the spec | Today's facts stay, and the back end is added beside them tagged `[PLANNED]` (a "with the back end" part in §2, §5 and §6; the new files `[PLANNED]` throughout), so the spec never says something the code doesn't do yet. T-JM-6's last area removes the old text at the switch-over |
+| — | Spec changes outside T-JM-1's list | Approved for this PR, through the protocol: M4's line in `SPEC.md` §8, and I1's change to F4 in `spec/features.md` |
+| — | The *(CP3)* tasks in `docs/ROADMAP.md` ("The full order") | All approved, in their recommended places: T-JM-27, T-JM-20, T-JM-21, T-JM-25, T-JM-18, T-JM-19, T-JM-26 |
 
 ## Wording that changes
 

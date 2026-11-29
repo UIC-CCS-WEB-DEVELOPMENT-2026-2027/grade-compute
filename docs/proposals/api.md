@@ -10,7 +10,10 @@ The tables are in [`data-model.md`](data-model.md); who may do what is in [`scop
 
 ## Open questions
 
-The text below follows the recommended answers.
+The text below follows the recommended answers. The owner chose them all at CP3 (2026-11-29;
+[`README.md`](README.md)); the endpoints also follow the CP3 answers in the other drafts: verifying
+is link only (A1), the activity log (A5), the history of official score changes (P5), parent links
+approved by an administrator (M2), retakes (I1), and T-28 dropped (W2).
 
 **API1. What does a student see while a sleeping host wakes up?**
 Recommended: **a "Starting the server…" message, a longer wait, and one automatic retry.**
@@ -186,6 +189,10 @@ are caught before a request is sent.
 | `DELETE /api/sessions` | signed in | — | 204, every other session signed out | — |
 | `GET /api/user/export` | signed in | — | a JSON file of everything the account owns (API8) | — |
 | `DELETE /api/user` | student, parent | `password` | 204, the account and everything it owns deleted | 422: "The current password is incorrect." |
+| `GET /api/guardians` | student | — | the student's guardian details (`spec/roles/parent.md` §2) | — |
+| `POST /api/guardians` | student | `name`, `relationship`, `email` | 201, the guardian details | 422: lengths; an email that isn't one |
+| `PATCH /api/guardians/{id}` | its student | any of the fields above | the guardian details | 404; 422 |
+| `DELETE /api/guardians/{id}` | its student | — | 204 | 404 |
 
 ### 5.3 Subjects and enrolments (student)
 
@@ -193,8 +200,8 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /api/enrolments` | student | `semester`, `academicYear` (default: the current ones) | the student's enrolments, each as a full record (API3) with its class (subject code and name, professor, section, semester, units, status), rule and verification request | — |
 | `GET /api/enrolments/{id}` | its student | — | one record | 404 |
-| `POST /api/enrolments` | student | `subjectCode`, `subjectName`, `professorName`, `programSection`, `computationRuleId` | 201. A student-made class in the current semester (`pending`, 3 units, target 90), its enrolment and a verification request (F4) | 422: "You already have a subject with that code."; a rule the student can't use |
-| `GET /api/classes/join/{code}` | student | — | the professor's class: subject, professor, section, semester, rule name; and `linksEnrolmentId` if the student has a student-made subject with the same code, with what the link changes (`spec/roles/professor.md` §6) | 404: "This code isn't valid. Ask your professor for a new one."; 409: "You're already in this class." |
+| `POST /api/enrolments` | student | `subjectCode`, `subjectName`, `professorName`, `programSection`, `computationRuleId` | 201. A student-made class in the current semester (`pending`, 3 units, target 90), its enrolment and a verification request (F4) | 422: "You already have a subject with that code this semester." (the check is per semester and academic year, so a retake is allowed); a rule the student can't use |
+| `GET /api/classes/join/{code}` | student | — | the professor's class: subject, professor, section, semester, rule name; and `linksEnrolmentId` if the student has a student-made subject with the same code in the same semester, with what the link changes (`spec/roles/professor.md` §6) | 404: "This code isn't valid. Ask your professor for a new one."; 409: "You're already in this class." |
 | `POST /api/enrolments/join` | student | `joinCode`, and `linkEnrolmentId` to confirm a link | 201, the new record | 404, 409 as above; 422: "Confirm the link to join this class." when a same-code subject exists and `linkEnrolmentId` is missing |
 | `POST /api/verification-requests/{id}/accept-link` | its student | — | 200, the linked record | 404; 409 if the request isn't `link_proposed` |
 | `POST /api/verification-requests/{id}/decline-link` | its student | — | 200, the request back to `pending` | 404; 409 as above |
@@ -208,6 +215,7 @@ whole link happens, or nothing changes.
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/enrolments/{id}/tasks` | its student | `term`, `criterionKey`, `title`, `maxScore` | 201, the custom task | 422: "Please enter a whole-number maximum score greater than zero."; a `criterionKey` that isn't a leaf of the class's rule |
+| `GET /api/enrolments/{id}/score-changes` | its student | — | the history of the official scores in this enrolment: each change's task, old and new score, who made it, when, and the reason | 404 |
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: digits as text, or null to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
 | `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target from 0 to 100." |
 | `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
@@ -236,22 +244,23 @@ whole link happens, or nothing changes.
 | `DELETE /api/classes/{id}` | its professor | — | 204 | 422: "Remove the students first, then delete the class." |
 | `POST /api/classes/{id}/join-code` | its professor | — | a new join code; the old one stops working | — |
 | `DELETE /api/classes/{id}/join-code` | its professor | — | 204, joining turned off | — |
-| `GET /api/classes/{id}/students` | its professor | — | the roster: each student's name, email and section, and their official scores (API3 shape, official fields only) | — |
+| `GET /api/classes/{id}/students` | its professor | — | the roster: each student's name, email and section, and their official scores (API3 shape, official fields only). The browser works out each student's missing tasks from it (`spec/roles/professor.md` §3) | — |
 | `POST /api/classes/{id}/students` | its professor | `email` | 201, the enrolment | 404: "No student account uses this email."; 409: "This student is already in this class." or "This student added this subject themselves. Ask them to join with the class code, so they can link it." |
 | `DELETE /api/classes/{id}/students/{studentId}` | its professor | — | 204, the enrolment and its data removed | 404 |
 | `POST /api/classes/{id}/tasks` | its professor | `term`, `criterionKey`, `title`, `description`, `maxScore` | 201, the task, numbered next in its criterion | 422 |
 | `PATCH /api/tasks/{id}` | its class's professor | any of `title`, `description`, `maxScore`, and `updatedAt` | the task | 409; 422: "Some scores are higher than this maximum." |
 | `DELETE /api/tasks/{id}` | its class's professor | — | 204, with its scores | 404 |
-| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt}`, where `officialScore` is digits as text or null | 200, the saved scores. All entries are saved in one transaction, or none | 409 with each changed entry's current score; 422 with `errors["entries.3.officialScore"]` |
+| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null and `reason` is optional (up to 200 characters) | 200, the saved scores. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (P5) | 409 with each changed entry's current score; 422 with `errors["entries.3.officialScore"]` |
+| `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes: task, student, old and new score, who, when, reason | — |
 
 ### 5.7 Parent links and the parent portal
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/parent-link-codes` | student | — | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | — |
-| `GET /api/parent-links` | student, parent | — | the user's links: for a student, the parents' names and emails; for a parent, the students' names and sections | — |
-| `POST /api/parent-links` | parent | `code` | 201, the link | 422: "This code isn't valid. Ask the student for a new one."; 409: "You're already linked to this student." |
-| `DELETE /api/parent-links/{id}` | the link's student or parent | — | 204 | 404 |
+| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`pending`, `approved`, `rejected`) and, when rejected, the note: for a student, the parents' names and emails; for a parent, the students' names and sections (approved links only show the section) | — |
+| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A and B: 201, the request, `pending`. C: 202, with no body, whether or not a student matches | 403 if the fields don't belong to the parent's variant; A, 422: "This code isn't valid. Ask the student for a new one."; B, 422: "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for the school to confirm." |
+| `DELETE /api/parent-links/{id}` | the link's student or parent | — | 204, the link or the waiting request removed | 404 |
 | `GET /api/parent/students/{studentId}/enrolments` | a linked parent | `semester`, `academicYear` | the student's enrolments, official data only: no custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked |
 
 ### 5.8 Administrator
@@ -260,7 +269,7 @@ Every endpoint here is for the `admin` role only. Lists are paginated (§1).
 
 | Method and path | Accepts | Returns | Errors |
 | --- | --- | --- | --- |
-| `GET /api/admin/summary` | — | waiting professors, waiting requests, accounts by role | — |
+| `GET /api/admin/summary` | — | waiting professors, waiting verification requests, waiting parent link requests, accounts by role | — |
 | `GET /api/admin/users` | `role`, `status`, `search`, `page` | accounts: name, email, role, status, registered; a student's section | — |
 | `GET /api/admin/users/{id}` | — | one account, with its parent links | 404 |
 | `POST /api/admin/users` | `name`, `email`, `temporaryPassword` | 201, a new administrator who must change the password | 422 |
@@ -269,16 +278,21 @@ Every endpoint here is for the `admin` role only. Lists are paginated (§1).
 | `POST /api/admin/users/{id}/reject` | — | the professor, now `deactivated` | 409 as above |
 | `PUT /api/admin/users/{id}/temporary-password` | `password` | 204. The account must change it, and its sessions are signed out | 422: F1's password rules |
 | `GET /api/admin/verification-requests` | `status`, `page` | requests, waiting ones first | — |
-| `POST /api/admin/verification-requests/{id}/approve` | — | the request; the class becomes `verified` | 409 if it's already decided |
 | `POST /api/admin/verification-requests/{id}/propose-link` | `classId` (a professor's class) | the request, now `link_proposed` | 409; 422 if the class isn't a professor's |
 | `POST /api/admin/verification-requests/{id}/reject` | `note` (up to 200 characters) | the request; the class becomes `rejected` (still usable) | 409 |
-| `GET /api/admin/classes` | `search`, `page` | professors' classes, to pick for a link | — |
+| `GET /api/admin/classes` | `search`, `semester`, `kind` (`professor` or `student`), `page` | classes, with their student counts; professors' classes are the ones to pick for a link | — |
+| `GET /api/admin/classes/{id}` | — | the class, and its roster: each student's name, email and section. No scores or grades | 404 |
 | `GET /api/admin/subjects` | `search`, `page` | the subject catalogue | — |
 | `PATCH /api/admin/subjects/{id}` | `subjectCode`, `subjectName` | the subject | 422: "A subject with this code and name already exists." |
+| `GET /api/admin/parent-links` | `status`, `page` | parent link requests, waiting ones first: the parent, the relationship, the student (name, number, section), the variant, the date | — |
+| `POST /api/admin/parent-links/{id}/approve` | — | the link, now `approved` | 409 if it's already decided |
+| `POST /api/admin/parent-links/{id}/reject` | `note` (up to 200 characters) | the link, now `rejected` | 409 |
 | `DELETE /api/admin/parent-links/{id}` | — | 204 | 404 |
+| `GET /api/admin/audit-logs` | `userId`, `action`, `from`, `to`, `page` | the activity log, newest first | — |
 
-Each administrator action is written to Laravel's log: who, what, which record, when
-(`spec/roles/admin.md`, open question A5).
+Each administrator action writes an `audit_logs` row in the same transaction as the action itself:
+who, what, which record, a short summary, when (`spec/roles/admin.md` §9, open question A5). A
+temporary password is never written to it.
 
 ## 6. How the React app calls the API
 
@@ -301,8 +315,8 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
   (`?term=`, `?task=`), and returns there after signing in.
 - **Loading** follows T-JM-6's convention: shadcn's `Skeleton` where the layout's shape is known
   (tables, cards, charts), and a pending button or spinner for actions.
-- **Messages** come from one helper (T-28's, extended to the statuses in §4), so every screen words
-  the same error the same way.
+- **Messages** come from one helper in `frontend/src/services/` (T-JM-6), which turns the statuses
+  in §4 into their wording, so every screen words the same error the same way.
 - **Grades** are still computed in the browser with `frontend/src/lib/`, from the records the API
   returns (API3).
 
@@ -313,10 +327,10 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Sign-in (F1) | `/up` | `register`, `login` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `semesters/current` | `enrolments` (Add subject, join), `verification-requests/{id}/accept-link` or `decline-link` |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
-| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}` | `scores/{taskId}`, `tasks`, `PATCH enrolments/{id}/terms/{term}` |
+| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/score-changes` | `scores/{taskId}`, `tasks`, `PATCH enrolments/{id}/terms/{term}` |
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `rules/{id}` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
-| Settings (F14) | `profile`, `sessions` | `profile`, `profile/photo`, `user/password`, `sessions`, `parent-link-codes`, `parent-links`, `user/export`, `DELETE user` |
+| Settings (F14) | `profile`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
 
 ## 7. Laravel practices the API follows
 
@@ -337,7 +351,8 @@ Each one is something to explain in the Code Defense (`docs/defense/`).
   enrolment with its class, subject, rule, tasks and scores). `Model::preventLazyLoading()` is on
   outside production, so a forgotten `with()` fails the tests instead of slowing the hosted app.
 - **Transactions** (`DB::transaction`) for writes that change several rows: joining with a link,
-  official scores, deleting a rule with a replacement, deleting an account.
+  official scores and their history, deleting a rule with a replacement, deleting an account, and
+  every administrator action with its log entry.
 - **Mass assignment:** each model lists its `$fillable` columns, so a request can't set `role`,
   `status` or `official_score` by adding a field.
 - **No raw SQL:** queries go through Eloquent and the query builder (`docs/LARAVEL_PLAN.md` §8).

@@ -122,6 +122,8 @@ React app only hides what a role can't use. A request that breaks a rule is refu
 - **Not signed in:** only `/` (log in or register).
 - Students, professors and parents register themselves (F1). Administrators are created by
   another administrator, or by the seeder.
+- Registrar and school (client) accounts aren't specified yet. They come from the research on
+  deployment and onboarding (open question S2).
 
 **Who may read and write what**
 
@@ -130,15 +132,16 @@ React app only hides what a role can't use. A request that breaks a rule is refu
 | Their own account and Settings | read, write | read, write | read, write | read, write |
 | Other accounts | no | the names and emails of students in their classes | read; change status; set a temporary password | no |
 | Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | read, write | no |
-| A student-made class (one student's own subject) | its student: read, write, remove | no | read; verify, link or reject | no |
-| A professor's class | its students: read | its professor: read, write | read | no |
+| A student-made class (one student's own subject) | its student: read, write, remove | no | read, with its roster; link or reject | no |
+| A professor's class | its students: read | its professor: read, write | read, with its roster | no |
 | Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read | no |
 | Tasks of a professor's class | its students: read | its professor: read, write | no | linked parents: read |
 | Custom tasks | their own: read, write | no | no | no |
 | Official scores | their own: read | their classes': read, write | no | linked students': read |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no | no |
 | Verification requests | their own: read; accept or decline a proposed link | no | read; decide | no |
-| Parent links | their own: read, create a link code, remove | no | read, remove | their own: read, link, remove |
+| Parent links | their own: read, create a link code, remove; their guardian details: read, write | no | read; approve or reject a request; remove | their own: read, request, remove |
+| The activity log (administrators' actions) | no | no | read | no |
 
 - **Official scores are written only by the class's professor.** A student can't write one, even
   on their own student-made class: there, every score is self-reported (F6).

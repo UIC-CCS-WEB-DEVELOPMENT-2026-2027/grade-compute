@@ -82,10 +82,10 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-30 · Out-of-range target message on Subject Detail
 
-- State: proposed
+- State: todo
 - Areas: subject-detail
 - Spec: docs/ERROR_HANDLING_REVIEW.md E21 (T-21); AUDIT §12. Changes `SPEC.md` §4 through its protocol
-- Done when: a Subject Detail target outside 0–100 shows "Enter a target from 0 to 100.", as the sandbox does, instead of quietly going back to the old value
+- Done when: a Subject Detail target outside 0–100 shows "Enter a target from 0 to 100." (wording approved at CP3, 2026-11-29), as the sandbox does, instead of quietly going back to the old value
 
 ## sandbox
 
@@ -94,7 +94,7 @@ ones in TEAM_WORKFLOW.md §4.
 - State: proposed
 - Areas: sandbox
 - Spec: F18 [PARTIAL]; SPEC.md §10 D8
-- Done when: the sandbox result messages use encouraging wording approved by the owner
+- Done when: the sandbox result messages use encouraging wording approved by the owner, with short, light motivational quotes against burnout (the Week 1 meeting; CP3, 2026-11-29)
 
 ## grade-rules
 
@@ -160,10 +160,10 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-26 · Settings photo upload fails safely
 
-- State: proposed
+- State: todo
 - Areas: settings
-- Spec: docs/ERROR_HANDLING_REVIEW.md E19 and E17's photo size (T-21); AUDIT §12; F14 in `SPEC.md` through its protocol. The photo size limit, or resizing, is the owner's decision. Narrowed (owner decision, 2026-11-28): E16, E18 and the rest of E17 only fix `localStorage`, so they are dropped
-- Done when: an unreadable image says "That image couldn't be read. Try another file."; a photo over the limit the owner sets is refused with a message, or resized, as the owner decides
+- Spec: docs/ERROR_HANDLING_REVIEW.md E19 and E17's photo size (T-21); AUDIT §12; F14 in `SPEC.md` through its protocol. The photo size limit: resize, then cap (owner decision, CP3, 2026-11-29; `docs/proposals/data-model.md` D3). Narrowed (owner decision, 2026-11-28): E16, E18 and the rest of E17 only fix `localStorage`, so they are dropped
+- Done when: an unreadable image says "That image couldn't be read. Try another file."; a chosen photo is resized to 256 by 256 px (JPEG) before it is saved, and one still over 300 KB is refused with "This photo is too large."
 
 ### T-JM-28 · Replace the placeholder Settings bio
 
@@ -267,7 +267,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-26 · Database backup plan
 
-- State: proposed
+- State: todo
 - Areas: docs/, backend/ (only if the plan needs a scheduled export)
 - Spec: the hosted database's backup docs. TiDB Cloud Starter's free tier keeps automatic backups for 1 day, with no point-in-time restore
 - Done when: a backup plan in `docs/` says what is backed up, how often, where the copies are kept (never in the repository) and how long, and how a restore is tested once; it is agreed with the owner before T-JM-8 switches over
@@ -278,6 +278,13 @@ T-JM-3 to T-JM-5, which follow in order.
 - Areas: README.md, AGENTS.md §6 and §8, docs/DEVELOPER_GUIDE.md, docs/TEAM_WORKFLOW.md
 - Spec: found after T-JM-17 (owner request, 2026-11-29). T-JM-17 added the back end's commands to `AGENTS.md` §4 and `docs/DEVELOPER_GUIDE.md` §2, but the checklists elsewhere name only the React app's. No spec change
 - Done when: every place that lists the checks to run before a commit or a pull request (`README.md`, `AGENTS.md` §6 and §8, `docs/DEVELOPER_GUIDE.md`'s steps, `docs/TEAM_WORKFLOW.md`'s formatting rule and pull-request checklist) also says that a change in `backend/` needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`; `README.md` says how to set up and start the API, or points to `docs/DEVELOPER_GUIDE.md` §2 for it
+
+### T-JM-45 · QA test accounts and scenarios
+
+- State: proposed
+- Areas: backend-data (`backend/database/seeders/`), backend-api (an Artisan command in `backend/routes/console.php`)
+- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-4. API5: sign-in is by email only
+- Done when: a `QaSeeder` makes one account per QA tester, `<lastname><n>@qa.test`, all with one shared password read from `.env`; it refuses to run when `APP_ENV=production`; each test scenario has its own seeded starting state, and `php artisan qa:reset <tester> <scenario>` restores it, so no test task depends on another
 
 ## roles
 
@@ -308,10 +315,24 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-27 · Data privacy review and privacy notice
 
-- State: proposed
+- State: todo
 - Areas: docs/proposals/, then a privacy-notice page (its area set by the review)
 - Spec: the Data Privacy Act of 2012 (RA 10173) and its IRR; NPC guidance for schools. Grades are likely sensitive personal information (a secondary source; to check against the law). Before the role workspaces (T-JM-9 to T-JM-11) and before any real user
-- Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified, and what happens after a breach. Then the notice's wording goes into `SPEC.md` through its protocol, and the app shows it
+- Done when: a review in `docs/proposals/`, checked against the primary sources and with the professor or UIC's data protection officer, says what the Act asks of CompUGrade: the lawful basis, a privacy notice, showing each role only what it needs, how a parent–student link is verified (the administrator's approval and its A/B test, `docs/proposals/README.md` M2), whether an adult student must also consent to a parent link, whether parents are told about the A/B test, how long the activity log (`audit_logs`) is kept, and what happens after a breach. Then the notice's wording and the Terms and Conditions (the Week 1 meeting; CP3, 2026-11-29) go into `SPEC.md` through its protocol, and the app shows them
+
+### T-JM-35 · Research: deployment, client onboarding and the registrar role
+
+- State: proposed
+- Areas: docs/proposals/
+- Spec: M3, M13, M15 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md`. Research only: any spec change goes through the protocol afterwards
+- Done when: a write-up in `docs/proposals/`, with open questions and recommended answers like the CP3 drafts, proposes: how a client school is set up before it starts (its official grade computation, its school level, which features are on, whether students may make their own rules, the first administrator); which settings users can change and which the school locks; support and updates after deployment; the registrar role (official grades only, and exports to Excel and print-ready school or government templates); and whether administrators work for the whole school or for one college or department
+
+### T-JM-39 · Advice for parents on low grades
+
+- State: proposed
+- Areas: set by its spec (the parent portal)
+- Spec: M6 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md` (undecided at the meeting: it may calm a parent's reaction, or feel intrusive). After T-JM-11
+- Done when: to be specified with the owner: opt-in for parents, tried in user testing, and removed if parents find it unhelpful or intrusive
 
 ## accessibility
 
@@ -329,7 +350,7 @@ owner makes its decisions during implementation.
 
 - State: proposed
 - Areas: settings, frontend/src/index.css (rule file), frontend/index.html (coordinate with T-16)
-- Spec: docs/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol
+- Spec: docs/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol. The options include dark mode (the Week 1 meeting; CP3, 2026-11-29), which adds a second theme (`AGENTS.md` §7)
 - Done when: to be specified with the owner, one option at a time
 
 ### T-JM-22 · A title for every page
@@ -343,8 +364,8 @@ owner makes its decisions during implementation.
 
 - State: todo
 - Areas: shared (frontend/src/index.css, rule file), frontend/src/components/ui/, history (frontend/src/components/history-chart/), grade-rules
-- Spec: docs/ACCESSIBILITY_AUDIT.md AX1, AX2, AX3, AX11 (T-JM-12); WCAG 2.2 SC 1.4.11, 2.4.7, 4.1.2. Owner request, 2026-11-29. The ring colour is the owner's choice (the audit suggests `--primary`). The token change goes in its own small PR first
-- Done when: the `--ring` and `--sidebar-ring` tokens are opaque with at least 3:1 against the card, the page background and the sidebar, and the shadcn components use them at full strength; a focused input keeps a visible border; tab panels (`TabsContent`) show the ring when focused; the history charts have no silent tab stop (the accessibility layer off with `role="img"` on the wrapper, or kept with a visible ring if the arrow keys show the tooltip); the rule pie chart has no tab stop (`rootTabIndex={-1}`); every screen checked by keyboard at 375, 768, 1024 and 1440
+- Spec: docs/ACCESSIBILITY_AUDIT.md AX1, AX2, AX3, AX11 (T-JM-12); WCAG 2.2 SC 1.4.11, 2.4.7, 4.1.2. Owner request, 2026-11-29. The ring colour is `--primary` (`#406093`; owner decision, CP3, 2026-11-29). The token change goes in its own small PR first
+- Done when: the `--ring` and `--sidebar-ring` tokens are `--primary` (`#406093`), opaque, with at least 3:1 against the card, the page background and the sidebar (6.34:1, 5.89:1 and 5.74:1), and the shadcn components use them at full strength; a focused input keeps a visible border; tab panels (`TabsContent`) show the ring when focused; the history charts have no silent tab stop (the accessibility layer off with `role="img"` on the wrapper, or kept with a visible ring if the arrow keys show the tooltip); the rule pie chart has no tab stop (`rootTabIndex={-1}`); every screen checked by keyboard at 375, 768, 1024 and 1440
 
 ### T-JM-31 · Focus and scroll after changing page
 
@@ -413,14 +434,14 @@ owner makes its decisions during implementation.
 
 ### T-25 · App-wide error boundary
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5), shared (a new component)
 - Spec: docs/ERROR_HANDLING_REVIEW.md E6 (T-21); AUDIT §12. Its wording goes in `SPEC.md` through its protocol
-- Done when: an exception while a screen renders shows a short message with "Reload" and "Go to the Dashboard" instead of a blank page, and the error is logged to the console
+- Done when: an exception while a screen renders shows "Something went wrong" and "This screen ran into a problem. Reload the page, or go back to the Dashboard.", with the buttons "Reload" and "Go to the Dashboard" (wording approved at CP3, 2026-11-29), instead of a blank page, and the error is logged to the console
 
 ### T-28 · Plain-language save errors
 
-- State: proposed
+- State: dropped: the API's error messages (`spec/api.md` §4, T-JM-6) replace the save errors it fixes (owner decision, CP3, 2026-11-29)
 - Areas: shared (the helper) first, then layout, sandbox, subject-detail, term-records, subjects, grade-rules
 - Spec: docs/ERROR_HANDLING_REVIEW.md E11–E14 (T-21); AUDIT §12. Wording goes in `SPEC.md` through its protocol. It touches six areas: one small shared PR for the helper, then one PR per area
 - Done when: one helper in `frontend/src/services/` turns a save error into plain words and logs the details, and every save message uses it; Remove subject shows its error in the dialog; the sandbox and the Subject Detail target say so when the data can't be read; Current Term Records no longer says "sandbox changes"
@@ -434,31 +455,80 @@ owner makes its decisions during implementation.
 
 ### T-JM-18 · Lazy-load the pages
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5)
 - Spec: React's `lazy` docs (react.dev/reference/react/lazy). After T-JM-14 and T-25. The build today is one 1.1 MB JavaScript file (331 kB gzipped), and the login page downloads Recharts and every screen
 - Done when: each page in `App.jsx` loads with `React.lazy` (named exports kept through `.then((m) => ({ default: m.X }))`) behind a `<Suspense>` fallback; a chunk that fails to load (for example after a new deploy) reaches T-25's error boundary with "Reload"; the login page no longer downloads Recharts; the build has no chunk over 500 kB; the size before and after is in the PR
 
 ### T-JM-19 · Smaller fonts that show text while loading
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/assets/, frontend/src/index.css (rule file)
 - Spec: AGENTS.md §7 (Khand and General Sans only). After T-JM-14. Khand is a 347 kB TTF and General Sans Regular a 46 kB OTF; no `@font-face` sets `font-display`
 - Done when: every font file is WOFF2 (from the font's own source where it ships one, or converted where its licence allows; the conversion tool is not added to `frontend/package.json`); every `@font-face` sets `font-display: swap`; the fonts look the same at all four widths; the sizes before and after are in the PR
 
 ### T-JM-20 · Empty states on every screen
 
-- State: proposed
+- State: todo
 - Areas: shared (one pattern) first, then each screen's area, one PR per area
 - Spec: SPEC.md §7 (UX principles); NN/g "Empty states in complex applications". Wording goes in `SPEC.md` through its protocol. Becomes urgent with the back end: a newly registered API account starts with no data on every screen
 - Done when: every list and screen is checked for three cases (never had data, no results, failed to load), against the full NN/g article; each one says what's happening and offers the next step, using shadcn's `Empty`; a new account with no data is usable on every screen; the findings and the wording are agreed with the owner before the per-area PRs
 
 ### T-JM-21 · A "Not found" page
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/app/ (`App.jsx` is a rule file), frontend/src/pages/
 - Spec: docs/LARAVEL_PLAN.md §7 (the 404 case). Its wording goes in `SPEC.md` through its protocol. Today unknown URLs quietly redirect to `/` (`App.jsx`, the `path="*"` route)
 - Done when: an unknown URL shows a "Not found" page with a way back (the Dashboard when signed in, the login page otherwise), and the same page is used when the API answers 404 for a record
+
+### T-JM-36 · Chat for every role
+
+- State: todo
+- Areas: set by its spec (a new feature folder, backend-api, backend-data)
+- Spec: M5 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md`. Not in `SPEC.md` yet: its spec comes first, through the protocol. After the role workspaces it connects (T-JM-9 to T-JM-11) and the privacy review (T-JM-27)
+- Done when: students, professors, parents and administrators can message each other as the approved spec describes, including a professor's comments and follow-ups on a grade; who may message whom follows `SPEC.md` §6
+
+### T-JM-37 · Complaints and tickets for disputed scores
+
+- State: todo
+- Areas: set by its spec (a new feature folder, layout, backend-api, backend-data)
+- Spec: M5, M1, P5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-9. Photos go in the database like the profile photo; if tickets need larger or many files, they go to S3-compatible object storage through Laravel's `s3` disk (a new package and account, the owner's approval; not Google Drive, owner decision, CP3, 2026-11-29)
+- Done when: a student can raise a ticket on a score whose official value differs from their own entry, optionally with a photo from their device (resized and capped like the profile photo, D3) and pointing to the score's change history (P5); the class's professor answers it; tickets are reached from the sidebar; as the approved spec describes
+
+### T-JM-38 · Report a problem
+
+- State: todo
+- Areas: set by its spec (layout, backend-api, backend-data)
+- Spec: M5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol
+- Done when: any signed-in user can send a problem report (what happened, and on which page) to the administrators from a "Report a problem" button, and the administrators see the reports; QA bug reports move to it (T-JM-47)
+
+### T-JM-40 · First-time tutorial and Help button
+
+- State: proposed
+- Areas: shared, layout
+- Spec: M9 (CP3, 2026-11-29; `docs/proposals/README.md`)
+- Done when: to be specified with the owner: a new user gets a short guided tour with Continue and Skip, anyone can skip it, and a Help button opens it again at any time
+
+### T-JM-41 · An interface for each school level
+
+- State: proposed
+- Areas: set by its spec
+- Spec: M12 (CP3, 2026-11-29; `docs/proposals/README.md`); `SPEC.md` §1 (secondary audiences). After T-JM-35
+- Done when: to be specified with the owner after T-JM-35's research: a simpler, more visual interface for younger students, and the current one for college
+
+### T-JM-42 · Installable app with offline use (PWA)
+
+- State: proposed
+- Areas: tooling (`frontend/vite.config.js`), shared (`frontend/src/services/`), `frontend/public/`
+- Spec: M16, M1 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-6. A PWA plugin is a new dependency (the owner's approval, LOCK-deps); saves made offline need rules for conflicts (`spec/api.md`, 409); grades kept on a shared device are a question for T-JM-27
+- Done when: to be specified with the owner: the app can be installed, opens offline with the data it last loaded, and sends the saves made offline when the connection is back; keeping evidence photos on the device (M1) can come with it
+
+### T-JM-43 · Research: related systems for migration and integration
+
+- State: proposed
+- Areas: docs/proposals/
+- Spec: M16 (CP3, 2026-11-29; `docs/proposals/README.md`); `SPEC.md` §8 (integrations). Research only
+- Done when: a write-up in `docs/proposals/` compares Google Classroom, Blackboard, Google Chat, Microsoft Teams and the other systems schools use: what each does that CompUGrade overlaps, how their users can move to CompUGrade without trouble (familiar names and steps, importing their data), and which offer an integration (an API, import and export formats), with a recommendation for each
 
 ## tooling
 
@@ -520,10 +590,31 @@ owner makes its decisions during implementation.
 
 ### T-JM-25 · Measure load performance
 
-- State: proposed
+- State: todo
 - Areas: docs/
 - Spec: web.dev Core Web Vitals. Read-only. The figures so far come only from `npm run build`; no load time has been measured
 - Done when: LCP, INP and CLS are measured with Lighthouse in Chrome DevTools (no new dependency) on `npm run preview` at 375 and 1440 wide, for the login page, the Dashboard and Subject Detail, before and after T-JM-18 and T-JM-19, and written up in `docs/` with the budget to propose for T-JM-24
+
+### T-JM-44 · Security audit and penetration test
+
+- State: proposed
+- Areas: docs/
+- Spec: owner request (CP3, 2026-11-29; `docs/proposals/README.md`); OWASP Top 10:2025 and ASVS; `spec/api.md` §7. Run only when the owner asks: at big milestones (for example after T-JM-4 and after T-JM-6) and before deployment (T-JM-8). Never automatically, and never against a site without the owner's go-ahead
+- Done when: a report in `docs/` checks the API and the React app against the OWASP Top 10 and `spec/api.md` §7, with a penetration test on a local or test deployment (never production data), and lists each finding with its severity and a proposed fix; the fixes become tasks
+
+### T-JM-46 · QA task list and daily delivery
+
+- State: proposed
+- Areas: docs/qa/, tooling (`.github/`)
+- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-45
+- Done when: `docs/qa/` lists the test tasks, each with its scenario (T-JM-45), steps and expected result, handed out so no two testers overlap and none depends on another, and a tester may skip any; a scheduled GitHub Actions workflow posts each tester's tasks for the day to a Google Chat space through an incoming webhook kept as a GitHub secret (Messenger only if the owner approves a Facebook app). First check that UIC's Google Workspace allows webhooks
+
+### T-JM-47 · QA bug reports
+
+- State: proposed
+- Areas: tooling (`.github/ISSUE_TEMPLATE/`)
+- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`)
+- Done when: a GitHub issue form for QA bug reports (the task, the steps, what happened, what was expected, a screenshot, the tester's account), linked from the QA task list; it moves to "Report a problem" (T-JM-38) once that exists
 
 ---
 

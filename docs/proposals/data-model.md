@@ -11,7 +11,10 @@ and [`roles-parent.md`](roles-parent.md); the endpoints that read and write thes
 
 ## Open questions
 
-The text below follows the recommended answers.
+The text below follows the recommended answers. The owner chose them all at CP3 (2026-11-29;
+[`README.md`](README.md)); the tables also follow the CP3 answers in the other drafts: verifying is
+link only (A1), administrators' actions are logged (A5), official score changes are kept (P5),
+parent links are approved by an administrator (M2), and retakes are allowed (I1).
 
 **D1. What are classes called in the code?**
 Recommended: **the model `SchoolClass`, the table `school_classes`.**
@@ -118,6 +121,7 @@ subject keeps a pending request to try the administrator's workspace on.
 | `email_notifications` | boolean | The three Settings toggles (F14), with today's defaults |
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | |
+| `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register (`spec/roles/parent.md` §2) |
 | timestamps | | |
 
 **`computation_rules`**
@@ -161,7 +165,7 @@ is no default rule (open question D7).
 | `academic_year` | string(9) | For example `2026-2027` |
 | `units` | unsignedTinyInteger, default 3 | 1 to 10 |
 | `computation_rule_id` | foreign key to `computation_rules`, restrict on delete | A rule in use can't be deleted without a replacement (F10) |
-| `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`; a student-made one starts `pending` |
+| `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`. A student-made one starts `pending`, and is `rejected` if an administrator rejects its request; it never becomes `verified` itself, because a link replaces it with an enrolment in the professor's class (`spec/roles/admin.md` §5) |
 | `join_code` | string(8), null, unique | Professor's classes only. Null when turned off |
 | timestamps | | |
 
@@ -175,7 +179,10 @@ is no default rule (open question D7).
 | `desired_final_grade` | decimal(5,2), null | The record-level target (`targetGradeSandbox.desiredFinalGrade`) |
 | timestamps | | |
 
-Unique on (`school_class_id`, `student_id`).
+Unique on (`school_class_id`, `student_id`). A student may be in two classes of the same subject in
+different semesters (a retake, or an irregular schedule). Add subject refuses a second class with
+the same subject code in the same semester and academic year; that check is the API's, not a
+unique index (`spec/api.md` §5.3).
 
 **`term_plans`** (a student's targets and sandbox settings for one term:
 `targetGradeSandbox.terms[term]`)
@@ -230,6 +237,21 @@ student-made class, the student's tasks are custom tasks.
 Unique on (`task_id`, `enrolment_id`). A missing row means no score of either kind. Scores are
 whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4).
 
+**`score_changes`** (the history of official score changes; `spec/roles/professor.md` §5)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `score_id` | foreign key to `scores`, cascade on delete | |
+| `old_score` | unsignedInteger | The official score before the change |
+| `new_score` | unsignedInteger, null | Null when the score was cleared |
+| `changed_by` | foreign key to `users`, null, set null on delete | |
+| `reason` | string(200), null | Optional, typed by the professor |
+| timestamps | | `created_at` is when the change was made |
+
+A row is written only when a saved official score changes or is cleared; entering a first score
+isn't a change. Rows are never edited.
+
 **`verification_requests`** (a student-made class waiting for an administrator; F3)
 
 | Column | Type | Notes |
@@ -238,7 +260,7 @@ whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4).
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | The student's class. Removing the subject removes the request |
 | `requested_by` | foreign key to `users`, cascade on delete | |
 | `requested_professor_name` | string(100), null | |
-| `status` | enum: `pending`, `link_proposed`, `approved`, `linked`, `rejected` | `spec/roles/admin.md` §5 |
+| `status` | enum: `pending`, `link_proposed`, `linked`, `rejected` | `spec/roles/admin.md` §5. There is no approval without a link (A1) |
 | `proposed_class_id` | foreign key to `school_classes`, null, set null on delete | The professor's class an administrator proposed |
 | `note` | string(200), null | The administrator's note, shown to the student |
 | `decided_by` | foreign key to `users`, null, set null on delete | |
@@ -255,9 +277,26 @@ the class.
 | `id` | id | |
 | `parent_id` | foreign key to `users`, cascade on delete | |
 | `student_id` | foreign key to `users`, cascade on delete | |
+| `relationship` | string(30) | What the parent gave, for example `Mother` or `Guardian` |
+| `method` | enum: `code`, `details`, `name_number` | The A/B variant the request came through |
+| `status` | enum: `pending`, `approved`, `rejected` | Only `approved` links show anything (`spec/roles/parent.md` §2) |
+| `note` | string(200), null | The administrator's note on a rejection, shown to the parent |
+| `decided_by` | foreign key to `users`, null, set null on delete | |
+| `decided_at` | timestamp, null | |
 | timestamps | | |
 
-Unique on (`parent_id`, `student_id`).
+Unique on (`parent_id`, `student_id`). A variant C request that matches no student makes no row.
+
+**`student_guardians`** (the guardian details a student enters in Settings; variant B)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `student_id` | foreign key to `users`, cascade on delete | |
+| `name` | string(100) | |
+| `relationship` | string(30) | |
+| `email` | string | Stored in lowercase. A variant B request matches on the name (ignoring case) and the email |
+| timestamps | | |
 
 **`parent_link_codes`**
 
@@ -268,6 +307,21 @@ Unique on (`parent_id`, `student_id`).
 | `code_hash` | string(64), unique | The SHA-256 of the code. The code itself is shown once and never stored |
 | `expires_at` | timestamp | 48 hours after it's made |
 | timestamps | | |
+
+**`audit_logs`** (administrators' actions; `spec/roles/admin.md` §9)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `user_id` | foreign key to `users`, null, set null on delete | The administrator |
+| `action` | string(60) | For example `professor.approved`, `parent_link.rejected`, `user.temporary_password` |
+| `subject_type` | string(60) | The kind of record, for example `user` or `verification_request` |
+| `subject_id` | unsignedBigInteger | The record's id |
+| `summary` | string(255) | A short summary of the change. Never a password |
+| timestamps | | `created_at` is when it happened |
+
+Rows are written by the API and never edited or deleted from the app. How long they are kept is
+for the privacy review (T-JM-27).
 
 **Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
 by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
@@ -280,12 +334,14 @@ signs in with cookies, not tokens).
 - A subject has many classes. A class has one subject, one rule, and at most one professor.
 - A class has many enrolments, and an enrolment belongs to one student.
 - A class has many tasks. A custom task also belongs to one enrolment.
-- A score belongs to one task and one enrolment.
+- A score belongs to one task and one enrolment, and has many score changes.
 - An enrolment has up to three term plans, one per term.
 - A rule belongs to one user, or to nobody (a template). Rules copied by Duplicate point to their
   source.
 - A student-made class has at most one verification request.
-- A parent and a student are linked through `parent_links`. A student has at most one link code.
+- A parent and a student are linked through `parent_links`, which shows anything only once
+  `approved`. A student has at most one link code, and any number of guardian details.
+- An audit log entry belongs to the administrator who acted, and names one record.
 - `scores` and `tasks` use the leaf criterion ids of the class's rule (`criterion_key`), as
   `grades[term][leafId]` does today.
 
@@ -317,7 +373,8 @@ new numeric ids and hashed passwords:
 - the class `C101` as the professor's class (section `BSIT-2A`, `verified`, with a join code),
   using the professor's copy of the rule, with Ysa enrolled and today's tasks and official scores
 - the request `REQ-1`, pointing to a second, student-made subject of Ysa's (open question D8)
-- a parent account (`parent@compugrade.edu`, `password123`) linked to Ysa, to try the portal
+- a parent account (`parent@compugrade.edu`, `password123`) with an `approved` link to Ysa, and
+  Ysa's guardian details matching it, to try the portal
 
 ### What stays in the browser
 

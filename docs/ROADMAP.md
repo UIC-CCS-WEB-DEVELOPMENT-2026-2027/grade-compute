@@ -46,8 +46,8 @@ Everything from CP3 to the deployed back end. After CP3, two tracks run side by 
   overlap with B2 to B4. Its tasks finish before B5 moves the screens to the API, so the two
   don't edit the same screens at once.
 
-Tasks marked *(CP3)* are `proposed`: the owner approves or rejects them at CP3, and their place
-here is the recommendation. Prompts and branch names are in the sections below.
+Tasks marked *(CP3)* were approved at CP3 (2026-11-29), in these places. Prompts and branch names
+are in the sections below.
 
 1. **✋ CP3:** the owner's review sitting, and T-JM-1 writes the spec.
 2. **Straight after CP3, before B2:**
@@ -58,7 +58,8 @@ here is the recommendation. Prompts and branch names are in the sections below.
 3. **The back-end track:**
    1. B2 · Database (T-JM-3)
    2. B3 · Accounts (T-JM-4)
-   3. B4 · Student endpoints (T-JM-5), one resource at a time
+   3. B4 · Student endpoints (T-JM-5), one resource at a time. T-JM-45 to T-JM-47 (the QA
+      workflow, `proposed`) can start once B3 is merged, if the owner approves them
    4. T-JM-20 · Empty states on every screen *(CP3)*, before B5, so a new API account with no
       data is usable
    5. B5 · The React app uses the API (T-JM-6), one area at a time, with T-JM-21 · A "Not
@@ -66,7 +67,8 @@ here is the recommendation. Prompts and branch names are in the sections below.
    6. B6 · Reading preferences (T-JM-13), after the accessibility tasks, so it builds on the
       fixed focus ring and text sizes
 4. **The front-end track, alongside B2 to B4:**
-   1. B1 · The remaining error fixes: T-25, T-28, T-30, T-26
+   1. B1 · The remaining error fixes: T-25, T-30, T-26 (T-28 was dropped at CP3: the API's
+      error messages replace it)
    2. T-JM-25 · Measure load performance *(CP3)*: the "before" numbers come before T-JM-18
       and T-JM-19
    3. T-JM-30 · A visible focus ring: the token PR first, then the components
@@ -95,6 +97,13 @@ here is the recommendation. Prompts and branch names are in the sections below.
 - T-JM-22 · A title for every page goes with T-16 (branding has its own branch; the owner
   schedules it).
 - The role workspaces (T-JM-9 to T-JM-11), features and TLA 1: see "Not in this roadmap".
+- The tasks added at CP3 (`docs/proposals/README.md`) wait for their specs and the owner:
+  - after the role workspaces: T-JM-36 · Chat, T-JM-37 · Tickets for disputed scores and
+    T-JM-39 · Advice for parents; T-JM-38 · Report a problem needs only its spec
+  - research, any time: T-JM-35 · Deployment, client onboarding and the registrar (then
+    T-JM-41 · An interface per school level), T-JM-43 · Related systems
+  - after B5: T-JM-42 · PWA with offline use; T-JM-40 · Tutorial and Help any time
+  - T-JM-44 · Security audit runs only when the owner asks: after B3, after B5, and before CP4
 
 ---
 
@@ -288,7 +297,7 @@ Block B and the front-end track don't start before these approvals.
 Each item is a task, or several small ones; each one runs from its own prompt. "The full order"
 says when each runs: B1 is on the front-end track, B2 to B6 on the back-end track.
 
-### B1 — The remaining error fixes (T-25, T-28, T-30, T-26)
+### B1 — The remaining error fixes (T-25, T-30, T-26)
 
 > Read `AGENTS.md`, `docs/ROADMAP.md`, `docs/ERROR_HANDLING_REVIEW.md` and `<task>` on
 > `docs/BOARD.md`. Claim `<task>` for June-05 on branch `<branch>`. Do what its "Done when"
@@ -298,7 +307,6 @@ says when each runs: B1 is on the front-end track, B2 to B6 on the back-end trac
 | Task | Branch | Notes |
 | --- | --- | --- |
 | T-25 | `Manla_feat-error-boundary` | `App.jsx` is a rule file (`docs/TEAM_WORKFLOW.md` §5) |
-| T-28 | `Manla_feat-save-error-helper`, then `Manla_fix-save-errors-<area>` | The shared helper first, in its own PR; then one PR per area |
 | T-30 | `Manla_fix-target-range-message` | `SPEC.md` §4 changes |
 | T-26 | `Manla_fix-settings-photo-upload` | The size limit from CP3 |
 
