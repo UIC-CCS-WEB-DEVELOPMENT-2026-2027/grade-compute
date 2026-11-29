@@ -286,6 +286,13 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-4. API5: sign-in is by email only
 - Done when: a `QaSeeder` makes one account per QA tester, `<lastname><n>@qa.test`, all with one shared password read from `.env`; it refuses to run when `APP_ENV=production`; each test scenario has its own seeded starting state, and `php artisan qa:reset <tester> <scenario>` restores it, so no test task depends on another
 
+### T-JM-49 · Privacy decisions into the spec
+
+- State: claimed by June-05 on 2026-11-29, branch Manla_docs-privacy-spec
+- Areas: SPEC.md, spec/ (LOCK-spec)
+- Spec: `docs/proposals/privacy-review.md` (T-JM-27) PR3, PR5, PR7 and PR8, approved by the owner on 2026-11-29. Before B2 (T-JM-3)
+- Done when: `spec/` and `SPEC.md` record consent at registration (PR3), the student's confirmation of a parent link (PR5), and how long the activity log and deactivated accounts are kept (PR7, PR8), each change made through the protocol in `AGENTS.md` §2 and logged in `SPEC.md` §11
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
