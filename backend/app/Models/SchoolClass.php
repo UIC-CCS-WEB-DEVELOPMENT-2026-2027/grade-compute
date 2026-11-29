@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\SchoolClassFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+/**
+ * One section of a subject in one semester. Named SchoolClass because `class` is a
+ * reserved word in PHP.
+ */
+class SchoolClass extends Model
+{
+    /** @use HasFactory<SchoolClassFactory> */
+    use HasFactory;
+
+    /** The values of the `semester` column. */
+    public const SEMESTERS = ['first', 'second', 'summer'];
+
+    /** The values of the `status` column. */
+    public const STATUSES = ['verified', 'pending', 'rejected'];
+
+    /** Letters and digits for join codes, without look-alikes such as 0 and O, or 1 and I. */
+    public const JOIN_CODE_CHARACTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+    public const JOIN_CODE_LENGTH = 8;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'subject_id',
+        'professor_id',
+        'professor_name',
+        'created_by',
+        'program_section',
+        'semester',
+        'academic_year',
+        'units',
+        'computation_rule_id',
+        'status',
+        'join_code',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'units' => 'integer',
+        ];
+    }
+
+    /**
+     * A join code that no class uses yet.
+     */
+    public static function newJoinCode(): string
+    {
+        $last = strlen(self::JOIN_CODE_CHARACTERS) - 1;
+
+        do {
+            $code = '';
+            for ($i = 0; $i < self::JOIN_CODE_LENGTH; $i++) {
+                $code .= self::JOIN_CODE_CHARACTERS[random_int(0, $last)];
+            }
+        } while (static::where('join_code', $code)->exists());
+
+        return $code;
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class);
+    }
+
+    /** The professor of a professor's class; null for a student-made class. */
+    public function professor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'professor_id');
+    }
+
+    /** The professor, or the student who added the class. */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function computationRule(): BelongsTo
+    {
+        return $this->belongsTo(ComputationRule::class);
+    }
+
+    public function enrolments(): HasMany
+    {
+        return $this->hasMany(Enrolment::class);
+    }
+
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'enrolments', 'school_class_id', 'student_id')
+            ->withTimestamps();
+    }
+
+    /** The class's tasks and its students' custom tasks. */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /** A student-made class's request to an administrator. */
+    public function verificationRequest(): HasOne
+    {
+        return $this->hasOne(VerificationRequest::class);
+    }
+}
