@@ -127,6 +127,26 @@ The code contains, or contained, these non-student pieces. (f) and (g) are gone;
 - (f) **An unused prototype:** the "Dev: Switch Workspace" prototype (`src/pages/StudentSettingsPrototype.jsx`), with its CSS. It was dead code and was deleted in Phase 5a of the clean-up job (T5a.1; owner decision, Gate 3, 2026-11-11).
 - (g) **Settings** shows the label "Workspace: Student", left over from a discontinued workspace-switching feature. It was removed when Settings moved onto the shared page shell (T7.L0, 2026-11-12; owner decision, 2026-11-11).
 
+### With the back end — `[PLANNED]`
+
+The server enforces everything below: a Laravel policy checks each request, and the React app
+only hides what a role can't use. A request that breaks a rule is refused with 403, or 404 for a
+record the caller may not see (`spec/api.md`).
+
+**Accounts**
+
+- Every account has one role: `student`, `professor`, `admin` or `parent`. One account, one role:
+  an email holds only one account.
+- Every account has a status:
+  - `active`: can use its workspace
+  - `pending`: a professor waiting for an administrator's approval. They can sign in, but only
+    see a page saying the account is waiting for approval
+  - `deactivated`: can't sign in. Set by an administrator; the data is kept
+- **Not signed in:** only `/` (log in or register).
+- Students, professors and parents register themselves (F1). Administrators are created by
+  another administrator, or by the seeder.
+- Registrar and school (client) accounts aren't specified yet (T-JM-35).
+
 ## 7. UX principles (from the project details)
 
 - **Supportive, not stressful:** the design aims to reduce academic anxiety. The Hub is a clean, distraction-free summary.
@@ -199,3 +219,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-24:** §3, §4 and §5 moved word for word into `spec/features.md`, `spec/grading-rules.md` and `spec/data-model.md`. Added "Where things are" and the role-spec rule. Section and feature numbers are unchanged (owner approved).
 - **2026-11-28:** §6 (c), F1–F15, F17, F18 and §5: file paths start with `frontend/` after the React app moved there (T-JM-14, owner approved).
 - **2026-11-29:** §2: the back end and the three role workspaces added as `[PLANNED]` beside today's scope; registrar and school accounts not specified yet; chat, tickets and "Report a problem" excluded until their specs (T-JM-1, CP3, owner approved).
+- **2026-11-29:** §6: "With the back end `[PLANNED]`" added after today's roles, starting with the accounts: one role per account, the `active`, `pending` and `deactivated` statuses, and who registers (T-JM-1, CP3, owner approved).
