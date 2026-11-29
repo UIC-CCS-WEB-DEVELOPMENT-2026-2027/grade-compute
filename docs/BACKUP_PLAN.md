@@ -1,17 +1,18 @@
-# CompUGrade — Database backup plan (draft)
+# CompUGrade — Database backup plan
 
-T-JM-26. **A draft for the owner to agree before T-JM-8 switches over.** The open questions come
-first, each with a recommended answer. Nothing here is set up yet.
+T-JM-26. **Agreed with the owner on 2026-11-30**, before T-JM-8 switches over. The decisions come
+first. Nothing here is set up yet: the first copy (§3) and the restore test (§5) happen before
+T-JM-8.
 
-## Open questions
+## Decisions
 
-| # | Question | Recommended answer |
+| # | Question | Decision (owner, 2026-11-30) |
 | --- | --- | --- |
 | BK1 | How often do we make our own copy, on top of TiDB's daily backup? | **Weekly**, and before every deploy that runs a migration |
 | BK2 | Who makes it? | **The owner, by hand**, at first (a 5-minute task, §3). A scheduled GitHub Actions job can do it later; it needs a TiDB Cloud API key as a repository secret and somewhere private to upload to, so it is a task of its own |
 | BK3 | Where are the copies kept? | **A private cloud folder only the owner (and one named backup person) can open**, for example the owner's Google Drive or OneDrive. Never the repository, never a shared team chat, never a laptop's Downloads folder for longer than the copy takes |
 | BK4 | Are the copies encrypted? | **Yes.** They hold students' grades, which the privacy review treats as sensitive. A password-protected 7-Zip archive (AES-256), the password in the owner's password manager, not next to the file |
-| BK5 | How long are copies kept? | **The last 4 weekly copies and 3 monthly ones (about three months)**, then deleted. A deleted or deactivated account lives on in older copies, so a short window keeps the privacy promises (`SPEC.md` §6, privacy review PR8) close to true. The privacy notice should say that backups are kept for up to three months |
+| BK5 | How long are copies kept? | **The last 4 weekly copies and 3 monthly ones (about three months)**, then deleted. A deleted or deactivated account lives on in older copies, so a short window keeps the privacy promises (`SPEC.md` §6, privacy review PR8) close to true. The privacy notice (T-JM-48) should say that backups are kept for up to three months |
 | BK6 | Does TiDB's own backup need a paid plan? | **No, not for now.** Free Starter keeps one day (§2). Paying (any spending limit above 0) raises it to up to 30 days and lets us pick the backup time; worth it once real students use the app |
 
 ## 1. What is backed up
