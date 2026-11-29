@@ -178,8 +178,10 @@ whole link happens, or nothing changes.
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/parent-link-codes` | student | — | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | — |
-| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`pending`, `approved`, `rejected`) and, when rejected, the note: for a student, the parents' names and emails; for a parent, the students' names and sections (approved links only show the section) | — |
-| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A and B: 201, the request, `pending`. C: 202, with no body, whether or not a student matches | 403 if the fields don't belong to the parent's variant; A, 422: "This code isn't valid. Ask the student for a new one."; B, 422: "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for the school to confirm." |
+| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `pending`, `approved`, `rejected`) and, when rejected, the note: for a student, the parents' names and emails; for a parent, the students' names and sections (approved links only show the section) | — |
+| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A: 201, the request, `pending`. B: 201, the request, `waiting_for_student`. C: 202, with no body, whether or not a student matches | 403 if the fields don't belong to the parent's variant; A, 422: "This code isn't valid. Ask the student for a new one."; B, 422: "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for the school to confirm." |
+| `POST /api/parent-links/{id}/allow` | the link's student | — | the request, now `pending` | 404; 409 if it isn't waiting for the student |
+| `POST /api/parent-links/{id}/decline` | the link's student | — | the request, now `rejected` | 404; 409 as above |
 | `DELETE /api/parent-links/{id}` | the link's student or parent | — | 204, the link or the waiting request removed | 404 |
 | `GET /api/parent/students/{studentId}/enrolments` | a linked parent | `semester`, `academicYear` | the student's enrolments, official data only: no custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked |
 
@@ -204,7 +206,7 @@ Every endpoint here is for the `admin` role only. Lists are paginated (§1).
 | `GET /api/admin/classes/{id}` | — | the class, and its roster: each student's name, email and section. No scores or grades | 404 |
 | `GET /api/admin/subjects` | `search`, `page` | the subject catalogue | — |
 | `PATCH /api/admin/subjects/{id}` | `subjectCode`, `subjectName` | the subject | 422: "A subject with this code and name already exists." |
-| `GET /api/admin/parent-links` | `status`, `page` | parent link requests, waiting ones first: the parent, the relationship, the student (name, number, section), the variant, the date | — |
+| `GET /api/admin/parent-links` | `status`, `page` | parent link requests, waiting ones first (never one still waiting for the student): the parent, the relationship, the student (name, number, section), the variant, the date | — |
 | `POST /api/admin/parent-links/{id}/approve` | — | the link, now `approved` | 409 if it's already decided |
 | `POST /api/admin/parent-links/{id}/reject` | `note` (up to 200 characters) | the link, now `rejected` | 409 |
 | `DELETE /api/admin/parent-links/{id}` | — | 204 | 404 |
@@ -254,7 +256,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/score-changes` | `scores/{taskId}`, `tasks`, `PATCH enrolments/{id}/terms/{term}` |
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `rules/{id}` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
-| Settings (F14) | `profile`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
+| Settings (F14) | `profile`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
 
 ## 7. Laravel practices the API follows
 

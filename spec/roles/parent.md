@@ -21,7 +21,7 @@ can't change anything of the student's.
 ## 2. Linking (owner decision, CP3, 2026-11-29)
 
 **Every link is approved by an administrator** against the school's own guardian record
-(`spec/roles/admin.md` §8). A parent starts the request in one of three ways (the A/B variants).
+(`spec/roles/admin.md` §8), after the student has agreed to it (owner decision, 2026-11-29). A parent starts the request in one of three ways (the A/B variants).
 Each parent is given one variant at random when they register, and keeps it.
 
 **The student's side.** In Settings, Account, "Parents and guardians", the student can:
@@ -30,7 +30,8 @@ Each parent is given one variant at random when they register, and keeps it.
   each parent or guardian (variant B uses them)
 - press "Create a link code" (variant A). The code (8 letters and digits) is shown once, with when
   it expires (48 hours later). A new code replaces the old one
-- see each link and request: the parent's name and email, and whether it is waiting or approved
+- see each link and request: the parent's name and email, and whether it is waiting for them,
+  waiting for the school, or approved
 
 **The parent's side.** In the portal, "Link a student", the parent gives their relationship to the
 student and then, depending on their variant:
@@ -41,17 +42,24 @@ student and then, depending on their variant:
   the student entered them. If they don't match the student's guardian details: "These details
   don't match a student's guardian details. Ask the student to check their Settings."
 - **C, the student's name and number:** the student's full name and student number. The answer is
-  always "Request sent. An administrator will check it.", whether or not a student matches, so the
+  always "Request sent. The student and the school will check it.", whether or not a student matches, so the
   form can't be used to find out who is a student.
 
 **Then, for every variant:**
 
-1. The request waits for an administrator, who checks it against the school's guardian record
-   and approves or rejects it (with a note). The parent sees "Waiting for the school to confirm"
-   until then.
-2. **Once approved**, the parent sees the student, and the student sees the parent under "Parents
+1. **The student agrees.** A request made with guardian details (B) or the student's name and
+   number (C) first waits for the student, in Settings, "Parents and guardians": "*Name* asks to
+   see your official grades as your *relationship*.", with **Allow** and **Decline**. The parent
+   sees "Waiting for the student to confirm". A request made with a link code (A) skips this
+   step: making the code and giving it to the parent is the student's agreement. **Decline** ends
+   the request, and the parent sees "This request wasn't approved." Nothing tells the parent
+   whether the student or the school said no.
+2. The request then waits for an administrator, who checks it against the school's guardian
+   record and approves or rejects it (with a note). The parent sees "Waiting for the school to
+   confirm" until then.
+3. **Once approved**, the parent sees the student, and the student sees the parent under "Parents
    and guardians".
-3. **Removing:** the student can remove a linked parent or a waiting request, and a parent can
+4. **Removing:** the student can remove a linked parent or a waiting request, and a parent can
    remove a linked student, each after a confirmation. An administrator can also remove a link
    (`spec/roles/admin.md` §8).
 
