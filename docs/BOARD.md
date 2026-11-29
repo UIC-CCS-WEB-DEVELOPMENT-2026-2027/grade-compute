@@ -167,7 +167,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-28 · Replace the placeholder Settings bio
 
-- State: claimed by June-05 on 2026-11-29, branch Manla_fix-default-bio
+- State: done in PR #159
 - Areas: settings, docs/defense/features/settings.md
 - Spec: docs/AUDIT.md B4 (the default bio is "pangit", Tagalog for "ugly"); found while writing the Code Defense Guide (T-JM-15); owner decision, 2026-11-28. No spec change: the spec doesn't describe the default account
 - Done when: the default bio in `frontend/src/services/localAccountStore.js` is empty; an account that still has "pangit" as its bio gets the new default when it loads, the way `previousDefaultProfile` already replaces older defaults; the rest of the default account (B4) stays as it is (T-11); `docs/defense/features/settings.md` §6 no longer mentions it

@@ -13,7 +13,7 @@ const defaultAccount = {
     studentId: "2026-0004",
     program: "BS Information Technology",
     yearLevel: "2nd Year",
-    bio: "pangit",
+    bio: "",
     profilePicture: "",
     twoFactorEnabled: false,
     verificationMethods: { email: true, phone: false },
@@ -41,10 +41,14 @@ const defaultAccount = {
     ],
 };
 
+// Earlier defaults, each replaced by the current default when an account loads.
 const previousDefaultProfile = {
-    fullName: "Juan Dela Cruz",
-    yearLevel: "1st Year",
-    bio: "Student focused on building practical tech skills and improving academic performance.",
+    fullName: ["Juan Dela Cruz"],
+    yearLevel: ["1st Year"],
+    bio: [
+        "Student focused on building practical tech skills and improving academic performance.",
+        "pangit",
+    ],
 };
 
 function toBase64(bytes) {
@@ -75,8 +79,8 @@ function readStoredAccount() {
 
 function normalizeAccount(account) {
     const normalized = { ...defaultAccount, ...account };
-    for (const [field, previousValue] of Object.entries(previousDefaultProfile)) {
-        if (account?.[field] === previousValue) {
+    for (const [field, previousValues] of Object.entries(previousDefaultProfile)) {
+        if (previousValues.includes(account?.[field])) {
             normalized[field] = defaultAccount[field];
         }
     }
