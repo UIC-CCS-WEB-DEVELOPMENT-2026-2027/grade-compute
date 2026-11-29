@@ -390,7 +390,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-32 · Form purposes and linked score errors
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-form-purposes
+- State: done in PR #169
 - Areas: settings, term-records, sandbox
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX6, AX15 (T-JM-12); WCAG 2.2 SC 1.3.5, 1.3.1. Owner request, 2026-11-29
 - Done when: Settings' Account fields set `autocomplete="name"`, `"email"` and `"username"` (Student ID, program and year level stay as they are); a wrong score box in Current Term Records and in the sandbox points to its message with `aria-describedby`, as Add subject does; tests cover both
