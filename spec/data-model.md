@@ -64,7 +64,7 @@ area of T-JM-6 removes it.
 
 #### Tables
 
-**`users`** (Laravel's, with three columns added)
+**`users`** (Laravel's, with six columns added)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -75,7 +75,10 @@ area of T-JM-6 removes it.
 | `password` | string | A bcrypt hash (Laravel's `hashed` cast). Never plain text |
 | `role` | enum: `student`, `professor`, `admin`, `parent` | |
 | `status` | enum: `active`, `pending`, `deactivated` | New professors start `pending` (`SPEC.md` §6) |
+| `deactivated_at` | timestamp, null | Set when an administrator deactivates the account, cleared on reactivation. The two-year deletion counts from it (`SPEC.md` §6) |
 | `must_change_password` | boolean, default false | Set by a temporary password (`spec/roles/admin.md` §4) |
+| `privacy_accepted_at` | timestamp, null | When the person accepted the Privacy Notice and the Terms and Conditions (owner decision, 2026-11-29). Set by registration once T-JM-48 adds them; null for accounts made before |
+| `privacy_notice_version` | string(20), null | The version of the Privacy Notice they accepted |
 | `remember_token` | string, null | Laravel's |
 | timestamps | | |
 
@@ -256,7 +259,7 @@ the class.
 | `student_id` | foreign key to `users`, cascade on delete | |
 | `relationship` | string(30) | What the parent gave, for example `Mother` or `Guardian` |
 | `method` | enum: `code`, `details`, `name_number` | The A/B variant the request came through |
-| `status` | enum: `pending`, `approved`, `rejected` | Only `approved` links show anything (`spec/roles/parent.md` §2) |
+| `status` | enum: `waiting_for_student`, `pending`, `approved`, `rejected` | A variant B or C request starts `waiting_for_student`; allowing it makes it `pending` (waiting for an administrator); declining makes it `rejected`, with `decided_by` set to the student and no note. Only `approved` links show anything (`spec/roles/parent.md` §2) |
 | `note` | string(200), null | The administrator's note on a rejection, shown to the parent |
 | `decided_by` | foreign key to `users`, null, set null on delete | |
 | `decided_at` | timestamp, null | |
@@ -297,8 +300,9 @@ Unique on (`parent_id`, `student_id`). A variant C request that matches no stude
 | `summary` | string(255) | A short summary of the change. Never a password |
 | timestamps | | `created_at` is when it happened |
 
-Rows are written by the API and never edited or deleted from the app. How long they are kept is
-for the privacy review (T-JM-27).
+Rows are written by the API and never edited or deleted from the app. Each row is kept for two
+years from `created_at`, then deleted by a daily scheduled job (Laravel's `Prunable` models,
+`php artisan model:prune`) (owner decision, 2026-11-29).
 
 **Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
 by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,

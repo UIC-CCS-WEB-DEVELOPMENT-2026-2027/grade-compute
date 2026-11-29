@@ -82,7 +82,8 @@ waiting, `link proposed` and rejected requests.
 
 ## 8. Parent links (`/admin/parent-links`)
 
-Every parent link waits for an administrator (`spec/roles/parent.md` §2).
+Every parent link waits for an administrator, once the student has agreed to it
+(`spec/roles/parent.md` §2). The list never shows a request the student hasn't allowed yet.
 
 - **The waiting list** shows, for each request: the parent's name, email and the relationship they
   gave, the student's name, number and program section, how the request was made (a link code, the
@@ -104,8 +105,8 @@ subject.
 
 - A read-only list, newest first, 25 to a page: when, which administrator, the action, the record,
   and a short summary of the change. Filters: administrator, action, date.
-- Nobody can change or delete an entry from the app. A temporary password is never written to the
-  log, only that one was set.
+- Nobody can change or delete an entry from the app. Entries are deleted automatically two years
+  after they were made. A temporary password is never written to the log, only that one was set.
 
 ## 10. What an administrator can't do
 

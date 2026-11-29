@@ -145,7 +145,11 @@ record the caller may not see (`spec/api.md`).
   - `active`: can use its workspace
   - `pending`: a professor waiting for an administrator's approval. They can sign in, but only
     see a page saying the account is waiting for approval
-  - `deactivated`: can't sign in. Set by an administrator; the data is kept
+  - `deactivated`: can't sign in. Set by an administrator; the data is kept. A student's or
+    parent's account that is still deactivated two years later is deleted, with everything it
+    owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors' and
+    administrators' accounts are kept, because classes, official scores and decisions refer to
+    them
 - **Not signed in:** only `/` (log in or register).
 - Students, professors and parents register themselves (F1). Administrators are created by
   another administrator, or by the seeder.
@@ -282,3 +286,7 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-29:** `spec/api.md` §5.6: a draft question number replaced by its reference. §4 (`spec/grading-rules.md`), History: a `[PLANNED]` note that the task order no longer needs the `CUSTOM-<ms>` timestamp with the back end (T-JM-1, CP3, owner approved).
 - **2026-11-29:** F1, F3, F4, F10 and F14 (`spec/features.md`): a "With the back end `[PLANNED]`" bullet each, for what students will see change: sign-in by email, the requests list, retakes, rule owners and templates, and Settings on the server (T-JM-1, CP3, owner approved).
 - **2026-11-29:** §8: "A full school system" added to the long-term vision: class schedules, enrolment status and more, after T-JM-35 (T-JM-1, CP3, owner approved).
+- **2026-11-29:** §5 (`spec/data-model.md`): `users.privacy_accepted_at` and `users.privacy_notice_version`, to record consent to the Privacy Notice and the Terms, set by registration once T-JM-48 adds them (T-JM-49, privacy review PR3, owner approved).
+- **2026-11-29:** `spec/roles/parent.md` §2, `spec/data-model.md` §5, `spec/api.md` §5 and §6, `spec/roles/admin.md` §8: a parent link made with guardian details (B) or name and number (C) waits for the student's Allow or Decline before an administrator sees it; a link code (A) is the student's agreement. Adds the `waiting_for_student` status and the allow and decline endpoints (T-JM-49, privacy review PR5, owner approved).
+- **2026-11-29:** `spec/data-model.md` §5 and `spec/roles/admin.md` §9: activity log entries are deleted by a daily job two years after they were made (T-JM-49, privacy review PR7, owner approved).
+- **2026-11-29:** §6 and `spec/data-model.md` §5: a student's or parent's account still deactivated two years later is deleted with everything it owns, counted from the new `users.deactivated_at`; professors' and administrators' accounts are kept (T-JM-49, privacy review PR8, owner approved).
