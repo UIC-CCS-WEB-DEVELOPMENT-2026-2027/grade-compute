@@ -288,7 +288,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-49 · Privacy decisions into the spec
 
-- State: claimed by June-05 on 2026-11-29, branch Manla_docs-privacy-spec
+- State: done in PR #161
 - Areas: SPEC.md, spec/ (LOCK-spec)
 - Spec: `docs/proposals/privacy-review.md` (T-JM-27) PR3, PR5, PR7 and PR8, approved by the owner on 2026-11-29. Before B2 (T-JM-3)
 - Done when: `spec/` and `SPEC.md` record consent at registration (PR3), the student's confirmation of a parent link (PR5), and how long the activity log and deactivated accounts are kept (PR7, PR8), each change made through the protocol in `AGENTS.md` §2 and logged in `SPEC.md` §11
@@ -643,5 +643,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-49 since 2026-11-29
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
