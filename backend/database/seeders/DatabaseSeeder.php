@@ -2,10 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * The demo data, written fresh from frontend/src/services/db.json (spec/data-model.md §5,
+ * "Seed data"). The seeders create models directly, not through factories, because
+ * Faker is only installed for development.
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
@@ -15,11 +19,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            UserSeeder::class,
+            ComputationRuleSeeder::class,
+            SubjectSeeder::class,
+            SchoolClassSeeder::class,
+            VerificationRequestSeeder::class,
+            ParentLinkSeeder::class,
         ]);
     }
 }
