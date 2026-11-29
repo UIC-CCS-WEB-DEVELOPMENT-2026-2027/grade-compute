@@ -106,7 +106,7 @@ The owner's other decisions at CP3 (2026-11-29).
 | --- | --- | --- |
 | W1 | T-25's wording | **Something went wrong.** "This screen ran into a problem. Reload the page, or go back to the Dashboard." Buttons: "Reload" and "Go to the Dashboard" |
 | W2 | T-28's wording | Not needed: T-28 is dropped, because the API's error messages (`spec/api.md`, T-JM-6) replace the save errors it fixes |
-| W3 | T-30's wording | "Enter a target from 0 to 100.", the sandbox's existing message |
+| W3 | T-30's wording | "Enter a target grade from 0 to 100.", the sandbox's existing message (corrected 2026-11-30: CP3 quoted it as "Enter a target from 0 to 100.") |
 | W4 | T-26's photo size limit | Resize to 256 by 256 px (JPEG), then refuse anything over 300 KB (D3) |
 | W5 | T-JM-30's focus-ring colour | `--primary` (`#406093`), opaque and at full strength: 6.34:1 on cards, 5.89:1 on the page background, 5.74:1 on the sidebar (WCAG 2.2 SC 1.4.11 asks for 3:1) |
 | — | How the back end is written into the spec | Today's facts stay, and the back end is added beside them tagged `[PLANNED]` (a "with the back end" part in §2, §5 and §6; the new files `[PLANNED]` throughout), so the spec never says something the code doesn't do yet. T-JM-6's last area removes the old text at the switch-over |
