@@ -13,6 +13,12 @@ time, through the protocol in `AGENTS.md` §2, in this order (`docs/LARAVEL_PLAN
 | [`data-model.md`](data-model.md) | `spec/data-model.md` §5 | Every table, in Laravel's naming; seed data |
 | [`api.md`](api.md) | `spec/api.md` (new) | Every endpoint, who may call it, what it accepts, its errors; how the React app calls it; the Laravel practices |
 
+Added later:
+
+| Review | Becomes | What it covers |
+| --- | --- | --- |
+| [`privacy-review.md`](privacy-review.md) (T-JM-27) | The changes in its §11, each through the protocol; the notice and the Terms in `SPEC.md` (T-JM-48) | What the Data Privacy Act asks of CompUGrade: the lawful basis, each role's access, parent links, the A/B test, how long data is kept, breaches; a draft privacy notice and an outline of the Terms |
+
 Each draft starts with its open questions. The draft's text follows the recommended answers, so
 a different answer changes the text with it.
 
@@ -69,7 +75,7 @@ at CP3 (2026-11-29).
 | # | Item | Owner's answer |
 | --- | --- | --- |
 | M1 | Photo evidence for self-reported scores | Evidence is optional and private to the student. It is attached from the student's own device only when they raise a dispute about a score that differs from the official one; disputes are rare, so their photos can be kept in the database like the profile photo (D3). Official scores come only from the professor. Keeping a photo against each score on the device (IndexedDB) can come with the PWA task (M16) |
-| M2 | Confirming that a parent is really the parent | An administrator approves every parent link against the school's own guardian record. How the parent starts the request is A/B tested: (A) a link code the student makes, (B) details that must match the guardian details in the student's Settings, (C) a request by the student's name and number only |
+| M2 | Confirming that a parent is really the parent | An administrator approves every parent link against the school's own guardian record. How the parent starts the request is A/B tested: (A) a link code the student makes, (B) details that must match the guardian details in the student's Settings, (C) a request by the student's name and number only. **Owner decision, 2026-11-29:** the A/B test runs only during development; the deployed app keeps one variant for every parent ([`privacy-review.md`](privacy-review.md) §6) |
 | M3 | Registrars, and the client school's first-time setup and support after deployment | One `proposed` research task (T-JM-35) |
 | M4 | Class schedules, enrolment status and a full school system | A line in `SPEC.md` §8 now; tasks after M3's research |
 | M5 | One chat for every role (with the professor's comments on grades), complaints and tickets, "Report a problem" | Three `todo` tasks, each specified through the protocol before it is built (T-JM-36 to T-JM-38) |
@@ -81,7 +87,7 @@ at CP3 (2026-11-29).
 | M11 | Dark mode | Part of T-JM-13 (reading preferences) |
 | M12 | A different interface by school level | `proposed`, after M3's research (T-JM-41) |
 | M13 | Which settings users can change, and which the school locks | Part of M3's research |
-| M14 | Terms and Conditions | Added to T-JM-27's "Done when", with the privacy notice |
+| M14 | Terms and Conditions | Added to T-JM-27's "Done when", with the privacy notice. Since 2026-11-29 both are T-JM-48, split from T-JM-27 (owner decision) |
 | M15 | Exports for the registrar (Excel, print-ready) and for parents | Part of M3's research; T-3 (CSV export) stays |
 | M16 | A PWA with offline use and syncing; research on related systems (Google Classroom, Blackboard, Google Chat, Microsoft Teams and others) for easy migration and integration | Two `proposed` tasks (T-JM-42, T-JM-43) |
 | M17 | The meeting notes | Kept as [`meeting-week1.md`](meeting-week1.md), labelled Week 1 |
