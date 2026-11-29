@@ -104,13 +104,18 @@ describe("target grade", () => {
         expect(targetInput().value).toBe("85");
     });
 
-    it("ignores an empty target and targets outside 0–100", () => {
+    it("refuses an empty target and targets outside 0–100 with a message, as the sandbox does", () => {
         renderPage();
         for (const value of ["", "-1", "101"]) {
             commitTarget(value);
             expect(readRecord().targetGradeSandbox).toEqual({ desiredFinalGrade: 90 });
+            expect(targetInput().value).toBe("90");
+            expect(screen.getByRole("alert").textContent).toBe(
+                "Enter a target grade from 0 to 100.",
+            );
         }
         commitTarget("0");
+        expect(screen.queryByRole("alert")).toBeNull();
         expect(readRecord().targetGradeSandbox.terms.prelim.desiredFinalGrade).toBe(0);
         commitTarget("100");
         expect(readRecord().targetGradeSandbox.terms.prelim.desiredFinalGrade).toBe(100);

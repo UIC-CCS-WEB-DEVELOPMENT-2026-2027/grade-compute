@@ -124,7 +124,12 @@ export function useSubjectDetail(subjectId) {
 
     function updateTargetGrade(value) {
         const nextGrade = parseTargetInput(value);
-        if (nextGrade === null) return;
+        if (nextGrade === null) {
+            // The box goes back to the saved target (DraftInput), with the
+            // sandbox's message.
+            setTargetGradeError("Enter a target grade from 0 to 100.");
+            return;
+        }
 
         const currentDb = getDb();
         if (!currentDb) return;
