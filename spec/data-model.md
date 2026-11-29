@@ -235,7 +235,7 @@ isn't a change. Rows are never edited.
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | The student's class. Removing the subject removes the request |
 | `requested_by` | foreign key to `users`, cascade on delete | |
 | `requested_professor_name` | string(100), null | |
-| `status` | enum: `pending`, `link_proposed`, `linked`, `rejected` | `spec/roles/admin.md` §5. There is no approval without a link (A1) |
+| `status` | enum: `pending`, `link_proposed`, `linked`, `rejected` | `spec/roles/admin.md` §5. There is no approval without a link |
 | `proposed_class_id` | foreign key to `school_classes`, null, set null on delete | The professor's class an administrator proposed |
 | `note` | string(200), null | The administrator's note, shown to the student |
 | `decided_by` | foreign key to `users`, null, set null on delete | |
@@ -326,7 +326,7 @@ signs in with cookies, not tokens).
 | --- | --- |
 | `users[]` | `users` (hashed `password`, `role`, `status`), and `profiles.program_section` |
 | `computationRules[]` | `computation_rules`; `isCopy` and `copiedFromRuleId` become `copied_from_rule_id`; legacy `hierarchy` is dropped |
-| `subjects[]` | `subjects`, without `defaultComputationRuleId` (D7) |
+| `subjects[]` | `subjects`, without `defaultComputationRuleId` (no default rule: see `subjects` above) |
 | `classes[]` | `school_classes` |
 | `studentRecords[]` | `enrolments` and `term_plans` |
 | Task (in `grades[term][leafId]`) | `tasks` and `scores` |
