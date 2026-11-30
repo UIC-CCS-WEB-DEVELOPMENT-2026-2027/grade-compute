@@ -6,6 +6,7 @@ use Database\Factories\ParentLinkCodeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A student's link code (parent-link variant A). Only its SHA-256 hash is stored.
@@ -47,8 +48,37 @@ class ParentLinkCode extends Model
         ];
     }
 
+    /** How long a code works (spec/roles/parent.md §2). */
+    public const LIFETIME_HOURS = 48;
+
     public function student(): BelongsTo
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    /** The stored form of a code: its SHA-256. */
+    public static function hashOf(string $code): string
+    {
+        return hash('sha256', strtoupper($code));
+    }
+
+    /**
+     * Makes the student a new code, which replaces any earlier one, and returns
+     * it: this is the only time it is seen, since only its hash is stored.
+     *
+     * @return array{code: string, expiresAt: Carbon}
+     */
+    public static function issueFor(User $student): array
+    {
+        do {
+            $code = SchoolClass::randomCode();
+        } while (static::where('code_hash', self::hashOf($code))->exists());
+
+        $record = static::updateOrCreate(
+            ['student_id' => $student->id],
+            ['code_hash' => self::hashOf($code), 'expires_at' => now()->addHours(self::LIFETIME_HOURS)],
+        );
+
+        return ['code' => $code, 'expiresAt' => $record->expires_at];
     }
 }

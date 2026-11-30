@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\GuardianController;
+use App\Http\Controllers\ParentLinkCodeController;
+use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
@@ -37,4 +40,19 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
     Route::get('/user/export', [AccountController::class, 'export']);
     Route::delete('/user', [AccountController::class, 'destroy'])->middleware('role:student,parent');
+
+    // Settings: guardian details and the student's side of parent links (§5.2, §5.7)
+    Route::middleware('role:student')->group(function () {
+        Route::get('/guardians', [GuardianController::class, 'index']);
+        Route::post('/guardians', [GuardianController::class, 'store']);
+        Route::patch('/guardians/{guardian}', [GuardianController::class, 'update']);
+        Route::delete('/guardians/{guardian}', [GuardianController::class, 'destroy']);
+        Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store']);
+        Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow']);
+        Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline']);
+    });
+    Route::middleware('role:student,parent')->group(function () {
+        Route::get('/parent-links', [ParentLinkController::class, 'index']);
+        Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy']);
+    });
 });

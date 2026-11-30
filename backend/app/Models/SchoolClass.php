@@ -62,17 +62,27 @@ class SchoolClass extends Model
     }
 
     /**
+     * 8 random letters and digits from an alphabet without look-alikes such as
+     * O and 0. Join codes and parents' link codes both use it.
+     */
+    public static function randomCode(): string
+    {
+        $last = strlen(self::JOIN_CODE_CHARACTERS) - 1;
+        $code = '';
+        for ($i = 0; $i < self::JOIN_CODE_LENGTH; $i++) {
+            $code .= self::JOIN_CODE_CHARACTERS[random_int(0, $last)];
+        }
+
+        return $code;
+    }
+
+    /**
      * A join code that no class uses yet.
      */
     public static function newJoinCode(): string
     {
-        $last = strlen(self::JOIN_CODE_CHARACTERS) - 1;
-
         do {
-            $code = '';
-            for ($i = 0; $i < self::JOIN_CODE_LENGTH; $i++) {
-                $code .= self::JOIN_CODE_CHARACTERS[random_int(0, $last)];
-            }
+            $code = self::randomCode();
         } while (static::where('join_code', $code)->exists());
 
         return $code;
