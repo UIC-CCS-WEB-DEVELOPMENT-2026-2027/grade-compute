@@ -657,5 +657,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-21 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
