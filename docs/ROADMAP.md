@@ -58,8 +58,8 @@ are in the sections below.
 3. **The back-end track:**
    1. B2 · Database (T-JM-3)
    2. B3 · Accounts (T-JM-4)
-   3. B4 · Student endpoints (T-JM-5), one resource at a time. T-JM-47 (QA bug reports,
-      `proposed`) can start once B3 is merged, if the owner approves it; the rest of the QA
+   3. B4 · Student endpoints (T-JM-5), one resource at a time. T-JM-47 (QA bug reports)
+      can start once B3 is merged; the rest of the QA
       workflow (T-JM-45, T-JM-46, T-JM-51) needs the test site, so it comes after the switch-over
       (T-JM-8)
    4. T-JM-20 · Empty states on every screen *(CP3)*, before B5, so a new API account with no
