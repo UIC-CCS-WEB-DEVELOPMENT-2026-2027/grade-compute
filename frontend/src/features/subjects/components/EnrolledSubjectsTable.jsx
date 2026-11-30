@@ -45,17 +45,27 @@ function subjectInitials(subjectCode) {
 // subtitle: line under the title.
 // studentId / initialSection: passed to AddSubjectForm.
 // onSubjectAdded(classItem): called after the form saves a subject.
+// addRequest: a count the page raises to open the form from elsewhere (the
+// Dashboard's empty grade history); the form opens with focus in it.
 export function EnrolledSubjectsTable({
     subjects = [],
     subtitle = "All your subjects for the current semester.",
     studentId,
     initialSection = "",
     onSubjectAdded,
+    addRequest = 0,
 }) {
     const navigate = useNavigate();
     const [activeFilter, setActiveFilter] = useState("all");
     const [search, setSearch] = useState("");
     const [showForm, setShowForm] = useState(false);
+    const [seenRequest, setSeenRequest] = useState(addRequest);
+    const [focusRequest, setFocusRequest] = useState(0);
+    if (addRequest !== seenRequest) {
+        setSeenRequest(addRequest);
+        setShowForm(true);
+        setFocusRequest(addRequest);
+    }
 
     const needsAttentionCount = subjects.filter((row) => row.status === "below").length;
     const query = search.trim().toLowerCase();
@@ -65,8 +75,13 @@ export function EnrolledSubjectsTable({
         return text.includes(query);
     });
 
-    function handleAdded(classItem) {
+    function closeForm() {
         setShowForm(false);
+        setFocusRequest(0);
+    }
+
+    function handleAdded(classItem) {
+        closeForm();
         onSubjectAdded?.(classItem);
     }
 
@@ -93,7 +108,7 @@ export function EnrolledSubjectsTable({
                 <Button
                     variant={showForm ? "outline" : "default"}
                     className={cn("shrink-0", showForm && "text-primary")}
-                    onClick={() => setShowForm((open) => !open)}
+                    onClick={() => (showForm ? closeForm() : setShowForm(true))}
                     aria-expanded={showForm}
                 >
                     {showForm ? "Close form" : "+ Add subject"}
@@ -105,7 +120,8 @@ export function EnrolledSubjectsTable({
                     <AddSubjectForm
                         studentId={studentId}
                         initialSection={initialSection}
-                        onCancel={() => setShowForm(false)}
+                        onCancel={closeForm}
+                        focusRequest={focusRequest}
                         onAdded={handleAdded}
                     />
                 )}

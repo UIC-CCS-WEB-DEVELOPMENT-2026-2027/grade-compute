@@ -6,6 +6,7 @@
 import { lazy, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/EmptyState";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { resolveColor } from "@/lib/dom/cssColor";
@@ -17,7 +18,6 @@ import { usePointHover } from "@/hooks/usePointHover";
 import { formatGrade } from "@/lib/format";
 import { HistoryCard } from "./HistoryCard";
 import { HistoryChartFrame } from "@/components/history-chart/HistoryChartFrame";
-import { HistoryEmpty } from "@/components/history-chart/HistoryEmpty";
 import { HistoryLegend } from "@/components/history-chart/HistoryLegend";
 import { HistoryTable } from "@/components/history-chart/HistoryTable";
 
@@ -38,7 +38,14 @@ function lineColor(index) {
 
 // db: the database. studentId: the signed-in student.
 // semesterId: only this semester's subjects. initialTerm: "prelim" etc.
-export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "prelim" }) {
+// onAddSubject(): opens the add-subject form (the empty state's button).
+export function AllSubjectsHistory({
+    db,
+    studentId,
+    semesterId,
+    initialTerm = "prelim",
+    onAddSubject,
+}) {
     const navigate = useNavigate();
     const { plotRef, store, show, hide } = usePointHover();
     // What each dot needs to open and close the tooltip.
@@ -142,9 +149,11 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
             }
         >
             {courses.length === 0 ? (
-                <HistoryEmpty>
-                    Add a subject below and its grade history will show here.
-                </HistoryEmpty>
+                <EmptyState
+                    title="No grade history yet"
+                    description={`Each subject's ${termLabel} grade shows here after its first scored task.`}
+                    actions={onAddSubject && <Button onClick={onAddSubject}>Add subject</Button>}
+                />
             ) : (
                 <>
                     <div
