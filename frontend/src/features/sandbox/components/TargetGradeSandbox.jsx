@@ -4,11 +4,8 @@
 // are private to the student and never change official scores. Draft
 // scores are stored apart from the real scores and are used only here.
 import { useId, useState } from "react";
-import { getDb, saveDb } from "@/services/db";
-import { getStudentClass, updateStudentRecord } from "@/services/records";
 import { calculateOfficialGrade, calculateUnofficialGrade } from "@/lib/grades";
 import { formatPercent, weightToShare } from "@/lib/rules";
-import { getActiveStudentId } from "@/services/session";
 import {
     getSandboxPlan,
     MAX_UPCOMING,
@@ -46,7 +43,8 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { useDb } from "@/hooks/useDb";
+import { Button } from "@/components/ui/button";
+import { useTermPlanSaver } from "@/features/sandbox/hooks/useTermPlanSaver";
 import { cn } from "@/lib/utils";
 
 function pluralTasks(count) {
@@ -192,10 +190,12 @@ function SandboxResult({ plan, termLabel }) {
     );
 }
 
-// classId: the class to plan. termKey: "prelim" | "midterm" | "finals".
-export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
-    const [dbData, setDbData] = useDb();
-    const studentId = getActiveStudentId(dbData);
+// enrolment: the subject to plan, from the API. onEnrolmentChange(update):
+// changes the page's copy, so the plan follows each keystroke; the changes
+// are saved together after a short pause (useTermPlanSaver).
+// termKey: "prelim" | "midterm" | "finals".
+export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "prelim" }) {
+    const saver = useTermPlanSaver(enrolment?.id);
     const [saveError, setSaveError] = useState("");
     const [targetInput, setTargetInput] = useState(null);
     const [targetError, setTargetError] = useState("");
@@ -204,7 +204,8 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
     const saveErrorId = useId();
 
     const termLabel = getTermLabel(termKey);
-    const { record: studentRecord, rule } = getStudentClass(dbData, classId, studentId);
+    const studentRecord = enrolment;
+    const rule = enrolment?.rule;
 
     if (!studentRecord) {
         return (
@@ -238,25 +239,10 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
         historyPoints.length,
     ).points;
 
-    // Applies a change to this student's record and saves it.
-    function saveRecord(updateRecord, errorPrefix) {
-        const currentDb = getDb();
-        if (!currentDb) return;
-        const updatedDb = updateStudentRecord(currentDb, classId, studentId, updateRecord);
-        try {
-            saveDb(updatedDb);
-            setDbData(updatedDb);
-            setSaveError("");
-        } catch (error) {
-            setSaveError(`${errorPrefix}: ${error.message}`);
-        }
-    }
-
+    // Shows a change at once and queues it to be saved.
     function saveSettings(updates) {
-        saveRecord(
-            (record) => updateSandboxSettings(record, termKey, updates),
-            "Unable to save sandbox settings",
-        );
+        onEnrolmentChange((record) => updateSandboxSettings(record, termKey, updates));
+        saver.queue(termKey, updates);
     }
 
     function saveCriterion(criterionId, values) {
@@ -285,10 +271,9 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
             return;
         }
         setInvalidScoreId("");
-        saveRecord(
-            (record) => setDraftScore(record, termKey, task.id, value),
-            "Unable to save draft score",
-        );
+        setSaveError("");
+        onEnrolmentChange((record) => setDraftScore(record, termKey, task.id, value));
+        saver.queue(termKey, { draftScores: { [task.id]: value } });
     }
 
     const draftCriteria = plan.criteria.filter((criterion) => criterion.tasks.length > 0);
@@ -315,6 +300,27 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                         </Alert>
                     )}
                     <SandboxResult plan={plan} termLabel={termLabel} />
+                    {saver.error ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p role="alert" className="m-0 type-small text-destructive">
+                                Your plan wasn&apos;t saved. {saver.error.message}
+                            </p>
+                            {(saver.error.canRetry || saver.error.status === null) && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={saver.retry}
+                                >
+                                    Try again
+                                </Button>
+                            )}
+                        </div>
+                    ) : (
+                        <p role="status" className="m-0 type-small text-muted-foreground">
+                            {saver.saving ? "Saving…" : ""}
+                        </p>
+                    )}
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -700,7 +706,7 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                                                     <InputGroupInput
                                                                         className="text-center text-self-reported-foreground tabular-nums"
                                                                         type="text"
-                                                                        inputMode="decimal"
+                                                                        inputMode="numeric"
                                                                         value={
                                                                             task.studentReportedScore ??
                                                                             ""

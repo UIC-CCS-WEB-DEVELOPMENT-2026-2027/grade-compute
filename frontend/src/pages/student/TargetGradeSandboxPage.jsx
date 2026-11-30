@@ -5,28 +5,75 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyHeader } from "@/components/ui/empty";
 import { TargetGradeSandbox } from "@/features/sandbox/components/TargetGradeSandbox";
 import { TermNavigation } from "@/components/TermNavigation";
-import { getStudentClass } from "@/services/records";
-import { getActiveStudentId } from "@/services/session";
+import { LoadError } from "@/components/LoadError";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toTermKey } from "@/lib/terms";
-import { useDb } from "@/hooks/useDb";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchEnrolment } from "@/services/enrolments";
 import { cn } from "@/lib/utils";
+
+// The page's shape while the subject loads: the heading, the result and the steps.
+function SandboxLoading({ isSlow }) {
+    return (
+        <div aria-busy="true" className="flex flex-col gap-5">
+            <span role="status" className="sr-only">
+                Loading the sandbox…
+            </span>
+            <Skeleton className="h-control w-24" />
+            <Skeleton className="h-9 w-full max-w-lg" />
+            <ServerStartingNotice show={isSlow} className="m-0" />
+            <div className="flex flex-col gap-4 lg:flex-row">
+                <Skeleton className="h-96 flex-1 rounded-xl" />
+                <Skeleton className="h-64 w-full rounded-xl lg:w-80" />
+            </div>
+        </div>
+    );
+}
 
 export function TargetGradeSandboxPage() {
     const { subjectId } = useParams();
     // Same ?term= as Subject Detail, so both pages stay on the same term.
     const [searchParams, setSearchParams] = useSearchParams();
     const termKey = toTermKey(searchParams.get("term"));
-    const [dbData] = useDb();
-    const studentId = getActiveStudentId(dbData);
+    const enrolmentId = Number(subjectId);
+    const validId = Number.isInteger(enrolmentId) && enrolmentId > 0;
+    // Not live: the sandbox saves as the student types, and a read landing in
+    // the middle would put older values back on screen.
+    const enrolmentRead = useApiData(
+        validId ? ["enrolment", enrolmentId] : null,
+        (signal) => fetchEnrolment(enrolmentId, { signal }),
+        { live: false },
+    );
+    const enrolment = enrolmentRead.data;
+    const rule = enrolment?.rule;
+    const notFound = !validId || enrolmentRead.error?.response?.status === 404;
 
-    const { classItem, subject, record, rule } = getStudentClass(dbData, subjectId, studentId);
+    if (!notFound && enrolmentRead.isLoading) {
+        return (
+            <PageShell headerProps={{ title: "Target Grade Sandbox", subtitle: null }}>
+                <SandboxLoading isSlow={enrolmentRead.isSlow} />
+            </PageShell>
+        );
+    }
+    if (!notFound && enrolmentRead.error && !enrolment) {
+        return (
+            <PageShell headerProps={{ title: "Target Grade Sandbox", subtitle: null }}>
+                <LoadError
+                    what="This sandbox"
+                    error={enrolmentRead.error}
+                    onRetry={enrolmentRead.reload}
+                />
+            </PageShell>
+        );
+    }
 
     return (
         <PageShell headerProps={{ title: "Target Grade Sandbox", subtitle: null }}>
-            {classItem && subject && record ? (
+            {enrolment && !notFound ? (
                 <>
                     <div className="mb-2.5 flex">
-                        <BackLink to={`/student/subject/${classItem.id}?term=${termKey}`}>
+                        <BackLink to={`/student/subject/${enrolment.id}?term=${termKey}`}>
                             Back
                         </BackLink>
                     </div>
@@ -38,7 +85,7 @@ export function TargetGradeSandboxPage() {
                         </div>
                         <div className="flex w-full items-start justify-between gap-6 max-md:flex-col max-md:gap-4 md:gap-10 xl:gap-16">
                             <h1 className="m-0 min-w-0 flex-auto type-page-title text-foreground">
-                                {subject.subjectCode} - {subject.subjectName}
+                                {enrolment.class.subjectCode} - {enrolment.class.subjectName}
                             </h1>
                             <TermNavigation
                                 className="mb-0 ml-auto flex-none flex-col items-end gap-1.5"
@@ -51,7 +98,11 @@ export function TargetGradeSandboxPage() {
                         </div>
                     </section>
 
-                    <TargetGradeSandbox classId={classItem.id} termKey={termKey} />
+                    <TargetGradeSandbox
+                        enrolment={enrolment}
+                        onEnrolmentChange={enrolmentRead.setData}
+                        termKey={termKey}
+                    />
                 </>
             ) : (
                 <Empty className="mb-8 rounded-xl border border-solid border-border bg-muted p-4 md:p-6">
