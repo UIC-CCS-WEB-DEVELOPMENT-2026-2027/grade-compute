@@ -1,19 +1,19 @@
 # Empty states — findings and draft wording (T-JM-20)
 
-A draft for the owner, not the spec. T-JM-20's first step: every list and screen checked for its
+Agreed with the owner on 2026-11-30 (ES1 to ES5); not the spec yet. T-JM-20's first step: every list and screen checked for its
 three empty cases, against the NN/g article, with wording to agree before the per-area PRs. The
 agreed wording then goes into `SPEC.md` through `AGENTS.md` §2. Checked on 2026-11-30 on `main`
 (after PR #166), with a brand-new student (no subjects), Ysa's seed data, and broken data, at 1440.
 
-## Open questions
+## Decisions (owner, 2026-11-30)
 
-| # | Question | Recommended answer |
+| # | Question | Decision |
 | --- | --- | --- |
-| ES1 | One shared pattern? | **Yes:** a small `EmptyState` component in `frontend/src/components/`, composed from shadcn's `Empty` (title, one line of description, at most two actions), in its own first PR (`shared`). Every screen then uses it |
-| ES2 | The wording in §3? | **As drafted**, changed where you like. It follows the rules in §1 |
+| ES1 | One shared pattern? | **Agreed. Yes:** a small `EmptyState` component in `frontend/src/components/`, composed from shadcn's `Empty` (title, one line of description, at most two actions), in its own first PR (`shared`). Every screen then uses it |
+| ES2 | The wording in §3? | **Agreed: as drafted.** It follows the rules in §1 |
 | ES3 | The Dashboard's "Recent Updates" shows made-up professor updates to every account, including a new one (§2, D4) | **Decided (owner, 2026-11-30): remove the made-up updates.** The recommendation was to leave them to T-1 (the real feed); the owner chose to take them out. Until T-1 builds the real feed, the card shows ES1's empty state |
-| ES4 | Current Term Records says "No AT records for Midterm yet." once per criterion (§2, T1) | **One message for the term** when it has no tasks at all; the per-criterion line stays when only some criteria are empty |
-| ES5 | The "failed to load" case | **Built with the API (T-JM-6)**, one area at a time, with `spec/api.md` §4's messages ("CompUGrade can't be reached" with "Try again"). Today the data is in the browser, so a screen can't fail to load except through damaged data, which the error boundary (T-25) and the "not found" messages already cover |
+| ES4 | Current Term Records says "No AT records for Midterm yet." once per criterion (§2, T1) | **Agreed. One message for the term** when it has no tasks at all; the per-criterion line stays when only some criteria are empty |
+| ES5 | The "failed to load" case | **Agreed. Built with the API (T-JM-6)**, one area at a time, with `spec/api.md` §4's messages ("CompUGrade can't be reached" with "Try again"). Today the data is in the browser, so a screen can't fail to load except through damaged data, which the error boundary (T-25) and the "not found" messages already cover |
 
 `docs/proposals/` is outside T-JM-20's listed Areas: this draft follows the other review drafts
 there, and changes no code.
