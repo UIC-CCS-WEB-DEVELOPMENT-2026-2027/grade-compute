@@ -3,8 +3,9 @@
 // the slow notice and live reloads after a write.
 import { act, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyDataChanged } from "@/services/api";
+import { forgetCache } from "@/services/apiCache";
 import { useApiData } from "./useApiData.js";
 
 function deferred() {
@@ -16,6 +17,10 @@ function deferred() {
     });
     return { promise, resolve, reject };
 }
+
+beforeEach(() => {
+    forgetCache();
+});
 
 afterEach(() => {
     vi.useRealTimers();
@@ -38,7 +43,39 @@ describe("useApiData", () => {
         const [signal] = load.mock.calls[0];
 
         unmount();
-        expect(signal.aborted).toBe(true);
+        // A tick later, so a screen that mounts again at once can rejoin it.
+        await waitFor(() => expect(signal.aborted).toBe(true));
+    });
+
+    it("shares one request between screens reading the same key", async () => {
+        const load = vi.fn().mockResolvedValue(["shared"]);
+        const first = renderHook(() => useApiData(["rules"], load));
+        const second = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(first.result.current.data).toEqual(["shared"]));
+        await waitFor(() => expect(second.result.current.data).toEqual(["shared"]));
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("reuses a fresh answer when a screen opens again, without a request", async () => {
+        const load = vi.fn().mockResolvedValue(["cached"]);
+        const first = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(first.result.current.data).toEqual(["cached"]));
+        first.unmount();
+
+        const again = renderHook(() => useApiData(["rules"], load));
+        expect(again.result.current).toMatchObject({ isLoading: false, data: ["cached"] });
+        await act(async () => {});
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks the API again on reload, even with a fresh answer", async () => {
+        const load = vi.fn().mockResolvedValueOnce(["old"]).mockResolvedValueOnce(["new"]);
+        const { result } = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(result.current.data).toEqual(["old"]));
+
+        act(() => result.current.reload());
+        await waitFor(() => expect(result.current.data).toEqual(["new"]));
+        expect(load).toHaveBeenCalledTimes(2);
     });
 
     it("keeps the error and reads again on reload", async () => {

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
     Table,
     TableBody,
@@ -95,23 +96,26 @@ function SubjectsEmptyState({
     );
 }
 
-// subjects: rows from getEnrolledSubjects().
+// subjects: rows from getEnrolledSubjects(), or undefined while the
+// enrolments load (the table shows its shape).
 // subtitle: line under the title.
-// studentId / initialSection: passed to AddSubjectForm.
-// onSubjectAdded(classItem): called after the form saves a subject.
+// enrolments / initialSection: passed to AddSubjectForm.
+// onSubjectAdded(enrolment): called after the form saves a subject.
 // addRequest: a count the page raises to open the form from elsewhere (the
 // Dashboard's empty grade history); the form opens with focus in it.
 // semesterLabel: names the semester in the empty state (My Subjects).
 export function EnrolledSubjectsTable({
-    subjects = [],
+    subjects: rows,
     subtitle = "All your subjects for the current semester.",
-    studentId,
+    enrolments,
     initialSection = "",
     onSubjectAdded,
     addRequest = 0,
     semesterLabel,
 }) {
     const navigate = useNavigate();
+    const isLoading = rows === undefined;
+    const subjects = rows ?? [];
     const [activeFilter, setActiveFilter] = useState("all");
     const [search, setSearch] = useState("");
     const [showForm, setShowForm] = useState(false);
@@ -141,9 +145,9 @@ export function EnrolledSubjectsTable({
         setFocusRequest(0);
     }
 
-    function handleAdded(classItem) {
+    function handleAdded(enrolment) {
         closeForm();
-        onSubjectAdded?.(classItem);
+        onSubjectAdded?.(enrolment);
     }
 
     return (
@@ -161,8 +165,13 @@ export function EnrolledSubjectsTable({
                             variant="secondary"
                             className="rounded-md bg-muted text-muted-foreground"
                         >
-                            {subjects.length}
+                            {isLoading ? <Skeleton className="size-3" /> : subjects.length}
                         </Badge>
+                        {isLoading && (
+                            <span role="status" className="sr-only">
+                                Loading your subjects…
+                            </span>
+                        )}
                     </div>
                     <p className="mt-1.5 type-small text-muted-foreground">{subtitle}</p>
                 </div>
@@ -179,7 +188,7 @@ export function EnrolledSubjectsTable({
             <CardContent className="@container flex flex-col gap-6">
                 {showForm && (
                     <AddSubjectForm
-                        studentId={studentId}
+                        enrolments={enrolments}
                         initialSection={initialSection}
                         onCancel={closeForm}
                         focusRequest={focusRequest}
@@ -243,12 +252,12 @@ export function EnrolledSubjectsTable({
                     </TableHeader>
                     <TableBody className="@max-2xl:flex @max-2xl:flex-col @max-2xl:gap-3">
                         {visibleSubjects.map((row) => {
-                            const detailPath = `/student/subject/${row.classId}`;
+                            const detailPath = `/student/subject/${row.enrolmentId}`;
                             return (
                                 // The row is clickable with a mouse; the links
                                 // inside are what keyboards and screen readers use.
                                 <TableRow
-                                    key={row.classId}
+                                    key={row.enrolmentId}
                                     onClick={() => navigate(detailPath)}
                                     className="cursor-pointer hover:bg-muted @max-2xl:grid @max-2xl:grid-cols-3 @max-2xl:gap-x-4 @max-2xl:gap-y-3 @max-2xl:rounded-xl @max-2xl:border @max-2xl:p-4"
                                 >
@@ -329,7 +338,28 @@ export function EnrolledSubjectsTable({
                                 </TableRow>
                             );
                         })}
-                        {visibleSubjects.length === 0 && (
+                        {isLoading &&
+                            [1, 2, 3].map((row) => (
+                                <TableRow
+                                    key={row}
+                                    aria-hidden="true"
+                                    className="hover:bg-transparent @max-2xl:block @max-2xl:rounded-xl @max-2xl:border @max-2xl:p-4"
+                                >
+                                    <TableCell
+                                        colSpan={5}
+                                        className="py-4.5 @max-2xl:block @max-2xl:p-0"
+                                    >
+                                        <div className="flex items-center gap-3.5">
+                                            <Skeleton className="size-10 shrink-0 rounded-lg" />
+                                            <div className="flex flex-1 flex-col gap-2">
+                                                <Skeleton className="h-4 w-1/3" />
+                                                <Skeleton className="h-4 w-1/2" />
+                                            </div>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        {!isLoading && visibleSubjects.length === 0 && (
                             <TableRow className="hover:bg-transparent @max-2xl:block">
                                 <TableCell
                                     colSpan={5}

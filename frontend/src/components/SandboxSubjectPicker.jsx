@@ -21,14 +21,19 @@ function formatExpectedGrade(grade) {
     return grade === null ? "No grade yet" : `Expected ${formatGrade(grade, { decimals: 1 })}`;
 }
 
-// subjects: rows from getEnrolledSubjects() (classId, subjectCode, subjectName, expectedGrade).
-// currentClassId: the subject the student is viewing, listed first.
+// subjects: rows from getEnrolledSubjects() (enrolmentId, subjectCode, subjectName, expectedGrade).
+// currentEnrolmentId: the subject the student is viewing, listed first.
 // termKey: term to open, e.g. "midterm" (optional).
 // onClose(): closes the picker.
-export function SandboxSubjectPicker({ subjects, currentClassId = null, termKey = null, onClose }) {
+export function SandboxSubjectPicker({
+    subjects,
+    currentEnrolmentId = null,
+    termKey = null,
+    onClose,
+}) {
     const ordered = [
-        ...subjects.filter((row) => row.classId === currentClassId),
-        ...subjects.filter((row) => row.classId !== currentClassId),
+        ...subjects.filter((row) => row.enrolmentId === currentEnrolmentId),
+        ...subjects.filter((row) => row.enrolmentId !== currentEnrolmentId),
     ];
     const query = termKey ? `?term=${termKey}` : "";
 
@@ -71,14 +76,14 @@ export function SandboxSubjectPicker({ subjects, currentClassId = null, termKey 
                 ) : (
                     <ul className="m-0 flex max-h-picker-list list-none flex-col gap-2.5 overflow-y-auto p-0">
                         {ordered.map((row) => (
-                            <li key={row.classId}>
+                            <li key={row.enrolmentId}>
                                 {/* The whole card opens the subject's sandbox. */}
                                 <Item
                                     variant="outline"
                                     className="flex-nowrap gap-3.5 rounded-xl border-highlight-strong bg-highlight-soft px-4 py-3.5 text-foreground no-underline hover:border-primary focus-visible:border-primary focus-visible:bg-secondary max-sm:gap-2.5 max-sm:p-3 [a]:hover:bg-secondary"
                                     render={
                                         <Link
-                                            to={`/student/subject/${row.classId}/sandbox${query}`}
+                                            to={`/student/subject/${row.enrolmentId}/sandbox${query}`}
                                             onClick={onClose}
                                         />
                                     }
@@ -86,7 +91,7 @@ export function SandboxSubjectPicker({ subjects, currentClassId = null, termKey 
                                     <ItemContent className="min-w-0 gap-0.5">
                                         <span className="flex items-center gap-2 type-caption tracking-wide text-muted-foreground">
                                             {row.subjectCode}
-                                            {row.classId === currentClassId && (
+                                            {row.enrolmentId === currentEnrolmentId && (
                                                 <Badge
                                                     variant="outline"
                                                     className="border-highlight-strong bg-card font-normal tracking-normal text-foreground"

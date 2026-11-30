@@ -4,12 +4,13 @@
 // Sidebar, isn't overwritten (docs/ERROR_HANDLING_REVIEW.md E9). It also shows
 // current data after such a change, and saves nothing when the stored data
 // can't be read (T-32).
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
 import { makeSeedDb } from "@/test/fixtures.js";
 import { RequireStudent } from "@/app/RequireStudent";
+import { saveDb } from "@/services/db";
 import { duplicateRule } from "@/lib/rules";
 import { GradeRules } from "./GradeRules";
 
@@ -37,14 +38,17 @@ function renderPage(db = makeSeedDb()) {
 const storedClassIds = () =>
     JSON.parse(localStorage.getItem("compugrade_db")).classes.map((item) => item.id);
 
+// Another screen removes the subject from the stored data while this page is
+// open, the way the Sidebar did before it moved to the API (T-JM-6).
 function removeSubjectInSidebar() {
-    fireEvent.click(screen.getByRole("button", { name: "Expand subject list" }));
-    fireEvent.click(
-        screen.getByRole("button", {
-            name: "Remove IT101 - Computer Systems Servicing from your subjects",
-        }),
+    const db = JSON.parse(localStorage.getItem("compugrade_db"));
+    db.classes = db.classes.filter((item) => item.id !== "C101");
+    db.subjects = db.subjects.filter((subject) =>
+        db.classes.some((item) => item.subjectId === subject.id),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+    // Its pending request went with it.
+    db.verificationQueue = db.verificationQueue.filter((request) => request.subjectId !== "SUB-1");
+    act(() => saveDb(db));
 }
 
 describe("saves use the data as it is now", () => {

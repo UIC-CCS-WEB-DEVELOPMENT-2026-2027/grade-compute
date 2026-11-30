@@ -1,21 +1,31 @@
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { PageShell } from "@/components/layout/PageShell";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
 import { AllSubjectsHistory } from "@/features/history/components/AllSubjectsHistory";
-import { getActiveStudentId } from "@/services/session";
-import { getCurrentSemester, getEnrolledSubjects } from "@/lib/subjects";
-import { useDb } from "@/hooks/useDb";
+import { getEnrolledSubjects } from "@/lib/subjects";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchEnrolments } from "@/services/enrolments";
+import { fetchProfile } from "@/services/profile";
+import { fetchCurrentSemester, formatAcademicYear, getSemesterName } from "@/services/semesters";
 
 export function StudentDashboard() {
-    // Live, so it refreshes when any page saves the database (e.g. a subject is added).
-    const [dbData] = useDb();
-    const studentId = getActiveStudentId(dbData);
-    const semester = getCurrentSemester();
-    const student = dbData?.users?.find((user) => user.id === studentId);
-    // The dashboard shows the current semester's subjects.
-    const subjects = getEnrolledSubjects(dbData, studentId, semester.id);
+    // The current semester's subjects (the API's default), read again after
+    // any write in the app (e.g. a subject is added).
+    const enrolmentsRead = useApiData(["enrolments", "current"], (signal) =>
+        fetchEnrolments({}, { signal }),
+    );
+    const semesterRead = useApiData(["semester"], (signal) => fetchCurrentSemester({ signal }), {
+        live: false,
+    });
+    const { data: profile } = useApiData(["profile"], (signal) => fetchProfile({ signal }));
+    const enrolments = enrolmentsRead.data;
+    const semester = semesterRead.data;
+    const subjects = enrolments && getEnrolledSubjects(enrolments);
     // Raised by the empty grade history's "Add subject" to open the table's form.
     const [addRequest, setAddRequest] = useState(0);
 
@@ -30,37 +40,57 @@ export function StudentDashboard() {
                     </p>
                 </div>
 
-                <Badge
-                    variant="outline"
-                    className="h-auto min-h-12 gap-1 rounded-lg bg-card px-3 py-2.5 text-foreground"
-                >
-                    <span className="text-self-reported-foreground" aria-hidden="true">
-                        •
-                    </span>
-                    <span>{semester.semester}</span>
-                    <span className="text-input" aria-hidden="true">
-                        ·
-                    </span>
-                    <span>{semester.academicYear}</span>
-                </Badge>
+                {semesterRead.isLoading ? (
+                    <Skeleton className="h-12 w-56 rounded-lg" />
+                ) : (
+                    semester && (
+                        <Badge
+                            variant="outline"
+                            className="h-auto min-h-12 gap-1 rounded-lg bg-card px-3 py-2.5 text-foreground"
+                        >
+                            <span className="text-self-reported-foreground" aria-hidden="true">
+                                •
+                            </span>
+                            <span>{getSemesterName(semester.semester)}</span>
+                            <span className="text-input" aria-hidden="true">
+                                ·
+                            </span>
+                            <span>{formatAcademicYear(semester.academicYear)}</span>
+                        </Badge>
+                    )
+                )}
             </div>
 
-            {/* --- GRADE HISTORY (all subjects, one term) --- */}
-            <AllSubjectsHistory
-                db={dbData}
-                studentId={studentId}
-                semesterId={semester.id}
-                onAddSubject={() => setAddRequest((count) => count + 1)}
-            />
+            <ServerStartingNotice show={enrolmentsRead.isSlow} className="m-0 mb-4" />
 
-            {/* --- ENROLLED SUBJECTS TABLE SECTION --- */}
-            <EnrolledSubjectsTable
-                subjects={subjects}
-                subtitle={`Your subjects for ${semester.semester}, ${semester.academicYear}.`}
-                studentId={studentId}
-                initialSection={student?.programSection ?? ""}
-                addRequest={addRequest}
-            />
+            {enrolmentsRead.error && !enrolments ? (
+                <LoadError
+                    what="Your subjects"
+                    error={enrolmentsRead.error}
+                    onRetry={enrolmentsRead.reload}
+                />
+            ) : (
+                <>
+                    {/* --- GRADE HISTORY (all subjects, one term) --- */}
+                    <AllSubjectsHistory
+                        enrolments={enrolments}
+                        onAddSubject={() => setAddRequest((count) => count + 1)}
+                    />
+
+                    {/* --- ENROLLED SUBJECTS TABLE SECTION --- */}
+                    <EnrolledSubjectsTable
+                        subjects={subjects}
+                        subtitle={
+                            semester
+                                ? `Your subjects for ${getSemesterName(semester.semester)}, ${formatAcademicYear(semester.academicYear)}.`
+                                : "Your subjects for this semester."
+                        }
+                        enrolments={enrolments}
+                        initialSection={profile?.programSection ?? ""}
+                        addRequest={addRequest}
+                    />
+                </>
+            )}
 
             {/* --- RECENT UPDATES SECTION --- no feed yet (F2a); T-1 builds the real one. */}
             <div className="mt-10">

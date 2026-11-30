@@ -15,7 +15,7 @@ function SubjectDot({ cx, cy, payload, course, reached, surface, success, onSele
         payload?.grade === undefined
     )
         return null;
-    const key = `${course.classId}-${payload.step}`;
+    const key = `${course.enrolmentId}-${payload.step}`;
     return (
         <g className="cursor-pointer">
             {reached && (
@@ -67,7 +67,7 @@ export function AllSubjectsPlot({ plotted, scale, heightClass, onSelect, hover }
         <HistoryPlot scale={scale} heightClass={heightClass}>
             {plotted.map((course) => (
                 <ReferenceLine
-                    key={`target-${course.classId}`}
+                    key={`target-${course.enrolmentId}`}
                     y={course.target}
                     stroke={course.color}
                     strokeDasharray="7 5"
@@ -86,7 +86,7 @@ export function AllSubjectsPlot({ plotted, scale, heightClass, onSelect, hover }
                 };
                 return (
                     <Line
-                        key={course.classId}
+                        key={course.enrolmentId}
                         data={course.points}
                         dataKey="grade"
                         name={course.subjectCode}
@@ -95,7 +95,7 @@ export function AllSubjectsPlot({ plotted, scale, heightClass, onSelect, hover }
                         strokeWidth={2.5}
                         dot={(props) => (
                             <SubjectDot
-                                key={`${course.classId}-${props.index}`}
+                                key={`${course.enrolmentId}-${props.index}`}
                                 {...props}
                                 {...dotProps}
                                 reached={props.payload?.step === reachedStep}

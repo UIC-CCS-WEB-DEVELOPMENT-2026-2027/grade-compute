@@ -6,7 +6,6 @@ import {
     SEMESTER_KEYS,
     fetchCurrentSemester,
     formatAcademicYear,
-    formatSemester,
     getSemesterName,
     parseSemesterId,
     toSemesterId,
@@ -23,12 +22,6 @@ describe("semester names", () => {
 
     it("writes the academic year with an en dash", () => {
         expect(formatAcademicYear("2026-2027")).toBe("2026–2027");
-    });
-
-    it("writes a semester as the screens show it", () => {
-        expect(formatSemester({ semester: "first", academicYear: "2026-2027" })).toBe(
-            "First Semester · 2026–2027",
-        );
     });
 });
 

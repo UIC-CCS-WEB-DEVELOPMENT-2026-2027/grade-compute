@@ -6,6 +6,7 @@
 import { lazy, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -16,6 +17,7 @@ import { TERMS, getTermLabel } from "@/lib/terms";
 import { HistoryTooltip } from "@/components/history-chart/HistoryTooltip";
 import { usePointHover } from "@/hooks/usePointHover";
 import { formatGrade } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { HistoryCard } from "./HistoryCard";
 import { HistoryChartFrame } from "@/components/history-chart/HistoryChartFrame";
 import { HistoryLegend } from "@/components/history-chart/HistoryLegend";
@@ -36,16 +38,10 @@ function lineColor(index) {
     return resolveColor(getCriteriaColor(LINE_COLOR_ORDER[index % LINE_COLOR_ORDER.length]));
 }
 
-// db: the database. studentId: the signed-in student.
-// semesterId: only this semester's subjects. initialTerm: "prelim" etc.
+// enrolments: this semester's (GET /api/enrolments); undefined while they
+// load, which shows the chart's shape. initialTerm: "prelim" etc.
 // onAddSubject(): opens the add-subject form (the empty state's button).
-export function AllSubjectsHistory({
-    db,
-    studentId,
-    semesterId,
-    initialTerm = "prelim",
-    onAddSubject,
-}) {
+export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSubject }) {
     const navigate = useNavigate();
     const { plotRef, store, show, hide } = usePointHover();
     // What each dot needs to open and close the tooltip.
@@ -54,11 +50,11 @@ export function AllSubjectsHistory({
     const [hiddenIds, setHiddenIds] = useState(() => new Set());
     const termLabel = getTermLabel(termKey);
 
-    const courses = getCoursesHistory(db, studentId, termKey, semesterId).map((course, index) => ({
+    const courses = getCoursesHistory(enrolments, termKey).map((course, index) => ({
         ...course,
         color: lineColor(index),
     }));
-    const visible = courses.filter((course) => !hiddenIds.has(course.classId));
+    const visible = courses.filter((course) => !hiddenIds.has(course.enrolmentId));
     const plotted = visible.filter((course) => course.points.length > 0);
     const scale = getChartScale(
         [
@@ -70,18 +66,18 @@ export function AllSubjectsHistory({
     );
     const allShown = hiddenIds.size === 0;
 
-    function toggle(classId) {
+    function toggle(enrolmentId) {
         setHiddenIds((current) => {
             const next = new Set(current);
-            if (next.has(classId)) next.delete(classId);
-            else next.add(classId);
+            if (next.has(enrolmentId)) next.delete(enrolmentId);
+            else next.add(enrolmentId);
             return next;
         });
     }
 
     function openTask(course, point) {
         const task = point.taskId ? `&task=${encodeURIComponent(point.taskId)}` : "";
-        navigate(`/student/subject/${course.classId}?term=${termKey}${task}`);
+        navigate(`/student/subject/${course.enrolmentId}?term=${termKey}${task}`);
     }
 
     const legend = (
@@ -108,7 +104,7 @@ export function AllSubjectsHistory({
         .filter((course) => course.points.length > 0)
         .map((course) => (
             <HistoryTable
-                key={course.classId}
+                key={course.enrolmentId}
                 caption={`${course.subjectCode} ${course.subjectName} · target ${course.target}%`}
                 points={course.points}
                 actionLabel="Open task"
@@ -148,7 +144,17 @@ export function AllSubjectsHistory({
                 </ToggleGroup>
             }
         >
-            {courses.length === 0 ? (
+            {enrolments === undefined ? (
+                <div className="flex flex-col gap-3" aria-busy="true">
+                    <span className="sr-only">Loading the grade history…</span>
+                    <div className="flex flex-wrap gap-2">
+                        <Skeleton className="h-control-sm w-24 rounded-full" />
+                        <Skeleton className="h-control-sm w-32 rounded-full" />
+                        <Skeleton className="h-control-sm w-32 rounded-full" />
+                    </div>
+                    <Skeleton className={cn(PLOT_HEIGHT, "w-full")} />
+                </div>
+            ) : courses.length === 0 ? (
                 <EmptyState
                     title="No grade history yet"
                     description={`Each subject's ${termLabel} grade shows here after its first scored task.`}
@@ -168,7 +174,7 @@ export function AllSubjectsHistory({
                             onClick={() =>
                                 setHiddenIds(
                                     allShown
-                                        ? new Set(courses.map((course) => course.classId))
+                                        ? new Set(courses.map((course) => course.enrolmentId))
                                         : new Set(),
                                 )
                             }
@@ -177,10 +183,10 @@ export function AllSubjectsHistory({
                         </Button>
                         {courses.map((course) => (
                             <Toggle
-                                key={course.classId}
+                                key={course.enrolmentId}
                                 variant="outline"
-                                pressed={!hiddenIds.has(course.classId)}
-                                onPressedChange={() => toggle(course.classId)}
+                                pressed={!hiddenIds.has(course.enrolmentId)}
+                                onPressedChange={() => toggle(course.enrolmentId)}
                                 title={course.subjectName}
                                 className="group/chip rounded-full bg-card px-3 font-normal text-muted-foreground aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-foreground"
                             >

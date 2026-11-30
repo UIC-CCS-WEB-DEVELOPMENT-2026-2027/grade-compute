@@ -15,7 +15,7 @@ import { calculateUnofficialGrade, toTaskList } from "./grades.js";
 import { toNumber } from "./number.js";
 import { getRuleLeaves } from "./rules.js";
 import { getSandboxPlan } from "./sandbox.js";
-import { getClassSemesterId, PASSING_GRADE } from "./subjects.js";
+import { PASSING_GRADE } from "./subjects.js";
 import { getTermTarget } from "./targets.js";
 import { TERM_LABELS } from "./terms.js";
 
@@ -260,29 +260,21 @@ export function getPlanPoints(studentRecord, rule, termKey, target, startStep = 
     return { plan, points, fillPercent };
 }
 
-// One history line per subject the student is enrolled in, for one term.
-// semesterId (optional) keeps only that semester's subjects.
-// Each entry: { classId, subjectCode, subjectName, target, points, reachedIndex }
-export function getCoursesHistory(db, studentId, termKey, semesterId = null) {
-    return (db?.classes ?? []).flatMap((classItem) => {
-        if (semesterId && getClassSemesterId(classItem) !== semesterId) return [];
-        const record = classItem.studentRecords?.find((item) => item.studentId === studentId);
-        if (!record) return [];
-
-        const subject = db.subjects?.find((item) => item.id === classItem.subjectId);
-        const rule = db.computationRules?.find((item) => item.id === classItem.computationRuleId);
-        const target = getTermTarget(record, termKey);
-        const points = getGradeHistory(record, rule, termKey);
-        return [
-            {
-                classId: classItem.id,
-                subjectCode: subject?.subjectCode ?? "Unknown subject",
-                subjectName: subject?.subjectName ?? "",
-                target,
-                points,
-                reachedIndex: getTargetReachedIndex(points, target),
-            },
-        ];
+// One history line per enrolment (GET /api/enrolments, one semester's), for
+// one term.
+// Each entry: { enrolmentId, subjectCode, subjectName, target, points, reachedIndex }
+export function getCoursesHistory(enrolments, termKey) {
+    return (enrolments ?? []).map((enrolment) => {
+        const target = getTermTarget(enrolment, termKey);
+        const points = getGradeHistory(enrolment, enrolment.rule, termKey);
+        return {
+            enrolmentId: enrolment.id,
+            subjectCode: enrolment.class.subjectCode,
+            subjectName: enrolment.class.subjectName,
+            target,
+            points,
+            reachedIndex: getTargetReachedIndex(points, target),
+        };
     });
 }
 
