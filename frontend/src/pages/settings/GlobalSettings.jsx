@@ -22,7 +22,7 @@ const sidebarItems = [
     { label: "Account Actions", icon: "actions" },
 ];
 
-export function GlobalSettings({ onLogout }) {
+export function GlobalSettings() {
     const {
         loading,
         isSlow,
@@ -55,7 +55,7 @@ export function GlobalSettings({ onLogout }) {
         security,
         setHelpDialog,
         statusMessage,
-    } = useGlobalSettings(onLogout);
+    } = useGlobalSettings();
 
     const renderSectionContent = () => {
         if (loading) {

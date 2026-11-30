@@ -1,7 +1,7 @@
 // The Account Actions section of Settings: download everything the account
 // owns (GET /api/user/export), delete the account after typing the password
-// (DELETE /api/user), and log out. The confirmed Log Out still does nothing
-// (docs/AUDIT.md B1). The confirmation state stays in GlobalSettings.
+// (DELETE /api/user), and log out. The confirmation state stays in
+// GlobalSettings.
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

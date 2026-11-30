@@ -249,3 +249,11 @@ describe("deleting the account", () => {
         expect(server.callsTo("POST", "/logout")).toHaveLength(1);
     });
 });
+
+describe("logging out", () => {
+    it("signs out through the API once confirmed (AUDIT B1)", async () => {
+        const { server, result } = await renderSettings();
+        await act(() => result.current.confirmLogout());
+        expect(server.callsTo("POST", "/logout")).toHaveLength(1);
+    });
+});

@@ -80,8 +80,7 @@ function toSession(session) {
     };
 }
 
-// onLogout(): called by the confirmed Log Out (never passed today, B1).
-export function useGlobalSettings(onLogout) {
+export function useGlobalSettings() {
     const navigate = useNavigate();
     const [activeSection, setActiveSection] = useState("Profile");
     const profileRead = useApiData(["profile"], (signal) => fetchProfile({ signal }));
@@ -306,9 +305,11 @@ export function useGlobalSettings(onLogout) {
         }
     };
 
-    const confirmLogout = () => {
+    // The confirmed Log Out signs out and opens the login page (AUDIT B1).
+    const confirmLogout = async () => {
         setShowLogoutConfirm(false);
-        onLogout?.();
+        await signOut();
+        navigate("/");
     };
 
     const profileInitials = getSpaceSplitInitials(profile.fullName);
