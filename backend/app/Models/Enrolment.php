@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\EnrolmentFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,5 +65,42 @@ class Enrolment extends Model
     public function customTasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * What EnrolmentResource reads: the class with its subject, professor, rule,
+     * verification request and its own tasks (not other students' custom tasks),
+     * and this enrolment's custom tasks, scores and term plans.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function recordRelations(): array
+    {
+        return [
+            'schoolClass.subject',
+            'schoolClass.professor',
+            'schoolClass.computationRule',
+            'schoolClass.verificationRequest',
+            'schoolClass.tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id'),
+            'customTasks',
+            'scores',
+            'termPlans',
+        ];
+    }
+
+    /**
+     * Loads the record in a fixed number of queries.
+     *
+     * @param  Builder<Enrolment>  $query
+     */
+    public function scopeWithRecord(Builder $query): void
+    {
+        $query->with(self::recordRelations());
+    }
+
+    /** The same, for one enrolment already loaded. */
+    public function loadRecord(): static
+    {
+        return $this->load(self::recordRelations());
     }
 }

@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\EnrolmentController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -54,5 +56,14 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::middleware('role:student,parent')->group(function () {
         Route::get('/parent-links', [ParentLinkController::class, 'index']);
         Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy']);
+    });
+
+    // Subjects and enrolments (§5.1, §5.3)
+    Route::get('/semesters/current', [SemesterController::class, 'current']);
+    Route::middleware('role:student')->group(function () {
+        Route::get('/enrolments', [EnrolmentController::class, 'index']);
+        Route::post('/enrolments', [EnrolmentController::class, 'store']);
+        Route::get('/enrolments/{enrolment}', [EnrolmentController::class, 'show']);
+        Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy']);
     });
 });
