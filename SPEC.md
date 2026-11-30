@@ -203,6 +203,7 @@ and (e) by the `verification_requests` table and the administrator's workspace
 - **Conversational copywriting:** encouraging, conversational sandbox predictions — `[PARTIAL]` (F18).
 - **Micro-interactions and milestones:** a confetti burst when an officially locked grade meets the target — `[BUILT]`, differs (F12, D3).
 - **Supportive mascot:** in empty states and sandbox predictions — `[PLANNED]` (F19).
+- **Empty states:** every list and screen says what's happening and offers the next step — `[PLANNED]` (F23).
 
 ## 8. Long-term vision (Phase 2 and beyond — not in scope)
 
@@ -294,3 +295,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-30:** §4 (`spec/grading-rules.md`), Targets: a Subject Detail target that is empty, text or outside 0–100 shows "Enter a target grade from 0 to 100." and goes back to the saved target, as the sandbox does; `spec/api.md` §5: the target's 422 message uses the same words (T-30, owner approved).
 - **2026-11-30:** §5 (`spec/data-model.md`): `school_classes.created_by` is restrict on delete, not cascade, so deleting a professor can't remove their classes and their students' scores (T-JM-3, owner approved).
 - **2026-11-30:** F14 (`spec/features.md`): a chosen Settings photo is cropped and resized to 256 by 256 px (JPEG) before it is saved, one still over 300 KB is refused, and a file that can't be read says so (T-26, owner approved).
+- **2026-11-30:** F23 (`spec/features.md`): empty states, one pattern and the agreed wording for each screen; F2a: the Dashboard's made-up Recent Updates are removed and the card shows F23's "No updates yet" until T-1; §7: an empty-states bullet (T-JM-20, owner approved).
