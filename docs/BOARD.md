@@ -646,7 +646,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-44 · Security audit and penetration test
 
-- State: proposed
+- State: todo (approved by the owner, 2026-11-30; runs only when the owner says so)
 - Areas: docs/
 - Spec: owner request (CP3, 2026-11-29; `docs/proposals/README.md`); OWASP Top 10:2025 and ASVS; `spec/api.md` §7. Run only when the owner asks: at big milestones (for example after T-JM-4 and after T-JM-6) and before deployment (T-JM-8). Never automatically, and never against a site without the owner's go-ahead
 - Done when: a report in `docs/` checks the API and the React app against the OWASP Top 10 and `spec/api.md` §7, with a penetration test on a local or test deployment (never production data), and lists each finding with its severity and a proposed fix; the fixes become tasks
