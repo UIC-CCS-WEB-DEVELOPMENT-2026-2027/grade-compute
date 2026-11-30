@@ -6,7 +6,15 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
     // Tooling folders are not app code (AGENTS.md section 7).
-    globalIgnores(["dist", ".agents", ".claude", ".codestudio"]),
+    // Playwright's results and reports are generated, not code.
+    globalIgnores([
+        "dist",
+        ".agents",
+        ".claude",
+        ".codestudio",
+        "test-results",
+        "playwright-report",
+    ]),
     {
         files: ["**/*.{js,jsx}"],
         extends: [
@@ -27,8 +35,9 @@ export default defineConfig([
         rules: { "react-refresh/only-export-components": "off" },
     },
     {
-        // Node scripts (screenshots) run outside the browser.
-        files: ["scripts/**/*.mjs"],
+        // Node scripts (screenshots, the performance budget) and the end-to-end
+        // tests with their config run outside the browser.
+        files: ["scripts/**/*.mjs", "e2e/**/*.js", "playwright.config.js"],
         languageOptions: { globals: globals.node },
     },
 ]);

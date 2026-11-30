@@ -3,6 +3,11 @@ dist
 node_modules
 package-lock.json
 
+# End-to-end test sessions, results and reports (generated)
+e2e/.auth
+test-results
+playwright-report
+
 # Tooling folders (not app code; AGENTS.md section 7)
 .agents
 .claude

@@ -12,6 +12,11 @@ node_modules
 docs/screenshots
 dist
 dist-ssr
+
+# End-to-end tests (frontend/e2e/): saved sessions, results and reports
+frontend/e2e/.auth/
+frontend/test-results/
+frontend/playwright-report/
 *.local
 
 # Editor directories and files
