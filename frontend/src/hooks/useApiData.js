@@ -8,7 +8,7 @@
 //   read is cancelled when no open screen needs it any more, so a slow
 //   answer never lands on a screen that has moved on.
 // live: read again, keeping the current data on screen, after any write in
-//   the app (notifyDataChanged), as useDb did on saveDb's event.
+//   the app (notifyDataChanged).
 //
 // Returns { data, error, isLoading, isSlow, reload, setData }:
 //   isLoading  nothing to show yet (show a Skeleton)

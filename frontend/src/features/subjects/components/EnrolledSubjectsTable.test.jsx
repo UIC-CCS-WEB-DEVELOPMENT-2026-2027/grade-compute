@@ -4,14 +4,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
+import { setupBrowserTests } from "@/test/browser.js";
 import { EnrolledSubjectsTable } from "./EnrolledSubjectsTable";
 
 setupBrowserTests();
 
 function row(overrides = {}) {
     return {
-        classId: "C101",
+        enrolmentId: 101,
         subjectCode: "IT101",
         subjectName: "Computer Systems Servicing",
         professor: "Prof. Maria Santos",
@@ -23,10 +23,9 @@ function row(overrides = {}) {
 }
 
 function renderTable(props = {}) {
-    seedBrowser();
     return render(
         <MemoryRouter>
-            <EnrolledSubjectsTable studentId="U1" {...props} />
+            <EnrolledSubjectsTable {...props} />
         </MemoryRouter>,
     );
 }

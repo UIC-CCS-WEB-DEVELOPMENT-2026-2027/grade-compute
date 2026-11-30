@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 
-// profile: the account from localAccountStore. initials: shown without a photo.
+// profile: the signed-in user's profile (useGlobalSettings). initials: shown without a photo.
 export function ProfileSection({ profile, initials }) {
     const summary = [
         ["Student ID", profile.studentId],

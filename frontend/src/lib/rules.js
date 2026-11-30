@@ -1,8 +1,8 @@
 // CompUGrade grade computation rule logic.
 //
-// Pure functions only: no React, no localStorage. Every function returns new
-// objects and never changes its inputs. Pages save results themselves with
-// saveDb() + setDbData().
+// Pure functions only: no React, no storage, no network. Every function
+// returns new objects and never changes its inputs. Pages save through the
+// API (services/rules.js).
 //
 // UNITS: every percentage is a whole number of hundredths of a percent
 // ("share units"), so the math never hits floating-point errors:
@@ -13,7 +13,7 @@
 // "share" is the node's part of its PARENT (siblings always total 10000).
 // The root node is the total grade. The tree is editor state only.
 //
-// SAVED RULE: db.json stores the same tree as "criteria", with weights as
+// SAVED RULE: the API stores the same tree as "criteria", with weights as
 // fractions of the parent, plus flat "effectiveMultipliers" keyed by the id
 // of each deepest criterion (what grades.js uses):
 //   criteria: [{ id, name, weight: 0.7, children: [...] }, ...]
@@ -836,9 +836,8 @@ export function getPieRings(tree) {
 }
 
 // ---------------------------------------------------------------------------
-// Database operations (spec PART 3 and PART 8)
-// All of these return a NEW db object. Save it with saveDb(result.db) and
-// setDbData(result.db) only when result.ok is true.
+// Rules as the API sends them (GET /api/rules): usage, names, the fields a
+// save sends, and what a change would stop counting.
 // ---------------------------------------------------------------------------
 
 // A rule's usage as the screens list it: the user's classes that use it,
