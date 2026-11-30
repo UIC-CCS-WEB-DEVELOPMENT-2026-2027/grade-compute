@@ -213,8 +213,7 @@ A second full set of runs gave the same figures within 20 ms.
 - **Desktop and CLS** pass everywhere, as before.
 
 **Next step (not in T-JM-25):** loading the history chart on its own, so the page's text paints
-before Recharts arrives (a `lazy` import of the chart inside the history card, with a placeholder
-of the same height so CLS stays at 0). That would be a task in the `history` area.
+before Recharts arrives. Done in T-JM-50 (§6).
 
 ## 5. Budget for T-JM-24
 
@@ -239,3 +238,32 @@ font added in the wrong format fails the check.
   Vitals "good" thresholds, with TBT standing in for INP). Met today: CLS everywhere and TBT
   everywhere. Not met: LCP (login 2.93 s, Dashboard 4.14 s, Subject Detail 4.47 s).
 - **The login page downloads 300 KB or less** on a first visit (264 KB today).
+
+## 6. After loading the history chart on its own (T-JM-50)
+
+The history plots (the Recharts part of each chart) now load with `lazy()`. Until a plot arrives,
+its box shows a placeholder of the same height, so nothing moves (checked: the plot box and the
+footer stay at the same position at 375, 768, 1024 and 1440). The legend, the table and the summary
+line show straight away. Recharts (264 kB, 80 KB compressed) is no longer in the pages' first
+download path; the Dashboard and Subject Detail download it after their text.
+
+**With §3's simulated throttling** the change barely shows: Dashboard 4.14 → 3.98 s, Subject
+Detail 4.47 → 4.77 s (3 runs each). Lighthouse's simulation counts every request that starts
+before the largest text paints as something that text waited for. The plot's file starts in the
+same render as the text, so the simulation still waits for it.
+
+**With real throttling** (Lighthouse's `--throttling-method=devtools`, which slows the network and
+CPU for real; Lighthouse's mobile settings otherwise, 5 runs each, `main` at `472449f` against this
+branch, served side by side):
+
+| Page, 375 | LCP before → after | CLS before → after |
+| --- | --- | --- |
+| Dashboard | 5.18 s → **4.28 s** (−0.9 s) | 0.001 → 0.001 |
+| Subject Detail | 5.45 s → **4.45 s** (−1.0 s) | 0.005 → 0.005 |
+
+Real throttling is slower overall than the simulation (its round trips are longer), so compare
+the two columns, not these figures with §4's.
+
+Both pages are still over 2.5 s on a phone. What's left is the page's own code arriving in a chain
+(the entry script, then the page, then its shared chunks) before React can draw anything; the
+API (T-JM-6) will change what the pages load, so it's worth measuring again then.
