@@ -8,10 +8,44 @@
 //   loads.
 // - any write clears it (notifyDataChanged), so a saved change is read again.
 // - signing in or out forgets it, so no one sees the last user's data.
+// - the answers are also kept in this tab's sessionStorage, so a reload
+//   reuses them while they are fresh instead of asking again: reloading the
+//   page over and over stays inside the limit too. They belong to one
+//   account (ownCache), go when the tab closes, and are never shared with
+//   another tab.
 // Keys are the JSON text of useApiData's keys.
 const FRESH_FOR_MS = 30_000;
+const STORAGE_KEY = "compugrade-api-cache";
 
-const entries = new Map();
+// The saved answers ({ owner, entries: { key: { data, at } } }), or none.
+function readStored() {
+    try {
+        return JSON.parse(sessionStorage.getItem(STORAGE_KEY)) ?? { owner: null, entries: {} };
+    } catch {
+        return { owner: null, entries: {} };
+    }
+}
+
+let owner = readStored().owner;
+const entries = new Map(
+    Object.entries(readStored().entries).map(([key, saved]) => [
+        key,
+        { data: saved.data, at: saved.at, inflight: null },
+    ]),
+);
+
+function store() {
+    try {
+        const saved = Object.fromEntries(
+            [...entries]
+                .filter(([, entry]) => entry.data !== undefined)
+                .map(([key, entry]) => [key, { data: entry.data, at: entry.at }]),
+        );
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ owner, entries: saved }));
+    } catch {
+        // Storage full or blocked: the answers just aren't kept for a reload.
+    }
+}
 // Raised by every write. An answer to a request sent before a write isn't kept.
 let generation = 0;
 
@@ -45,6 +79,7 @@ export function loadShared(key, load) {
                 if (sentIn === generation) {
                     entry.data = data;
                     entry.at = Date.now();
+                    store();
                 }
                 return data;
             })
@@ -80,10 +115,26 @@ export function clearCache() {
         entry.at = 0;
         entry.inflight = null;
     }
+    store();
 }
 
 // Signing in or out: forget every answer.
 export function forgetCache() {
     generation += 1;
     entries.clear();
+    owner = null;
+    try {
+        sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // Nothing was kept.
+    }
+}
+
+// The signed-in account (its id). Answers kept for another account, or for
+// no one, are forgotten first.
+export function ownCache(userId) {
+    if (owner !== userId) {
+        forgetCache();
+        owner = userId;
+    }
 }

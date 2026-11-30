@@ -50,7 +50,7 @@ describe("signing in and out", () => {
     });
 
     it("registers with the API's field names", async () => {
-        const server = fakeApi({ "POST /register": () => ({ status: 201, data: TEST_STUDENT }) });
+        const server = fakeApi({ "POST /register": () => ({ status: 201, data: { data: TEST_STUDENT } }) });
         await register({
             name: "Ysa Ang",
             email: "ysa@student.edu",
