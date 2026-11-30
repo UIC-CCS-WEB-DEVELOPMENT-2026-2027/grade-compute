@@ -1,27 +1,36 @@
 // The rule editor's state and actions (/student/rules/new and
 // /student/rules/:ruleId): the details and criteria being edited, the
-// saved copy to compare with, validation, saving (with the impact dialog
-// for rules that subjects use, or for copies), save as new, duplicate,
-// discard, and the tag and school edits. found is false when the rule
-// doesn't exist; then nothing else is used.
+// saved copy to compare with, validation, saving through the API (with the
+// impact dialog for rules that subjects use, or for copies), save as new,
+// duplicate, discard, and the tag and school edits.
+//
+// rule: the rule from GET /api/rules, or null for a new rule. rules: every
+// rule the student can use (names must not repeat). enrolments: the
+// student's current subjects, for the tasks a change would stop counting.
+// A save sends the updatedAt the rule was loaded with; if someone changed it
+// since (409), the editor shows the newer rule instead.
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useDb } from "@/hooks/useDb";
-import { getDb, saveDbSafely } from "@/services/db";
-import { DATA_UNAVAILABLE_MESSAGE } from "../messages";
+import { useApiAction } from "@/hooks/useApiAction";
 import {
-    buildRuleMath,
+    buildRuleFields,
     createDefaultTree,
-    createRule,
-    duplicateRule,
     getCopyName,
     getRuleChangeImpact,
     getRuleUsage,
     isCopiedRule,
     ruleToTree,
-    updateRule,
-    validateRuleDetails,
 } from "@/lib/rules";
+import { createRule, duplicateRule, updateRule } from "@/services/rules";
+
+// The API's field names and the editor's.
+const EDITOR_FIELDS = {
+    ruleName: "ruleName",
+    tags: "tags",
+    schools: "tags",
+    criteria: "tree",
+    effectiveMultipliers: "tree",
+};
 
 function detailsOf(rule) {
     return {
@@ -31,20 +40,25 @@ function detailsOf(rule) {
     };
 }
 
-// ruleId: the rule to edit, or null for a new rule.
-export function useRuleEditor(ruleId) {
+function toEditorErrors(fieldErrors) {
+    const errors = {};
+    Object.entries(fieldErrors ?? {}).forEach(([field, message]) => {
+        const key = EDITOR_FIELDS[field.split(".")[0]];
+        if (key && !errors[key]) errors[key] = message;
+    });
+    return errors;
+}
+
+export function useRuleEditor({ rule, rules, enrolments }) {
     const navigate = useNavigate();
     const location = useLocation();
-    const isNew = ruleId === null;
-    // Live: a save elsewhere on the page (the Sidebar) updates the rule's
-    // usage and the delete dialog. Edits in progress live in their own state,
-    // so they stay.
-    const [dbData, setDbData] = useDb();
-    const rule = isNew ? null : dbData?.computationRules?.find((item) => item.id === ruleId);
+    const isNew = rule === null;
 
     const [details, setDetails] = useState(() => detailsOf(rule));
     const [tree, setTree] = useState(() => (rule ? ruleToTree(rule) : createDefaultTree()));
     const [saved, setSaved] = useState(() => JSON.stringify({ details: detailsOf(rule), tree }));
+    // The updatedAt the next save sends: the rule as this editor last loaded it.
+    const [loadedAt, setLoadedAt] = useState(rule?.updatedAt ?? null);
     const [schoolInput, setSchoolInput] = useState("");
     const [view, setView] = useState("pie");
     const [errors, setErrors] = useState({});
@@ -52,6 +66,7 @@ export function useRuleEditor(ruleId) {
     const [isEditing, setIsEditing] = useState(isNew);
     const [pendingImpact, setPendingImpact] = useState(null);
     const [showDelete, setShowDelete] = useState(false);
+    const save = useApiAction((action) => action());
 
     useEffect(() => {
         if (location.state?.notice) {
@@ -59,90 +74,88 @@ export function useRuleEditor(ruleId) {
         }
     }, [location.pathname, location.state, navigate]);
 
-    const found = isNew || Boolean(rule);
     const hasEdits = JSON.stringify({ details, tree }) !== saved;
     const isDirty = isNew || hasEdits;
-    const usage = isNew || !rule ? null : getRuleUsage(dbData, rule.id);
+    const usage = isNew ? null : getRuleUsage(rule);
+    const isCopy = !isNew && isCopiedRule(rule);
+    const canEdit = isNew || rule.canEdit !== false;
 
-    // Checks and saves start from the stored data as it is now, so changes
-    // made in another tab aren't overwritten (docs/ERROR_HANDLING_REVIEW.md
-    // E9). null when it can't be read; then nothing is saved and the status
-    // says why.
-    function readCurrentDb() {
-        const currentDb = getDb();
-        if (!currentDb) setStatus(DATA_UNAVAILABLE_MESSAGE);
-        return currentDb;
-    }
-
-    function commit(updatedDb) {
-        const saved = saveDbSafely(updatedDb);
-        if (!saved.ok) {
-            setStatus(`Your changes could not be saved: ${saved.error.message}`);
-            return false;
+    // A failed save: the API's messages under the fields, or one message.
+    function showFailure(error) {
+        if (!error) return;
+        const fieldErrors = toEditorErrors(error.fieldErrors);
+        if (Object.keys(fieldErrors).length > 0) {
+            setErrors(fieldErrors);
+            setStatus("Fix the highlighted fields, then save again.");
+        } else {
+            setStatus(error.message);
         }
-        setDbData(updatedDb);
-        return true;
     }
 
     // Checks name, tags, schools, and criteria before any save.
     function validate() {
-        const currentDb = readCurrentDb();
-        if (!currentDb) return false;
-        const detailCheck = validateRuleDetails(currentDb, details, rule?.id ?? null);
-        const math = buildRuleMath(tree);
-        const nextErrors = { ...detailCheck.errors, ...(math.ok ? {} : { tree: math.error }) };
-        setErrors(nextErrors);
-        if (Object.keys(nextErrors).length > 0) {
+        const check = buildRuleFields(rules, { ...details, tree }, rule?.id ?? null);
+        setErrors(check.errors);
+        if (!check.ok) {
             setStatus("Fix the highlighted fields, then save again.");
-            return false;
+            return null;
         }
-        return true;
+        return check.fields;
     }
 
-    function saveNewRule(currentDb, ruleName, successNotice = "") {
-        const result = createRule(currentDb, { ...details, ruleName, tree });
+    async function saveNewRule(fields, successNotice = "") {
+        const result = await save.run(() => createRule(fields));
         if (!result.ok) {
-            setErrors(result.errors);
-            setStatus(result.error);
+            showFailure(result.error);
             return;
         }
-        if (commit(result.db)) {
-            navigate(`/student/rules/${result.rule.id}`, {
-                replace: isNew,
-                state: successNotice ? { notice: successNotice } : null,
-            });
-        }
+        navigate(`/student/rules/${result.data.id}`, {
+            replace: isNew,
+            state: successNotice ? { notice: successNotice } : null,
+        });
     }
 
-    function applyUpdate() {
+    async function applyUpdate() {
         setPendingImpact(null);
-        const currentDb = readCurrentDb();
-        if (!currentDb) return;
-        const result = updateRule(currentDb, rule.id, { ...details, tree });
-        if (!result.ok) {
-            setErrors(result.errors);
-            setStatus(result.error);
-            return;
-        }
-        if (commit(result.db)) {
-            const savedDetails = detailsOf(result.rule);
+        const fields = validate();
+        if (!fields) return;
+        const result = await save.run(() => updateRule(rule.id, fields, loadedAt));
+        if (result.ok) {
+            const savedDetails = detailsOf(result.data);
             setDetails(savedDetails);
             setSaved(JSON.stringify({ details: savedDetails, tree }));
+            setLoadedAt(result.data.updatedAt);
             setStatus("Changes saved.");
             setIsEditing(false);
+            return;
         }
+        if (result.error?.status === 409 && result.error.current) {
+            // Someone changed the rule since it was loaded: show theirs.
+            const current = result.error.current;
+            const currentTree = ruleToTree(current);
+            setDetails(detailsOf(current));
+            setTree(currentTree);
+            setSaved(JSON.stringify({ details: detailsOf(current), tree: currentTree }));
+            setLoadedAt(current.updatedAt);
+            setErrors({});
+            setIsEditing(false);
+            setStatus(
+                "This rule was changed since you opened it. Here is the newer version; make your changes again.",
+            );
+            return;
+        }
+        showFailure(result.error);
     }
 
     function handleSave() {
         setStatus("");
-        if (!validate()) return;
-        const currentDb = readCurrentDb();
-        if (!currentDb) return;
+        const fields = validate();
+        if (!fields) return;
         if (isNew) {
-            saveNewRule(currentDb, details.ruleName);
+            saveNewRule(fields);
             return;
         }
-        const impact = getRuleChangeImpact(currentDb, rule.id, tree);
+        const impact = getRuleChangeImpact(enrolments, rule, tree);
         if (impact.classes.length > 0 || isCopy) {
             setPendingImpact({ ...impact, isCopy });
             return;
@@ -153,25 +166,25 @@ export function useRuleEditor(ruleId) {
     function handleSaveAsNew() {
         setPendingImpact(null);
         setStatus("");
-        const currentDb = readCurrentDb();
-        if (!currentDb) return;
         const sameName = details.ruleName.trim().toLowerCase() === rule.ruleName.toLowerCase();
-        saveNewRule(
-            currentDb,
-            sameName ? getCopyName(currentDb, rule.ruleName) : details.ruleName,
-            "Your changes were successfully saved as a new rule.",
-        );
-    }
-
-    function handleDuplicate() {
-        const currentDb = readCurrentDb();
-        if (!currentDb) return;
-        const result = duplicateRule(currentDb, rule.id);
-        if (!result.ok) {
-            setStatus(result.error);
+        const ruleName = sameName ? getCopyName(rules, rule.ruleName) : details.ruleName;
+        const check = buildRuleFields(rules, { ...details, ruleName, tree });
+        setErrors(check.errors);
+        if (!check.ok) {
+            setStatus("Fix the highlighted fields, then save again.");
             return;
         }
-        if (commit(result.db)) navigate(`/student/rules/${result.rule.id}`);
+        saveNewRule(check.fields, "Your changes were successfully saved as a new rule.");
+    }
+
+    async function handleDuplicate() {
+        setStatus("");
+        const result = await save.run(() => duplicateRule(rule.id));
+        if (!result.ok) {
+            showFailure(result.error);
+            return;
+        }
+        navigate(`/student/rules/${result.data.id}`);
     }
 
     function handleDiscard() {
@@ -225,13 +238,12 @@ export function useRuleEditor(ruleId) {
     }
 
     const subjectCount = usage?.classes.length ?? 0;
-    const isCopy = !isNew && Boolean(rule) && isCopiedRule(rule);
 
     return {
         navigate,
         isNew,
-        dbData,
         rule,
+        canEdit,
         details,
         setDetails,
         tree,
@@ -248,11 +260,11 @@ export function useRuleEditor(ruleId) {
         setPendingImpact,
         showDelete,
         setShowDelete,
-        found,
         hasEdits,
         isDirty,
         usage,
-        commit,
+        saving: save.pending,
+        savingSlow: save.isSlow,
         validate,
         applyUpdate,
         handleSave,

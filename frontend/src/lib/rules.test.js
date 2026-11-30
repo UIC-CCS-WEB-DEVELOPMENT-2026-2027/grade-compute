@@ -1,22 +1,21 @@
 // Characterization tests for rules.js (grade computation rule maths,
-// the editor tree, and rule database operations).
+// the editor tree, and the rules as the API sends them).
 import { describe, expect, it } from "vitest";
+import { makeApiEnrolments, makeApiRules, toApiRule } from "@/test/apiFixtures.js";
 import { makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     addCriterion,
+    buildRuleFields,
     buildRuleMath,
     canAddCriterion,
     canDeleteCriterion,
     canSplitCriterion,
     createDefaultTree,
-    createRule,
     createStandardTree,
     CRITERIA_COLOR_COUNT,
     DEFAULT_TAGS,
     deleteCriterion,
-    deleteRule,
     dragHandle,
-    duplicateRule,
     findCriterion,
     findParent,
     formatPercent,
@@ -45,7 +44,6 @@ import {
     MAX_DEPTH,
     MAX_NAME_LENGTH,
     MIN_SHARE,
-    nextId,
     percentToShare,
     renameCriterion,
     ruleToTree,
@@ -55,7 +53,6 @@ import {
     shareToPercent,
     splitCriterion,
     TOTAL_SHARE,
-    updateRule,
     validateRuleDetails,
     validateTree,
     getHandleRatio,
@@ -1003,45 +1000,31 @@ describe("colors and visualization data", () => {
     });
 });
 
-describe("ids, usage and search", () => {
-    it("nextId continues from the highest number", () => {
-        expect(nextId([{ id: "CR-1" }, { id: "CR-7" }, { id: "CR-3" }], "CR")).toBe("CR-8");
-        expect(nextId([{ id: "C101" }], "C")).toBe("C-102");
-        expect(nextId([{ id: "abc" }, {}], "X")).toBe("X-1");
-        expect(nextId([], "SUB")).toBe("SUB-1");
-        expect(nextId(null, "REQ")).toBe("REQ-1");
-    });
-
-    it("getRuleUsage lists everything that points to a rule", () => {
-        expect(getRuleUsage(makeSeedDb(), "CR-1")).toEqual({
-            classes: [
+describe("usage and search", () => {
+    it("getRuleUsage lists the user's classes that use a rule, as the API sends them", () => {
+        const rule = toApiRule(makeStandardRule(), {
+            usage: [
                 {
-                    classId: "C101",
+                    classId: 5,
                     subjectCode: "IT101",
                     subjectName: "Computer Systems Servicing",
-                    programSection: "BSIT-2A",
+                    programSection: null,
                 },
             ],
-            subjectIds: ["SUB-1"],
-            requestIds: ["REQ-1"],
+        });
+        expect(getRuleUsage(rule)).toEqual({
+            classes: [
+                {
+                    classId: 5,
+                    subjectCode: "IT101",
+                    subjectName: "Computer Systems Servicing",
+                    programSection: "",
+                },
+            ],
             isUsed: true,
         });
-        expect(getRuleUsage(makeSeedDb(), "CR-9")).toEqual({
-            classes: [],
-            subjectIds: [],
-            requestIds: [],
-            isUsed: false,
-        });
-        expect(getRuleUsage(null, "CR-1").isUsed).toBe(false);
-    });
-
-    it("getRuleUsage names a class whose subject is missing", () => {
-        const db = makeSeedDb();
-        db.subjects = [];
-        expect(getRuleUsage(db, "CR-1").classes[0]).toMatchObject({
-            subjectCode: "Unknown subject",
-            subjectName: "",
-        });
+        expect(getRuleUsage(toApiRule(makeStandardRule()))).toEqual({ classes: [], isUsed: false });
+        expect(getRuleUsage(null).isUsed).toBe(false);
     });
 
     it("searchRules matches the name, tags and schools, ignoring case", () => {
@@ -1059,16 +1042,24 @@ describe("ids, usage and search", () => {
 
 describe("rule details", () => {
     it('getCopyName finds a free "(Copy)" name', () => {
-        const db = makeSeedDb();
-        expect(getCopyName(db, "Standard IT Rule (70/30)")).toBe("Standard IT Rule (70/30) (Copy)");
-        db.computationRules.push({ id: "CR-2", ruleName: "standard it rule (70/30) (copy)" });
-        expect(getCopyName(db, "Standard IT Rule (70/30)")).toBe(
+        const rules = makeApiRules();
+        expect(getCopyName(rules, "Standard IT Rule (70/30)")).toBe(
+            "Standard IT Rule (70/30) (Copy)",
+        );
+        rules.push({ id: 2, ruleName: "standard it rule (70/30) (copy)", canEdit: true });
+        expect(getCopyName(rules, "Standard IT Rule (70/30)")).toBe(
             "Standard IT Rule (70/30) (Copy 2)",
         );
-        db.computationRules.push({ id: "CR-3", ruleName: "Standard IT Rule (70/30) (Copy 2)" });
-        expect(getCopyName(db, "Standard IT Rule (70/30)")).toBe(
+        rules.push({ id: 3, ruleName: "Standard IT Rule (70/30) (Copy 2)", isTemplate: true });
+        expect(getCopyName(rules, "Standard IT Rule (70/30)")).toBe(
             "Standard IT Rule (70/30) (Copy 3)",
         );
+    });
+
+    it("getCopyName shortens a long name so the copy fits 100 characters", () => {
+        const name = "x".repeat(100);
+        expect(getCopyName([], name)).toBe(`${"x".repeat(93)} (Copy)`);
+        expect(getCopyName([], name)).toHaveLength(100);
     });
 
     it("validateRuleDetails cleans the name, tags and schools", () => {
@@ -1077,35 +1068,68 @@ describe("rule details", () => {
             tags: ["Graduate", "Graduate"],
             schools: [" UIC ", "uic", "", null, "ADDU"],
         };
-        expect(validateRuleDetails(makeSeedDb(), input)).toEqual({
+        expect(validateRuleDetails(makeApiRules(), input)).toEqual({
             ok: true,
             errors: {},
             values: { ruleName: "New Rule", tags: ["Graduate"], schools: ["UIC", "ADDU"] },
         });
     });
 
-    it("validateRuleDetails reports a missing or duplicate name and unknown tags", () => {
-        const db = makeSeedDb();
-        expect(validateRuleDetails(db, { ruleName: " " }).errors).toEqual({
+    it("validateRuleDetails reports a missing, long or duplicate name and unknown tags", () => {
+        const rules = makeApiRules();
+        expect(validateRuleDetails(rules, { ruleName: " " }).errors).toEqual({
             ruleName: "Enter a rule name.",
         });
-        expect(validateRuleDetails(db, { ruleName: "standard it rule (70/30)" }).errors).toEqual({
-            ruleName: 'A rule named "standard it rule (70/30)" already exists.',
+        expect(validateRuleDetails(rules, { ruleName: "x".repeat(101) }).errors).toEqual({
+            ruleName: "Use 100 characters or fewer.",
         });
-        expect(validateRuleDetails(db, { ruleName: "standard it rule (70/30)" }, "CR-1").ok).toBe(
+        expect(validateRuleDetails(rules, { ruleName: "standard it rule (70/30)" }).errors).toEqual(
+            { ruleName: 'A rule named "standard it rule (70/30)" already exists.' },
+        );
+        expect(validateRuleDetails(rules, { ruleName: "standard it rule (70/30)" }, 1).ok).toBe(
             true,
         );
         expect(
-            validateRuleDetails(db, { ruleName: "X", tags: ["PhD", "Graduate", "Other"] }),
+            validateRuleDetails(rules, { ruleName: "X", tags: ["PhD", "Graduate", "Other"] }),
         ).toMatchObject({
             ok: false,
             errors: { tags: "Unknown tag: PhD, Other." },
         });
     });
 
+    it("a professor's class rule doesn't take a name, as the API checks", () => {
+        const rules = [{ id: 7, ruleName: "Prof Rule", canEdit: false, isTemplate: false }];
+        expect(validateRuleDetails(rules, { ruleName: "prof rule" }).ok).toBe(true);
+        expect(getCopyName(rules, "Prof Rule")).toBe("Prof Rule (Copy)");
+    });
+
+    it("buildRuleFields gives the fields the API takes, or every error", () => {
+        const input = {
+            ruleName: "New Rule",
+            tags: ["Graduate"],
+            schools: ["UIC"],
+            tree: createStandardTree(),
+        };
+        expect(buildRuleFields(makeApiRules(), input)).toEqual({
+            ok: true,
+            errors: {},
+            fields: {
+                ruleName: "New Rule",
+                tags: ["Graduate"],
+                schools: ["UIC"],
+                criteria: makeStandardRule().criteria,
+                effectiveMultipliers: { AT: 0.49, TLA: 0.21, Exam: 0.3 },
+            },
+        });
+        expect(buildRuleFields([], { ...input, ruleName: "", tree: root([]) })).toEqual({
+            ok: false,
+            errors: { ruleName: "Enter a rule name.", tree: "Add at least one criterion." },
+        });
+    });
+
     it("isCopiedRule recognises copies by flag, source id or name", () => {
         expect(isCopiedRule({ isCopy: true })).toBe(true);
-        expect(isCopiedRule({ copiedFromRuleId: "CR-1" })).toBe(true);
+        expect(isCopiedRule({ copiedFromRuleId: 1 })).toBe(true);
         expect(isCopiedRule({ ruleName: "Rule (Copy)" })).toBe(true);
         expect(isCopiedRule({ ruleName: "Rule (copy 3)" })).toBe(true);
         expect(isCopiedRule({ ruleName: "Rule(Copy)" })).toBe(false);
@@ -1115,168 +1139,20 @@ describe("rule details", () => {
     });
 });
 
-describe("creating, updating and duplicating rules", () => {
-    const input = () => ({
-        ruleName: "New Rule",
-        tags: ["Graduate"],
-        schools: ["UIC"],
-        tree: createStandardTree(),
-    });
-
-    it("createRule adds a rule with the next id", () => {
-        const db = makeSeedDb();
-        const result = createRule(db, input());
-        expect(result).toMatchObject({ ok: true, errors: {}, error: "" });
-        expect(result.rule).toEqual({
-            id: "CR-2",
-            ruleName: "New Rule",
-            tags: ["Graduate"],
-            schools: ["UIC"],
-            criteria: makeStandardRule().criteria,
-            effectiveMultipliers: { AT: 0.49, TLA: 0.21, Exam: 0.3 },
-        });
-        expect(result.db.computationRules).toEqual([db.computationRules[0], result.rule]);
-        expect(db.computationRules).toHaveLength(1);
-    });
-
-    it("createRule reports invalid details or an invalid tree and returns the same database", () => {
-        const db = makeSeedDb();
-        expect(createRule(db, { ...input(), ruleName: "" })).toEqual({
-            ok: false,
-            db,
-            rule: null,
-            errors: { ruleName: "Enter a rule name." },
-            error: "Enter a rule name.",
-        });
-        expect(createRule(db, { ...input(), tree: root([]) })).toMatchObject({
-            ok: false,
-            errors: { tree: "Add at least one criterion." },
-            error: "Add at least one criterion.",
-        });
-    });
-
-    it("updateRule replaces the details and the maths, and keeps the id", () => {
-        const db = makeSeedDb();
-        const tree = setCriterionShare(createStandardTree(), "classwork", 6000).tree;
-        const result = updateRule(db, "CR-1", { ruleName: "Renamed", tags: [], schools: [], tree });
-        expect(result.ok).toBe(true);
-        expect(result.rule).toMatchObject({
-            id: "CR-1",
-            ruleName: "Renamed",
-            tags: [],
-            schools: [],
-        });
-        expect(result.rule.effectiveMultipliers).toEqual({ AT: 0.42, TLA: 0.18, Exam: 0.4 });
-        expect(result.rule.criteria.map((criterion) => criterion.weight)).toEqual([0.6, 0.4]);
-        expect(result.rule).not.toHaveProperty("isCopy");
-        expect(result.db.computationRules).toEqual([result.rule]);
-        expect(db.computationRules[0].ruleName).toBe("Standard IT Rule (70/30)");
-    });
-
-    it("updateRule lets a rule keep its own name, drops the legacy hierarchy and marks copies", () => {
-        const db = makeSeedDb();
-        db.computationRules[0].hierarchy = { classwork: 0.7, classworkSplit: { AT: 0.7 } };
-        db.computationRules[0].copiedFromRuleId = "CR-0";
-        const result = updateRule(db, "CR-1", { ...input(), ruleName: "Standard IT Rule (70/30)" });
-        expect(result.ok).toBe(true);
-        expect(result.rule).not.toHaveProperty("hierarchy");
-        expect(result.rule).toMatchObject({ isCopy: true, copiedFromRuleId: "CR-0" });
-    });
-
-    it("updateRule reports a missing rule and invalid input", () => {
-        const db = makeSeedDb();
-        expect(updateRule(db, "CR-9", input())).toEqual({
-            ok: false,
-            db,
-            rule: null,
-            errors: { rule: "This rule no longer exists." },
-            error: "This rule no longer exists.",
-        });
-        expect(updateRule(db, "CR-1", { ...input(), tags: ["PhD"] })).toMatchObject({
-            ok: false,
-            rule: null,
-            error: "Unknown tag: PhD.",
-        });
-    });
-
-    it("duplicateRule adds a marked copy", () => {
-        const db = makeSeedDb();
-        const result = duplicateRule(db, "CR-1");
-        expect(result).toMatchObject({ ok: true, error: "" });
-        expect(result.rule).toEqual({
-            ...db.computationRules[0],
-            id: "CR-2",
-            ruleName: "Standard IT Rule (70/30) (Copy)",
-            copiedFromRuleId: "CR-1",
-            isCopy: true,
-        });
-        expect(result.rule.criteria).not.toBe(db.computationRules[0].criteria);
-        expect(result.db.computationRules).toHaveLength(2);
-        expect(duplicateRule(db, "CR-9")).toEqual({
-            ok: false,
-            db,
-            rule: null,
-            error: "This rule no longer exists.",
-        });
-    });
-});
-
-describe("deleteRule", () => {
-    it("never deletes the last rule, or a rule that does not exist", () => {
-        const db = makeSeedDb();
-        expect(deleteRule(db, "CR-1")).toEqual({
-            ok: false,
-            db,
-            error: "At least one grade computation rule must exist.",
-        });
-        expect(deleteRule(db, "CR-9")).toEqual({
-            ok: false,
-            db,
-            error: "This rule no longer exists.",
-        });
-    });
-
-    it("needs a valid replacement when the rule is in use", () => {
-        const db = makeTwoRuleDb();
-        expect(deleteRule(db, "CR-1").error).toBe("Choose the rule these subjects will use next.");
-        expect(deleteRule(db, "CR-1", "CR-1").error).toBe(
-            "Choose a different rule that still exists.",
-        );
-        expect(deleteRule(db, "CR-1", "CR-9").error).toBe(
-            "Choose a different rule that still exists.",
-        );
-    });
-
-    it("moves classes, subject defaults and requests to the replacement", () => {
-        const result = deleteRule(makeTwoRuleDb(), "CR-1", "CR-2");
-        expect(result).toMatchObject({ ok: true, error: "" });
-        expect(result.db.computationRules.map((rule) => rule.id)).toEqual(["CR-2"]);
-        expect(result.db.classes[0].computationRuleId).toBe("CR-2");
-        expect(result.db.subjects[0].defaultComputationRuleId).toBe("CR-2");
-        expect(result.db.verificationQueue[0].computationRuleId).toBe("CR-2");
-    });
-
-    it("deletes an unused rule without a replacement", () => {
-        const db = makeTwoRuleDb();
-        const result = deleteRule(db, "CR-2");
-        expect(result.ok).toBe(true);
-        expect(result.db.computationRules.map((rule) => rule.id)).toEqual(["CR-1"]);
-        expect(result.db.classes).toEqual(db.classes);
-    });
-});
-
 describe("impact of rule changes on recorded tasks", () => {
+    const rule = () => toApiRule(makeStandardRule());
+    const projects = () => toApiRule(makeTwoRuleDb().computationRules[1]);
+
     it("getRuleChangeImpact counts tasks under criteria the new tree no longer has", () => {
-        const db = makeSeedDb();
-        const unchanged = getRuleChangeImpact(db, "CR-1", createStandardTree());
-        expect(unchanged).toEqual({
-            classes: getRuleUsage(db, "CR-1").classes,
+        const enrolments = makeApiEnrolments();
+        expect(getRuleChangeImpact(enrolments, rule(), createStandardTree())).toEqual({
+            classes: [],
             lostTasks: [],
             lostTaskCount: 0,
         });
 
         const withoutTla = deleteCriterion(createStandardTree(), "TLA").tree;
-        expect(getRuleChangeImpact(db, "CR-1", withoutTla)).toMatchObject({
+        expect(getRuleChangeImpact(enrolments, rule(), withoutTla)).toMatchObject({
             lostTasks: [{ criterionId: "TLA", name: "TLA", count: 1 }],
             lostTaskCount: 1,
         });
@@ -1284,16 +1160,16 @@ describe("impact of rule changes on recorded tasks", () => {
 
     it("a split keeps the tasks, because the subcriterion keeps the id", () => {
         const split = splitCriterion(createStandardTree(), "Exam").tree;
-        expect(getRuleChangeImpact(makeSeedDb(), "CR-1", split).lostTaskCount).toBe(0);
+        expect(getRuleChangeImpact(makeApiEnrolments(), rule(), split).lostTaskCount).toBe(0);
     });
 
     it("counts tasks in every term and names criteria that are no longer in the rule", () => {
-        const db = makeSeedDb();
-        const grades = db.classes[0].studentRecords[0].grades;
+        const enrolments = makeApiEnrolments();
+        const grades = enrolments[0].grades;
         grades.midterm.AT = [makeTask("m1", 10, 5)];
         grades.finals.Old = [makeTask("o1", 10, 5), makeTask("o2", 10)];
         const withoutAt = deleteCriterion(createStandardTree(), "AT").tree;
-        expect(getRuleChangeImpact(db, "CR-1", withoutAt)).toMatchObject({
+        expect(getRuleChangeImpact(enrolments, rule(), withoutAt)).toMatchObject({
             lostTasks: [
                 { criterionId: "AT", name: "AT", count: 3 },
                 { criterionId: "Old", name: "Removed criterion", count: 2 },
@@ -1302,9 +1178,15 @@ describe("impact of rule changes on recorded tasks", () => {
         });
     });
 
+    it("only counts the enrolments that use the rule", () => {
+        const withoutAt = deleteCriterion(createStandardTree(), "AT").tree;
+        expect(getRuleChangeImpact(makeApiEnrolments(), projects(), withoutAt)).toMatchObject({
+            lostTaskCount: 0,
+        });
+    });
+
     it("getRuleSwitchImpact counts tasks the replacement rule has no criterion for", () => {
-        const db = makeTwoRuleDb();
-        expect(getRuleSwitchImpact(db, "CR-1", "CR-2")).toEqual({
+        expect(getRuleSwitchImpact(makeApiEnrolments(), rule(), projects())).toEqual({
             lostTasks: [
                 { criterionId: "AT", name: "AT", count: 2 },
                 { criterionId: "TLA", name: "TLA", count: 1 },
@@ -1312,12 +1194,11 @@ describe("impact of rule changes on recorded tasks", () => {
             ],
             lostTaskCount: 4,
         });
-        expect(getRuleSwitchImpact(db, "CR-1", "CR-9").lostTaskCount).toBe(4);
+        expect(getRuleSwitchImpact(makeApiEnrolments(), rule(), null).lostTaskCount).toBe(4);
     });
 
     it("getRuleSwitchImpact is 0 when the replacement has the same criteria", () => {
-        const db = duplicateRule(makeSeedDb(), "CR-1").db;
-        expect(getRuleSwitchImpact(db, "CR-1", "CR-2")).toEqual({
+        expect(getRuleSwitchImpact(makeApiEnrolments(), rule(), rule())).toEqual({
             lostTasks: [],
             lostTaskCount: 0,
         });

@@ -30,9 +30,16 @@ import { DeleteRuleDialog } from "@/features/grade-rules/components/DeleteRuleDi
 import { RuleDialog } from "@/features/grade-rules/components/RuleDialog";
 import { RuleSubjectList } from "@/features/grade-rules/components/RuleSubjectList";
 import { RuleWarning } from "@/features/grade-rules/components/RuleWarning";
+import { LoadError } from "@/components/LoadError";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { DEFAULT_TAGS } from "@/lib/rules";
 import { cn } from "@/lib/utils";
+import { useApiData } from "@/hooks/useApiData";
 import { useRuleEditor } from "@/features/grade-rules/hooks/useRuleEditor";
+import { fetchEnrolments } from "@/services/enrolments";
+import { fetchRules } from "@/services/rules";
 
 // The page's three sections (Details, Criteria, Breakdown) inside one card.
 const SECTION = "flex flex-col gap-5 px-(--card-spacing) py-6";
@@ -42,55 +49,44 @@ const SECTION_TITLE = "m-0 type-section-title text-foreground";
 const READONLY_VALUE =
     "flex min-h-control items-center rounded-lg border border-solid border-border bg-muted px-3 py-2 type-small text-foreground";
 
-// Remounts the editor when the URL changes to another rule, so its state
-// always starts from that rule.
+// The rule comes from GET /api/rules (with its usage and whether the student
+// may change it), and the student's current subjects from GET
+// /api/enrolments, for the tasks a change would stop counting. The editor
+// starts once they have loaded, and again when the URL changes to another
+// rule, so its state always starts from that rule.
 export function RuleDetailPage({ isNew = false }) {
     const { ruleId } = useParams();
-    return <RuleDetail key={isNew ? "new" : ruleId} ruleId={isNew ? null : ruleId} />;
-}
+    const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
+    const { data: enrolments } = useApiData(["enrolments", "current"], (signal) =>
+        fetchEnrolments({}, { signal }),
+    );
+    const rules = rulesRead.data;
 
-function RuleDetail({ ruleId }) {
-    const {
-        navigate,
-        isNew,
-        dbData,
-        rule,
-        details,
-        setDetails,
-        tree,
-        schoolInput,
-        setSchoolInput,
-        view,
-        setView,
-        errors,
-        status,
-        setStatus,
-        isEditing,
-        setIsEditing,
-        pendingImpact,
-        setPendingImpact,
-        showDelete,
-        setShowDelete,
-        found,
-        hasEdits,
-        isDirty,
-        usage,
-        commit,
-        validate,
-        applyUpdate,
-        handleSave,
-        handleSaveAsNew,
-        handleDuplicate,
-        handleDiscard,
-        cancelEditing,
-        toggleTag,
-        addSchool,
-        removeSchool,
-        handleTreeChange,
-        subjectCount,
-    } = useRuleEditor(ruleId);
+    if (rulesRead.isLoading) {
+        return (
+            <PageShell showFooter={false}>
+                <div className="flex flex-col gap-7" aria-busy="true">
+                    <span role="status" className="sr-only">
+                        Loading the rule…
+                    </span>
+                    <Skeleton className="h-control w-28" />
+                    <Skeleton className="h-10 w-full max-w-md" />
+                    <ServerStartingNotice show={rulesRead.isSlow} className="m-0" />
+                    <Skeleton className="h-96 w-full rounded-xl" />
+                </div>
+            </PageShell>
+        );
+    }
+    if (rulesRead.error && !rules) {
+        return (
+            <PageShell showFooter={false}>
+                <LoadError what="This rule" error={rulesRead.error} onRetry={rulesRead.reload} />
+            </PageShell>
+        );
+    }
 
-    if (!found) {
+    const rule = isNew ? null : rules.find((item) => String(item.id) === ruleId);
+    if (!isNew && !rule) {
         return (
             <PageShell showFooter={false}>
                 <EmptyState
@@ -112,6 +108,57 @@ function RuleDetail({ ruleId }) {
     }
 
     return (
+        <RuleDetail
+            key={isNew ? "new" : ruleId}
+            rule={rule}
+            rules={rules}
+            enrolments={enrolments}
+        />
+    );
+}
+
+function RuleDetail({ rule: loadedRule, rules, enrolments }) {
+    const {
+        navigate,
+        isNew,
+        rule,
+        canEdit,
+        details,
+        setDetails,
+        tree,
+        schoolInput,
+        setSchoolInput,
+        view,
+        setView,
+        errors,
+        status,
+        setStatus,
+        isEditing,
+        setIsEditing,
+        pendingImpact,
+        setPendingImpact,
+        showDelete,
+        setShowDelete,
+        hasEdits,
+        isDirty,
+        usage,
+        saving,
+        savingSlow,
+        validate,
+        applyUpdate,
+        handleSave,
+        handleSaveAsNew,
+        handleDuplicate,
+        handleDiscard,
+        cancelEditing,
+        toggleTag,
+        addSchool,
+        removeSchool,
+        handleTreeChange,
+        subjectCount,
+    } = useRuleEditor({ rule: loadedRule, rules, enrolments });
+
+    return (
         // The Grade Rules pages have no footer.
         <PageShell showFooter={false}>
             <div className="flex flex-col gap-7">
@@ -131,10 +178,17 @@ function RuleDetail({ ruleId }) {
                                   ? "Not used by any subject yet."
                                   : `Used by ${usage.classes.map((item) => item.subjectCode).join(", ")}.`}
                         </p>
+                        {!canEdit && (
+                            <p className="m-0 mt-1.5 type-small text-muted-foreground">
+                                {rule.isTemplate
+                                    ? "A template rule. Duplicate it to make your own version."
+                                    : "Your professor's rule. Duplicate it to make your own version."}
+                            </p>
+                        )}
                     </div>
                     {!isNew && (
                         <div className="flex flex-wrap gap-2">
-                            {isEditing ? (
+                            {!canEdit ? null : isEditing ? (
                                 <Button variant="outline" onClick={cancelEditing}>
                                     Cancel editing
                                 </Button>
@@ -148,13 +202,14 @@ function RuleDetail({ ruleId }) {
                                     Edit
                                 </Button>
                             )}
-                            <Button variant="outline" onClick={handleDuplicate}>
+                            <Button variant="outline" onClick={handleDuplicate} disabled={saving}>
                                 Duplicate
                             </Button>
-                            <DeleteRuleButton onClick={() => setShowDelete(true)} />
+                            {canEdit && <DeleteRuleButton onClick={() => setShowDelete(true)} />}
                         </div>
                     )}
                 </header>
+                <ServerStartingNotice show={savingSlow} className="m-0 empty:hidden" />
                 {status && !hasEdits && (
                     <Alert
                         role="status"
@@ -400,13 +455,17 @@ function RuleDetail({ ruleId }) {
                                 {!isNew && (
                                     <Button
                                         variant="outline"
+                                        disabled={saving}
                                         onClick={() => validate() && handleSaveAsNew()}
                                     >
                                         Save as new rule
                                     </Button>
                                 )}
-                                <Button onClick={handleSave} disabled={!isDirty}>
-                                    {isNew ? "Create rule" : "Save changes"}
+                                <Button onClick={handleSave} disabled={!isDirty || saving}>
+                                    {saving && (
+                                        <Spinner data-icon="inline-start" aria-hidden="true" />
+                                    )}
+                                    {saving ? "Saving…" : isNew ? "Create rule" : "Save changes"}
                                 </Button>
                             </div>
                         </CardFooter>
@@ -426,15 +485,27 @@ function RuleDetail({ ruleId }) {
                     actions={
                         pendingImpact.classes.length > 0 ? (
                             <>
-                                <Button variant="outline" onClick={handleSaveAsNew}>
+                                <Button
+                                    variant="outline"
+                                    disabled={saving}
+                                    onClick={handleSaveAsNew}
+                                >
                                     Save as new rule
                                 </Button>
-                                <Button className="hover:shadow-card" onClick={applyUpdate}>
+                                <Button
+                                    className="hover:shadow-card"
+                                    disabled={saving}
+                                    onClick={applyUpdate}
+                                >
                                     Update anyway
                                 </Button>
                             </>
                         ) : (
-                            <Button className="hover:shadow-card" onClick={applyUpdate}>
+                            <Button
+                                className="hover:shadow-card"
+                                disabled={saving}
+                                onClick={applyUpdate}
+                            >
                                 Save changes
                             </Button>
                         )
@@ -476,12 +547,13 @@ function RuleDetail({ ruleId }) {
 
             {showDelete && (
                 <DeleteRuleDialog
-                    db={dbData}
                     rule={rule}
+                    rules={rules}
+                    enrolments={enrolments}
                     onClose={() => setShowDelete(false)}
-                    onDeleted={(updatedDb) => {
+                    onDeleted={() => {
                         setShowDelete(false);
-                        if (commit(updatedDb)) navigate("/student/rules");
+                        navigate("/student/rules");
                     }}
                 />
             )}

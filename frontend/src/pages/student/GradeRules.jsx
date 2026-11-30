@@ -10,10 +10,14 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { RuleCard } from "@/features/grade-rules/components/RuleCard";
 import { DeleteRuleDialog } from "@/features/grade-rules/components/DeleteRuleDialog";
-import { DATA_UNAVAILABLE_MESSAGE } from "@/features/grade-rules/messages";
-import { getDb, saveDbSafely } from "@/services/db";
-import { duplicateRule, getRuleUsage, searchRules } from "@/lib/rules";
-import { useDb } from "@/hooks/useDb";
+import { LoadError } from "@/components/LoadError";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getRuleUsage, searchRules } from "@/lib/rules";
+import { useApiAction } from "@/hooks/useApiAction";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchEnrolments } from "@/services/enrolments";
+import { duplicateRule, fetchRules } from "@/services/rules";
 import { cn } from "@/lib/utils";
 
 const THUMBNAIL_KEY = "compugrade_rule_thumbnail";
@@ -44,50 +48,35 @@ function writeThumbnail(value) {
 
 export function GradeRules() {
     const navigate = useNavigate();
-    const [dbData, setDbData] = useDb();
+    const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
+    // For the delete dialog: the tasks a replacement rule wouldn't count.
+    const { data: enrolments } = useApiData(["enrolments", "current"], (signal) =>
+        fetchEnrolments({}, { signal }),
+    );
+    const duplication = useApiAction(duplicateRule);
     const [query, setQuery] = useState("");
     const [thumbnail, setThumbnail] = useState(readThumbnail);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [message, setMessage] = useState("");
 
-    const rules = dbData?.computationRules ?? [];
+    const rules = rulesRead.data ?? [];
     const visibleRules = searchRules(rules, query);
-
-    function commit(updatedDb) {
-        const saved = saveDbSafely(updatedDb);
-        if (!saved.ok) {
-            setMessage(`Your changes could not be saved: ${saved.error.message}`);
-            return false;
-        }
-        setDbData(updatedDb);
-        return true;
-    }
 
     function chooseThumbnail(value) {
         setThumbnail(value);
         writeThumbnail(value);
     }
 
-    function handleDuplicate(ruleId) {
-        // Saves start from the stored data as it is now, so changes made in
-        // another tab aren't overwritten (docs/ERROR_HANDLING_REVIEW.md E9).
-        const currentDb = getDb();
-        if (!currentDb) {
-            setMessage(DATA_UNAVAILABLE_MESSAGE);
-            return;
-        }
-        const result = duplicateRule(currentDb, ruleId);
-        if (!result.ok) {
-            setMessage(result.error);
-            return;
-        }
-        if (commit(result.db)) navigate(`/student/rules/${result.rule.id}`);
+    async function handleDuplicate(ruleId) {
+        setMessage("");
+        const result = await duplication.run(ruleId);
+        if (result.ok) navigate(`/student/rules/${result.data.id}`);
+        else if (result.error) setMessage(result.error.message);
     }
 
-    function handleDeleted(updatedDb) {
-        const name = deleteTarget?.ruleName;
+    function handleDeleted() {
+        setMessage(`Deleted ${deleteTarget?.ruleName}.`);
         setDeleteTarget(null);
-        if (commit(updatedDb)) setMessage(`Deleted ${name}.`);
     }
 
     return (
@@ -145,15 +134,33 @@ export function GradeRules() {
             </div>
 
             <p className="m-0 my-3 min-h-5 type-small text-muted-foreground" role="status">
-                {message}
+                {duplication.pending ? "Duplicating…" : message}
             </p>
+            <ServerStartingNotice
+                show={rulesRead.isSlow || duplication.isSlow}
+                className="m-0 empty:hidden"
+            />
 
             <aside className="mt-3.5 mb-5 rounded-r-md border-0 border-l-3 border-solid border-primary bg-secondary px-3.5 py-2.5 type-small text-muted-foreground">
-                <strong className="text-foreground">Before deleting a rule:</strong> At least one
-                rule must remain. If subjects use the rule, choose a replacement rule for them.
+                <strong className="text-foreground">Before deleting a rule:</strong> If subjects use
+                the rule, choose a replacement rule for them. Template rules can&apos;t be deleted,
+                but you can duplicate them.
             </aside>
 
-            {visibleRules.length > 0 ? (
+            {rulesRead.isLoading ? (
+                <div className="@container" aria-busy="true">
+                    <span role="status" className="sr-only">
+                        Loading your rules…
+                    </span>
+                    <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
+                        {[1, 2, 3].map((item) => (
+                            <Skeleton key={item} className="h-80 rounded-xl" />
+                        ))}
+                    </div>
+                </div>
+            ) : rulesRead.error && !rulesRead.data ? (
+                <LoadError what="Your rules" error={rulesRead.error} onRetry={rulesRead.reload} />
+            ) : visibleRules.length > 0 ? (
                 // Columns follow the space next to the sidebar.
                 <div className="@container">
                     <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
@@ -162,12 +169,17 @@ export function GradeRules() {
                                 key={rule.id}
                                 rule={rule}
                                 thumbnail={thumbnail}
-                                subjectCount={getRuleUsage(dbData, rule.id).classes.length}
+                                subjectCount={getRuleUsage(rule).classes.length}
                                 onDuplicate={() => handleDuplicate(rule.id)}
-                                onDelete={() => {
-                                    setMessage("");
-                                    setDeleteTarget(rule);
-                                }}
+                                duplicating={duplication.pending}
+                                onDelete={
+                                    rule.canEdit
+                                        ? () => {
+                                              setMessage("");
+                                              setDeleteTarget(rule);
+                                          }
+                                        : undefined
+                                }
                             />
                         ))}
                     </div>
@@ -194,8 +206,9 @@ export function GradeRules() {
 
             {deleteTarget && (
                 <DeleteRuleDialog
-                    db={dbData}
                     rule={deleteTarget}
+                    rules={rules}
+                    enrolments={enrolments}
                     onClose={() => setDeleteTarget(null)}
                     onDeleted={handleDeleted}
                 />
