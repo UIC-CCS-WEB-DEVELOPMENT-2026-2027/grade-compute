@@ -27,7 +27,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 ### F2a. "Recent Updates" list — [PARTIAL]
 
-The Dashboard shows a "Recent Updates" list, but its content is fixed sample text, not real data (AUDIT B13). A real feed is planned for a follow-up branch (§2). `frontend/src/pages/student/StudentDashboard.jsx`
+The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state "No updates yet" (F23). The fixed sample updates it used to show were removed, because a new student could take them for real ones (owner decision, 2026-11-30). A real feed is planned (T-1, §2). `frontend/src/pages/student/StudentDashboard.jsx`
 
 ### F3. My Subjects (`/student/subject`) — [PARTIAL]
 
@@ -190,3 +190,29 @@ See §6.
 - If a screen throws an error while it renders, the app shows "Something went wrong" and "This screen ran into a problem. Reload the page, or go back to the Dashboard." instead of a blank page, with the buttons **Reload** (reloads the page) and **Go to the Dashboard** (a full page load of `/student/dashboard`; a signed-out visitor is then sent to `/`). The error is logged to the console (wording: owner decision, CP3, 2026-11-29).
 - Errors in event handlers and asynchronous code aren't caught.
 - **Files:** `frontend/src/components/ErrorBoundary.jsx`, used in `frontend/src/app/main.jsx`
+
+### F23. Empty states — [PLANNED]
+
+- Every empty list or screen says which case it is (nothing yet, nothing matches, or not found), says how it fills or what to do, and offers the next step as a button. No area is left blank, and none says "nothing here" while its data is still loading (NN/g, "Designing Empty States in Complex Applications").
+- **One pattern:** a short title that states the fact, one sentence, and at most two buttons, built from shadcn's `Empty` (`frontend/src/components/EmptyState.jsx`). The text never blames the student ("You have no…") and has no exclamation marks. Button labels use the same words as the buttons they point to.
+- **Wording** (owner decision, 2026-11-30):
+
+| Where | Title | Description | Button | Status |
+| --- | --- | --- | --- | --- |
+| Dashboard, grade history, no subjects | No grade history yet | Each subject's Prelim grade shows here after its first scored task. | Add subject | [PLANNED] |
+| Enrolled Subjects, no subjects | No subjects yet | Add the subjects you're taking this semester to track their grades. | Add subject | [PLANNED] |
+| Enrolled Subjects, no match | No subjects match | Try another search, or show all subjects. | Clear search / Show all subjects | [PLANNED] |
+| Enrolled Subjects, "Needs attention" empty | Nothing needs attention | Subjects below 75% or missing a target show here. (The wording must match what the filter actually checks.) | — | [PLANNED] |
+| Dashboard, Recent Updates (F2a) | No updates yet | Your professors' posted grades will show here. | — | [PLANNED] |
+| My Subjects, a semester with no subjects | No subjects in &lt;semester&gt; | Add a subject for this semester, or pick another one above. | Add subject | [PLANNED] |
+| Current Term Records, a term with no tasks at all | No &lt;term&gt; tasks yet | Your professor's tasks show here when they're posted. You can also add your own. | Add custom task | [PLANNED] |
+| Subject Detail, subject not available | This subject isn't available | It may have been removed, or it belongs to another account. | Back to My Subjects | [PLANNED] |
+| Subject Detail, rule deleted | This subject's grading rule was deleted | Choose another rule for it on the Grade rules page. | Go to Grade rules | [PLANNED] |
+| Sandbox, a term with no tasks (a note above the plan) | — | No &lt;term&gt; tasks yet, so this plan assumes one task per criterion. Change it in step 2. | — | [PLANNED] |
+| Grade rules, no rules | No rules yet | A rule says how each part of your work adds up to your grade. | New rule | [PLANNED] |
+| Rule page, rule not available | This rule isn't available | It may have been deleted. | All rules | [PLANNED] |
+
+- **Current Term Records:** a term with no tasks at all shows its message once. When only some criteria are empty, each empty criterion keeps its own line ("No AT records for Midterm yet.").
+- **"Not available" rows** may become the "Not found" page (T-JM-21) if that task decides so.
+- **"Couldn't load":** built with the API (T-JM-6), one area at a time. Title "&lt;Your subjects&gt; couldn't be loaded", description "Check your connection and try again.", using `spec/api.md` §4's message when it applies, and a **Try again** button.
+- Each area's pull request builds its rows and marks them [BUILT]. F23 becomes [BUILT] with the last one.
