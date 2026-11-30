@@ -212,3 +212,27 @@ describe("when the subject cannot be planned", () => {
         ).toBeTruthy();
     });
 });
+
+describe("a term with no tasks yet (F23)", () => {
+    const NOTE =
+        "No Midterm tasks yet, so this plan assumes one task per criterion. Change it in step 2.";
+
+    it("says the plan assumes one task per criterion", () => {
+        renderSandbox(makeSeedDb(), "midterm");
+        expect(screen.getByText(NOTE)).toBeTruthy();
+    });
+
+    it("drops the note once step 2 changes the number of tasks", () => {
+        const db = makeSeedDb();
+        db.classes[0].studentRecords[0].targetGradeSandbox = {
+            terms: { midterm: { criteria: { AT: { upcoming: 3 } } } },
+        };
+        renderSandbox(db, "midterm");
+        expect(screen.queryByText(NOTE)).toBeNull();
+    });
+
+    it("isn't shown for a term that has tasks", () => {
+        renderSandbox();
+        expect(screen.queryByText(/this plan assumes one task per criterion/)).toBeNull();
+    });
+});

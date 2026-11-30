@@ -27,6 +27,7 @@ import { HistoryChart } from "@/components/history-chart/HistoryChart";
 import { formatGrade } from "@/lib/format";
 import { GradeGauge } from "@/components/GradeGauge";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -291,13 +292,28 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
     }
 
     const draftCriteria = plan.criteria.filter((criterion) => criterion.tasks.length > 0);
+    // A term with no tasks yet: the plan rests on the one task each criterion
+    // starts with, which the note says until step 2 changes it (F23).
+    const assumesOneTaskEach =
+        plan.criteria.length > 0 &&
+        plan.criteria.every(
+            (criterion) => criterion.tasks.length === 0 && criterion.upcoming === 1,
+        );
 
     return (
         // Layout follows the space next to the sidebar, not the window width.
         <div className="@container text-foreground">
             <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-start">
                 {/* Answer first on phones, on the right on wide screens. */}
-                <div className="@2xl:order-last @2xl:w-80 @2xl:shrink-0">
+                <div className="flex flex-col gap-4 @2xl:order-last @2xl:w-80 @2xl:shrink-0">
+                    {assumesOneTaskEach && (
+                        <Alert>
+                            <AlertDescription>
+                                No {termLabel} tasks yet, so this plan assumes one task per
+                                criterion. Change it in step 2.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <SandboxResult plan={plan} termLabel={termLabel} />
                 </div>
 
