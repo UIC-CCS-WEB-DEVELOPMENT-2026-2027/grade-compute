@@ -57,7 +57,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-4 · Semesters: real semester on Subject Detail, no dependence on today's date
 
-- State: todo
+- State: done in PR #209
 - Areas: subjects, subject-detail, shared (frontend/src/lib/subjects.js)
 - Spec: SPEC.md §2 (Semesters); AUDIT B7, B12; SPEC.md §10 D9, D10
 - Done when: Subject Detail shows the class's real semester, and semester assignment no longer depends on the current date. May need LOCK-data
@@ -146,7 +146,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-8 · Log Out in Settings works
 
-- State: proposed
+- State: done in PR #209
 - Areas: settings
 - Spec: F14; AUDIT B1 (bug: needs the owner's approval to fix)
 - Done when: Settings' Log Out signs the student out like the sidebar's Logout
@@ -260,7 +260,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-6 · The React app uses the API
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_chore-install-axios (first PR: Axios, then one PR per area)
+- State: done in PRs #202 to #209
 - Areas: shared (frontend/src/services/, frontend/src/hooks/useDb.js), then each screen's area
 - Spec: docs/LARAVEL_PLAN.md §2, §7; spec/api.md
 - Done when: one area at a time, `frontend/src/services/` calls the API through Axios (`withCredentials`, `withXSRFToken`) instead of `localStorage`, and every screen shows loading and error states as `spec/api.md` describes; loading states follow one convention: shadcn's `Skeleton` for layouts whose shape is known (tables, cards, charts) and a pending button or spinner for actions, checked against the full NN/g skeleton-screens article; the `localStorage` storage is removed once the last area has moved. Split into one task per area once the spec exists
@@ -682,7 +682,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-6 since 2026-11-30
+- State: free
 - Files: frontend/src/services/migrations.js, frontend/src/services/db.json, SCHEMA_VERSION
 
 ### LOCK-deps · Dependencies
@@ -692,5 +692,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-6 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
