@@ -497,7 +497,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-21 · A "Not found" page
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_feat-not-found-page
+- State: done in PR #190
 - Areas: frontend/src/app/ (`App.jsx` is a rule file), frontend/src/pages/
 - Spec: docs/LARAVEL_PLAN.md §7 (the 404 case). Its wording goes in `SPEC.md` through its protocol. Today unknown URLs quietly redirect to `/` (`App.jsx`, the `path="*"` route)
 - Done when: an unknown URL shows a "Not found" page with a way back (the Dashboard when signed in, the login page otherwise), and the same page is used when the API answers 404 for a record
@@ -664,5 +664,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-21 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)

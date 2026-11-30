@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { RequireStudent } from "./RequireStudent";
 import { RouteChangeFocus } from "./RouteChangeFocus";
 
@@ -40,6 +40,9 @@ const GradeRules = lazy(() =>
 const RuleDetailPage = lazy(() =>
     import("@/pages/student/RuleDetailPage").then((m) => ({ default: m.RuleDetailPage })),
 );
+
+// Any other address (T-JM-21)
+const NotFound = lazy(() => import("@/pages/NotFound").then((m) => ({ default: m.NotFound })));
 /* PHASE 2
 // Professor Workspace
 import ProfessorDashboard from './pages/professor/ProfessorDashboard';
@@ -155,7 +158,7 @@ export function App() {
         */}
 
                     {/* Fallback route for unknown URLs */}
-                    <Route path="*" element={<Navigate to="/" replace />} />
+                    <Route path="*" element={<NotFound />} />
                 </Routes>
             </Suspense>
         </Router>
