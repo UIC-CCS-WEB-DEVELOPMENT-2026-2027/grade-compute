@@ -1,23 +1,51 @@
 // @vitest-environment jsdom
-// Characterization tests for the Target Grade Sandbox screen: draft scores,
-// score validation, the sandbox inputs and the gauge, which still live in
-// the component.
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { readRecord, seedBrowser, setupBrowserTests } from "@/test/browser.js";
-import { makeSeedDb } from "@/test/fixtures.js";
+// The Target Grade Sandbox screen: draft scores, score validation, the
+// sandbox inputs and the gauges, and saving them through the API: changes
+// show at once and go together in one PATCH .../terms/{term} after a pause.
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect, useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { NETWORK_ERROR, fakeApi } from "@/test/api";
+import { makeApiEnrolments } from "@/test/apiFixtures.js";
+import { setupBrowserTests } from "@/test/browser.js";
 import { TargetGradeSandbox } from "./TargetGradeSandbox";
 
 setupBrowserTests();
 
-function renderSandbox(db = makeSeedDb(), termKey = "prelim") {
-    seedBrowser(db);
-    return render(<TargetGradeSandbox classId="C101" termKey={termKey} />);
+// The page's copy of the enrolment, read by the tests through page.enrolment.
+const page = {};
+function Harness({ initial, termKey }) {
+    const [enrolment, setEnrolment] = useState(initial);
+    useEffect(() => {
+        page.enrolment = enrolment;
+    }, [enrolment]);
+    return (
+        <TargetGradeSandbox
+            enrolment={enrolment}
+            onEnrolmentChange={setEnrolment}
+            termKey={termKey}
+        />
+    );
+}
+
+function makeEnrolment() {
+    return makeApiEnrolments()[0];
+}
+
+function renderSandbox(enrolment = makeEnrolment(), termKey = "prelim", routes = {}) {
+    const server = fakeApi({
+        "PATCH /enrolments/:id/terms/:term": ({ body }) => ({ data: body }),
+        ...routes,
+    });
+    render(<Harness initial={enrolment} termKey={termKey} />);
+    return server;
 }
 
 const draftInput = (label) => screen.getByLabelText(`Draft score for ${label}`);
 const result = () => screen.getByLabelText(/^Your result/, { selector: "section" });
-const termSettings = () => readRecord().targetGradeSandbox.terms?.prelim;
+const termSettings = () => page.enrolment.targetGradeSandbox.terms?.prelim;
+const patches = (server) =>
+    server.callsTo("PATCH", "/enrolments/101/terms/prelim").map((call) => call.body);
 
 describe("result card", () => {
     it("shows the score needed on each remaining task", () => {
@@ -35,9 +63,9 @@ describe("result card", () => {
     });
 
     it('says "Out of reach" when even 100% is not enough', () => {
-        const db = makeSeedDb();
-        db.classes[0].studentRecords[0].targetGradeSandbox = { desiredFinalGrade: 99 };
-        renderSandbox(db);
+        const enrolment = makeEnrolment();
+        enrolment.targetGradeSandbox = { desiredFinalGrade: 99 };
+        renderSandbox(enrolment);
         expect(result().textContent).toContain("Out of reach");
         expect(result().textContent).toContain(
             "Even 100% on every remaining task gives 95.1%. Try a lower target, or add upcoming tasks if there are more.",
@@ -47,9 +75,9 @@ describe("result card", () => {
 
 describe("gauges", () => {
     it("label the grade with 0 decimals and clamp the fill to 0–100", () => {
-        const db = makeSeedDb();
-        db.classes[0].studentRecords[0].grades.prelim.AT[0].officialScore = 25; // 125%
-        renderSandbox(db);
+        const enrolment = makeEnrolment();
+        enrolment.grades.prelim.AT[0].officialScore = 25; // 125%
+        renderSandbox(enrolment);
         const official = screen.getByRole("img", { name: /^Prelim official/ });
         expect(official.getAttribute("aria-label")).toBe("Prelim official: 125 percent");
         expect(official.style.getPropertyValue("--grade-progress")).toBe("100%");
@@ -61,7 +89,7 @@ describe("gauges", () => {
     });
 
     it('say "no grade yet" for a term without grades', () => {
-        renderSandbox(makeSeedDb(), "midterm");
+        renderSandbox(makeEnrolment(), "midterm");
         const official = screen.getByRole("img", { name: /^Midterm official/ });
         expect(official.getAttribute("aria-label")).toBe("Midterm official: no grade yet");
         expect(official.style.getPropertyValue("--grade-progress")).toBe("0%");
@@ -73,7 +101,7 @@ describe("gauges", () => {
 // change the real studentReportedScore.
 describe("draft scores", () => {
     it("stores each keystroke as a draft and leaves the real score alone", () => {
-        const before = makeSeedDb().classes[0].studentRecords[0].grades;
+        const before = makeEnrolment().grades;
         renderSandbox();
         const input = draftInput("TLA 1");
         expect(input.value).toBe("");
@@ -84,7 +112,7 @@ describe("draft scores", () => {
         fireEvent.change(input, { target: { value: "75" } });
         expect(termSettings()).toEqual({ draftScores: { "TLA-1": "75" } });
         expect(input.value).toBe("75");
-        expect(readRecord().grades).toEqual(before);
+        expect(page.enrolment.grades).toEqual(before);
     });
 
     it("feeds the result card and the expected gauge, not the official gauge", () => {
@@ -107,7 +135,7 @@ describe("draft scores", () => {
         fireEvent.change(input, { target: { value: "" } });
         expect(termSettings()).toEqual({ draftScores: { "AT-2": "" } });
         expect(input.value).toBe("");
-        expect(readRecord().grades.prelim.AT[1].studentReportedScore).toBe(45);
+        expect(page.enrolment.grades.prelim.AT[1].studentReportedScore).toBe(45);
         expect(result().textContent).toContain("on each of your 3 tasks left this term.");
     });
 
@@ -195,16 +223,10 @@ describe("sandbox settings", () => {
 });
 
 describe("when the subject cannot be planned", () => {
-    it("says so when the student has no record", () => {
-        seedBrowser(makeSeedDb(), "U2");
-        render(<TargetGradeSandbox classId="C101" termKey="prelim" />);
-        expect(screen.getByText("This subject is not available for your account.")).toBeTruthy();
-    });
-
     it("says so when the rule is missing", () => {
-        const db = makeSeedDb();
-        db.computationRules = [];
-        renderSandbox(db);
+        const enrolment = makeEnrolment();
+        enrolment.rule = null;
+        renderSandbox(enrolment);
         expect(
             screen.getByText(
                 "This subject has no grading rule yet. Choose one on the Grade Rules page.",
@@ -213,21 +235,72 @@ describe("when the subject cannot be planned", () => {
     });
 });
 
+describe("saving through the API", () => {
+    it("sends the changes together after a pause, only what changed", async () => {
+        const server = renderSandbox();
+        fireEvent.change(draftInput("TLA 1"), { target: { value: "7" } });
+        fireEvent.change(draftInput("TLA 1"), { target: { value: "75" } });
+        fireEvent.change(screen.getByLabelText("Upcoming AT tasks not added yet"), {
+            target: { value: "2" },
+        });
+        expect(screen.getByText("Saving…")).toBeTruthy();
+        expect(patches(server)).toEqual([]);
+
+        await vi.waitFor(
+            () =>
+                expect(patches(server)).toEqual([
+                    { draftScores: { "TLA-1": "75" }, criteria: { AT: { upcoming: 2 } } },
+                ]),
+            // The pause is 600 ms, then the CSRF cookie and the PATCH.
+            { timeout: 3000 },
+        );
+        await vi.waitFor(() => expect(screen.queryByText("Saving…")).toBeNull(), {
+            timeout: 3000,
+        });
+    });
+
+    it("keeps the plan on screen and offers Try again when the API can't be reached", async () => {
+        let reachable = false;
+        const server = renderSandbox(makeEnrolment(), "prelim", {
+            "PATCH /enrolments/:id/terms/:term": ({ body }) =>
+                reachable ? { data: body } : NETWORK_ERROR,
+        });
+        fireEvent.change(draftInput("TLA 1"), { target: { value: "75" } });
+
+        expect(
+            await screen.findByText(
+                "Your plan wasn't saved. CompUGrade can't be reached. Check your connection and try again.",
+                {},
+                { timeout: 3000 },
+            ),
+        ).toBeTruthy();
+        expect(draftInput("TLA 1").value).toBe("75");
+
+        reachable = true;
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        });
+        await vi.waitFor(() => expect(patches(server)).toHaveLength(2), { timeout: 3000 });
+        expect(patches(server)[1]).toEqual({ draftScores: { "TLA-1": "75" } });
+        expect(screen.queryByText(/wasn't saved/)).toBeNull();
+    });
+});
+
 describe("a term with no tasks yet (F23)", () => {
     const NOTE =
         "No Midterm tasks yet, so this plan assumes one task per criterion. Change it in step 2.";
 
     it("says the plan assumes one task per criterion", () => {
-        renderSandbox(makeSeedDb(), "midterm");
+        renderSandbox(makeEnrolment(), "midterm");
         expect(screen.getByText(NOTE)).toBeTruthy();
     });
 
     it("drops the note once step 2 changes the number of tasks", () => {
-        const db = makeSeedDb();
-        db.classes[0].studentRecords[0].targetGradeSandbox = {
+        const enrolment = makeEnrolment();
+        enrolment.targetGradeSandbox = {
             terms: { midterm: { criteria: { AT: { upcoming: 3 } } } },
         };
-        renderSandbox(db, "midterm");
+        renderSandbox(enrolment, "midterm");
         expect(screen.queryByText(NOTE)).toBeNull();
     });
 
