@@ -5,8 +5,8 @@ two loading tasks: T-JM-18 (lazy-load the pages) and T-JM-19 (smaller fonts). It
 budget proposed for T-JM-24 (a performance budget in CI). Read-only: nothing in the app changed
 for this report.
 
-**Status:** complete (2026-11-30). "Before" in §1, "after" in §4, the budget for the owner to set
-in §5.
+**Status:** complete (2026-11-30). "Before" in §1, "after" in §4, the budget the owner
+approved in §5.
 
 ## 1. Results before T-JM-18 and T-JM-19
 
@@ -216,15 +216,15 @@ A second full set of runs gave the same figures within 20 ms.
 before Recharts arrives (a `lazy` import of the chart inside the history card, with a placeholder
 of the same height so CLS stays at 0). That would be a task in the `history` area.
 
-## 5. Budget proposed for T-JM-24
+## 5. Budget for T-JM-24
 
-For the owner to set (`docs/ROADMAP.md`). T-JM-24's CI check covers file sizes only, with a script
+**Approved by the owner as proposed (2026-11-30).** T-JM-24's CI check covers file sizes only, with a script
 and no new dependency; the Lighthouse targets are goals checked by hand with §3's script, unless
 the owner approves Lighthouse CI as a dependency.
 
 **In CI (T-JM-24), from `npm run build`:**
 
-| What | Now | Proposed budget |
+| What | Now | Budget |
 | --- | --- | --- |
 | The entry script (`dist/assets/index-*.js`), unpacked | 326 kB | **350 kB** |
 | Any one JavaScript file, unpacked | 326 kB (the entry script) | **500 kB** (T-JM-18's own limit) |
