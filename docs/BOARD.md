@@ -483,7 +483,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-50 · Load the history chart after the page's text
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-lazy-history-chart
+- State: done in PR #180
 - Areas: history (frontend/src/features/history/, frontend/src/components/history-chart/), docs/
 - Spec: docs/LOAD_PERFORMANCE.md §4 (T-JM-25): the Dashboard's and Subject Detail's text waits for Recharts. Owner request, 2026-11-30
 - Done when: the Dashboard's and Subject Detail's text no longer waits for Recharts: the history plots load on their own, with a placeholder of the same height so nothing moves; tests pass; Lighthouse shows a lower phone LCP with CLS still under 0.1; every screen touched checked at 375, 768, 1024 and 1440
