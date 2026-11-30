@@ -11,14 +11,21 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { getDb, saveDb } from "@/services/db";
-import { getStudentClass, updateStudentRecord } from "@/services/records";
-import { getActiveStudentId } from "@/services/session";
-import { toTaskList, withStudentScore } from "@/lib/grades";
+import { Spinner } from "@/components/ui/spinner";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { toTaskList, updateTermTasks, withStudentScore } from "@/lib/grades";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { validateScore } from "@/lib/scores";
-import { useDb } from "@/hooks/useDb";
+import { useApiAction } from "@/hooks/useApiAction";
+import { describeApiError } from "@/services/apiErrors";
+import { addCustomTask, saveScore } from "@/services/enrolments";
 import { cn } from "@/lib/utils";
+
+// The API's field names for a custom task, and the form's messages.
+const TASK_FIELD_MESSAGES = {
+    title: "Please enter a task name.",
+    maxScore: "Please enter a whole-number maximum score greater than zero.",
+};
 
 function termKey(term) {
     return term.toLowerCase();
@@ -36,9 +43,12 @@ function hasOfficialScore(task) {
 // Sections come from the subject's grading rule: one per deepest criterion
 // (e.g. AT, TLA, Exam, or any custom criterion). Tasks are stored under the
 // criterion's id in each term.
-export function CurrentTermRecords({ classId, term = "Prelim" }) {
-    const [dbData, setDbData] = useDb({ live: false });
-    const studentId = getActiveStudentId(dbData);
+// enrolment: the subject's record from the API. onEnrolmentChange(update):
+// changes the page's copy, so the gauges and the chart follow at once.
+// A score shows as soon as it's committed and is then saved; if the API
+// says no (422) it goes back, and if the API can't be reached it stays, with
+// Try again.
+export function CurrentTermRecords({ enrolment, onEnrolmentChange, term = "Prelim" }) {
     const [taskNameInput, setTaskNameInput] = useState("");
     const [taskMaxScore, setTaskMaxScore] = useState("");
     const [taskCategory, setTaskCategory] = useState("");
@@ -47,6 +57,10 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
     const [saveError, setSaveError] = useState("");
     const [addTaskError, setAddTaskError] = useState("");
     const [invalidScoreId, setInvalidScoreId] = useState("");
+    // Score saves on their way, and the last one that couldn't reach the API.
+    const [savingScores, setSavingScores] = useState(0);
+    const [unsavedScore, setUnsavedScore] = useState(null);
+    const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
     // Raised by the empty term's "Add custom task" to put focus in the form.
@@ -56,7 +70,8 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
         if (taskFormFocus) taskFormRef.current?.elements.namedItem("taskName")?.focus();
     }, [taskFormFocus]);
 
-    const { record: studentRecord, rule } = getStudentClass(dbData, classId, studentId);
+    const studentRecord = enrolment;
+    const rule = enrolment?.rule;
     const criteria = getRuleLeaves(rule);
     const criteriaIds = new Set(criteria.map((criterion) => criterion.id));
     const selectedCategory = criteriaIds.has(taskCategory) ? taskCategory : (criteria[0]?.id ?? "");
@@ -70,38 +85,15 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
         .filter(([criterionId]) => !criteriaIds.has(criterionId))
         .reduce((total, [, tasks]) => total + toTaskList(tasks).length, 0);
 
-    function saveChanges(updateRecord) {
-        const currentDb = getDb();
-        if (!currentDb) {
-            setSaveError("Your changes could not be saved because local data is unavailable.");
-            return false;
-        }
-
-        const updatedDb = updateStudentRecord(currentDb, classId, studentId, updateRecord);
-
-        try {
-            saveDb(updatedDb);
-        } catch (error) {
-            setSaveError(`Unable to save sandbox changes: ${error.message}`);
-            return false;
-        }
-
-        setDbData(updatedDb);
-        setSaveError("");
-        return true;
+    // Changes one criterion's tasks in this term, on the page's copy.
+    function changeTasks(criterionId, update) {
+        onEnrolmentChange((record) => updateTermTasks(record, termKey(term), criterionId, update));
     }
 
-    function updateTerm(updateTermGrades) {
-        return saveChanges((record) => {
-            const grades = record.grades ?? {};
-            return {
-                ...record,
-                grades: {
-                    ...grades,
-                    [termKey(term)]: updateTermGrades(grades[termKey(term)] ?? {}),
-                },
-            };
-        });
+    function replaceTask(criterionId, taskId, task) {
+        changeTasks(criterionId, (tasks) =>
+            tasks.map((item) => (item.id === taskId ? task : item)),
+        );
     }
 
     // Checks a typed score. Shows the problem and returns false if it is not
@@ -119,9 +111,7 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
         const check = validateScore(value, selectedAssessment?.maxScore);
         if (!check.ok) {
             setInvalidScoreId(scoreId);
-            setSaveError(
-                `Enter a score between 0 and ${check.maxScore}, using no more than ${check.maxIntegerDigits} digits before the decimal.`,
-            );
+            setSaveError(`Enter a score between 0 and ${check.maxScore}.`);
             return false;
         }
 
@@ -133,22 +123,34 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
     // Saves a score. Called by DraftInput when the box loses focus (or on
     // Enter), not on every keystroke, so the grade and the target
     // celebration only update once the student has finished typing.
-    function updateSandbox(criterionId, taskId, field, value) {
-        if (!checkScore(criterionId, taskId, value)) return;
-        updateTerm((selectedTerm) => ({
-            ...selectedTerm,
-            [criterionId]: toTaskList(selectedTerm[criterionId]).map((task) =>
-                task.id !== taskId
-                    ? task
-                    : field === "studentReportedScore"
-                      ? withStudentScore(task, value)
-                      : { ...task, [field]: value },
-            ),
-        }));
+    async function saveTaskScore(criterionId, taskId, text) {
+        if (!checkScore(criterionId, taskId, text)) return;
+        const saved = tasksFor(criterionId).find((task) => task.id === taskId);
+        replaceTask(criterionId, taskId, withStudentScore(saved, text));
+        setUnsavedScore(null);
+        setSavingScores((count) => count + 1);
+        try {
+            replaceTask(criterionId, taskId, await saveScore(enrolment.id, taskId, text));
+        } catch (failure) {
+            const problem = describeApiError(failure);
+            if (!problem) return;
+            setInvalidScoreId(`${criterionId}-${taskId}`);
+            if (problem.status === 422) {
+                // The API said no: back to the saved score, with its reason.
+                replaceTask(criterionId, taskId, saved);
+                setSaveError(problem.fieldErrors.studentReportedScore ?? problem.message);
+            } else {
+                setSaveError(problem.message);
+                if (problem.canRetry) setUnsavedScore({ criterionId, taskId, text });
+            }
+        } finally {
+            setSavingScores((count) => count - 1);
+        }
     }
 
-    function addCustomTask(event) {
+    async function submitCustomTask(event) {
         event.preventDefault();
+        if (taskSave.pending) return;
         const name = taskNameInput.trim();
         const maxScore = Number(taskMaxScore);
         if (!selectedCategory) {
@@ -167,32 +169,23 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
         }
 
         setAddTaskError("");
-        const customTask = {
-            // This runs in the form's submit handler, not during render. The
-            // React Compiler lint reports it anyway (a false positive).
-            // eslint-disable-next-line react-hooks/purity
-            id: `CUSTOM-${Date.now()}`,
-            type: selectedCategory,
-            sequenceNumber: null,
+        const criterionKey = selectedCategory;
+        const result = await taskSave.run({
+            term: termKey(term),
+            criterionKey,
             title: name,
-            description: "",
             maxScore,
-            officialScore: null,
-            studentReportedScore: null,
-            isCustomTask: true,
-            createdAt: new Date().toISOString(),
-        };
-
-        const saved = updateTerm((selectedTerm) => ({
-            ...selectedTerm,
-            [selectedCategory]: [...toTaskList(selectedTerm[selectedCategory]), customTask],
-        }));
-
-        if (saved) {
+        });
+        if (result.ok) {
+            changeTasks(criterionKey, (tasks) => [...tasks, result.data]);
             setTaskNameInput("");
             setTaskMaxScore("");
             setShowAddTask(false);
+            return;
         }
+        if (!result.error) return;
+        const field = Object.keys(result.error.fieldErrors)[0];
+        setAddTaskError(TASK_FIELD_MESSAGES[field] ?? result.error.message);
     }
 
     if (!studentRecord) {
@@ -383,7 +376,7 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                                                         <InputGroup className="w-36 border-self-reported bg-card has-aria-invalid:bg-warning-soft max-md:w-44">
                                                             <DraftInput
                                                                 type="text"
-                                                                inputMode="decimal"
+                                                                inputMode="numeric"
                                                                 min="0"
                                                                 max={task.maxScore}
                                                                 placeholder="Add Score"
@@ -408,10 +401,9 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                                                                     )
                                                                 }
                                                                 onCommit={(text) =>
-                                                                    updateSandbox(
+                                                                    saveTaskScore(
                                                                         criterion.id,
                                                                         task.id,
-                                                                        "studentReportedScore",
                                                                         text,
                                                                     )
                                                                 }
@@ -453,7 +445,7 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                     <form
                         ref={taskFormRef}
                         className="flex flex-wrap items-start gap-2 border-y border-border bg-muted px-4 py-3.5"
-                        onSubmit={addCustomTask}
+                        onSubmit={submitCustomTask}
                         noValidate
                     >
                         <NativeSelect
@@ -517,7 +509,12 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                                 <FieldError>{addTaskError}</FieldError>
                             )}
                         </Field>
-                        <Button type="submit">Add</Button>
+                        <Button type="submit" disabled={taskSave.pending}>
+                            {taskSave.pending && (
+                                <Spinner data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            {taskSave.pending ? "Adding…" : "Add"}
+                        </Button>
                         <Button
                             type="button"
                             variant="outline"
@@ -531,21 +528,52 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                         >
                             Cancel
                         </Button>
-                        {addTaskError.startsWith("This subject") && (
-                            <FieldError className="basis-full">{addTaskError}</FieldError>
-                        )}
+                        {/* Anything that isn't about one field: no criteria, or the API's message. */}
+                        {addTaskError &&
+                            addTaskError !== "Please enter a task name." &&
+                            !addTaskError.startsWith("Please enter a whole-number") && (
+                                <FieldError className="basis-full">{addTaskError}</FieldError>
+                            )}
+                        <ServerStartingNotice
+                            show={taskSave.isSlow}
+                            className="m-0 basis-full empty:hidden"
+                        />
                     </form>
                 )}
 
                 {saveError && (
-                    <p
-                        id={saveErrorId}
-                        className="m-0 px-4 pt-3 type-small text-destructive"
-                        role="alert"
-                    >
-                        {saveError}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+                        <p
+                            id={saveErrorId}
+                            className="m-0 type-small text-destructive"
+                            role="alert"
+                        >
+                            {saveError}
+                        </p>
+                        {unsavedScore && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    saveTaskScore(
+                                        unsavedScore.criterionId,
+                                        unsavedScore.taskId,
+                                        unsavedScore.text,
+                                    )
+                                }
+                            >
+                                Try again
+                            </Button>
+                        )}
+                    </div>
                 )}
+                <p
+                    role="status"
+                    className="m-0 px-4 pt-3 type-small text-muted-foreground empty:hidden"
+                >
+                    {savingScores > 0 ? "Saving…" : ""}
+                </p>
                 <div className="p-4">
                     <Button
                         type="button"
