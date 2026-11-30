@@ -1,0 +1,34 @@
+# The API on Render (T-JM-8, docs/LARAVEL_PLAN.md §4 B2): PHP 8.2 with Apache,
+# serving public/. Render has no native PHP, so it runs this image. The start
+# script (docker/start.sh) prepares Laravel and the database, then starts
+# Apache on the port Render gives the service.
+FROM php:8.2-apache
+
+# The MySQL driver for TiDB, and what Composer needs to unpack packages. The
+# system CA bundle (/etc/ssl/certs/ca-certificates.crt) checks TiDB's TLS.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git unzip libzip-dev \
+    && docker-php-ext-install pdo_mysql zip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Apache serves public/ and sends every path that isn't a file to index.php.
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
+RUN a2enmod rewrite headers
+
+WORKDIR /var/www/html
+
+# Dependencies first, so they're cached between builds when only code changes.
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
+
+COPY . .
+RUN composer dump-autoload --optimize --no-dev \
+    && mkdir -p storage/logs storage/framework/cache/data storage/framework/sessions \
+        storage/framework/views bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod +x docker/start.sh
+
+CMD ["docker/start.sh"]

@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum's SPA cookie sign-in: requests from the React app's site
         // (SANCTUM_STATEFUL_DOMAINS) use the session cookie (spec/api.md §1).
         $middleware->statefulApi();
+        // Hosted, requests reach the API through Vercel's rewrite and Render's
+        // proxy, which say in X-Forwarded-* headers that the visitor used HTTPS
+        // (T-JM-8). Only those proxies can reach the app on Render.
+        $middleware->trustProxies(at: '*');
         // 60 requests a minute per user on every /api route (spec/api.md §3);
         // the limiters are in AppServiceProvider.
         $middleware->throttleApi();
