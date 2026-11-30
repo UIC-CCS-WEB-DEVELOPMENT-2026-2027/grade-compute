@@ -218,3 +218,10 @@ See §6.
 - **"Not available" rows** may become the "Not found" page (T-JM-21) if that task decides so.
 - **"Couldn't load":** built with the API (T-JM-6), one area at a time. Title "&lt;Your subjects&gt; couldn't be loaded", description "Check your connection and try again.", using `spec/api.md` §4's message when it applies, and a **Try again** button.
 - Each area's pull request builds its rows and marks them [BUILT]. F23 becomes [BUILT] with the last one.
+
+### F24. Not found page — [BUILT]
+
+- An address that matches no screen shows "This page doesn't exist" and "The link may be wrong, or the page has moved." instead of quietly opening the login page. It offers one way back: **Go to the Dashboard** when a student is signed in, **Go to the login page** otherwise. Like the error screen (F22), it has no sidebar.
+- With the back end `[PLANNED]` (T-JM-6): when the API answers 404 for a record (`spec/api.md` §4), the same page says "This doesn't exist any more" and "It may have been deleted, or it belongs to another account.", with the same way back.
+- Subject Detail and the rule pages keep their own "isn't available" empty states (F23), which point back to their lists.
+- **Files:** `frontend/src/pages/NotFound.jsx`, and the `path="*"` route in `frontend/src/app/App.jsx`.
