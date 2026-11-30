@@ -1,42 +1,12 @@
+import { useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { PageShell } from "@/components/layout/PageShell";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import {
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemDescription,
-    ItemGroup,
-    ItemMedia,
-    ItemTitle,
-} from "@/components/ui/item";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
 import { AllSubjectsHistory } from "@/features/history/components/AllSubjectsHistory";
 import { getActiveStudentId } from "@/services/session";
 import { getCurrentSemester, getEnrolledSubjects } from "@/lib/subjects";
 import { useDb } from "@/hooks/useDb";
-
-// Sample entries shown under Recent Updates (fixed text, AUDIT B13).
-const RECENT_UPDATES = [
-    {
-        professor: "Prof. Ana Cruz",
-        subject: "Introduction to Programming",
-        grade: "86%",
-        time: "Today, 10:30 AM",
-    },
-    {
-        professor: "Prof. Maria Santos",
-        subject: "Computer Systems",
-        grade: "72%",
-        time: "Yesterday, 2:15 PM",
-    },
-    {
-        professor: "Prof. Carlo Reyes",
-        subject: "General Mathematics",
-        grade: "78%",
-        time: "Oct 3, 9:00 AM",
-    },
-];
 
 export function StudentDashboard() {
     // Live, so it refreshes when any page saves the database (e.g. a subject is added).
@@ -46,6 +16,8 @@ export function StudentDashboard() {
     const student = dbData?.users?.find((user) => user.id === studentId);
     // The dashboard shows the current semester's subjects.
     const subjects = getEnrolledSubjects(dbData, studentId, semester.id);
+    // Raised by the empty grade history's "Add subject" to open the table's form.
+    const [addRequest, setAddRequest] = useState(0);
 
     return (
         <PageShell>
@@ -74,7 +46,12 @@ export function StudentDashboard() {
             </div>
 
             {/* --- GRADE HISTORY (all subjects, one term) --- */}
-            <AllSubjectsHistory db={dbData} studentId={studentId} semesterId={semester.id} />
+            <AllSubjectsHistory
+                db={dbData}
+                studentId={studentId}
+                semesterId={semester.id}
+                onAddSubject={() => setAddRequest((count) => count + 1)}
+            />
 
             {/* --- ENROLLED SUBJECTS TABLE SECTION --- */}
             <EnrolledSubjectsTable
@@ -82,56 +59,21 @@ export function StudentDashboard() {
                 subtitle={`Your subjects for ${semester.semester}, ${semester.academicYear}.`}
                 studentId={studentId}
                 initialSection={student?.programSection ?? ""}
+                addRequest={addRequest}
             />
 
-            {/* --- RECENT UPDATES SECTION --- fixed sample entries, not real data (AUDIT B13). */}
+            {/* --- RECENT UPDATES SECTION --- no feed yet (F2a); T-1 builds the real one. */}
             <div className="mt-10">
-                <div className="mb-5 flex items-end justify-between gap-3">
-                    <div>
-                        <h2 className="m-0 type-section-title text-foreground">Recent Updates</h2>
-                        <p className="mt-1.5 type-small text-muted-foreground">
-                            The latest from your professors.
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-1.5 type-small text-muted-foreground">
-                        <span
-                            className="size-1.75 shrink-0 rounded-full bg-self-reported-foreground"
-                            aria-hidden="true"
-                        />
-                        Grade activity
-                    </div>
+                <div className="mb-5">
+                    <h2 className="m-0 type-section-title text-foreground">Recent Updates</h2>
+                    <p className="mt-1.5 type-small text-muted-foreground">
+                        The latest from your professors.
+                    </p>
                 </div>
-
-                <Card className="gap-0 py-0">
-                    <ItemGroup className="gap-0">
-                        {RECENT_UPDATES.map((update) => (
-                            <Item
-                                key={update.professor}
-                                className="cursor-pointer rounded-none border-0 border-b border-border px-6 py-4.5 last:border-b-0 hover:bg-muted max-sm:gap-2.5 max-sm:p-4"
-                            >
-                                <ItemMedia className="size-9 rounded-full bg-secondary type-small font-semibold text-self-reported-foreground">
-                                    ✓
-                                </ItemMedia>
-                                <ItemContent>
-                                    <ItemTitle className="text-foreground">
-                                        {update.professor} posted an official grade
-                                    </ItemTitle>
-                                    <ItemDescription>
-                                        {update.subject}{" "}
-                                        <span className="mx-1 text-input" aria-hidden="true">
-                                            •
-                                        </span>{" "}
-                                        Prelim grade: {update.grade}
-                                    </ItemDescription>
-                                </ItemContent>
-                                <ItemActions className="gap-3.5 type-small text-muted-foreground max-sm:basis-full max-sm:justify-between">
-                                    <span>{update.time}</span>
-                                    <span className="text-self-reported-foreground">↗</span>
-                                </ItemActions>
-                            </Item>
-                        ))}
-                    </ItemGroup>
-                </Card>
+                <EmptyState
+                    title="No updates yet"
+                    description="Your professors' posted grades will show here."
+                />
             </div>
         </PageShell>
     );

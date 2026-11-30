@@ -1,6 +1,6 @@
 // The "New Subject Request" form. It saves the subject itself, so any page
 // can show it (Dashboard and My Subjects use it through EnrolledSubjectsTable).
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -29,7 +29,23 @@ function missingFieldMessage(field) {
 // initialSection: prefilled program / section (usually the student's own).
 // onAdded(classItem): called after the subject is saved.
 // onCancel(): called when the student closes the form.
-export function AddSubjectForm({ studentId, initialSection = "", onCancel, onAdded }) {
+// focusRequest: when it is set (not 0) or changes, focus moves to the first
+// field, for a form opened from elsewhere on the page (T-JM-20).
+export function AddSubjectForm({
+    studentId,
+    initialSection = "",
+    onCancel,
+    onAdded,
+    focusRequest = 0,
+}) {
+    const formRef = useRef(null);
+    useEffect(() => {
+        if (!focusRequest) return;
+        // The form's top first, so its heading shows, then the first field.
+        formRef.current?.scrollIntoView?.({ block: "start" });
+        formRef.current?.elements.namedItem("subjectCode")?.focus({ preventScroll: true });
+    }, [focusRequest]);
+
     // Rules are read once when the form opens. The form starts on the rule of
     // the student's most recently added subject (see getInitialRuleId).
     const [{ rules, initialRuleId }] = useState(() => {
@@ -128,6 +144,7 @@ export function AddSubjectForm({ studentId, initialSection = "", onCancel, onAdd
 
     return (
         <form
+            ref={formRef}
             className="flex flex-col gap-4 rounded-xl border border-border bg-muted p-5"
             onSubmit={handleSubmit}
             noValidate

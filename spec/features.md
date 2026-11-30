@@ -199,11 +199,11 @@ See §6.
 
 | Where | Title | Description | Button | Status |
 | --- | --- | --- | --- | --- |
-| Dashboard, grade history, no subjects | No grade history yet | Each subject's Prelim grade shows here after its first scored task. | Add subject | [PLANNED] |
+| Dashboard, grade history, no subjects | No grade history yet | Each subject's &lt;term&gt; grade shows here after its first scored task. | Add subject | [BUILT] |
 | Enrolled Subjects, no subjects | No subjects yet | Add the subjects you're taking this semester to track their grades. | Add subject | [PLANNED] |
 | Enrolled Subjects, no match | No subjects match | Try another search, or show all subjects. | Clear search / Show all subjects | [PLANNED] |
 | Enrolled Subjects, "Needs attention" empty | Nothing needs attention | Subjects below 75% or missing a target show here. (The wording must match what the filter actually checks.) | — | [PLANNED] |
-| Dashboard, Recent Updates (F2a) | No updates yet | Your professors' posted grades will show here. | — | [PLANNED] |
+| Dashboard, Recent Updates (F2a) | No updates yet | Your professors' posted grades will show here. | — | [BUILT] |
 | My Subjects, a semester with no subjects | No subjects in &lt;semester&gt; | Add a subject for this semester, or pick another one above. | Add subject | [PLANNED] |
 | Current Term Records, a term with no tasks at all | No &lt;term&gt; tasks yet | Your professor's tasks show here when they're posted. You can also add your own. | Add custom task | [PLANNED] |
 | Subject Detail, subject not available | This subject isn't available | It may have been removed, or it belongs to another account. | Back to My Subjects | [PLANNED] |
