@@ -8,14 +8,14 @@ use Illuminate\Database\Seeder;
 
 /**
  * db.json's rule `CR-1` as a template, which has no owner, and the professor's copy of
- * it, named as Duplicate names copies (frontend/src/lib/rules.js). A rule's name is
- * unique among the rules its owner can see, so the copy can't reuse the template's.
+ * it, which their class uses. A rule's name is unique among the rules its owner can
+ * see, so the copy has a name of its own; students see it on their subject.
  */
 class ComputationRuleSeeder extends Seeder
 {
     public const TEMPLATE_NAME = 'Standard IT Rule (70/30)';
 
-    public const COPY_NAME = 'Standard IT Rule (70/30) (Copy)';
+    public const PROFESSOR_RULE_NAME = "Prof. Santos's IT Rule (70/30)";
 
     public function run(): void
     {
@@ -41,7 +41,7 @@ class ComputationRuleSeeder extends Seeder
 
         $copy = $template->replicate();
         $copy->user_id = User::where('email', UserSeeder::PROFESSOR_EMAIL)->firstOrFail()->id;
-        $copy->rule_name = self::COPY_NAME;
+        $copy->rule_name = self::PROFESSOR_RULE_NAME;
         $copy->copied_from_rule_id = $template->id;
         $copy->save();
     }

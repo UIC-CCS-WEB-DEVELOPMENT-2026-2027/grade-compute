@@ -34,7 +34,7 @@ class SchoolClassSeeder extends Seeder
             'semester' => 'first',
             'academic_year' => '2026-2027',
             'units' => 3,
-            'computation_rule_id' => ComputationRule::where('rule_name', ComputationRuleSeeder::COPY_NAME)
+            'computation_rule_id' => ComputationRule::where('rule_name', ComputationRuleSeeder::PROFESSOR_RULE_NAME)
                 ->firstOrFail()->id,
             'status' => 'verified',
             'join_code' => SchoolClass::newJoinCode(),
