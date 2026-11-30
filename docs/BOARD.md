@@ -69,6 +69,20 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: F16 [PLANNED]; SPEC.md §7
 - Done when: to be specified in SPEC.md. Changes stored data, so it needs LOCK-data
 
+### T-JM-52 · Join a professor's class by its code
+
+- State: todo
+- Areas: subjects, shared (frontend/src/services/enrolments.js)
+- Spec: spec/api.md §5.3 (`GET /api/classes/join/{code}`, `POST /api/enrolments/join`); spec/roles/professor.md §6. Owner decision, 2026-11-30 (left out of T-JM-6)
+- Done when: on My Subjects a student can type a class code, see the class it opens (and, when they already have a subject with the same code, what linking changes), and join it, with the API's messages for an invalid code, a class they're already in, and a link to confirm. `SPEC.md` F3 describes it through its protocol
+
+### T-JM-53 · Accept or decline a proposed link
+
+- State: todo
+- Areas: subjects, shared (frontend/src/services/enrolments.js)
+- Spec: spec/api.md §5.3 (`POST /api/verification-requests/{id}/accept-link`, `decline-link`); F3's planned "Requests awaiting verification"; spec/roles/admin.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
+- Done when: My Subjects lists the student's waiting, link-proposed and rejected requests, and the student can accept or decline a proposed link, from each enrolment's `verificationRequest`. `SPEC.md` F3 marks it built through its protocol
+
 ## term-records
 
 ### T-22 · Refine how tasks are tagged
@@ -86,6 +100,13 @@ ones in TEAM_WORKFLOW.md §4.
 - Areas: subject-detail
 - Spec: docs/ERROR_HANDLING_REVIEW.md E21 (T-21); AUDIT §12. Changes `SPEC.md` §4 through its protocol
 - Done when: a Subject Detail target outside 0–100 shows "Enter a target grade from 0 to 100." (wording approved at CP3, 2026-11-29: the sandbox's message; corrected 2026-11-30), as the sandbox does, instead of quietly going back to the old value
+
+### T-JM-54 · History of official score changes
+
+- State: todo
+- Areas: subject-detail, shared (frontend/src/services/enrolments.js)
+- Spec: spec/api.md §5.4 (`GET /api/enrolments/{id}/score-changes`); spec/roles/professor.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
+- Done when: Subject Detail shows the history of the official scores in the subject: each change's task, old and new score, who made it, when, and the reason, with its loading, empty and couldn't-load states. `SPEC.md` F7 describes it through its protocol
 
 ## sandbox
 
@@ -171,6 +192,13 @@ ones in TEAM_WORKFLOW.md §4.
 - Areas: settings, docs/defense/features/settings.md
 - Spec: docs/AUDIT.md B4 (the default bio is "pangit", Tagalog for "ugly"); found while writing the Code Defense Guide (T-JM-15); owner decision, 2026-11-28. No spec change: the spec doesn't describe the default account
 - Done when: the default bio in `frontend/src/services/localAccountStore.js` is empty; an account that still has "pangit" as its bio gets the new default when it loads, the way `previousDefaultProfile` already replaces older defaults; the rest of the default account (B4) stays as it is (T-11); `docs/defense/features/settings.md` §6 no longer mentions it
+
+### T-JM-55 · Parents and guardians in Settings
+
+- State: todo
+- Areas: settings, shared (frontend/src/services/profile.js)
+- Spec: F14's planned "Parents and guardians" section; spec/roles/parent.md §2; spec/api.md §5.2 and §5.7 (`guardians`, `parent-link-codes`, `parent-links` with allow, decline and remove). Owner decision, 2026-11-30 (left out of T-JM-6)
+- Done when: a student's Settings has a "Parents and guardians" section: their guardian details (add, change, remove), a parent link code, and their parents' links and requests with Allow, Decline and Remove. `SPEC.md` F14 marks it built through its protocol
 
 ## auth
 
