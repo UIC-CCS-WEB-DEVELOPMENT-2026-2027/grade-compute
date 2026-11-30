@@ -69,10 +69,10 @@ Filled in from the Phase 0 audit. Keep this section accurate; it is the first th
 | Lint | `npm run lint` (ESLint 10 flat config, `frontend/eslint.config.js`). Passes since Phase 2. Ignores `dist` and the tooling folders |
 | Format | `npm run format` / `npm run format:check` (Prettier 3, `frontend/.prettierrc.json`: 4 spaces, double quotes, 100 columns). Markdown files are not formatted. Back end: `vendor/bin/pint` / `vendor/bin/pint --test` (Laravel Pint, its default Laravel preset) |
 | Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit and characterization tests next to the code (`*.test.js(x)`, 19 files, 369 tests at the end of the clean-up); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 3 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets) |
-| Screenshots | `npm run screenshots [outDir]` (Playwright, `frontend/scripts/screenshots.mjs`; 14 screens at 375, 768, 1024 and 1440; `outDir` is relative to the repository root, default `docs/screenshots/`, which git ignores). The clean-up's shots are in `docs/archive/baseline/` (before) and `docs/archive/after/` (after); manual flows in `docs/BEHAVIOUR_CHECKLIST.md` |
+| Screenshots | `npm run screenshots [outDir]` (Playwright, `frontend/scripts/screenshots.mjs`; 14 screens at 375, 768, 1024 and 1440, signed in as the seed student through the running API: `php artisan migrate:fresh --seed` and `php artisan serve` in `backend/` first; `outDir` is relative to the repository root, default `docs/screenshots/`, which git ignores). The clean-up's shots are in `docs/archive/baseline/` (before) and `docs/archive/after/` (after); manual flows in `docs/BEHAVIOUR_CHECKLIST.md` |
 | Router | react-router-dom 7, declarative `<BrowserRouter>`/`<Routes>` in `frontend/src/app/App.jsx`. `frontend/src/app/RequireStudent.jsx` guards every route except `/` |
-| State management | React local state per component. Components read the database with `useDb` (`frontend/src/hooks/useDb.js`), which re-reads on the `compugrade-db-updated` window event that `saveDb` sends. The sidebar's minimised state is a `useSyncExternalStore` module store (`frontend/src/hooks/useSidebarState.js`). No state library |
-| Data storage / backend | The app makes no network calls yet. Browser `localStorage` (`compugrade_db`, schema v2), seeded from `frontend/src/services/db.json` through `frontend/src/services/db.js`; schema-v1 data is upgraded by `frontend/src/services/migrations.js`. Grade computation lives in `frontend/src/lib/`. The Laravel API in `backend/` (Laravel 12, Sanctum 4, MySQL 8 database `webdev2` on Laragon) has only Laravel's own tables and its `/api/user` route so far; the app moves to it one feature at a time (`docs/LARAVEL_PLAN.md`) |
+| State management | React local state per component. Screens read the API with `useApiData` (`frontend/src/hooks/useApiData.js`) and write with `useApiAction`; reads are shared between open screens and reused briefly (`frontend/src/services/apiCache.js`), and re-read after any write (`notifyDataChanged`). The signed-in user is a `useSyncExternalStore` store (`frontend/src/services/auth.js`, `useSession`), as is the sidebar's minimised state (`frontend/src/hooks/useSidebarState.js`). No state library |
+| Data storage / backend | The Laravel API in `backend/` (Laravel 12, Sanctum 4, MySQL 8 database `webdev2` on Laragon) stores every account and record; the app calls it through one Axios instance (`frontend/src/services/api.js`) and the files beside it, with error wording from `frontend/src/services/apiErrors.js` (`spec/api.md`). Grade computation still lives in `frontend/src/lib/`. `localStorage` holds only per-browser display choices (the sidebar's minimised state, the rule-card thumbnail); the tab's `sessionStorage` keeps fresh API answers for a reload. The tests' seed data is `frontend/src/test/seedDb.json`, and they fake the API with `frontend/src/test/api.js` |
 | CI | `.github/workflows/ci.yml`: a front-end job (`npm audit --audit-level=high`, lint, format check, build, tests) and a back-end job on PHP 8.2 (`composer audit`, `pint --test`, Pest). `.github/dependabot.yml` checks npm, Composer and GitHub Actions weekly |
 | Tailwind version | Tailwind CSS v4 (`@tailwindcss/vite`), with its preflight reset on. shadcn/ui on Base UI (`frontend/components.json`, style `base-nova`, JavaScript), components in `frontend/src/components/ui/`; `cn()` comes from `frontend/src/lib/utils.js` |
 | Global stylesheet | `frontend/src/index.css`, the only stylesheet: design tokens, the `type-*` text roles, the `tap:` touch variant and the control sizes (44px below `lg` or on touch screens). The 19 per-component and per-page CSS files found in Phase 0 were merged into it and deleted |
@@ -110,14 +110,14 @@ frontend/         The React app. Run npm and npx commands here
                     tooltip), used by history and the sandbox
       …             Shared app components used by two or more features
                     (e.g. TermNavigation, SandboxSubjectPicker, GradeGauge)
-    hooks/          Shared hooks (e.g. useDb, useSidebarState, usePointHover)
+    hooks/          Shared hooks (e.g. useApiData, useApiAction, useSession,
+                    useSidebarState, usePointHover)
     lib/            Pure logic and helpers, no React. Grade computation lives here
                     (grades, rules, sandbox, history, subjects, terms, targets,
                     scores, format, number, celebration)
                     DOM-only helpers (focusTask, cssColor) go in lib/dom/ or their feature
-    services/       Data access and storage
-                    (db, db.json, migrations, session, records,
-                    localAccountStore, prototypeVerification)
+    services/       Calls to the API (api, apiErrors, apiCache, auth,
+                    enrolments, rules, profile, semesters)
     assets/         Logo, images, fonts, sounds
     index.css       The only global stylesheet
 

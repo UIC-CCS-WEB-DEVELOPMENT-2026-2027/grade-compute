@@ -6,14 +6,14 @@ Some results below are known bugs (`docs/AUDIT.md` §12). They are listed as the
 
 ## Before you start
 
-1. Open the app (`npm run dev` in `frontend/`, `http://localhost:5173`) in a fresh browser profile, or clear the site's storage. On load the app seeds `localStorage` (`compugrade_db`) from `frontend/src/services/db.json`.
+1. Start the API with its seed data (in `backend/`: `php artisan migrate:fresh --seed`, then `php artisan serve`) and open the app (`npm run dev` in `frontend/`, `http://localhost:5173`).
 2. The date matters (AUDIT B12). The results below assume a date from **August to December 2026**, which is First Semester 2026–2027. From January to July, the seed subject drops off the Dashboard.
-3. Unless an item says otherwise, sign in as the demo student: `ysa@student.edu` (or `U1`) with the password `password123`.
+3. Unless an item says otherwise, sign in as the demo student: `ysa@student.edu` with the password `password123`.
 4. Seed data:
    - Subject IT101 "Computer Systems Servicing" (class `C101`) uses the rule "Standard IT Rule (70/30)": Classwork 70% (AT 70%, TLA 30%) and Exam 30%.
    - Prelim has AT 1 (official 18/20), AT 2 (a custom task, self-reported 45/50), TLA 1 (empty) and the Prelim Exam (empty).
    - The target is 90.
-5. Reset to the seed between areas when an item depends on the starting data.
+5. Reset to the seed (`php artisan migrate:fresh --seed`) between areas when an item depends on the starting data.
 
 Write **Pass** or **Fail** (with a note) next to each item.
 
@@ -24,7 +24,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | A1 | Log in with `ysa@student.edu` / `password123` | Goes to `/student/dashboard`. The header says "Welcome back, Ysa!" |
-| A2 | Log out, then log in with `U1` / `password123` | Same as A1 |
+| A2 | Log out, then log in with `YSA@student.edu` / `password123` | Same as A1: the email ignores case |
 | A3 | Log in with an empty email or password | "Email or Student ID is required." / "Password is required." under the field, and focus goes to the first error |
 | A4 | Log in with `nobody@x.edu` | "Account not found. Check your email or Student ID." |
 | A5 | Log in with `ysa@student.edu` and a wrong password | "Incorrect password. Please try again." |
@@ -129,8 +129,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | H1 | Weight summary | "70% Classwork (70% AT + 30% TLA)" + "30% Exam (Prelim tasks)" |
 | H2 | AT 1 - Chapter 4 Quiz | "18 / 20", "Locked · Official". No input |
 | H3 | TLA 1: type 55, then blur | Saved as the self-reported score. The expected gauge and chart update. Nothing is saved while typing |
-| H4 | Type 101, -1, abc or 0100 into a /100 task | The keystroke is rejected. "Enter a score between 0 and 100, using no more than 3 digits before the decimal." The box is marked invalid |
-| H5 | AT 2 (/50): type 50.5 | Rejected: "Enter a score between 0 and 50, using no more than 2 digits before the decimal." |
+| H4 | Type 101, -1, abc or 0100 into a /100 task | The keystroke is rejected. "Enter a score between 0 and 100." The box is marked invalid |
+| H5 | AT 2 (/50): type 50.5 | Rejected: scores are whole numbers. "Enter a score between 0 and 50." |
 | H6 | Clear AT 2 and blur | The score is cleared. The expected grade changes |
 | H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits |
 | H8 | Add "Recitation", max 25, criterion AT | It appears under Classwork › AT as "AT - Recitation" with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
