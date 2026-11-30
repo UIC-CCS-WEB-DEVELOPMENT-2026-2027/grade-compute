@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Enrolment\ListEnrolmentsRequest;
 use App\Http\Requests\Enrolment\StoreEnrolmentRequest;
+use App\Http\Requests\Enrolment\UpdateTargetRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
@@ -100,6 +101,16 @@ class EnrolmentController extends Controller
         });
 
         return (new EnrolmentResource($enrolment->loadRecord()))->response()->setStatusCode(201);
+    }
+
+    /**
+     * PATCH /api/enrolments/{enrolment}: the record's target grade.
+     */
+    public function update(UpdateTargetRequest $request, Enrolment $enrolment): EnrolmentResource
+    {
+        $enrolment->update(['desired_final_grade' => $request->validated('desiredFinalGrade')]);
+
+        return new EnrolmentResource($enrolment->loadRecord());
     }
 
     /**

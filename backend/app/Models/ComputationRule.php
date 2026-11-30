@@ -65,4 +65,15 @@ class ComputationRule extends Model
     {
         return $this->hasMany(SchoolClass::class);
     }
+
+    /**
+     * The ids of the rule's leaf criteria, the ones tasks are filed under: the keys
+     * of its effective multipliers.
+     *
+     * @return list<string>
+     */
+    public function leafIds(): array
+    {
+        return array_map('strval', array_keys($this->effective_multipliers ?? []));
+    }
 }
