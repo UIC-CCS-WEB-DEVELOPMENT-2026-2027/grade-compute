@@ -5,7 +5,6 @@
 // hide subjects. Clicking a point opens that subject at that task.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Line, ReferenceLine } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -16,6 +15,7 @@ import { TERMS, getTermLabel } from "@/lib/terms";
 import { HistoryTooltip } from "@/components/history-chart/HistoryTooltip";
 import { usePointHover } from "@/hooks/usePointHover";
 import { formatGrade } from "@/lib/format";
+import { AllSubjectsPlot } from "./AllSubjectsPlot";
 import { HistoryCard } from "./HistoryCard";
 import { HistoryChartFrame } from "@/components/history-chart/HistoryChartFrame";
 import { HistoryEmpty } from "@/components/history-chart/HistoryEmpty";
@@ -27,54 +27,6 @@ const LINE_COLOR_ORDER = [1, 4, 3, 5, 2, 8, 7, 6];
 
 function lineColor(index) {
     return resolveColor(getCriteriaColor(LINE_COLOR_ORDER[index % LINE_COLOR_ORDER.length]));
-}
-
-// One subject's dot. Hovering it shows a tooltip for this point only;
-// clicking opens the task.
-function SubjectDot({ cx, cy, payload, course, reached, surface, success, onSelect, hover }) {
-    if (
-        cx === undefined ||
-        cy === undefined ||
-        payload?.grade === null ||
-        payload?.grade === undefined
-    )
-        return null;
-    const key = `${course.classId}-${payload.step}`;
-    return (
-        <g className="cursor-pointer">
-            {reached && (
-                <circle cx={cx} cy={cy} r={9} fill="none" stroke={success} strokeWidth={2} />
-            )}
-            {payload.isOfficial ? (
-                <circle cx={cx} cy={cy} r={4} fill={course.color} />
-            ) : (
-                <circle
-                    cx={cx}
-                    cy={cy}
-                    r={4}
-                    fill={surface}
-                    stroke={course.color}
-                    strokeWidth={2}
-                />
-            )}
-            <circle
-                cx={cx}
-                cy={cy}
-                r={11}
-                fill="transparent"
-                onMouseEnter={(event) =>
-                    hover.show(event, key, {
-                        point: payload,
-                        kind: "real",
-                        seriesName: `${course.subjectCode} · target ${course.target}%`,
-                        color: course.color,
-                    })
-                }
-                onMouseLeave={() => hover.hide(key)}
-                onClick={() => onSelect(payload)}
-            />
-        </g>
-    );
 }
 
 // db: the database. studentId: the signed-in student.
@@ -102,10 +54,6 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
         ],
         Math.max(1, ...plotted.map((course) => course.points.length)),
     );
-    const colors = {
-        surface: resolveColor("var(--card)"),
-        success: resolveColor("var(--success)"),
-    };
     const allShown = hiddenIds.size === 0;
 
     function toggle(classId) {
@@ -238,7 +186,14 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
                     </div>
 
                     <HistoryChartFrame
-                        scale={scale}
+                        plot={
+                            <AllSubjectsPlot
+                                plotted={plotted}
+                                scale={scale}
+                                onSelect={openTask}
+                                hover={hover}
+                            />
+                        }
                         plotRef={plotRef}
                         ariaLabel={`${termLabel} grade after each task for ${plotted
                             .map(
@@ -256,52 +211,7 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
                         }
                         legend={legend}
                         table={table}
-                    >
-                        {plotted.map((course) => (
-                            <ReferenceLine
-                                key={`target-${course.classId}`}
-                                y={course.target}
-                                stroke={course.color}
-                                strokeDasharray="7 5"
-                                strokeWidth={1.5}
-                            />
-                        ))}
-                        {plotted.map((course) => {
-                            const reachedStep =
-                                course.reachedIndex >= 0
-                                    ? course.points[course.reachedIndex].step
-                                    : null;
-                            const dotProps = {
-                                course,
-                                surface: colors.surface,
-                                success: colors.success,
-                                onSelect: (point) => openTask(course, point),
-                                hover,
-                            };
-                            return (
-                                <Line
-                                    key={course.classId}
-                                    data={course.points}
-                                    dataKey="grade"
-                                    name={course.subjectCode}
-                                    type="linear"
-                                    stroke={course.color}
-                                    strokeWidth={2.5}
-                                    dot={(props) => (
-                                        <SubjectDot
-                                            key={`${course.classId}-${props.index}`}
-                                            {...props}
-                                            {...dotProps}
-                                            reached={props.payload?.step === reachedStep}
-                                        />
-                                    )}
-                                    activeDot={false}
-                                    isAnimationActive={false}
-                                    connectNulls={false}
-                                />
-                            );
-                        })}
-                    </HistoryChartFrame>
+                    />
                 </>
             )}
         </HistoryCard>
