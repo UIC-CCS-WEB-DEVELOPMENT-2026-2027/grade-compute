@@ -1,8 +1,9 @@
 // View/edit page for one grade computation rule, and the "New rule" page.
 // Routes: /student/rules/new and /student/rules/:ruleId.
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { XIcon } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
+import { EmptyState } from "@/components/EmptyState";
 import { PageShell } from "@/components/layout/PageShell";
 import { PillEditor } from "@/features/grade-rules/components/PillEditor";
 import { RuleFormula } from "@/features/grade-rules/components/RuleFormula";
@@ -10,10 +11,9 @@ import { RulePieChart } from "@/features/grade-rules/components/RulePieChart";
 import { RuleHierarchyTable } from "@/features/grade-rules/components/RuleHierarchyTable";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Empty, EmptyHeader } from "@/components/ui/empty";
 import {
     Field,
     FieldGroup,
@@ -93,19 +93,20 @@ function RuleDetail({ ruleId }) {
     if (!found) {
         return (
             <PageShell showFooter={false}>
-                <div className="flex flex-col gap-7">
-                    <div>
-                        <BackLink to="/student/rules">All rules</BackLink>
-                    </div>
-                    <Empty className="rounded-xl border border-solid border-border bg-card">
-                        <EmptyHeader>
-                            <h1 className="m-0 type-page-title text-foreground">Rule not found</h1>
-                            <p className="m-0 type-body text-muted-foreground">
-                                This rule may have been deleted. Go back to see all rules.
-                            </p>
-                        </EmptyHeader>
-                    </Empty>
-                </div>
+                <EmptyState
+                    className="bg-card"
+                    title={
+                        <h1 className="m-0 type-page-title text-foreground">
+                            This rule isn&apos;t available
+                        </h1>
+                    }
+                    description="It may have been deleted."
+                    actions={
+                        <Link className={cn(buttonVariants(), "no-underline")} to="/student/rules">
+                            All rules
+                        </Link>
+                    }
+                />
             </PageShell>
         );
     }

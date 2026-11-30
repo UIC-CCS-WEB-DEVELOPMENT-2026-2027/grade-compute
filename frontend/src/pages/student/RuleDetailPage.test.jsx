@@ -15,10 +15,10 @@ import { RuleDetailPage } from "./RuleDetailPage";
 
 setupBrowserTests();
 
-function renderPage(db = makeSeedDb()) {
+function renderPage(db = makeSeedDb(), url = "/student/rules/CR-1") {
     seedBrowser(db);
     return render(
-        <MemoryRouter initialEntries={["/student/rules/CR-1"]}>
+        <MemoryRouter initialEntries={[url]}>
             <Routes>
                 <Route
                     path="/student/rules/:ruleId"
@@ -160,5 +160,19 @@ describe("unreadable stored data", () => {
 
         expect(screen.getByRole("alert").textContent).toBe(UNAVAILABLE);
         expect(localStorage.getItem("compugrade_db")).toBe("not json");
+    });
+});
+
+describe("a rule that isn't available (F23)", () => {
+    it("says so and links back to all rules", () => {
+        renderPage(makeSeedDb(), "/student/rules/CR-404");
+
+        expect(
+            screen.getByRole("heading", { level: 1, name: "This rule isn't available" }),
+        ).toBeTruthy();
+        expect(screen.getByText("It may have been deleted.")).toBeTruthy();
+        const links = screen.getAllByRole("link", { name: "All rules" });
+        expect(links).toHaveLength(1);
+        expect(links[0].getAttribute("href")).toBe("/student/rules");
     });
 });

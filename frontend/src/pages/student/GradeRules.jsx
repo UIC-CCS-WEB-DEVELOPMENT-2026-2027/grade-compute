@@ -2,6 +2,7 @@
 // Cards open the view/edit page (RuleDetailPage.jsx).
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { EmptyState } from "@/components/EmptyState";
 import { PageShell } from "@/components/layout/PageShell";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
@@ -171,11 +172,23 @@ export function GradeRules() {
                         ))}
                     </div>
                 </div>
+            ) : rules.length === 0 ? (
+                <EmptyState
+                    className="bg-card"
+                    title="No rules yet"
+                    description="A rule says how each part of your work adds up to your grade."
+                    actions={
+                        <Link
+                            className={cn(buttonVariants(), "no-underline")}
+                            to="/student/rules/new"
+                        >
+                            New rule
+                        </Link>
+                    }
+                />
             ) : (
                 <Empty className="rounded-xl border border-dashed border-border bg-card type-body text-muted-foreground">
-                    {rules.length === 0
-                        ? "No rules yet. Create one to start tracking how your grades add up."
-                        : `No rules match "${query.trim()}". Try a rule name, a tag like Undergraduate, or a school.`}
+                    {`No rules match "${query.trim()}". Try a rule name, a tag like Undergraduate, or a school.`}
                 </Empty>
             )}
 
