@@ -117,7 +117,10 @@ export function StudentDashboard() {
                                         {update.professor} posted an official grade
                                     </ItemTitle>
                                     <ItemDescription>
-                                        {update.subject} <span className="mx-1 text-input">•</span>{" "}
+                                        {update.subject}{" "}
+                                        <span className="mx-1 text-input" aria-hidden="true">
+                                            •
+                                        </span>{" "}
                                         Prelim grade: {update.grade}
                                     </ItemDescription>
                                 </ItemContent>

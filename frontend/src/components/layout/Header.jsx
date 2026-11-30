@@ -83,9 +83,10 @@ export function Header({ title, subtitle = "A little progress, every day." }) {
                 </svg>
             </Button>
             <div className="min-w-0 max-md:flex-1">
-                <h1 className="m-0 type-section-title text-foreground max-md:truncate">
+                {/* A paragraph, not a heading: each page's own title is its h1 (AX8). */}
+                <p className="m-0 type-section-title text-foreground max-md:truncate">
                     {welcomeTitle}
-                </h1>
+                </p>
                 {subtitle !== null && (
                     <p className="mt-1.5 type-small text-muted-foreground max-md:hidden">
                         {subtitle}

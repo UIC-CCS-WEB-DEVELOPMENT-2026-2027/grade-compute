@@ -530,9 +530,9 @@ export function SecuritySection({ security }) {
                                     )}
                                 </div>
                                 <Separator />
-                                <h4 className="m-0 type-small font-semibold text-primary">
+                                <h3 className="m-0 type-small font-semibold text-primary">
                                     Verification Methods
-                                </h4>
+                                </h3>
                                 {methods.map((method) => (
                                     <Item key={method.id} className="px-1">
                                         <ItemContent>

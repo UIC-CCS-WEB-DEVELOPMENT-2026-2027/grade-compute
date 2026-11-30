@@ -42,7 +42,7 @@ export function GradeGauge({
         >
             <Badge
                 variant="secondary"
-                className="h-auto max-w-full text-center whitespace-normal text-primary"
+                className="h-auto max-w-full type-small text-center whitespace-normal text-primary"
             >
                 {label}
             </Badge>
