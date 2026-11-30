@@ -632,7 +632,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-24 · Performance budget in CI
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_chore-performance-budget
+- State: done in PR #211
 - Areas: tooling (`frontend/scripts/`, `.github/`)
 - Spec: web.dev Core Web Vitals (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1); the numbers from T-JM-25
 - Done when: CI fails when the main JavaScript chunk or the total font size grows past a budget the owner sets from T-JM-25's numbers, using a script with no new dependency; Lighthouse CI is added only if the owner approves it as a dependency
@@ -646,7 +646,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-44 · Security audit and penetration test
 
-- State: proposed
+- State: todo (approved by the owner, 2026-11-30; runs only when the owner says so)
 - Areas: docs/
 - Spec: owner request (CP3, 2026-11-29; `docs/proposals/README.md`); OWASP Top 10:2025 and ASVS; `spec/api.md` §7. Run only when the owner asks: at big milestones (for example after T-JM-4 and after T-JM-6) and before deployment (T-JM-8). Never automatically, and never against a site without the owner's go-ahead
 - Done when: a report in `docs/` checks the API and the React app against the OWASP Top 10 and `spec/api.md` §7, with a penetration test on a local or test deployment (never production data), and lists each finding with its severity and a proposed fix; the fixes become tasks

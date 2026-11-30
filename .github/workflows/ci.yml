@@ -51,6 +51,11 @@ jobs:
             - name: Build
               run: npm run build
 
+            # The performance budget (T-JM-24, docs/LOAD_PERFORMANCE.md §5): the
+            # entry script, the largest script and the fonts, from the build.
+            - name: Performance budget
+              run: node scripts/check-bundle-size.mjs
+
             - name: Test
               run: npm test
 
