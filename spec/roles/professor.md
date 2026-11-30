@@ -118,7 +118,7 @@ request to it (`spec/roles/admin.md`):
 4. **Targets** (`desiredFinalGrade`, per term and overall) carry over. **Sandbox plans** carry
    over for the criteria the professor's rule also has; draft scores are dropped, because they
    belonged to the old tasks.
-5. The student's verification request, if there is one, is marked `linked`.
+5. The student's verification request, if there is one, is marked `linked` and kept, now pointing at the professor's class (the student's own class is removed).
 
 Nothing is linked without the student's confirmation, and nothing the student typed is deleted.
 
