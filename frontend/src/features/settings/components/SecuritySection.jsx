@@ -29,7 +29,6 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
     InputGroup,
     InputGroupAddon,
@@ -44,12 +43,9 @@ import {
     ItemMedia,
     ItemTitle,
 } from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
-import { createPrototypeChallenge, getVerifiedMethods } from "@/services/prototypeVerification";
 import { DANGER_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/features/settings/buttonStyles";
 import { cn } from "@/lib/utils";
 
@@ -86,55 +82,12 @@ function SecurityRow({ icon, title, description, badge, onClick }) {
     );
 }
 
-// The prototype's verification contacts, as a radio group.
-function MethodChoice({ methods, value, onChange }) {
-    return (
-        <RadioGroup value={value} onValueChange={onChange} className="gap-2">
-            {methods.map((method) => (
-                <Label key={method.id} className="flex items-center gap-2 font-normal tap:min-h-11">
-                    <RadioGroupItem value={method.id} />
-                    <span>
-                        {method.label} · {method.masked}
-                    </span>
-                </Label>
-            ))}
-        </RadioGroup>
-    );
-}
-
-// The simulated code and the box to type it in.
-function CodeEntry({ id, code, value, onChange, autoComplete }) {
-    return (
-        <>
-            <p className="m-0 rounded-lg border border-dashed border-highlight bg-highlight-soft px-3 py-2.5 type-small text-primary">
-                Prototype code (not sent): <strong>{code}</strong>
-            </p>
-            <Field className="gap-2">
-                <FieldLabel htmlFor={id} className="text-foreground">
-                    Verification code
-                </FieldLabel>
-                <Input
-                    id={id}
-                    inputMode="numeric"
-                    autoComplete={autoComplete}
-                    maxLength={6}
-                    value={value}
-                    onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
-                    required
-                    className="bg-card"
-                />
-            </Field>
-        </>
-    );
-}
-
 export function SecuritySection({ security }) {
     const {
         profile,
         securityView,
         setSecurityView,
         passwordStep,
-        passwordIsSet,
         passwordForm,
         setPasswordForm,
         passwordFieldErrors,
@@ -145,14 +98,6 @@ export function SecuritySection({ security }) {
         passwordStrength,
         securityError,
         setSecurityError,
-        verificationMethod,
-        setVerificationMethod,
-        verificationChallenge,
-        setVerificationChallenge,
-        verificationCode,
-        setVerificationCode,
-        verificationFeedback,
-        setVerificationFeedback,
         sessionDetails,
         setSessionDetails,
         confirmCurrentLogout,
@@ -163,15 +108,11 @@ export function SecuritySection({ security }) {
         setHelpDialog,
         beginPasswordFlow,
         continuePasswordChange,
-        sendSecurityVerification,
-        completePasswordChange,
-        startTwoFactorEnable,
-        finishTwoFactorEnable,
-        disableTwoFactor,
         logoutSession,
         logoutAllOtherSessions,
+        sessionsLoading,
+        busy,
     } = security;
-    const methods = getVerifiedMethods(profile);
 
     return (
         <Card className="gap-0">
@@ -185,25 +126,11 @@ export function SecuritySection({ security }) {
                             onClick={beginPasswordFlow}
                         />
                         <SecurityRow
-                            icon="privacy"
-                            title="Two-Factor Authentication"
-                            description="Protect your account with an additional verification method"
-                            onClick={() => {
-                                setSecurityError("");
-                                setVerificationFeedback("");
-                                setSecurityView("twoFactor");
-                            }}
-                        />
-                        <SecurityRow
                             icon="account"
                             title="Login Activity"
                             description="Review where your account is currently signed in"
                             onClick={() => setSecurityView("sessions")}
                         />
-                        <p className={cn(NOTE, "mt-4")}>
-                            Password, verification, and session data are simulated in this browser
-                            prototype. Production authentication requires a backend.
-                        </p>
                     </>
                 )}
 
@@ -216,7 +143,6 @@ export function SecuritySection({ security }) {
                                 onClick={() => {
                                     setSecurityView("overview");
                                     setSecurityError("");
-                                    setVerificationFeedback("");
                                 }}
                             >
                                 <ChevronLeftIcon data-icon="inline-start" aria-hidden="true" />
@@ -247,10 +173,7 @@ export function SecuritySection({ security }) {
                                             </div>
                                         </div>
                                         <Separator />
-                                        {(passwordIsSet
-                                            ? ["current", "next", "confirm"]
-                                            : ["next", "confirm"]
-                                        ).map((field) => (
+                                        {["current", "next", "confirm"].map((field) => (
                                             <Field
                                                 key={field}
                                                 data-invalid={Boolean(passwordFieldErrors[field])}
@@ -409,74 +332,14 @@ export function SecuritySection({ security }) {
                                             </p>
                                         )}
                                         <div>
-                                            <Button type="submit" className={PRIMARY_BUTTON}>
-                                                Continue to verification
-                                            </Button>
-                                        </div>
-                                    </form>
-                                )}
-
-                                {passwordStep === "verification" && (
-                                    <form
-                                        className="flex max-w-xl flex-col gap-4"
-                                        onSubmit={completePasswordChange}
-                                    >
-                                        <div>
-                                            <h3 className={SUBTITLE}>Verify it's you</h3>
-                                            <p className={NOTE}>
-                                                We prepared a simulated verification code for your
-                                                verified contact. No email or SMS was sent.
-                                            </p>
-                                        </div>
-                                        <MethodChoice
-                                            methods={methods}
-                                            value={verificationMethod}
-                                            onChange={(value) => {
-                                                setVerificationMethod(value);
-                                                setVerificationChallenge(null);
-                                                setVerificationFeedback("");
-                                            }}
-                                        />
-                                        {methods.length === 0 && (
-                                            <p className={ERROR}>
-                                                Add a verified email or phone number to your account
-                                                before changing your password.
-                                            </p>
-                                        )}
-                                        <div>
                                             <Button
-                                                variant="outline"
-                                                className={SECONDARY_BUTTON}
-                                                onClick={sendSecurityVerification}
-                                                disabled={!methods.length}
+                                                type="submit"
+                                                className={PRIMARY_BUTTON}
+                                                disabled={busy}
                                             >
-                                                Generate prototype code
+                                                {busy ? "Changing password…" : "Change password"}
                                             </Button>
                                         </div>
-                                        {verificationChallenge && (
-                                            <>
-                                                <CodeEntry
-                                                    id="password-verification-code"
-                                                    code={verificationChallenge.code}
-                                                    value={verificationCode}
-                                                    onChange={setVerificationCode}
-                                                    autoComplete="one-time-code"
-                                                />
-                                                <div>
-                                                    <Button
-                                                        type="submit"
-                                                        className={PRIMARY_BUTTON}
-                                                    >
-                                                        Verify and change password
-                                                    </Button>
-                                                </div>
-                                            </>
-                                        )}
-                                        {securityError && (
-                                            <p className={ERROR} role="alert">
-                                                {securityError}
-                                            </p>
-                                        )}
                                     </form>
                                 )}
 
@@ -484,8 +347,8 @@ export function SecuritySection({ security }) {
                                     <div className="flex max-w-xl flex-col items-start gap-3">
                                         <h3 className={SUBTITLE}>Password changed</h3>
                                         <p className={NOTE}>
-                                            {verificationFeedback} Login verification can use the
-                                            same local account store.
+                                            Your password was changed successfully. Your other
+                                            sessions were signed out.
                                         </p>
                                         <Button
                                             className={PRIMARY_BUTTON}
@@ -495,148 +358,7 @@ export function SecuritySection({ security }) {
                                         </Button>
                                     </div>
                                 )}
-                                <p className={NOTE}>
-                                    This frontend prototype stores a salted password hash locally.
-                                    It is not production authentication.
-                                </p>
                             </>
-                        )}
-
-                        {securityView === "twoFactor" && (
-                            <div className="flex flex-col gap-4">
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div>
-                                        <h3 className={SUBTITLE}>Two-Factor Authentication</h3>
-                                        <p className={NOTE}>
-                                            {profile.twoFactorEnabled
-                                                ? "An additional verification step is enabled."
-                                                : "Add a verification step when signing in."}
-                                        </p>
-                                    </div>
-                                    {profile.twoFactorEnabled ? (
-                                        <Button
-                                            className={DANGER_BUTTON}
-                                            onClick={() => setConfirmCurrentLogout(true)}
-                                        >
-                                            Turn off
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            className={PRIMARY_BUTTON}
-                                            onClick={startTwoFactorEnable}
-                                        >
-                                            Turn on
-                                        </Button>
-                                    )}
-                                </div>
-                                <Separator />
-                                <h3 className="m-0 type-small font-semibold text-primary">
-                                    Verification Methods
-                                </h3>
-                                {methods.map((method) => (
-                                    <Item key={method.id} className="px-1">
-                                        <ItemContent>
-                                            <ItemTitle className="text-foreground">
-                                                {method.label}
-                                            </ItemTitle>
-                                            <ItemDescription>{method.masked}</ItemDescription>
-                                        </ItemContent>
-                                        <ItemActions className="type-small font-semibold text-success">
-                                            Enabled
-                                        </ItemActions>
-                                    </Item>
-                                ))}
-                                {!methods.length && (
-                                    <p className={NOTE}>
-                                        No verified email or phone is available yet.
-                                    </p>
-                                )}
-                                {verificationFeedback && (
-                                    <p className="m-0 type-small text-success">
-                                        {verificationFeedback}
-                                    </p>
-                                )}
-                                {!profile.twoFactorEnabled && methods.length > 0 && (
-                                    <div className="flex max-w-xl flex-col gap-4 rounded-xl border border-solid border-border p-4">
-                                        <p className={NOTE}>
-                                            To enable 2FA, verify one of your contacts. No real
-                                            message will be sent.
-                                        </p>
-                                        <MethodChoice
-                                            methods={methods}
-                                            value={verificationMethod}
-                                            onChange={setVerificationMethod}
-                                        />
-                                        <div>
-                                            <Button
-                                                variant="outline"
-                                                className={SECONDARY_BUTTON}
-                                                onClick={() => {
-                                                    const challenge =
-                                                        createPrototypeChallenge(
-                                                            verificationMethod,
-                                                        );
-                                                    setVerificationChallenge(challenge);
-                                                    setVerificationCode("");
-                                                    setSecurityError("");
-                                                }}
-                                            >
-                                                Generate prototype code
-                                            </Button>
-                                        </div>
-                                        {verificationChallenge && (
-                                            <form
-                                                className="flex flex-col gap-4"
-                                                onSubmit={finishTwoFactorEnable}
-                                            >
-                                                <CodeEntry
-                                                    id="two-factor-verification-code"
-                                                    code={verificationChallenge.code}
-                                                    value={verificationCode}
-                                                    onChange={setVerificationCode}
-                                                />
-                                                <div>
-                                                    <Button
-                                                        type="submit"
-                                                        className={PRIMARY_BUTTON}
-                                                    >
-                                                        Verify and enable
-                                                    </Button>
-                                                </div>
-                                            </form>
-                                        )}
-                                        {securityError && (
-                                            <p className={ERROR} role="alert">
-                                                {securityError}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                                {/* Inline on purpose (B5, see the top of this file). */}
-                                {confirmCurrentLogout && (
-                                    <div className="flex max-w-md flex-col gap-3 rounded-xl border border-solid border-border p-4">
-                                        <p className="m-0 type-small text-muted-foreground">
-                                            Turning off two-factor authentication reduces account
-                                            security. Continue?
-                                        </p>
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                variant="outline"
-
-                                                onClick={() => setConfirmCurrentLogout(false)}
-                                            >
-                                                Cancel
-                                            </Button>
-                                            <Button
-                                                className={DANGER_BUTTON}
-                                                onClick={disableTwoFactor}
-                                            >
-                                                Turn off 2FA
-                                            </Button>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
                         )}
 
                         {securityView === "sessions" && (
@@ -645,7 +367,7 @@ export function SecuritySection({ security }) {
                                     <div>
                                         <h3 className={SUBTITLE}>Login Activity</h3>
                                         <p className={NOTE}>
-                                            Review sessions simulated for this browser prototype.
+                                            The browsers and devices signed in to your account.
                                         </p>
                                     </div>
                                     <Button
@@ -692,7 +414,11 @@ export function SecuritySection({ security }) {
                                     />
                                 ))}
                                 {!profile.loginSessions.length && (
-                                    <p className={NOTE}>No session records are available.</p>
+                                    <p className={NOTE}>
+                                        {sessionsLoading
+                                            ? "Loading your sessions…"
+                                            : "No session records are available."}
+                                    </p>
                                 )}
                             </div>
                         )}

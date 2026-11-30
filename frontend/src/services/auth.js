@@ -6,7 +6,7 @@
 // GET /api/user), "signedOut", or "error" (the API couldn't be asked; error
 // says why). isSlow: no answer after 5 seconds.
 import { SLOW_AFTER_MS, api, onSessionExpired } from "@/services/api";
-import { forgetCache } from "@/services/apiCache";
+import { forgetCache, ownCache } from "@/services/apiCache";
 
 const SIGNED_OUT = { status: "signedOut", user: null, error: null, isSlow: false };
 
@@ -15,8 +15,10 @@ let loading = null;
 const listeners = new Set();
 
 function setSession(next) {
-    // Another account, or none: nothing read for the last one may show.
-    if (next.user?.id !== session.user?.id) forgetCache();
+    // Nothing read for another account, or for none, may show. On a reload
+    // the answers this tab kept for the same account stay (apiCache.js).
+    if (next.status === "signedIn") ownCache(next.user?.id ?? null);
+    else if (next.status === "signedOut") forgetCache();
     session = next;
     listeners.forEach((listener) => listener());
 }
@@ -108,3 +110,22 @@ export async function signOut() {
 // A 401 or 419 from any other request: the session has ended, so the guard
 // (RequireStudent) sends the user to sign in and back.
 onSessionExpired(() => setSession(SIGNED_OUT));
+
+// Keys the browser database used to keep (spec/data-model.md §5). Nothing
+// reads them now, so they are deleted wherever they are still found.
+const OLD_KEYS = [
+    "compugrade_db",
+    "activeUserId",
+    "compugrade-account",
+    "compugrade-profile",
+    "compugrade-password",
+    "compugrade-settings-theme",
+];
+
+export function removeOldStorage() {
+    try {
+        OLD_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+        // Storage blocked: there is nothing to remove.
+    }
+}

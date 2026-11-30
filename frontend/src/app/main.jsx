@@ -3,10 +3,10 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.jsx";
 import "@/index.css";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { initializeDatabase } from "@/services/db.js";
+import { removeOldStorage } from "@/services/auth";
 
-// Seed localStorage from db.json before any page calls getDb().
-initializeDatabase();
+// The browser database is gone; its old keys are deleted where they're left.
+removeOldStorage();
 
 createRoot(document.getElementById("root")).render(
     <StrictMode>

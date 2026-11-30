@@ -7,8 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "@/app/App";
 import { signOut } from "@/services/auth";
-import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
-import { makeSeedDb } from "@/test/fixtures.js";
+import { setupBrowserTests } from "@/test/browser.js";
 import { NotFound } from "./NotFound";
 
 setupBrowserTests();
@@ -23,7 +22,6 @@ function renderPage(props) {
 
 describe("NotFound", () => {
     it("sends a signed-in student back to the Dashboard", () => {
-        seedBrowser(makeSeedDb());
         renderPage();
 
         expect(
@@ -36,7 +34,6 @@ describe("NotFound", () => {
     });
 
     it("sends a visitor who isn't signed in to the login page", async () => {
-        seedBrowser(makeSeedDb(), null);
         await signOut();
         renderPage();
 
@@ -46,7 +43,6 @@ describe("NotFound", () => {
     });
 
     it("takes its own words for a record that doesn't exist (the API's 404)", () => {
-        seedBrowser(makeSeedDb());
         renderPage({
             title: "This doesn't exist any more",
             description: "It may have been deleted, or it belongs to another account.",
@@ -58,7 +54,6 @@ describe("NotFound", () => {
     });
 
     it("is what the app shows for an unknown address", async () => {
-        seedBrowser(makeSeedDb());
         window.history.pushState({}, "", "/student/subjcts");
         render(<App />);
 

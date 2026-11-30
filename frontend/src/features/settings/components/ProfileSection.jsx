@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 
-// profile: the account from localAccountStore. initials: shown without a photo.
+// profile: the signed-in user's profile (useGlobalSettings). initials: shown without a photo.
 export function ProfileSection({ profile, initials }) {
     const summary = [
         ["Student ID", profile.studentId],
@@ -29,7 +29,12 @@ export function ProfileSection({ profile, initials }) {
 
                     <div className="flex flex-col gap-2">
                         <h3 className="m-0 type-card-title text-primary">{profile.fullName}</h3>
-                        <p className="m-0 type-body text-muted-foreground">@{profile.username}</p>
+                        {/* A new account has no username until it's set in Account. */}
+                        {profile.username && (
+                            <p className="m-0 type-body text-muted-foreground">
+                                @{profile.username}
+                            </p>
+                        )}
                         <Badge className="h-auto bg-highlight-soft px-2.5 py-1.5 font-bold text-primary">
                             Student
                         </Badge>

@@ -58,9 +58,10 @@ Audience:
 - grade history
 - account settings
 
-**Today** all data stays in the browser. There is no backend.
+**Today** the student experience runs on the back end below (T-JM-3 to T-JM-6): sign-in and
+every student screen read and write through the API. Deploying it (T-JM-8) is still to come.
 
-**The back end — `[PLANNED]`** (T-JM-3 to T-JM-8, `docs/LARAVEL_PLAN.md`). Phase 1 moves onto
+**The back end** (T-JM-3 to T-JM-8, `docs/LARAVEL_PLAN.md`). Phase 1 moves onto
 a shared back end: `backend/`, a Laravel 12 REST API with Sanctum's cookie sign-in, stores every
 account and record in a MySQL database (MySQL 8 on Laragon locally, TiDB Cloud when hosted). The
 React app (`frontend/`) calls it through `frontend/src/services/`. Grades are still computed in
@@ -301,3 +302,6 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-30:** F24 (`spec/features.md`): an unknown address shows a "Not found" page with a way back instead of the login page, and the API's 404 will use it (T-JM-21, owner approved).
 - **2026-11-30:** `spec/api.md` §5.2: what three Settings endpoints return, as built: the profile photo as `{ "data": { "photo": … } }`, each session named by a SHA-256 hash of its id with its browser, device, last activity and whether it's the current one, and an export whose records keep their database column names (T-JM-5, owner approved).
 - **2026-11-30:** `spec/roles/professor.md` §6 and `spec/roles/admin.md` §5: a linked verification request is kept, pointing at the professor's class, and a declined link goes back to the waiting list with no class proposed and no note; `spec/api.md` §5.3: the join preview's `linkChanges` fields; §5.4: a student's score is a whole number (T-JM-5, owner approved).
+- **2026-11-30:** F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F14 and F23 (`spec/features.md`): the screens as built on the API, with the locked roles' messages (the parent's is new), the class's own semester on Subject Detail (AUDIT B7 fixed), rules the student can only duplicate, Settings on the server with a read-only email, Download, Delete my account and a working Log Out (AUDIT B1 fixed), and every "couldn't load" state; F15 removed with the browser database; the join code, the requests list and the parents and guardians section point to T-JM-52, T-JM-53 and T-JM-55 (T-JM-6, owner approved).
+- **2026-11-30:** `spec/api.md`: sign-in and the student endpoints are built; §4: the wording for 401/419 and 500; §6: the host is woken with `GET /sanctum/csrf-cookie` instead of `/up`, reads are shared and reused for 30 seconds (kept in the tab's `sessionStorage` for a reload), and the sandbox saves its changes together (T-JM-6, owner approved).
+- **2026-11-30:** §4 (`spec/grading-rules.md`): a score is a whole number, with the message "Enter a score between 0 and &lt;maxScore&gt;."; §5 (`spec/data-model.md`): the browser database is replaced by the API's, and what stays in the browser adds the tab's 30-second API answers; §2: the student experience runs on the back end (T-JM-6, owner approved).

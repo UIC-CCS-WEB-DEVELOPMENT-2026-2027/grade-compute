@@ -102,9 +102,11 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 **Score-entry validation** (`scores.js`, `validateScore`; each component shows its own message)
 
-- digits only
+- a whole number: digits only, with no decimal part, as the API takes it (`spec/api.md` §5.4)
 - between 0 and `maxScore`
-- no more integer digits than `maxScore` has
+- no more digits than `maxScore` has
+- the message, in Current Term Records and the sandbox's draft scores alike: "Enter a score
+  between 0 and &lt;maxScore&gt;."
 - a custom task's `maxScore` must be a positive integer
 
 **Known inconsistencies**, kept as they are during the clean-up:

@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 // The reads shared between open screens (spec/api.md §3's 60 a minute).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCache, forgetCache, isFresh, loadShared, peekCached } from "./apiCache.js";
+import { clearCache, forgetCache, isFresh, loadShared, ownCache, peekCached } from "./apiCache.js";
 
 beforeEach(() => {
     forgetCache();
@@ -61,5 +62,35 @@ describe("apiCache", () => {
         loadShared("k", load);
         await new Promise((done) => setTimeout(done, 5));
         expect(signal.aborted).toBe(false);
+    });
+
+    it("keeps fresh answers for a reload of the same account", async () => {
+        ownCache(1);
+        await loadShared("k", async () => "data").promise;
+
+        vi.resetModules();
+        const reloaded = await import("./apiCache.js");
+        expect(reloaded.peekCached("k")).toBe("data");
+        expect(reloaded.isFresh("k")).toBe(true);
+        reloaded.ownCache(1);
+        expect(reloaded.peekCached("k")).toBe("data");
+    });
+
+    it("forgets a reload's answers when another account signs in", async () => {
+        ownCache(1);
+        await loadShared("k", async () => "data").promise;
+
+        vi.resetModules();
+        const reloaded = await import("./apiCache.js");
+        reloaded.ownCache(2);
+        expect(reloaded.peekCached("k")).toBeUndefined();
+        expect(sessionStorage.getItem("compugrade-api-cache")).toBeNull();
+    });
+
+    it("keeps nothing in the tab after signing out", async () => {
+        ownCache(1);
+        await loadShared("k", async () => "data").promise;
+        forgetCache();
+        expect(sessionStorage.getItem("compugrade-api-cache")).toBeNull();
     });
 });

@@ -1,47 +1,103 @@
-// The Account Actions section of Settings. Download and Clear have no
-// action yet (docs/AUDIT.md B3), and the confirmed Log Out does nothing
-// either (B1). The confirmation state stays in GlobalSettings.
+// The Account Actions section of Settings: download everything the account
+// owns (GET /api/user/export), delete the account after typing the password
+// (DELETE /api/user), and log out. The confirmation state stays in
+// GlobalSettings.
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DANGER_BUTTON, SECONDARY_BUTTON } from "@/features/settings/buttonStyles";
 import { cn } from "@/lib/utils";
 import { SettingText } from "./SettingText";
 
-const ROWS = [
-    {
-        title: "Download account data",
-        description: "Export your profile and academic information for review.",
-        action: "Download",
-    },
-    {
-        title: "Clear local preferences",
-        description: "Reset stored browser settings for this prototype.",
-        action: "Clear",
-    },
-];
+const ROW =
+    "flex min-h-19 items-center justify-between gap-4.5 rounded-lg border-0 border-b border-solid border-border px-1 py-4 last:border-b-0 hover:bg-muted max-sm:gap-3";
 
 // showLogoutConfirm: the "Are you sure?" panel is open.
 // onLogout(), onCancelLogout(), onConfirmLogout(): the GlobalSettings handlers.
+// onDownload(): saves the account's data. busy: a request is on its way.
+// showDeleteAccount, deletePassword, deleteError and the on…Delete handlers:
+// the "Delete my account" panel, which needs the current password.
 export function AccountActionsSection({
     showLogoutConfirm,
     onLogout,
     onCancelLogout,
     onConfirmLogout,
+    onDownload,
+    busy,
+    showDeleteAccount,
+    onDeleteAccount,
+    onCancelDelete,
+    deletePassword,
+    onDeletePasswordChange,
+    deleteError,
+    onConfirmDelete,
 }) {
     return (
         <Card className="gap-0">
             <CardContent className="flex flex-col">
-                {ROWS.map(({ title, description, action }) => (
-                    <div
-                        key={title}
-                        className="flex min-h-19 items-center justify-between gap-4.5 rounded-lg border-0 border-b border-solid border-border px-1 py-4 last:border-b-0 hover:bg-muted max-sm:gap-3"
+                <div className={ROW}>
+                    <SettingText
+                        title="Download account data"
+                        description="Save everything your account holds as a JSON file."
+                    />
+                    <Button
+                        variant="outline"
+                        className="shrink-0 bg-card max-sm:w-29"
+                        disabled={busy}
+                        onClick={onDownload}
                     >
-                        <SettingText title={title} description={description} />
-                        <Button variant="outline" className="shrink-0 bg-card max-sm:w-29">
-                            {action}
-                        </Button>
+                        Download
+                    </Button>
+                </div>
+                <div className={ROW}>
+                    <SettingText
+                        title="Delete my account"
+                        description="Delete your account and everything it holds. This can't be undone."
+                    />
+                    <Button
+                        variant="outline"
+                        className="shrink-0 bg-card max-sm:w-29"
+                        onClick={onDeleteAccount}
+                    >
+                        Delete
+                    </Button>
+                </div>
+                {showDeleteAccount && (
+                    <div className="mt-2 flex flex-col gap-3.5 rounded-xl border border-solid border-border bg-muted p-4">
+                        <Field data-invalid={Boolean(deleteError)} className="gap-2">
+                            <FieldLabel htmlFor="delete-account-password">
+                                Type your password to delete your account
+                            </FieldLabel>
+                            <Input
+                                id="delete-account-password"
+                                type="password"
+                                autoComplete="current-password"
+                                value={deletePassword}
+                                onChange={(event) => onDeletePasswordChange(event.target.value)}
+                                aria-invalid={Boolean(deleteError)}
+                                className="bg-card"
+                            />
+                            {deleteError && <FieldError>{deleteError}</FieldError>}
+                        </Field>
+                        <div className="flex justify-end gap-3 max-lg:justify-start max-sm:flex-col-reverse">
+                            <Button
+                                variant="outline"
+                                className={SECONDARY_BUTTON}
+                                onClick={onCancelDelete}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                className={cn("max-sm:w-full", DANGER_BUTTON)}
+                                disabled={busy}
+                                onClick={onConfirmDelete}
+                            >
+                                {busy ? "Deleting…" : "Delete my account"}
+                            </Button>
+                        </div>
                     </div>
-                ))}
+                )}
 
                 <div className="mt-4 flex items-center justify-between gap-4.5 rounded-xl bg-warning-soft p-4 max-sm:gap-3">
                     <SettingText

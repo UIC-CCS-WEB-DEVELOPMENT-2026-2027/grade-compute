@@ -26,7 +26,7 @@ const RETRY_STATUSES = new Set([502, 503, 504]);
 const READ_METHODS = new Set(["get", "head", "options"]);
 
 // Sent after every write, so screens that show the same records read them
-// again (useApiData's live option), as saveDb's event did.
+// again (useApiData's live option).
 export const DATA_CHANGED_EVENT = "compugrade-data-changed";
 
 export const api = axios.create({

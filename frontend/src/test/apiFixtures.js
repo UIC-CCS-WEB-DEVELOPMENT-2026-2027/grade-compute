@@ -1,4 +1,4 @@
-// The seed database (src/services/db.json) in the shapes the API returns, so
+// The seed data (src/test/seedDb.json) in the shapes the API returns, so
 // tests that move to the API keep the seed's grades. Seed ids become numbers
 // the way the API's are: class C101 is enrolment 101, rule CR-1 is rule 1.
 import { makeSeedDb } from "./fixtures.js";

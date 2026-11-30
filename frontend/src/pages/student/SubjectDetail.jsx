@@ -21,6 +21,7 @@ import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
 // The page's shape while the subject loads: the heading, the grade summary
 // with its gauges, and the records.
@@ -113,7 +114,8 @@ export function SubjectDetail() {
             {/* Subject Heading */}
             <section className="mb-8 w-full">
                 <div className="mb-2 type-caption tracking-wide text-muted-foreground">
-                    FIRST SEMESTER · 2026–2027
+                    {getSemesterName(classItem.semester).toUpperCase()} ·{" "}
+                    {formatAcademicYear(classItem.academicYear)}
                 </div>
 
                 <div className="mb-5 flex items-start justify-between gap-5 max-md:flex-col max-md:gap-4">

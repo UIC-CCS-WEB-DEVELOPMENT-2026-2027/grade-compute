@@ -7,20 +7,26 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 ### F1. Sign-in and registration — [BUILT]
 
-- **Log in** with an email or user ID plus a password. A demo-account hint is shown. A user who is already signed in is not redirected away from `/`.
-- **Register** as Student (the new user is signed in) or as Professor (see §6).
-- **Route guard:** every route except `/` needs a signed-in student. Anyone else is sent to `/`, and only the pathname is kept for the return trip (AUDIT B14).
-- **Passwords** are stored in plaintext (AUDIT B15).
-- **With the back end — `[PLANNED]`** (`spec/api.md` §5.1): one sign-in page for every role, by
-  email only. A failed sign-in says "The email or password is incorrect.", whether or not the
-  account exists. Registering offers Student, Professor or Parent ("Choose Student, Professor or
-  Parent."). Passwords are hashed on the server, and a new professor waits for an
-  administrator's approval (`SPEC.md` §6).
-- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/app/RequireStudent.jsx`, `frontend/src/services/session.js`, `frontend/src/services/db.js`
+- **Log in** through the API (`spec/api.md` §5.1), one sign-in page for every role, by email
+  only, plus a password. A failed sign-in says "The email or password is incorrect.", whether or
+  not the account exists. A demo-account hint is shown. A user who is already signed in is not
+  redirected away from `/`. Opening the page starts waking a sleeping host (`spec/api.md` §6).
+- **Register** as Student, Professor or Parent ("Choose Student, Professor or Parent."); a new
+  student is signed in. Passwords are hashed on the server, and a new professor waits for an
+  administrator's approval (`SPEC.md` §6). The API's messages show under the fields, and the
+  button shows that it's working while the request is on its way.
+- **Locked roles:** a professor or parent who registers or signs in sees "Professor account
+  created. Your workspace is coming soon.", "Parent account created. This workspace is not
+  available yet.", "Login verified. The Professor Workspace is coming soon." or "Login verified.
+  This workspace is not available yet.", and is signed out again.
+- **Route guard:** every route except `/` needs a signed-in student. While the API is asked, the
+  page's shape shows; anyone else is sent to `/`, and comes back to the same path and query after
+  signing in. A 401 or 419 from any request does the same (`spec/api.md` §4).
+- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/app/RequireStudent.jsx`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
-- current-semester badge
+- current-semester badge, with the semester the API works out in Manila time
 - all-subjects grade-history chart: term switch, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
@@ -31,36 +37,39 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 ### F3. My Subjects (`/student/subject`) — [PARTIAL]
 
-- The same subjects table, with a semester picker. Only the current semester can be selected.
-- **Missing:** the "Requests awaiting verification" list exists but can never appear (AUDIT B8).
+- The same subjects table, with a semester picker listing the current academic year's
+  semesters. Only the current semester can be selected.
 - **Verification:** an admin-side feature, `[PLANNED]` (§6). A pending (unverified) subject is fully usable by the student.
-- **With the back end — `[PLANNED]`:** "Requests awaiting verification" shows the student's
-  waiting, `link proposed` and rejected requests, and the student accepts or declines a proposed
-  link (`spec/roles/admin.md` §5).
+- **`[PLANNED]` (T-JM-53):** "Requests awaiting verification" shows the student's waiting,
+  `link proposed` and rejected requests, and the student accepts or declines a proposed link
+  (`spec/roles/admin.md` §5). The browser-only list that could never appear (AUDIT B8) was
+  removed with the browser database.
 - **Files:** `frontend/src/pages/student/SubjectMenu.jsx`
 
 ### F4. Add subject — [BUILT]
 
 - **Fields:** subject code, subject name, professor name, section, grading rule. The rule picker starts on the rule of the student's most recently added subject.
-- **Checks:** a code the student already has is rejected. A subject whose code and name both match an existing one is reused.
-- **What it creates:**
-  - a class in the current semester, with status `pending`, 3 units and a target of 90
-  - a `verificationQueue` request
-- **With the back end — `[PLANNED]`** (`spec/api.md` §5.3): a code the student already has is
-  refused only within the same semester and academic year, so a retake in a later semester is
-  allowed (owner decision, CP3, 2026-11-29). A student can also join a professor's class with its
-  join code (`spec/roles/professor.md` §3).
-- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/lib/subjects.js` (`addSubject`, `getInitialRuleId`)
+- **Saved through the API** (`POST /api/enrolments`, `spec/api.md` §5.3); the rules come from
+  `GET /api/rules`, and the form can't be sent until they have loaded.
+- **Checks:** a code the student already has is refused within the same semester and academic
+  year ("You already have a subject with that code this semester."), so a retake in a later
+  semester is allowed (owner decision, CP3, 2026-11-29). A subject whose code and name both match
+  an existing one is reused. The API's messages show under the fields.
+- **What it creates:** a student-made class in the current semester, with status `pending`, 3
+  units and a target of 90, and a verification request.
+- **`[PLANNED]` (T-JM-52):** a student can also join a professor's class with its join code
+  (`spec/roles/professor.md` §3).
+- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`)
 
 ### F5. Remove subject — [BUILT]
 
-From the sidebar, after a confirmation dialog, removes the student's enrolment. `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/lib/subjects.js` (`removeEnrollment`)
+From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
 
 ### F6. 3-state grading engine — [PARTIAL]
 
 - Official (locked), self-reported and empty tasks are handled as described in §4.
 - **"Empty"** means a recorded task with no official or self-reported score. Tasks that haven't been created yet are represented only by the sandbox's upcoming count (F9).
-- **Missing:** nobody can enter an official score in the app. Official scores come only from stored data (the seed class `C101`).
+- **Missing:** nobody can enter an official score in the app yet. Official scores come only from the API's seed data until the professor workspace exists.
 - **Planned:** the professor enters official scores for their subjects (§6).
 - **Files:** `frontend/src/lib/grades.js`, `frontend/src/features/term-records/components/CurrentTermRecords.jsx`
 
@@ -74,7 +83,12 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment. 
 - link to the sandbox
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
-- **Known issue:** the semester label is hard-coded as "FIRST SEMESTER · 2026–2027" (AUDIT B7). The fix is planned for a follow-up branch (§2).
+- the class's own semester and academic year above the title (AUDIT B7, fixed in T-JM-6)
+- **Through the API:** the subject is `GET /api/enrolments/{id}` (the URL's id is the
+  enrolment's). While it loads the page's shape shows; one that isn't the student's, or doesn't
+  exist, shows F23's "This subject isn't available"; other failures show "couldn't load" with Try
+  again. The target is saved with `PATCH .../terms/{term}`; it shows at once, goes back with the
+  API's message if refused, and stays with the message if the API can't be reached.
 - **Files:** `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/history/components/SubjectGradeHistory.jsx`, `frontend/src/components/TermNavigation.jsx`, `frontend/src/lib/targets.js`, `frontend/src/lib/dom/focusTask.js`
 
 ### F8. Current Term Records — [BUILT]
@@ -84,16 +98,24 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment. 
   - tasks without an official score accept a self-reported score
   - the student can add custom tasks
   - an official breakdown is shown
-- **Validation:** see §4.
-- **Files:** `frontend/src/features/term-records/components/CurrentTermRecords.jsx`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/scores.js`
+- **Validation:** see §4. A score is a whole number, as the API takes it.
+- **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
+  custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
+  if the API refuses it, it goes back to the saved one with the API's message, and if the API
+  can't be reached what was typed stays, with Try again.
+- **Files:** `frontend/src/features/term-records/components/CurrentTermRecords.jsx`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/scores.js`, `frontend/src/services/enrolments.js`
 
 ### F9. Target Grade Sandbox — [BUILT]
 
 - **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
-- **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4.
-- **Files:** `frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/components/TargetGradeSandbox.jsx`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/components/SandboxSubjectPicker.jsx`
+- **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
+- **Saving:** every change shows at once and is sent with the others in one
+  `PATCH .../terms/{term}` 600 ms after the last change ("Saving…"); changes still waiting are
+  sent when the page closes. A save that can't reach the API keeps the plan on screen with Try
+  again. A subject that isn't the student's shows "Sandbox unavailable".
+- **Files:** `frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/components/TargetGradeSandbox.jsx`, `frontend/src/features/sandbox/hooks/useTermPlanSaver.js`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/components/SandboxSubjectPicker.jsx`
 
 ### F10. Grade computation rules (dynamic syllabus computation) — [BUILT]
 
@@ -109,11 +131,20 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment. 
   - A subject a professor creates uses that professor's rule.
   - A subject a student creates uses a rule the student makes.
   - If a student-made subject is later linked to a professor-made one, it is overwritten by the professor-made subject and its rule (see §10).
-- **With the back end — `[PLANNED]`** (`spec/api.md` §5.5): rules belong to their creator, and
-  template rules (with no owner) can be read and duplicated by everyone, so "At least one grade
-  computation rule must exist" no longer applies. A rule's usage counts the user's classes, and
-  deleting a rule moves classes to its replacement; subjects have no default rule
-  (`spec/data-model.md` §5). A rule's name is at most 100 characters.
+- **Through the API** (`spec/api.md` §5.5): rules belong to their creator, and template rules
+  (with no owner) can be read and duplicated by everyone, so "At least one grade computation
+  rule must exist" no longer applies. A rule's usage counts the user's classes, and deleting a
+  rule moves classes to its replacement; subjects have no default rule
+  (`spec/data-model.md` §5). A rule's name is at most 100 characters, and must not repeat the
+  name of the student's own rules or a template's.
+- **Rules the student can only duplicate:** a template or a professor's class rule has no Edit or
+  Delete, and its page says "A template rule. Duplicate it to make your own version." or "Your
+  professor's rule. Duplicate it to make your own version." The list's note reads "Before
+  deleting a rule: If subjects use the rule, choose a replacement rule for them. Template rules
+  can't be deleted, but you can duplicate them."
+- **Saving:** an edit is sent with the `updatedAt` it was loaded with; if someone changed the
+  rule since (409), the page shows "This rule was changed since you opened it. Here is the newer
+  version; make your changes again." with the newer rule.
 - **Files:** `frontend/src/lib/rules.js`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/features/grade-rules/hooks/useRuleEditor.js`, `frontend/src/features/grade-rules/components/{PillEditor,PillLevel,RuleCard,RuleBar,RuleFormula,RuleHierarchyTable,RulePieChart,RuleLegend,DeleteRuleDialog,DeleteRuleButton,RuleDialog,RuleSubjectList,RuleWarning}.jsx`
 
 ### F11. Historical analytics — [PARTIAL]
@@ -140,30 +171,20 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
 
 ### F14. Account settings (`/settings`) — [PARTIAL]
 
-- **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and Settings' own "Help & Resources" button beside them. Sections:
-  - Profile (read-only)
-  - Account (edit details and photo). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
-  - Security (password change with a simulated code, 2FA, sessions)
-  - Notifications (toggles)
-  - Account Actions
+- **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and Settings' own "Help & Resources" button beside them. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
+  - Profile (read-only; the username line shows only when there is one)
+  - Account (edit details and photo; the email is the sign-in name and is read-only). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
+  - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
+  - Notifications (toggles, saved at once)
+  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Missing or not working:**
-  - Log Out does nothing (B1)
   - Help opens only from Security (B2)
-  - Download and Clear do nothing, and the toggles aren't saved (B3)
-  - the account is stored per browser, not per user, and changing the password here doesn't change the login password (B4)
-- **With the back end — `[PLANNED]`** (`spec/api.md` §5.2): the account is the signed-in user's,
-  kept on the server. The password change is real and signs out the other sessions, and the
-  sessions list shows real sessions. Two-factor sign-in and the simulated verification code
-  aren't offered; two-factor is `[PLANNED]` until a real second factor exists. A chosen photo is
-  resized to 256 by 256 px (JPEG) before it is saved, and one still over 300 KB is refused. The
-  toggles are saved. "Download my data" gives a JSON file of everything the account owns, and
-  "Delete my account" (students and parents, after typing their password) replaces "Clear". A
-  student has a "Parents and guardians" section (`spec/roles/parent.md` §2).
-- **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/localAccountStore.js`, `frontend/src/services/prototypeVerification.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection}.jsx`
+  - a student's "Parents and guardians" section (`spec/roles/parent.md` §2), `[PLANNED]` (T-JM-55)
+- **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/profile.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection}.jsx`
 
-### F15. Stored-data upgrade — [BUILT]
+### F15. Stored-data upgrade — removed
 
-Data saved in schema v1 is upgraded to v2 when it is read. `frontend/src/services/migrations.js`, `frontend/src/services/db.js`
+The browser database and its schema upgrade were removed in T-JM-6: every record lives in the API's database (`spec/data-model.md` §5).
 
 ### F16. Personalised subject emoji and accent colour — [PLANNED]
 
@@ -191,7 +212,7 @@ See §6.
 - Errors in event handlers and asynchronous code aren't caught.
 - **Files:** `frontend/src/components/ErrorBoundary.jsx`, used in `frontend/src/app/main.jsx`
 
-### F23. Empty states — [PLANNED]
+### F23. Empty states — [BUILT]
 
 - Every empty list or screen says which case it is (nothing yet, nothing matches, or not found), says how it fills or what to do, and offers the next step as a button. No area is left blank, and none says "nothing here" while its data is still loading (NN/g, "Designing Empty States in Complex Applications").
 - **One pattern:** a short title that states the fact, one sentence, and at most two buttons, built from shadcn's `Empty` (`frontend/src/components/EmptyState.jsx`). The text never blames the student ("You have no…") and has no exclamation marks. Button labels use the same words as the buttons they point to.
@@ -216,8 +237,7 @@ See §6.
 
 - **Current Term Records:** a term with no tasks at all shows its message once. When only some criteria are empty, each empty criterion keeps its own line ("No AT records for Midterm yet.").
 - **"Not available" rows** may become the "Not found" page (T-JM-21) if that task decides so.
-- **"Couldn't load":** built with the API (T-JM-6), one area at a time. Title "&lt;Your subjects&gt; couldn't be loaded", description "Check your connection and try again.", using `spec/api.md` §4's message when it applies, and a **Try again** button.
-- Each area's pull request builds its rows and marks them [BUILT]. F23 becomes [BUILT] with the last one.
+- **"Couldn't load" — [BUILT]** (T-JM-6): title "&lt;Your subjects&gt; couldn't be loaded", description "Check your connection and try again.", using `spec/api.md` §4's message when it applies, and a **Try again** button (`frontend/src/components/LoadError.jsx`). Used for your account (the route guard), your subjects (Dashboard, My Subjects; a line in the sidebar's list), this subject, this sandbox, your rules, this rule and your settings. While data loads, each area shows its shape with shadcn's `Skeleton`, and "Starting the server… This can take up to a minute." after 5 seconds.
 
 ### F24. Not found page — [BUILT]
 

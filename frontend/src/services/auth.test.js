@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "@/services/api";
 import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
-import { getSession, loadSession, register, signIn, signOut } from "./auth.js";
+import { getSession, loadSession, register, removeOldStorage, signIn, signOut } from "./auth.js";
 
 beforeEach(async () => {
     fakeApi();
@@ -50,7 +50,9 @@ describe("signing in and out", () => {
     });
 
     it("registers with the API's field names", async () => {
-        const server = fakeApi({ "POST /register": () => ({ status: 201, data: TEST_STUDENT }) });
+        const server = fakeApi({
+            "POST /register": () => ({ status: 201, data: { data: TEST_STUDENT } }),
+        });
         await register({
             name: "Ysa Ang",
             email: "ysa@student.edu",
@@ -79,5 +81,19 @@ describe("an expired session", () => {
         fakeApi({ "GET /enrolments": () => ({ status: 401, data: {} }) });
         await expect(api.get("/enrolments")).rejects.toThrow();
         expect(getSession().status).toBe("signedOut");
+    });
+});
+
+describe("removeOldStorage", () => {
+    it("deletes the browser database's old keys and keeps the display choices", () => {
+        localStorage.setItem("compugrade_db", "{}");
+        localStorage.setItem("activeUserId", "U1");
+        localStorage.setItem("compugrade-account", "{}");
+        localStorage.setItem("compugrade-sidebar-minimized", "1");
+        removeOldStorage();
+        expect(localStorage.getItem("compugrade_db")).toBeNull();
+        expect(localStorage.getItem("activeUserId")).toBeNull();
+        expect(localStorage.getItem("compugrade-account")).toBeNull();
+        expect(localStorage.getItem("compugrade-sidebar-minimized")).toBe("1");
     });
 });

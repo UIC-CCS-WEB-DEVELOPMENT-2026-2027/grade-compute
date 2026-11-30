@@ -42,7 +42,7 @@ test('the rule is a template, and the professor owns a copy of it', function () 
 
     expect($template->rule_name)->toBe('Standard IT Rule (70/30)')
         ->and($template->effective_multipliers)->toEqual(['AT' => 0.49, 'TLA' => 0.21, 'Exam' => 0.3])
-        ->and($copy->rule_name)->toBe('Standard IT Rule (70/30) (Copy)')
+        ->and($copy->rule_name)->toBe("Prof. Santos's IT Rule (70/30)")
         ->and($copy->copiedFrom->is($template))->toBeTrue()
         ->and($copy->criteria)->toEqual($template->criteria);
 });
@@ -56,7 +56,7 @@ test('C101 is the professor class, with Ysa enrolled and her prelim tasks and sc
         ->and($class->program_section)->toBe('BSIT-2A')
         ->and($class->status)->toBe('verified')
         ->and($class->join_code)->toMatch('/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/')
-        ->and($class->computationRule->rule_name)->toBe('Standard IT Rule (70/30) (Copy)')
+        ->and($class->computationRule->rule_name)->toBe("Prof. Santos's IT Rule (70/30)")
         ->and($enrolment->student->is($this->student))->toBeTrue()
         ->and($enrolment->desired_final_grade)->toBe('90.00');
 
