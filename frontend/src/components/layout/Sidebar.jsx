@@ -44,7 +44,8 @@ import {
 import { getDb, saveDb } from "@/services/db";
 import { getEnrolledSubjects, removeEnrollment } from "@/lib/subjects";
 import { toTermKey } from "@/lib/terms";
-import { getActiveStudentId, signOut } from "@/services/session";
+import { getActiveStudentId } from "@/services/session";
+import { signOut } from "@/services/auth";
 import { SandboxSubjectPicker } from "@/components/SandboxSubjectPicker";
 import { useSidebarState } from "@/hooks/useSidebarState";
 import { useDb } from "@/hooks/useDb";
@@ -608,7 +609,17 @@ export function Sidebar() {
 
                         <SidebarMenuItem>
                             <SidebarMenuButton
-                                render={<Link to="/" onClick={signOut} />}
+                                render={
+                                    <Link
+                                        to="/"
+                                        onClick={(event) => {
+                                            // Signed out first, so the login page doesn't
+                                            // find the old session still there.
+                                            event.preventDefault();
+                                            signOut().then(() => navigate("/"));
+                                        }}
+                                    />
+                                }
                                 tooltip="Logout"
                                 className={cn(
                                     MENU_LINK,

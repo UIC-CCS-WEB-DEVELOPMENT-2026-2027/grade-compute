@@ -1,17 +1,31 @@
 // The sign-in and registration form: its fields, errors and messages, the
 // switch between Log In and Create Account, and the submit, which checks
-// the fields, then signs a student in (or registers them) and opens their
-// page. Professor and admin logins are verified and stopped (docs/AUDIT.md
-// §6). Only the pathname of a redirected page is kept (B14).
+// the fields, then signs a student in (or registers them) through the API
+// and opens their page, or the page they were sent away from, with its
+// query (spec/api.md §4). Professor, parent and admin sign-ins are verified
+// and stopped (SPEC.md §6). The submit can't be sent twice.
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getDb, saveDb } from "@/services/db";
-import { ACTIVE_USER_KEY } from "@/services/session";
-import {
-    authenticateAccount,
-    registerAccount,
-    validateAuthFields,
-} from "@/features/auth/lib/accounts";
+import { useApiAction } from "@/hooks/useApiAction";
+import { register, signIn, signOut } from "@/services/auth";
+import { validateAuthFields } from "@/features/auth/lib/accounts";
+
+// The API's field names (spec/api.md §5.1) and the form's.
+const FORM_FIELDS = {
+    name: "fullName",
+    email: "identifier",
+    password: "password",
+    passwordConfirmation: "confirmPassword",
+    role: "role",
+};
+
+function toFormErrors(fieldErrors) {
+    return Object.fromEntries(
+        Object.entries(fieldErrors ?? {})
+            .filter(([field]) => FORM_FIELDS[field])
+            .map(([field, message]) => [FORM_FIELDS[field], message]),
+    );
+}
 
 export function useAuthForm() {
     const navigate = useNavigate();
@@ -60,8 +74,46 @@ export function useAuthForm() {
         form.elements.namedItem(Object.keys(errors)[0])?.focus?.();
     };
 
-    const handleSubmit = (event) => {
+    // A role without a workspace yet signs in, sees why it stops here, and is
+    // signed out again (SPEC.md §6, locked roles).
+    const stopLockedRole = async (user, message) => {
+        await signOut();
+        setInfoMessage(message);
+        return user;
+    };
+
+    const submit = useApiAction(async (fields) => {
+        if (isRegister) {
+            const user = await register({
+                name: fields.fullName.trim().replace(/\s+/g, " "),
+                email: fields.identifier.trim(),
+                password: fields.password,
+                passwordConfirmation: fields.confirmPassword,
+                role: fields.role,
+            });
+            if (user.role === "student") return user;
+            changeAuthMode("login");
+            setIdentifier(user.email);
+            return stopLockedRole(
+                user,
+                user.role === "professor"
+                    ? "Professor account created. Your workspace is coming soon."
+                    : "Parent account created. This workspace is not available yet.",
+            );
+        }
+        const user = await signIn({ email: fields.identifier.trim(), password: fields.password });
+        if (user.role === "student") return user;
+        return stopLockedRole(
+            user,
+            user.role === "professor"
+                ? "Login verified. The Professor Workspace is coming soon."
+                : "Login verified. This workspace is not available yet.",
+        );
+    });
+
+    const handleSubmit = async (event) => {
         event.preventDefault();
+        if (submit.pending) return;
         const form = event.currentTarget;
         setErrorMessage("");
         setInfoMessage("");
@@ -73,97 +125,29 @@ export function useAuthForm() {
             focusFirstError(form, invalidFields);
             return;
         }
-        let database;
-        try {
-            database = getDb();
-        } catch {
-            setErrorMessage("Saved account data could not be read. Refresh and try again.");
+
+        const result = await submit.run(fields);
+        if (!result.ok) {
+            if (!result.error) return;
+            const serverErrors = toFormErrors(result.error.fieldErrors);
+            if (Object.keys(serverErrors).length) {
+                setFieldErrors(serverErrors);
+                setShowPasswordHints(Boolean(isRegister && serverErrors.password));
+                focusFirstError(form, serverErrors);
+            } else {
+                setErrorMessage(result.error.message);
+            }
             return;
         }
-        if (!database || !Array.isArray(database.users)) {
-            setErrorMessage("Account data is unavailable. Refresh and try again.");
-            return;
-        }
-        if (
-            database.users.some(
-                (account) =>
-                    !account || typeof account !== "object" || typeof account.id !== "string",
-            )
-        ) {
-            setErrorMessage(
-                "Saved account data is incomplete. Please contact your project administrator.",
-            );
-            return;
-        }
-        const clearPreviousSession = () => {
-            try {
-                localStorage.removeItem(ACTIVE_USER_KEY);
-                return true;
-            } catch {
-                setErrorMessage(
-                    "The previous sign-in could not be cleared. Check browser storage and try again.",
-                );
-                return false;
-            }
-        };
-        let user;
-        if (isRegister) {
-            const registration = registerAccount(database, fields);
-            if (registration.errors) {
-                setFieldErrors(registration.errors);
-                focusFirstError(form, registration.errors);
-                return;
-            }
-            user = registration.user;
-            try {
-                saveDb(registration.database);
-            } catch {
-                setErrorMessage(
-                    "Your account could not be saved. Check browser storage and try again.",
-                );
-                return;
-            }
-            if (user.role === "professor") {
-                if (!clearPreviousSession()) return;
-                changeAuthMode("login");
-                setIdentifier(user.email);
-                setInfoMessage("Professor account created. Your workspace is coming soon.");
-                return;
-            }
-        } else {
-            const authentication = authenticateAccount(database, identifier, password);
-            if (authentication.errors) {
-                setFieldErrors(authentication.errors);
-                focusFirstError(form, authentication.errors);
-                return;
-            }
-            user = authentication.user;
-            if (user.role !== "student") {
-                if (!clearPreviousSession()) return;
-                setInfoMessage(
-                    user.role === "professor"
-                        ? "Login verified. The Professor Workspace is coming soon."
-                        : "Login verified. This workspace is not available yet.",
-                );
-                return;
-            }
-        }
-        try {
-            localStorage.setItem(ACTIVE_USER_KEY, user.id);
-        } catch {
-            if (isRegister) {
-                changeAuthMode("login");
-                setIdentifier(user.email);
-                setErrorMessage("Account saved. Automatic sign-in failed; please log in.");
-            } else
-                setErrorMessage("Sign-in could not be saved. Check browser storage and try again.");
-            return;
-        }
+        if (result.data.role !== "student") return;
+
         const requestedPath = location.state?.from;
         const destination =
             !isRegister &&
             typeof requestedPath === "string" &&
-            (requestedPath === "/settings" || requestedPath.startsWith("/student/"))
+            (requestedPath === "/settings" ||
+                requestedPath.startsWith("/settings?") ||
+                requestedPath.startsWith("/student/"))
                 ? requestedPath
                 : "/student/dashboard";
         navigate(destination, { replace: true });
@@ -195,5 +179,7 @@ export function useAuthForm() {
         changeAuthMode,
         clearFieldError,
         handleSubmit,
+        pending: submit.pending,
+        isSlow: submit.isSlow,
     };
 }

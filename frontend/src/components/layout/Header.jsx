@@ -1,6 +1,7 @@
-import { getDb } from "@/services/db";
 import { getInitials } from "@/lib/format";
-import { getActiveUser } from "@/services/session";
+import { useApiData } from "@/hooks/useApiData";
+import { useSession } from "@/hooks/useSession";
+import { fetchProfile } from "@/services/profile";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -43,18 +44,15 @@ function ChevronDownIcon({ className }) {
 }
 
 export function Header({ title, subtitle = "A little progress, every day." }) {
-    const dbData = getDb();
-    const activeUser = getActiveUser(dbData);
-    const profile = activeUser ?? {
-        name: "Student",
-        role: "student",
-        programSection: "",
-    };
-    const name = profile.name || "Student";
-    const role = profile.role
-        ? `${profile.role[0].toUpperCase()}${profile.role.slice(1)}`
-        : "Student";
-    const profileDescription = profile.programSection
+    const { user } = useSession();
+    // The section comes from the Settings profile; until it arrives (or if it
+    // can't be read) the line says "Student · CompUGrade".
+    const { data: profile } = useApiData(user ? ["profile"] : null, (signal) =>
+        fetchProfile({ signal }),
+    );
+    const name = user?.name || "Student";
+    const role = user?.role ? `${user.role[0].toUpperCase()}${user.role.slice(1)}` : "Student";
+    const profileDescription = profile?.programSection
         ? `${role} · ${profile.programSection}`
         : `${role} · CompUGrade`;
     const welcomeTitle = title ?? `Welcome back, ${name.split(/\s+/)[0]}!`;

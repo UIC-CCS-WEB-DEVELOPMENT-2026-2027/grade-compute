@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+// The sign-in page through the API (F1): the API's messages under the
+// fields, the locked roles, the way back after signing in, and a submit
+// that can't be sent twice.
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
+import { signOut } from "@/services/auth";
+import { TEST_STUDENT, fakeApi } from "@/test/api";
+import { setupBrowserTests } from "@/test/browser.js";
+import { LoginRegister } from "./LoginRegister";
+
+setupBrowserTests();
+
+beforeEach(async () => {
+    await signOut();
+});
+
+function Destination() {
+    const location = useLocation();
+    return <p>Opened {`${location.pathname}${location.search}`}</p>;
+}
+
+function renderPage(from) {
+    return render(
+        <MemoryRouter initialEntries={[{ pathname: "/", state: from ? { from } : undefined }]}>
+            <Routes>
+                <Route path="/" element={<LoginRegister />} />
+                <Route path="*" element={<Destination />} />
+            </Routes>
+        </MemoryRouter>,
+    );
+}
+
+function typeInto(label, value) {
+    fireEvent.change(screen.getByLabelText(label, { selector: "input" }), {
+        target: { value },
+    });
+}
+
+async function logIn(email = "ysa@student.edu", password = "password123") {
+    typeInto("Email", email);
+    typeInto("Password", password);
+    await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Log In" }));
+    });
+}
+
+describe("logging in", () => {
+    it("opens the Dashboard for a student", async () => {
+        fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
+        renderPage();
+        await logIn();
+        expect(await screen.findByText("Opened /student/dashboard")).toBeTruthy();
+    });
+
+    it("goes back to the page and query the student was sent away from", async () => {
+        fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
+        renderPage("/student/subject/3?term=midterm&task=7");
+        await logIn();
+        expect(
+            await screen.findByText("Opened /student/subject/3?term=midterm&task=7"),
+        ).toBeTruthy();
+    });
+
+    it("shows the API's message under the field", async () => {
+        fakeApi({
+            "POST /login": () => ({
+                status: 422,
+                data: {
+                    message: "The email or password is incorrect.",
+                    errors: { email: ["The email or password is incorrect."] },
+                },
+            }),
+        });
+        renderPage();
+        await logIn("ysa@student.edu", "wrong");
+        expect(await screen.findByText("The email or password is incorrect.")).toBeTruthy();
+    });
+
+    it("shows a deactivated account's message", async () => {
+        fakeApi({
+            "POST /login": () => ({
+                status: 403,
+                data: {
+                    message: "This account is deactivated. Contact your school's administrator.",
+                },
+            }),
+        });
+        renderPage();
+        await logIn();
+        expect(
+            await screen.findByText(
+                "This account is deactivated. Contact your school's administrator.",
+            ),
+        ).toBeTruthy();
+    });
+
+    it("stops a professor with the coming-soon message and signs them out", async () => {
+        const server = fakeApi({
+            "POST /login": () => ({ data: { ...TEST_STUDENT, role: "professor" } }),
+        });
+        renderPage();
+        await logIn();
+        expect(
+            await screen.findByText("Login verified. The Professor Workspace is coming soon."),
+        ).toBeTruthy();
+        expect(server.callsTo("POST", "/logout")).toHaveLength(1);
+    });
+
+    it("can't be sent twice while it's on its way", async () => {
+        const server = fakeApi({ "POST /login": () => new Promise(() => {}) });
+        renderPage();
+        await logIn();
+        const button = screen.getByRole("button", { name: "Logging in…" });
+        expect(button.disabled).toBe(true);
+
+        await act(async () => {
+            fireEvent.submit(button.closest("form"));
+        });
+        expect(server.callsTo("POST", "/login")).toHaveLength(1);
+    });
+});
+
+describe("creating an account", () => {
+    it("offers the three roles", () => {
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        for (const role of ["Student", "Professor", "Parent"]) {
+            expect(screen.getByRole("radio", { name: role })).toBeTruthy();
+        }
+    });
+
+    it("shows the API's message for a taken email under the email field", async () => {
+        fakeApi({
+            "POST /register": () => ({
+                status: 422,
+                data: {
+                    message: "This email is already registered. Please log in.",
+                    errors: { email: ["This email is already registered. Please log in."] },
+                },
+            }),
+        });
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        typeInto("Full name", "Ysa Ang");
+        typeInto("Email", "ysa@student.edu");
+        typeInto("Password", "Secret#123");
+        typeInto("Confirm password", "Secret#123");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+        });
+
+        const email = screen.getByLabelText("Email", { selector: "input" });
+        expect(
+            await screen.findByText("This email is already registered. Please log in."),
+        ).toBeTruthy();
+        expect(email.getAttribute("aria-invalid")).toBe("true");
+    });
+});

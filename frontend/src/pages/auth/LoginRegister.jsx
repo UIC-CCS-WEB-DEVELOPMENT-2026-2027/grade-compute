@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,11 @@ import {
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PASSWORD_REQUIREMENTS } from "@/features/auth/lib/accounts";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { ACCOUNT_ROLES, PASSWORD_REQUIREMENTS } from "@/features/auth/lib/accounts";
+import { wakeHost } from "@/services/api";
 import documentIcon from "@/assets/document-icon.svg";
 import sparkle from "@/assets/decorative-sparkle.svg";
 import sparkleSmall from "@/assets/decorative-sparkle-small.svg";
@@ -20,6 +24,8 @@ import sparkleTiny from "@/assets/decorative-sparkle-tiny.svg";
 import { cn } from "@/lib/utils";
 import { AcademicPreview } from "@/features/auth/components/AcademicPreview";
 import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
+
+const ROLE_LABELS = { student: "Student", professor: "Professor", parent: "Parent" };
 
 // One line of space is kept under each field for its error, so the form
 // doesn't move when an error appears. The error is announced (role="alert").
@@ -124,7 +130,14 @@ export function LoginRegister() {
         changeAuthMode,
         clearFieldError,
         handleSubmit,
+        pending,
+        isSlow,
     } = useAuthForm();
+
+    // A sleeping host starts waking while the user types (spec/api.md §6).
+    useEffect(() => {
+        wakeHost();
+    }, []);
     return (
         <main className="flex min-h-svh flex-col bg-card font-sans text-foreground lg:grid lg:grid-cols-12">
             <section
@@ -251,15 +264,15 @@ export function LoginRegister() {
                                         setErrorMessage("");
                                         setInfoMessage("");
                                     }}
-                                    className="mb-2 grid-cols-2 gap-2"
+                                    className="mb-2 grid-cols-3 gap-2"
                                 >
-                                    {["student", "professor"].map((role) => (
+                                    {ACCOUNT_ROLES.map((role) => (
                                         <Label
                                             key={role}
                                             className="min-h-9 cursor-pointer justify-center gap-2 rounded-md border border-input px-2 py-1 font-normal text-muted-foreground transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary has-data-checked:font-semibold has-data-checked:text-primary tap:min-h-11"
                                         >
                                             <RadioGroupItem value={role} />
-                                            {role === "student" ? "Student" : "Professor"}
+                                            {ROLE_LABELS[role]}
                                         </Label>
                                     ))}
                                 </RadioGroup>
@@ -282,9 +295,9 @@ export function LoginRegister() {
                                 )}
                                 <TextField
                                     id="identifier"
-                                    label={isRegister ? "Email" : "Email or Student ID"}
+                                    label="Email"
                                     error={fieldErrors.identifier}
-                                    type={isRegister ? "email" : "text"}
+                                    type="email"
                                     value={identifier}
                                     autoComplete="username"
                                     autoCapitalize="none"
@@ -375,9 +388,22 @@ export function LoginRegister() {
                                     </Alert>
                                 )}
                             </div>
-                            <Button type="submit" size="lg" className="w-full rounded-full">
-                                {isRegister ? "Create account" : "Log In"}
+                            <Button
+                                type="submit"
+                                size="lg"
+                                className="w-full rounded-full"
+                                disabled={pending}
+                            >
+                                {pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
+                                {pending
+                                    ? isRegister
+                                        ? "Creating account…"
+                                        : "Logging in…"
+                                    : isRegister
+                                      ? "Create account"
+                                      : "Log In"}
                             </Button>
+                            <ServerStartingNotice show={isSlow} className="m-0 mt-2 text-center" />
                         </form>
                         <p
                             className={cn(
@@ -396,7 +422,7 @@ export function LoginRegister() {
                         </p>
                         {!isRegister && (
                             <p className="m-0 mt-3.5 border-t border-border pt-2.5 text-center type-small text-muted-foreground">
-                                Demo student: ysa@student.edu (or U1)
+                                Demo student: ysa@student.edu
                                 <span className="block text-primary">
                                     Password: <strong className="font-normal">password123</strong>
                                 </span>

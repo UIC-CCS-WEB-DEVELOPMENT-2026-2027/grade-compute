@@ -156,6 +156,22 @@ describe("timeouts", () => {
     });
 });
 
+describe("wakeHost", () => {
+    it("asks for the CSRF cookie, which reaches the API through every proxy", async () => {
+        const server = serve();
+        apiModule.wakeHost();
+        await vi.waitFor(() =>
+            expect(server.callsTo("GET", "/sanctum/csrf-cookie")).toHaveLength(1),
+        );
+    });
+
+    it("says nothing when the host doesn't answer", async () => {
+        const server = serve({ "GET /sanctum/csrf-cookie": () => NETWORK_ERROR });
+        apiModule.wakeHost();
+        await vi.waitFor(() => expect(server.calls.length).toBeGreaterThan(0));
+    });
+});
+
 describe("notifyDataChanged", () => {
     it("sends the data-changed event", () => {
         const listener = vi.fn();

@@ -1,8 +1,11 @@
 // Helpers for component tests (files that start with "@vitest-environment jsdom").
 // They seed localStorage the way the app does, sign in a user, and stub the
-// few browser features jsdom does not have.
+// few browser features jsdom does not have. Each test starts with the fake
+// API (test/api.js) and the seed student signed in through it.
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { loadSession } from "@/services/auth";
+import { fakeApi } from "./api.js";
 import { makeSeedDb } from "./fixtures.js";
 
 const DB_KEY = "compugrade_db";
@@ -27,8 +30,10 @@ export function readRecord(classId = "C101", studentId = "U1") {
 
 // Call once at the top of a component test file.
 export function setupBrowserTests() {
-    beforeEach(() => {
+    beforeEach(async () => {
         localStorage.clear();
+        fakeApi();
+        await loadSession({ force: true });
         window.matchMedia = (query) => ({
             matches: false,
             media: query,

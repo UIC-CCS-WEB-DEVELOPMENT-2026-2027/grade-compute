@@ -61,6 +61,14 @@ export function onSessionExpired(handler) {
     };
 }
 
+// Called as soon as the sign-in page opens, so a sleeping host starts waking
+// while the user types (spec/api.md §6). It asks for the CSRF cookie, which
+// sign-in needs anyway: /sanctum reaches the API through the Vite proxy and
+// the hosted rewrites, where /up doesn't. Its answer isn't needed.
+export function wakeHost() {
+    ensureCsrfCookie().catch(() => {});
+}
+
 export function notifyDataChanged() {
     window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
 }

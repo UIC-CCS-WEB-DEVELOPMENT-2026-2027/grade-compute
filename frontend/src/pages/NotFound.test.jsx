@@ -6,6 +6,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "@/app/App";
+import { signOut } from "@/services/auth";
 import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
 import { makeSeedDb } from "@/test/fixtures.js";
 import { NotFound } from "./NotFound";
@@ -34,8 +35,9 @@ describe("NotFound", () => {
         );
     });
 
-    it("sends a visitor who isn't signed in to the login page", () => {
+    it("sends a visitor who isn't signed in to the login page", async () => {
         seedBrowser(makeSeedDb(), null);
+        await signOut();
         renderPage();
 
         expect(

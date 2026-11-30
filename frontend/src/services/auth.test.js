@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+// Who is signed in, through the API (spec/api.md §5.1).
+import { beforeEach, describe, expect, it } from "vitest";
+import { api } from "@/services/api";
+import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
+import { getSession, loadSession, register, signIn, signOut } from "./auth.js";
+
+beforeEach(async () => {
+    fakeApi();
+    await loadSession({ force: true });
+});
+
+describe("loadSession", () => {
+    it("asks the API who is signed in", async () => {
+        expect(getSession()).toMatchObject({ status: "signedIn", user: TEST_STUDENT });
+    });
+
+    it("counts a 401 as nobody signed in", async () => {
+        fakeApi({ "GET /user": () => ({ status: 401, data: { message: "Unauthenticated." } }) });
+        await loadSession({ force: true });
+        expect(getSession()).toMatchObject({ status: "signedOut", user: null });
+    });
+
+    it("keeps the error when the API can't be asked", async () => {
+        fakeApi({ "GET /user": () => NETWORK_ERROR });
+        await loadSession({ force: true });
+        expect(getSession().status).toBe("error");
+        expect(getSession().error.code).toBe("ERR_NETWORK");
+    });
+
+    it("asks once unless forced", async () => {
+        const server = fakeApi();
+        await loadSession();
+        expect(server.callsTo("GET", "/user")).toHaveLength(0);
+    });
+});
+
+describe("signing in and out", () => {
+    it("signs in with the email and password", async () => {
+        const server = fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
+        await signOut();
+        await expect(signIn({ email: "ysa@student.edu", password: "pw" })).resolves.toEqual(
+            TEST_STUDENT,
+        );
+        expect(server.callsTo("POST", "/login")[0].body).toEqual({
+            email: "ysa@student.edu",
+            password: "pw",
+        });
+        expect(getSession().status).toBe("signedIn");
+    });
+
+    it("registers with the API's field names", async () => {
+        const server = fakeApi({ "POST /register": () => ({ status: 201, data: TEST_STUDENT }) });
+        await register({
+            name: "Ysa Ang",
+            email: "ysa@student.edu",
+            password: "Secret#123",
+            passwordConfirmation: "Secret#123",
+            role: "student",
+        });
+        expect(server.callsTo("POST", "/register")[0].body).toEqual({
+            name: "Ysa Ang",
+            email: "ysa@student.edu",
+            password: "Secret#123",
+            passwordConfirmation: "Secret#123",
+            role: "student",
+        });
+    });
+
+    it("counts the user as signed out even if the answer is lost", async () => {
+        fakeApi({ "POST /logout": () => NETWORK_ERROR });
+        await signOut();
+        expect(getSession().status).toBe("signedOut");
+    });
+});
+
+describe("an expired session", () => {
+    it("signs the user out on another request's 401", async () => {
+        fakeApi({ "GET /enrolments": () => ({ status: 401, data: {} }) });
+        await expect(api.get("/enrolments")).rejects.toThrow();
+        expect(getSession().status).toBe("signedOut");
+    });
+});

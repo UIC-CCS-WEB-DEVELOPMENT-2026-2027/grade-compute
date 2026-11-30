@@ -1,0 +1,107 @@
+// Who is signed in, through the API (spec/api.md §5.1, F1). Sanctum keeps
+// the session in a cookie; this module keeps what the screens need to know
+// about it, shared by every screen (read it with useSession).
+//
+// status: "loading" (not known yet), "signedIn" (user is the account from
+// GET /api/user), "signedOut", or "error" (the API couldn't be asked; error
+// says why). isSlow: no answer after 5 seconds.
+import { SLOW_AFTER_MS, api, onSessionExpired } from "@/services/api";
+
+const SIGNED_OUT = { status: "signedOut", user: null, error: null, isSlow: false };
+
+let session = { status: "loading", user: null, error: null, isSlow: false };
+let loading = null;
+const listeners = new Set();
+
+function setSession(next) {
+    session = next;
+    listeners.forEach((listener) => listener());
+}
+
+export function getSession() {
+    return session;
+}
+
+export function subscribeSession(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+// Asks the API who is signed in, once. force: ask again (Try again, or
+// after the account changed), cancelling a check still on its way. A 401
+// means nobody is.
+export function loadSession({ force = false } = {}) {
+    if (loading && !force) return loading.promise;
+    if (!force && session.status !== "loading") return Promise.resolve(session);
+
+    loading?.controller.abort();
+    const controller = new AbortController();
+    setSession({ ...session, status: "loading", error: null, isSlow: false });
+    const timer = setTimeout(() => {
+        if (session.status === "loading") setSession({ ...session, isSlow: true });
+    }, SLOW_AFTER_MS);
+    const current = { controller };
+    current.promise = api
+        .get("/user", { skipSessionRedirect: true, signal: controller.signal })
+        .then(
+            (response) =>
+                setSession({
+                    status: "signedIn",
+                    user: response.data.data,
+                    error: null,
+                    isSlow: false,
+                }),
+            (error) => {
+                if (controller.signal.aborted) return;
+                setSession(
+                    error.response?.status === 401
+                        ? SIGNED_OUT
+                        : { status: "error", user: null, error, isSlow: false },
+                );
+            },
+        )
+        .then(() => session)
+        .finally(() => {
+            clearTimeout(timer);
+            if (loading === current) loading = null;
+        });
+    loading = current;
+    return current.promise;
+}
+
+// POST /api/login. Returns the user; a failure throws for describeApiError
+// (422: "The email or password is incorrect."; 403: a deactivated account).
+export async function signIn({ email, password }) {
+    const response = await api.post("/login", { email, password }, { skipSessionRedirect: true });
+    const user = response.data.data;
+    setSession({ status: "signedIn", user, error: null, isSlow: false });
+    return user;
+}
+
+// POST /api/register: creates the account and signs it in. Returns the user.
+export async function register({ name, email, password, passwordConfirmation, role }) {
+    const response = await api.post(
+        "/register",
+        { name, email, password, passwordConfirmation, role },
+        { skipSessionRedirect: true },
+    );
+    const user = response.data.data;
+    setSession({ status: "signedIn", user, error: null, isSlow: false });
+    return user;
+}
+
+// POST /api/logout. The screens count the user as signed out even if the
+// answer is lost: the session then ends on its own (SESSION_LIFETIME).
+export async function signOut() {
+    try {
+        await api.post("/logout", undefined, { skipSessionRedirect: true });
+    } catch {
+        // Nothing to show: the user asked to leave, and they have.
+    } finally {
+        setSession(SIGNED_OUT);
+    }
+}
+
+// A 401 or 419 from any other request: the session has ended, so the guard
+// (RequireStudent) sends the user to sign in and back.
+onSessionExpired(() => setSession(SIGNED_OUT));
