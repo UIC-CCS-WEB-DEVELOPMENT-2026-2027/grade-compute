@@ -65,7 +65,7 @@ Filled in from the Phase 0 audit. Keep this section accurate; it is the first th
 | Language | JavaScript (JSX, ES modules). Do not migrate to TypeScript. The back end is PHP 8.2+ (Laravel 12) |
 | Package manager | npm (`frontend/package-lock.json`). Use only npm. Back end: Composer 2 (`backend/composer.lock`, resolved for PHP 8.2 through `config.platform.php` in `backend/composer.json`) |
 | Dev server | `npm run dev` (Vite, `http://localhost:5173`). The API: `php artisan serve` (`http://127.0.0.1:8000`), on Laragon. Vite's `server.proxy` forwards `/api` and `/sanctum` to it |
-| Build | `npm run build` (Vite, output in `frontend/dist/`) |
+| Build | `npm run build` (Vite, output in `frontend/dist/`). CI then checks the performance budget with `node scripts/check-bundle-size.mjs` (`docs/LOAD_PERFORMANCE.md` §5) |
 | Lint | `npm run lint` (ESLint 10 flat config, `frontend/eslint.config.js`). Passes since Phase 2. Ignores `dist` and the tooling folders |
 | Format | `npm run format` / `npm run format:check` (Prettier 3, `frontend/.prettierrc.json`: 4 spaces, double quotes, 100 columns). Markdown files are not formatted. Back end: `vendor/bin/pint` / `vendor/bin/pint --test` (Laravel Pint, its default Laravel preset) |
 | Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit and characterization tests next to the code (`*.test.js(x)`, 19 files, 369 tests at the end of the clean-up); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 3 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets) |
