@@ -218,7 +218,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-4 · Accounts, sign-in and roles
 
-- State: proposed
+- State: claimed by June-05 on 2026-11-30, branch Manla_feat-accounts
 - Areas: backend/ (auth)
 - Spec: docs/LARAVEL_PLAN.md §1.6, §4 (B3), §7; F1, F15; spec/api.md; replaces T-11 and T-13
 - Done when: register, sign in and sign out work through Sanctum's SPA cookie auth with hashed passwords; every user has a role; policies let only the right people read and write each record, and the tests try every role against every kind of record (OWASP A01:2025, Broken Access Control); every API error (401, 403, 404, 419, 422, 500) comes back in the one format `spec/api.md` gives, and a 500 shows no details outside Laravel's log; Pest tests cover each
