@@ -24,7 +24,7 @@ test('the four demo accounts are active, with password123 and a profile', functi
         ->and($this->admin->role)->toBe('admin')
         ->and($this->parent->role)->toBe('parent');
 
-    foreach (User::all() as $user) {
+    foreach (User::with('profile')->get() as $user) {
         expect($user->status)->toBe('active')
             ->and(Hash::check('password123', $user->password))->toBeTrue()
             ->and($user->profile)->not->toBeNull()
