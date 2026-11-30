@@ -416,7 +416,7 @@ export function PillLevel({ tree, levelId, depth, structureLocked, onChange }) {
                     right after it. pr-0.5! beats InputGroup's own padding for
                     an input with an end addon. */}
                 <InputGroupInput
-                    className="w-12 min-w-4 flex-none pr-0.5! pl-2 text-right type-body tabular-nums field-sizing-content md:type-body supports-[field-sizing:content]:w-auto"
+                    className="w-12 min-w-4 flex-none pr-0.5! pl-2 text-right type-body tabular-nums field-sizing-content tap:min-w-11 md:type-body supports-[field-sizing:content]:w-auto"
                     type="text"
                     inputMode="decimal"
                     value={value}

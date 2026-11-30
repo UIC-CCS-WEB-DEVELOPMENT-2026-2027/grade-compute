@@ -518,6 +518,14 @@
         min-height: 100%;
     }
 
+    /* Below md the header is sticky: a focused item scrolls to just below it,
+       not under it (AX9). */
+    @media (width < 48rem) {
+        html {
+            scroll-padding-top: calc(var(--spacing-header-phone) + var(--spacing) * 2);
+        }
+    }
+
     /* Not on shadcn titles (they carry data-slot), which set their own.
        :is() rather than :where(), so the weight beats preflight's
        "h1, ... { font-weight: inherit }". */
