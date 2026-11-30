@@ -279,12 +279,12 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: found after T-JM-17 (owner request, 2026-11-29). T-JM-17 added the back end's commands to `AGENTS.md` §4 and `docs/DEVELOPER_GUIDE.md` §2, but the checklists elsewhere name only the React app's. No spec change
 - Done when: every place that lists the checks to run before a commit or a pull request (`README.md`, `AGENTS.md` §6 and §8, `docs/DEVELOPER_GUIDE.md`'s steps, `docs/TEAM_WORKFLOW.md`'s formatting rule and pull-request checklist) also says that a change in `backend/` needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`; `README.md` says how to set up and start the API, or points to `docs/DEVELOPER_GUIDE.md` §2 for it
 
-### T-JM-45 · QA test accounts and scenarios
+### T-JM-45 · QA test site and accounts
 
 - State: proposed
-- Areas: backend-data (`backend/database/seeders/`), backend-api (an Artisan command in `backend/routes/console.php`)
-- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-4. API5: sign-in is by email only
-- Done when: a `QaSeeder` makes one account per QA tester, `<lastname><n>@qa.test`, all with one shared password read from `.env`; it refuses to run when `APP_ENV=production`; each test scenario has its own seeded starting state, and `php artisan qa:reset <tester> <scenario>` restores it, so no test task depends on another
+- Areas: backend-data (`backend/database/seeders/`), backend-api (an Artisan command in `backend/routes/console.php`), hosting (a second Render service and TiDB database, set up as in T-JM-8)
+- Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`): QA works the way real use will, tasks build on each other, and testers don't wait on one another. After T-JM-4 and T-JM-8. API5: sign-in is by email only. Role accounts only for the roles that exist (T-JM-9 to T-JM-11)
+- Done when: a test site runs the same Docker image, hosts and deploy steps as production (T-JM-8), with its own TiDB database and `APP_ENV=staging`; it runs `migrate` only, never `migrate:fresh`, and nothing keeps it awake, so testers meet cold starts and redeploys as real users will; each tester has one account per role they test, `<lastname>.<role>@qa.test` with made-up details: the roles that sign up do so through the real register form, and a `QaSeeder` makes only the accounts a real administrator would create, with a password read from `.env` (it refuses to run when `APP_ENV=production`); a tester's role accounts are linked to each other the real way (the parent link confirmed by the tester's own student account and approved by their own administrator account, M2, PR5), so no tester ever waits on another; each account records which tester it belongs to; a tester's data builds up from task to task and is never reset, except by the owner with `php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts from (T-JM-46); Pest tests cover the seeder, the production refusal and `qa:reset`
 
 ### T-JM-49 · Privacy decisions into the spec
 
@@ -623,19 +623,26 @@ owner makes its decisions during implementation.
 - Spec: owner request (CP3, 2026-11-29; `docs/proposals/README.md`); OWASP Top 10:2025 and ASVS; `spec/api.md` §7. Run only when the owner asks: at big milestones (for example after T-JM-4 and after T-JM-6) and before deployment (T-JM-8). Never automatically, and never against a site without the owner's go-ahead
 - Done when: a report in `docs/` checks the API and the React app against the OWASP Top 10 and `spec/api.md` §7, with a penetration test on a local or test deployment (never production data), and lists each finding with its severity and a proposed fix; the fixes become tasks
 
-### T-JM-46 · QA task list and daily delivery
+### T-JM-46 · QA task list
 
 - State: proposed
-- Areas: docs/qa/, tooling (`.github/`)
-- Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`). After T-JM-45
-- Done when: `docs/qa/` lists the test tasks, each with its scenario (T-JM-45), steps and expected result, handed out so no two testers overlap and none depends on another, and a tester may skip any; a scheduled GitHub Actions workflow posts each tester's tasks for the day to a Google Chat space through an incoming webhook kept as a GitHub secret (Messenger only if the owner approves a Facebook app). First check that UIC's Google Workspace allows webhooks
+- Areas: docs/qa/
+- Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`). After T-JM-45. Testers ask for tasks in the app (T-JM-51); the Google Chat delivery is dropped
+- Done when: `docs/qa/` lists the test tasks, numbered `QA-<n>` in the order of a real term (sign up, add subjects, Prelims, official scores, Midterm, Finals, the end of the term, history), so each builds on the data the earlier ones made; each task has: a goal specific enough to tell when it is done (what to reach, with which data), naming no screen, button or menu; steps for a tester who is stuck, saying what to do in order but never where to click or how to work the site; the roles it uses, all of them the tester's own accounts (working with another tester is optional and never needed); the checkpoint it starts from (T-JM-45); and the expected result, for the reviewer only. A tester may skip any task. T-JM-51 loads this list
 
 ### T-JM-47 · QA bug reports
 
 - State: proposed
 - Areas: tooling (`.github/ISSUE_TEMPLATE/`)
 - Spec: M18 (CP3, 2026-11-29; `docs/proposals/README.md`)
-- Done when: a GitHub issue form for QA bug reports (the task, the steps, what happened, what was expected, a screenshot, the tester's account), linked from the QA task list; it moves to "Report a problem" (T-JM-38) once that exists
+- Done when: a GitHub issue form for QA bug reports (the task, the steps, what happened, what was expected, a screenshot, the tester's account), linked from the QA task list and the QA task panel (T-JM-51); it moves to "Report a problem" (T-JM-38) once that exists
+
+### T-JM-51 · QA task panel and feedback
+
+- State: proposed
+- Areas: set by its spec (layout, backend-api, backend-data)
+- Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`): testers ask for their next task in the app instead of getting a daily message. Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-45 and T-JM-46
+- Done when: on the test site only (the API refuses every QA route and the panel is left out when `APP_ENV=production`), a signed-in QA account sees a QA task panel with its tester's current task: the goal and the roles it uses, and a "Show steps" control that reveals the steps and records that they were used; the panel gives no help with the interface itself (no links to screens, highlights or guided tours); "Next task" gives the next task in order, "Done" needs typed feedback first (what was hard, confusing or missing), and "Skip" asks for a reason; progress belongs to the tester, so the same task shows whichever of their role accounts is signed in; progress, step use and feedback are kept in TiDB tables loaded from `docs/qa/` (T-JM-46), never on the host's disk, so a redeploy loses nothing; the expected results never reach the browser; the owner can read every tester's progress and feedback (an Artisan command or a read-only screen, decided in its spec); Pest tests cover each
 
 ---
 
