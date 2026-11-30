@@ -16,7 +16,14 @@ const FIELDS = [
     { name: "program", label: "Program / Course", type: "text" },
     { name: "yearLevel", label: "Year level", type: "text" },
     { name: "bio", label: "Short bio", multiline: true },
-    { name: "email", label: "Email address", type: "email", autoComplete: "email" },
+    // The email is the sign-in name; Settings can't change it (spec/api.md §5.2).
+    {
+        name: "email",
+        label: "Email address",
+        type: "email",
+        autoComplete: "email",
+        readOnly: true,
+    },
     { name: "username", label: "Username", type: "text", autoComplete: "username" },
 ];
 
@@ -89,7 +96,7 @@ export function AccountSection({
                 </div>
 
                 <FieldGroup className="grid gap-4.5 lg:grid-cols-2">
-                    {FIELDS.map(({ name, label, type, multiline, autoComplete }) => {
+                    {FIELDS.map(({ name, label, type, multiline, autoComplete, readOnly }) => {
                         const id = `account-${name}`;
                         const Control = multiline ? Textarea : Input;
                         return (
@@ -105,6 +112,7 @@ export function AccountSection({
                                     value={profile[name]}
                                     onChange={onFieldChange}
                                     disabled={!isEditing}
+                                    readOnly={readOnly}
                                     className={cn("bg-card", multiline && "min-h-26")}
                                 />
                             </Field>

@@ -1,79 +1,156 @@
 // Everything the Settings page keeps track of and does, apart from its
-// markup: the open section, the account (saved in this browser), the photo,
-// the status line, notifications, the logout confirmation, and the whole
-// Security flow. The state lives here, above the sections, so a half-done
-// password change survives a switch to another section and the page's Help
-// button can open the Security help (docs/AUDIT.md B2). Known bugs B1, B3
-// to B6 and B21 are kept as they are.
-import { useEffect, useState } from "react";
-import {
-    hasLocalPassword,
-    loadLocalAccount,
-    saveLocalAccount,
-    saveLocalPassword,
-    saveLocalLoginSessions,
-    verifyLocalPassword,
-} from "@/services/localAccountStore";
-import {
-    createPrototypeChallenge,
-    getVerifiedMethods,
-    verifyPrototypeChallenge,
-} from "@/services/prototypeVerification";
+// markup: the open section, the signed-in user's profile and photo from the
+// API (spec/api.md §5.2), the status line, notifications, the logout
+// confirmation, and the Security flow (password and sessions). The state
+// lives here, above the sections, so a half-done password change survives a
+// switch to another section and the page's Help button can open the
+// Security help (docs/AUDIT.md B2). Two-factor sign-in and the simulated
+// verification code aren't offered with the back end (F14).
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { resizePhoto } from "@/features/settings/resizePhoto";
-
-const legacySettingsThemeStorageKey = "compugrade-settings-theme";
+import { useApiData } from "@/hooks/useApiData";
+import { describeApiError } from "@/services/apiErrors";
+import { signOut } from "@/services/auth";
+import {
+    changePassword,
+    deleteAccount,
+    downloadAccountData,
+    endOtherSessions,
+    endSession,
+    fetchPhoto,
+    fetchProfile,
+    fetchSessions,
+    saveNotification,
+    savePhoto,
+    saveProfile,
+} from "@/services/profile";
 
 const PHOTO_ERRORS = {
     unreadable: "That image couldn't be read. Try another file.",
     "too-large": "This photo is too large.",
 };
 
+// The Account form's fields and the API's.
+const API_FIELDS = {
+    fullName: "name",
+    username: "username",
+    studentId: "studentNumber",
+    program: "program",
+    yearLevel: "yearLevel",
+    bio: "bio",
+};
+
+// The notification switches and the API's fields.
+const NOTIFICATION_FIELDS = {
+    email: "emailNotifications",
+    system: "systemNotifications",
+    assignments: "gradeNotifications",
+};
+
+function toForm(profile) {
+    return {
+        fullName: profile?.name ?? "",
+        email: profile?.email ?? "",
+        username: profile?.username ?? "",
+        studentId: profile?.studentNumber ?? "",
+        program: profile?.program ?? "",
+        yearLevel: profile?.yearLevel ?? "",
+        bio: profile?.bio ?? "",
+    };
+}
+
+// A session as the Security section lists it (GET /api/sessions).
+function toSession(session) {
+    const lastActive = new Date(session.lastActiveAt).toLocaleString("en-PH", {
+        timeZone: "Asia/Manila",
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
+    return {
+        id: session.id,
+        device: session.device,
+        browser: session.browser,
+        location: "",
+        lastActive: session.current ? "Active now" : lastActive,
+        loginDate: lastActive,
+        isCurrent: session.current,
+        isActive: true,
+    };
+}
+
 // onLogout(): called by the confirmed Log Out (never passed today, B1).
 export function useGlobalSettings(onLogout) {
+    const navigate = useNavigate();
     const [activeSection, setActiveSection] = useState("Profile");
-    const [profile, setProfile] = useState(loadLocalAccount);
+    const profileRead = useApiData(["profile"], (signal) => fetchProfile({ signal }));
+    const apiProfile = profileRead.data;
+    const photoRead = useApiData(apiProfile?.hasPhoto ? ["photo"] : null, (signal) =>
+        fetchPhoto({ signal }),
+    );
+    const sessionsRead = useApiData(["sessions"], (signal) => fetchSessions({ signal }));
+    // What the student has typed in Account, over the saved profile.
+    const [edits, setEdits] = useState({});
     const [isAccountEditing, setIsAccountEditing] = useState(true);
     const [selectedImage, setSelectedImage] = useState("");
+    // The photo just saved, shown before (or without) reading it back.
+    const [savedPhoto, setSavedPhoto] = useState(null);
     const [statusMessage, setStatusMessage] = useState("");
+    const [busy, setBusy] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
     const [passwordFieldErrors, setPasswordFieldErrors] = useState({});
     const [visiblePasswords, setVisiblePasswords] = useState({});
-    const [passwordIsSet, setPasswordIsSet] = useState(hasLocalPassword);
     const [securityView, setSecurityView] = useState("overview");
-    const [passwordStep, setPasswordStep] = useState("current");
-    const [verificationMethod, setVerificationMethod] = useState("email");
-    const [verificationChallenge, setVerificationChallenge] = useState(null);
-    const [verificationCode, setVerificationCode] = useState("");
+    const [passwordStep, setPasswordStep] = useState("new");
     const [securityError, setSecurityError] = useState("");
-    const [verificationFeedback, setVerificationFeedback] = useState("");
     const [sessionDetails, setSessionDetails] = useState(null);
     const [confirmCurrentLogout, setConfirmCurrentLogout] = useState(false);
     const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
     const [helpDialog, setHelpDialog] = useState(null);
-    const [notifications, setNotifications] = useState({
-        email: true,
-        system: true,
-        assignments: true,
-    });
-    useEffect(() => {
-        localStorage.removeItem(legacySettingsThemeStorageKey);
-    }, []);
+    const [deletePassword, setDeletePassword] = useState("");
+    const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
 
-    useEffect(() => {
-        saveLocalAccount(profile);
-    }, [profile]);
+    const profile = {
+        ...toForm(apiProfile),
+        ...edits,
+        profilePicture: savedPhoto ?? photoRead.data ?? "",
+        loginSessions: (sessionsRead.data ?? []).map(toSession),
+    };
+    const notifications = {
+        email: apiProfile?.emailNotifications ?? true,
+        system: apiProfile?.systemNotifications ?? true,
+        assignments: apiProfile?.gradeNotifications ?? true,
+    };
 
     const updateStatus = (message) => {
         setStatusMessage(message);
         window.clearTimeout(updateStatus.timeoutId);
-        updateStatus.timeoutId = window.setTimeout(() => setStatusMessage(""), 2400);
+        updateStatus.timeoutId = window.setTimeout(() => setStatusMessage(""), 4000);
     };
+
+    // Runs one write at a time; the status line says what went wrong.
+    async function write(action, success) {
+        if (busy) return false;
+        setBusy(true);
+        try {
+            await action();
+            if (success) updateStatus(success);
+            return true;
+        } catch (failure) {
+            const problem = describeApiError(failure);
+            if (problem) updateStatus(problem.message);
+            return false;
+        } finally {
+            setBusy(false);
+        }
+    }
 
     const handleAccountInput = (event) => {
         const { name, value } = event.target;
-        setProfile((prev) => ({ ...prev, [name]: value }));
+        setEdits((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleImageSelect = async (event) => {
@@ -96,35 +173,54 @@ export function useGlobalSettings(onLogout) {
         setSelectedImage(result.dataUrl);
     };
 
-    const saveProfilePicture = () => {
+    const saveProfilePicture = async () => {
         if (!selectedImage) {
             updateStatus("Choose an image first.");
             return;
         }
-
-        setProfile((prev) => ({ ...prev, profilePicture: selectedImage }));
-        updateStatus("Profile picture saved.");
+        const saved = await write(() => savePhoto(selectedImage), "Profile picture saved.");
+        if (saved) {
+            setSavedPhoto(selectedImage);
+            setSelectedImage("");
+        }
     };
 
-    const saveAccountChanges = () => {
-        saveLocalAccount(profile);
-        setIsAccountEditing(false);
-        updateStatus("Account details updated.");
+    const saveAccountChanges = async () => {
+        const changes = Object.fromEntries(
+            Object.entries(edits)
+                .filter(([name]) => API_FIELDS[name])
+                .map(([name, value]) => [API_FIELDS[name], value.trim() === "" ? null : value]),
+        );
+        if (Object.keys(changes).length === 0) {
+            setIsAccountEditing(false);
+            updateStatus("Account details updated.");
+            return;
+        }
+        const saved = await write(async () => {
+            profileRead.setData(await saveProfile(changes));
+        }, "Account details updated.");
+        if (saved) {
+            setEdits({});
+            setIsAccountEditing(false);
+        }
     };
 
     const toggleNotification = (key) => {
-        setNotifications((prev) => ({ ...prev, [key]: !prev[key] }));
+        const field = NOTIFICATION_FIELDS[key];
+        write(async () => {
+            profileRead.setData(await saveNotification(field, !notifications[key]));
+        });
     };
 
     const togglePasswordVisibility = (field) => {
         setVisiblePasswords((prev) => ({ ...prev, [field]: !prev[field] }));
     };
 
+    // PUT /api/user/password: F1's rules; signs out every other session.
     const continuePasswordChange = async (event) => {
         event.preventDefault();
         setSecurityError("");
-        const requiredFields = passwordIsSet ? ["current", "next", "confirm"] : ["next", "confirm"];
-        const emptyFields = requiredFields.filter((field) => !passwordForm[field]);
+        const emptyFields = ["current", "next", "confirm"].filter((field) => !passwordForm[field]);
         if (emptyFields.length) {
             setPasswordFieldErrors(
                 Object.fromEntries(
@@ -134,82 +230,27 @@ export function useGlobalSettings(onLogout) {
             return;
         }
         setPasswordFieldErrors({});
-
-        if (passwordIsSet) {
-            try {
-                const isCurrentPasswordValid = await verifyLocalPassword(passwordForm.current);
-                if (!isCurrentPasswordValid) {
-                    setSecurityError("Current password is incorrect.");
-                    return;
-                }
-            } catch {
-                setSecurityError("Could not verify your current password. Please try again.");
-                return;
-            }
-        }
-
-        if (passwordForm.next.length < 8) {
-            setSecurityError("Your new password must be at least 8 characters.");
-            return;
-        }
-        if (!/[A-Z]/.test(passwordForm.next) || !/\d/.test(passwordForm.next)) {
-            setSecurityError(
-                "Your new password must include at least one uppercase letter and one number.",
-            );
-            return;
-        }
         if (passwordForm.next !== passwordForm.confirm) {
-            setSecurityError("The new passwords do not match.");
+            setSecurityError("Passwords do not match.");
             return;
         }
-
+        if (busy) return;
+        setBusy(true);
         try {
-            if (passwordIsSet && (await verifyLocalPassword(passwordForm.next))) {
-                setSecurityError("Your new password must be different from your current password.");
-                return;
-            }
-            setPasswordStep("verification");
-        } catch {
-            setSecurityError("Could not validate your new password. Please try again.");
-        }
-    };
-
-    const sendSecurityVerification = () => {
-        try {
-            const challenge = createPrototypeChallenge(verificationMethod);
-            setVerificationChallenge(challenge);
-            setVerificationCode("");
-            setVerificationFeedback("");
-            setSecurityError("");
-        } catch {
-            setSecurityError("Could not create a verification code. Please try again.");
-        }
-    };
-
-    const completePasswordChange = async (event) => {
-        event.preventDefault();
-        setSecurityError("");
-        if (!verificationChallenge) {
-            setSecurityError("Request a verification code first.");
-            return;
-        }
-        if (!verifyPrototypeChallenge(verificationChallenge.id, verificationCode.trim())) {
-            setSecurityError("That verification code is incorrect or expired. Request a new code.");
-            setVerificationFeedback("");
-            setVerificationChallenge(null);
-            return;
-        }
-
-        try {
-            await saveLocalPassword(passwordForm.next);
-            setPasswordIsSet(true);
+            await changePassword({
+                currentPassword: passwordForm.current,
+                password: passwordForm.next,
+                passwordConfirmation: passwordForm.confirm,
+            });
             setPasswordStep("success");
-            setVerificationFeedback("Your password was changed successfully.");
             setPasswordForm({ current: "", next: "", confirm: "" });
             setVisiblePasswords({});
-            setVerificationChallenge(null);
-        } catch {
-            setSecurityError("The password could not be updated. Please try again.");
+            sessionsRead.reload();
+        } catch (failure) {
+            const problem = describeApiError(failure);
+            if (problem) setSecurityError(problem.message);
+        } finally {
+            setBusy(false);
         }
     };
 
@@ -220,72 +261,49 @@ export function useGlobalSettings(onLogout) {
         setPasswordFieldErrors({});
         setVisiblePasswords({});
         setSecurityError("");
-        setVerificationFeedback("");
-        setVerificationChallenge(null);
     };
 
-    const startTwoFactorEnable = () => {
-        const methods = getVerifiedMethods(profile);
-        if (!methods.length) {
-            setSecurityError(
-                "Add and verify an email address or phone number before enabling two-factor authentication.",
-            );
+    const logoutSession = async (session) => {
+        if (session.isCurrent) {
+            await signOut();
+            navigate("/");
             return;
         }
-        setVerificationMethod(methods[0].id);
-        setVerificationChallenge(null);
-        setVerificationCode("");
-        setVerificationFeedback("");
-        setSecurityError("");
-        setSecurityView("twoFactor");
-    };
-
-    const finishTwoFactorEnable = (event) => {
-        event.preventDefault();
-        if (
-            !verificationChallenge ||
-            !verifyPrototypeChallenge(verificationChallenge.id, verificationCode.trim())
-        ) {
-            setSecurityError("That verification code is incorrect or expired. Request a new code.");
-            setVerificationChallenge(null);
-            return;
+        const ended = await write(() => endSession(session.id), "Session signed out.");
+        if (ended) {
+            sessionsRead.reload();
+            setSessionDetails(null);
+            setConfirmCurrentLogout(false);
         }
-        const updatedAccount = { ...profile, twoFactorEnabled: true };
-        setProfile(updatedAccount);
-        setVerificationFeedback("Two-factor authentication is now enabled.");
-        setVerificationChallenge(null);
-        setVerificationCode("");
-        setSecurityError("");
     };
 
-    const disableTwoFactor = () => {
-        const updatedAccount = { ...profile, twoFactorEnabled: false };
-        setProfile(updatedAccount);
-        setSecurityView("twoFactor");
-        setSecurityError("");
-    };
-
-    const updateSessions = (sessions) => {
-        saveLocalLoginSessions(sessions);
-        setProfile((prev) => ({ ...prev, loginSessions: sessions }));
-    };
-
-    const logoutSession = (session) => {
-        const updatedSessions = profile.loginSessions.map((item) =>
-            item.id === session.id ? { ...item, isActive: false, lastActive: "Signed out" } : item,
-        );
-        updateSessions(updatedSessions);
-        setSessionDetails(null);
-        setConfirmCurrentLogout(false);
-    };
-
-    const logoutAllOtherSessions = () => {
-        const updatedSessions = profile.loginSessions.map((session) =>
-            session.isCurrent ? session : { ...session, isActive: false, lastActive: "Signed out" },
-        );
-        updateSessions(updatedSessions);
+    const logoutAllOtherSessions = async () => {
+        const ended = await write(() => endOtherSessions(), "Other sessions signed out.");
+        if (ended) sessionsRead.reload();
         setConfirmLogoutAll(false);
         setSessionDetails(null);
+    };
+
+    const downloadData = () => write(() => downloadAccountData(), "Your data was downloaded.");
+
+    const confirmDeleteAccount = async () => {
+        setDeleteError("");
+        if (!deletePassword) {
+            setDeleteError("Enter your password to delete your account.");
+            return;
+        }
+        if (busy) return;
+        setBusy(true);
+        try {
+            await deleteAccount(deletePassword);
+            await signOut();
+            navigate("/");
+        } catch (failure) {
+            const problem = describeApiError(failure);
+            if (problem) setDeleteError(problem.fieldErrors.password ?? problem.message);
+        } finally {
+            setBusy(false);
+        }
     };
 
     const confirmLogout = () => {
@@ -297,6 +315,7 @@ export function useGlobalSettings(onLogout) {
     const passwordRequirements = [
         { label: "At least 1 uppercase", met: /[A-Z]/.test(passwordForm.next) },
         { label: "At least 1 number", met: /\d/.test(passwordForm.next) },
+        { label: "At least 1 special character", met: /[^A-Za-z0-9\s]/.test(passwordForm.next) },
         { label: "At least 8 characters", met: passwordForm.next.length >= 8 },
     ];
     const passwordStrength = passwordRequirements.filter(({ met }) => met).length;
@@ -306,10 +325,11 @@ export function useGlobalSettings(onLogout) {
     // can open the help (B2).
     const security = {
         profile,
+        sessionsLoading: sessionsRead.isLoading,
+        busy,
         securityView,
         setSecurityView,
         passwordStep,
-        passwordIsSet,
         passwordForm,
         setPasswordForm,
         passwordFieldErrors,
@@ -320,14 +340,6 @@ export function useGlobalSettings(onLogout) {
         passwordStrength,
         securityError,
         setSecurityError,
-        verificationMethod,
-        setVerificationMethod,
-        verificationChallenge,
-        setVerificationChallenge,
-        verificationCode,
-        setVerificationCode,
-        verificationFeedback,
-        setVerificationFeedback,
         sessionDetails,
         setSessionDetails,
         confirmCurrentLogout,
@@ -338,16 +350,16 @@ export function useGlobalSettings(onLogout) {
         setHelpDialog,
         beginPasswordFlow,
         continuePasswordChange,
-        sendSecurityVerification,
-        completePasswordChange,
-        startTwoFactorEnable,
-        finishTwoFactorEnable,
-        disableTwoFactor,
         logoutSession,
         logoutAllOtherSessions,
     };
 
     return {
+        loading: profileRead.isLoading,
+        isSlow: profileRead.isSlow,
+        loadError: profileRead.data ? null : profileRead.error,
+        reload: profileRead.reload,
+        busy,
         activeSection,
         setActiveSection,
         profile,
@@ -364,6 +376,13 @@ export function useGlobalSettings(onLogout) {
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
+        downloadData,
+        showDeleteAccount,
+        setShowDeleteAccount,
+        deletePassword,
+        setDeletePassword,
+        deleteError,
+        confirmDeleteAccount,
         security,
         setHelpDialog,
         statusMessage,

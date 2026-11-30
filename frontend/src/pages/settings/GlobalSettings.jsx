@@ -1,3 +1,6 @@
+import { LoadError } from "@/components/LoadError";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/components/BackLink";
 import { PageShell } from "@/components/layout/PageShell";
 import { Button } from "@/components/ui/button";
@@ -21,6 +24,18 @@ const sidebarItems = [
 
 export function GlobalSettings({ onLogout }) {
     const {
+        loading,
+        isSlow,
+        loadError,
+        reload,
+        busy,
+        downloadData,
+        showDeleteAccount,
+        setShowDeleteAccount,
+        deletePassword,
+        setDeletePassword,
+        deleteError,
+        confirmDeleteAccount,
         activeSection,
         setActiveSection,
         profile,
@@ -43,6 +58,22 @@ export function GlobalSettings({ onLogout }) {
     } = useGlobalSettings(onLogout);
 
     const renderSectionContent = () => {
+        if (loading) {
+            return (
+                <div className="flex flex-col gap-4" aria-busy="true">
+                    <span role="status" className="sr-only">
+                        Loading your settings…
+                    </span>
+                    <ServerStartingNotice show={isSlow} className="m-0" />
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                </div>
+            );
+        }
+        if (loadError) {
+            return <LoadError what="Your settings" error={loadError} onRetry={reload} />;
+        }
         switch (activeSection) {
             case "Profile":
                 return <ProfileSection profile={profile} initials={profileInitials} />;
@@ -76,6 +107,15 @@ export function GlobalSettings({ onLogout }) {
                         onLogout={() => setShowLogoutConfirm(true)}
                         onCancelLogout={() => setShowLogoutConfirm(false)}
                         onConfirmLogout={confirmLogout}
+                        onDownload={downloadData}
+                        busy={busy}
+                        showDeleteAccount={showDeleteAccount}
+                        onDeleteAccount={() => setShowDeleteAccount(true)}
+                        onCancelDelete={() => setShowDeleteAccount(false)}
+                        deletePassword={deletePassword}
+                        onDeletePasswordChange={setDeletePassword}
+                        deleteError={deleteError}
+                        onConfirmDelete={confirmDeleteAccount}
                     />
                 );
             default:
@@ -156,7 +196,10 @@ export function GlobalSettings({ onLogout }) {
                                 {renderSectionContent()}
 
                                 {statusMessage && (
-                                    <div className="mt-4.5 rounded-lg border border-solid border-highlight bg-highlight-soft px-3.5 py-3 type-small font-semibold text-primary">
+                                    <div
+                                        role="status"
+                                        className="mt-4.5 rounded-lg border border-solid border-highlight bg-highlight-soft px-3.5 py-3 type-small font-semibold text-primary"
+                                    >
                                         {statusMessage}
                                     </div>
                                 )}
