@@ -1,0 +1,102 @@
+// The one Axios instance the app calls the Laravel API with (spec/api.md §6).
+// No component calls Axios itself: the files in services/ call this, and
+// screens call them.
+//
+// - Sanctum's cookie sign-in: the cookies go with every request
+//   (withCredentials) and Axios copies the XSRF-TOKEN cookie into the
+//   X-XSRF-TOKEN header (withXSRFToken). The cookie is fetched before the
+//   first write.
+// - A sleeping host: a request waits 20 seconds, or 90 while the host may be
+//   waking up (no answer in the last 10 minutes). Screens show "Starting the
+//   server…" after 5 seconds (useApiData, useApiAction).
+// - A read is retried once after a network error or a 502, 503 or 504. A
+//   write never is: it may have reached the server and lost its answer.
+// - 401 and 419 call the handler the app registers with onSessionExpired,
+//   which sends the user to sign in and back (spec/api.md §4).
+import axios from "axios";
+
+const API_TIMEOUT_MS = 20_000;
+const WAKING_TIMEOUT_MS = 90_000;
+export const SLOW_AFTER_MS = 5_000;
+
+// The free host sleeps after about 15 minutes without traffic.
+const HOST_AWAKE_FOR_MS = 10 * 60 * 1000;
+const RETRY_STATUSES = new Set([502, 503, 504]);
+const READ_METHODS = new Set(["get", "head", "options"]);
+
+// Sent after every write, so screens that show the same records read them
+// again (useApiData's live option), as saveDb's event did.
+export const DATA_CHANGED_EVENT = "compugrade-data-changed";
+
+export const api = axios.create({
+    baseURL: "/api",
+    withCredentials: true,
+    withXSRFToken: true,
+    headers: { Accept: "application/json" },
+});
+
+let lastAnswerAt = null;
+let csrfReady = false;
+let sessionExpiredHandler = null;
+
+function isRead(config) {
+    return READ_METHODS.has((config.method ?? "get").toLowerCase());
+}
+
+// GET /sanctum/csrf-cookie, which sets the XSRF-TOKEN cookie. It is outside
+// /api, so baseURL is cleared for it.
+async function ensureCsrfCookie() {
+    if (csrfReady) return;
+    await api.get("/sanctum/csrf-cookie", { baseURL: "" });
+    csrfReady = true;
+}
+
+// handler() runs on a 401 or 419, unless the request was sent with
+// skipSessionRedirect (checking who is signed in, signing in). Returns a
+// function that removes it.
+export function onSessionExpired(handler) {
+    sessionExpiredHandler = handler;
+    return () => {
+        if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
+    };
+}
+
+export function notifyDataChanged() {
+    window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+}
+
+function isHostAwake(now = Date.now()) {
+    return lastAnswerAt !== null && now - lastAnswerAt < HOST_AWAKE_FOR_MS;
+}
+
+api.interceptors.request.use(async (config) => {
+    if (!config.timeout) config.timeout = isHostAwake() ? API_TIMEOUT_MS : WAKING_TIMEOUT_MS;
+    if (!isRead(config)) await ensureCsrfCookie();
+    return config;
+});
+
+api.interceptors.response.use(
+    (response) => {
+        lastAnswerAt = Date.now();
+        return response;
+    },
+    async (error) => {
+        if (axios.isCancel(error) || !error.config) throw error;
+        if (error.response) lastAnswerAt = Date.now();
+
+        const { config } = error;
+        const status = error.response?.status;
+        const networkError = !error.response && error.code === axios.AxiosError.ERR_NETWORK;
+        if (isRead(config) && !config.retried && (networkError || RETRY_STATUSES.has(status))) {
+            config.retried = true;
+            return api.request(config);
+        }
+
+        if (status === 401 || status === 419) {
+            // A 419 means the CSRF token expired with the session.
+            csrfReady = false;
+            if (!config.skipSessionRedirect) sessionExpiredHandler?.();
+        }
+        throw error;
+    },
+);
