@@ -1,0 +1,64 @@
+# The API on Render, as a Blueprint (T-JM-8): Render reads this file when you
+# create the service with "New → Blueprint". The image is backend/Dockerfile;
+# docker/start.sh prepares Laravel and the database on every start.
+#
+# Values marked `sync: false` are secrets or set by hand: Render asks for them
+# when the Blueprint is created, and they never go in the repository.
+services:
+    - type: web
+      name: compugrade-api
+      runtime: docker
+      rootDir: backend
+      region: singapore
+      plan: free
+      autoDeployTrigger: commit
+      healthCheckPath: /up
+      envVars:
+          # Laravel in production: no error details on screen (OWASP A02),
+          # logs to Render's log view.
+          - key: APP_NAME
+            value: CompUGrade
+          - key: APP_ENV
+            value: production
+          - key: APP_DEBUG
+            value: "false"
+          - key: APP_URL
+            value: https://grade-compute.vercel.app
+          # `php artisan key:generate --show` in backend/, pasted in Render.
+          - key: APP_KEY
+            sync: false
+          - key: LOG_CHANNEL
+            value: stderr
+          - key: LOG_LEVEL
+            value: warning
+
+          # TiDB Cloud (MySQL-compatible), over TLS with the system CA bundle.
+          - key: DB_CONNECTION
+            value: mysql
+          - key: DB_HOST
+            value: gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+          - key: DB_PORT
+            value: "4000"
+          - key: DB_DATABASE
+            value: compugrade
+          - key: DB_USERNAME
+            sync: false
+          - key: DB_PASSWORD
+            sync: false
+          - key: MYSQL_ATTR_SSL_CA
+            value: /etc/ssl/certs/ca-certificates.crt
+
+          # Sanctum's cookie sign-in through Vercel's rewrite (spec/api.md §1):
+          # the browser only sees the Vercel site.
+          - key: SANCTUM_STATEFUL_DOMAINS
+            value: grade-compute.vercel.app
+          - key: SESSION_DRIVER
+            value: database
+          - key: SESSION_SECURE_COOKIE
+            value: "true"
+          - key: SESSION_SAME_SITE
+            value: lax
+          - key: CACHE_STORE
+            value: database
+          - key: QUEUE_CONNECTION
+            value: sync
