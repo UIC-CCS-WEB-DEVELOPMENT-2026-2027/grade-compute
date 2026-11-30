@@ -1,9 +1,10 @@
 # CompUGrade — API `[PLANNED]`
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Nothing in this file is built yet: T-JM-4 (accounts)
-and T-JM-5 (student endpoints) build it, and the role workspaces (T-JM-9 to T-JM-11) add
-theirs. Today the app makes no network calls (§2, `spec/data-model.md` §5).
+`AGENTS.md` §2, logged in `SPEC.md` §11. Sign-in and the student endpoints (§5.1 to §5.5, and
+the student's side of §5.7) are built (T-JM-4, T-JM-5), and the React app uses them (T-JM-6).
+The professor, parent and administrator endpoints are `[PLANNED]`: the role workspaces (T-JM-9
+to T-JM-11) add them.
 
 The Laravel API in `backend/` is the only way the React app reads or writes data. Endpoints are
 in `backend/routes/api.php`.
@@ -64,13 +65,13 @@ of `docs/LARAVEL_PLAN.md` §7, plus the API's own cases):
 | --- | --- | --- | --- |
 | no answer | Offline, or the API is down | — | "You're offline" or "CompUGrade can't be reached", with "Try again". What they typed stays in the form |
 | no answer yet | The host is waking up (§6) | — | "Starting the server… This can take up to a minute." |
-| 401, 419 | Not signed in, or the session or its CSRF token expired | `message` | The sign-in page, then back to the same page and query (`?term=`, `?task=`) |
+| 401, 419 | Not signed in, or the session or its CSRF token expired | `message` | The sign-in page, then back to the same page and query (`?term=`, `?task=`). Where a message shows: "Your session has ended. Sign in again to continue." |
 | 403 | Not allowed (§2) | `message` | "You don't have access to this", or the status message in §2 |
 | 404 | No such record, or not the caller's (§2) | `message` | "This doesn't exist any more", with a way back (T-JM-21's page) |
 | 409 | Changed by someone else since it was loaded (the saves in §5 that send `updatedAt`) | `message`, `current` | "This was changed since you opened it", with the newer data |
 | 422 | Invalid input | `message`, `errors` | Each field's message under the field |
 | 429 | Too many attempts (§3) | `message` | "Too many attempts. Try again in a minute." |
-| 500 | A fault in the API | `message` only | A short message with "Try again". The details go to Laravel's log, never to the screen (`APP_DEBUG=false`) |
+| 500 | A fault in the API | `message` only | "Something went wrong on our side. Try again.", with "Try again". The details go to Laravel's log, never to the screen (`APP_DEBUG=false`) |
 
 **Field messages (422)** use the wording the browser's checks use today (`frontend/src/lib/scores.js`,
 `rules.js`, `targets.js`, `frontend/src/features/auth/lib/accounts.js`), so a message reads the same
@@ -224,7 +225,9 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
   true`, `withXSRFToken: true`, `timeout` 20 seconds (90 seconds while the host is waking up, below).
   It calls `GET /sanctum/csrf-cookie` before the first write.
 - **A sleeping host.** The free host sleeps after a while without traffic and can take up to a
-  minute to wake. The app sends `GET /up` as soon as the sign-in page opens, to wake it early.
+  minute to wake. The app sends `GET /sanctum/csrf-cookie` as soon as the sign-in page opens, to
+  wake it early: unlike `/up`, `/sanctum` reaches the API through the Vite proxy and the hosted
+  rewrites, and sign-in needs the cookie anyway.
   If a request has had no answer after 5 seconds, its screen shows "Starting the server… This
   can take up to a minute." in its status area, and the request waits up to 90 seconds.
 - **A request is cancelled when its screen closes.** Each screen's reads pass an `AbortController`
@@ -233,6 +236,14 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 - **A form can't be submitted twice.** While a write is on its way, its button is disabled and
   shows that it's working, and pressing Enter again does nothing. The button comes back when the
   answer arrives, whatever it is.
+- **Reads are shared and reused, to stay inside §3's limits.** Screens that read the same thing
+  at once share one request, which is cancelled only when no open screen needs it. An answer is
+  reused for 30 seconds, and is also kept in the tab's `sessionStorage` for the account that read
+  it, so a reload only asks who is signed in. Every write clears the reuse; signing out, another
+  account, or closing the tab forgets the kept answers.
+- **The sandbox saves together.** It changes on every keystroke, so its changes are sent in one
+  `PATCH .../terms/{term}` 600 ms after the last one, and anything still waiting is sent when the
+  page closes.
 - **Network errors can be retried.**
   - Reads (`GET`) are retried automatically, once, after a network error or a 502, 503 or 504.
   - Writes are never retried automatically, because a write that reached the server and lost its

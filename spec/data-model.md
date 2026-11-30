@@ -7,9 +7,11 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 **Storage**
 
-- There is no backend and no network call.
-- The whole database lives in the browser's `localStorage` under `compugrade_db` (`schemaVersion: 2`).
-- It is seeded from `frontend/src/services/db.json` on first load.
+- **Replaced (T-JM-6).** The browser database described in this part (`localStorage`
+  `compugrade_db`, `schemaVersion: 2`, seeded from `db.json`) is no longer used: every record
+  lives in the API's database, as "With the back end" below describes. This part stays as the
+  record of the shape the seed data and the browser's grade maths come from; the seed data is now
+  the tests' fixture (`frontend/src/test/seedDb.json`).
 - Hosted on Vercel as a single-page app.
 
 | Entity | Attributes |
@@ -47,10 +49,11 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - `compugrade-account`: the Settings profile, sessions and a PBKDF2 `passwordCredential`, per browser
 - legacy keys deleted when read: `compugrade-profile`, `compugrade-password`, `compugrade-settings-theme`
 
-### With the back end — `[PLANNED]`
+### With the back end
 
-Nothing here is built yet: T-JM-3 builds the tables, and the storage above stays until the last
-area of T-JM-6 removes it.
+The tables are built (T-JM-3), and the React app reads and writes them through the API
+(T-JM-6); the browser storage above is gone. The role workspaces' tables are used once their
+tasks build them.
 
 **Storage**
 
@@ -364,6 +367,10 @@ Only display choices for one browser, in `localStorage`:
 - `compugrade-sidebar-minimized` (`"1"` or `"0"`)
 - `compugrade_rule_thumbnail`
 
-`compugrade_db`, `activeUserId`, `compugrade-account` and the legacy keys are no longer written.
-The task that removes the `localStorage` storage (T-JM-6, its last area) also deletes them when it
-finds them.
+`compugrade_db`, `activeUserId`, `compugrade-account` and the legacy keys are no longer written,
+and the app deletes them when it finds them (T-JM-6).
+
+The tab's `sessionStorage` keeps the API's answers from the last 30 seconds
+(`compugrade-api-cache`), for the signed-in account only, so a reload doesn't read them again
+(`spec/api.md` §6). They go on sign-out, when another account signs in, after any write, and when
+the tab closes.
