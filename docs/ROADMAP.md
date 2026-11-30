@@ -11,7 +11,7 @@ person opens every PR and the owner merges it.
 **Status (2026-11-29):** Block A is done (A0 to A9, PRs #128 to #144). Next: CP3.
 
 **The full order of work is in "The full order" below**, including the tasks added while Block A
-ran. It is the one place to check what comes next. It can be archived when CP4 is finished.
+ran. It is the one place to check what comes next. It can be archived when CP4 and B6 are finished.
 
 ---
 
@@ -66,7 +66,11 @@ are in the sections below.
       data is usable
    5. B5 · The React app uses the API (T-JM-6), one area at a time, with T-JM-21 · A "Not
       found" page *(CP3)* (the API's 404 uses it)
-   6. B6 · Reading preferences (T-JM-13), after the accessibility tasks, so it builds on the
+   6. **✋ CP4:** hosting accounts, then T-JM-8 · deploy and switch over, straight after B5
+      (owner decision, 2026-11-30). Deploying early shows hosting problems (the Vercel
+      rewrites, Sanctum's cookies through them, Render's Docker image, TiDB) while the app is
+      still small. Feature work can start alongside it
+   7. B6 · Reading preferences (T-JM-13), after the accessibility tasks, so it builds on the
       fixed focus ring and text sizes
 4. **The front-end track, alongside B2 to B4:**
    1. B1 · The remaining error fixes: T-25, T-30, T-26 (T-28 was dropped at CP3: the API's
@@ -84,8 +88,8 @@ are in the sections below.
    - T-JM-23 · Playwright end-to-end tests (approved; blocked until B5), written against the
      finished accessibility fixes
    - T-JM-24 · Performance budget in CI (approved; blocked until T-JM-18, T-JM-19 and B5)
-6. **Before CP4:** T-JM-26 · Database backup plan *(CP3)*.
-7. **✋ CP4:** hosting accounts, then T-JM-8 · deploy and switch over.
+6. **Before CP4:** T-JM-26 · Database backup plan *(CP3)*. CP4 itself now comes straight
+   after B5, in the back-end track above.
 
 **Shared files set the order inside the front-end track** (`docs/TEAM_WORKFLOW.md` §5):
 
@@ -396,6 +400,8 @@ The tasks added while Block A ran, each run from this prompt when "The full orde
 ---
 
 ## ✋ CP4 — hosting accounts (owner)
+
+Straight after B5, before B6 (owner decision, 2026-11-30).
 
 1. Create the TiDB Cloud, Render and Vercel accounts, and give the agent what it needs through
    `.env` files and the hosts' dashboards, never in the repository.
