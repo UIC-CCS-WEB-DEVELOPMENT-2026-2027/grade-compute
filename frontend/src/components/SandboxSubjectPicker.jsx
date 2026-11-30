@@ -2,7 +2,7 @@
 // sidebar). Render it only while it should be open.
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -12,8 +12,10 @@ import {
     DialogHeader,
 } from "@/components/ui/dialog";
 import { DialogEyebrowTitle } from "@/components/DialogEyebrowTitle";
+import { EmptyState } from "@/components/EmptyState";
 import { Item, ItemContent } from "@/components/ui/item";
 import { formatGrade } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 function formatExpectedGrade(grade) {
     return grade === null ? "No grade yet" : `Expected ${formatGrade(grade, { decimals: 1 })}`;
@@ -53,13 +55,19 @@ export function SandboxSubjectPicker({ subjects, currentClassId = null, termKey 
                     </DialogDescription>
                 </DialogHeader>
                 {ordered.length === 0 ? (
-                    <p className="m-0 type-small text-muted-foreground">
-                        You have no subjects yet.{" "}
-                        <Link to="/student/subject" onClick={onClose} className="text-primary">
-                            Add a subject
-                        </Link>{" "}
-                        first.
-                    </p>
+                    <EmptyState
+                        title="No subjects yet"
+                        description="Add a subject to plan its target grade here."
+                        actions={
+                            <Link
+                                to="/student/subject?add=subject"
+                                onClick={onClose}
+                                className={cn(buttonVariants(), "no-underline")}
+                            >
+                                Add subject
+                            </Link>
+                        }
+                    />
                 ) : (
                     <ul className="m-0 flex max-h-picker-list list-none flex-col gap-2.5 overflow-y-auto p-0">
                         {ordered.map((row) => (

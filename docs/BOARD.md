@@ -490,7 +490,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-20 · Empty states on every screen
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_docs-empty-states (findings), then one branch per area
+- State: done in PRs #178, #179, #181 to #189
 - Areas: shared (one pattern) first, then each screen's area, one PR per area
 - Spec: SPEC.md §7 (UX principles); NN/g "Empty states in complex applications". Wording goes in `SPEC.md` through its protocol. Becomes urgent with the back end: a newly registered API account starts with no data on every screen
 - Done when: every list and screen is checked for three cases (never had data, no results, failed to load), against the full NN/g article; each one says what's happening and offers the next step, using shadcn's `Empty`; a new account with no data is usable on every screen; the findings and the wording are agreed with the owner before the per-area PRs

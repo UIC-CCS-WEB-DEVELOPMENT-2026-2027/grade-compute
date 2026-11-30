@@ -63,6 +63,22 @@ function MenuIcon({ children }) {
     );
 }
 
+// The sidebar's subject lists when there are none (F23): a line, not the full
+// empty state, with a link that opens the add-subject form on My Subjects.
+function SubjectsEmptyLine({ className }) {
+    return (
+        <div className={cn("flex flex-col items-start gap-1 type-small", className)}>
+            <p className="m-0 text-muted-foreground">No subjects yet</p>
+            <Link
+                to="/student/subject?add=subject"
+                className="inline-flex min-h-8 items-center font-semibold text-primary tap:min-h-11"
+            >
+                Add subject
+            </Link>
+        </div>
+    );
+}
+
 export function Sidebar() {
     const location = useLocation();
     const navigate = useNavigate();
@@ -201,7 +217,7 @@ export function Sidebar() {
                     })}
                 </ul>
             ) : (
-                <p className="px-1 pt-2 text-muted-foreground">No subjects yet</p>
+                <SubjectsEmptyLine className="mt-1 border-t border-border px-2.5 pt-2" />
             )}
         </>
     );
@@ -448,8 +464,8 @@ export function Sidebar() {
                                                     );
                                                 })
                                             ) : (
-                                                <li className="px-1 pt-2 type-small text-muted-foreground">
-                                                    No subjects found
+                                                <li>
+                                                    <SubjectsEmptyLine className="px-2 pt-2" />
                                                 </li>
                                             )}
                                         </SidebarMenuSub>

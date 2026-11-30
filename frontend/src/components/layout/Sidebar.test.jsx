@@ -64,3 +64,20 @@ describe("damaged stored data", () => {
         expect(subjectRows()).toEqual(["Remove Unknown - Unknown from your subjects"]);
     });
 });
+
+describe("with no subjects (F23)", () => {
+    it("says so and links to the add-subject form", () => {
+        const db = makeSeedDb();
+        db.classes.forEach((classItem) => {
+            classItem.studentRecords = classItem.studentRecords.filter(
+                (record) => record.studentId !== "U1",
+            );
+        });
+        renderSidebar(db);
+
+        expect(screen.getByText("No subjects yet")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Add subject" }).getAttribute("href")).toBe(
+            "/student/subject?add=subject",
+        );
+    });
+});
