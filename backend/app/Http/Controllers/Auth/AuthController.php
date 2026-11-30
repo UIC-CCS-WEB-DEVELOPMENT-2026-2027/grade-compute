@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -84,12 +85,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request): Response
     {
-        Auth::guard('web')->logout();
-        // Only a request from the React app's site has a session to end.
-        if ($request->hasSession()) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
+        UserSessions::signOutCurrent($request);
 
         return response()->noContent();
     }

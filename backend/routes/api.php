@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 // The API (spec/api.md §5). Every route here is under /api, behind the `api`
@@ -25,4 +28,13 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::get('/profile/photo', [ProfilePhotoController::class, 'show']);
     Route::put('/profile/photo', [ProfilePhotoController::class, 'update']);
     Route::delete('/profile/photo', [ProfilePhotoController::class, 'destroy']);
+
+    // Settings: password, sessions, export and account deletion (§5.2)
+    Route::put('/user/password', [PasswordController::class, 'update'])
+        ->name('user.password')->middleware('throttle:password');
+    Route::get('/sessions', [SessionController::class, 'index']);
+    Route::delete('/sessions', [SessionController::class, 'destroyOthers']);
+    Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
+    Route::get('/user/export', [AccountController::class, 'export']);
+    Route::delete('/user', [AccountController::class, 'destroy'])->middleware('role:student,parent');
 });
