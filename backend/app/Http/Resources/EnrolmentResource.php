@@ -103,7 +103,7 @@ class EnrolmentResource extends JsonResource
      *
      * @return array<string, mixed>
      */
-    private static function task(Task $task, ?Score $score): array
+    public static function task(Task $task, ?Score $score): array
     {
         return [
             'id' => $task->id,

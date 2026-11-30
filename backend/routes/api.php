@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\JoinController;
@@ -10,9 +11,13 @@ use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\ScoreChangeController;
+use App\Http\Controllers\ScoreController;
 use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\TermPlanController;
 use App\Http\Controllers\VerificationRequestController;
+use App\Models\Task;
 use Illuminate\Support\Facades\Route;
 
 // The API (spec/api.md §5). Every route here is under /api, behind the `api`
@@ -71,5 +76,13 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/enrolments/join', [JoinController::class, 'join']);
         Route::post('/verification-requests/{verificationRequest}/accept-link', [VerificationRequestController::class, 'acceptLink']);
         Route::post('/verification-requests/{verificationRequest}/decline-link', [VerificationRequestController::class, 'declineLink']);
+
+        // Tasks, scores, targets and the sandbox (§5.4)
+        Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update']);
+        Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store']);
+        Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index']);
+        Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update']);
+        Route::patch('/enrolments/{enrolment}/terms/{term}', [TermPlanController::class, 'update'])
+            ->whereIn('term', Task::TERMS);
     });
 });

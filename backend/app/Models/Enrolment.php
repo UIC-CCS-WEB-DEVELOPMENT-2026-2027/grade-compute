@@ -68,6 +68,19 @@ class Enrolment extends Model
     }
 
     /**
+     * The tasks this enrolment has: its class's tasks and its own custom tasks
+     * (not other students' custom tasks).
+     *
+     * @return Builder<Task>
+     */
+    public function taskQuery(): Builder
+    {
+        return Task::query()
+            ->where('school_class_id', $this->school_class_id)
+            ->where(fn ($query) => $query->whereNull('enrolment_id')->orWhere('enrolment_id', $this->id));
+    }
+
+    /**
      * What EnrolmentResource reads: the class with its subject, professor, rule,
      * verification request and its own tasks (not other students' custom tasks),
      * and this enrolment's custom tasks, scores and term plans.

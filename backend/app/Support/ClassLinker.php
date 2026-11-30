@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\Task;
@@ -35,7 +34,7 @@ class ClassLinker
     {
         return DB::transaction(function () use ($own, $professorsClass) {
             $ownClass = $own->schoolClass;
-            $leaves = self::leaves($professorsClass->computationRule);
+            $leaves = $professorsClass->computationRule->leafIds();
 
             $enrolment = $professorsClass->enrolments()->create([
                 'student_id' => $own->student_id,
@@ -79,7 +78,7 @@ class ClassLinker
      */
     public static function changes(Enrolment $own, SchoolClass $professorsClass): array
     {
-        $leaves = self::leaves($professorsClass->computationRule);
+        $leaves = $professorsClass->computationRule->leafIds();
         $tasks = Task::where('school_class_id', $own->school_class_id)->get(['criterion_key']);
 
         return [
@@ -103,16 +102,6 @@ class ClassLinker
                 ->whereHas('subject', fn ($subject) => $subject
                     ->where('subject_code', $professorsClass->subject->subject_code)))
             ->first();
-    }
-
-    /**
-     * The leaf criteria of a rule: the keys of its effective multipliers.
-     *
-     * @return list<string>
-     */
-    private static function leaves(ComputationRule $rule): array
-    {
-        return array_map('strval', array_keys($rule->effective_multipliers ?? []));
     }
 
     /**
