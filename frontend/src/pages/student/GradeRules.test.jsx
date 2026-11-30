@@ -133,3 +133,19 @@ describe("unreadable stored data", () => {
         expect(localStorage.getItem("compugrade_db")).toBe("not json");
     });
 });
+
+describe("with no rules (F23)", () => {
+    it("says there are no rules yet and links to a new one", () => {
+        const db = makeSeedDb();
+        db.computationRules = [];
+        renderPage(db);
+
+        expect(screen.getByText("No rules yet")).toBeTruthy();
+        expect(
+            screen.getByText("A rule says how each part of your work adds up to your grade."),
+        ).toBeTruthy();
+        expect(screen.getByRole("link", { name: "New rule" }).getAttribute("href")).toBe(
+            "/student/rules/new",
+        );
+    });
+});
