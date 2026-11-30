@@ -625,7 +625,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-23 · End-to-end tests with Playwright
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_test-e2e-playwright (owner waived the one-claim rule for T-JM-23 and T-JM-24, 2026-11-30)
+- State: done in PRs #212 and #213
 - Areas: tooling (a Playwright test folder, `.github/`)
 - Spec: CC013.23 (Playwright E2E, CO2); docs/BEHAVIOUR_CHECKLIST.md. Playwright is already approved (AGENTS.md §4)
 - Done when: Playwright tests cover the main flows against the local API (register, sign in, add a subject, enter a score, see the grade change, sign out), run in CI next to the other checks, and cover the checklist items that can be automated

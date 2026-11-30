@@ -1,7 +1,8 @@
 # Runs the checks from AGENTS.md section 8 on every pull request and on main.
-# Playwright and the screenshot script are not part of CI.
-# Two jobs: the React app in frontend/ and the Laravel API in backend/. Both
-# audit their dependencies for known vulnerabilities (OWASP A03:2025).
+# The screenshot script is not part of CI; the end-to-end tests are (e2e).
+# Three jobs: the React app in frontend/, the Laravel API in backend/, and the
+# end-to-end tests of both together. The first two audit their dependencies
+# for known vulnerabilities (OWASP A03:2025).
 name: CI
 
 on:
@@ -95,3 +96,61 @@ jobs:
 
             - name: Test
               run: ./vendor/bin/pest
+
+    # End-to-end tests (T-JM-23): the built app in Chromium against the API,
+    # on a fresh SQLite database with its seed data. Playwright starts the API
+    # (port 8000) and serves the build (port 5199, which .env.example's
+    # SANCTUM_STATEFUL_DOMAINS lists); frontend/playwright.config.js.
+    e2e:
+        name: End-to-end tests
+        runs-on: ubuntu-latest
+        steps:
+            - name: Check out the code
+              uses: actions/checkout@v7
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.2"
+                  tools: composer:v2
+                  coverage: none
+
+            - name: Install the API's dependencies
+              working-directory: backend
+              run: composer install --no-interaction --no-progress --prefer-dist
+
+            - name: Prepare the API on SQLite with its seed data
+              working-directory: backend
+              run: |
+                  cp .env.example .env
+                  sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/; /^DB_DATABASE=/d' .env
+                  touch database/database.sqlite
+                  php artisan key:generate
+                  php artisan migrate:fresh --seed --force
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+                  cache: npm
+                  cache-dependency-path: frontend/package-lock.json
+
+            - name: Install the app's dependencies
+              working-directory: frontend
+              run: npm ci
+
+            - name: Install Chromium
+              working-directory: frontend
+              run: npx playwright install --with-deps chromium
+
+            - name: Run the end-to-end tests
+              working-directory: frontend
+              run: npx playwright test
+
+            - name: Keep the report when a test fails
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: playwright-report
+                  path: frontend/playwright-report/
+                  retention-days: 7
