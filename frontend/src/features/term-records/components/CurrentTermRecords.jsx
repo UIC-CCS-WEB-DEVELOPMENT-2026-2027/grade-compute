@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { DraftInput } from "@/components/DraftInput";
 import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
@@ -204,9 +205,16 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
 
     if (!rule) {
         return (
-            <section className="mt-8 w-full type-body text-primary md:mt-10" role="alert">
-                This subject&apos;s grading rule no longer exists. Choose another rule on the Grade
-                Rules page.
+            <section className="mt-8 w-full md:mt-10">
+                <EmptyState
+                    title="This subject's grading rule was deleted"
+                    description="Choose another rule for it on the Grade rules page."
+                    actions={
+                        <Link to="/student/rules" className={cn(buttonVariants(), "no-underline")}>
+                            Go to Grade rules
+                        </Link>
+                    }
+                />
             </section>
         );
     }

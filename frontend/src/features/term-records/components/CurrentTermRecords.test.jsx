@@ -2,6 +2,7 @@
 // Characterization tests for Current Term Records: the score-entry
 // validation and custom tasks, which still live inside the component.
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { readRecord, seedBrowser, setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW, FIXED_NOW_ISO } from "@/test/fixedDate.js";
@@ -252,15 +253,21 @@ describe("when the subject cannot be shown", () => {
         );
     });
 
-    it("says so when the grading rule no longer exists", () => {
+    it("says the grading rule was deleted and links to Grade rules (F23)", () => {
         const db = makeSeedDb();
         db.computationRules = [];
-        renderRecords(db);
-        expect(screen.getByRole("alert").textContent).toBe(
-            "This subject’s grading rule no longer exists. Choose another rule on the Grade Rules page.".replace(
-                "’",
-                "'",
-            ),
+        seedBrowser(db);
+        render(
+            <MemoryRouter>
+                <CurrentTermRecords classId="C101" term="Prelim" />
+            </MemoryRouter>,
+        );
+        expect(screen.getByText("This subject's grading rule was deleted")).toBeTruthy();
+        expect(
+            screen.getByText("Choose another rule for it on the Grade rules page."),
+        ).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Go to Grade rules" }).getAttribute("href")).toBe(
+            "/student/rules",
         );
     });
 });
