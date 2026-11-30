@@ -5,8 +5,8 @@ two loading tasks: T-JM-18 (lazy-load the pages) and T-JM-19 (smaller fonts). It
 budget proposed for T-JM-24 (a performance budget in CI). Read-only: nothing in the app changed
 for this report.
 
-**Status:** the "before" numbers are in (2026-11-30). The "after" numbers come once T-JM-18 and
-T-JM-19 are merged; until then T-JM-25 stays claimed.
+**Status:** complete (2026-11-30). "Before" in §1, "after" in §4, the budget for the owner to set
+in §5.
 
 ## 1. Results before T-JM-18 and T-JM-19
 
@@ -29,6 +29,12 @@ CLS 0.1 or less):
   Desktop passes everywhere.
 - **CLS passes** everywhere. Nothing moves while the page loads.
 - **TBT**, the lab stand-in for INP (see §3), is over 200 ms on the Dashboard on a phone.
+
+**Correction, found while measuring §4:** at 375 the signed-in pages gave two kinds of result with
+the same files. Subject Detail's three runs were 0.91 s, 0.91 s and **5.90 s**, and the Dashboard's
+5.30 s, 0.91 s and 5.30 s. In the fast runs Lighthouse's simulation dated the largest text to the
+first paint. So the 0.91 s median above for Subject Detail understates it: like the other two
+pages, it was about 5–6 s on a phone. The "after" runs (§4) didn't split this way.
 
 ## 2. What makes it slow
 
@@ -171,16 +177,65 @@ than through `npx`, because the Chromium path has a space in it.
 
 ## 4. Results after T-JM-18 and T-JM-19
 
-To be measured the same way once both are merged.
+`main` at `472449f` (after PRs #173 and #175, and the Dependabot updates merged with them).
+Measured the same way as §1, on 2026-11-30.
+
+| Page | Width | Score | FCP | LCP | TBT | CLS | Downloaded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Login (`/`) | 375 | 95 | 0.91 s | **2.93 s** | 20 ms | 0.000 | 264 KB |
+| Login (`/`) | 1440 | 100 | 0.37 s | 0.65 s | 0 ms | 0.000 | 264 KB |
+| Dashboard | 375 | 83 | 0.91 s | **4.14 s** | 194 ms | 0.001 | 398 KB |
+| Dashboard | 1440 | 99 | 0.38 s | 0.87 s | 0 ms | 0.003 | 398 KB |
+| Subject Detail (C101, Prelim) | 375 | 82 | 0.91 s | **4.47 s** | 176 ms | 0.000 | 511 KB |
+| Subject Detail (C101, Prelim) | 1440 | 99 | 0.37 s | 0.96 s | 5 ms | 0.004 | 511 KB |
+
+A second full set of runs gave the same figures within 20 ms.
+
+**What changed, at 375:**
+
+| Page | LCP before → after | Downloaded before → after |
+| --- | --- | --- |
+| Login | 5.11 s → **2.93 s** (−43%) | 757 → **264 KB** (−65%) |
+| Dashboard | 5.30 s → **4.14 s** (−22%) | 778 → **398 KB** (−49%) |
+| Subject Detail | about 5.9 s (§1, correction) → **4.47 s** | 886 → **511 KB** (−42%) |
+
+- **The fonts are no longer the problem.** The heading font went from a 339 KB TTF to a 15 KB
+  WOFF2 (Latin only; the Devanagari subset, 90 KB, is never downloaded for English text), and the
+  text shows in a fallback font while it loads.
+- **The login page no longer downloads Recharts or the other screens.** Its LCP is 0.43 s over the
+  2.5 s limit.
+- **The signed-in pages still fail LCP on phones** (4.1–4.5 s). Their largest text (the history
+  card's description on the Dashboard, the subject's title on Subject Detail) waits for the whole
+  page's code, including the chart library, Recharts, in a 264 kB chunk (`cssColor-*.js`, 80 KB
+  compressed). The page's text can't paint until the chart's code has arrived, even though the
+  chart sits further down.
+- **TBT** is under 200 ms everywhere now (the Dashboard was 243 ms).
+- **Desktop and CLS** pass everywhere, as before.
+
+**Next step (not in T-JM-25):** loading the history chart on its own, so the page's text paints
+before Recharts arrives (a `lazy` import of the chart inside the history card, with a placeholder
+of the same height so CLS stays at 0). That would be a task in the `history` area.
 
 ## 5. Budget proposed for T-JM-24
 
-Provisional, from the numbers above; the owner sets the budget once the "after" numbers are in
-(`docs/ROADMAP.md`).
+For the owner to set (`docs/ROADMAP.md`). T-JM-24's CI check covers file sizes only, with a script
+and no new dependency; the Lighthouse targets are goals checked by hand with §3's script, unless
+the owner approves Lighthouse CI as a dependency.
 
-- On every page measured, at 375 with the mobile settings in §3: **LCP 2.5 s or less, TBT 200 ms
-  or less, CLS 0.1 or less** (the Core Web Vitals "good" thresholds, with TBT standing in for
-  INP).
-- **No JavaScript file over 500 kB** unpacked (T-JM-18's own limit).
-- A cap on what the login page downloads, set from the "after" numbers: today it is 757 KB, most
-  of it the heading font and the one script.
+**In CI (T-JM-24), from `npm run build`:**
+
+| What | Now | Proposed budget |
+| --- | --- | --- |
+| The entry script (`dist/assets/index-*.js`), unpacked | 326 kB | **350 kB** |
+| Any one JavaScript file, unpacked | 326 kB (the entry script) | **500 kB** (T-JM-18's own limit) |
+| All font files together (`dist/assets/*.woff2`) | 183 kB (90 kB of it Devanagari, never downloaded) | **200 kB** |
+
+The margins are about 7–10%: room for normal growth, but a new library in the entry script or a
+font added in the wrong format fails the check.
+
+**Goals, checked by hand at 375 with §3's script:**
+
+- **LCP 2.5 s or less, TBT 200 ms or less, CLS 0.1 or less** on every page measured (the Core Web
+  Vitals "good" thresholds, with TBT standing in for INP). Met today: CLS everywhere and TBT
+  everywhere. Not met: LCP (login 2.93 s, Dashboard 4.14 s, Subject Detail 4.47 s).
+- **The login page downloads 300 KB or less** on a first visit (264 KB today).
