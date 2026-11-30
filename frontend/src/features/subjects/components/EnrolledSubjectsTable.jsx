@@ -5,10 +5,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AddSubjectForm } from "./AddSubjectForm";
+import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Empty } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import {
     Table,
@@ -41,12 +41,67 @@ function subjectInitials(subjectCode) {
     return (letters || "?").slice(0, 2).toUpperCase();
 }
 
+// The table's empty state (F23): no subjects yet, nothing needing attention,
+// or nothing matching the search or filter, each with its way forward.
+function SubjectsEmptyState({
+    hasSubjects,
+    semesterLabel,
+    query,
+    filter,
+    onAdd,
+    onClearSearch,
+    onShowAll,
+}) {
+    if (!hasSubjects) {
+        return (
+            <EmptyState
+                title={semesterLabel ? `No subjects in ${semesterLabel}` : "No subjects yet"}
+                description={
+                    semesterLabel
+                        ? "Add a subject for this semester to track its grades."
+                        : "Add the subjects you're taking this semester to track their grades."
+                }
+                actions={<Button onClick={onAdd}>Add subject</Button>}
+            />
+        );
+    }
+    if (filter === "attention" && !query) {
+        return (
+            <EmptyState
+                title="Nothing needs attention"
+                description={`Subjects below the ${PASSING_GRADE}% passing grade show here.`}
+            />
+        );
+    }
+    return (
+        <EmptyState
+            title="No subjects match"
+            description="Try another search, or show all subjects."
+            actions={
+                <>
+                    {query && (
+                        <Button variant="outline" onClick={onClearSearch}>
+                            Clear search
+                        </Button>
+                    )}
+                    {filter !== "all" && (
+                        <Button variant="outline" onClick={onShowAll}>
+                            Show all subjects
+                        </Button>
+                    )}
+                </>
+            }
+        />
+    );
+}
+
 // subjects: rows from getEnrolledSubjects().
 // subtitle: line under the title.
 // studentId / initialSection: passed to AddSubjectForm.
 // onSubjectAdded(classItem): called after the form saves a subject.
 // addRequest: a count the page raises to open the form from elsewhere (the
 // Dashboard's empty grade history); the form opens with focus in it.
+// semesterLabel: names the semester in the empty state (My Subjects).
 export function EnrolledSubjectsTable({
     subjects = [],
     subtitle = "All your subjects for the current semester.",
@@ -54,6 +109,7 @@ export function EnrolledSubjectsTable({
     initialSection = "",
     onSubjectAdded,
     addRequest = 0,
+    semesterLabel,
 }) {
     const navigate = useNavigate();
     const [activeFilter, setActiveFilter] = useState("all");
@@ -63,8 +119,7 @@ export function EnrolledSubjectsTable({
     const [focusRequest, setFocusRequest] = useState(0);
     if (addRequest !== seenRequest) {
         setSeenRequest(addRequest);
-        setShowForm(true);
-        setFocusRequest(addRequest);
+        openFormWithFocus();
     }
 
     const needsAttentionCount = subjects.filter((row) => row.status === "below").length;
@@ -74,6 +129,12 @@ export function EnrolledSubjectsTable({
         const text = `${row.subjectCode} ${row.subjectName} ${row.professor}`.toLowerCase();
         return text.includes(query);
     });
+
+    // Opens the form and puts focus in it (a button outside the form's own).
+    function openFormWithFocus() {
+        setShowForm(true);
+        setFocusRequest((count) => count + 1);
+    }
 
     function closeForm() {
         setShowForm(false);
@@ -274,11 +335,15 @@ export function EnrolledSubjectsTable({
                                     colSpan={5}
                                     className="@max-2xl:block @max-2xl:p-0 @max-2xl:whitespace-normal"
                                 >
-                                    <Empty className="type-small text-muted-foreground">
-                                        {subjects.length === 0
-                                            ? "No subjects yet. Use + Add subject to add your first one."
-                                            : "No subjects match this filter."}
-                                    </Empty>
+                                    <SubjectsEmptyState
+                                        hasSubjects={subjects.length > 0}
+                                        semesterLabel={semesterLabel}
+                                        query={query}
+                                        filter={activeFilter}
+                                        onAdd={openFormWithFocus}
+                                        onClearSearch={() => setSearch("")}
+                                        onShowAll={() => setActiveFilter("all")}
+                                    />
                                 </TableCell>
                             </TableRow>
                         )}

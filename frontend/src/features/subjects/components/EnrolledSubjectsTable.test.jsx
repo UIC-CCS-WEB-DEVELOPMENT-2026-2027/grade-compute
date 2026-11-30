@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+// The Enrolled Subjects table's empty states (F23, T-JM-20): no subjects yet,
+// nothing needing attention, and nothing matching, each with its next step.
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
+import { EnrolledSubjectsTable } from "./EnrolledSubjectsTable";
+
+setupBrowserTests();
+
+function row(overrides = {}) {
+    return {
+        classId: "C101",
+        subjectCode: "IT101",
+        subjectName: "Computer Systems Servicing",
+        professor: "Prof. Maria Santos",
+        officialGrade: 90,
+        expectedGrade: 90,
+        status: "passing",
+        ...overrides,
+    };
+}
+
+function renderTable(props = {}) {
+    seedBrowser();
+    return render(
+        <MemoryRouter>
+            <EnrolledSubjectsTable studentId="U1" {...props} />
+        </MemoryRouter>,
+    );
+}
+
+describe("EnrolledSubjectsTable empty states", () => {
+    it("offers to add the first subject, with focus in the form", () => {
+        renderTable({ subjects: [] });
+
+        expect(screen.getByText("No subjects yet")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Add subject" }));
+
+        expect(screen.getByText("New Subject Request")).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
+    });
+
+    it("names the semester on My Subjects", () => {
+        renderTable({ subjects: [], semesterLabel: "First Semester 2026–2027" });
+
+        expect(screen.getByText("No subjects in First Semester 2026–2027")).toBeTruthy();
+        expect(
+            screen.getByText("Add a subject for this semester to track its grades."),
+        ).toBeTruthy();
+    });
+
+    it("says nothing needs attention when every subject is passing", () => {
+        renderTable({ subjects: [row()] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Needs attention" }));
+
+        expect(screen.getByText("Nothing needs attention")).toBeTruthy();
+        expect(screen.getByText("Subjects below the 75% passing grade show here.")).toBeTruthy();
+    });
+
+    it("clears a search that matches nothing", () => {
+        renderTable({ subjects: [row()] });
+
+        fireEvent.change(screen.getByLabelText("Search subjects"), {
+            target: { value: "chemistry" },
+        });
+        expect(screen.getByText("No subjects match")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Show all subjects" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+
+        expect(screen.getByLabelText("Search subjects").value).toBe("");
+        expect(screen.getByText("Computer Systems Servicing")).toBeTruthy();
+    });
+
+    it("offers both ways out when a search finds nothing among subjects needing attention", () => {
+        renderTable({ subjects: [row({ status: "below", expectedGrade: 60 })] });
+
+        fireEvent.click(screen.getByRole("button", { name: /Needs attention/ }));
+        fireEvent.change(screen.getByLabelText("Search subjects"), {
+            target: { value: "chemistry" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Show all subjects" }));
+
+        expect(screen.getByRole("button", { name: "Clear search" })).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "All subjects" }).getAttribute("aria-pressed"),
+        ).toBe("true");
+    });
+});
