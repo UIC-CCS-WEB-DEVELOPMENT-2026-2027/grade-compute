@@ -124,7 +124,7 @@ describe("adding a subject (F4)", () => {
 
     it("sends it to the API with the student's section and the chosen rule", async () => {
         const server = await openForm({
-            "POST /enrolments": () => ({ status: 201, data: makeApiEnrolments()[0] }),
+            "POST /enrolments": () => ({ status: 201, data: { data: makeApiEnrolments()[0] } }),
         });
         expect(screen.getByLabelText("Program / section").value).toBe("BSIT-2A");
         await act(async () => {
