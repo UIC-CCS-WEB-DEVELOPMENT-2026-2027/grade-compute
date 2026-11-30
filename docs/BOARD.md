@@ -654,7 +654,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: free
+- State: held by June-05 for T-JM-6 since 2026-11-30
 - Files: frontend/src/services/migrations.js, frontend/src/services/db.json, SCHEMA_VERSION
 
 ### LOCK-deps · Dependencies
