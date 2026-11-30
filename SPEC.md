@@ -296,3 +296,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-11-30:** §5 (`spec/data-model.md`): `school_classes.created_by` is restrict on delete, not cascade, so deleting a professor can't remove their classes and their students' scores (T-JM-3, owner approved).
 - **2026-11-30:** F14 (`spec/features.md`): a chosen Settings photo is cropped and resized to 256 by 256 px (JPEG) before it is saved, one still over 300 KB is refused, and a file that can't be read says so (T-26, owner approved).
 - **2026-11-30:** F23 (`spec/features.md`): empty states, one pattern and the agreed wording for each screen; F2a: the Dashboard's made-up Recent Updates are removed and the card shows F23's "No updates yet" until T-1; §7: an empty-states bullet (T-JM-20, owner approved).
+- **2026-11-30:** F23 (`spec/features.md`): the Dashboard's two empty states are built; the grade history's names the term shown (`<term>`) instead of always "Prelim" (T-JM-20, owner approved).
