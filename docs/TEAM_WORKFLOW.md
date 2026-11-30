@@ -130,7 +130,7 @@ quickly, then free the lock.
 
 | Lock | Files | Why it must be one at a time |
 | --- | --- | --- |
-| `LOCK-data` | `frontend/src/services/migrations.js`, `frontend/src/services/db.json`, `SCHEMA_VERSION` | Two schema changes can't share one version number |
+| `LOCK-data` | `backend/database/migrations/`, `backend/database/seeders/` | Two migrations written at the same time can change the same table in clashing ways, and run in the wrong order |
 | `LOCK-deps` | `frontend/package.json`, `frontend/package-lock.json` | The lockfile almost never merges cleanly |
 | `LOCK-spec` | `SPEC.md`, `spec/` | Changes go through the owner's protocol in AGENTS.md §2 anyway |
 

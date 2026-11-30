@@ -41,7 +41,7 @@ The codebase and UI clean-up is finished (PR #118, follow-ups in PR #119; see `d
 **Allowed, inside the task you were given and its Areas on `docs/BOARD.md`:**
 
 - What the task's "Done when" describes, including new features, screens, routes, form fields and user flows
-- Changes to how a grade is computed, rounded or displayed, to user-facing wording, or to stored data, only when the task says so. Stored-data changes come with a migration in `frontend/src/services/migrations.js` and a new `SCHEMA_VERSION`
+- Changes to how a grade is computed, rounded or displayed, to user-facing wording, or to stored data, only when the task says so. Stored-data changes come with a new Laravel migration in `backend/database/migrations/` (`php artisan make:migration`; never edit one that has already run), the seeders updated to match, and `spec/data-model.md` §5 updated through its protocol (section 2). They need LOCK-data
 - Refactoring, tests and styling fixes inside the task's Areas that the task needs
 
 **Needs the owner first (stop and ask):**
