@@ -1,0 +1,241 @@
+# CompUGrade — Load performance
+
+T-JM-25. How fast the React app's first visit is, measured with Lighthouse before and after the
+two loading tasks: T-JM-18 (lazy-load the pages) and T-JM-19 (smaller fonts). It ends with the
+budget proposed for T-JM-24 (a performance budget in CI). Read-only: nothing in the app changed
+for this report.
+
+**Status:** complete (2026-11-30). "Before" in §1, "after" in §4, the budget the owner
+approved in §5.
+
+## 1. Results before T-JM-18 and T-JM-19
+
+`main` at `7478167` (after PR #166). Each number is the median of 3 runs. A first visit: the
+browser's HTTP cache starts empty.
+
+| Page | Width | Score | FCP | LCP | TBT | CLS | Downloaded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Login (`/`) | 375 | 80 | 0.91 s | **5.11 s** | 95 ms | 0.000 | 757 KB |
+| Login (`/`) | 1440 | 99 | 0.25 s | 0.94 s | 0 ms | 0.000 | 757 KB |
+| Dashboard | 375 | 76 | 0.91 s | **5.30 s** | 243 ms | 0.000 | 778 KB |
+| Dashboard | 1440 | 99 | 0.25 s | 1.00 s | 25 ms | 0.001 | 778 KB |
+| Subject Detail (C101, Prelim) | 375 | 98 | 0.91 s | 0.91 s | 156 ms | 0.000 | 886 KB |
+| Subject Detail (C101, Prelim) | 1440 | 98 | 0.25 s | 1.08 s | 22 ms | 0.000 | 886 KB |
+
+Against the Core Web Vitals "good" thresholds (web.dev: LCP 2.5 s or less, INP 200 ms or less,
+CLS 0.1 or less):
+
+- **LCP fails on phones** for the login page and the Dashboard: about 5 s, twice the limit.
+  Desktop passes everywhere.
+- **CLS passes** everywhere. Nothing moves while the page loads.
+- **TBT**, the lab stand-in for INP (see §3), is over 200 ms on the Dashboard on a phone.
+
+**Correction, found while measuring §4:** at 375 the signed-in pages gave two kinds of result with
+the same files. Subject Detail's three runs were 0.91 s, 0.91 s and **5.90 s**, and the Dashboard's
+5.30 s, 0.91 s and 5.30 s. In the fast runs Lighthouse's simulation dated the largest text to the
+first paint. So the 0.91 s median above for Subject Detail understates it: like the other two
+pages, it was about 5–6 s on a phone. The "after" runs (§4) didn't split this way.
+
+## 2. What makes it slow
+
+The same files load on every page, because the app is one bundle:
+
+| File | Downloaded | Note |
+| --- | --- | --- |
+| `Khand-SemiBold.ttf` | 339 KB | The heading font, as an uncompressed TTF. The largest file on every page |
+| `index.js` | 322 KB (1.1 MB unpacked) | Every screen and Recharts. Lighthouse counts 226 KB of it unused on the login page |
+| `GeneralSans-Regular.otf` | 45 KB | The body font, as OTF |
+| `congrats-voice.mp3` | 107 KB | Subject Detail only (the celebration sound) |
+| `index.css` | 25 KB | The only render-blocking file |
+
+- **The phone LCP is the text, waiting for its font and the script.** The largest element is
+  text: "CompUGrade." on the login page, the history card's description on the Dashboard, and the
+  page title on Subject Detail. It can't show until the 322 KB script has run, and the heading
+  font is a 339 KB download.
+- **No `@font-face` sets `font-display`**, and Lighthouse flags the four font files on Subject
+  Detail.
+- T-JM-18 targets the script (the login page stops downloading Recharts and every screen).
+  T-JM-19 targets the fonts (WOFF2 files and `font-display: swap`).
+
+## 3. Method
+
+- **Build:** `npm run build`, then `npx vite preview --port 4173`, in `frontend/`.
+- **Lighthouse 13.6.0** from `npx`, on Playwright's Chromium (Chrome 158). Nothing was added to
+  `frontend/package.json`. Performance category only.
+- **375:** Lighthouse's mobile settings at 375 × 812 (device scale 2): simulated slow 4G (150 ms
+  round trip, 1.6 Mbps) and a 4× slower CPU.
+- **1440:** Lighthouse's desktop preset at 1440 × 900: 40 ms round trip, 10 Mbps, no CPU slowdown.
+- **Signed in:** each run gets a new browser profile whose `localStorage` holds the seed database
+  (`frontend/src/services/db.json`) and, except for the login page, `activeUserId` `U1`. The
+  HTTP cache is then cleared, and Lighthouse runs with `--disable-storage-reset` so it keeps
+  `localStorage`. Without that, the signed-in pages redirect to the login page.
+- **INP isn't measured.** A Lighthouse page load has no user interaction, so it reports Total
+  Blocking Time (TBT) instead, which web.dev gives as the lab stand-in for INP. A real INP needs
+  a Lighthouse "timespan" run with scripted clicks, or field data from the hosted app.
+- **Why not DevTools by hand:** the board's task says Lighthouse in Chrome DevTools. The same
+  Lighthouse, run from the command line, gives repeatable runs and the medians (owner decision,
+  2026-11-30).
+
+The script (run from `frontend/`, with the preview server up; it writes each run's JSON report and
+a summary to `<out-dir>`):
+
+```sh
+node measure.mjs <out-dir> <path to lighthouse/cli/index.js> <label>
+```
+
+```js
+// measure.mjs: Lighthouse 3 times per page and width on the preview build; prints the medians.
+import { spawn, spawnSync } from "node:child_process";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const [outDir, lighthouseCli, label] = process.argv.slice(-3);
+const base = "http://localhost:4173";
+const db = await readFile("src/services/db.json", "utf8");
+await mkdir(outDir, { recursive: true });
+
+// A Chromium with its own profile and a debugging port, seeded through Playwright, then left
+// running for Lighthouse with an empty HTTP cache.
+async function open(dir, signedIn, port) {
+    const proc = spawn(chromium.executablePath(), [
+        `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--headless=new",
+        "--no-first-run", "--no-default-browser-check", "about:blank",
+    ], { stdio: "ignore" });
+    let browser;
+    for (let i = 0; i < 50 && !browser; i++) {
+        try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); }
+        catch { await new Promise((r) => setTimeout(r, 200)); }
+    }
+    const page = browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].newPage());
+    await page.goto(base + "/");
+    await page.evaluate(({ db, signedIn }) => {
+        localStorage.clear();
+        localStorage.setItem("compugrade_db", db);
+        if (signedIn) localStorage.setItem("activeUserId", "U1");
+    }, { db, signedIn });
+    await page.goto("about:blank");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.clearBrowserCache");
+    await browser.close().catch(() => {}); // disconnects; the browser keeps running
+    return { close: () => proc.kill() };
+}
+
+const PORT = 9301;
+let runCount = 0;
+const PAGES = [
+    { name: "login", url: "/", signedIn: false },
+    { name: "dashboard", url: "/student/dashboard", signedIn: true },
+    { name: "subject-detail", url: "/student/subject/C101?term=prelim", signedIn: true },
+];
+const WIDTHS = {
+    375: ["--form-factor=mobile", "--screenEmulation.mobile", "--screenEmulation.width=375",
+          "--screenEmulation.height=812", "--screenEmulation.deviceScaleFactor=2"],
+    1440: ["--preset=desktop", "--screenEmulation.width=1440", "--screenEmulation.height=900",
+           "--screenEmulation.deviceScaleFactor=1"],
+};
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+const rows = [];
+for (const p of PAGES) {
+    for (const [width, flags] of Object.entries(WIDTHS)) {
+        const runs = [];
+        for (let i = 1; i <= 3; i++) {
+            const browser = await open(path.join(outDir, `profile-${label}-${++runCount}`),
+                p.signedIn, PORT);
+            const file = path.join(outDir, `${label}-${p.name}-${width}-${i}.json`);
+            const r = spawnSync(process.execPath, [lighthouseCli, base + p.url, ...flags,
+                "--only-categories=performance", "--disable-storage-reset", "--output=json",
+                `--output-path=${file}`, "--quiet", `--port=${PORT}`], { encoding: "utf8" });
+            browser.close();
+            await new Promise((done) => setTimeout(done, 500));
+            if (r.status !== 0) throw new Error(r.stderr);
+            const report = JSON.parse(await readFile(file, "utf8"));
+            if (!report.finalDisplayedUrl.endsWith(p.url)) {
+                throw new Error(`${p.url} redirected to ${report.finalDisplayedUrl}`);
+            }
+            const a = report.audits;
+            runs.push({
+                score: report.categories.performance.score * 100,
+                fcp: a["first-contentful-paint"].numericValue,
+                lcp: a["largest-contentful-paint"].numericValue,
+                tbt: a["total-blocking-time"].numericValue,
+                cls: a["cumulative-layout-shift"].numericValue,
+                kb: a["total-byte-weight"].numericValue / 1024,
+            });
+        }
+        const m = Object.fromEntries(Object.keys(runs[0]).map((k) => [k, median(runs.map((r) => r[k]))]));
+        rows.push({ page: p.name, width, ...m });
+        console.log(p.name, width, JSON.stringify(m));
+    }
+}
+await writeFile(path.join(outDir, `${label}-summary.json`), JSON.stringify(rows, null, 2));
+```
+
+Lighthouse's own CLI is found in the npx cache after `npx --yes lighthouse --version`
+(`<npm cache>/_npx/<hash>/node_modules/lighthouse/cli/index.js`). It is run with `node` rather
+than through `npx`, because the Chromium path has a space in it.
+
+## 4. Results after T-JM-18 and T-JM-19
+
+`main` at `472449f` (after PRs #173 and #175, and the Dependabot updates merged with them).
+Measured the same way as §1, on 2026-11-30.
+
+| Page | Width | Score | FCP | LCP | TBT | CLS | Downloaded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Login (`/`) | 375 | 95 | 0.91 s | **2.93 s** | 20 ms | 0.000 | 264 KB |
+| Login (`/`) | 1440 | 100 | 0.37 s | 0.65 s | 0 ms | 0.000 | 264 KB |
+| Dashboard | 375 | 83 | 0.91 s | **4.14 s** | 194 ms | 0.001 | 398 KB |
+| Dashboard | 1440 | 99 | 0.38 s | 0.87 s | 0 ms | 0.003 | 398 KB |
+| Subject Detail (C101, Prelim) | 375 | 82 | 0.91 s | **4.47 s** | 176 ms | 0.000 | 511 KB |
+| Subject Detail (C101, Prelim) | 1440 | 99 | 0.37 s | 0.96 s | 5 ms | 0.004 | 511 KB |
+
+A second full set of runs gave the same figures within 20 ms.
+
+**What changed, at 375:**
+
+| Page | LCP before → after | Downloaded before → after |
+| --- | --- | --- |
+| Login | 5.11 s → **2.93 s** (−43%) | 757 → **264 KB** (−65%) |
+| Dashboard | 5.30 s → **4.14 s** (−22%) | 778 → **398 KB** (−49%) |
+| Subject Detail | about 5.9 s (§1, correction) → **4.47 s** | 886 → **511 KB** (−42%) |
+
+- **The fonts are no longer the problem.** The heading font went from a 339 KB TTF to a 15 KB
+  WOFF2 (Latin only; the Devanagari subset, 90 KB, is never downloaded for English text), and the
+  text shows in a fallback font while it loads.
+- **The login page no longer downloads Recharts or the other screens.** Its LCP is 0.43 s over the
+  2.5 s limit.
+- **The signed-in pages still fail LCP on phones** (4.1–4.5 s). Their largest text (the history
+  card's description on the Dashboard, the subject's title on Subject Detail) waits for the whole
+  page's code, including the chart library, Recharts, in a 264 kB chunk (`cssColor-*.js`, 80 KB
+  compressed). The page's text can't paint until the chart's code has arrived, even though the
+  chart sits further down.
+- **TBT** is under 200 ms everywhere now (the Dashboard was 243 ms).
+- **Desktop and CLS** pass everywhere, as before.
+
+**Next step (not in T-JM-25):** loading the history chart on its own, so the page's text paints
+before Recharts arrives (a `lazy` import of the chart inside the history card, with a placeholder
+of the same height so CLS stays at 0). That would be a task in the `history` area.
+
+## 5. Budget for T-JM-24
+
+**Approved by the owner as proposed (2026-11-30).** T-JM-24's CI check covers file sizes only, with a script
+and no new dependency; the Lighthouse targets are goals checked by hand with §3's script, unless
+the owner approves Lighthouse CI as a dependency.
+
+**In CI (T-JM-24), from `npm run build`:**
+
+| What | Now | Budget |
+| --- | --- | --- |
+| The entry script (`dist/assets/index-*.js`), unpacked | 326 kB | **350 kB** |
+| Any one JavaScript file, unpacked | 326 kB (the entry script) | **500 kB** (T-JM-18's own limit) |
+| All font files together (`dist/assets/*.woff2`) | 183 kB (90 kB of it Devanagari, never downloaded) | **200 kB** |
+
+The margins are about 7–10%: room for normal growth, but a new library in the entry script or a
+font added in the wrong format fails the check.
+
+**Goals, checked by hand at 375 with §3's script:**
+
+- **LCP 2.5 s or less, TBT 200 ms or less, CLS 0.1 or less** on every page measured (the Core Web
+  Vitals "good" thresholds, with TBT standing in for INP). Met today: CLS everywhere and TBT
+  everywhere. Not met: LCP (login 2.93 s, Dashboard 4.14 s, Subject Detail 4.47 s).
+- **The login page downloads 300 KB or less** on a first visit (264 KB today).
