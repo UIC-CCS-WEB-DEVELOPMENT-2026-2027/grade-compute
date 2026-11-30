@@ -177,10 +177,17 @@ describe("page details", () => {
         expect(screen.getByText("3 units")).toBeTruthy();
     });
 
-    it('says "Subject not found" for a class the student is not in', () => {
+    it("says the subject isn't available for a class the student is not in (F23)", () => {
         renderPage(makeSeedDb(), "/student/subject/C999");
-        expect(screen.getByRole("heading", { name: "Subject not found" })).toBeTruthy();
-        expect(screen.getByText("This subject is not available for your account.")).toBeTruthy();
+        expect(
+            screen.getByRole("heading", { level: 1, name: "This subject isn't available" }),
+        ).toBeTruthy();
+        expect(
+            screen.getByText("It may have been removed, or it belongs to another account."),
+        ).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Back to My Subjects" }).getAttribute("href")).toBe(
+            "/student/subject",
+        );
     });
 });
 

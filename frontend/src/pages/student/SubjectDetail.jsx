@@ -3,6 +3,7 @@ import { TargetIcon } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
 import { CurrentTermRecords } from "@/features/term-records/components/CurrentTermRecords";
 import { DraftInput } from "@/components/DraftInput";
+import { EmptyState } from "@/components/EmptyState";
 import { GradeGauge } from "@/components/GradeGauge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,8 +43,20 @@ export function SubjectDetail() {
     if (!found) {
         return (
             <PageShell showHeader={false} showFooter={false}>
-                <h1 className="type-page-title">Subject not found</h1>
-                <p>This subject is not available for your account.</p>
+                <EmptyState
+                    title={
+                        <h1 className="m-0 type-page-title">This subject isn&apos;t available</h1>
+                    }
+                    description="It may have been removed, or it belongs to another account."
+                    actions={
+                        <Link
+                            to="/student/subject"
+                            className={cn(buttonVariants(), "no-underline")}
+                        >
+                            Back to My Subjects
+                        </Link>
+                    }
+                />
             </PageShell>
         );
     }
