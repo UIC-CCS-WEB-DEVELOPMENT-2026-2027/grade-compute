@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The Dashboard's empty states (F23, F2a; T-JM-20): no made-up updates, and a
 // new student's empty grade history opens the add-subject form.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
@@ -57,7 +57,8 @@ describe("grade history for a new student", () => {
         renderPage(newStudentDb());
         expect(screen.queryByText("New Subject Request")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "Add subject" }));
+        const history = screen.getByRole("region", { name: "Prelim Grade History" });
+        fireEvent.click(within(history).getByRole("button", { name: "Add subject" }));
 
         expect(screen.getByText("New Subject Request")).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));

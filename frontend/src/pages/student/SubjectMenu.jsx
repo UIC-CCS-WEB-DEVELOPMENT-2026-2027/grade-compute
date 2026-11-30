@@ -79,6 +79,11 @@ export function SubjectMenu() {
                 }
                 studentId={studentId}
                 initialSection={studentSection}
+                semesterLabel={
+                    selectedSemester
+                        ? `${selectedSemester.semester} ${selectedSemester.academicYear}`
+                        : undefined
+                }
                 // New subjects go into the current semester, so show it.
                 onSubjectAdded={(classItem) => setSelectedSemesterId(getClassSemesterId(classItem))}
             />
