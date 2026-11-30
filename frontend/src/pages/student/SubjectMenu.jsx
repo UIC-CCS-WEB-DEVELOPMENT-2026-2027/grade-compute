@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { PageShell } from "@/components/layout/PageShell";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
@@ -20,6 +21,20 @@ export function SubjectMenu() {
     const student = dbData?.users?.find((user) => user.id === studentId);
     const [selectedSemesterId, setSelectedSemesterId] = useState(DEFAULT_SEMESTER_ID);
     const studentSection = student?.programSection ?? "";
+    // "Add subject" elsewhere (the sidebar, the sandbox picker) links here with
+    // ?add=subject: each such visit opens the form once, then the query goes.
+    const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const addRequested = searchParams.get("add") === "subject";
+    const [addRequest, setAddRequest] = useState(0);
+    const [seenKey, setSeenKey] = useState(null);
+    if (addRequested && location.key !== seenKey) {
+        setSeenKey(location.key);
+        setAddRequest((count) => count + 1);
+    }
+    useEffect(() => {
+        if (addRequested) setSearchParams({}, { replace: true });
+    }, [addRequested, setSearchParams]);
 
     if (!dbData) {
         return (
@@ -79,6 +94,7 @@ export function SubjectMenu() {
                 }
                 studentId={studentId}
                 initialSection={studentSection}
+                addRequest={addRequest}
                 semesterLabel={
                     selectedSemester
                         ? `${selectedSemester.semester} ${selectedSemester.academicYear}`

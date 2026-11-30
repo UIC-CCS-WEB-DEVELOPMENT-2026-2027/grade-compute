@@ -115,7 +115,7 @@ export function EnrolledSubjectsTable({
     const [activeFilter, setActiveFilter] = useState("all");
     const [search, setSearch] = useState("");
     const [showForm, setShowForm] = useState(false);
-    const [seenRequest, setSeenRequest] = useState(addRequest);
+    const [seenRequest, setSeenRequest] = useState(0);
     const [focusRequest, setFocusRequest] = useState(0);
     if (addRequest !== seenRequest) {
         setSeenRequest(addRequest);
