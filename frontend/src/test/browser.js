@@ -4,6 +4,7 @@
 // API (test/api.js) and the seed student signed in through it.
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { forgetCache } from "@/services/apiCache";
 import { loadSession } from "@/services/auth";
 import { fakeApi } from "./api.js";
 import { makeSeedDb } from "./fixtures.js";
@@ -32,6 +33,7 @@ export function readRecord(classId = "C101", studentId = "U1") {
 export function setupBrowserTests() {
     beforeEach(async () => {
         localStorage.clear();
+        forgetCache();
         fakeApi();
         await loadSession({ force: true });
         window.matchMedia = (query) => ({

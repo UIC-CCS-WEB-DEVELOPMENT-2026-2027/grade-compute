@@ -6,6 +6,7 @@
 // GET /api/user), "signedOut", or "error" (the API couldn't be asked; error
 // says why). isSlow: no answer after 5 seconds.
 import { SLOW_AFTER_MS, api, onSessionExpired } from "@/services/api";
+import { forgetCache } from "@/services/apiCache";
 
 const SIGNED_OUT = { status: "signedOut", user: null, error: null, isSlow: false };
 
@@ -14,6 +15,8 @@ let loading = null;
 const listeners = new Set();
 
 function setSession(next) {
+    // Another account, or none: nothing read for the last one may show.
+    if (next.user?.id !== session.user?.id) forgetCache();
     session = next;
     listeners.forEach((listener) => listener());
 }

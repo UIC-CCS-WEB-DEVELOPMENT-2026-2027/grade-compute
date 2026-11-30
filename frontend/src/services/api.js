@@ -14,6 +14,7 @@
 // - 401 and 419 call the handler the app registers with onSessionExpired,
 //   which sends the user to sign in and back (spec/api.md §4).
 import axios from "axios";
+import { clearCache } from "@/services/apiCache";
 
 const API_TIMEOUT_MS = 20_000;
 const WAKING_TIMEOUT_MS = 90_000;
@@ -69,7 +70,10 @@ export function wakeHost() {
     ensureCsrfCookie().catch(() => {});
 }
 
+// After a write: no cached read is fresh any more (services/apiCache.js), and
+// the screens showing data read it again.
 export function notifyDataChanged() {
+    clearCache();
     window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
 }
 
