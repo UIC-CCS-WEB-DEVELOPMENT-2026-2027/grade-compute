@@ -682,8 +682,8 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-6 since 2026-11-30
-- Files: frontend/src/services/migrations.js, frontend/src/services/db.json, SCHEMA_VERSION
+- State: free
+- Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
 
@@ -692,5 +692,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-6 since 2026-11-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
