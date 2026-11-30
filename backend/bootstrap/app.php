@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsUsable;
+use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,8 +15,25 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Sanctum's SPA cookie sign-in: requests from the React app's site
+        // (SANCTUM_STATEFUL_DOMAINS) use the session cookie (spec/api.md §1).
+        $middleware->statefulApi();
+        // 60 requests a minute per user on every /api route (spec/api.md §3);
+        // the limiters are in AppServiceProvider.
+        $middleware->throttleApi();
+        // spec/api.md §2's account status and role checks, named for the routes.
+        $middleware->alias([
+            'account' => EnsureAccountIsUsable::class,
+            'role' => EnsureUserHasRole::class,
+        ]);
+        // The API has no sign-in page to send guests to: they get a 401.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Every /api error is JSON in Laravel's format, `message` and, for a
+        // 422, `errors`, whatever the Accept header says (spec/api.md §4).
+        // With APP_DEBUG=false a 500 says only "Server Error".
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson()
+        );
     })->create();
