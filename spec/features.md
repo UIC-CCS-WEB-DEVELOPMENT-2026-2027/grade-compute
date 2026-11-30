@@ -200,17 +200,19 @@ See §6.
 | Where | Title | Description | Button | Status |
 | --- | --- | --- | --- | --- |
 | Dashboard, grade history, no subjects | No grade history yet | Each subject's &lt;term&gt; grade shows here after its first scored task. | Add subject | [BUILT] |
-| Enrolled Subjects, no subjects | No subjects yet | Add the subjects you're taking this semester to track their grades. | Add subject | [PLANNED] |
-| Enrolled Subjects, no match | No subjects match | Try another search, or show all subjects. | Clear search / Show all subjects | [PLANNED] |
-| Enrolled Subjects, "Needs attention" empty | Nothing needs attention | Subjects below 75% or missing a target show here. (The wording must match what the filter actually checks.) | — | [PLANNED] |
+| Enrolled Subjects, no subjects | No subjects yet | Add the subjects you're taking this semester to track their grades. | Add subject | [BUILT] |
+| Enrolled Subjects, no match | No subjects match | Try another search, or show all subjects. | Clear search / Show all subjects | [BUILT] |
+| Enrolled Subjects, "Needs attention" empty | Nothing needs attention | Subjects below the 75% passing grade show here. | — | [BUILT] |
 | Dashboard, Recent Updates (F2a) | No updates yet | Your professors' posted grades will show here. | — | [BUILT] |
-| My Subjects, a semester with no subjects | No subjects in &lt;semester&gt; | Add a subject for this semester, or pick another one above. | Add subject | [PLANNED] |
-| Current Term Records, a term with no tasks at all | No &lt;term&gt; tasks yet | Your professor's tasks show here when they're posted. You can also add your own. | Add custom task | [PLANNED] |
-| Subject Detail, subject not available | This subject isn't available | It may have been removed, or it belongs to another account. | Back to My Subjects | [PLANNED] |
-| Subject Detail, rule deleted | This subject's grading rule was deleted | Choose another rule for it on the Grade rules page. | Go to Grade rules | [PLANNED] |
-| Sandbox, a term with no tasks (a note above the plan) | — | No &lt;term&gt; tasks yet, so this plan assumes one task per criterion. Change it in step 2. | — | [PLANNED] |
-| Grade rules, no rules | No rules yet | A rule says how each part of your work adds up to your grade. | New rule | [PLANNED] |
-| Rule page, rule not available | This rule isn't available | It may have been deleted. | All rules | [PLANNED] |
+| My Subjects, a semester with no subjects | No subjects in &lt;semester&gt; | Add a subject for this semester to track its grades. | Add subject | [BUILT] |
+| Current Term Records, a term with no tasks at all | No &lt;term&gt; tasks yet | Your professor's tasks show here when they're posted. You can also add your own. | Add custom task | [BUILT] |
+| Subject Detail, subject not available | This subject isn't available | It may have been removed, or it belongs to another account. | Back to My Subjects | [BUILT] |
+| Subject Detail, rule deleted | This subject's grading rule was deleted | Choose another rule for it on the Grade rules page. | Go to Grade rules | [BUILT] |
+| Sandbox, a term with no tasks (a note above the plan) | — | No &lt;term&gt; tasks yet, so this plan assumes one task per criterion. Change it in step 2. | — | [BUILT] |
+| Grade rules, no rules | No rules yet | A rule says how each part of your work adds up to your grade. | New rule | [BUILT] |
+| Rule page, rule not available | This rule isn't available | It may have been deleted. | All rules | [BUILT] |
+| Sidebar, My Subjects list, no subjects (a line in the list, open or minimised) | No subjects yet | — | Add subject (opens the add form on My Subjects) | [BUILT] |
+| Sandbox subject picker, no subjects | No subjects yet | Add a subject to plan its target grade here. | Add subject (opens the add form on My Subjects) | [BUILT] |
 
 - **Current Term Records:** a term with no tasks at all shows its message once. When only some criteria are empty, each empty criterion keeps its own line ("No AT records for Midterm yet.").
 - **"Not available" rows** may become the "Not found" page (T-JM-21) if that task decides so.
