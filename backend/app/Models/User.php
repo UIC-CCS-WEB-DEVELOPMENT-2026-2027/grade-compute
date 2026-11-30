@@ -30,6 +30,15 @@ class User extends Authenticatable
     public const PRUNABLE_ROLES = ['student', 'parent'];
 
     /**
+     * The database's defaults, so a new user has them before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'must_change_password' => false,
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>

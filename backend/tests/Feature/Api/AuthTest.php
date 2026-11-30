@@ -1,0 +1,207 @@
+<?php
+
+// Register, sign in, sign out and GET /api/user (spec/api.md §5.1), through
+// Sanctum's cookie sign-in as the React app uses it.
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+
+uses(RefreshDatabase::class);
+
+// The React app's address (SANCTUM_STATEFUL_DOMAINS in phpunit.xml), so the
+// requests use the session cookie.
+beforeEach(fn () => $this->withHeader('Origin', 'http://localhost:5173'));
+
+function registration(array $overrides = []): array
+{
+    return array_merge([
+        'name' => 'Ana Reyes',
+        'email' => 'Ana@Student.edu',
+        'password' => 'Secret#123',
+        'passwordConfirmation' => 'Secret#123',
+        'role' => 'student',
+    ], $overrides);
+}
+
+describe('register', function () {
+    it('creates a signed-in student with a hashed password and a profile', function () {
+        $this->postJson('/api/register', registration())
+            ->assertCreated()
+            ->assertExactJson(['data' => [
+                'id' => User::sole()->id,
+                'name' => 'Ana Reyes',
+                'email' => 'ana@student.edu',
+                'role' => 'student',
+                'status' => 'active',
+                'mustChangePassword' => false,
+                'hasPhoto' => false,
+            ]]);
+
+        $user = User::with('profile')->sole();
+        expect($user->password)->not->toBe('Secret#123')
+            ->and(Hash::check('Secret#123', $user->password))->toBeTrue()
+            ->and($user->profile->program_section)->toBe('New Student');
+        $this->assertAuthenticatedAs($user);
+    });
+
+    it('makes a professor wait for approval', function () {
+        $this->postJson('/api/register', registration(['role' => 'professor']))
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'pending');
+        expect(User::with('profile')->sole()->profile->program_section)->toBeNull();
+    });
+
+    it('lets a parent register', function () {
+        $this->postJson('/api/register', registration(['role' => 'parent']))
+            ->assertCreated()
+            ->assertJsonPath('data.role', 'parent')
+            ->assertJsonPath('data.status', 'active');
+    });
+
+    it('refuses the administrator role', function () {
+        $this->postJson('/api/register', registration(['role' => 'admin']))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.role.0', 'Choose Student, Professor or Parent.');
+        expect(User::count())->toBe(0);
+    });
+
+    it('uses F1\'s messages', function (array $fields, string $field, string $message) {
+        $this->postJson('/api/register', registration($fields))
+            ->assertUnprocessable()
+            ->assertJsonPath("errors.$field.0", $message);
+    })->with([
+        'no name' => [['name' => ''], 'name', 'Full name is required.'],
+        'a long name' => [['name' => str_repeat('a', 101)], 'name', 'Use 100 characters or fewer.'],
+        'no email' => [['email' => ''], 'email', 'Email is required.'],
+        'a bad email' => [['email' => 'ana'], 'email', 'Enter a valid email address.'],
+        'no password' => [['password' => ''], 'password', 'Password is required.'],
+        'a short password' => [['password' => 'Ab#1'], 'password', 'Use at least 8 characters.'],
+        'no uppercase' => [['password' => 'secret#123'], 'password', 'Include an uppercase letter, a number, and a special character.'],
+        'no number' => [['password' => 'Secret#abc'], 'password', 'Include an uppercase letter, a number, and a special character.'],
+        'no special character' => [['password' => 'Secret1234'], 'password', 'Include an uppercase letter, a number, and a special character.'],
+        'no confirmation' => [['passwordConfirmation' => ''], 'passwordConfirmation', 'Please confirm your password.'],
+        'a different confirmation' => [['passwordConfirmation' => 'Other#123'], 'passwordConfirmation', 'Passwords do not match.'],
+        'no role' => [['role' => ''], 'role', 'Choose Student, Professor or Parent.'],
+    ]);
+
+    it('refuses an email that is already registered, in any case', function () {
+        User::factory()->create(['email' => 'ana@student.edu']);
+
+        $this->postJson('/api/register', registration(['email' => 'ANA@student.edu']))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'This email is already registered. Please log in.');
+    });
+
+    it('allows 5 registrations a minute from one address', function () {
+        foreach (range(1, 5) as $n) {
+            $this->postJson('/api/register', registration(['email' => "ana$n@student.edu"]))
+                ->assertCreated();
+            $this->postJson('/api/logout');
+        }
+
+        $this->postJson('/api/register', registration(['email' => 'ana6@student.edu']))
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+    });
+});
+
+describe('login', function () {
+    beforeEach(function () {
+        $this->user = User::factory()->create([
+            'email' => 'ana@student.edu',
+            'password' => 'Secret#123',
+            'role' => 'student',
+            'status' => 'active',
+        ]);
+    });
+
+    it('signs in with the email in any case', function () {
+        $this->postJson('/api/login', ['email' => 'ANA@student.edu', 'password' => 'Secret#123'])
+            ->assertOk()
+            ->assertJsonPath('data.id', $this->user->id);
+        $this->assertAuthenticatedAs($this->user);
+    });
+
+    it('gives one message for a wrong password and an unknown email', function (string $email, string $password) {
+        $this->postJson('/api/login', ['email' => $email, 'password' => $password])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'The email or password is incorrect.');
+        $this->assertGuest();
+    })->with([
+        'a wrong password' => ['ana@student.edu', 'Wrong#123'],
+        'an unknown email' => ['nobody@student.edu', 'Secret#123'],
+    ]);
+
+    it('asks for both fields', function () {
+        $this->postJson('/api/login', [])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', 'Email is required.')
+            ->assertJsonPath('errors.password.0', 'Password is required.');
+    });
+
+    it('refuses a deactivated account, after checking its password', function () {
+        $this->user->update(['status' => 'deactivated']);
+
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
+            ->assertForbidden()
+            ->assertJsonPath('message', "This account is deactivated. Contact your school's administrator.");
+        $this->assertGuest();
+
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Wrong#123'])
+            ->assertUnprocessable();
+    });
+
+    it('lets a pending professor sign in', function () {
+        $professor = User::factory()->create([
+            'email' => 'new@faculty.edu',
+            'password' => 'Secret#123',
+            'role' => 'professor',
+            'status' => 'pending',
+        ]);
+
+        $this->postJson('/api/login', ['email' => 'new@faculty.edu', 'password' => 'Secret#123'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending');
+        $this->assertAuthenticatedAs($professor);
+    });
+
+    it('allows 5 tries a minute for one email from one address', function () {
+        foreach (range(1, 5) as $n) {
+            $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Wrong#123'])
+                ->assertUnprocessable();
+        }
+
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+        // Another email isn't held back by those tries.
+        $this->postJson('/api/login', ['email' => 'other@student.edu', 'password' => 'Wrong#123'])
+            ->assertUnprocessable();
+    });
+});
+
+describe('the signed-in user', function () {
+    it('returns the user, and says whether they have a photo', function () {
+        $user = User::factory()->create(['role' => 'student', 'status' => 'active']);
+        $user->profile()->create(['photo' => 'data:image/jpeg;base64,AAAA']);
+
+        $this->actingAs($user)->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('data.email', $user->email)
+            ->assertJsonPath('data.hasPhoto', true)
+            ->assertJsonMissingPath('data.password');
+    });
+
+    it('signs out', function () {
+        $user = User::factory()->create(['role' => 'student', 'status' => 'active']);
+
+        $this->actingAs($user)->postJson('/api/logout')->assertNoContent();
+        $this->assertGuest('web');
+    });
+
+    it('needs a signed-in user', function () {
+        $this->postJson('/api/logout')->assertUnauthorized();
+        $this->getJson('/api/user')->assertUnauthorized();
+    });
+});
