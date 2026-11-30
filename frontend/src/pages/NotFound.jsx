@@ -6,15 +6,15 @@
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonVariants } from "@/components/ui/button";
-import { getDb } from "@/services/db";
-import { getActiveStudentId } from "@/services/session";
+import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 
 export function NotFound({
     title = "This page doesn't exist",
     description = "The link may be wrong, or the page has moved.",
 }) {
-    const signedIn = Boolean(getActiveStudentId(getDb()));
+    const session = useSession();
+    const signedIn = session.status === "signedIn" && session.user?.role === "student";
 
     return (
         <main className="flex min-h-dvh bg-background p-6">

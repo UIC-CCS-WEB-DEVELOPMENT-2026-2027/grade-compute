@@ -12,11 +12,47 @@
 // A handler returns { status, data } or just the body (status 200), may
 // return a promise that never settles (a request still on its way), or
 // return NETWORK_ERROR (no answer). A route that isn't listed answers 404.
-// GET /sanctum/csrf-cookie answers 204 unless it's listed.
+// Unless they're listed, the CSRF cookie answers, GET /user is the
+// seed student signed in (TEST_STUDENT), GET /profile is their profile, and
+// POST /logout signs out.
 import axios from "axios";
 import { api } from "@/services/api";
 
 export const NETWORK_ERROR = Symbol("network error");
+
+// The seed student, as GET /api/user returns them (backend/database/seeders).
+export const TEST_STUDENT = {
+    id: 1,
+    name: "Ysa Ang",
+    email: "ysa@student.edu",
+    role: "student",
+    status: "active",
+    mustChangePassword: false,
+    hasPhoto: false,
+};
+
+export const TEST_PROFILE = {
+    name: "Ysa Ang",
+    email: "ysa@student.edu",
+    username: null,
+    phone: null,
+    studentNumber: null,
+    program: null,
+    yearLevel: null,
+    programSection: "BSIT-2A",
+    bio: null,
+    hasPhoto: false,
+    emailNotifications: true,
+    systemNotifications: true,
+    gradeNotifications: true,
+};
+
+const DEFAULT_ROUTES = {
+    "GET /sanctum/csrf-cookie": () => ({ status: 204 }),
+    "GET /user": () => ({ data: TEST_STUDENT }),
+    "GET /profile": () => ({ data: TEST_PROFILE }),
+    "POST /logout": () => ({ status: 204 }),
+};
 
 function toPattern(path) {
     const names = [];
@@ -50,10 +86,7 @@ function answer(config, status, data) {
 }
 
 export function fakeApi(routes = {}, { instance = api } = {}) {
-    const table = Object.entries({
-        "GET /sanctum/csrf-cookie": () => ({ status: 204 }),
-        ...routes,
-    }).map(([route, handler]) => {
+    const table = Object.entries({ ...DEFAULT_ROUTES, ...routes }).map(([route, handler]) => {
         const [method, path] = route.split(" ");
         return { method, ...toPattern(path), handler };
     });
