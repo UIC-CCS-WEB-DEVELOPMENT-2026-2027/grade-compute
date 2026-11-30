@@ -232,7 +232,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-6 · The React app uses the API
 
-- State: proposed
+- State: claimed by June-05 on 2026-11-30, branch Manla_chore-install-axios (first PR: Axios, then one PR per area)
 - Areas: shared (frontend/src/services/, frontend/src/hooks/useDb.js), then each screen's area
 - Spec: docs/LARAVEL_PLAN.md §2, §7; spec/api.md
 - Done when: one area at a time, `frontend/src/services/` calls the API through Axios (`withCredentials`, `withXSRFToken`) instead of `localStorage`, and every screen shows loading and error states as `spec/api.md` describes; loading states follow one convention: shadcn's `Skeleton` for layouts whose shape is known (tables, cards, charts) and a pending button or spinner for actions, checked against the full NN/g skeleton-screens article; the `localStorage` storage is removed once the last area has moved. Split into one task per area once the spec exists
