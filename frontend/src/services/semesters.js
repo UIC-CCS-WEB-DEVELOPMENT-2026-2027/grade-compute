@@ -21,11 +21,6 @@ export function formatAcademicYear(academicYear) {
     return String(academicYear ?? "").replace("-", "–");
 }
 
-// "First Semester · 2026–2027"
-export function formatSemester({ semester, academicYear }) {
-    return `${getSemesterName(semester)} · ${formatAcademicYear(academicYear)}`;
-}
-
 // One string per semester, for a picker's value or a URL: "first-2026-2027".
 export function toSemesterId({ semester, academicYear }) {
     return `${semester}-${academicYear}`;

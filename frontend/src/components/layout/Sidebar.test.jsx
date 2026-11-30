@@ -1,27 +1,33 @@
 // @vitest-environment jsdom
-// The Sidebar is on every signed-in page, so damaged stored data must not
-// crash it (docs/ERROR_HANDLING_REVIEW.md E7): a missing list counts as empty.
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+// The Sidebar's subject list through the API (F5, F13): the current
+// semester's subjects, their loading, couldn't-load and empty states, and
+// Remove subject, which can't be sent twice.
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
-import { makeSeedDb } from "@/test/fixtures.js";
+import { NETWORK_ERROR, fakeApi } from "@/test/api";
+import { makeApiEnrolments } from "@/test/apiFixtures.js";
+import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { Sidebar } from "./Sidebar";
 
 setupBrowserTests();
 
+function Where() {
+    return <p>At {useLocation().pathname}</p>;
+}
+
 // On a subject page the My Subjects list is open; each row has a Remove button.
-function renderSidebar(db = makeSeedDb()) {
-    seedBrowser(db);
+function renderSidebar(path = "/student/subject") {
     return render(
-        <MemoryRouter initialEntries={["/student/subject"]}>
+        <MemoryRouter initialEntries={[path]}>
             <Routes>
                 <Route
                     path="*"
                     element={
                         <RequireStudent>
                             <Sidebar />
+                            <Where />
                         </RequireStudent>
                     }
                 />
@@ -30,54 +36,112 @@ function renderSidebar(db = makeSeedDb()) {
     );
 }
 
-const subjectRows = () =>
+const removeButtons = () =>
     screen
-        .getAllByRole("button", { name: /^Remove .* from your subjects$/ })
+        .queryAllByRole("button", { name: /^Remove .* from your subjects$/ })
         .map((button) => button.getAttribute("aria-label"));
 
 describe("enrolled subjects", () => {
-    it("lists the student's subjects", () => {
+    it("lists the current semester's subjects", async () => {
+        fakeApi({ "GET /enrolments": () => ({ data: makeApiEnrolments() }) });
         renderSidebar();
-        expect(subjectRows()).toEqual([
+        await screen.findByRole("button", { name: /^Remove IT101/ });
+        expect(removeButtons()).toEqual([
             "Remove IT101 - Computer Systems Servicing from your subjects",
         ]);
-    });
-});
-
-describe("damaged stored data", () => {
-    it("skips a class without studentRecords", () => {
-        const db = makeSeedDb();
-        db.classes.push({ id: "C900", subjectId: db.subjects[0].id });
-        db.classes.push({ id: "C901", subjectId: db.subjects[0].id, studentRecords: null });
-
-        renderSidebar(db);
-        expect(subjectRows()).toEqual([
-            "Remove IT101 - Computer Systems Servicing from your subjects",
-        ]);
+        expect(
+            screen
+                .getByRole("link", { name: /IT101 - Computer Systems Servicing/ })
+                .getAttribute("href"),
+        ).toBe("/student/subject/101");
     });
 
-    it("shows a class as Unknown when the database has no subjects", () => {
-        const db = makeSeedDb();
-        delete db.subjects;
+    it("shows the list's shape while it loads", () => {
+        fakeApi({ "GET /enrolments": () => new Promise(() => {}) });
+        renderSidebar();
+        expect(screen.getByText("Loading your subjects…")).toBeTruthy();
+    });
 
-        renderSidebar(db);
-        expect(subjectRows()).toEqual(["Remove Unknown - Unknown from your subjects"]);
+    it("offers Try again when the list couldn't be loaded", async () => {
+        let fail = true;
+        fakeApi({
+            "GET /enrolments": () => (fail ? NETWORK_ERROR : { data: makeApiEnrolments() }),
+        });
+        renderSidebar();
+        expect(await screen.findByText("Your subjects couldn't be loaded")).toBeTruthy();
+
+        fail = false;
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        expect(await screen.findByRole("button", { name: /^Remove IT101/ })).toBeTruthy();
     });
 });
 
 describe("with no subjects (F23)", () => {
-    it("says so and links to the add-subject form", () => {
-        const db = makeSeedDb();
-        db.classes.forEach((classItem) => {
-            classItem.studentRecords = classItem.studentRecords.filter(
-                (record) => record.studentId !== "U1",
-            );
-        });
-        renderSidebar(db);
+    it("says so and links to the add-subject form", async () => {
+        fakeApi({ "GET /enrolments": () => ({ data: [] }) });
+        renderSidebar();
 
-        expect(screen.getByText("No subjects yet")).toBeTruthy();
+        expect(await screen.findByText("No subjects yet")).toBeTruthy();
         expect(screen.getByRole("link", { name: "Add subject" }).getAttribute("href")).toBe(
             "/student/subject?add=subject",
         );
+    });
+});
+
+describe("removing a subject (F5)", () => {
+    async function openRemove(routes, path) {
+        let enrolments = makeApiEnrolments();
+        const server = fakeApi({
+            "GET /enrolments": () => ({ data: enrolments }),
+            "DELETE /enrolments/:id": () => {
+                enrolments = [];
+                return { status: 204 };
+            },
+            ...routes,
+        });
+        renderSidebar(path);
+        fireEvent.click(await screen.findByRole("button", { name: /^Remove IT101/ }));
+        return server;
+    }
+
+    it("removes it through the API and reads the list again", async () => {
+        const server = await openRemove();
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+        });
+
+        expect(server.callsTo("DELETE", "/enrolments/101")).toHaveLength(1);
+        expect(await screen.findByText("No subjects yet")).toBeTruthy();
+    });
+
+    it("leaves the subject's page when that subject is removed", async () => {
+        await openRemove({}, "/student/subject/101");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+        });
+        expect(await screen.findByText("At /student/dashboard")).toBeTruthy();
+    });
+
+    it("keeps the dialog open with the API's message when it fails", async () => {
+        await openRemove({ "DELETE /enrolments/:id": () => ({ status: 500, data: {} }) });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+        });
+
+        expect(
+            await screen.findByText("Something went wrong on our side. Try again."),
+        ).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Yes, remove it" })).toBeTruthy();
+    });
+
+    it("can't be sent twice while it's on its way", async () => {
+        const server = await openRemove({ "DELETE /enrolments/:id": () => new Promise(() => {}) });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+        });
+        const button = screen.getByRole("button", { name: "Removing…" });
+        expect(button.disabled).toBe(true);
+        fireEvent.click(button);
+        expect(server.callsTo("DELETE", "/enrolments/101")).toHaveLength(1);
     });
 });

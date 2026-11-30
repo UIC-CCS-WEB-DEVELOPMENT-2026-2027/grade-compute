@@ -41,14 +41,17 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from "@/components/ui/sidebar";
-import { getDb, saveDb } from "@/services/db";
-import { getEnrolledSubjects, removeEnrollment } from "@/lib/subjects";
+import { getEnrolledSubjects } from "@/lib/subjects";
 import { toTermKey } from "@/lib/terms";
-import { getActiveStudentId } from "@/services/session";
 import { signOut } from "@/services/auth";
+import { fetchEnrolments, removeEnrolment } from "@/services/enrolments";
 import { SandboxSubjectPicker } from "@/components/SandboxSubjectPicker";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { useApiAction } from "@/hooks/useApiAction";
+import { useApiData } from "@/hooks/useApiData";
 import { useSidebarState } from "@/hooks/useSidebarState";
-import { useDb } from "@/hooks/useDb";
 
 // Every menu entry: a 44px row with a 20px icon. Minimized, it becomes an
 // icon-only row of the same height; the label stays for screen readers and
@@ -61,6 +64,36 @@ function MenuIcon({ children }) {
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             {children}
         </svg>
+    );
+}
+
+// The sidebar's subject lists while they load: their shape, as lines.
+function SubjectsLoadingLines({ className }) {
+    return (
+        <div className={cn("flex flex-col gap-2", className)}>
+            <span role="status" className="sr-only">
+                Loading your subjects…
+            </span>
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+        </div>
+    );
+}
+
+// The sidebar's subject lists when they couldn't be read (F23's "couldn't
+// load", as a line), with Try again.
+function SubjectsErrorLine({ className, onRetry }) {
+    return (
+        <div className={cn("flex flex-col items-start gap-1 type-small", className)}>
+            <p className="m-0 text-muted-foreground">Your subjects couldn&apos;t be loaded</p>
+            <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex min-h-8 items-center font-semibold text-primary tap:min-h-11"
+            >
+                Try again
+            </button>
+        </div>
     );
 }
 
@@ -83,7 +116,11 @@ function SubjectsEmptyLine({ className }) {
 export function Sidebar() {
     const location = useLocation();
     const navigate = useNavigate();
-    const [dbData, setDbData] = useDb();
+    // The current semester's subjects, read again after any write in the app.
+    const enrolmentsRead = useApiData(["enrolments", "current"], (signal) =>
+        fetchEnrolments({}, { signal }),
+    );
+    const removal = useApiAction(removeEnrolment);
     const [isHelpOpen, setIsHelpOpen] = useState(false);
     const [subjectToRemove, setSubjectToRemove] = useState(null);
     const [isSandboxPickerOpen, setIsSandboxPickerOpen] = useState(false);
@@ -101,44 +138,27 @@ export function Sidebar() {
     // doesn't disappear during the closing animation.
     const [isRemoveOpen, setIsRemoveOpen] = useState(false);
 
-    const activeStudentId = getActiveStudentId(dbData);
-
-    // Damaged stored data may lack a list; treat it as empty so every page
-    // still renders (docs/ERROR_HANDLING_REVIEW.md E7).
-    const asList = (value) => (Array.isArray(value) ? value : []);
-
-    const myClasses =
-        dbData?.classes?.filter((c) =>
-            asList(c.studentRecords).some((record) => record.studentId === activeStudentId),
-        ) || [];
-
-    const enrolledSubjects = myClasses.map((c) => {
-        const subjectDetails = asList(dbData.subjects).find((s) => s.id === c.subjectId);
-        return {
-            classId: c.id,
-            subjectCode: subjectDetails?.subjectCode || "Unknown",
-            subjectName: subjectDetails?.subjectName || "Unknown",
-        };
-    });
+    const enrolledSubjects = getEnrolledSubjects(enrolmentsRead.data);
+    // What a subject list shows when it has no rows: their shape while they
+    // load, the error line, or the empty line.
+    const subjectsFallback = (className) =>
+        enrolmentsRead.isLoading ? (
+            <SubjectsLoadingLines className={className} />
+        ) : enrolmentsRead.error && !enrolmentsRead.data ? (
+            <SubjectsErrorLine className={className} onRetry={enrolmentsRead.reload} />
+        ) : (
+            <SubjectsEmptyLine className={className} />
+        );
 
     const dashboardActive = location.pathname.includes("/student/dashboard");
     const subjectsActive = location.pathname === "/student/subject";
     const onSettings = location.pathname.includes("/settings");
 
-    const removeSubjectEnrollment = ({ classId, subjectCode, subjectName }) => {
-        const currentDb = getDb() || dbData;
-        const updatedDb = removeEnrollment(currentDb, {
-            classId,
-            studentId: activeStudentId,
-            subjectCode,
-            subjectName,
-        });
-        if (!updatedDb) return;
-
-        saveDb(updatedDb);
-        setDbData(updatedDb);
-
-        if (location.pathname === `/student/subject/${classId}`) {
+    const removeSubjectEnrollment = async ({ enrolmentId }) => {
+        const result = await removal.run(enrolmentId);
+        if (!result.ok) return;
+        setIsRemoveOpen(false);
+        if (location.pathname.startsWith(`/student/subject/${enrolmentId}`)) {
             navigate("/student/dashboard");
         }
     };
@@ -179,7 +199,7 @@ export function Sidebar() {
             </MenuIcon>
             <span className="flex-1 truncate">My Subjects</span>
             <Badge className="min-w-6 rounded-md px-1.5 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-1">
-                {enrolledSubjects.length}
+                {enrolmentsRead.data ? enrolledSubjects.length : "…"}
             </Badge>
         </SidebarMenuButton>
     );
@@ -192,14 +212,14 @@ export function Sidebar() {
                 to="/student/subject"
                 className={cn(popoutLink, "items-center justify-between py-2 font-semibold")}
             >
-                My Subjects <Badge>{enrolledSubjects.length}</Badge>
+                My Subjects <Badge>{enrolmentsRead.data ? enrolledSubjects.length : "…"}</Badge>
             </Link>
             {enrolledSubjects.length > 0 ? (
                 <ul className="mt-1 border-t border-border pt-1">
                     {enrolledSubjects.map((sub) => {
-                        const linkPath = `/student/subject/${sub.classId}`;
+                        const linkPath = `/student/subject/${sub.enrolmentId}`;
                         return (
-                            <li key={sub.classId}>
+                            <li key={sub.enrolmentId}>
                                 <Link
                                     to={linkPath}
                                     className={cn(
@@ -218,7 +238,7 @@ export function Sidebar() {
                     })}
                 </ul>
             ) : (
-                <SubjectsEmptyLine className="mt-1 border-t border-border px-2.5 pt-2" />
+                subjectsFallback("mt-1 border-t border-border px-2.5 pt-2")
             )}
         </>
     );
@@ -409,10 +429,10 @@ export function Sidebar() {
                                         >
                                             {enrolledSubjects.length > 0 ? (
                                                 enrolledSubjects.map((sub) => {
-                                                    const linkPath = `/student/subject/${sub.classId}`;
+                                                    const linkPath = `/student/subject/${sub.enrolmentId}`;
                                                     return (
                                                         <SidebarMenuSubItem
-                                                            key={sub.classId}
+                                                            key={sub.enrolmentId}
                                                             className="flex min-w-0"
                                                         >
                                                             <SidebarMenuSubButton
@@ -465,9 +485,7 @@ export function Sidebar() {
                                                     );
                                                 })
                                             ) : (
-                                                <li>
-                                                    <SubjectsEmptyLine className="px-2 pt-2" />
-                                                </li>
+                                                <li>{subjectsFallback("px-2 pt-2")}</li>
                                             )}
                                         </SidebarMenuSub>
                                     )}
@@ -683,14 +701,14 @@ export function Sidebar() {
 
             {isSandboxPickerOpen && (
                 <SandboxSubjectPicker
-                    subjects={getEnrolledSubjects(dbData, activeStudentId)}
-                    currentClassId={
+                    subjects={enrolledSubjects}
+                    currentEnrolmentId={
                         enrolledSubjects.find((item) =>
                             [
-                                `/student/subject/${item.classId}`,
-                                `/student/subject/${item.classId}/sandbox`,
+                                `/student/subject/${item.enrolmentId}`,
+                                `/student/subject/${item.enrolmentId}/sandbox`,
                             ].includes(location.pathname),
-                        )?.classId ?? null
+                        )?.enrolmentId ?? null
                     }
                     termKey={
                         new URLSearchParams(location.search).has("term")
@@ -703,8 +721,21 @@ export function Sidebar() {
 
             {/* Remove-subject confirmation. Cancel, Escape or a backdrop click
                 keep the subject; focus starts on "No, keep it". */}
-            <AlertDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen}>
-                <AlertDialogContent onOverlayClick={() => setIsRemoveOpen(false)}>
+            <AlertDialog
+                open={isRemoveOpen}
+                onOpenChange={(open) => {
+                    if (removal.pending) return;
+                    setIsRemoveOpen(open);
+                    removal.clearError();
+                }}
+            >
+                <AlertDialogContent
+                    onOverlayClick={() => {
+                        if (removal.pending) return;
+                        setIsRemoveOpen(false);
+                        removal.clearError();
+                    }}
+                >
                     <AlertDialogHeader>
                         <AlertDialogMedia className="bg-destructive/10 text-destructive">
                             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -723,17 +754,26 @@ export function Sidebar() {
                             and its personal grade records from your list? Other students will not
                             be affected.
                         </AlertDialogDescription>
+                        {removal.error && (
+                            <p role="alert" className="m-0 type-small text-destructive">
+                                {removal.error.message}
+                            </p>
+                        )}
+                        <ServerStartingNotice show={removal.isSlow} className="m-0" />
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>No, keep it</AlertDialogCancel>
+                        <AlertDialogCancel disabled={removal.pending}>
+                            No, keep it
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             variant="destructive"
-                            onClick={() => {
-                                removeSubjectEnrollment(subjectToRemove);
-                                setIsRemoveOpen(false);
-                            }}
+                            disabled={removal.pending}
+                            onClick={() => removeSubjectEnrollment(subjectToRemove)}
                         >
-                            Yes, remove it
+                            {removal.pending && (
+                                <Spinner data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            {removal.pending ? "Removing…" : "Yes, remove it"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -1,5 +1,6 @@
 // Characterization tests for history.js (grade history and plan points).
 import { describe, expect, it } from "vitest";
+import { makeApiEnrolments } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     getChartScale,
@@ -359,11 +360,11 @@ describe("getPlanPoints", () => {
 });
 
 describe("getCoursesHistory", () => {
-    it("returns one history line per enrolled subject", () => {
-        const courses = getCoursesHistory(makeSeedDb(), "U1", "prelim");
+    it("returns one history line per enrolment", () => {
+        const courses = getCoursesHistory(makeApiEnrolments(), "prelim");
         expect(courses).toHaveLength(1);
         expect(courses[0]).toMatchObject({
-            classId: "C101",
+            enrolmentId: 101,
             subjectCode: "IT101",
             subjectName: "Computer Systems Servicing",
             target: 90,
@@ -384,24 +385,19 @@ describe("getCoursesHistory", () => {
     });
 
     it("has no points for a term without scores", () => {
-        const [course] = getCoursesHistory(makeSeedDb(), "U1", "finals");
+        const [course] = getCoursesHistory(makeApiEnrolments(), "finals");
         expect(course).toMatchObject({ points: [], reachedIndex: -1, target: 90 });
     });
 
-    it("filters by semester and by student", () => {
-        expect(getCoursesHistory(makeSeedDb(), "U1", "prelim", "first-2026–2027")).toHaveLength(1);
-        expect(getCoursesHistory(makeSeedDb(), "U1", "prelim", "second-2026–2027")).toEqual([]);
-        expect(getCoursesHistory(makeSeedDb(), "U2", "prelim")).toEqual([]);
-        expect(getCoursesHistory(null, "U1", "prelim")).toEqual([]);
+    it("returns nothing before the enrolments arrive", () => {
+        expect(getCoursesHistory(undefined, "prelim")).toEqual([]);
     });
 
-    it("keeps a class whose subject or rule is missing", () => {
-        const db = makeSeedDb();
-        db.subjects = [];
-        db.computationRules = [];
-        expect(getCoursesHistory(db, "U1", "prelim")[0]).toMatchObject({
-            subjectCode: "Unknown subject",
-            subjectName: "",
+    it("keeps an enrolment whose rule is missing, with no points", () => {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.rule = null;
+        expect(getCoursesHistory([enrolment], "prelim")[0]).toMatchObject({
+            subjectCode: "IT101",
             points: [],
         });
     });

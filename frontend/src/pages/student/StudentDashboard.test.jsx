@@ -1,37 +1,65 @@
 // @vitest-environment jsdom
-// The Dashboard's empty states (F23, F2a; T-JM-20): no made-up updates, and a
-// new student's empty grade history opens the add-subject form.
-import { fireEvent, render, screen, within } from "@testing-library/react";
+// The Dashboard through the API: the current semester, the subjects with
+// their loading and couldn't-load states, its empty states (F23, F2a;
+// T-JM-20), and adding a subject.
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { seedBrowser, setupBrowserTests } from "@/test/browser.js";
-import { makeSeedDb } from "@/test/fixtures.js";
+import { NETWORK_ERROR, fakeApi } from "@/test/api";
+import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
+import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { StudentDashboard } from "./StudentDashboard";
 
 setupBrowserTests();
 
-function renderPage(db = makeSeedDb()) {
-    seedBrowser(db);
-    return render(
+function renderPage(routes = studentRoutes()) {
+    const server = fakeApi(routes);
+    render(
         <MemoryRouter>
             <RequireStudent>
                 <StudentDashboard />
             </RequireStudent>
         </MemoryRouter>,
     );
+    return server;
 }
 
-// The seed database with the signed-in student (U1) in no class.
-function newStudentDb() {
-    const db = makeSeedDb();
-    db.classes.forEach((classItem) => {
-        classItem.studentRecords = classItem.studentRecords.filter(
-            (record) => record.studentId !== "U1",
-        );
+describe("the current semester's subjects", () => {
+    it("shows the semester the API works out", async () => {
+        renderPage();
+        expect(await screen.findByText("First Semester")).toBeTruthy();
+        expect(screen.getByText("2026–2027")).toBeTruthy();
     });
-    return db;
-}
+
+    it("lists each subject with its grades and a link to it", async () => {
+        renderPage();
+        const link = await screen.findByRole("link", { name: "Open IT101" });
+        expect(link.getAttribute("href")).toBe("/student/subject/101");
+        expect(screen.getAllByText(/^90/).length).toBeGreaterThan(0);
+    });
+
+    it("shows the table's shape while the subjects load", () => {
+        renderPage({
+            ...studentRoutes(),
+            "GET /enrolments": () => new Promise(() => {}),
+        });
+        expect(screen.getByText("Loading your subjects…")).toBeTruthy();
+    });
+
+    it("offers Try again when they couldn't be loaded", async () => {
+        let fail = true;
+        renderPage({
+            ...studentRoutes(),
+            "GET /enrolments": () => (fail ? NETWORK_ERROR : { data: makeApiEnrolments() }),
+        });
+        expect(await screen.findByText("Your subjects couldn't be loaded")).toBeTruthy();
+
+        fail = false;
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        expect(await screen.findByRole("link", { name: "Open IT101" })).toBeTruthy();
+    });
+});
 
 describe("Recent Updates", () => {
     it("shows that there are no updates yet instead of sample ones", () => {
@@ -44,17 +72,20 @@ describe("Recent Updates", () => {
 });
 
 describe("grade history for a new student", () => {
-    it("says there is no history yet, for the term shown", () => {
-        renderPage(newStudentDb());
+    const newStudent = () => studentRoutes({ enrolments: [] });
 
-        expect(screen.getByText("No grade history yet")).toBeTruthy();
+    it("says there is no history yet, for the term shown", async () => {
+        renderPage(newStudent());
+
+        expect(await screen.findByText("No grade history yet")).toBeTruthy();
         expect(
             screen.getByText("Each subject's Prelim grade shows here after its first scored task."),
         ).toBeTruthy();
     });
 
-    it("opens the add-subject form with focus on its first field", () => {
-        renderPage(newStudentDb());
+    it("opens the add-subject form with focus on its first field", async () => {
+        renderPage(newStudent());
+        await screen.findByText("No grade history yet");
         expect(screen.queryByText("New Subject Request")).toBeNull();
 
         const history = screen.getByRole("region", { name: "Prelim Grade History" });
@@ -64,12 +95,85 @@ describe("grade history for a new student", () => {
         expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
     });
 
-    it("keeps the table's own button from moving focus", () => {
-        renderPage(newStudentDb());
+    it("keeps the table's own button from moving focus", async () => {
+        renderPage(newStudent());
+        await screen.findByText("No grade history yet");
 
         fireEvent.click(screen.getByRole("button", { name: "+ Add subject" }));
 
         expect(screen.getByText("New Subject Request")).toBeTruthy();
         expect(document.activeElement).not.toBe(screen.getByLabelText("Subject code"));
+    });
+});
+
+describe("adding a subject (F4)", () => {
+    function fill(label, value) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+
+    async function openForm(routes) {
+        const server = renderPage({ ...studentRoutes(), ...routes });
+        await screen.findByRole("link", { name: "Open IT101" });
+        fireEvent.click(screen.getByRole("button", { name: "+ Add subject" }));
+        await screen.findByRole("option", { name: "Standard IT Rule (70/30)" });
+        fill("Subject code", "it102");
+        fill("Subject name", "Data Structures");
+        fill("Professor", "Prof. Maria Santos");
+        return server;
+    }
+
+    it("sends it to the API with the student's section and the chosen rule", async () => {
+        const server = await openForm({
+            "POST /enrolments": () => ({ status: 201, data: makeApiEnrolments()[0] }),
+        });
+        expect(screen.getByLabelText("Program / section").value).toBe("BSIT-2A");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Subject" }));
+        });
+
+        expect(server.callsTo("POST", "/enrolments")[0].body).toEqual({
+            subjectCode: "IT102",
+            subjectName: "Data Structures",
+            professorName: "Prof. Maria Santos",
+            programSection: "BSIT-2A",
+            computationRuleId: 1,
+        });
+        expect(screen.queryByText("New Subject Request")).toBeNull();
+    });
+
+    it("shows the API's message under its field", async () => {
+        await openForm({
+            "POST /enrolments": () => ({
+                status: 422,
+                data: {
+                    message: "You already have a subject with that code this semester.",
+                    errors: {
+                        subjectCode: ["You already have a subject with that code this semester."],
+                    },
+                },
+            }),
+        });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Subject" }));
+        });
+
+        expect(
+            await screen.findByText("You already have a subject with that code this semester."),
+        ).toBeTruthy();
+        expect(screen.getByLabelText("Subject code").getAttribute("aria-invalid")).toBe("true");
+    });
+
+    it("keeps what was typed when the API can't be reached", async () => {
+        await openForm({ "POST /enrolments": () => NETWORK_ERROR });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Subject" }));
+        });
+
+        expect(
+            await screen.findByText(
+                "CompUGrade can't be reached. Check your connection and try again.",
+            ),
+        ).toBeTruthy();
+        expect(screen.getByLabelText("Subject name").value).toBe("Data Structures");
     });
 });

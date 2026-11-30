@@ -1,0 +1,81 @@
+// The seed database (src/services/db.json) in the shapes the API returns, so
+// tests that move to the API keep the seed's grades. Seed ids become numbers
+// the way the API's are: class C101 is enrolment 101, rule CR-1 is rule 1.
+import { makeSeedDb } from "./fixtures.js";
+
+export function toApiId(id) {
+    return Number(String(id).replace(/\D/g, ""));
+}
+
+// A rule as GET /api/rules returns it (RuleResource).
+export function toApiRule(rule, extra = {}) {
+    return {
+        id: toApiId(rule.id),
+        ruleName: rule.ruleName,
+        tags: rule.tags ?? [],
+        schools: rule.schools ?? [],
+        criteria: rule.criteria,
+        effectiveMultipliers: rule.effectiveMultipliers,
+        isTemplate: false,
+        updatedAt: "2026-11-11T00:00:00.000000Z",
+        copiedFromRuleId: null,
+        canEdit: true,
+        usage: [],
+        ...extra,
+    };
+}
+
+// One student's enrolments as GET /api/enrolments returns them
+// (EnrolmentResource), all in the first semester of 2026-2027.
+export function toApiEnrolments(db = makeSeedDb(), studentId = "U1") {
+    return db.classes.flatMap((classItem) => {
+        const record = classItem.studentRecords?.find((item) => item.studentId === studentId);
+        if (!record) return [];
+        const subject = db.subjects.find((item) => item.id === classItem.subjectId);
+        const rule = db.computationRules.find((item) => item.id === classItem.computationRuleId);
+        const professor = db.users.find((user) => user.id === classItem.professorId);
+        return [
+            {
+                id: toApiId(classItem.id),
+                class: {
+                    id: toApiId(classItem.id),
+                    subjectCode: subject.subjectCode,
+                    subjectName: subject.subjectName,
+                    professorName: classItem.professorName ?? professor?.name ?? null,
+                    isProfessorsClass: Boolean(classItem.professorId),
+                    programSection: classItem.programSection,
+                    semester: "first",
+                    academicYear: "2026-2027",
+                    units: 3,
+                    status: classItem.status,
+                },
+                rule: rule ? toApiRule(rule) : null,
+                verificationRequest: null,
+                targetGradeSandbox: record.targetGradeSandbox,
+                grades: record.grades,
+            },
+        ];
+    });
+}
+
+// The seed student's enrolments: IT101 (enrolment 101) with rule 1.
+export function makeApiEnrolments() {
+    return toApiEnrolments(makeSeedDb());
+}
+
+// The seed rules as GET /api/rules returns them.
+export function makeApiRules() {
+    return makeSeedDb().computationRules.map((rule) => toApiRule(rule));
+}
+
+export const CURRENT_SEMESTER = { semester: "first", academicYear: "2026-2027" };
+
+// The reads every student page makes: the current semester, the enrolments
+// and the rules. Pass to fakeApi, with any routes a test adds.
+export function studentRoutes({ enrolments = makeApiEnrolments(), rules = makeApiRules() } = {}) {
+    return {
+        "GET /semesters/current": () => ({ data: CURRENT_SEMESTER }),
+        "GET /enrolments": () => ({ data: enrolments }),
+        "GET /rules": () => ({ data: rules }),
+    };
+}
