@@ -92,18 +92,21 @@ describe("validateAuthFields: create account (A7, A8)", () => {
         });
     });
 
-    it("limits the full name to 120 characters and the role to student or professor", () => {
+    it("limits the full name to 100 characters, as users.name, and the role to student or professor", () => {
         expect(
             validateAuthFields({
                 ...VALID,
                 mode: "register",
-                fullName: "a".repeat(121),
+                fullName: "a".repeat(101),
                 role: "admin",
             }),
         ).toEqual({
-            fullName: "Use 120 characters or fewer.",
+            fullName: "Use 100 characters or fewer.",
             role: "Choose Student or Professor.",
         });
+        expect(
+            validateAuthFields({ ...VALID, mode: "register", fullName: "a".repeat(100) }),
+        ).toEqual({});
         expect(validateAuthFields({ ...VALID, mode: "register" })).toEqual({});
     });
 });

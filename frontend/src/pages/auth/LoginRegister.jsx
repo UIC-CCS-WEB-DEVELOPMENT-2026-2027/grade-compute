@@ -272,7 +272,7 @@ export function LoginRegister() {
                                         error={fieldErrors.fullName}
                                         value={fullName}
                                         autoComplete="name"
-                                        maxLength={120}
+                                        maxLength={100}
                                         onChange={(event) => {
                                             setFullName(event.target.value);
                                             clearFieldError("fullName");

@@ -27,7 +27,7 @@ export function validateAuthFields({
     const errors = {};
     if (mode === "register") {
         if (!fullName.trim()) errors.fullName = "Full name is required.";
-        else if (fullName.trim().length > 120) errors.fullName = "Use 120 characters or fewer.";
+        else if (fullName.trim().length > 100) errors.fullName = "Use 100 characters or fewer.";
         if (!["student", "professor"].includes(role)) errors.role = "Choose Student or Professor.";
     }
     if (!identifier.trim())
