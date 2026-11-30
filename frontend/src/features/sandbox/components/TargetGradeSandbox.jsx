@@ -456,7 +456,7 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                                     <TableHead
                                                         key={column}
                                                         scope="col"
-                                                        className="h-auto bg-muted py-3 type-small tracking-wide text-muted-foreground uppercase"
+                                                        className="h-auto bg-muted py-3 type-small tracking-wide whitespace-normal text-muted-foreground uppercase"
                                                     >
                                                         {column}
                                                     </TableHead>
@@ -603,7 +603,14 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                                                     {suggestion === null
                                                                         ? "—"
                                                                         : formatGrade(suggestion)}
-                                                                    <small className={CELL_NOTE}>
+                                                                    {/* The number stays on one line; the note
+                                                                        wraps, so the column fits at 768. */}
+                                                                    <small
+                                                                        className={cn(
+                                                                            CELL_NOTE,
+                                                                            "font-normal whitespace-normal",
+                                                                        )}
+                                                                    >
                                                                         each ·{" "}
                                                                         {pluralTasks(
                                                                             criterion.slots,
