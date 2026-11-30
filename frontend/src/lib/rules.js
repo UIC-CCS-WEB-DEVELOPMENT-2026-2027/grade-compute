@@ -31,6 +31,8 @@ export const MAX_DEPTH = 3;
 export const MAX_NAME_LENGTH = 30;
 export const CRITERIA_COLOR_COUNT = 8;
 export const DEFAULT_TAGS = ["Graduate", "Undergraduate"];
+// A rule name is at most 100 characters (computation_rules.rule_name).
+const MAX_RULE_NAME = 100;
 
 const ROOT_ID = "grade";
 
@@ -839,42 +841,17 @@ export function getPieRings(tree) {
 // setDbData(result.db) only when result.ok is true.
 // ---------------------------------------------------------------------------
 
-// Next "PREFIX-n" id (e.g. CR-2, SUB-3, C-4).
-export function nextId(items, prefix) {
-    const highest = (items ?? []).reduce((max, item) => {
-        const number = Number(String(item.id ?? "").match(/(\d+)$/)?.[1] ?? 0);
-        return Math.max(max, number);
-    }, 0);
-    return `${prefix}-${highest + 1}`;
-}
-
-// Everything that points to a rule. "Used by N subjects" = classes.length.
-export function getRuleUsage(db, ruleId) {
-    const subjectsById = new Map((db?.subjects ?? []).map((subject) => [subject.id, subject]));
-    const classes = (db?.classes ?? [])
-        .filter((classItem) => classItem.computationRuleId === ruleId)
-        .map((classItem) => {
-            const subject = subjectsById.get(classItem.subjectId);
-            return {
-                classId: classItem.id,
-                subjectCode: subject?.subjectCode ?? "Unknown subject",
-                subjectName: subject?.subjectName ?? "",
-                programSection: classItem.programSection ?? "",
-            };
-        });
-    const subjectIds = (db?.subjects ?? [])
-        .filter((subject) => subject.defaultComputationRuleId === ruleId)
-        .map((subject) => subject.id);
-    const requestIds = (db?.verificationQueue ?? [])
-        .filter((request) => request.computationRuleId === ruleId)
-        .map((request) => request.id);
-
-    return {
-        classes,
-        subjectIds,
-        requestIds,
-        isUsed: classes.length > 0 || subjectIds.length > 0 || requestIds.length > 0,
-    };
+// A rule's usage as the screens list it: the user's classes that use it,
+// which GET /api/rules sends with each rule. "Used by N subjects" =
+// classes.length.
+export function getRuleUsage(rule) {
+    const classes = (rule?.usage ?? []).map((item) => ({
+        classId: item.classId,
+        subjectCode: item.subjectCode,
+        subjectName: item.subjectName,
+        programSection: item.programSection ?? "",
+    }));
+    return { classes, isUsed: classes.length > 0 };
 }
 
 // Case-insensitive search on rule name, tags, and school names.
@@ -893,31 +870,42 @@ export function searchRules(rules, query) {
     );
 }
 
-// Unique "<name> (Copy)" / "<name> (Copy 2)" name.
-export function getCopyName(db, ruleName) {
-    const taken = new Set((db?.computationRules ?? []).map((rule) => rule.ruleName.toLowerCase()));
-    let candidate = `${ruleName} (Copy)`;
+// The names a new or renamed rule can't repeat: the student's own rules and
+// the templates, as the API checks (a professor's class rule doesn't count).
+function takenNames(rules, exceptId = null) {
+    return new Set(
+        (rules ?? [])
+            .filter((rule) => rule.id !== exceptId && (rule.canEdit !== false || rule.isTemplate))
+            .map((rule) => rule.ruleName.toLowerCase()),
+    );
+}
+
+// Unique "<name> (Copy)" / "<name> (Copy 2)" name, shortened so it fits the
+// 100 characters a name may have, as the API names a duplicate.
+export function getCopyName(rules, ruleName) {
+    const taken = takenNames(rules);
+    const named = (suffix) => `${ruleName.slice(0, MAX_RULE_NAME - suffix.length)}${suffix}`;
+    let candidate = named(" (Copy)");
     let number = 2;
     while (taken.has(candidate.toLowerCase())) {
-        candidate = `${ruleName} (Copy ${number})`;
+        candidate = named(` (Copy ${number})`);
         number += 1;
     }
     return candidate;
 }
 
-// Validates and cleans rule name, tags, and schools.
-// Pass the rule's own id when editing so it does not clash with its own name.
-export function validateRuleDetails(db, { ruleName, tags = [], schools = [] }, ruleId = null) {
+// Validates and cleans rule name, tags, and schools, with the API's messages.
+// rules: GET /api/rules. Pass the rule's own id when editing so it does not
+// clash with its own name.
+export function validateRuleDetails(rules, { ruleName, tags = [], schools = [] }, ruleId = null) {
     const errors = {};
     const name = String(ruleName ?? "").trim();
 
     if (!name) {
         errors.ruleName = "Enter a rule name.";
-    } else if (
-        (db?.computationRules ?? []).some(
-            (rule) => rule.id !== ruleId && rule.ruleName.toLowerCase() === name.toLowerCase(),
-        )
-    ) {
+    } else if (name.length > MAX_RULE_NAME) {
+        errors.ruleName = `Use ${MAX_RULE_NAME} characters or fewer.`;
+    } else if (takenNames(rules, ruleId).has(name.toLowerCase())) {
         errors.ruleName = `A rule named "${name}" already exists.`;
     }
 
@@ -944,17 +932,14 @@ export function validateRuleDetails(db, { ruleName, tags = [], schools = [] }, r
     };
 }
 
-function firstError(errors) {
-    return Object.values(errors)[0] ?? "";
-}
-
-function prepareRule(db, input, ruleId) {
-    const details = validateRuleDetails(db, input, ruleId);
-    if (!details.ok) return { ok: false, errors: details.errors };
-
+// The fields POST and PUT /api/rules take, from the editor's details and
+// tree: { ok: true, fields } or { ok: false, errors }.
+// input: { ruleName, tags, schools, tree }
+export function buildRuleFields(rules, input, ruleId = null) {
+    const details = validateRuleDetails(rules, input, ruleId);
     const math = buildRuleMath(input.tree);
-    if (!math.ok) return { ok: false, errors: { tree: math.error } };
-
+    const errors = { ...details.errors, ...(math.ok ? {} : { tree: math.error }) };
+    if (Object.keys(errors).length > 0) return { ok: false, errors };
     return {
         ok: true,
         errors: {},
@@ -966,84 +951,6 @@ function prepareRule(db, input, ruleId) {
     };
 }
 
-// input: { ruleName, tags, schools, tree }
-export function createRule(db, input) {
-    const prepared = prepareRule(db, input, null);
-    if (!prepared.ok) {
-        return {
-            ok: false,
-            db,
-            rule: null,
-            errors: prepared.errors,
-            error: firstError(prepared.errors),
-        };
-    }
-
-    const rules = db?.computationRules ?? [];
-    const rule = { id: nextId(rules, "CR"), ...prepared.fields };
-    return {
-        ok: true,
-        db: { ...db, computationRules: [...rules, rule] },
-        rule,
-        errors: {},
-        error: "",
-    };
-}
-
-// input: { ruleName, tags, schools, tree }
-// Before calling this, show the edit warning when getRuleChangeImpact()
-// reports affected classes.
-export function updateRule(db, ruleId, input) {
-    const rules = db?.computationRules ?? [];
-    const existing = rules.find((rule) => rule.id === ruleId);
-    if (!existing) {
-        const errors = { rule: "This rule no longer exists." };
-        return { ok: false, db, rule: null, errors, error: errors.rule };
-    }
-
-    const prepared = prepareRule(db, input, ruleId);
-    if (!prepared.ok) {
-        return {
-            ok: false,
-            db,
-            rule: null,
-            errors: prepared.errors,
-            error: firstError(prepared.errors),
-        };
-    }
-
-    const rule = {
-        ...existing,
-        ...prepared.fields,
-        ...(isCopiedRule(existing) ? { isCopy: true } : {}),
-    };
-    delete rule.hierarchy; // old format, replaced by criteria
-    return {
-        ok: true,
-        db: { ...db, computationRules: rules.map((item) => (item.id === ruleId ? rule : item)) },
-        rule,
-        errors: {},
-        error: "",
-    };
-}
-
-export function duplicateRule(db, ruleId) {
-    const rules = db?.computationRules ?? [];
-    const original = rules.find((rule) => rule.id === ruleId);
-    if (!original) {
-        return { ok: false, db, rule: null, error: "This rule no longer exists." };
-    }
-
-    const rule = {
-        ...JSON.parse(JSON.stringify(original)),
-        id: nextId(rules, "CR"),
-        ruleName: getCopyName(db, original.ruleName),
-        copiedFromRuleId: original.id,
-        isCopy: true,
-    };
-    return { ok: true, db: { ...db, computationRules: [...rules, rule] }, rule, error: "" };
-}
-
 export function isCopiedRule(rule) {
     return Boolean(
         rule?.isCopy ||
@@ -1052,67 +959,22 @@ export function isCopiedRule(rule) {
     );
 }
 
-// Deletes a rule. If anything still uses it, replacementRuleId is required,
-// and every class, subject default, and verification request is moved to it.
-// The last remaining rule can never be deleted.
-export function deleteRule(db, ruleId, replacementRuleId = null) {
-    const rules = db?.computationRules ?? [];
-    if (!rules.some((rule) => rule.id === ruleId)) {
-        return { ok: false, db, error: "This rule no longer exists." };
-    }
-    if (rules.length <= 1) {
-        return { ok: false, db, error: "At least one grade computation rule must exist." };
-    }
-
-    const usage = getRuleUsage(db, ruleId);
-    if (usage.isUsed) {
-        if (!replacementRuleId) {
-            return { ok: false, db, error: "Choose the rule these subjects will use next." };
-        }
-        if (replacementRuleId === ruleId || !rules.some((rule) => rule.id === replacementRuleId)) {
-            return { ok: false, db, error: "Choose a different rule that still exists." };
-        }
-    }
-
-    const moveRule = (items, key) =>
-        Array.isArray(items)
-            ? items.map((item) =>
-                  item[key] === ruleId ? { ...item, [key]: replacementRuleId } : item,
-              )
-            : items;
-
-    return {
-        ok: true,
-        db: {
-            ...db,
-            computationRules: rules.filter((rule) => rule.id !== ruleId),
-            classes: moveRule(db.classes, "computationRuleId"),
-            subjects: moveRule(db.subjects, "defaultComputationRuleId"),
-            verificationQueue: moveRule(db.verificationQueue, "computationRuleId"),
-        },
-        error: "",
-    };
-}
-
 // ---------------------------------------------------------------------------
 // Impact of rule changes on recorded tasks
 // ---------------------------------------------------------------------------
 
-// Counts tasks, in classes using ruleId, stored under criterion ids that are
-// NOT in keepIds. Those tasks stop counting toward the grade.
-function countTasksOutside(db, ruleId, keepIds, names) {
+// Counts tasks, in the enrolments using ruleId, stored under criterion ids
+// that are NOT in keepIds. Those tasks stop counting toward the grade.
+function countTasksOutside(enrolments, ruleId, keepIds, names) {
     const counts = new Map();
-    (db?.classes ?? [])
-        .filter((classItem) => classItem.computationRuleId === ruleId)
-        .forEach((classItem) => {
-            (classItem.studentRecords ?? []).forEach((record) => {
-                TERM_KEYS.forEach((term) => {
-                    Object.entries(record.grades?.[term] ?? {}).forEach(([criterionId, tasks]) => {
-                        if (keepIds.has(criterionId)) return;
-                        const count = toTaskList(tasks).length;
-                        if (count > 0)
-                            counts.set(criterionId, (counts.get(criterionId) ?? 0) + count);
-                    });
+    (enrolments ?? [])
+        .filter((enrolment) => enrolment.rule?.id === ruleId)
+        .forEach((enrolment) => {
+            TERM_KEYS.forEach((term) => {
+                Object.entries(enrolment.grades?.[term] ?? {}).forEach(([criterionId, tasks]) => {
+                    if (keepIds.has(criterionId)) return;
+                    const count = toTaskList(tasks).length;
+                    if (count > 0) counts.set(criterionId, (counts.get(criterionId) ?? 0) + count);
                 });
             });
         });
@@ -1131,21 +993,20 @@ function leafNames(rule) {
 
 // For the edit warning: which subjects use the rule, and how many recorded
 // tasks would stop counting because their criterion was deleted.
-export function getRuleChangeImpact(db, ruleId, newTree) {
-    const rule = (db?.computationRules ?? []).find((item) => item.id === ruleId);
-    const usage = getRuleUsage(db, ruleId);
+// enrolments: the student's (GET /api/enrolments). rule: from GET /api/rules.
+export function getRuleChangeImpact(enrolments, rule, newTree) {
     const keepIds = new Set(getLeaves(newTree).map((leaf) => leaf.id));
-    return { classes: usage.classes, ...countTasksOutside(db, ruleId, keepIds, leafNames(rule)) };
+    return {
+        classes: getRuleUsage(rule).classes,
+        ...countTasksOutside(enrolments, rule?.id, keepIds, leafNames(rule)),
+    };
 }
 
 // For the delete dialog: tasks that will stop counting when the rule's
-// subjects move to replacementRuleId (criteria the replacement lacks).
-export function getRuleSwitchImpact(db, ruleId, replacementRuleId) {
-    const rules = db?.computationRules ?? [];
-    const rule = rules.find((item) => item.id === ruleId);
-    const replacement = rules.find((item) => item.id === replacementRuleId);
+// subjects move to the replacement (criteria the replacement lacks).
+export function getRuleSwitchImpact(enrolments, rule, replacement) {
     const keepIds = new Set(getRuleLeaves(replacement).map((leaf) => leaf.id));
-    return countTasksOutside(db, ruleId, keepIds, leafNames(rule));
+    return countTasksOutside(enrolments, rule?.id, keepIds, leafNames(rule));
 }
 
 // A weight (a fraction of the parent) as a share in hundredths of a percent.

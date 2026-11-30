@@ -14,7 +14,10 @@ import { cn } from "@/lib/utils";
 
 const ACTION = "bg-card";
 
-export function RuleCard({ rule, subjectCount, thumbnail, onDuplicate, onDelete }) {
+// onDelete: left out for a rule the student can't change (a template, or a
+// professor's class rule), which can only be duplicated.
+// duplicating: a copy is being made, so Duplicate waits.
+export function RuleCard({ rule, subjectCount, thumbnail, onDuplicate, onDelete, duplicating }) {
     const tree = ruleToTree(rule);
     const tags = rule.tags ?? [];
     const schools = rule.schools ?? [];
@@ -88,10 +91,13 @@ export function RuleCard({ rule, subjectCount, thumbnail, onDuplicate, onDelete 
                                 "hover:border-primary hover:bg-secondary hover:text-primary",
                             )}
                             onClick={onDuplicate}
+                            disabled={duplicating}
                         >
                             Duplicate
                         </Button>
-                        <DeleteRuleButton size="sm" className={ACTION} onClick={onDelete} />
+                        {onDelete && (
+                            <DeleteRuleButton size="sm" className={ACTION} onClick={onDelete} />
+                        )}
                     </span>
                 </footer>
             </Card>
