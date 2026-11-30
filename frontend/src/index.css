@@ -493,7 +493,7 @@
     ::before,
     ::after {
         border-color: var(--border);
-        outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+        outline-color: var(--ring);
     }
 
     /* Preflight leaves buttons on the default arrow cursor. */
