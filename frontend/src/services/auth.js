@@ -110,3 +110,22 @@ export async function signOut() {
 // A 401 or 419 from any other request: the session has ended, so the guard
 // (RequireStudent) sends the user to sign in and back.
 onSessionExpired(() => setSession(SIGNED_OUT));
+
+// Keys the browser database used to keep (spec/data-model.md §5). Nothing
+// reads them now, so they are deleted wherever they are still found.
+const OLD_KEYS = [
+    "compugrade_db",
+    "activeUserId",
+    "compugrade-account",
+    "compugrade-profile",
+    "compugrade-password",
+    "compugrade-settings-theme",
+];
+
+export function removeOldStorage() {
+    try {
+        OLD_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+        // Storage blocked: there is nothing to remove.
+    }
+}
