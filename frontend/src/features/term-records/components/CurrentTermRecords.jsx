@@ -1,5 +1,6 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DraftInput } from "@/components/DraftInput";
+import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -47,6 +48,12 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
     const [invalidScoreId, setInvalidScoreId] = useState("");
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
+    // Raised by the empty term's "Add custom task" to put focus in the form.
+    const [taskFormFocus, setTaskFormFocus] = useState(0);
+    const taskFormRef = useRef(null);
+    useEffect(() => {
+        if (taskFormFocus) taskFormRef.current?.elements.namedItem("taskName")?.focus();
+    }, [taskFormFocus]);
 
     const { record: studentRecord, rule } = getStudentClass(dbData, classId, studentId);
     const criteria = getRuleLeaves(rule);
@@ -54,6 +61,8 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
     const selectedCategory = criteriaIds.has(taskCategory) ? taskCategory : (criteria[0]?.id ?? "");
     const currentTerm = studentRecord?.grades?.[termKey(term)] ?? {};
     const tasksFor = (criterionId) => toTaskList(currentTerm[criterionId]);
+    // A term with no tasks at all shows one message instead of one per criterion (F23).
+    const termIsEmpty = criteria.every((criterion) => tasksFor(criterion.id).length === 0);
 
     // Tasks stored under criteria that are no longer in this rule.
     const uncountedTasks = Object.entries(currentTerm)
@@ -270,135 +279,159 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                     <span className="whitespace-nowrap">Score / Max</span>
                 </div>
 
-                {criteria.map((criterion) => {
-                    const category = criterion.name;
-                    const categoryTasks = tasksFor(criterion.id);
-                    return (
-                        <section className="group/section" key={criterion.id}>
-                            {/* Hidden, as before: the rows name their criterion. */}
-                            <h3 className="hidden">{criterion.path.join(" › ")}</h3>
-                            {categoryTasks.length ? (
-                                categoryTasks.map((task) => {
-                                    const name = taskName(task, category);
-                                    const displayName =
-                                        task.isCustomTask &&
-                                        !name.toLowerCase().startsWith(category.toLowerCase())
-                                            ? `${category} - ${name}`
-                                            : name;
-                                    const isOfficialLocked = hasOfficialScore(task);
-                                    return (
-                                        <div
-                                            className={cn(
-                                                "flex min-h-20 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3.5 group-last-of-type/section:border-b-0 task-highlighted:animate-record-highlight max-sm:flex-col max-sm:items-start max-sm:gap-2.5 max-sm:px-2.5 motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft",
-                                                task.isCustomTask && "bg-secondary/40",
-                                            )}
-                                            key={task.id}
-                                            data-task-id={task.id}
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <h3 className="m-0 type-body font-semibold wrap-anywhere text-foreground">
-                                                    {displayName}
-                                                </h3>
-                                                <p className="mt-1.5 type-small text-muted-foreground">
-                                                    {task.isCustomTask ? (
-                                                        <>
-                                                            <Badge
-                                                                variant="outline"
-                                                                className="mr-1.5 border-self-reported/40 bg-card text-self-reported-foreground"
-                                                            >
-                                                                Custom Addition
-                                                            </Badge>{" "}
-                                                            Student-created · Private
-                                                        </>
-                                                    ) : !isOfficialLocked ? (
-                                                        <>
-                                                            <Badge
-                                                                variant="outline"
-                                                                className="mr-1.5 border-self-reported/40 bg-card text-self-reported-foreground"
-                                                            >
-                                                                Self Reported
-                                                            </Badge>{" "}
-                                                            Student entry · Not an official grade
-                                                        </>
-                                                    ) : (
-                                                        "Professor-recorded assessment"
-                                                    )}
-                                                </p>
-                                            </div>
-                                            <div className="flex min-w-24 shrink-0 flex-col items-end gap-1.5 max-sm:min-w-0 max-sm:items-start">
-                                                <strong className="type-body font-semibold text-foreground tabular-nums">
-                                                    {isOfficialLocked
-                                                        ? `${task.officialScore} / ${task.maxScore}`
-                                                        : "—"}
-                                                </strong>
-                                                <small className="type-small text-muted-foreground">
-                                                    {isOfficialLocked
-                                                        ? "Locked · Official"
-                                                        : "No official score"}
-                                                </small>
-                                            </div>
-                                            {!isOfficialLocked ? (
-                                                <div className="shrink-0">
-                                                    <InputGroup className="w-36 border-self-reported bg-card has-aria-invalid:bg-warning-soft max-md:w-44">
-                                                        <DraftInput
-                                                            type="text"
-                                                            inputMode="decimal"
-                                                            min="0"
-                                                            max={task.maxScore}
-                                                            placeholder="Add Score"
-                                                            aria-label={`Private score for ${displayName}`}
-                                                            aria-invalid={
-                                                                invalidScoreId ===
-                                                                `${criterion.id}-${task.id}`
-                                                            }
-                                                            aria-describedby={
-                                                                invalidScoreId ===
-                                                                    `${criterion.id}-${task.id}` &&
-                                                                saveError
-                                                                    ? saveErrorId
-                                                                    : undefined
-                                                            }
-                                                            value={task.studentReportedScore}
-                                                            acceptTyping={(text) =>
-                                                                checkScore(
-                                                                    criterion.id,
-                                                                    task.id,
-                                                                    text,
-                                                                )
-                                                            }
-                                                            onCommit={(text) =>
-                                                                updateSandbox(
-                                                                    criterion.id,
-                                                                    task.id,
-                                                                    "studentReportedScore",
-                                                                    text,
-                                                                )
-                                                            }
-                                                            className="text-center text-primary tabular-nums"
-                                                        />
-                                                        <InputGroupAddon
-                                                            align="inline-end"
-                                                            className="gap-2 text-muted-foreground tabular-nums"
-                                                        >
-                                                            <span>/</span>
-                                                            <span className="min-w-8 text-center">
-                                                                {task.maxScore ?? "Max"}
-                                                            </span>
-                                                        </InputGroupAddon>
-                                                    </InputGroup>
+                {termIsEmpty && (
+                    <div className="p-4">
+                        <EmptyState
+                            title={`No ${term} tasks yet`}
+                            description="Your professor's tasks show here when they're posted. You can also add your own."
+                            actions={
+                                <Button
+                                    type="button"
+                                    onClick={() => {
+                                        setSaveError("");
+                                        setAddTaskError("");
+                                        setShowAddTask(true);
+                                        setTaskFormFocus((count) => count + 1);
+                                    }}
+                                >
+                                    Add custom task
+                                </Button>
+                            }
+                        />
+                    </div>
+                )}
+
+                {!termIsEmpty &&
+                    criteria.map((criterion) => {
+                        const category = criterion.name;
+                        const categoryTasks = tasksFor(criterion.id);
+                        return (
+                            <section className="group/section" key={criterion.id}>
+                                {/* Hidden, as before: the rows name their criterion. */}
+                                <h3 className="hidden">{criterion.path.join(" › ")}</h3>
+                                {categoryTasks.length ? (
+                                    categoryTasks.map((task) => {
+                                        const name = taskName(task, category);
+                                        const displayName =
+                                            task.isCustomTask &&
+                                            !name.toLowerCase().startsWith(category.toLowerCase())
+                                                ? `${category} - ${name}`
+                                                : name;
+                                        const isOfficialLocked = hasOfficialScore(task);
+                                        return (
+                                            <div
+                                                className={cn(
+                                                    "flex min-h-20 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3.5 group-last-of-type/section:border-b-0 task-highlighted:animate-record-highlight max-sm:flex-col max-sm:items-start max-sm:gap-2.5 max-sm:px-2.5 motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft",
+                                                    task.isCustomTask && "bg-secondary/40",
+                                                )}
+                                                key={task.id}
+                                                data-task-id={task.id}
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <h3 className="m-0 type-body font-semibold wrap-anywhere text-foreground">
+                                                        {displayName}
+                                                    </h3>
+                                                    <p className="mt-1.5 type-small text-muted-foreground">
+                                                        {task.isCustomTask ? (
+                                                            <>
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className="mr-1.5 border-self-reported/40 bg-card text-self-reported-foreground"
+                                                                >
+                                                                    Custom Addition
+                                                                </Badge>{" "}
+                                                                Student-created · Private
+                                                            </>
+                                                        ) : !isOfficialLocked ? (
+                                                            <>
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className="mr-1.5 border-self-reported/40 bg-card text-self-reported-foreground"
+                                                                >
+                                                                    Self Reported
+                                                                </Badge>{" "}
+                                                                Student entry · Not an official
+                                                                grade
+                                                            </>
+                                                        ) : (
+                                                            "Professor-recorded assessment"
+                                                        )}
+                                                    </p>
                                                 </div>
-                                            ) : null}
-                                        </div>
-                                    );
-                                })
-                            ) : (
-                                <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
-                                    No {category} records for {term} yet.
-                                </p>
-                            )}
-                        </section>
-                    );
-                })}
+                                                <div className="flex min-w-24 shrink-0 flex-col items-end gap-1.5 max-sm:min-w-0 max-sm:items-start">
+                                                    <strong className="type-body font-semibold text-foreground tabular-nums">
+                                                        {isOfficialLocked
+                                                            ? `${task.officialScore} / ${task.maxScore}`
+                                                            : "—"}
+                                                    </strong>
+                                                    <small className="type-small text-muted-foreground">
+                                                        {isOfficialLocked
+                                                            ? "Locked · Official"
+                                                            : "No official score"}
+                                                    </small>
+                                                </div>
+                                                {!isOfficialLocked ? (
+                                                    <div className="shrink-0">
+                                                        <InputGroup className="w-36 border-self-reported bg-card has-aria-invalid:bg-warning-soft max-md:w-44">
+                                                            <DraftInput
+                                                                type="text"
+                                                                inputMode="decimal"
+                                                                min="0"
+                                                                max={task.maxScore}
+                                                                placeholder="Add Score"
+                                                                aria-label={`Private score for ${displayName}`}
+                                                                aria-invalid={
+                                                                    invalidScoreId ===
+                                                                    `${criterion.id}-${task.id}`
+                                                                }
+                                                                aria-describedby={
+                                                                    invalidScoreId ===
+                                                                        `${criterion.id}-${task.id}` &&
+                                                                    saveError
+                                                                        ? saveErrorId
+                                                                        : undefined
+                                                                }
+                                                                value={task.studentReportedScore}
+                                                                acceptTyping={(text) =>
+                                                                    checkScore(
+                                                                        criterion.id,
+                                                                        task.id,
+                                                                        text,
+                                                                    )
+                                                                }
+                                                                onCommit={(text) =>
+                                                                    updateSandbox(
+                                                                        criterion.id,
+                                                                        task.id,
+                                                                        "studentReportedScore",
+                                                                        text,
+                                                                    )
+                                                                }
+                                                                className="text-center text-primary tabular-nums"
+                                                            />
+                                                            <InputGroupAddon
+                                                                align="inline-end"
+                                                                className="gap-2 text-muted-foreground tabular-nums"
+                                                            >
+                                                                <span>/</span>
+                                                                <span className="min-w-8 text-center">
+                                                                    {task.maxScore ?? "Max"}
+                                                                </span>
+                                                            </InputGroupAddon>
+                                                        </InputGroup>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
+                                        No {category} records for {term} yet.
+                                    </p>
+                                )}
+                            </section>
+                        );
+                    })}
 
                 {uncountedTasks > 0 && (
                     <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
@@ -410,6 +443,7 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
 
                 {showAddTask && (
                     <form
+                        ref={taskFormRef}
                         className="flex flex-wrap items-start gap-2 border-y border-border bg-muted px-4 py-3.5"
                         onSubmit={addCustomTask}
                         noValidate

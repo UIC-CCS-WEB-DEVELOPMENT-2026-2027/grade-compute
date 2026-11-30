@@ -211,6 +211,38 @@ describe("adding a custom task", () => {
     });
 });
 
+describe("a term with no tasks yet (F23)", () => {
+    function renderMidterm() {
+        seedBrowser(makeSeedDb());
+        return render(<CurrentTermRecords classId="C101" term="Midterm" />);
+    }
+
+    it("says so once, not once per criterion", () => {
+        renderMidterm();
+
+        expect(screen.getByText("No Midterm tasks yet")).toBeTruthy();
+        expect(screen.queryByText(/records for Midterm yet/)).toBeNull();
+    });
+
+    it("opens the custom task form with focus on the task name", () => {
+        renderMidterm();
+
+        fireEvent.click(screen.getByRole("button", { name: "Add custom task" }));
+
+        expect(document.activeElement).toBe(screen.getByLabelText("Sandbox task name"));
+    });
+
+    it("keeps a line per empty criterion when other criteria have tasks", () => {
+        const db = makeSeedDb();
+        db.classes[0].studentRecords[0].grades.prelim.TLA = [];
+        seedBrowser(db);
+        render(<CurrentTermRecords classId="C101" term="Prelim" />);
+
+        expect(screen.queryByText("No Prelim tasks yet")).toBeNull();
+        expect(screen.getByText(/records for Prelim yet/)).toBeTruthy();
+    });
+});
+
 describe("when the subject cannot be shown", () => {
     it("says so when the student has no record in the class", () => {
         seedBrowser(makeSeedDb());
