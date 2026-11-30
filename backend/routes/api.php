@@ -11,6 +11,7 @@ use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\RuleController;
 use App\Http\Controllers\ScoreChangeController;
 use App\Http\Controllers\ScoreController;
 use App\Http\Controllers\SemesterController;
@@ -84,5 +85,15 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update']);
         Route::patch('/enrolments/{enrolment}/terms/{term}', [TermPlanController::class, 'update'])
             ->whereIn('term', Task::TERMS);
+    });
+
+    // Rules (§5.5)
+    Route::middleware('role:student,professor')->group(function () {
+        Route::get('/rules', [RuleController::class, 'index']);
+        Route::post('/rules', [RuleController::class, 'store']);
+        Route::get('/rules/{rule}', [RuleController::class, 'show']);
+        Route::put('/rules/{rule}', [RuleController::class, 'update']);
+        Route::delete('/rules/{rule}', [RuleController::class, 'destroy']);
+        Route::post('/rules/{rule}/duplicate', [RuleController::class, 'duplicate']);
     });
 });

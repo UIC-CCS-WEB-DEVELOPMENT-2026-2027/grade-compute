@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\ComputationRuleFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -75,5 +76,35 @@ class ComputationRule extends Model
     public function leafIds(): array
     {
         return array_map('strval', array_keys($this->effective_multipliers ?? []));
+    }
+
+    /**
+     * The rules a user can use (spec/api.md §5.5): their own, the templates, and
+     * the rules of the classes they teach or are enrolled in.
+     *
+     * @param  Builder<ComputationRule>  $query
+     */
+    public function scopeUsableBy(Builder $query, User $user): void
+    {
+        $query->where(fn ($rules) => $rules
+            ->whereNull('user_id')
+            ->orWhere('user_id', $user->id)
+            ->orWhereIn('id', SchoolClass::query()
+                ->where('professor_id', $user->id)
+                ->orWhereHas('enrolments', fn ($enrolments) => $enrolments->where('student_id', $user->id))
+                ->select('computation_rule_id')));
+    }
+
+    /**
+     * Whether the owner already sees a rule with this name, ignoring case: their own
+     * rules and the templates (spec/data-model.md §5, `rule_name`).
+     */
+    public static function nameTaken(User $owner, string $name, ?int $exceptId = null): bool
+    {
+        return static::query()
+            ->where(fn ($rules) => $rules->whereNull('user_id')->orWhere('user_id', $owner->id))
+            ->when($exceptId, fn ($rules) => $rules->whereKeyNot($exceptId))
+            ->pluck('rule_name')
+            ->contains(fn (string $taken) => mb_strtolower($taken) === mb_strtolower($name));
     }
 }

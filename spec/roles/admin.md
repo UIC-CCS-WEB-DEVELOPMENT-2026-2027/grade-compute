@@ -53,7 +53,7 @@ For each request, the administrator chooses (owner decision, CP3, 2026-11-29):
   code, section or professor) and picks one. The request becomes `link proposed`, and the student
   sees on My Subjects: "Your professor has this subject in CompUGrade. Link it to see official
   scores?" with the changes listed (`spec/roles/professor.md` §6). When the student confirms, the
-  request becomes `linked`. If they decline, it goes back to the waiting list with a note.
+  request becomes `linked`. If they decline, it goes back to the waiting list, with no class proposed and no note.
 - **Reject**, with a note of up to 200 characters. The class stays usable, marked "Not verified",
   and the student sees the note on My Subjects.
 
