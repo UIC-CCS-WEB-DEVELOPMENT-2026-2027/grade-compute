@@ -225,7 +225,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-5 · Student endpoints
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_feat-api-settings (first resource; splits T-JM-5)
+- State: claimed by June-05 on 2026-11-30, one branch per resource (Manla_feat-api-<resource>), starting with Manla_feat-api-profile
 - Areas: backend/
 - Spec: spec/api.md; spec/grading-rules.md §4 (ranges to check); docs/LARAVEL_PLAN.md §8
 - Done when: every endpoint the student screens need (subjects, enrolments, tasks and scores, rules, targets, sandbox settings and drafts, Settings) exists as `spec/api.md` describes, through Eloquent with no raw SQL, with its input validated and Pest tests. Built one resource at a time; split into one task per resource once the spec exists
