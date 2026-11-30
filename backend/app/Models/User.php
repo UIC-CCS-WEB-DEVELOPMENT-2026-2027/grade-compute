@@ -117,6 +117,21 @@ class User extends Authenticatable
         return $this->hasOne(Profile::class);
     }
 
+    /**
+     * The user's profile, created if it's missing: every account gets one when it
+     * is made (registration, the seeder), so this only covers one made by hand.
+     */
+    public function ensureProfile(): Profile
+    {
+        $profile = $this->profile()->firstOrCreate();
+        // Making it is a detail of reading it: an API Resource would otherwise
+        // answer 201 Created to a GET.
+        $profile->wasRecentlyCreated = false;
+        $profile->setRelation('user', $this);
+
+        return $profile;
+    }
+
     public function computationRules(): HasMany
     {
         return $this->hasMany(ComputationRule::class);
