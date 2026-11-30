@@ -1,11 +1,10 @@
-// Tests for the sign-in and registration helpers (checklist A3-A13).
+// Tests for the sign-in and registration field checks (checklist A3, A7, A8).
+// The accounts themselves are the API's (backend/tests/Feature/Api/AuthTest.php).
 import { describe, expect, it } from "vitest";
-import { makeSeedDb } from "@/test/fixtures.js";
 import {
-    authenticateAccount,
+    ACCOUNT_ROLES,
     getPasswordError,
     PASSWORD_REQUIREMENTS,
-    registerAccount,
     validateAuthFields,
 } from "./accounts.js";
 
@@ -49,13 +48,13 @@ describe("getPasswordError", () => {
 describe("validateAuthFields: log in (A3)", () => {
     it("requires both fields", () => {
         expect(validateAuthFields({ mode: "login", identifier: "", password: "" })).toEqual({
-            identifier: "Email or Student ID is required.",
+            identifier: "Email is required.",
             password: "Password is required.",
         });
     });
 
     it("does not check the email format or password strength", () => {
-        expect(validateAuthFields({ mode: "login", identifier: "U1", password: "x" })).toEqual({});
+        expect(validateAuthFields({ mode: "login", identifier: "ysa", password: "x" })).toEqual({});
     });
 });
 
@@ -92,7 +91,7 @@ describe("validateAuthFields: create account (A7, A8)", () => {
         });
     });
 
-    it("limits the full name to 100 characters, as users.name, and the role to student or professor", () => {
+    it("limits the full name to 100 characters, as users.name, and the role to the three roles", () => {
         expect(
             validateAuthFields({
                 ...VALID,
@@ -102,83 +101,13 @@ describe("validateAuthFields: create account (A7, A8)", () => {
             }),
         ).toEqual({
             fullName: "Use 100 characters or fewer.",
-            role: "Choose Student or Professor.",
+            role: "Choose Student, Professor or Parent.",
         });
         expect(
             validateAuthFields({ ...VALID, mode: "register", fullName: "a".repeat(100) }),
         ).toEqual({});
-        expect(validateAuthFields({ ...VALID, mode: "register" })).toEqual({});
-    });
-});
-
-describe("registerAccount", () => {
-    it("returns the field errors first", () => {
-        expect(registerAccount(makeSeedDb(), { ...VALID, confirmPassword: "" })).toEqual({
-            errors: { confirmPassword: "Please confirm your password." },
-        });
-    });
-
-    it("rejects an email that is already registered, ignoring case (A9)", () => {
-        expect(registerAccount(makeSeedDb(), { ...VALID, identifier: "YSA@student.edu" })).toEqual({
-            errors: { identifier: "This email is already registered. Please log in." },
-        });
-    });
-
-    it("adds a student with the next id and a tidied name and email (A10)", () => {
-        const db = makeSeedDb();
-        const result = registerAccount(db, VALID);
-        expect(result.user).toEqual({
-            id: "U4",
-            role: "student",
-            name: "New Student",
-            email: "new@school.edu",
-            password: "Secret#123",
-            programSection: "New Student",
-        });
-        expect(result.database.users).toEqual([...db.users, result.user]);
-        expect(db.users).toHaveLength(3);
-    });
-
-    it("adds a professor without a program section (A11)", () => {
-        const { user } = registerAccount(makeSeedDb(), { ...VALID, role: "professor" });
-        expect(user.role).toBe("professor");
-        expect(user).not.toHaveProperty("programSection");
-    });
-});
-
-describe("authenticateAccount", () => {
-    it("returns the field errors first (A3)", () => {
-        expect(authenticateAccount(makeSeedDb(), " ", "")).toEqual({
-            errors: {
-                identifier: "Email or Student ID is required.",
-                password: "Password is required.",
-            },
-        });
-    });
-
-    it("finds the account by email or id, ignoring case and spaces (A1, A2)", () => {
-        const db = makeSeedDb();
-        expect(authenticateAccount(db, " YSA@student.edu ", "password123").user.id).toBe("U1");
-        expect(authenticateAccount(db, "u1", "password123").user.id).toBe("U1");
-    });
-
-    it("reports an unknown account (A4)", () => {
-        expect(authenticateAccount(makeSeedDb(), "nobody@x.edu", "password123")).toEqual({
-            errors: { identifier: "Account not found. Check your email or Student ID." },
-        });
-    });
-
-    it("reports a wrong password (A5)", () => {
-        expect(authenticateAccount(makeSeedDb(), "ysa@student.edu", "wrong")).toEqual({
-            errors: { password: "Incorrect password. Please try again." },
-        });
-    });
-
-    it("returns professor and admin accounts too; the page decides what to do (A12, A13)", () => {
-        const db = makeSeedDb();
-        expect(authenticateAccount(db, "maria@faculty.edu", "password123").user.role).toBe(
-            "professor",
-        );
-        expect(authenticateAccount(db, "admin@compugrade.edu", "admin").user.role).toBe("admin");
+        for (const role of ACCOUNT_ROLES) {
+            expect(validateAuthFields({ ...VALID, mode: "register", role })).toEqual({});
+        }
     });
 });
