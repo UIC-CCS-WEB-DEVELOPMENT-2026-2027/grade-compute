@@ -1,0 +1,84 @@
+// The one message helper (spec/api.md §4, §6): turns a failed API call into
+// what the user sees, so every screen words the same error the same way.
+import axios from "axios";
+
+const MESSAGES = {
+    offline: "You're offline. Check your connection and try again.",
+    unreachable: "CompUGrade can't be reached. Check your connection and try again.",
+    sessionEnded: "Your session has ended. Sign in again to continue.",
+    forbidden: "You don't have access to this.",
+    notFound: "This doesn't exist any more.",
+    conflict: "This was changed since you opened it.",
+    invalid: "Check the highlighted fields.",
+    tooMany: "Too many attempts. Try again in a minute.",
+    serverError: "Something went wrong on our side. Try again.",
+};
+
+// Laravel's words for a policy that says no. The API's own 403 messages
+// (a pending account, a password to change) are shown as they are.
+const LARAVEL_FORBIDDEN = "This action is unauthorized.";
+
+function firstMessages(errors) {
+    return Object.fromEntries(
+        Object.entries(errors ?? {}).map(([field, messages]) => [
+            field,
+            Array.isArray(messages) ? messages[0] : String(messages),
+        ]),
+    );
+}
+
+function messageFor(status, body) {
+    if (status === 401 || status === 419) return MESSAGES.sessionEnded;
+    if (status === 403) {
+        return body?.message && body.message !== LARAVEL_FORBIDDEN
+            ? body.message
+            : MESSAGES.forbidden;
+    }
+    if (status === 404) return MESSAGES.notFound;
+    if (status === 409) return MESSAGES.conflict;
+    if (status === 429) return MESSAGES.tooMany;
+    return MESSAGES.serverError;
+}
+
+// Returns null for a cancelled request (the screen moved on, so nothing is
+// shown). Otherwise:
+//   status       the HTTP status, or null when no answer came
+//   message      one sentence for the screen
+//   fieldErrors  { field: message } for a 422 (empty otherwise)
+//   current      the newer record a 409 sends, or null
+//   canRetry     whether "Try again" makes sense
+export function describeApiError(error) {
+    if (!error || axios.isCancel(error)) return null;
+
+    const response = error.response;
+    if (!response) {
+        const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+        return {
+            status: null,
+            message: offline ? MESSAGES.offline : MESSAGES.unreachable,
+            fieldErrors: {},
+            current: null,
+            canRetry: true,
+        };
+    }
+
+    const { status, data } = response;
+    if (status === 422) {
+        const fieldErrors = firstMessages(data?.errors);
+        return {
+            status,
+            message: Object.values(fieldErrors)[0] ?? data?.message ?? MESSAGES.invalid,
+            fieldErrors,
+            current: null,
+            canRetry: false,
+        };
+    }
+
+    return {
+        status,
+        message: messageFor(status, data),
+        fieldErrors: {},
+        current: status === 409 ? (data?.current ?? null) : null,
+        canRetry: status >= 500 || status === 429,
+    };
+}
