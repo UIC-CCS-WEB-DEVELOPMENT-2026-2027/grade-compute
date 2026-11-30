@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DraftInput } from "@/components/DraftInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,8 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
     const [saveError, setSaveError] = useState("");
     const [addTaskError, setAddTaskError] = useState("");
     const [invalidScoreId, setInvalidScoreId] = useState("");
+    // The message a wrong score box points to (aria-describedby, AX15).
+    const saveErrorId = useId();
 
     const { record: studentRecord, rule } = getStudentClass(dbData, classId, studentId);
     const criteria = getRuleLeaves(rule);
@@ -349,6 +351,13 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                                                                 invalidScoreId ===
                                                                 `${criterion.id}-${task.id}`
                                                             }
+                                                            aria-describedby={
+                                                                invalidScoreId ===
+                                                                    `${criterion.id}-${task.id}` &&
+                                                                saveError
+                                                                    ? saveErrorId
+                                                                    : undefined
+                                                            }
                                                             value={task.studentReportedScore}
                                                             acceptTyping={(text) =>
                                                                 checkScore(
@@ -487,7 +496,11 @@ export function CurrentTermRecords({ classId, term = "Prelim" }) {
                 )}
 
                 {saveError && (
-                    <p className="m-0 px-4 pt-3 type-small text-destructive" role="alert">
+                    <p
+                        id={saveErrorId}
+                        className="m-0 px-4 pt-3 type-small text-destructive"
+                        role="alert"
+                    >
                         {saveError}
                     </p>
                 )}

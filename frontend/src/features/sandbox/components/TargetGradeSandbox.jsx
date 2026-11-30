@@ -3,7 +3,7 @@
 // The math lives in lib/sandbox.js. Sandbox settings and draft scores
 // are private to the student and never change official scores. Draft
 // scores are stored apart from the real scores and are used only here.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { getDb, saveDb } from "@/services/db";
 import { getStudentClass, updateStudentRecord } from "@/services/records";
 import { calculateOfficialGrade, calculateUnofficialGrade } from "@/lib/grades";
@@ -198,6 +198,8 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
     const [targetInput, setTargetInput] = useState(null);
     const [targetError, setTargetError] = useState("");
     const [invalidScoreId, setInvalidScoreId] = useState("");
+    // The message a wrong draft-score box points to (aria-describedby, AX15).
+    const saveErrorId = useId();
 
     const termLabel = getTermLabel(termKey);
     const { record: studentRecord, rule } = getStudentClass(dbData, classId, studentId);
@@ -690,6 +692,12 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                                                             invalidScoreId ===
                                                                             task.id
                                                                         }
+                                                                        aria-describedby={
+                                                                            invalidScoreId ===
+                                                                                task.id && saveError
+                                                                                ? saveErrorId
+                                                                                : undefined
+                                                                        }
                                                                         placeholder={
                                                                             placeholder === null
                                                                                 ? "—"
@@ -724,6 +732,7 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                 )}
                                 {saveError && (
                                     <p
+                                        id={saveErrorId}
                                         className="m-0 mt-2 type-small text-destructive"
                                         role="alert"
                                     >
