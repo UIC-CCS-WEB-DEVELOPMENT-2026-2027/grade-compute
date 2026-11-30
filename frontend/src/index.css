@@ -109,7 +109,7 @@
 
     /* Dialog backdrop and focus ring */
     --overlay: #181c2257;
-    --ring: #4c8ce45c;
+    --ring: var(--primary); /* Opaque, at least 3:1 on cards, the page and the sidebar (AX1) */
 
     /* Typography Variables */
     --font-heading: "Khand", sans-serif;
@@ -148,7 +148,7 @@
     --sidebar-accent: #ffffff6b;
     --sidebar-accent-foreground: #406093;
     --sidebar-border: #2e303733;
-    --sidebar-ring: #4c8ce45c;
+    --sidebar-ring: var(--primary);
     --sidebar-width: 19.375rem;
     --sidebar-width-icon: 4.75rem;
 }
@@ -230,6 +230,10 @@
     --spacing-control-sm: 2rem;
     --spacing-control-lg: 3rem;
     --spacing-control-touch: 2.75rem;
+
+    /* The sticky header's height on phones (below md). Focused items scroll
+       to just below it (scroll-padding-top), not under it (AX9). */
+    --spacing-header-phone: 4rem;
 
     /* Lists in dialogs scroll past these heights: the sandbox subject
        picker, and the subjects in the rule dialogs. */
@@ -493,7 +497,7 @@
     ::before,
     ::after {
         border-color: var(--border);
-        outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+        outline-color: var(--ring);
     }
 
     /* Preflight leaves buttons on the default arrow cursor. */
@@ -512,6 +516,14 @@
     html,
     #root {
         min-height: 100%;
+    }
+
+    /* Below md the header is sticky: a focused item scrolls to just below it,
+       not under it (AX9). */
+    @media (width < 48rem) {
+        html {
+            scroll-padding-top: calc(var(--spacing-header-phone) + var(--spacing) * 2);
+        }
     }
 
     /* Not on shadcn titles (they carry data-slot), which set their own.

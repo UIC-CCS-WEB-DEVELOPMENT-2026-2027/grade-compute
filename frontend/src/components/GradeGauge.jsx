@@ -34,7 +34,7 @@ export function GradeGauge({
     return (
         <div
             className={cn(
-                "group/gauge relative flex min-w-0 flex-col items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "group/gauge relative flex min-w-0 flex-col items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring",
                 className,
             )}
             tabIndex={focusable ? 0 : undefined}
@@ -42,7 +42,7 @@ export function GradeGauge({
         >
             <Badge
                 variant="secondary"
-                className="h-auto max-w-full text-center whitespace-normal text-primary"
+                className="h-auto max-w-full type-small text-center whitespace-normal text-primary"
             >
                 {label}
             </Badge>

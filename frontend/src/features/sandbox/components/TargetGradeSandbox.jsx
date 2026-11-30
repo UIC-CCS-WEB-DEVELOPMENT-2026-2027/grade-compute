@@ -3,7 +3,7 @@
 // The math lives in lib/sandbox.js. Sandbox settings and draft scores
 // are private to the student and never change official scores. Draft
 // scores are stored apart from the real scores and are used only here.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { getDb, saveDb } from "@/services/db";
 import { getStudentClass, updateStudentRecord } from "@/services/records";
 import { calculateOfficialGrade, calculateUnofficialGrade } from "@/lib/grades";
@@ -59,7 +59,7 @@ const CRITERIA_COLUMNS = ["Criterion", "Scored so far", "Upcoming tasks", "Expec
 // small card: the header row is hidden and each cell shows its own label.
 const CELL = "py-3 whitespace-normal @max-xl:p-0";
 const CELL_LABEL =
-    "mb-1 hidden type-caption tracking-wide text-muted-foreground uppercase @max-xl:block";
+    "mb-1 hidden type-small tracking-wide text-muted-foreground uppercase @max-xl:block";
 const CELL_NOTE = "mt-0.5 block type-small text-muted-foreground";
 const NUMBER_INPUT = "w-18 bg-card tabular-nums hover:bg-muted";
 const DRAFT_NOTE = "block type-small text-muted-foreground";
@@ -76,6 +76,7 @@ function SandboxStep({ id, number, children }) {
                     {number}
                 </span>
             )}
+            {number && <span className="sr-only">Step {number}: </span>}
             {children}
         </h2>
     );
@@ -136,7 +137,7 @@ function SandboxResult({ plan, termLabel }) {
             <Card className={cn("gap-0 shadow-hover", colors.card)}>
                 <CardContent>
                     <p
-                        className="m-0 type-caption tracking-wider uppercase"
+                        className="m-0 type-small tracking-wider uppercase"
                         id="sandbox-result-label"
                     >
                         Your result · To reach {formatGrade(target)} in {termLabel}
@@ -198,6 +199,8 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
     const [targetInput, setTargetInput] = useState(null);
     const [targetError, setTargetError] = useState("");
     const [invalidScoreId, setInvalidScoreId] = useState("");
+    // The message a wrong draft-score box points to (aria-describedby, AX15).
+    const saveErrorId = useId();
 
     const termLabel = getTermLabel(termKey);
     const { record: studentRecord, rule } = getStudentClass(dbData, classId, studentId);
@@ -431,7 +434,7 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                                     <TableHead
                                                         key={column}
                                                         scope="col"
-                                                        className="h-auto bg-muted py-3 type-caption tracking-wide text-muted-foreground uppercase"
+                                                        className="h-auto bg-muted py-3 type-small tracking-wide text-muted-foreground uppercase"
                                                     >
                                                         {column}
                                                     </TableHead>
@@ -629,7 +632,7 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                                 className="overflow-hidden rounded-lg border border-border bg-card"
                                                 key={criterion.id}
                                             >
-                                                <h3 className="m-0 bg-muted px-3 py-2.5 type-caption font-bold tracking-wide text-muted-foreground uppercase">
+                                                <h3 className="m-0 bg-muted px-3 py-2.5 type-small font-bold tracking-wide text-muted-foreground uppercase">
                                                     {criterion.path.join(" › ")}
                                                 </h3>
                                                 {criterion.tasks.map(({ task }, index) => {
@@ -690,6 +693,12 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                                                             invalidScoreId ===
                                                                             task.id
                                                                         }
+                                                                        aria-describedby={
+                                                                            invalidScoreId ===
+                                                                                task.id && saveError
+                                                                                ? saveErrorId
+                                                                                : undefined
+                                                                        }
                                                                         placeholder={
                                                                             placeholder === null
                                                                                 ? "—"
@@ -724,6 +733,7 @@ export function TargetGradeSandbox({ classId, termKey = "prelim" }) {
                                 )}
                                 {saveError && (
                                     <p
+                                        id={saveErrorId}
                                         className="m-0 mt-2 type-small text-destructive"
                                         role="alert"
                                     >

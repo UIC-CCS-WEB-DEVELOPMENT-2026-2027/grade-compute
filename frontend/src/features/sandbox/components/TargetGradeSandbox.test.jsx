@@ -125,6 +125,8 @@ describe("draft scores", () => {
             expect(termSettings()).toBeUndefined();
             expect(input.getAttribute("aria-invalid")).toBe("true");
             expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 100.");
+            // The box points to its message, so it's read out again on return (AX15).
+            expect(input.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
         }
     });
 
@@ -135,6 +137,7 @@ describe("draft scores", () => {
         fireEvent.change(input, { target: { value: "100" } });
         expect(termSettings()).toEqual({ draftScores: { "TLA-1": "100" } });
         expect(input.getAttribute("aria-invalid")).toBe("false");
+        expect(input.hasAttribute("aria-describedby")).toBe(false);
         expect(screen.queryByRole("alert")).toBeNull();
     });
 });

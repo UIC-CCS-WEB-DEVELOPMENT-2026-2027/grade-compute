@@ -65,7 +65,7 @@ export function AcademicPreview() {
                     </span>
                     <div className="grid flex-1 gap-px">
                         <small className="type-caption text-primary">YOU'RE VERY ON TRACK</small>
-                        <span className="type-caption font-normal text-muted-foreground">
+                        <span className="type-small font-normal text-muted-foreground">
                             A plan for your Q1 target
                         </span>
                     </div>
@@ -76,7 +76,7 @@ export function AcademicPreview() {
                 </div>
                 <img className="mt-3 mb-2 block max-w-full" src={dottedHeaderDivider} alt="" />
                 <div className="flex items-center gap-3">
-                    <span className="type-caption font-normal text-muted-foreground">
+                    <span className="type-small font-normal text-muted-foreground">
                         My grade target
                     </span>
                     <em className="flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-1.5 py-0.5 type-caption not-italic text-success">
@@ -121,7 +121,7 @@ export function AcademicPreview() {
                     />
                 </div>
             </div>
-            <div className="absolute -right-24 bottom-0 flex animate-auth-note-enter items-center gap-1.5 rounded-md border border-primary bg-card px-2.5 py-2 type-caption font-normal text-muted-foreground shadow-card motion-reduce:animate-none max-xl:-right-6">
+            <div className="absolute -right-24 bottom-0 flex animate-auth-note-enter items-center gap-1.5 rounded-md border border-primary bg-card px-2.5 py-2 type-small font-normal text-muted-foreground shadow-card motion-reduce:animate-none max-xl:-right-6">
                 <span
                     className="relative grid size-5.5 shrink-0 place-items-center"
                     aria-hidden="true"

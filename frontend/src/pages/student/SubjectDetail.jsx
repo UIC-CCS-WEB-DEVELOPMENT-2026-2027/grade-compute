@@ -77,7 +77,9 @@ export function SubjectDetail() {
                                 </AvatarFallback>
                             </Avatar>
                             <span>{professor}</span>
-                            <span className="text-border">·</span>
+                            <span className="text-border" aria-hidden="true">
+                                ·
+                            </span>
                             <span>{classItem.units ?? 3} units</span>
                         </div>
                     </div>

@@ -376,8 +376,8 @@ owner makes its decisions during implementation.
 
 ### T-JM-30 · A visible focus ring everywhere
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_style-focus-ring-token, then Manla_fix-focus-ring
-- Areas: shared (frontend/src/index.css, rule file), frontend/src/components/ui/, history (frontend/src/components/history-chart/), grade-rules
+- State: done in PRs #167 and #168
+- Areas: shared (frontend/src/index.css, rule file; `frontend/src/components/GradeGauge.jsx`, owner decision, 2026-11-30), frontend/src/components/ui/, history (frontend/src/components/history-chart/), grade-rules
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX1, AX2, AX3, AX11 (T-JM-12); WCAG 2.2 SC 1.4.11, 2.4.7, 4.1.2. Owner request, 2026-11-29. The ring colour is `--primary` (`#406093`; owner decision, CP3, 2026-11-29). The token change goes in its own small PR first
 - Done when: the `--ring` and `--sidebar-ring` tokens are `--primary` (`#406093`), opaque, with at least 3:1 against the card, the page background and the sidebar (6.34:1, 5.89:1 and 5.74:1), and the shadcn components use them at full strength; a focused input keeps a visible border; tab panels (`TabsContent`) show the ring when focused; the history charts have no silent tab stop (the accessibility layer off with `role="img"` on the wrapper, or kept with a visible ring if the arrow keys show the tooltip); the rule pie chart has no tab stop (`rootTabIndex={-1}`); every screen checked by keyboard at 375, 768, 1024 and 1440
 
@@ -390,22 +390,22 @@ owner makes its decisions during implementation.
 
 ### T-JM-32 · Form purposes and linked score errors
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-form-purposes
+- State: done in PR #169
 - Areas: settings, term-records, sandbox
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX6, AX15 (T-JM-12); WCAG 2.2 SC 1.3.5, 1.3.1. Owner request, 2026-11-29
 - Done when: Settings' Account fields set `autocomplete="name"`, `"email"` and `"username"` (Student ID, program and year level stay as they are); a wrong score box in Current Term Records and in the sandbox points to its message with `aria-describedby`, as Add subject does; tests cover both
 
 ### T-JM-33 · Layout fixes: reflow, sticky header and touch targets
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_style-header-height-token, then Manla_fix-layout-a11y
+- State: done in PRs #170 and #171
 - Areas: term-records, layout, auth, grade-rules, settings, shared (frontend/src/index.css, rule file, for a header-height token)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX7, AX9, AX10 (T-JM-12); WCAG 2.2 SC 1.4.10, 2.4.11, 2.5.8; `AGENTS.md` §7 (44px targets). Owner request, 2026-11-29
 - Done when: Subject Detail doesn't scroll sideways at 320 pixels (the breakdown button's label wraps); a focused item is never scrolled under the sticky header on phones (`scroll-padding-top` from a header-height token); "Show password", "Add a criterion", a criterion's percentage box and the Notifications switches reach 44 pixels on phone and tablet with the `tap:` sizes; every screen touched checked at 320, 375, 768, 1024 and 1440
 
 ### T-JM-34 · Headings and small text
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_fix-headings-small-text
-- Areas: layout, settings, sandbox, subjects, term-records, auth
+- State: done in PR #172
+- Areas: layout, settings, sandbox, subjects, term-records, auth; also dashboard, subject-detail, history and shared (`frontend/src/components/GradeGauge.jsx`), for the separators and AX12's "Prelim expected" and "target reached" (owner decision, 2026-11-30)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX8, AX12, AX13, AX14 (T-JM-12); WCAG 2.2 SC 1.3.1, 1.4.3; `AGENTS.md` §7 (the `caption` role). Owner request, 2026-11-29
 - Done when: each signed-in page has one `h1`, its own title (the header's greeting becomes a `p` with the same look); Settings' row titles are `h3`; the sandbox's step numbers aren't read into their headings; the decorative "•" and "·" separators are `aria-hidden`; the text the audit lists in AX12 uses `type-small` instead of `caption`; the Account Actions description meets 4.5:1; every screen touched checked at 375, 768, 1024 and 1440
 
@@ -469,7 +469,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-18 · Lazy-load the pages
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_feat-lazy-pages
+- State: done in PR #173
 - Areas: frontend/src/app/ (in no area today; `App.jsx` is a rule file, TEAM_WORKFLOW.md §5)
 - Spec: React's `lazy` docs (react.dev/reference/react/lazy). After T-JM-14 and T-25. The build today is one 1.1 MB JavaScript file (331 kB gzipped), and the login page downloads Recharts and every screen
 - Done when: each page in `App.jsx` loads with `React.lazy` (named exports kept through `.then((m) => ({ default: m.X }))`) behind a `<Suspense>` fallback; a chunk that fails to load (for example after a new deploy) reaches T-25's error boundary with "Reload"; the login page no longer downloads Recharts; the build has no chunk over 500 kB; the size before and after is in the PR
