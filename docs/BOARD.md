@@ -632,7 +632,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-24 · Performance budget in CI
 
-- State: claimed by June-05 on 2026-11-30, branch Manla_chore-performance-budget
+- State: done in PR #211
 - Areas: tooling (`frontend/scripts/`, `.github/`)
 - Spec: web.dev Core Web Vitals (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1); the numbers from T-JM-25
 - Done when: CI fails when the main JavaScript chunk or the total font size grows past a budget the owner sets from T-JM-25's numbers, using a script with no new dependency; Lighthouse CI is added only if the owner approves it as a dependency
