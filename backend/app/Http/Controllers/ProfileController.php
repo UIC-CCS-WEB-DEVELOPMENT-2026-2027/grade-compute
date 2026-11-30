@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Profile\UpdateProfileRequest;
+use App\Http\Resources\ProfileResource;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * The signed-in user's Settings profile (spec/api.md §5.2, F14).
+ */
+class ProfileController extends Controller
+{
+    /** How the request's camelCase fields map to the profiles columns. */
+    public const COLUMNS = [
+        'username' => 'username',
+        'phone' => 'phone',
+        'studentNumber' => 'student_number',
+        'program' => 'program',
+        'yearLevel' => 'year_level',
+        'programSection' => 'program_section',
+        'bio' => 'bio',
+        'emailNotifications' => 'email_notifications',
+        'systemNotifications' => 'system_notifications',
+        'gradeNotifications' => 'grade_notifications',
+    ];
+
+    /**
+     * GET /api/profile.
+     */
+    public function show(Request $request): ProfileResource
+    {
+        $profile = $request->user()->ensureProfile();
+        Gate::authorize('view', $profile);
+
+        return new ProfileResource($profile);
+    }
+
+    /**
+     * PATCH /api/profile: only the fields sent change. The name is the account's.
+     */
+    public function update(UpdateProfileRequest $request): ProfileResource
+    {
+        $profile = $request->user()->ensureProfile();
+        Gate::authorize('update', $profile);
+        $data = $request->validated();
+
+        DB::transaction(function () use ($profile, $data) {
+            if (array_key_exists('name', $data)) {
+                $profile->user->update(['name' => trim($data['name'])]);
+            }
+            $changes = [];
+            foreach (self::COLUMNS as $field => $column) {
+                if (array_key_exists($field, $data)) {
+                    $changes[$column] = $data[$field];
+                }
+            }
+            $profile->update($changes);
+        });
+
+        return new ProfileResource($profile->fresh('user'));
+    }
+}

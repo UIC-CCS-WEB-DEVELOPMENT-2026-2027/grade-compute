@@ -13,6 +13,18 @@ class Profile extends Model
     use HasFactory;
 
     /**
+     * The database's defaults (the three Settings toggles start on), so a new
+     * profile has them before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'email_notifications' => true,
+        'system_notifications' => true,
+        'grade_notifications' => true,
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
