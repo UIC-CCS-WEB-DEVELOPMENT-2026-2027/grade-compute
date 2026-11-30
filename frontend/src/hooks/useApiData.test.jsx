@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+// useApiData: a screen's read from the API, with loading, errors, cancelling,
+// the slow notice and live reloads after a write.
+import { act, renderHook, waitFor } from "@testing-library/react";
+import axios from "axios";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { notifyDataChanged } from "@/services/api";
+import { useApiData } from "./useApiData.js";
+
+function deferred() {
+    let resolve;
+    let reject;
+    const promise = new Promise((done, fail) => {
+        resolve = done;
+        reject = fail;
+    });
+    return { promise, resolve, reject };
+}
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe("useApiData", () => {
+    it("is loading until the answer arrives, then has the data", async () => {
+        const answer = deferred();
+        const { result } = renderHook(() => useApiData(["rules"], () => answer.promise));
+        expect(result.current).toMatchObject({ isLoading: true, data: undefined, error: null });
+
+        await act(async () => answer.resolve([1, 2]));
+        expect(result.current).toMatchObject({ isLoading: false, data: [1, 2], error: null });
+    });
+
+    it("passes an abort signal, aborted when the screen closes", async () => {
+        const load = vi.fn(() => new Promise(() => {}));
+        const { unmount } = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+        const [signal] = load.mock.calls[0];
+
+        unmount();
+        expect(signal.aborted).toBe(true);
+    });
+
+    it("keeps the error and reads again on reload", async () => {
+        const load = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(["ok"]);
+        const { result } = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+        expect(result.current.isLoading).toBe(false);
+
+        act(() => result.current.reload());
+        expect(result.current).toMatchObject({ isLoading: true, error: null });
+        await waitFor(() => expect(result.current.data).toEqual(["ok"]));
+    });
+
+    it("ignores a cancelled read", async () => {
+        const load = vi.fn().mockRejectedValue(new axios.CanceledError());
+        const { result } = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(load).toHaveBeenCalled());
+        await act(async () => {});
+        expect(result.current).toMatchObject({ isLoading: true, error: null });
+    });
+
+    it("reads nothing while the key is null", () => {
+        const load = vi.fn();
+        const { result } = renderHook(() => useApiData(null, load));
+        expect(load).not.toHaveBeenCalled();
+        expect(result.current.isLoading).toBe(false);
+    });
+
+    it("drops the old data when the key changes", async () => {
+        const second = deferred();
+        const load = vi.fn().mockResolvedValueOnce("first").mockReturnValueOnce(second.promise);
+        const { result, rerender } = renderHook(({ id }) => useApiData(["rule", id], load), {
+            initialProps: { id: 1 },
+        });
+        await waitFor(() => expect(result.current.data).toBe("first"));
+
+        rerender({ id: 2 });
+        expect(result.current).toMatchObject({ isLoading: true, data: undefined });
+        await act(async () => second.resolve("second"));
+        expect(result.current.data).toBe("second");
+    });
+
+    it("reads again after a write, keeping the data on screen meanwhile", async () => {
+        const next = deferred();
+        const load = vi.fn().mockResolvedValueOnce("old").mockReturnValueOnce(next.promise);
+        const { result } = renderHook(() => useApiData(["enrolments"], load));
+        await waitFor(() => expect(result.current.data).toBe("old"));
+
+        act(() => notifyDataChanged());
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+        expect(result.current).toMatchObject({ isLoading: false, data: "old" });
+        await act(async () => next.resolve("new"));
+        expect(result.current.data).toBe("new");
+    });
+
+    it("doesn't read again after a write when live is false", async () => {
+        const load = vi.fn().mockResolvedValue("data");
+        renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+
+        act(() => notifyDataChanged());
+        await act(async () => {});
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("replaces the data with setData", async () => {
+        const { result } = renderHook(() => useApiData(["rules"], async () => [1]));
+        await waitFor(() => expect(result.current.data).toEqual([1]));
+
+        act(() => result.current.setData((rules) => [...rules, 2]));
+        expect(result.current.data).toEqual([1, 2]);
+    });
+
+    it("is slow after 5 seconds without an answer", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        const answer = deferred();
+        const { result } = renderHook(() => useApiData(["rules"], () => answer.promise));
+        expect(result.current.isSlow).toBe(false);
+
+        await act(async () => vi.advanceTimersByTime(5000));
+        expect(result.current.isSlow).toBe(true);
+        await act(async () => answer.resolve([]));
+        expect(result.current.isSlow).toBe(false);
+    });
+});
