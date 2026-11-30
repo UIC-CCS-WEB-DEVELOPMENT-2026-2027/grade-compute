@@ -1,0 +1,246 @@
+<?php
+
+// Settings: the password, sessions, export and account deletion (spec/api.md §5.2).
+
+use App\Models\ComputationRule;
+use App\Models\Enrolment;
+use App\Models\Profile;
+use App\Models\SchoolClass;
+use App\Models\User;
+use App\Support\UserSessions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+uses(RefreshDatabase::class);
+
+const CHROME_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+
+beforeEach(function () {
+    // Sessions live in the database, as configured outside the tests.
+    config(['session.driver' => 'database']);
+    $this->withHeader('Origin', 'http://localhost:5173');
+    $this->user = User::factory()->create(['password' => 'Secret#123']);
+});
+
+/** A session row for the user; its id is a valid 40-character session id. */
+function sessionOf(User $user, string $userAgent = CHROME_WINDOWS, int $minutesAgo = 0): string
+{
+    $id = Str::random(40);
+    DB::table('sessions')->insert([
+        'id' => $id,
+        'user_id' => $user->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => $userAgent,
+        'payload' => base64_encode(serialize([])),
+        'last_activity' => now()->subMinutes($minutesAgo)->getTimestamp(),
+    ]);
+
+    return $id;
+}
+
+/**
+ * Makes the next request come from this session: the session cookie, which a
+ * JSON request in a test only sends with withCredentials(), as Axios does.
+ */
+function fromSession(object $test, string $sessionId): object
+{
+    return $test->withCredentials()->withCookie(config('session.cookie'), $sessionId);
+}
+
+describe('PUT /api/user/password', function () {
+    it('changes the password, clears mustChangePassword and signs out the other sessions', function () {
+        $this->user->update(['must_change_password' => true]);
+        $current = sessionOf($this->user);
+        $other = sessionOf($this->user, SAFARI_IPHONE);
+        $someoneElse = sessionOf(User::factory()->create());
+        $rememberToken = $this->user->fresh()->remember_token;
+
+        fromSession($this, $current)->actingAs($this->user)->putJson('/api/user/password', [
+            'currentPassword' => 'Secret#123',
+            'password' => 'Better#456',
+            'passwordConfirmation' => 'Better#456',
+        ])->assertNoContent();
+
+        $user = $this->user->fresh();
+        expect(Hash::check('Better#456', $user->password))->toBeTrue()
+            ->and($user->must_change_password)->toBeFalse()
+            ->and($user->remember_token)->not->toBe($rememberToken)
+            ->and(DB::table('sessions')->where('id', $other)->exists())->toBeFalse()
+            ->and(DB::table('sessions')->where('id', $someoneElse)->exists())->toBeTrue();
+    });
+
+    it('needs the current password', function () {
+        $this->actingAs($this->user)->putJson('/api/user/password', [
+            'currentPassword' => 'Wrong#123',
+            'password' => 'Better#456',
+            'passwordConfirmation' => 'Better#456',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.currentPassword.0', 'The current password is incorrect.');
+    });
+
+    it('uses F1\'s password rules', function () {
+        $this->actingAs($this->user)->putJson('/api/user/password', [
+            'currentPassword' => 'Secret#123',
+            'password' => 'short',
+            'passwordConfirmation' => 'other',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'Use at least 8 characters.')
+            ->assertJsonPath('errors.passwordConfirmation.0', 'Passwords do not match.');
+    });
+
+    it('is open to a pending professor', function () {
+        $professor = User::factory()->professor()->create(['status' => 'pending', 'password' => 'Secret#123']);
+
+        $this->actingAs($professor)->putJson('/api/user/password', [
+            'currentPassword' => 'Secret#123',
+            'password' => 'Better#456',
+            'passwordConfirmation' => 'Better#456',
+        ])->assertNoContent();
+    });
+
+    it('allows 5 tries a minute', function () {
+        foreach (range(1, 5) as $n) {
+            $this->actingAs($this->user)->putJson('/api/user/password', ['currentPassword' => 'Wrong#123'])
+                ->assertUnprocessable();
+        }
+
+        $this->actingAs($this->user)->putJson('/api/user/password', ['currentPassword' => 'Wrong#123'])
+            ->assertTooManyRequests();
+    });
+});
+
+describe('sessions', function () {
+    it('lists the user\'s sessions, newest first, without their real ids', function () {
+        $current = sessionOf($this->user);
+        $phone = sessionOf($this->user, SAFARI_IPHONE, 30);
+        sessionOf(User::factory()->create());
+
+        $response = fromSession($this, $current)->actingAs($this->user)->getJson('/api/sessions')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', UserSessions::publicId($current))
+            ->assertJsonPath('data.0.browser', 'Chrome')
+            ->assertJsonPath('data.0.device', 'Windows')
+            ->assertJsonPath('data.0.current', true)
+            ->assertJsonPath('data.1.id', UserSessions::publicId($phone))
+            ->assertJsonPath('data.1.device', 'iPhone')
+            ->assertJsonPath('data.1.current', false);
+
+        expect($response->getContent())->not->toContain($current)->not->toContain($phone);
+    });
+
+    it('signs out one other session', function () {
+        $current = sessionOf($this->user);
+        $phone = sessionOf($this->user, SAFARI_IPHONE);
+
+        fromSession($this, $current)->actingAs($this->user)
+            ->deleteJson('/api/sessions/'.UserSessions::publicId($phone))
+            ->assertNoContent();
+
+        expect(DB::table('sessions')->where('id', $phone)->exists())->toBeFalse()
+            ->and(DB::table('sessions')->where('id', $current)->exists())->toBeTrue();
+    });
+
+    it('answers 404 for another user\'s session or an unknown one', function () {
+        $theirs = sessionOf(User::factory()->create());
+
+        $this->actingAs($this->user)->deleteJson('/api/sessions/'.UserSessions::publicId($theirs))
+            ->assertNotFound();
+        $this->actingAs($this->user)->deleteJson('/api/sessions/'.hash('sha256', 'nothing'))
+            ->assertNotFound();
+        expect(DB::table('sessions')->where('id', $theirs)->exists())->toBeTrue();
+    });
+
+    it('signs out the session making the request as sign-out does', function () {
+        $current = sessionOf($this->user);
+
+        fromSession($this, $current)->actingAs($this->user)
+            ->deleteJson('/api/sessions/'.UserSessions::publicId($current))
+            ->assertNoContent();
+
+        $this->assertGuest('web');
+    });
+
+    it('signs out every other session, and only the user\'s', function () {
+        $current = sessionOf($this->user);
+        sessionOf($this->user, SAFARI_IPHONE);
+        sessionOf($this->user, SAFARI_IPHONE);
+        $theirs = sessionOf(User::factory()->create());
+
+        fromSession($this, $current)->actingAs($this->user)->deleteJson('/api/sessions')->assertNoContent();
+
+        expect(DB::table('sessions')->where('user_id', $this->user->id)->pluck('id')->all())->toBe([$current])
+            ->and(DB::table('sessions')->where('id', $theirs)->exists())->toBeTrue();
+    });
+});
+
+describe('GET /api/user/export', function () {
+    it('downloads the account and what it owns, and nothing of anyone else\'s', function () {
+        Profile::factory()->create(['user_id' => $this->user->id, 'bio' => 'my bio']);
+        $rule = ComputationRule::factory()->create(['user_id' => $this->user->id, 'rule_name' => 'My rule']);
+        $class = SchoolClass::factory()->create(['created_by' => $this->user->id, 'computation_rule_id' => $rule->id]);
+        Enrolment::factory()->create(['school_class_id' => $class->id, 'student_id' => $this->user->id]);
+        ComputationRule::factory()->create(['rule_name' => 'Someone else\'s rule']);
+
+        $response = $this->actingAs($this->user)->get('/api/user/export')
+            ->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="compugrade-export-'.now()->toDateString().'.json"')
+            ->assertJsonPath('account.email', $this->user->email)
+            ->assertJsonPath('profile.bio', 'my bio')
+            ->assertJsonPath('rules.0.rule_name', 'My rule')
+            ->assertJsonPath('enrolments.0.school_class.id', $class->id)
+            ->assertJsonPath('classesCreated.0.id', $class->id);
+
+        expect($response->getContent())
+            ->not->toContain('Someone else')
+            ->not->toContain($this->user->password);
+    });
+});
+
+describe('DELETE /api/user', function () {
+    it('deletes a student and everything they own, and signs them out', function () {
+        $rule = ComputationRule::factory()->create(['user_id' => $this->user->id]);
+        $class = SchoolClass::factory()->create(['created_by' => $this->user->id, 'computation_rule_id' => $rule->id]);
+        $enrolment = Enrolment::factory()->create(['school_class_id' => $class->id, 'student_id' => $this->user->id]);
+        $current = sessionOf($this->user);
+        $other = sessionOf($this->user, SAFARI_IPHONE);
+        $someoneElse = User::factory()->create();
+
+        fromSession($this, $current)->actingAs($this->user)
+            ->deleteJson('/api/user', ['password' => 'Secret#123'])
+            ->assertNoContent();
+
+        expect(User::find($this->user->id))->toBeNull()
+            ->and(SchoolClass::find($class->id))->toBeNull()
+            ->and(Enrolment::find($enrolment->id))->toBeNull()
+            ->and(ComputationRule::find($rule->id))->toBeNull()
+            ->and(DB::table('sessions')->where('id', $other)->exists())->toBeFalse()
+            ->and(User::find($someoneElse->id))->not->toBeNull();
+        $this->assertGuest('web');
+    });
+
+    it('lets a parent delete their account', function () {
+        $parent = User::factory()->parent()->create(['password' => 'Secret#123']);
+
+        $this->actingAs($parent)->deleteJson('/api/user', ['password' => 'Secret#123'])->assertNoContent();
+        expect(User::find($parent->id))->toBeNull();
+    });
+
+    it('needs the password', function () {
+        $this->actingAs($this->user)->deleteJson('/api/user', ['password' => 'Wrong#123'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'The current password is incorrect.');
+        expect(User::find($this->user->id))->not->toBeNull();
+    });
+
+    it('is not for professors or administrators', function (string $role) {
+        $user = User::factory()->create(['role' => $role, 'password' => 'Secret#123']);
+
+        $this->actingAs($user)->deleteJson('/api/user', ['password' => 'Secret#123'])->assertForbidden();
+        expect(User::find($user->id))->not->toBeNull();
+    })->with(['professor', 'admin']);
+});

@@ -37,13 +37,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                ...array_map(fn (string $pattern) => "regex:$pattern", self::PASSWORD_PATTERNS),
-            ],
-            'passwordConfirmation' => ['required', 'string', 'same:password'],
+            ...self::passwordRules(),
             'role' => ['required', Rule::in(self::ROLES)],
         ];
     }
@@ -60,13 +54,44 @@ class RegisterRequest extends FormRequest
             'email.email' => 'Enter a valid email address.',
             'email.max' => 'Enter a valid email address.',
             'email.unique' => 'This email is already registered. Please log in.',
+            ...self::passwordMessages(),
+            'role.required' => 'Choose Student, Professor or Parent.',
+            'role.in' => 'Choose Student, Professor or Parent.',
+        ];
+    }
+
+    /**
+     * F1's rules for a new password and its confirmation, shared with
+     * PUT /api/user/password.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function passwordRules(): array
+    {
+        return [
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                ...array_map(fn (string $pattern) => "regex:$pattern", self::PASSWORD_PATTERNS),
+            ],
+            'passwordConfirmation' => ['required', 'string', 'same:password'],
+        ];
+    }
+
+    /**
+     * F1's messages for passwordRules().
+     *
+     * @return array<string, string>
+     */
+    public static function passwordMessages(): array
+    {
+        return [
             'password.required' => 'Password is required.',
             'password.min' => 'Use at least 8 characters.',
             'password.regex' => 'Include an uppercase letter, a number, and a special character.',
             'passwordConfirmation.required' => 'Please confirm your password.',
             'passwordConfirmation.same' => 'Passwords do not match.',
-            'role.required' => 'Choose Student, Professor or Parent.',
-            'role.in' => 'Choose Student, Professor or Parent.',
         ];
     }
 

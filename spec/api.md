@@ -101,13 +101,13 @@ are caught before a request is sent.
 | `GET /api/profile` | signed in | — | the profile (`spec/data-model.md` §5) and the notification toggles | — |
 | `PATCH /api/profile` | signed in | any of `name`, `username`, `phone`, `studentNumber`, `program`, `yearLevel`, `programSection`, `bio`, `emailNotifications`, `systemNotifications`, `gradeNotifications` | the profile | 422: lengths (§5 tables); `username` taken: "This username is taken." |
 | `PUT /api/profile/photo` | signed in | `photo`: a data URL (JPEG, PNG or WebP), at most 300 KB | the profile | 422: "That image couldn't be read. Try another file." or "This photo is too large." |
-| `GET /api/profile/photo` | signed in | — | the photo | 404 if there is none |
+| `GET /api/profile/photo` | signed in | — | `{ "data": { "photo": "<data URL>" } }` | 404 if there is none |
 | `DELETE /api/profile/photo` | signed in | — | 204 | — |
 | `PUT /api/user/password` | signed in, any status | `currentPassword`, `password`, `passwordConfirmation` | 204. Every other session is signed out, and `mustChangePassword` is cleared | 422: "The current password is incorrect."; F1's password rules |
-| `GET /api/sessions` | signed in | — | the user's sessions: browser and device (from the user agent), last active, whether it's this one | — |
+| `GET /api/sessions` | signed in | — | each session's `id` (a SHA-256 hash of the session id, never the id itself), `browser`, `device`, `lastActiveAt`, `current` | — |
 | `DELETE /api/sessions/{id}` | signed in | — | 204, that session signed out | 404 |
 | `DELETE /api/sessions` | signed in | — | 204, every other session signed out | — |
-| `GET /api/user/export` | signed in | — | a JSON file of everything the account owns | — |
+| `GET /api/user/export` | signed in | — | a JSON file of everything the account owns; its records keep their database column names | — |
 | `DELETE /api/user` | student, parent | `password` | 204, the account and everything it owns deleted | 422: "The current password is incorrect." |
 | `GET /api/guardians` | student | — | the student's guardian details (`spec/roles/parent.md` §2) | — |
 | `POST /api/guardians` | student | `name`, `relationship`, `email` | 201, the guardian details | 422: lengths; an email that isn't one |
