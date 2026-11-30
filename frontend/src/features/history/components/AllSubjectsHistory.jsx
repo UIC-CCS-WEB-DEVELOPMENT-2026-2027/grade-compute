@@ -3,7 +3,7 @@
 // color, the 75% passing line, and a "target reached" marker on the latest
 // task when it is at or above the target. Chips show or
 // hide subjects. Clicking a point opens that subject at that task.
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
@@ -15,12 +15,19 @@ import { TERMS, getTermLabel } from "@/lib/terms";
 import { HistoryTooltip } from "@/components/history-chart/HistoryTooltip";
 import { usePointHover } from "@/hooks/usePointHover";
 import { formatGrade } from "@/lib/format";
-import { AllSubjectsPlot } from "./AllSubjectsPlot";
 import { HistoryCard } from "./HistoryCard";
 import { HistoryChartFrame } from "@/components/history-chart/HistoryChartFrame";
 import { HistoryEmpty } from "@/components/history-chart/HistoryEmpty";
 import { HistoryLegend } from "@/components/history-chart/HistoryLegend";
 import { HistoryTable } from "@/components/history-chart/HistoryTable";
+
+// The plot holds Recharts, so it loads on its own, after the card's text
+// (T-JM-50). lazy() needs a default export.
+const AllSubjectsPlot = lazy(() =>
+    import("./AllSubjectsPlot").then((m) => ({ default: m.AllSubjectsPlot })),
+);
+
+const PLOT_HEIGHT = "h-80";
 
 // Strong colors first so the first lines read well on white.
 const LINE_COLOR_ORDER = [1, 4, 3, 5, 2, 8, 7, 6];
@@ -190,6 +197,7 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
                             <AllSubjectsPlot
                                 plotted={plotted}
                                 scale={scale}
+                                heightClass={PLOT_HEIGHT}
                                 onSelect={openTask}
                                 hover={hover}
                             />
@@ -211,6 +219,7 @@ export function AllSubjectsHistory({ db, studentId, semesterId, initialTerm = "p
                         }
                         legend={legend}
                         table={table}
+                        heightClass={PLOT_HEIGHT}
                     />
                 </>
             )}

@@ -54,16 +54,17 @@ function SubjectDot({ cx, cy, payload, course, reached, surface, success, onSele
 }
 
 // plotted: the subjects drawn (each with points, color, target, reachedIndex).
-// scale: getChartScale. onSelect(course, point): a point was clicked.
+// scale: getChartScale. heightClass: the plot height as a Tailwind class.
+// onSelect(course, point): a point was clicked.
 // hover: from usePointHover.
-export function AllSubjectsPlot({ plotted, scale, onSelect, hover }) {
+export function AllSubjectsPlot({ plotted, scale, heightClass, onSelect, hover }) {
     const colors = {
         surface: resolveColor("var(--card)"),
         success: resolveColor("var(--success)"),
     };
 
     return (
-        <HistoryPlot scale={scale} heightClass="h-80">
+        <HistoryPlot scale={scale} heightClass={heightClass}>
             {plotted.map((course) => (
                 <ReferenceLine
                     key={`target-${course.classId}`}

@@ -6,6 +6,7 @@
 // - optionally the sandbox plan for the remaining tasks (dotted line).
 // Used on Subject Detail (SubjectGradeHistory) and in the sandbox.
 // Data comes from lib/history.js.
+import { lazy } from "react";
 import {
     getChartScale,
     getTargetGap,
@@ -14,13 +15,18 @@ import {
     PASSING_GRADE,
 } from "@/lib/history";
 import { HistoryChartFrame } from "./HistoryChartFrame";
-import { HistoryChartPlot } from "./HistoryChartPlot";
 import { HistoryEmpty } from "./HistoryEmpty";
 import { HistoryLegend } from "./HistoryLegend";
 import { HistoryTable } from "./HistoryTable";
 import { HistoryTooltip } from "./HistoryTooltip";
 import { usePointHover } from "@/hooks/usePointHover";
 import { formatGrade } from "@/lib/format";
+
+// The plot holds Recharts, so it loads on its own, after the page's text
+// (T-JM-50). lazy() needs a default export.
+const HistoryChartPlot = lazy(() =>
+    import("./HistoryChartPlot").then((m) => ({ default: m.HistoryChartPlot })),
+);
 
 // The legend marks, drawn like the lines and dots on the chart.
 const LEGEND_MARKS = {
@@ -159,6 +165,7 @@ export function HistoryChart({
                 overlay={<HistoryTooltip store={store} />}
                 legend={legend}
                 table={table}
+                heightClass={heightClass}
             />
         </div>
     );
