@@ -109,7 +109,7 @@
 
     /* Dialog backdrop and focus ring */
     --overlay: #181c2257;
-    --ring: #4c8ce45c;
+    --ring: var(--primary); /* Opaque, at least 3:1 on cards, the page and the sidebar (AX1) */
 
     /* Typography Variables */
     --font-heading: "Khand", sans-serif;
@@ -148,7 +148,7 @@
     --sidebar-accent: #ffffff6b;
     --sidebar-accent-foreground: #406093;
     --sidebar-border: #2e303733;
-    --sidebar-ring: #4c8ce45c;
+    --sidebar-ring: var(--primary);
     --sidebar-width: 19.375rem;
     --sidebar-width-icon: 4.75rem;
 }
