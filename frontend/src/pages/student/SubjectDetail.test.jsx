@@ -256,11 +256,11 @@ describe("gauges", () => {
 });
 
 describe("page details", () => {
-    it("always shows the same semester label (docs/AUDIT.md B7)", async () => {
+    it("shows the class's own semester (docs/AUDIT.md B7, fixed)", async () => {
         const [enrolment] = makeApiEnrolments();
         Object.assign(enrolment.class, { semester: "second", academicYear: "2025-2026" });
         renderPage(enrolment);
-        expect(await screen.findByText("FIRST SEMESTER · 2026–2027")).toBeTruthy();
+        expect(await screen.findByText("SECOND SEMESTER · 2025–2026")).toBeTruthy();
     });
 
     it("shows the subject, the professor and the units", async () => {
