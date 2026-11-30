@@ -683,7 +683,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 ### LOCK-data · Stored data shape
 
 - State: free
-- Files: frontend/src/services/migrations.js, frontend/src/services/db.json, SCHEMA_VERSION
+- Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
 
