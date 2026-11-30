@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FIXED_NOW_ISO } from "@/test/fixedDate.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
+    updateTermTasks,
     calculateOfficialFinalGrade,
     calculateOfficialGrade,
     calculateUnofficialFinalGrade,
@@ -250,6 +251,27 @@ describe("final grade", () => {
         const record = db.classes[0].studentRecords[0];
         expect(calculateOfficialFinalGrade(record, db.computationRules[0])).toBeCloseTo(90, 10);
         expect(calculateUnofficialFinalGrade(record, db.computationRules[0])).toBeCloseTo(90, 10);
+    });
+});
+
+describe("updateTermTasks", () => {
+    it("replaces one criterion's task list in one term, keeping the rest", () => {
+        const record = makeMixedRecord();
+        const updated = updateTermTasks(record, "prelim", "AT", (tasks) => [
+            ...tasks,
+            makeTask("a4", 10),
+        ]);
+        expect(updated.grades.prelim.AT.map((task) => task.id)).toEqual(["a1", "a2", "a3", "a4"]);
+        expect(updated.grades.prelim.TLA).toBe(record.grades.prelim.TLA);
+        expect(record.grades.prelim.AT).toHaveLength(3);
+    });
+
+    it("starts a term or criterion that has no tasks yet", () => {
+        const updated = updateTermTasks({}, "finals", "Exam", (tasks) => [
+            ...tasks,
+            makeTask("e", 50),
+        ]);
+        expect(updated.grades.finals.Exam.map((task) => task.id)).toEqual(["e"]);
     });
 });
 

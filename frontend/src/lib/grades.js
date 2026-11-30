@@ -118,6 +118,20 @@ export function withStudentScore(task, value) {
     };
 }
 
+// A copy of a record with one criterion's task list in one term replaced by
+// update(tasks): a saved score, a new custom task. Everything else is kept.
+export function updateTermTasks(record, termKey, criterionId, update) {
+    const grades = record.grades ?? {};
+    const term = grades[termKey] ?? {};
+    return {
+        ...record,
+        grades: {
+            ...grades,
+            [termKey]: { ...term, [criterionId]: update(toTaskList(term[criterionId])) },
+        },
+    };
+}
+
 // Professor-entered (non-custom) tasks of a term that have an official score.
 export function getOfficialAssessments(termGrades) {
     if (!termGrades) return [];

@@ -4,6 +4,9 @@ import { PageShell } from "@/components/layout/PageShell";
 import { CurrentTermRecords } from "@/features/term-records/components/CurrentTermRecords";
 import { DraftInput } from "@/components/DraftInput";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GradeGauge } from "@/components/GradeGauge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,15 +22,43 @@ import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+// The page's shape while the subject loads: the heading, the grade summary
+// with its gauges, and the records.
+function SubjectDetailLoading({ isSlow }) {
+    return (
+        <PageShell>
+            <div aria-busy="true" className="flex flex-col gap-6">
+                <span role="status" className="sr-only">
+                    Loading the subject…
+                </span>
+                <Skeleton className="h-control w-full max-w-md" />
+                <div className="flex flex-col gap-3">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-9 w-full max-w-lg" />
+                    <Skeleton className="h-5 w-56" />
+                </div>
+                <ServerStartingNotice show={isSlow} className="m-0" />
+                <Skeleton className="h-48 w-full rounded-xl" />
+                <Skeleton className="h-72 w-full rounded-xl" />
+            </div>
+        </PageShell>
+    );
+}
+
 export function SubjectDetail() {
     const { subjectId } = useParams();
     const {
-        found,
+        status,
+        loadError,
+        reload,
+        isSlow,
+        enrolment,
+        setEnrolment,
+        targetSaving,
         termKey,
         term,
         setTermKey,
         classItem,
-        subject,
         professor,
         officialTasks,
         officialAverage,
@@ -40,7 +71,15 @@ export function SubjectDetail() {
         celebrationAudioRef,
     } = useSubjectDetail(subjectId);
 
-    if (!found) {
+    if (status === "loading") return <SubjectDetailLoading isSlow={isSlow} />;
+    if (status === "error") {
+        return (
+            <PageShell>
+                <LoadError what="This subject" error={loadError} onRetry={reload} />
+            </PageShell>
+        );
+    }
+    if (status === "notFound") {
         return (
             <PageShell showHeader={false} showFooter={false}>
                 <EmptyState
@@ -80,7 +119,7 @@ export function SubjectDetail() {
                 <div className="mb-5 flex items-start justify-between gap-5 max-md:flex-col max-md:gap-4">
                     <div>
                         <h1 className="m-0 mb-3 type-page-title text-foreground">
-                            {subject.subjectCode} - {subject.subjectName}
+                            {classItem.subjectCode} - {classItem.subjectName}
                         </h1>
 
                         <div className="flex flex-wrap items-center gap-2 type-small text-muted-foreground">
@@ -101,7 +140,7 @@ export function SubjectDetail() {
                             buttonVariants({ variant: "outline" }),
                             "shrink-0 rounded-full border-primary bg-secondary text-primary no-underline hover:bg-primary hover:text-primary-foreground",
                         )}
-                        to={`/student/subject/${classItem.id}/sandbox?term=${termKey}`}
+                        to={`/student/subject/${enrolment.id}/sandbox?term=${termKey}`}
                     >
                         <TargetIcon data-icon="inline-start" aria-hidden="true" />
                         Target grade sandbox
@@ -148,6 +187,14 @@ export function SubjectDetail() {
                             <small className="max-w-32 type-small text-highlight-text max-sm:max-w-none">
                                 Yellow marker shows your target
                             </small>
+                            {targetSaving && (
+                                <small
+                                    className="max-w-32 type-small text-muted-foreground max-sm:max-w-none"
+                                    role="status"
+                                >
+                                    Saving…
+                                </small>
+                            )}
                             {targetGradeError && (
                                 <small
                                     className="max-w-32 type-small text-destructive max-sm:max-w-none"
@@ -209,9 +256,13 @@ export function SubjectDetail() {
             </section>
 
             {/* Current Term Records */}
-            <CurrentTermRecords classId={classItem.id} term={term} />
+            <CurrentTermRecords
+                enrolment={enrolment}
+                onEnrolmentChange={setEnrolment}
+                term={term}
+            />
 
-            <SubjectGradeHistory classId={classItem.id} termKey={termKey} />
+            <SubjectGradeHistory enrolment={enrolment} termKey={termKey} />
             {celebration && <CelebrationDialog message={celebration} onClose={closeCelebration} />}
         </PageShell>
     );

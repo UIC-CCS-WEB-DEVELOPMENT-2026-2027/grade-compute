@@ -10,21 +10,18 @@ import { cn } from "@/lib/utils";
 import { focusTaskRow } from "@/lib/dom/focusTask";
 import { getEntryAccuracy, getGradeHistory, getPlanPoints, isSpotOn } from "@/lib/history";
 import { getTermTarget } from "@/lib/targets";
-import { getStudentClass } from "@/services/records";
-import { getActiveStudentId } from "@/services/session";
 import { getTermLabel } from "@/lib/terms";
 import { HistoryCard } from "./HistoryCard";
 import { HistoryChart } from "@/components/history-chart/HistoryChart";
 import { formatGrade } from "@/lib/format";
-import { useDb } from "@/hooks/useDb";
 
-export function SubjectGradeHistory({ classId, termKey }) {
-    // Live, so it redraws when a score is saved (Current Term Records saves on blur).
-    const [dbData] = useDb();
+// enrolment: the subject's record from the API (Subject Detail passes it, so
+// the chart redraws as soon as a score is saved).
+export function SubjectGradeHistory({ enrolment, termKey }) {
     const [showPlan, setShowPlan] = useState(true);
 
-    const studentId = getActiveStudentId(dbData);
-    const { record, rule } = getStudentClass(dbData, classId, studentId);
+    const record = enrolment;
+    const rule = enrolment?.rule;
     const termLabel = getTermLabel(termKey);
     if (!record || !rule) return null;
 
@@ -38,7 +35,7 @@ export function SubjectGradeHistory({ classId, termKey }) {
         points.length,
     );
     const accuracy = getEntryAccuracy(points);
-    const sandboxLink = `/student/subject/${classId}/sandbox?term=${termKey}`;
+    const sandboxLink = `/student/subject/${enrolment.id}/sandbox?term=${termKey}`;
 
     return (
         <HistoryCard

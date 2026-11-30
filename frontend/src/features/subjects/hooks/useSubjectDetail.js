@@ -2,13 +2,16 @@
 // - the selected term, kept in the URL (?term=midterm) so the sandbox can
 //   link back to the same term;
 // - ?task=<id> (from a Dashboard chart click): scroll to that task once;
-// - the class, its subject, professor, grades and target;
-// - saving the target typed in the target box;
+// - the enrolment from the API (GET /api/enrolments/{id}): its class,
+//   professor, grades and target, and whether it is loading, missing (404)
+//   or couldn't be loaded;
+// - saving the target typed in the target box (PATCH .../terms/{term});
 // - the target-reached celebration: the message, its 6-second close and
 //   the audio (lib/celebration.js decides when it fires).
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useDb } from "@/hooks/useDb";
+import { useApiAction } from "@/hooks/useApiAction";
+import { useApiData } from "@/hooks/useApiData";
 import { getAchievement, getCelebrationMessage } from "@/lib/celebration";
 import { focusTaskRow } from "@/lib/dom/focusTask";
 import {
@@ -18,9 +21,7 @@ import {
 } from "@/lib/grades";
 import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/targets";
 import { getTermLabel, toTermKey } from "@/lib/terms";
-import { getDb, saveDb } from "@/services/db";
-import { getStudentClass, updateStudentRecord } from "@/services/records";
-import { getActiveStudentId } from "@/services/session";
+import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
 export function useSubjectDetail(subjectId) {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -29,17 +30,21 @@ export function useSubjectDetail(subjectId) {
     const focusTaskId = searchParams.get("task");
     const [celebration, setCelebration] = useState("");
     const [targetGradeError, setTargetGradeError] = useState("");
-    const [dbData, setDbData] = useDb();
-    const studentId = getActiveStudentId(dbData);
+    const enrolmentId = Number(subjectId);
+    const validId = Number.isInteger(enrolmentId) && enrolmentId > 0;
+    const enrolmentRead = useApiData(validId ? ["enrolment", enrolmentId] : null, (signal) =>
+        fetchEnrolment(enrolmentId, { signal }),
+    );
+    const enrolment = enrolmentRead.data;
+    const targetSave = useApiAction((termKey, desiredFinalGrade) =>
+        updateTermPlan(enrolmentId, termKey, { desiredFinalGrade }),
+    );
     const previousAchievement = useRef(null);
     const celebrationAudioRef = useRef(null);
 
     useEffect(() => {
-        const { record: currentRecord, rule: currentRule } = getStudentClass(
-            dbData,
-            subjectId,
-            studentId,
-        );
+        const currentRecord = enrolment;
+        const currentRule = enrolment?.rule;
         if (!currentRecord) return;
 
         const currentTerm = term.toLowerCase();
@@ -54,7 +59,7 @@ export function useSubjectDetail(subjectId) {
         if (message) setCelebration(message);
 
         previousAchievement.current = { key, ...achievement };
-    }, [dbData, subjectId, term, studentId]);
+    }, [enrolment, subjectId, term]);
 
     useEffect(() => {
         if (!focusTaskId) return;
@@ -98,31 +103,28 @@ export function useSubjectDetail(subjectId) {
         };
     }, [celebration]);
 
-    const {
-        classItem,
-        subject,
-        record: studentRecord,
-        rule: computationRule,
-    } = getStudentClass(dbData, subjectId, studentId);
-    const professor =
-        classItem?.professorName ??
-        dbData?.users?.find((user) => user.id === classItem?.professorId)?.name ??
-        "Awaiting professor assignment";
-    const found = Boolean(classItem && subject && studentRecord);
+    const status = !validId
+        ? "notFound"
+        : enrolment
+          ? "ready"
+          : enrolmentRead.error
+            ? enrolmentRead.error.response?.status === 404
+                ? "notFound"
+                : "error"
+            : "loading";
+    const found = status === "ready";
+    const classItem = enrolment?.class;
+    const professor = classItem?.professorName || "Awaiting professor assignment";
 
     const selectedTermKey = term.toLowerCase();
-    const officialTasks = found
-        ? getOfficialAssessments(studentRecord.grades?.[selectedTermKey])
-        : [];
-    const officialAverage = found
-        ? calculateOfficialGrade(studentRecord, term, computationRule)
-        : null;
+    const officialTasks = found ? getOfficialAssessments(enrolment.grades?.[selectedTermKey]) : [];
+    const officialAverage = found ? calculateOfficialGrade(enrolment, term, enrolment.rule) : null;
     const expectedAverage = found
-        ? calculateUnofficialGrade(studentRecord, term, computationRule)
+        ? calculateUnofficialGrade(enrolment, term, enrolment.rule)
         : null;
-    const targetGrade = found ? getSubjectDetailTarget(studentRecord, selectedTermKey) : null;
+    const targetGrade = found ? getSubjectDetailTarget(enrolment, selectedTermKey) : null;
 
-    function updateTargetGrade(value) {
+    async function updateTargetGrade(value) {
         const nextGrade = parseTargetInput(value);
         if (nextGrade === null) {
             // The box goes back to the saved target (DraftInput), with the
@@ -131,28 +133,30 @@ export function useSubjectDetail(subjectId) {
             return;
         }
 
-        const currentDb = getDb();
-        if (!currentDb) return;
-        const updatedDb = updateStudentRecord(currentDb, classItem.id, studentId, (record) =>
-            setTermTarget(record, selectedTermKey, nextGrade),
-        );
-
-        try {
-            saveDb(updatedDb);
-            setDbData(updatedDb);
-            setTargetGradeError("");
-        } catch (error) {
-            setTargetGradeError(`Unable to save target grade: ${error.message}`);
-        }
+        const saved = enrolment;
+        enrolmentRead.setData((record) => setTermTarget(record, selectedTermKey, nextGrade));
+        setTargetGradeError("");
+        const result = await targetSave.run(selectedTermKey, nextGrade);
+        if (result.ok || !result.error) return;
+        // The API said no (422): back to the saved target. Otherwise keep what
+        // was typed on screen, with the reason.
+        if (result.error.status === 422) enrolmentRead.setData(saved);
+        setTargetGradeError(result.error.fieldErrors.desiredFinalGrade ?? result.error.message);
     }
 
     return {
+        status,
         found,
+        loadError: enrolmentRead.error,
+        reload: enrolmentRead.reload,
+        isSlow: enrolmentRead.isSlow,
+        enrolment,
+        setEnrolment: enrolmentRead.setData,
+        targetSaving: targetSave.pending,
         termKey,
         term,
         setTermKey: (nextTerm) => setSearchParams({ term: nextTerm }, { replace: true }),
         classItem,
-        subject,
         professor,
         officialTasks,
         officialAverage,
