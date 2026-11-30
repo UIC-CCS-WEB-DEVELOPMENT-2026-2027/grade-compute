@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', [AuthController::class, 'show']);
+// Signed in, with a usable account (spec/api.md §2). A pending professor or an
+// account that must change its password can only reach the routes
+// EnsureAccountIsUsable::ALWAYS_ALLOWED names.
+Route::middleware(['auth:sanctum', 'account'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/user', [AuthController::class, 'show'])->name('user.show');
 });

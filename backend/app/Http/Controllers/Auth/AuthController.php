@@ -85,8 +85,11 @@ class AuthController extends Controller
     public function logout(Request $request): Response
     {
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        // Only a request from the React app's site has a session to end.
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return response()->noContent();
     }

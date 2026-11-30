@@ -200,6 +200,13 @@ describe('the signed-in user', function () {
         $this->assertGuest('web');
     });
 
+    it('signs out a caller without a session cookie too', function () {
+        $user = User::factory()->create(['role' => 'student', 'status' => 'active']);
+
+        $this->withHeader('Origin', 'http://elsewhere.test')
+            ->actingAs($user)->postJson('/api/logout')->assertNoContent();
+    });
+
     it('needs a signed-in user', function () {
         $this->postJson('/api/logout')->assertUnauthorized();
         $this->getJson('/api/user')->assertUnauthorized();
