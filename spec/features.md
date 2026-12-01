@@ -299,3 +299,39 @@ See §6.
 - With the back end `[PLANNED]` (T-JM-6): when the API answers 404 for a record (`spec/api.md` §4), the same page says "This doesn't exist any more" and "It may have been deleted, or it belongs to another account.", with the same way back.
 - Subject Detail and the rule pages keep their own "isn't available" empty states (F23), which point back to their lists.
 - **Files:** `frontend/src/pages/NotFound.jsx`, and the `path="*"` route in `frontend/src/app/App.jsx`.
+
+### F25. QA task panel (test site only) — [BUILT]
+
+For QA testers on the test site (`SPEC.md` §2; M18, changed by the owner on 2026-11-30). Files:
+`frontend/src/features/qa/components/QaTaskPanel.jsx`, `frontend/src/components/layout/Header.jsx`,
+`frontend/src/services/qa.js`, `backend/app/Http/Controllers/QaTaskController.php`,
+`backend/app/Support/Qa/QaProgress.php`.
+
+- **Who sees it:** a signed-in account that belongs to a QA tester (`users.qa_tester_id`), on a
+  front end built with `VITE_QA_PANEL=true`. Production's build leaves the panel's code out, and
+  its API refuses every QA route (`spec/api.md` §5.9). Other accounts never see it.
+- **Where:** a "QA task" button in the header opens the panel, a sheet from the right. It is on
+  every signed-in screen with the header (Subject Detail has none), and shows only once the API
+  has answered that the account is a tester's.
+- **One task at a time, in order.** With no task open, the panel says "Ask for your next task when
+  you're ready." and offers **Next task**, which opens the next task in `docs/qa/TASKS.md`'s order
+  that the tester hasn't done or skipped and whose roles they all test. When none is left: "You've
+  finished every task. Thank you!"
+- **The open task** shows its number and title, the goal, and the roles it uses ("Use your
+  accounts: student, parent"). It gives no help with the interface: no links to screens, no
+  highlights, no guided tour.
+- **Show steps** reveals the steps for a tester who is stuck, and records that they were used. Once
+  shown, they stay shown for that task.
+- **Done** asks "What was hard, confusing or missing?" in a text box; the task is finished only
+  with an answer (empty: "Tell us what was hard, confusing or missing."). **Skip** asks "Why are you
+  skipping this task?" the same way (empty: "Tell us why you're skipping this task."). Either one
+  closes the task and the panel offers **Next task** again.
+- **Progress belongs to the tester**, not the account: whichever of their role accounts is signed
+  in sees the same task. It is kept in the database (`qa_assignments`), never on the host's disk,
+  so a redeploy loses nothing.
+- **The expected result** of each task is for the reviewer only and never reaches the browser.
+- **The owner reads progress** with `php artisan qa:report [tester]`: each tester's tasks, whether
+  each was done or skipped, whether the steps were used, and the feedback.
+- States: couldn't load ("Your QA task couldn't be loaded", with "Try again"), and each action's
+  button shows that it's working and can't be pressed twice (`spec/api.md` §6). If another of
+  the tester's accounts changed the task meanwhile (409), the panel reads the task again.

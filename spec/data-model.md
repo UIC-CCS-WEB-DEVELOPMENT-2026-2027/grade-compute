@@ -321,6 +321,40 @@ years from `created_at`, then deleted by a daily scheduled job (Laravel's `Pruna
 Made by `QaSeeder` from `QA_TESTERS` and `QA_ROLES` in `.env`. Deleting a tester keeps their
 accounts and sets their `qa_tester_id` to null.
 
+**`qa_tasks`** (test site only; the QA task list, F25)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `key` | string(10), unique | `QA-1`, `QA-2`, … |
+| `position` | unsignedSmallInteger, unique | The order of a real term |
+| `title` | string(100) | |
+| `goal` | text | |
+| `steps` | json | The steps for a stuck tester, in order |
+| `roles` | json | The roles the task uses, for example `["student"]` |
+| `checkpoint` | string(30) | The checkpoint it starts from, which `qa:reset` restores |
+| `expected` | text | The expected result, for the reviewer only. Never sent to the browser |
+| timestamps | | |
+
+Loaded from `docs/qa/TASKS.md` by `php artisan qa:tasks-load`, which adds and updates tasks by
+`key`. A task no longer in the file is removed, unless a tester has started it.
+
+**`qa_assignments`** (test site only; a tester's progress, F25)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `qa_tester_id` | foreign key to `qa_testers`, cascade on delete | |
+| `qa_task_id` | foreign key to `qa_tasks`, cascade on delete | |
+| `status` | enum: `open`, `done`, `skipped` | A tester has at most one `open` task |
+| `steps_shown_at` | timestamp, null | When the tester first asked for the steps |
+| `feedback` | string(2000), null | What was hard, confusing or missing (Done), or why it was skipped (Skip) |
+| `finished_at` | timestamp, null | |
+| timestamps | | `created_at` is when the tester asked for the task |
+
+Unique on (`qa_tester_id`, `qa_task_id`). `qa:reset <tester> --from=<QA-n>` deletes the tester's
+assignments from that task on, so it is their next task again.
+
 **Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
 by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
 `job_batches`, `failed_jobs`, `migrations`, and Sanctum's `personal_access_tokens` (unused: the app
