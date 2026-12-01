@@ -122,8 +122,6 @@ export function LoginRegister() {
         setShowConfirmPassword,
         errorMessage,
         setErrorMessage,
-        infoMessage,
-        setInfoMessage,
         fieldErrors,
         showPasswordHints,
         isRegister,
@@ -262,7 +260,6 @@ export function LoginRegister() {
                                     onValueChange={(role) => {
                                         setRegistrationRole(role);
                                         setErrorMessage("");
-                                        setInfoMessage("");
                                     }}
                                     className="mb-2 grid-cols-3 gap-2"
                                 >
@@ -344,7 +341,7 @@ export function LoginRegister() {
                                     isRegister && "mb-1.5 min-h-7.5",
                                 )}
                             >
-                                {isRegister && !errorMessage && !infoMessage && (
+                                {isRegister && !errorMessage && (
                                     <ul
                                         className="m-0 grid grid-cols-2 gap-x-2.5 gap-y-0.5 p-0 type-small"
                                         aria-label="Password requirements"
@@ -377,13 +374,6 @@ export function LoginRegister() {
                                     <Alert variant="destructive">
                                         <AlertDescription className="text-destructive">
                                             {errorMessage}
-                                        </AlertDescription>
-                                    </Alert>
-                                )}
-                                {infoMessage && (
-                                    <Alert role="status">
-                                        <AlertDescription className="text-foreground">
-                                            {infoMessage}
                                         </AlertDescription>
                                     </Alert>
                                 )}

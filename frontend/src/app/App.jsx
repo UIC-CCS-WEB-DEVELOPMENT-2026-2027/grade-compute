@@ -1,7 +1,14 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { RequireRole } from "./RequireRole";
 import { RequireStudent } from "./RequireStudent";
 import { RouteChangeFocus } from "./RouteChangeFocus";
+import { ROLES } from "./roles";
+
+// The roles each workspace's addresses are for (SPEC.md §6, T-JM-62).
+const PROFESSOR = ["professor"];
+const ADMIN = ["admin"];
+const PARENT = ["parent"];
 
 // Each page is its own chunk, downloaded when its route is first opened, so the
 // login page doesn't download Recharts and every screen (T-JM-18). The pages use
@@ -43,18 +50,21 @@ const RuleDetailPage = lazy(() =>
 
 // Any other address (T-JM-21)
 const NotFound = lazy(() => import("@/pages/NotFound").then((m) => ({ default: m.NotFound })));
-/* PHASE 2
-// Professor Workspace
-import ProfessorDashboard from './pages/professor/ProfessorDashboard';
-import GradingWorkspace from './pages/professor/GradingWorkspace';
 
-// Admin Workspace
-import AdminOverview from './pages/admin/AdminOverview';
-import RequestQueue from './pages/admin/RequestQueue';
-import ManageFaculty from './pages/admin/ManageFaculty';
-import ManageCourses from './pages/admin/ManageCourses';
-import SystemFormulas from './pages/admin/SystemFormulas';
-*/
+// Professor Workspace (spec/roles/professor.md)
+const ProfessorClasses = lazy(() =>
+    import("@/pages/professor/ProfessorClasses").then((m) => ({ default: m.ProfessorClasses })),
+);
+
+// Administrator Workspace (spec/roles/admin.md)
+const AdminOverview = lazy(() =>
+    import("@/pages/admin/AdminOverview").then((m) => ({ default: m.AdminOverview })),
+);
+
+// Parent Portal (spec/roles/parent.md)
+const ParentStudents = lazy(() =>
+    import("@/pages/parent/ParentStudents").then((m) => ({ default: m.ParentStudents })),
+);
 
 // Shown while a page's chunk downloads, usually for a moment.
 function PageLoading() {
@@ -77,13 +87,13 @@ export function App() {
                     {/* Public / Authentication */}
                     <Route path="/" element={<LoginRegister />} />
 
-                    {/* Global Authenticated */}
+                    {/* Every role */}
                     <Route
                         path="/settings"
                         element={
-                            <RequireStudent>
+                            <RequireRole roles={ROLES}>
                                 <GlobalSettings />
-                            </RequireStudent>
+                            </RequireRole>
                         }
                     />
 
@@ -144,18 +154,36 @@ export function App() {
                             </RequireStudent>
                         }
                     />
-                    {/*
-        {// Professor Workspace (Phase 2) }
-        <Route path="/professor/classes" element={<ProfessorDashboard />} />
-        <Route path="/professor/grading/:classId" element={<GradingWorkspace />} />
-        
-        {// Admin Workspace (Phase 2) }
-        <Route path="/admin/overview" element={<AdminOverview />} />
-        <Route path="/admin/requests" element={<RequestQueue />} />
-        <Route path="/admin/faculty" element={<ManageFaculty />} />
-        <Route path="/admin/courses" element={<ManageCourses />} />
-        <Route path="/admin/formulas" element={<SystemFormulas />} />
-        */}
+
+                    {/* Professor Workspace */}
+                    <Route
+                        path="/professor/classes"
+                        element={
+                            <RequireRole roles={PROFESSOR}>
+                                <ProfessorClasses />
+                            </RequireRole>
+                        }
+                    />
+
+                    {/* Administrator Workspace */}
+                    <Route
+                        path="/admin"
+                        element={
+                            <RequireRole roles={ADMIN}>
+                                <AdminOverview />
+                            </RequireRole>
+                        }
+                    />
+
+                    {/* Parent Portal */}
+                    <Route
+                        path="/parent"
+                        element={
+                            <RequireRole roles={PARENT}>
+                                <ParentStudents />
+                            </RequireRole>
+                        }
+                    />
 
                     {/* Fallback route for unknown URLs */}
                     <Route path="*" element={<NotFound />} />

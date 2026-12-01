@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The sign-in page through the API (F1): the API's messages under the
-// fields, the locked roles, the way back after signing in, and a submit
-// that can't be sent twice.
+// fields, each role's landing page (T-JM-62), the way back after signing in,
+// and a submit that can't be sent twice.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -96,16 +96,23 @@ describe("logging in", () => {
         ).toBeTruthy();
     });
 
-    it("stops a professor with the coming-soon message and signs them out", async () => {
-        const server = fakeApi({
-            "POST /login": () => ({ data: { ...TEST_STUDENT, role: "professor" } }),
-        });
+    it.each([
+        ["professor", "/professor/classes"],
+        ["admin", "/admin"],
+        ["parent", "/parent"],
+    ])("opens a %s's own landing page and keeps them signed in", async (role, home) => {
+        const server = fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role } }) });
         renderPage();
         await logIn();
-        expect(
-            await screen.findByText("Login verified. The Professor Workspace is coming soon."),
-        ).toBeTruthy();
-        expect(server.callsTo("POST", "/logout")).toHaveLength(1);
+        expect(await screen.findByText(`Opened ${home}`)).toBeTruthy();
+        expect(server.callsTo("POST", "/logout")).toHaveLength(0);
+    });
+
+    it("goes back only to an address of the user's own role", async () => {
+        fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role: "professor" } }) });
+        renderPage("/student/subject/3");
+        await logIn();
+        expect(await screen.findByText("Opened /professor/classes")).toBeTruthy();
     });
 
     it("can't be sent twice while it's on its way", async () => {
@@ -156,5 +163,27 @@ describe("creating an account", () => {
             await screen.findByText("This email is already registered. Please log in."),
         ).toBeTruthy();
         expect(email.getAttribute("aria-invalid")).toBe("true");
+    });
+
+    it("opens a new professor's landing page, where the account waits for approval", async () => {
+        const server = fakeApi({
+            "POST /register": () => ({
+                status: 201,
+                data: { data: { ...TEST_STUDENT, role: "professor", status: "pending" } },
+            }),
+        });
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Professor" }));
+        typeInto("Full name", "Ana Lim");
+        typeInto("Email", "ana@faculty.edu");
+        typeInto("Password", "Secret#123");
+        typeInto("Confirm password", "Secret#123");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+        });
+
+        expect(await screen.findByText("Opened /professor/classes")).toBeTruthy();
+        expect(server.callsTo("POST", "/register")[0].body.role).toBe("professor");
     });
 });
