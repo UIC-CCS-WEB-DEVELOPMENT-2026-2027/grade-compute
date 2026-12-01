@@ -74,7 +74,9 @@ A test (`backend/tests/Feature/Qa/TaskListTest.php`) fails when `TASKS.md` break
    previous task, in Manila time.
 9. **Which checkpoint to name. (unknown or going back: checked)** "Starts from" is the state of
    the tester's data when the task starts: the checkpoint named after the last task before it that
-   changed data (the "Made by" column in `README.md`). It is never before the previous task's. A
+   changed data (the "Made by" column in `README.md`), even when that task used other roles: a
+   tester who didn't do it gets the same term without it. It is never before the previous
+   task's. A
    task that changes data needs a new checkpoint after it, for the tasks that follow: add it to
    `Checkpoints::NAMES` in order, with the change in `Checkpoints::build`, and a row in
    `README.md`'s table. A test in `backend/tests/Feature/Qa/QaResetTest.php` should restore it.

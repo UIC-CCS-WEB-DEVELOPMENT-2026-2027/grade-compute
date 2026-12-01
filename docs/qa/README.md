@@ -45,7 +45,8 @@ first; `--force` skips the question. It refuses to run when `APP_ENV=production`
 Each checkpoint is named after the last change it holds, and holds every change before it. A
 change made by a task with other roles (marked "role" below) is part of the term only for testers
 who test all of that task's roles: the others never got the task, so their checkpoints leave it
-out, and restoring that checkpoint itself is refused for them. Account settings that no later task
+out. A task names the last checkpoint before it, a role one included, so restoring it gives every
+tester the term as far as they got. Account settings that no later task
 depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
 and stay as they are.
 
