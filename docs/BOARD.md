@@ -321,6 +321,13 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: `docs/proposals/privacy-review.md` (T-JM-27) PR3, PR5, PR7 and PR8, approved by the owner on 2026-11-29. Before B2 (T-JM-3)
 - Done when: `spec/` and `SPEC.md` record consent at registration (PR3), the student's confirmation of a parent link (PR5), and how long the activity log and deactivated accounts are kept (PR7, PR8), each change made through the protocol in `AGENTS.md` §2 and logged in `SPEC.md` §11
 
+### T-JM-56 · An enrolment shows only its own student's verification request
+
+- State: todo
+- Areas: backend-data (`backend/app/Models/`), backend-api (`backend/app/Http/Resources/`)
+- Spec: spec/api.md §5.3 (each enrolment carries its own verification request); spec/roles/professor.md §6 step 5. Bug found in T-JM-53 (owner decision, 2026-12-01). No migration, no spec change
+- Done when: after a student's own subject is linked to a professor's class, the other students in that class get `verificationRequest: null` in `GET /api/enrolments` and `GET /api/enrolments/{id}`, and the linked student still gets their own request; Pest tests cover both
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -671,6 +678,13 @@ owner makes its decisions during implementation.
 - Areas: set by its spec (layout, backend-api, backend-data)
 - Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`): testers ask for their next task in the app instead of getting a daily message. Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-45 and T-JM-46
 - Done when: on the test site only (the API refuses every QA route and the panel is left out when `APP_ENV=production`), a signed-in QA account sees a QA task panel with its tester's current task: the goal and the roles it uses, and a "Show steps" control that reveals the steps and records that they were used; the panel gives no help with the interface itself (no links to screens, highlights or guided tours); "Next task" gives the next task in order, "Done" needs typed feedback first (what was hard, confusing or missing), and "Skip" asks for a reason; progress belongs to the tester, so the same task shows whichever of their role accounts is signed in; progress, step use and feedback are kept in TiDB tables loaded from `docs/qa/` (T-JM-46), never on the host's disk, so a redeploy loses nothing; the expected results never reach the browser; the owner can read every tester's progress and feedback (an Artisan command or a read-only screen, decided in its spec); Pest tests cover each
+
+### T-JM-57 · End-to-end tests for the four new screens
+
+- State: todo
+- Areas: tooling (`frontend/e2e/`); any fix the real API shows is needed goes in the area of the screen it touches
+- Spec: F3, F4, F7 and F14 as built in T-JM-52 to T-JM-55 (PRs #220 to #223), which were checked only with mocked API answers. Owner decision, 2026-12-01. After T-JM-56
+- Done when: Playwright tests run against the local API cover joining a professor's class by its code (with and without a link to a same-code subject), accepting and declining a proposed link, the official score-change history on Subject Detail, and Parents and guardians in Settings (guardian details, a link code, and Allow, Decline and Remove on a parent's request); test data is set up without changing the seeders; `npx playwright test` and `npm run screenshots` pass; any front-end bug they find is fixed and listed in the PR
 
 ---
 
