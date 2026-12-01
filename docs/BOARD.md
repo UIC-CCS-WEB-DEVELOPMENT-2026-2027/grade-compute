@@ -339,21 +339,21 @@ spec, and adds React screens and the API endpoints behind them.
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the professor, backend/)
 - Spec: F20; SPEC.md §6, §10 question 1, D1, D2; F6, F10; spec/roles/professor.md
-- Done when: the workspace works as `spec/roles/professor.md` describes: professors create subjects with their own rules and enter official scores that students see as locked
+- Done when: the workspace works as `spec/roles/professor.md` describes: professors create subjects with their own rules and enter official scores that students see as locked; the professor's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), the tasks that need the professor role are checked against the built workspace, and `qa:reset` can restore the `professor-class` checkpoint
 
 ### T-JM-10 · Administrator workspace
 
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the administrator, backend/)
 - Spec: F20; SPEC.md §6, D11; F3; spec/roles/admin.md
-- Done when: the workspace works as `spec/roles/admin.md` describes: administrators verify subjects
+- Done when: the workspace works as `spec/roles/admin.md` describes: administrators verify subjects; the administrator's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the admin role are checked against the built workspace
 
 ### T-JM-11 · Parent portal
 
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the parent, backend/)
 - Spec: F20; SPEC.md §1, §8; spec/roles/parent.md
-- Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only
+- Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only; the parent's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the parent role are checked against the built portal
 
 ### T-JM-27 · Data privacy review
 
