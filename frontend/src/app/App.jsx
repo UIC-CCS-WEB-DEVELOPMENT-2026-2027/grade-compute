@@ -55,6 +55,11 @@ const NotFound = lazy(() => import("@/pages/NotFound").then((m) => ({ default: m
 const ProfessorClasses = lazy(() =>
     import("@/pages/professor/ProfessorClasses").then((m) => ({ default: m.ProfessorClasses })),
 );
+const ProfessorClassDetail = lazy(() =>
+    import("@/pages/professor/ProfessorClassDetail").then((m) => ({
+        default: m.ProfessorClassDetail,
+    })),
+);
 
 // Administrator Workspace (spec/roles/admin.md)
 const AdminOverview = lazy(() =>
@@ -161,6 +166,14 @@ export function App() {
                         element={
                             <RequireRole roles={PROFESSOR}>
                                 <ProfessorClasses />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/professor/classes/:classId"
+                        element={
+                            <RequireRole roles={PROFESSOR}>
+                                <ProfessorClassDetail />
                             </RequireRole>
                         }
                     />
