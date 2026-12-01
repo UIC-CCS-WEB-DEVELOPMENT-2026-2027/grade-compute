@@ -24,8 +24,21 @@ describe("describeApiError", () => {
             message: "CompUGrade can't be reached. Check your connection and try again.",
             fieldErrors: {},
             current: null,
+            apiMessage: null,
             canRetry: true,
         });
+    });
+
+    it("keeps the API's own message for a 404 or 409, and never a 500's (T-JM-66)", () => {
+        const failure = (status, message) =>
+            new axios.AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
+                status,
+                data: { message },
+            });
+        const conflict = describeApiError(failure(409, "This student is already in this class."));
+        expect(conflict.message).toBe("This was changed since you opened it.");
+        expect(conflict.apiMessage).toBe("This student is already in this class.");
+        expect(describeApiError(failure(500, "SQLSTATE[42S02]")).apiMessage).toBeNull();
     });
 
     it("says the user is offline when the browser knows it", () => {
