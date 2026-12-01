@@ -339,21 +339,21 @@ spec, and adds React screens and the API endpoints behind them.
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the professor, backend/)
 - Spec: F20; SPEC.md §6, §10 question 1, D1, D2; F6, F10; spec/roles/professor.md
-- Done when: the workspace works as `spec/roles/professor.md` describes: professors create subjects with their own rules and enter official scores that students see as locked
+- Done when: the workspace works as `spec/roles/professor.md` describes: professors create subjects with their own rules and enter official scores that students see as locked; the professor's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), the tasks that need the professor role are checked against the built workspace, and `qa:reset` can restore the `professor-class` checkpoint
 
 ### T-JM-10 · Administrator workspace
 
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the administrator, backend/)
 - Spec: F20; SPEC.md §6, D11; F3; spec/roles/admin.md
-- Done when: the workspace works as `spec/roles/admin.md` describes: administrators verify subjects
+- Done when: the workspace works as `spec/roles/admin.md` describes: administrators verify subjects; the administrator's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the admin role are checked against the built workspace
 
 ### T-JM-11 · Parent portal
 
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the parent, backend/)
 - Spec: F20; SPEC.md §1, §8; spec/roles/parent.md
-- Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only
+- Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only; the parent's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the parent role are checked against the built portal
 
 ### T-JM-27 · Data privacy review
 
@@ -678,6 +678,13 @@ owner makes its decisions during implementation.
 - Areas: set by its spec (layout, backend-api, backend-data)
 - Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`): testers ask for their next task in the app instead of getting a daily message. Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-45 and T-JM-46
 - Done when: on the test site only (the API refuses every QA route and the panel is left out when `APP_ENV=production`), a signed-in QA account sees a QA task panel with its tester's current task: the goal and the roles it uses, and a "Show steps" control that reveals the steps and records that they were used; the panel gives no help with the interface itself (no links to screens, highlights or guided tours); "Next task" gives the next task in order, "Done" needs typed feedback first (what was hard, confusing or missing), and "Skip" asks for a reason; progress belongs to the tester, so the same task shows whichever of their role accounts is signed in; progress, step use and feedback are kept in TiDB tables loaded from `docs/qa/` (T-JM-46), never on the host's disk, so a redeploy loses nothing; the expected results never reach the browser; the owner can read every tester's progress and feedback (an Artisan command or a read-only screen, decided in its spec); Pest tests cover each
+
+### T-JM-58 · QA tasks day by day, with a writing guide
+
+- State: todo
+- Areas: docs/qa/; backend-api (`backend/app/Support/Qa/`, `backend/routes/console.php`, the QA routes); backend-data (a migration for `qa_tasks`, LOCK-data); layout (`frontend/src/features/qa/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: M18 (`docs/proposals/README.md`); F25 and `spec/api.md` §5.9 as built in T-JM-51. Owner decision, 2026-12-01: about 30 tasks that simulate day-to-day use through a real term, some repeated with new data on later days, covering every feature, workflow and control of the built screens; a template and rules for writing tasks. Changes F25 and stored data, so its spec comes first, through the protocol. After T-JM-45, T-JM-46 and T-JM-51
+- Done when: `docs/qa/TASKS.md` has about 30 tasks in the order of a real term of about four weeks, including short check-ins repeated on later days with new data (a quiz on one day, an activity on another, an exam later) and the everyday chores of a term (correcting a mistyped score, changing a target, editing a rule a subject uses, adding a forgotten subject, removing a dropped one, checking what needs attention), still naming no screen, button or menu; some tasks are done in parts by different roles, each part saying which of the tester's own accounts to continue with (for example: as your professor, correct a score; then as your student, find the change), and the panel shows which account the current part needs, while the same task stays open whichever account is signed in; tasks whose roles a tester doesn't test yet wait until those roles are added; a coverage list in `docs/qa/` maps every built feature (F1 to F25), workflow and control to the tasks that exercise it, for the reviewer only, with none left out; a task can say it opens only on a later day than the tester finished the previous one (in Manila time), and the panel then says when it opens; `qa:reset` restores the checkpoint each task starts from; `docs/qa/WRITING_TASKS.md` gives a template and the rules for writing a task (no interface help, one change to the tester's data per task, 5 to 15 minutes, made-up data, expected results worked out from `spec/grading-rules.md`, when a task waits a day, which checkpoint to name, how to add tasks when a role's workspace is built); a test fails when `TASKS.md` breaks the rules it can check (words such as click, button, menu, tab or page in a goal or step, a missing expected result, tasks out of order, an unknown role or checkpoint); Pest and Vitest tests cover the new behaviour
 
 ### T-JM-57 · End-to-end tests for the four new screens
 
