@@ -323,7 +323,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-56 · An enrolment shows only its own student's verification request
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_fix-own-verification-request
+- State: done in PR #225
 - Areas: backend-data (`backend/app/Models/`), backend-api (`backend/app/Http/Resources/`)
 - Spec: spec/api.md §5.3 (each enrolment carries its own verification request); spec/roles/professor.md §6 step 5. Bug found in T-JM-53 (owner decision, 2026-12-01). No migration, no spec change
 - Done when: after a student's own subject is linked to a professor's class, the other students in that class get `verificationRequest: null` in `GET /api/enrolments` and `GET /api/enrolments/{id}`, and the linked student still gets their own request; Pest tests cover both
