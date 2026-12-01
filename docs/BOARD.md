@@ -195,7 +195,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-55 · Parents and guardians in Settings
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_feat-guardians-settings
+- State: done in PR #223
 - Areas: settings, shared (frontend/src/services/profile.js)
 - Spec: F14's planned "Parents and guardians" section; spec/roles/parent.md §2; spec/api.md §5.2 and §5.7 (`guardians`, `parent-link-codes`, `parent-links` with allow, decline and remove). Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: a student's Settings has a "Parents and guardians" section: their guardian details (add, change, remove), a parent link code, and their parents' links and requests with Allow, Decline and Remove. `SPEC.md` F14 marks it built through its protocol
@@ -692,5 +692,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-52 to T-JM-55 since 2026-12-01
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
