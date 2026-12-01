@@ -34,4 +34,16 @@ class Subject extends Model
     {
         return $this->hasMany(SchoolClass::class);
     }
+
+    /**
+     * The subject with this code and name, the name compared ignoring case, or a
+     * new one added by this user (F4, spec/roles/professor.md §2). The name is
+     * compared here, not in SQL, so it works the same on MySQL and SQLite.
+     */
+    public static function findOrCreateFor(string $code, string $name, User $creator): self
+    {
+        return static::where('subject_code', $code)->get()
+            ->first(fn (Subject $subject) => mb_strtolower($subject->subject_name) === mb_strtolower($name))
+            ?? static::create(['subject_code' => $code, 'subject_name' => $name, 'created_by' => $creator->id]);
+    }
 }

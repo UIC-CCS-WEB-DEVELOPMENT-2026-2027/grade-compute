@@ -30,15 +30,7 @@ class StudentSubjects
         $semester = Semesters::current();
 
         return DB::transaction(function () use ($data, $student, $semester) {
-            // The name is compared ignoring case here, not in SQL, so it works the
-            // same on MySQL and SQLite and needs no raw SQL.
-            $subject = Subject::where('subject_code', $data['subjectCode'])->get()
-                ->first(fn (Subject $subject) => mb_strtolower($subject->subject_name) === mb_strtolower($data['subjectName']))
-                ?? Subject::create([
-                    'subject_code' => $data['subjectCode'],
-                    'subject_name' => $data['subjectName'],
-                    'created_by' => $student->id,
-                ]);
+            $subject = Subject::findOrCreateFor($data['subjectCode'], $data['subjectName'], $student);
             $class = SchoolClass::create([
                 'subject_id' => $subject->id,
                 'professor_id' => null,
