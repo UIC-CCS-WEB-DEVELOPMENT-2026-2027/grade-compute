@@ -4,6 +4,7 @@ namespace App\Http\Requests\Rule;
 
 use App\Models\ComputationRule;
 use App\Support\RuleMath;
+use App\Support\RuleSettings;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -13,7 +14,8 @@ use Illuminate\Validation\Validator;
 /**
  * POST /api/rules (spec/api.md §5.5): a rule owned by the caller, checked as the
  * rule editor checks it (frontend/src/lib/rules.js validateRuleDetails and
- * buildRuleMath), with the editor's messages.
+ * buildRuleMath), with the editor's messages, and its settings (T-JM-63,
+ * App\Support\RuleSettings).
  */
 class StoreRuleRequest extends FormRequest
 {
@@ -43,6 +45,7 @@ class StoreRuleRequest extends FormRequest
             'schools.*' => ['string', 'max:100'],
             'criteria' => ['required', 'array'],
             'effectiveMultipliers' => ['required', 'array'],
+            'settings' => ['nullable', 'array'],
         ];
     }
 
@@ -84,6 +87,9 @@ class StoreRuleRequest extends FormRequest
                 $validator->errors()->add('criteria', $error);
             } elseif (! RuleMath::multipliersMatch($this->input('criteria'), $this->input('effectiveMultipliers'))) {
                 $validator->errors()->add('effectiveMultipliers', self::MULTIPLIERS_MESSAGE);
+            }
+            foreach (RuleSettings::errors($this->input('settings')) as $setting => $message) {
+                $validator->errors()->add("settings.$setting", $message);
             }
         }];
     }

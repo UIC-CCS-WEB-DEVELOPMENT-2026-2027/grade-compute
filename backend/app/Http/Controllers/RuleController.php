@@ -9,6 +9,7 @@ use App\Http\Resources\RuleResource;
 use App\Models\ComputationRule;
 use App\Models\SchoolClass;
 use App\Models\User;
+use App\Support\RuleSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -97,6 +98,7 @@ class RuleController extends Controller
             'schools' => $rule->schools,
             'criteria' => $rule->criteria,
             'effective_multipliers' => $rule->effective_multipliers,
+            'settings' => $rule->settings,
             'copied_from_rule_id' => $rule->id,
         ]);
 
@@ -153,6 +155,7 @@ class RuleController extends Controller
             'schools' => $data['schools'],
             'criteria' => $data['criteria'],
             'effective_multipliers' => $data['effectiveMultipliers'],
+            'settings' => RuleSettings::normalize($data['settings'] ?? null),
         ];
     }
 

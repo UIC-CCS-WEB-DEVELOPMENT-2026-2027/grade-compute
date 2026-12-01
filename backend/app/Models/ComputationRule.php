@@ -26,6 +26,7 @@ class ComputationRule extends Model
         'schools',
         'criteria',
         'effective_multipliers',
+        'settings',
         'copied_from_rule_id',
     ];
 
@@ -41,6 +42,7 @@ class ComputationRule extends Model
             'schools' => 'array',
             'criteria' => 'array',
             'effective_multipliers' => 'array',
+            'settings' => 'array',
         ];
     }
 
