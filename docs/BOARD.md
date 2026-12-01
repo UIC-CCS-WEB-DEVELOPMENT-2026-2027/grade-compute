@@ -406,7 +406,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-69 · Professor: attendance
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-prof-attendance
 - Areas: professor (features, pages); backend-data (`class_sessions`, `attendance_marks`, LOCK-data); backend-api; subject-detail (the student's own attendance)
 - Spec: `spec/roles/professor.md` §10; `spec/data-model.md` §5 (planned tables). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: attendance can be turned on per class; the professor adds sessions and marks each student present, late or absent; absences count 1 and lates 0.5 (changeable), with Active, Consult and Drop at the class's thresholds (default 3 and 6); the student sees their own attendance and status on Subject Detail; the grade doesn't change; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
