@@ -78,7 +78,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-53 · Accept or decline a proposed link
 
-- State: todo
+- State: claimed by June-05 on 2026-12-01, branch Manla_feat-link-requests
 - Areas: subjects, shared (frontend/src/services/enrolments.js)
 - Spec: spec/api.md §5.3 (`POST /api/verification-requests/{id}/accept-link`, `decline-link`); F3's planned "Requests awaiting verification"; spec/roles/admin.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: My Subjects lists the student's waiting, link-proposed and rejected requests, and the student can accept or decline a proposed link, from each enrolment's `verificationRequest`. `SPEC.md` F3 marks it built through its protocol
@@ -103,7 +103,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-54 · History of official score changes
 
-- State: todo
+- State: claimed by June-05 on 2026-12-01, branch Manla_feat-score-history
 - Areas: subject-detail, shared (frontend/src/services/enrolments.js)
 - Spec: spec/api.md §5.4 (`GET /api/enrolments/{id}/score-changes`); spec/roles/professor.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: Subject Detail shows the history of the official scores in the subject: each change's task, old and new score, who made it, when, and the reason, with its loading, empty and couldn't-load states. `SPEC.md` F7 describes it through its protocol
@@ -195,7 +195,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-55 · Parents and guardians in Settings
 
-- State: todo
+- State: claimed by June-05 on 2026-12-01, branch Manla_feat-guardians-settings
 - Areas: settings, shared (frontend/src/services/profile.js)
 - Spec: F14's planned "Parents and guardians" section; spec/roles/parent.md §2; spec/api.md §5.2 and §5.7 (`guardians`, `parent-link-codes`, `parent-links` with allow, decline and remove). Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: a student's Settings has a "Parents and guardians" section: their guardian details (add, change, remove), a parent link code, and their parents' links and requests with Allow, Decline and Remove. `SPEC.md` F14 marks it built through its protocol
