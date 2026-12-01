@@ -545,7 +545,7 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                                             <span className={CELL_LABEL}>
                                                                 Expected %
                                                             </span>
-                                                            <InputGroup className="w-24 bg-card hover:bg-muted">
+                                                            <InputGroup className="w-24 bg-card hover:bg-muted reading-easier:w-28">
                                                                 <InputGroupInput
                                                                     className="tabular-nums"
                                                                     type="number"
