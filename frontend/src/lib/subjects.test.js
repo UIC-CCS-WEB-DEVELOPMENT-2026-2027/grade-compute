@@ -3,7 +3,12 @@
 import { describe, expect, it } from "vitest";
 import { makeApiEnrolments, makeApiRules } from "@/test/apiFixtures.js";
 import { makeTask } from "@/test/fixtures.js";
-import { getEnrolledSubjects, getInitialRuleId, PASSING_GRADE } from "./subjects.js";
+import {
+    getEnrolledSubjects,
+    getInitialRuleId,
+    getLinkChangeLines,
+    PASSING_GRADE,
+} from "./subjects.js";
 
 describe("getEnrolledSubjects", () => {
     it("returns one row per enrolment, with both final grades and a status", () => {
@@ -72,5 +77,49 @@ describe("getInitialRuleId", () => {
         expect(getInitialRuleId([], makeApiRules())).toBe(1);
         expect(getInitialRuleId([], [])).toBeNull();
         expect(getInitialRuleId(undefined, undefined)).toBeNull();
+    });
+});
+
+describe("getLinkChangeLines", () => {
+    const changes = {
+        ruleFrom: "My rule",
+        ruleTo: "Lecture rule",
+        tasksKept: 3,
+        tasksNotCounted: 0,
+        draftScoresDropped: false,
+    };
+
+    it("lists what linking changes, in the order the student meets it", () => {
+        expect(getLinkChangeLines(changes)).toEqual([
+            "The grading rule changes from My rule to Lecture rule.",
+            "Your professor's tasks and official scores appear.",
+            "Your 3 tasks stay, as your own tasks, with your scores.",
+            "Your targets carry over.",
+        ]);
+    });
+
+    it("says which of the student's tasks won't count, and that drafts go", () => {
+        const lines = getLinkChangeLines({
+            ...changes,
+            tasksKept: 1,
+            tasksNotCounted: 1,
+            draftScoresDropped: true,
+        });
+        expect(lines).toContain("Your 1 task stays, as your own task, with your scores.");
+        expect(lines).toContain("1 of them won't count: your professor's rule has no part for it.");
+        expect(lines).toContain(
+            "Your sandbox draft scores are dropped, because they belonged to your old tasks.",
+        );
+    });
+
+    it("leaves out the tasks line when the student has none", () => {
+        const lines = getLinkChangeLines({ ...changes, tasksKept: 0 });
+        expect(
+            lines.some((line) => line.includes("task stays") || line.includes("tasks stay")),
+        ).toBe(false);
+    });
+
+    it("has nothing to list without changes", () => {
+        expect(getLinkChangeLines(null)).toEqual([]);
     });
 });

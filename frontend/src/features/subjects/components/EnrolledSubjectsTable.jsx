@@ -1,10 +1,12 @@
 // The Enrolled Subjects table used on the Dashboard and My Subjects pages.
 // Rows come from getEnrolledSubjects() in lib/subjects.js.
 // It also holds the "+ Add subject" button and form, so both pages add
-// subjects the same way.
+// subjects the same way: added by the student, or joined with a professor's
+// class code (F4).
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AddSubjectForm } from "./AddSubjectForm";
+import { JoinClassForm } from "./JoinClassForm";
 import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { formatGrade } from "@/lib/format";
@@ -119,6 +122,8 @@ export function EnrolledSubjectsTable({
     const [activeFilter, setActiveFilter] = useState("all");
     const [search, setSearch] = useState("");
     const [showForm, setShowForm] = useState(false);
+    // "add": the student adds the subject; "join": they join with a class code.
+    const [addMode, setAddMode] = useState("add");
     const [seenRequest, setSeenRequest] = useState(0);
     const [focusRequest, setFocusRequest] = useState(0);
     if (addRequest !== seenRequest) {
@@ -137,11 +142,13 @@ export function EnrolledSubjectsTable({
     // Opens the form and puts focus in it (a button outside the form's own).
     function openFormWithFocus() {
         setShowForm(true);
+        setAddMode("add");
         setFocusRequest((count) => count + 1);
     }
 
     function closeForm() {
         setShowForm(false);
+        setAddMode("add");
         setFocusRequest(0);
     }
 
@@ -187,13 +194,38 @@ export function EnrolledSubjectsTable({
 
             <CardContent className="@container flex flex-col gap-6">
                 {showForm && (
-                    <AddSubjectForm
-                        enrolments={enrolments}
-                        initialSection={initialSection}
-                        onCancel={closeForm}
-                        focusRequest={focusRequest}
-                        onAdded={handleAdded}
-                    />
+                    <div className="flex flex-col gap-3">
+                        <Tabs value={addMode} onValueChange={setAddMode}>
+                            <TabsList
+                                aria-label="How to add the subject"
+                                className="h-auto max-sm:w-full"
+                            >
+                                {[
+                                    ["add", "Add it yourself"],
+                                    ["join", "Join with a class code"],
+                                ].map(([value, label]) => (
+                                    <TabsTrigger
+                                        key={value}
+                                        value={value}
+                                        className="min-h-control-sm px-3 py-1 whitespace-normal sm:whitespace-nowrap"
+                                    >
+                                        {label}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </Tabs>
+                        {addMode === "join" ? (
+                            <JoinClassForm onCancel={closeForm} onJoined={handleAdded} />
+                        ) : (
+                            <AddSubjectForm
+                                enrolments={enrolments}
+                                initialSection={initialSection}
+                                onCancel={closeForm}
+                                focusRequest={focusRequest}
+                                onAdded={handleAdded}
+                            />
+                        )}
+                    </div>
                 )}
 
                 <div className="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch">

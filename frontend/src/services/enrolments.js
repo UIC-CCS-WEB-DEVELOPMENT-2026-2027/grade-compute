@@ -21,6 +21,26 @@ export async function addSubject(values) {
     return response.data.data;
 }
 
+// GET /api/classes/join/{code}: the professor's class a join code opens
+// (subjectCode, subjectName, professorName, programSection, semester,
+// academicYear, ruleName), with linksEnrolmentId and linkChanges (ruleFrom,
+// ruleTo, tasksKept, tasksNotCounted, draftScoresDropped) when the student
+// made the same subject themselves this semester. 5 a minute (spec/api.md §3).
+export async function previewJoin(code, { signal } = {}) {
+    const response = await api.get(`/classes/join/${encodeURIComponent(code)}`, { signal });
+    return response.data.data;
+}
+
+// POST /api/enrolments/join: joins a professor's class with its code. With
+// linkEnrolmentId, the student confirms that their own subject of the same
+// code is linked to it (spec/roles/professor.md §6). Returns the new enrolment.
+export async function joinClass({ joinCode, linkEnrolmentId }) {
+    const body = linkEnrolmentId ? { joinCode, linkEnrolmentId } : { joinCode };
+    const response = await api.post("/enrolments/join", body);
+    notifyDataChanged();
+    return response.data.data;
+}
+
 // DELETE /api/enrolments/{id}, Remove subject (F5).
 export async function removeEnrolment(id) {
     await api.delete(`/enrolments/${id}`);
