@@ -15,6 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassScores } from "@/features/professor/components/ClassScores";
 import { ClassStudents } from "@/features/professor/components/ClassStudents";
+import { AttendanceSettingsCard } from "@/features/professor/components/AttendanceSettingsCard";
+import { ClassAttendance } from "@/features/professor/components/ClassAttendance";
 import { ClassGradingSettings } from "@/features/professor/components/ClassGradingSettings";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
@@ -27,18 +29,21 @@ import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 const TABS = [
     ["students", "Students"],
     ["scores", "Scores"],
+    ["attendance", "Attendance"],
     ["settings", "Class settings"],
 ];
 
 export function ProfessorClassDetail() {
     const { classId } = useParams();
     const [searchParams, setSearchParams] = useSearchParams();
-    const tab = TABS.some(([key]) => key === searchParams.get("tab"))
-        ? searchParams.get("tab")
-        : "students";
     const classRead = useApiData(["class", classId], (signal) => fetchClass(classId, { signal }));
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
     const schoolClass = classRead.data;
+    // Attendance has a tab only while the class takes it (T-JM-69).
+    const tabs = TABS.filter(([key]) => key !== "attendance" || schoolClass?.attendance);
+    const tab = tabs.some(([key]) => key === searchParams.get("tab"))
+        ? searchParams.get("tab")
+        : "students";
 
     let body;
     if (classRead.error?.response?.status === 404) {
@@ -81,8 +86,12 @@ export function ProfessorClassDetail() {
                     onValueChange={(value) => setSearchParams({ tab: value }, { replace: true })}
                     className="gap-6"
                 >
-                    <TabsList variant="line" aria-label="Parts of this class">
-                        {TABS.map(([key, label]) => (
+                    <TabsList
+                        variant="line"
+                        aria-label="Parts of this class"
+                        className="h-auto flex-wrap"
+                    >
+                        {tabs.map(([key, label]) => (
                             <TabsTrigger key={key} value={key} className="tap:min-h-11">
                                 {label}
                             </TabsTrigger>
@@ -95,12 +104,22 @@ export function ProfessorClassDetail() {
                     <TabsContent value="scores">
                         <ClassScores schoolClass={schoolClass} />
                     </TabsContent>
+                    {schoolClass.attendance && (
+                        <TabsContent value="attendance">
+                            <ClassAttendance schoolClass={schoolClass} />
+                        </TabsContent>
+                    )}
                     <TabsContent value="settings">
                         {rulesRead.data ? (
                             <div className="flex flex-col gap-6">
                                 <ClassSettingsCard
                                     schoolClass={schoolClass}
                                     rules={rulesRead.data.filter((rule) => rule.canEdit)}
+                                    onSaved={classRead.setData}
+                                />
+                                <AttendanceSettingsCard
+                                    key={`attendance-${schoolClass.updatedAt}`}
+                                    schoolClass={schoolClass}
                                     onSaved={classRead.setData}
                                 />
                                 <ClassGradingSettings

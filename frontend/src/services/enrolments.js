@@ -80,6 +80,14 @@ export async function fetchScoreChanges(enrolmentId, { signal } = {}) {
     return response.data.data;
 }
 
+// GET /api/enrolments/{id}/attendance: the student's own attendance (T-JM-69):
+// { settings, sessions: [{ heldOn, status }] }; settings is null when the
+// class doesn't take attendance.
+export async function fetchMyAttendance(enrolmentId, { signal } = {}) {
+    const response = await api.get(`/enrolments/${enrolmentId}/attendance`, { signal });
+    return response.data.data;
+}
+
 // PUT /api/enrolments/{id}/scores/{taskId}: the student's own score for a
 // task, as typed (whole-number digits), or "" to clear it. Returns the task.
 export async function saveScore(enrolmentId, taskId, text) {

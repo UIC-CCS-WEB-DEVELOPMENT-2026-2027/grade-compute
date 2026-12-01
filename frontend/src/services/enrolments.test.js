@@ -5,6 +5,7 @@ import { fakeApi } from "@/test/api";
 import {
     acceptLink,
     declineLink,
+    fetchMyAttendance,
     fetchScoreChanges,
     joinClass,
     previewJoin,
@@ -128,5 +129,13 @@ describe("fetchScoreChanges", () => {
 
         await expect(fetchScoreChanges(101)).resolves.toEqual([change]);
         expect(server.callsTo("GET", "/enrolments/101/score-changes")).toHaveLength(1);
+    });
+});
+
+describe("fetchMyAttendance (T-JM-69)", () => {
+    it("reads the student's own attendance", async () => {
+        const attendance = { settings: null, sessions: [] };
+        fakeApi({ "GET /enrolments/:id/attendance": () => ({ data: attendance }) });
+        await expect(fetchMyAttendance(101)).resolves.toEqual(attendance);
     });
 });
