@@ -36,7 +36,7 @@ testers meet cold starts and redeploys as real users will. Its start script runs
 ## 3. Vercel: the test site's front end
 
 1. In Vercel, **Add New → Project**, import this repository again.
-2. Project name `compugrade-qa`, so the address is `https://compugrade-qa.vercel.app`.
+2. Project name `grade-compute-qa-site`, so the address is `https://grade-compute-qa-site.vercel.app`.
 3. **Root Directory:** `qa-site`. Keep **Include files outside the Root Directory in the Build
    Step** on: the build uses `frontend/`.
 4. Framework preset **Other**. No environment variables are needed: `qa-site/vercel.json` builds
@@ -80,7 +80,7 @@ It adds each tester in `QA_TESTERS`. With `admin` in `QA_ROLES`, it also makes e
 administrator account, `<lastname>.admin@qa.test` with `QA_PASSWORD`. Running it again only adds
 what is missing. Give each tester:
 
-- the test site's address, `https://compugrade-qa.vercel.app`
+- the test site's address, `https://grade-compute-qa-site.vercel.app`
 - their email for each role, `<lastname>.<role>@qa.test`, to register with (made-up details;
   any password they like), and the administrator's password if they have that account
 
@@ -95,7 +95,7 @@ changes.
 
 ## 7. Check that it works
 
-1. Open `https://compugrade-qa.vercel.app` after the service has slept: the first screen says
+1. Open `https://grade-compute-qa-site.vercel.app` after the service has slept: the first screen says
    "Starting the server…" and then loads, as production does.
 2. Register `<lastname>.student@qa.test` for one tester, then sign in: a "QA task" button is in the
    header (T-JM-51), and the first task is QA-1.
