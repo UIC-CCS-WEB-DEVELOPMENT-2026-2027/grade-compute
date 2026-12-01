@@ -124,3 +124,9 @@ it('finds each writing rule a list breaks', function (string $markdown, string $
     'a first task that waits' => [qaTask('QA-1', ['opens' => '- Opens: the next day']), "QA-1 is the first task, so it can't wait for the next day."],
 ]);
 
+it('keeps the writing rules in docs/qa/TASKS.md', function () {
+    $tasks = TaskList::fromFile(base_path('../docs/qa/TASKS.md'));
+
+    expect(TaskList::problems($tasks))->toBe([])
+        ->and(count($tasks))->toBeGreaterThanOrEqual(30);
+});
