@@ -319,3 +319,149 @@ profile has no student number, program or year level.
 ```
 
 **Reason:** the locked roles no longer exist.
+
+## T-JM-63 · Rule settings in the grading engine
+
+### T-JM-63/1 · `spec/grading-rules.md` §4: the rule settings are built
+
+**Before**
+
+```md
+**Rule settings for every school level — `[PLANNED]`** (owner decision, 2026-12-01)
+```
+
+**After**
+
+```md
+**Rule settings for every school level — `[BUILT]`** (owner decision, 2026-12-01; T-JM-63,
+`frontend/src/lib/ruleSettings.js`)
+```
+
+**Before**
+
+```md
+A criterion may also be marked a **course outcome** (`spec/roles/professor.md` §9).
+```
+
+**After**
+
+```md
+A criterion may also be marked a **course outcome** (`spec/roles/professor.md` §9).
+
+How the engine applies them (T-JM-63):
+
+- **Order:** each task's percentage (lifted by a linear base), each criterion's grade (the mean of
+  its tasks, or with component totals Σ score / Σ maximum, lifted once), the weighted term grade
+  renormalised over the criteria that have scores (the *initial grade*), then the conversion
+  table, then rounding. The final grade is the mean of the term grades, then rounding.
+- **Tables** are rows in ascending order, the first starting at 0, each `{min, …}`: a grade takes
+  the last row whose `min` it reaches. A conversion table's rows give the term grade (`grade`), a
+  grade scale's what is shown beside the grade (`value`, up to 10 characters), and descriptors'
+  the status's words (`label`, up to 30 characters).
+- **Rounding** is half up (84.5 becomes 85).
+- **Empty tasks counted as zero** count a professor's task with no official score as 0 in the
+  official grade only. A student's own tasks never do, and the expected grade, the history and the
+  sandbox keep treating empty tasks as still to come.
+- **Status:** "passing" or "below" comes from the rule's passing grade; its words are the
+  descriptor of the grade, when the rule has descriptors, otherwise Passing, Below passing and No
+  grades yet. The subjects table shows them, and the grade scale's value in brackets beside each
+  grade. The history's passing line is at the rule's passing grade, on Subject Detail and in the
+  sandbox; the Dashboard's all-subjects chart keeps 75.
+- **The sandbox** solves for the raw percentage needed on the remaining tasks. A linear base and
+  component totals keep the plan a straight line in R; with component totals an upcoming task is
+  assumed to have the mean maximum of its criterion's tasks (100 when it has none). With a
+  conversion table or rounding, it solves for the lowest initial grade the rule turns into the
+  target (half a point below a whole target when rounded), and shows the term grade the rule
+  gives.
+- **The editor's checks**, with the API's words: "Choose a conversion.", "Enter a base from 0 to
+  99.", "Add the table's rows, starting from 0.", "Each row starts above the one before it, from 0
+  to 100.", "Choose how empty tasks count.", "Choose a rounding.", "Enter a passing grade from 0 to
+  100.", "Give each row a value, and start the first row at 0." and "Give each row a word, and
+  start the first row at 0."
+```
+
+**Reason:** T-JM-63's Done when: the engine applies every setting to the official grade, the
+expected grade, the history, the sandbox and the status; a rule without settings grades as
+today.
+
+### T-JM-63/2 · `spec/data-model.md` §5: `computation_rules.settings`
+
+**Before**
+
+```md
+| `effective_multipliers` | json | `{leafId: fraction}`, checked by the API to match the tree's leaves and add up to 1 |
+| `copied_from_rule_id` | foreign key to `computation_rules`, null, set null on delete | Set by Duplicate. Replaces `isCopy` |
+```
+
+**After**
+
+```md
+| `effective_multipliers` | json | `{leafId: fraction}`, checked by the API to match the tree's leaves and add up to 1 |
+| `settings` | json, null | The rule settings (`spec/grading-rules.md` §4): `conversion` (`none`, `linear`, `table`), `conversionBase` (0–99, linear only), `conversionTable` (`[{min, grade}]`, table only), `componentTotals`, `emptyTasks` (`skip`, `zero`), `rounding` (`none`, `whole`), `passingGrade` (0–100), `gradeScale` (`[{min, value}]`), `descriptors` (`[{min, label}]`). Stored with every default filled in; null means today's behaviour. Duplicate copies it (T-JM-63) |
+| `copied_from_rule_id` | foreign key to `computation_rules`, null, set null on delete | Set by Duplicate. Replaces `isCopy` |
+```
+
+**Before**
+
+```md
+- `computation_rules.settings`: json, null: the rule settings (conversion, component totals, empty
+  tasks, rounding, passing grade, grade scale, descriptors). Null means today's behaviour
+```
+
+**After**
+
+(removed: the column is built, above)
+
+**Reason:** T-JM-63's migration adds the column.
+
+### T-JM-63/3 · `spec/api.md` §5.5: rules take and return their settings
+
+**Before**
+
+```md
+| `POST /api/rules` | student, professor | `ruleName`, `tags`, `schools`, `criteria`, `effectiveMultipliers` | 201, the rule, owned by the caller | 422: the rule editor's messages (`spec/grading-rules.md` §4, rule maths); multipliers that don't match the tree's leaves or don't add up to 1 |
+```
+
+**After**
+
+```md
+| `POST /api/rules` | student, professor | `ruleName`, `tags`, `schools`, `criteria`, `effectiveMultipliers`, and `settings` (optional; an object, or null for none) | 201, the rule, owned by the caller, with its `settings` (every default filled in, or null) | 422: the rule editor's messages (`spec/grading-rules.md` §4, rule maths and rule settings), a setting's under `settings.<name>`; multipliers that don't match the tree's leaves or don't add up to 1 |
+```
+
+**Before**
+
+```md
+"At least one grade computation rule must exist" no longer applies: the template rules always do.
+```
+
+**After**
+
+```md
+"At least one grade computation rule must exist" no longer applies: the template rules always do.
+
+Every rule the API returns, here and as an enrolment's `rule` (§5.3), has its `settings`, or null
+for today's behaviour (T-JM-63).
+```
+
+**Reason:** the editor saves the settings, and the browser computes grades with them.
+
+### T-JM-63/4 · `spec/features.md` F10: the editor's grading settings
+
+**Before**
+
+```md
+  - an impact-warning dialog
+```
+
+**After**
+
+```md
+  - an impact-warning dialog
+  - **Grading settings** (T-JM-63): score conversion (None, Linear base with its base, or Table
+    with its rows), "Add up each criterion's scores", empty tasks (Not counted or Counted as zero),
+    rounding (None or To a whole number), the passing grade, a grade scale and descriptors, each
+    table with Add row and a remove button per row. A rule that isn't being edited shows them as a
+    summary. Each setting's error shows under it
+```
+
+**Reason:** T-JM-63's Done when: the rule editor sets each setting.
