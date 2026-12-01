@@ -107,7 +107,15 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   exist, shows F23's "This subject isn't available"; other failures show "couldn't load" with Try
   again. The target is saved with `PATCH .../terms/{term}`; it shows at once, goes back with the
   API's message if refused, and stays with the message if the API can't be reached.
-- **Files:** `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/history/components/SubjectGradeHistory.jsx`, `frontend/src/components/TermNavigation.jsx`, `frontend/src/lib/targets.js`, `frontend/src/lib/dom/focusTask.js`
+- **Official score changes** (T-JM-54): a card below the grade history lists every change a
+  professor made to the student's saved official scores in this subject, newest first
+  (`GET /api/enrolments/{id}/score-changes`, `spec/roles/professor.md` §5): the task, the old and
+  new score ("no score" for a cleared one), who made it, when (Manila time), and the reason if
+  one was given. Entering a first score isn't a change. While it loads it shows its shape; with
+  none, F23's "No score changes" ("When your professor changes one of your official scores, the
+  change and its reason show here."); if it fails, "The score changes couldn't be loaded" with
+  Try again.
+- **Files:** `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/features/subjects/components/ScoreChangeHistory.jsx`, `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/history/components/SubjectGradeHistory.jsx`, `frontend/src/components/TermNavigation.jsx`, `frontend/src/lib/targets.js`, `frontend/src/lib/dom/focusTask.js`
 
 ### F8. Current Term Records — [BUILT]
 
