@@ -10,8 +10,20 @@
 // Each option is an attribute on <html> that index.css switches on, for
 // example data-reading="easier" (Easier reading).
 import { useSyncExternalStore } from "react";
+import { isFresh, loadShared, peekCached } from "@/services/apiCache";
 import { getSession, subscribeSession } from "@/services/auth";
 import { fetchProfile } from "@/services/profile";
+
+// The profile's read, shared with Settings (useApiData(["profile"])). A fresh
+// answer, kept across a reload too, is reused instead of asking again, so
+// reloading stays inside the API's rate limit (spec/api.md §3).
+const PROFILE_KEY = JSON.stringify(["profile"]);
+
+function readProfile() {
+    if (isFresh(PROFILE_KEY)) return Promise.resolve(peekCached(PROFILE_KEY));
+    const { promise, release } = loadShared(PROFILE_KEY, (signal) => fetchProfile({ signal }));
+    return promise.finally(release);
+}
 
 export const DISPLAY_STORAGE_KEY = "compugrade-display";
 
@@ -83,7 +95,7 @@ function onSessionChange() {
     }
     if (readFor === user.id) return;
     readFor = user.id;
-    fetchProfile().then(
+    readProfile().then(
         (profile) => {
             // Only if the same account is still signed in.
             const now = getSession();

@@ -69,6 +69,16 @@ describe("the account's choice", () => {
         expect(server.callsTo("GET", "/profile")).toHaveLength(1);
     });
 
+    it("reuses a fresh answer instead of asking again, as a reload does", async () => {
+        const server = serveProfile({ reading: "easier" });
+        stop = startDisplayPreferences();
+        await waitFor(() => expect(root.dataset.reading).toBe("easier"));
+        stop();
+        stop = startDisplayPreferences();
+        await waitFor(() => expect(root.dataset.reading).toBe("easier"));
+        expect(server.callsTo("GET", "/profile")).toHaveLength(1);
+    });
+
     it("turns it off when the account has it off", async () => {
         keepCopy({ reading: "easier" });
         serveProfile({});
