@@ -71,14 +71,14 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-52 · Join a professor's class by its code
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_feat-join-by-code
+- State: done in PR #220
 - Areas: subjects, shared (frontend/src/services/enrolments.js)
 - Spec: spec/api.md §5.3 (`GET /api/classes/join/{code}`, `POST /api/enrolments/join`); spec/roles/professor.md §6. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: on My Subjects a student can type a class code, see the class it opens (and, when they already have a subject with the same code, what linking changes), and join it, with the API's messages for an invalid code, a class they're already in, and a link to confirm. `SPEC.md` F3 describes it through its protocol
 
 ### T-JM-53 · Accept or decline a proposed link
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_feat-link-requests
+- State: done in PR #221
 - Areas: subjects, shared (frontend/src/services/enrolments.js)
 - Spec: spec/api.md §5.3 (`POST /api/verification-requests/{id}/accept-link`, `decline-link`); F3's planned "Requests awaiting verification"; spec/roles/admin.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: My Subjects lists the student's waiting, link-proposed and rejected requests, and the student can accept or decline a proposed link, from each enrolment's `verificationRequest`. `SPEC.md` F3 marks it built through its protocol
