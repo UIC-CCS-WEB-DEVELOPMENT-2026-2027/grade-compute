@@ -641,3 +641,87 @@ it." and `current`, the class now. Another professor's class is a 404 on every r
 ```
 
 **Reason:** the tabs are addressable.
+
+## T-JM-66 · Professor: roster and missing tasks
+
+### T-JM-66/1 · `spec/roles/professor.md` §3: the roster is built
+
+**Before**
+
+```md
+## 3. Students (`/professor/classes/:classId`, Students tab)
+```
+
+**After**
+
+```md
+## 3. Students (`/professor/classes/:classId`, Students tab) — `[BUILT]` (T-JM-65, T-JM-66)
+
+Below the class code: **Add a student by email** ("The email of a student who already has a
+CompUGrade account.", **Add student**, then "&lt;name&gt; was added to the class."), each
+student as a card, and **Missing tasks** for the whole class. The browser checks the email first
+("Enter the student's email.", "Enter a valid email address."); the API's messages below show
+under it. With no students: "No students yet" ("Students show here once they join with the class
+code, or once you add them by email."); if the roster can't be read, "The students couldn't be
+loaded" with Try again.
+
+- **A student's card:** name, email and section; the official Prelim, Midterm, Finals and Final
+  grades (1 decimal); "&lt;n&gt; missing", which lists that student's tasks with no official score
+  ("&lt;term&gt; · &lt;criterion&gt; · &lt;task&gt;"; disabled at 0); and **Remove**, which asks
+  "Remove &lt;name&gt; from &lt;code&gt; &lt;section&gt;?" ("Their official scores in this class,
+  and their own tasks, scores, targets and plans for it, are deleted. This can't be undone.",
+  **Keep them** or **Remove student**).
+- **Missing tasks:** each task some student has no official score for, in term, criterion and
+  task order, with "&lt;n&gt; students: &lt;names&gt;"; with none, "Every student has an official
+  score for every task."
+```
+
+**Reason:** T-JM-66's Done when, with its wording drafted before it was built.
+
+### T-JM-66/2 · `spec/api.md` §5.6: the roster endpoints are built
+
+**Before**
+
+```md
+| `GET /api/classes/{id}/students` | its professor | — | the roster: each student's name, email and section, and their official scores (the enrolment shape in §5.3, official fields only). The browser works out each student's missing tasks from it (`spec/roles/professor.md` §3) | — |
+```
+
+**After**
+
+```md
+| `GET /api/classes/{id}/students` | its professor | — | the roster, by name: each `{id (the enrolment), studentId, name, email, programSection, grades}`, where `grades` has the class's tasks in the enrolment shape of §5.3 with official fields only (`officialScore`, `officialScoredAt`, and `scoreUpdatedAt` for the grid's saves), never a self-reported score, a custom task, a target or a plan. The browser works out each student's missing tasks from it (`spec/roles/professor.md` §3) | 404 for another professor's class |
+```
+
+**Before**
+
+```md
+| `POST /api/classes/{id}/students` | its professor | `email` | 201, the enrolment | 404: "No student account uses this email."; 409: "This student is already in this class." or "This student added this subject themselves. Ask them to join with the class code, so they can link it." |
+```
+
+**After**
+
+```md
+| `POST /api/classes/{id}/students` | its professor | `email` (any case) | 201, the student's roster entry (above), with a target of 90 | 404: "No student account uses this email." (also for an email of another role); 409: "This student is already in this class." or "This student added this subject themselves. Ask them to join with the class code, so they can link it."; 422: "Enter the student's email." or "Enter a valid email address." |
+```
+
+**Reason:** what the built endpoints take and answer.
+
+### T-JM-66/3 · `spec/api.md` §6: the API's own words for a 404 or 409
+
+**Before**
+
+```md
+- **Messages** come from one helper in `frontend/src/services/` (T-JM-6), which turns the statuses
+  in §4 into their wording, so every screen words the same error the same way.
+```
+
+**After**
+
+```md
+- **Messages** come from one helper in `frontend/src/services/` (T-JM-6), which turns the statuses
+  in §4 into their wording, so every screen words the same error the same way. It also keeps the
+  API's own message (never a 500's), for a form whose 404 or 409 can mean more than one thing,
+  such as adding a student by email (T-JM-66).
+```
+
+**Reason:** `frontend/src/services/apiErrors.js` gained `apiMessage`.
