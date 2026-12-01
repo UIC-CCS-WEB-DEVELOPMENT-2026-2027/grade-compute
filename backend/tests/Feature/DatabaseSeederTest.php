@@ -37,7 +37,7 @@ test('the four demo accounts are active, with password123 and a profile', functi
 });
 
 test('the rule is a template, and the professor owns a copy of it', function () {
-    $template = ComputationRule::whereNull('user_id')->sole();
+    $template = ComputationRule::whereNull('user_id')->where('rule_name', 'Standard IT Rule (70/30)')->sole();
     $copy = $this->professor->computationRules()->sole();
 
     expect($template->rule_name)->toBe('Standard IT Rule (70/30)')

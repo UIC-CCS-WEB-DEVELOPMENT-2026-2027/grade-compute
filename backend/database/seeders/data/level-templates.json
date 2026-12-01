@@ -1,0 +1,184 @@
+[
+    {
+        "ruleName": "College, outcomes-based (CO1–CO3)",
+        "tags": [
+            "Undergraduate"
+        ],
+        "schools": [],
+        "criteria": [
+            {
+                "id": "outcomes",
+                "name": "Course outcomes",
+                "weight": 0.7,
+                "children": [
+                    {
+                        "id": "co1",
+                        "name": "CO1",
+                        "weight": 0.3333,
+                        "children": [
+                            {
+                                "id": "co1-tla",
+                                "name": "TLA",
+                                "weight": 0.3,
+                                "children": []
+                            },
+                            {
+                                "id": "co1-at",
+                                "name": "AT",
+                                "weight": 0.7,
+                                "children": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "co2",
+                        "name": "CO2",
+                        "weight": 0.3333,
+                        "children": [
+                            {
+                                "id": "co2-tla",
+                                "name": "TLA",
+                                "weight": 0.3,
+                                "children": []
+                            },
+                            {
+                                "id": "co2-at",
+                                "name": "AT",
+                                "weight": 0.7,
+                                "children": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "co3",
+                        "name": "CO3",
+                        "weight": 0.3334,
+                        "children": [
+                            {
+                                "id": "co3-tla",
+                                "name": "TLA",
+                                "weight": 0.3,
+                                "children": []
+                            },
+                            {
+                                "id": "co3-at",
+                                "name": "AT",
+                                "weight": 0.7,
+                                "children": []
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "exam",
+                "name": "Exam",
+                "weight": 0.3,
+                "children": []
+            }
+        ],
+        "settings": {
+            "conversion": "linear",
+            "conversionBase": 40,
+            "conversionTable": [],
+            "componentTotals": false,
+            "emptyTasks": "zero",
+            "rounding": "none",
+            "passingGrade": 75,
+            "gradeScale": [],
+            "descriptors": []
+        },
+        "effectiveMultipliers": {
+            "co1-tla": 0.07,
+            "co1-at": 0.1633,
+            "co2-tla": 0.07,
+            "co2-at": 0.1633,
+            "co3-tla": 0.07,
+            "co3-at": 0.1634,
+            "exam": 0.3
+        }
+    },
+    {
+        "ruleName": "DepEd: English, Filipino, Math, Science, AP, GMRC/VE (from SY 2027–2028)",
+        "tags": [],
+        "schools": [],
+        "criteria": [
+            {
+                "id": "ww",
+                "name": "Written/Oral Works",
+                "weight": 0.2,
+                "children": []
+            },
+            {
+                "id": "pt",
+                "name": "Performance Tasks",
+                "weight": 0.5,
+                "children": []
+            },
+            {
+                "id": "exams",
+                "name": "Examinations",
+                "weight": 0.3,
+                "children": [
+                    {
+                        "id": "st1",
+                        "name": "Summative Test 1",
+                        "weight": 0.3,
+                        "children": []
+                    },
+                    {
+                        "id": "st2",
+                        "name": "Summative Test 2",
+                        "weight": 0.3,
+                        "children": []
+                    },
+                    {
+                        "id": "te",
+                        "name": "Term Exam",
+                        "weight": 0.4,
+                        "children": []
+                    }
+                ]
+            }
+        ],
+        "settings": {
+            "conversion": "none",
+            "conversionBase": null,
+            "conversionTable": [],
+            "componentTotals": true,
+            "emptyTasks": "skip",
+            "rounding": "whole",
+            "passingGrade": 75,
+            "gradeScale": [],
+            "descriptors": [
+                {
+                    "min": 0,
+                    "label": "Emerging"
+                },
+                {
+                    "min": 65,
+                    "label": "Developing"
+                },
+                {
+                    "min": 75,
+                    "label": "Connecting"
+                },
+                {
+                    "min": 80,
+                    "label": "Benchmarking"
+                },
+                {
+                    "min": 90,
+                    "label": "Advancing"
+                }
+            ]
+        },
+        "effectiveMultipliers": {
+            "ww": 0.2,
+            "pt": 0.5,
+            "st1": 0.09,
+            "st2": 0.09,
+            "te": 0.12
+        }
+    }
+]
