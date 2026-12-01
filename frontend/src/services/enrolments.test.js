@@ -2,7 +2,13 @@
 // The student's subjects through the API (spec/api.md §5.3).
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { acceptLink, declineLink, joinClass, previewJoin } from "./enrolments.js";
+import {
+    acceptLink,
+    declineLink,
+    fetchScoreChanges,
+    joinClass,
+    previewJoin,
+} from "./enrolments.js";
 
 const PREVIEW = {
     classId: 7,
@@ -103,5 +109,24 @@ describe("declineLink", () => {
         });
 
         await expect(declineLink(12)).rejects.toMatchObject({ response: { status: 409 } });
+    });
+});
+
+describe("fetchScoreChanges", () => {
+    it("reads the history of the official scores in one enrolment", async () => {
+        const change = {
+            id: 3,
+            taskId: 40,
+            taskTitle: "AT 1",
+            oldScore: 18,
+            newScore: 16,
+            changedBy: "Prof. Maria Santos",
+            changedAt: "2026-11-10T02:00:00.000000Z",
+            reason: "Rechecked item 4.",
+        };
+        const server = fakeApi({ "GET /enrolments/:id/score-changes": () => ({ data: [change] }) });
+
+        await expect(fetchScoreChanges(101)).resolves.toEqual([change]);
+        expect(server.callsTo("GET", "/enrolments/101/score-changes")).toHaveLength(1);
     });
 });

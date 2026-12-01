@@ -72,6 +72,14 @@ export async function fetchEnrolment(id, { signal } = {}) {
     return response.data.data;
 }
 
+// GET /api/enrolments/{id}/score-changes: the history of the official scores
+// in the student's enrolment, newest first. Each change: id, taskId,
+// taskTitle, oldScore, newScore, changedBy, changedAt, reason.
+export async function fetchScoreChanges(enrolmentId, { signal } = {}) {
+    const response = await api.get(`/enrolments/${enrolmentId}/score-changes`, { signal });
+    return response.data.data;
+}
+
 // PUT /api/enrolments/{id}/scores/{taskId}: the student's own score for a
 // task, as typed (whole-number digits), or "" to clear it. Returns the task.
 export async function saveScore(enrolmentId, taskId, text) {
