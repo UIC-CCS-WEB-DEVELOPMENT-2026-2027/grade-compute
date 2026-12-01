@@ -218,7 +218,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ## backend
 
-A Laravel 12 API in `backend/` behind the React app in `frontend/` (`docs/LARAVEL_PLAN.md`).
+A Laravel 12 API in `backend/` behind the React app in `frontend/` (`docs/archive/LARAVEL_PLAN.md`).
 The move into `frontend/` (T-JM-14) comes first. The backend scaffold (T-JM-17) and the spec
 drafts (T-JM-16) follow it and don't wait for the spec. Then spec first: T-JM-1 comes before
 T-JM-3 to T-JM-5, which follow in order.
@@ -227,70 +227,70 @@ T-JM-3 to T-JM-5, which follow in order.
 
 - State: done in PR #155
 - Areas: SPEC.md, spec/ (LOCK-spec)
-- Spec: docs/LARAVEL_PLAN.md §3, §4; the drafts in docs/proposals/
+- Spec: docs/archive/LARAVEL_PLAN.md §3, §4; the drafts in docs/proposals/
 - Done when: from the owner-approved drafts in `docs/proposals/`, and through the protocol, `SPEC.md` §2 and §6, `spec/roles/professor.md`, `spec/roles/admin.md` and `spec/roles/parent.md` (each in full), `spec/data-model.md` §5 (every role's tables) and a new `spec/api.md` (every endpoint and its error cases) describe the back end, each new file with a row in "Where things are"
 
 ### T-JM-2 · API error format
 
 - State: dropped: the error format is part of T-JM-4, which adds the first endpoints (owner decision, 2026-11-28)
 - Areas: backend/
-- Spec: docs/LARAVEL_PLAN.md §5, §7
+- Spec: docs/archive/LARAVEL_PLAN.md §5, §7
 - Done when: not done
 
 ### T-JM-3 · Database schema and seed data
 
 - State: done in PR #165
 - Areas: backend/ (database/, app/Models/)
-- Spec: docs/LARAVEL_PLAN.md §3 (data-model notes), §8; spec/data-model.md §5; spec/roles/
+- Spec: docs/archive/LARAVEL_PLAN.md §3 (data-model notes), §8; spec/data-model.md §5; spec/roles/
 - Done when: migrations (made with `php artisan make:model <Name> -m`, never in Workbench), models and seeders cover every table in `spec/data-model.md`, the roles' tables included; the seeders are written fresh from `frontend/src/services/db.json`; `php artisan migrate:fresh --seed` runs on Laragon's MySQL (`webdev2`)
 
 ### T-JM-4 · Accounts, sign-in and roles
 
 - State: done in PR #192
 - Areas: backend/ (auth)
-- Spec: docs/LARAVEL_PLAN.md §1.6, §4 (B3), §7; F1, F15; spec/api.md; replaces T-11 and T-13
+- Spec: docs/archive/LARAVEL_PLAN.md §1.6, §4 (B3), §7; F1, F15; spec/api.md; replaces T-11 and T-13
 - Done when: register, sign in and sign out work through Sanctum's SPA cookie auth with hashed passwords; every user has a role; policies let only the right people read and write each record, and the tests try every role against every kind of record (OWASP A01:2025, Broken Access Control); every API error (401, 403, 404, 419, 422, 500) comes back in the one format `spec/api.md` gives, and a 500 shows no details outside Laravel's log; Pest tests cover each
 
 ### T-JM-5 · Student endpoints
 
 - State: done in PRs #194 to #200
 - Areas: backend/
-- Spec: spec/api.md; spec/grading-rules.md §4 (ranges to check); docs/LARAVEL_PLAN.md §8
+- Spec: spec/api.md; spec/grading-rules.md §4 (ranges to check); docs/archive/LARAVEL_PLAN.md §8
 - Done when: every endpoint the student screens need (subjects, enrolments, tasks and scores, rules, targets, sandbox settings and drafts, Settings) exists as `spec/api.md` describes, through Eloquent with no raw SQL, with its input validated and Pest tests. Built one resource at a time; split into one task per resource once the spec exists
 
 ### T-JM-6 · The React app uses the API
 
 - State: done in PRs #202 to #209
 - Areas: shared (frontend/src/services/, frontend/src/hooks/useDb.js), then each screen's area
-- Spec: docs/LARAVEL_PLAN.md §2, §7; spec/api.md
+- Spec: docs/archive/LARAVEL_PLAN.md §2, §7; spec/api.md
 - Done when: one area at a time, `frontend/src/services/` calls the API through Axios (`withCredentials`, `withXSRFToken`) instead of `localStorage`, and every screen shows loading and error states as `spec/api.md` describes; loading states follow one convention: shadcn's `Skeleton` for layouts whose shape is known (tables, cards, charts) and a pending button or spinner for actions, checked against the full NN/g skeleton-screens article; the `localStorage` storage is removed once the last area has moved. Split into one task per area once the spec exists
 
 ### T-JM-7 · Bring over browser data
 
 - State: dropped: a fresh start with seeders from db.json, no browser data to import (owner decision, 2026-11-28)
 - Areas: shared (frontend/src/services/), backend/
-- Spec: docs/LARAVEL_PLAN.md §1.5, §4 (B4)
+- Spec: docs/archive/LARAVEL_PLAN.md §1.5, §4 (B4)
 - Done when: not done
 
 ### T-JM-8 · Switch over to the back end
 
 - State: done in PR #215
 - Areas: hosting (frontend/vercel.json, backend/ Docker files), backend-api (backend/routes/console.php), docs/
-- Spec: docs/LARAVEL_PLAN.md §1.6, §4 (B2), §5 step 9; spec/data-model.md §5 (`audit_logs`) and SPEC.md §6 (deactivated accounts) for the pruning
+- Spec: docs/archive/LARAVEL_PLAN.md §1.6, §4 (B2), §5 step 9; spec/data-model.md §5 (`audit_logs`) and SPEC.md §6 (deactivated accounts) for the pruning
 - Done when: the React app is on Vercel (Root Directory `frontend`) with rewrites for `/api/*` and `/sanctum/*` to the API and then an SPA catch-all, and `x-vercel-enable-rewrite-caching: 0` on `/api/*`; `frontend/vercel.json` also sets security headers: a `Content-Security-Policy` (with `frame-ancestors`), `X-Content-Type-Options: nosniff` and a `Referrer-Policy`, where the CSP's `style-src` allows shadcn's chart `<style>` and the inline accent-colour variables (`'unsafe-inline'` or hashes, decided in this task); the API runs with `APP_DEBUG=false` and `php artisan optimize` on every deploy (OWASP A02:2025, Security Misconfiguration); the API runs on Render in Docker (`rootDir` `backend`) with TiDB Cloud; `backend/routes/console.php` schedules `php artisan model:prune` daily and the host runs Laravel's scheduler (check that Render's plan can), so activity log entries and deactivated student and parent accounts are deleted two years on (the models are prunable since T-JM-3; T-JM-45 also edits `routes/console.php`); every screen passes `docs/BEHAVIOUR_CHECKLIST.md`; `localStorage` holds only per-browser settings (such as the sidebar state). Needs the owner's TiDB, Render and Vercel accounts first
 
 ### T-JM-16 · Back-end spec drafts
 
 - State: done in PR #143
 - Areas: docs/proposals/
-- Spec: docs/LARAVEL_PLAN.md §3, §4, §6, §7; SPEC.md; spec/. After T-JM-14
+- Spec: docs/archive/LARAVEL_PLAN.md §3, §4, §6, §7; SPEC.md; spec/. After T-JM-14
 - Done when: drafts in `docs/proposals/` cover the scope (`SPEC.md` §2 and §6), the professor, administrator and parent role specs in full, the database tables for `spec/data-model.md` §5 (every role's), and `spec/api.md` (every endpoint, who may call it, what it accepts, and its error cases). The `spec/api.md` draft also says how the React app calls the API (a request is cancelled when its screen closes, a form can't be submitted twice, network errors can be retried) and which Laravel practices the API follows (rate-limited sign-in, Form Requests for validation, API Resources for responses, pagination, eager loading against N+1 queries). Each draft starts with its open questions, each with a recommended answer. Among them: B5; what the student sees while a sleeping host wakes up (a free host can take about a minute: a "Starting the server…" state, a longer timeout and an automatic retry); where uploaded files such as profile photos are kept, since a host's disk can be wiped on every redeploy (a size-limited database column, or a file-storage service); and dates (stored in UTC, shown in Manila time, UTC+8, sent as ISO 8601). Nothing in `SPEC.md` or `spec/` changes: T-JM-1 writes the approved drafts there
 
 ### T-JM-17 · Backend scaffold
 
 - State: done in PR #142
 - Areas: backend/, tooling (.github/, frontend/vite.config.js), docs/DEVELOPER_GUIDE.md, docs/TEAM_WORKFLOW.md §4, AGENTS.md §4–5
-- Spec: docs/LARAVEL_PLAN.md §1, §5 step 2, §8. After T-JM-14
+- Spec: docs/archive/LARAVEL_PLAN.md §1, §5 step 2, §8. After T-JM-14
 - Done when: `composer create-project laravel/laravel:^12.0 backend` and `php artisan install:api` give a Laravel 12 API in `backend/` that runs on Laragon with `DB_DATABASE=webdev2` (no tables or endpoints of our own yet; `.env` is not committed, `.env.example` is); Pest runs, and `./vendor/bin/pint --test` passes; CI gets a back-end job next to the React one; the Vite dev server's `server.proxy` sends `/api` and `/sanctum` to `127.0.0.1:8000`; CI also runs `npm audit` and `composer audit`, and `.github/dependabot.yml` checks npm, Composer and GitHub Actions (OWASP A03:2025, Software Supply Chain Failures); `docs/DEVELOPER_GUIDE.md` explains the back-end setup (Laragon, not Herd) and warns that every `VITE_*` variable is bundled into the browser's code, so the front end holds no keys; `docs/TEAM_WORKFLOW.md` §4 gets the `backend/` areas and `AGENTS.md` §4–5 the back-end stack and folders
 
 ### T-JM-26 · Database backup plan
@@ -331,7 +331,7 @@ T-JM-3 to T-JM-5, which follow in order.
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
-after the switch (`docs/LARAVEL_PLAN.md` §6). Each workspace is split into smaller tasks from its
+after the switch (`docs/archive/LARAVEL_PLAN.md` §6). Each workspace is split into smaller tasks from its
 spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-9 · Professor workspace
@@ -385,21 +385,21 @@ spec, and adds React screens and the API endpoints behind them.
 
 ## accessibility
 
-Built in the React app; it doesn't wait for the back end (`docs/ACCESSIBILITY_PLAN.md`). The
+Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
 owner makes its decisions during implementation.
 
 ### T-JM-12 · Accessibility audit
 
 - State: done in PR #144
 - Areas: docs/
-- Spec: docs/ACCESSIBILITY_PLAN.md §4
+- Spec: docs/archive/ACCESSIBILITY_PLAN.md §4
 - Done when: a WCAG 2.2 AA review of all 14 screens is written up in `docs/`, with a proposed fix for each finding. It also checks whether focus moves to the new page and the scroll position resets after navigating (the declarative router has no `ScrollRestoration`), and whether form fields set `autocomplete` (`email`, `current-password`, `new-password`; WCAG 2.2 SC 1.3.5)
 
 ### T-JM-13 · Accessibility and reading preferences (F21)
 
 - State: done in PR #219
 - Areas: settings, frontend/src/index.css (rule file), frontend/index.html (coordinate with T-16); frontend/src/app/main.jsx, layout and sandbox (owner decisions, 2026-12-01: applying the saved choice before the first screen, and the Easier reading cut-off fixes); backend-data and backend-api (`profiles.display_preferences`, LOCK-data)
-- Spec: docs/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol. The options include dark mode (the Week 1 meeting; CP3, 2026-11-29), which adds a second theme (`AGENTS.md` §7)
+- Spec: docs/archive/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol. The options include dark mode (the Week 1 meeting; CP3, 2026-11-29), which adds a second theme (`AGENTS.md` §7)
 - Done when: to be specified with the owner, one option at a time
 
 ### T-JM-22 · A title for every page
@@ -534,7 +534,7 @@ owner makes its decisions during implementation.
 
 - State: done in PR #190
 - Areas: frontend/src/app/ (`App.jsx` is a rule file), frontend/src/pages/
-- Spec: docs/LARAVEL_PLAN.md §7 (the 404 case). Its wording goes in `SPEC.md` through its protocol. Today unknown URLs quietly redirect to `/` (`App.jsx`, the `path="*"` route)
+- Spec: docs/archive/LARAVEL_PLAN.md §7 (the 404 case). Its wording goes in `SPEC.md` through its protocol. Today unknown URLs quietly redirect to `/` (`App.jsx`, the `path="*"` route)
 - Done when: an unknown URL shows a "Not found" page with a way back (the Dashboard when signed in, the login page otherwise), and the same page is used when the API answers 404 for a record
 
 ### T-JM-36 · Chat for every role
@@ -620,14 +620,14 @@ owner makes its decisions during implementation.
 
 - State: done in PR #134
 - Areas: everything (the whole React app moves), tooling, .claude/, AGENTS.md §4–5, docs/TEAM_WORKFLOW.md §4, README.md, docs/DEVELOPER_GUIDE.md
-- Spec: docs/LARAVEL_PLAN.md §1.3, §5 step 1. First of the back-end tasks
+- Spec: docs/archive/LARAVEL_PLAN.md §1.3, §5 step 1. First of the back-end tasks
 - Done when: the React app (`src/`, `public/`, `index.html`, `package.json`, `package-lock.json`, the Vite, ESLint, Prettier and `components.json` configs, `scripts/`) is in `frontend/` in one moves-only commit; a second commit fixes the paths in CI, `.claude/`, `AGENTS.md` §4–5, `docs/TEAM_WORKFLOW.md` §4, the README and `docs/DEVELOPER_GUIDE.md`, and adds Axios to `AGENTS.md` §4's approved list; docs, the spec, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.github/` stay at the root; lint, format check, build, tests and screenshots run from `frontend/`. Do it when no other task branch is open, because the move touches every file
 
 ### T-JM-15 · Code Defense Guide
 
 - State: done in PR #135
 - Areas: docs/defense/, .claude/skills/defense-update/
-- Spec: owner decision, 2026-11-27 (the CC013.23 Code Defense standard; docs/LARAVEL_PLAN.md §8). No spec change. After T-JM-14
+- Spec: owner decision, 2026-11-27 (the CC013.23 Code Defense standard; docs/archive/LARAVEL_PLAN.md §8). No spec change. After T-JM-14
 - Done when: `docs/defense/` has a README (a status table and who owns what), `architecture.md` (the three tiers mapped to real files), `features/<feature>.md` (one per feature folder, plus the grade maths in `frontend/src/lib/`), `glossary.md`, `ai-log.md` and `rehearsal/<prelim|midterm|final>.md`. Each chapter records "Last checked against: <sha>" and "Covers: <paths>", and follows the template: what it does, where the code is, an end-to-end trace of one action, decisions and why, likely questions with bullet-point answers, security and QA notes, AI provenance, and a self-check. Every claim links to the file it describes. A Claude Code skill in `.claude/skills/defense-update/` updates the guide when a major feature is merged or a defense is 1–2 weeks away
 
 ### T-JM-23 · End-to-end tests with Playwright
@@ -698,7 +698,7 @@ owner makes its decisions during implementation.
 - State: done in PR #234 (the docs/defense/ refresh waits until T-JM-9 to T-JM-11 are built, owner decision 2026-12-01; LARAVEL_PLAN.md, ACCESSIBILITY_PLAN.md and ERROR_HANDLING_REVIEW.md move to docs/archive/ once T-JM-61 and the code comments stop linking to them)
 - Areas: README.md, backend/README.md, AGENTS.md §4 and §5, CHANGELOG.md, docs/ (not docs/archive/ except the moves below, not docs/qa/), docs/defense/ (through the `defense-update` skill)
 - Spec: the document audit of 2026-12-01 (owner request, before the role workspaces). No spec change
-- Done when: `README.md` describes the app as it is (React app, Laravel API, MySQL or TiDB, Vercel and Render, the QA test site), with no browser-database setup left; `backend/README.md` replaces Laravel's boilerplate with how to set up, run and test the API (or points to `docs/DEVELOPER_GUIDE.md` §2); `AGENTS.md` §4's test counts and §5's file tree match the repository (`features/qa`, the services, `backend/app/Support`, `docs/qa/`, `qa-site/`, `render.qa.yaml`); `docs/TEAM_WORKFLOW.md` §4 names no deleted file; `docs/BEHAVIOUR_CHECKLIST.md` matches today's messages and covers joining by code, verification requests, parents and guardians, official score changes, Display and the QA panel, without the browser-storage checks; `docs/LOAD_PERFORMANCE.md` says how runs sign in now; `CHANGELOG.md` covers the back end, the deployment and the features since the clean-up; `docs/ai-context/CONTEXT_PACK.md` describes the API, `useApiData` and `useApiAction`; `docs/defense/` is refreshed with the `defense-update` skill; `docs/BACKUP_PLAN.md` records whether the first copy and the restore test (§3, §5) were done; finished documents move to `docs/archive/` with the links to them updated: `docs/LARAVEL_PLAN.md`, `docs/ROADMAP.md`, `docs/ERROR_HANDLING_REVIEW.md`, `docs/ACCESSIBILITY_PLAN.md`, and the drafts in `docs/proposals/` already written into the spec (`docs/proposals/README.md` and `privacy-review.md` stay); a check finds no path in these documents that doesn't exist
+- Done when: `README.md` describes the app as it is (React app, Laravel API, MySQL or TiDB, Vercel and Render, the QA test site), with no browser-database setup left; `backend/README.md` replaces Laravel's boilerplate with how to set up, run and test the API (or points to `docs/DEVELOPER_GUIDE.md` §2); `AGENTS.md` §4's test counts and §5's file tree match the repository (`features/qa`, the services, `backend/app/Support`, `docs/qa/`, `qa-site/`, `render.qa.yaml`); `docs/TEAM_WORKFLOW.md` §4 names no deleted file; `docs/BEHAVIOUR_CHECKLIST.md` matches today's messages and covers joining by code, verification requests, parents and guardians, official score changes, Display and the QA panel, without the browser-storage checks; `docs/LOAD_PERFORMANCE.md` says how runs sign in now; `CHANGELOG.md` covers the back end, the deployment and the features since the clean-up; `docs/ai-context/CONTEXT_PACK.md` describes the API, `useApiData` and `useApiAction`; `docs/defense/` is refreshed with the `defense-update` skill; `docs/BACKUP_PLAN.md` records whether the first copy and the restore test (§3, §5) were done; finished documents move to `docs/archive/` with the links to them updated: `docs/archive/LARAVEL_PLAN.md`, `docs/ROADMAP.md`, `docs/ERROR_HANDLING_REVIEW.md`, `docs/archive/ACCESSIBILITY_PLAN.md`, and the drafts in `docs/proposals/` already written into the spec (`docs/proposals/README.md` and `privacy-review.md` stay); a check finds no path in these documents that doesn't exist
 
 ### T-JM-61 · Spec catch-up after the back end
 
