@@ -68,13 +68,13 @@ Filled in from the Phase 0 audit. Keep this section accurate; it is the first th
 | Build | `npm run build` (Vite, output in `frontend/dist/`). CI then checks the performance budget with `node scripts/check-bundle-size.mjs` (`docs/LOAD_PERFORMANCE.md` §5) |
 | Lint | `npm run lint` (ESLint 10 flat config, `frontend/eslint.config.js`). Passes since Phase 2. Ignores `dist` and the tooling folders |
 | Format | `npm run format` / `npm run format:check` (Prettier 3, `frontend/.prettierrc.json`: 4 spaces, double quotes, 100 columns). Markdown files are not formatted. Back end: `vendor/bin/pint` / `vendor/bin/pint --test` (Laravel Pint, its default Laravel preset) |
-| Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit and characterization tests next to the code (`*.test.js(x)`, 19 files, 369 tests at the end of the clean-up); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 3 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets). End-to-end: `npx playwright test` in `frontend/` (Playwright Test, `frontend/e2e/`, `frontend/playwright.config.js`): the built app in Chromium against the API, which it starts or reuses; the tests register their own students and only read the seed data |
+| Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit, component and characterization tests next to the code (`*.test.js(x)`; 49 files, 593 tests on 2026-12-01); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 3 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets; 823 tests on 2026-12-01). End-to-end: `npx playwright test` in `frontend/` (Playwright Test, `frontend/e2e/`, `frontend/playwright.config.js`): the built app in Chromium against the API, which it starts or reuses; the tests register their own students and only read the seed data (15 tests on 2026-12-01) |
 | Screenshots | `npm run screenshots [outDir]` (Playwright, `frontend/scripts/screenshots.mjs`; 14 screens at 375, 768, 1024 and 1440, signed in as the seed student through the running API: `php artisan migrate:fresh --seed` and `php artisan serve` in `backend/` first; `outDir` is relative to the repository root, default `docs/screenshots/`, which git ignores). The clean-up's shots are in `docs/archive/baseline/` (before) and `docs/archive/after/` (after); manual flows in `docs/BEHAVIOUR_CHECKLIST.md` |
 | Router | react-router-dom 7, declarative `<BrowserRouter>`/`<Routes>` in `frontend/src/app/App.jsx`. `frontend/src/app/RequireStudent.jsx` guards every route except `/` |
 | State management | React local state per component. Screens read the API with `useApiData` (`frontend/src/hooks/useApiData.js`) and write with `useApiAction`; reads are shared between open screens and reused briefly (`frontend/src/services/apiCache.js`), and re-read after any write (`notifyDataChanged`). The signed-in user is a `useSyncExternalStore` store (`frontend/src/services/auth.js`, `useSession`), as is the sidebar's minimised state (`frontend/src/hooks/useSidebarState.js`). No state library |
 | Data storage / backend | The Laravel API in `backend/` (Laravel 12, Sanctum 4, MySQL 8 database `webdev2` on Laragon) stores every account and record; the app calls it through one Axios instance (`frontend/src/services/api.js`) and the files beside it, with error wording from `frontend/src/services/apiErrors.js` (`spec/api.md`). Grade computation still lives in `frontend/src/lib/`. `localStorage` holds only per-browser display choices (the sidebar's minimised state, the rule-card thumbnail); the tab's `sessionStorage` keeps fresh API answers for a reload. The tests' seed data is `frontend/src/test/seedDb.json`, and they fake the API with `frontend/src/test/api.js` |
 | CI | `.github/workflows/ci.yml`: a front-end job (`npm audit --audit-level=high`, lint, format check, build, tests) and a back-end job on PHP 8.2 (`composer audit`, `pint --test`, Pest). `.github/dependabot.yml` checks npm, Composer and GitHub Actions weekly; an end-to-end job runs the Playwright tests against the API on a fresh SQLite database with its seed data |
-| Hosting | The React app on Vercel (`https://grade-compute.vercel.app`, Root Directory `frontend`; `frontend/vercel.json`: only `main` deploys, `/api/*` and `/sanctum/*` are rewritten to the API, security headers). The API on Render in Docker (`render.yaml` Blueprint, `backend/Dockerfile`, `backend/docker/start.sh`: optimize, migrate, seed once, prune, then Apache), Singapore, as `compugrade-api`, with TiDB Cloud (`compugrade`, TLS). Secrets live only in Render's settings |
+| Hosting | The React app on Vercel (`https://grade-compute.vercel.app`, Root Directory `frontend`; `frontend/vercel.json`: only `main` deploys, `/api/*` and `/sanctum/*` are rewritten to the API, security headers). The API on Render in Docker (`render.yaml` Blueprint, `backend/Dockerfile`, `backend/docker/start.sh`: optimize, migrate, seed once, prune, then Apache), Singapore, as `compugrade-api`, with TiDB Cloud (`compugrade`, TLS). Secrets live only in Render's settings. The QA test site is set up the same way: the API from `render.qa.yaml` (`compugrade-qa-api`, `APP_ENV=staging`, database `compugrade_qa`), the front end from `qa-site/` (`https://grade-compute-qa-site.vercel.app`), steps in `docs/qa/SETUP.md` |
 | Tailwind version | Tailwind CSS v4 (`@tailwindcss/vite`), with its preflight reset on. shadcn/ui on Base UI (`frontend/components.json`, style `base-nova`, JavaScript), components in `frontend/src/components/ui/`; `cn()` comes from `frontend/src/lib/utils.js` |
 | Global stylesheet | `frontend/src/index.css`, the only stylesheet: design tokens, the `type-*` text roles, the `tap:` touch variant and the control sizes (44px below `lg` or on touch screens). The 19 per-component and per-page CSS files found in Phase 0 were merged into it and deleted |
 
@@ -89,9 +89,11 @@ frontend/         The React app. Run npm and npx commands here
   index.html, package.json, package-lock.json, vite.config.js, eslint.config.js,
   .prettierrc.json, .prettierignore, jsconfig.json, components.json, vercel.json
   public/         Static files served as-is (favicon)
-  scripts/        Node scripts (screenshots)
+  scripts/        Node scripts (screenshots, the bundle-size check)
+  e2e/            End-to-end tests (Playwright Test)
   src/
-    app/            App shell, router, providers (today: App.jsx, main.jsx)
+    app/            App shell, router, providers (App.jsx, main.jsx, RequireStudent,
+                    RouteChangeFocus)
     pages/          Page components, grouped by area: auth/, student/, settings/
                     Pages only compose
     features/       Code that belongs to one feature:
@@ -103,6 +105,7 @@ frontend/         The React app. Run npm and npx commands here
       sandbox/        target grade sandbox
       history/        the Dashboard and Subject Detail history cards
       settings/       account settings sections, useGlobalSettings
+      qa/             the QA task panel (test site only, F25)
       <feature>/    components/, hooks/, and logic for that feature
     components/
       ui/           shadcn/ui components (added through the shadcn CLI)
@@ -118,7 +121,8 @@ frontend/         The React app. Run npm and npx commands here
                     scores, format, number, celebration)
                     DOM-only helpers (focusTask, cssColor) go in lib/dom/ or their feature
     services/       Calls to the API (api, apiErrors, apiCache, auth,
-                    enrolments, rules, profile, semesters)
+                    enrolments, rules, profile, semesters, qa)
+    test/           Test helpers and fixtures (the fake API, the seed data)
     assets/         Logo, images, fonts, sounds
     index.css       The only global stylesheet
 
@@ -127,6 +131,11 @@ backend/          The Laravel API. Run php, composer and artisan commands here
                   (.env holds local settings and keys; it is never committed)
   app/
     Http/Controllers/ Controllers
+    Http/Requests/  Form Requests (validation and messages)
+    Http/Resources/ API Resources (the JSON each endpoint returns)
+    Http/Middleware/ The account status, role and QA checks
+    Policies/       Who may use each record
+    Support/        Shared logic that isn't a model or controller (Qa/ for QA)
     Models/         Eloquent models
     Providers/      Service providers
   bootstrap/      App setup (app.php: routes and middleware)
@@ -136,6 +145,14 @@ backend/          The Laravel API. Run php, composer and artisan commands here
   tests/          Pest: Feature/ (requests to the app), Unit/; Pest.php, TestCase.php
   public/, storage/  Laravel's own: the entry point, logs and caches
   resources/views/  Empty: the API has no pages, but `php artisan optimize` needs the folder
+  Dockerfile, docker/  The hosted image: docker/ holds start.sh and apache.conf
+
+qa-site/          The QA test site's Vercel project (vercel.json); builds frontend/
+render.yaml, render.qa.yaml  The Render Blueprints: production's API, and the QA test site's
+SPEC.md, spec/    The spec
+docs/             The board, workflow, guides and reviews; docs/qa/ (the QA task list
+                  and setup), docs/defense/ (the Code Defense Guide), docs/archive/
+                  (finished work)
 ```
 
 - A file lives with the feature that uses it. It moves to a shared folder only when a second feature needs it.

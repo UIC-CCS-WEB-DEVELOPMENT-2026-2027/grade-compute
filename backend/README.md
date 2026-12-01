@@ -1,59 +1,50 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CompUGrade API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The Laravel 12 API behind CompUGrade: it stores every account and record and decides who may read
+and write each one. The React app in `../frontend/` is its only client. Run every `php`,
+`composer` and `artisan` command in this folder.
 
-## About Laravel
+- **Set it up:** [`docs/DEVELOPER_GUIDE.md`](../docs/DEVELOPER_GUIDE.md) §2, "The back end"
+  (Laragon, the `webdev2` database, `.env`).
+- **What it does:** every endpoint is in [`spec/api.md`](../spec/api.md), every table in
+  [`spec/data-model.md`](../spec/data-model.md) §5, and who may do what in
+  [`SPEC.md`](../SPEC.md) §6.
+- **The rules for the code:** [`AGENTS.md`](../AGENTS.md), and the Laravel practices in
+  [`spec/api.md`](../spec/api.md) §7.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Everyday commands
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Command | What it does |
+| --- | --- |
+| `php artisan serve` | Starts the API on `http://127.0.0.1:8000` |
+| `php artisan migrate` | Runs new migrations |
+| `php artisan migrate:fresh --seed` | Rebuilds the local database with the demo data (erases local data) |
+| `vendor/bin/pest` | Runs the tests, on the in-memory SQLite database `phpunit.xml` sets |
+| `vendor/bin/pint` / `vendor/bin/pint --test` | Formats the code, or checks that it is formatted |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Before every commit that changes this folder, `vendor/bin/pint --test` and `vendor/bin/pest` must
+pass. In PowerShell, write `.\vendor\bin\pint` and `.\vendor\bin\pest`.
 
-## Learning Laravel
+## Where things are
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+| Folder | What it holds |
+| --- | --- |
+| `app/Http/Controllers/` | One controller per resource; each endpoint's work |
+| `app/Http/Requests/` | Form Requests: the checks and messages for every write |
+| `app/Http/Resources/` | API Resources: the JSON each endpoint returns (camelCase) |
+| `app/Http/Middleware/` | The account status, role and QA checks |
+| `app/Policies/` | Who may use each record |
+| `app/Models/` | Eloquent models, one per table |
+| `app/Support/` | Shared logic that isn't a model or controller (semesters, linking a class, QA) |
+| `database/migrations/` | Every table, made only by migrations (`php artisan make:migration`) |
+| `database/seeders/` | The demo data, and `QaSeeder` for the QA test site |
+| `routes/api.php` | Every endpoint, under `/api` |
+| `routes/console.php` | Artisan commands: `app:seed-if-empty`, the daily clean-up, and the `qa:` commands |
+| `tests/` | Pest tests: `Feature/` (requests, models, policies, QA) and `Unit/` |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Hosting
 
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Hosted on Render in Docker (`Dockerfile`, `docker/start.sh`, and `render.yaml` at the repository
+root) with a TiDB Cloud database. Each start runs `php artisan optimize`, `migrate --force`, the
+seed data once, and the clean-up of old records. Secrets live only in Render's settings, never in
+the repository. The QA test site runs the same image (`render.qa.yaml`, `docs/qa/SETUP.md`).

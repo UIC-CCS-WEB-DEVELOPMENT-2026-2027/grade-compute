@@ -100,7 +100,8 @@ root.
 | `grade-rules` | `frontend/src/features/grade-rules/`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/lib/rules.js` |
 | `history` | `frontend/src/features/history/`, `frontend/src/components/history-chart/`, `frontend/src/hooks/usePointHover.js`, `frontend/src/lib/history.js` |
 | `dashboard` | `frontend/src/pages/student/StudentDashboard.jsx` |
-| `settings` | `frontend/src/features/settings/`, `frontend/src/pages/settings/`, `frontend/src/services/localAccountStore.js`, `frontend/src/services/prototypeVerification.js` |
+| `settings` | `frontend/src/features/settings/`, `frontend/src/pages/settings/`, `frontend/src/services/profile.js` |
+| `qa` | `frontend/src/features/qa/`, `frontend/src/services/qa.js`, `docs/qa/`, `qa-site/`, `render.qa.yaml` (the QA test site, F25) |
 | `layout` | `frontend/src/components/layout/`, `frontend/src/components/SandboxSubjectPicker.jsx` |
 | `shared` | `frontend/src/components/` (outside `ui/`, `layout/` and `history-chart/`), `frontend/src/hooks/` (outside `usePointHover.js`), `frontend/src/lib/` files not listed above, `frontend/src/services/` files not listed above |
 | `tooling` | `.github/`, `frontend/scripts/`, `frontend/eslint.config.js`, `frontend/.prettierrc.json`, `frontend/vite.config.js`, `.gitattributes` |
