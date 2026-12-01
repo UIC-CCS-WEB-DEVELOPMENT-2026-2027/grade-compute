@@ -209,9 +209,10 @@ See §6.
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
-- **Built:** a **Display** section in Settings, after Notifications, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." Turned off, every screen looks exactly as it does without the feature.
+- **Built:** a **Display** section in Settings, after Notifications, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
 - **Easier reading** changes every screen at once, without a reload:
   - letter spacing 0.12 and word spacing 0.16 times the font size, and line height at least 1.5 for the body, small and caption roles (the levels in WCAG 2.2 SC 1.4.12, Text Spacing)
+  - headings, the title roles and the header's title get about half: letter spacing 0.05 and word spacing 0.08 times the font size (owner decision, 2026-12-01)
   - headings in General Sans instead of the condensed Khand, at the same sizes and weight
   - no screen scrolls sideways or clips text at 320, 375, 768, 1024 and 1440
 - **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
