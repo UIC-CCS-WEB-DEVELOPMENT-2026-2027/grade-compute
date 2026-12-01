@@ -39,3 +39,31 @@ export async function rejectProfessor(id) {
     notifyDataChanged();
     return response.data.data;
 }
+
+// GET /api/admin/verification-requests: params { status, page }; waiting ones first.
+export async function fetchVerificationRequests(params = {}, { signal } = {}) {
+    const response = await api.get("/admin/verification-requests", { params, signal });
+    return toPage(response.data);
+}
+
+// POST /api/admin/verification-requests/{id}/propose-link: { classId }, a professor's class.
+export async function proposeLink(id, classId) {
+    const response = await api.post(`/admin/verification-requests/${id}/propose-link`, {
+        classId,
+    });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/admin/verification-requests/{id}/reject: { note }, up to 200 characters.
+export async function rejectVerificationRequest(id, note) {
+    const response = await api.post(`/admin/verification-requests/${id}/reject`, { note });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// GET /api/admin/classes: params { search, semester, kind, page }.
+export async function fetchAdminClasses(params = {}, { signal } = {}) {
+    const response = await api.get("/admin/classes", { params, signal });
+    return toPage(response.data);
+}
