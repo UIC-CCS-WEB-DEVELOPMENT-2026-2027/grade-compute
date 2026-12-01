@@ -31,7 +31,10 @@ class EnrolmentResource extends JsonResource
     public function toArray(Request $request): array
     {
         $class = $this->schoolClass;
-        $verification = $class->verificationRequest;
+        // Only this enrolment's student's request: a professor's class keeps the
+        // requests of every student linked to it.
+        $verification = $class->verificationRequests
+            ->firstWhere('requested_by', $this->student_id);
 
         return [
             'id' => $this->id,

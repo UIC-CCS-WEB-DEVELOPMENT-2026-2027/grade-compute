@@ -132,4 +132,15 @@ class SchoolClass extends Model
     {
         return $this->hasOne(VerificationRequest::class);
     }
+
+    /**
+     * Every verification request pointing at this class. A student-made class has
+     * at most one; a professor's class keeps one for each student whose own
+     * subject was linked to it (spec/roles/professor.md §6 step 5), so an
+     * enrolment picks its own student's (EnrolmentResource).
+     */
+    public function verificationRequests(): HasMany
+    {
+        return $this->hasMany(VerificationRequest::class);
+    }
 }
