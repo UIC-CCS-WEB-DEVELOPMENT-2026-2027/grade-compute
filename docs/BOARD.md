@@ -681,7 +681,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-57 · End-to-end tests for the four new screens
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_test-e2e-new-screens
+- State: done in PR #226
 - Areas: tooling (`frontend/e2e/`); any fix the real API shows is needed goes in the area of the screen it touches
 - Spec: F3, F4, F7 and F14 as built in T-JM-52 to T-JM-55 (PRs #220 to #223), which were checked only with mocked API answers. Owner decision, 2026-12-01. After T-JM-56
 - Done when: Playwright tests run against the local API cover joining a professor's class by its code (with and without a link to a same-code subject), accepting and declining a proposed link, the official score-change history on Subject Detail, and Parents and guardians in Settings (guardian details, a link code, and Allow, Decline and Remove on a parent's request); test data is set up without changing the seeders; `npx playwright test` and `npm run screenshots` pass; any front-end bug they find is fixed and listed in the PR

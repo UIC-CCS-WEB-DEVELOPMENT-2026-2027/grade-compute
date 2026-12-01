@@ -3,8 +3,10 @@
 //
 // Locally it starts (or reuses) the API on port 8000 and serves the build on
 // port 5199, which backend/.env's SANCTUM_STATEFUL_DOMAINS lists. The tests
-// register their own students, so your local data is only read, never
-// changed. In CI the API runs on a fresh SQLite database with its seed data
+// register their own students, and make the records the app can't make yet
+// (a professor's class, a proposed link, score changes, a parent's request)
+// with `php artisan tinker` (e2e/testData.js). Those are added to your local
+// database; the seed data is only read, never changed. In CI the API runs on a fresh SQLite database with its seed data
 // (.github/workflows/ci.yml).
 import { defineConfig, devices } from "@playwright/test";
 
