@@ -41,7 +41,7 @@ describe("toTaskList", () => {
         expect(toTaskList(5)).toEqual([]);
     });
 
-    // Damaged stored data (docs/ERROR_HANDLING_REVIEW.md E8).
+    // Damaged stored data (docs/archive/ERROR_HANDLING_REVIEW.md E8).
     it("drops list entries that aren't task objects", () => {
         const first = makeTask("a", 10);
         const second = makeTask("b", 20);

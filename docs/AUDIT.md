@@ -449,7 +449,7 @@ The same pages were also measured in the browser (overflow, font sizes, target s
 
 ### Error-handling findings (T-21, 2026-11-14)
 
-From the error-handling review, `docs/ERROR_HANDLING_REVIEW.md`, which gives for each one where it happens in the code, what the student sees today and the proposed fix. They are reported only, like the rows above: each fix is a proposed task on `docs/BOARD.md` and needs the owner's approval. **High** = the student loses data or can't use the app. **Medium** = a screen breaks or a change is lost, but only with unusual data or a failed save. **Low** = confusing, but nothing is lost.
+From the error-handling review, `docs/archive/ERROR_HANDLING_REVIEW.md`, which gives for each one where it happens in the code, what the student sees today and the proposed fix. They are reported only, like the rows above: each fix is a proposed task on `docs/BOARD.md` and needs the owner's approval. **High** = the student loses data or can't use the app. **Medium** = a screen breaks or a change is lost, but only with unusual data or a failed save. **Low** = confusing, but nothing is lost.
 
 | # | Severity | Finding | Task |
 | --- | --- | --- | --- |
