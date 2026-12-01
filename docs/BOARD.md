@@ -702,7 +702,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-61 · Spec catch-up after the back end
 
-- State: todo
+- State: claimed by June-05 on 2026-12-01, branch Manla_docs-spec-catch-up
 - Areas: SPEC.md, spec/ (LOCK-spec)
 - Spec: the document audit of 2026-12-01 (owner request). Privacy review PR6: the parents' A/B test stays, with a variant given at random to every parent on every site, the test site and production, until the owner ends the test (owner decision, 2026-12-01). Every edit goes through the protocol in `AGENTS.md` §2
 - Done when: `SPEC.md` says F1 to F25 where it lists the features; §2 says the app is deployed and which "after the clean-up" items are done; §6 describes roles and access as the API enforces them today (rules belong to their creator; templates are duplicated), without the browser-era list (a) to (g) or a `[PLANNED]` heading over what is built; §9's done items are marked or removed; F24 no longer calls the 404 page `[PLANNED]`; `spec/api.md`'s title says what is built; `spec/data-model.md` drops or shortens the replaced browser database and says the seeders are PHP files written from the old `db.json`; `spec/roles/parent.md` §2 records PR6 as decided; the role specs say where each role lands after signing in, the administrator's and parent's sidebars, and their empty and "couldn't load" states (F23), or list them as open questions; each change has its `SPEC.md` §11 line. Registration assigning the variant is code, done in T-JM-11
