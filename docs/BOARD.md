@@ -434,7 +434,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-73 · Administrator: accounts
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-admin-accounts
 - Areas: admin (features, pages); backend-api (admin users)
 - Spec: `spec/roles/admin.md` §1, §4; `spec/api.md` §5.8 (users). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: the account list with search and filters; deactivate and reactivate (not yourself, not the last administrator; sessions signed out); a temporary password that forces a change at the next sign-in (T-JM-62's screen); a new administrator; one account's page with its parent links; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
