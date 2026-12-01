@@ -340,7 +340,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, graded by
 ### Parts
 
 1. As your professor: register your professor account with your QA professor email.
-2. As your admin: approve your professor account.
+2. As your admin: find your professor account waiting for approval, and approve it.
 3. As your professor: set up the rule, the class and its two Prelim tasks, and find the class's code.
 4. As your student: join the class with its code.
 5. As your professor: enter your student's official scores for both tasks.
@@ -349,7 +349,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, graded by
 ### Steps
 
 1. Register your professor account with your QA professor email.
-2. As your administrator, approve your professor account.
+2. As your administrator, find your professor account waiting for approval, and approve it.
 3. As your professor, make the rule Web Lab Rule, then the class QA203 Web Development for section BSIT-2A with that rule.
 4. As your professor, add the two Prelim tasks with their maximum scores.
 5. Give your student the class's code, and join the class with it as your student.
@@ -358,7 +358,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, graded by
 
 ### Expected result (reviewer only)
 
-The professor account is active after the administrator's approval (an activity log entry records it). The student's QA203 is a professor's class, verified, using Web Lab Rule, which the student can only duplicate. Both scores are official and locked for the student. The official Prelim grade is 82.8 (Labs 84%, Exam 81%).
+The administrator's overview counted the professor waiting, and the sidebar's Professors entry showed the same count. The professor account is active after the administrator's approval (an activity log entry, professor.approved, records it), and it no longer appears under Professors. The student's QA203 is a professor's class, verified, using Web Lab Rule, which the student can only duplicate. Both scores are official and locked for the student. The official Prelim grade is 82.8 (Labs 84%, Exam 81%).
 
 ## QA-17 · A second section
 

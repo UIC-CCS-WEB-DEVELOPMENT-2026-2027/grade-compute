@@ -43,6 +43,7 @@ has none.
 | Professor: class settings and course outcomes (`spec/roles/professor.md` §8, §9): grading periods, school level and its suggestion, the question once scores exist, outcomes, the attainment report; the student's terms follow the class | QA-24 (gated) |
 | Professor: attendance (`spec/roles/professor.md` §10): turned on with its counts, sessions, marks, absences and status; the student's own attendance on Subject Detail | QA-25 (gated) |
 | Professor: rule pages and the impact warning (`spec/roles/professor.md` §4): the list and editor at /professor/rules, the warning with each class and its students, Save as new rule | QA-16, QA-26 (gated) |
+| Administrator: overview and professor approvals (`spec/roles/admin.md` §2, §3, §9): the waiting counts and accounts by role, the sidebar's counts, Approve, Reject after a confirmation, the activity log entry | QA-16 (gated); Reject: none, a tester's professor account must stay active for the later tasks. Covered by `backend/tests/Feature/Api/AdminApprovalsTest.php` and `frontend/src/pages/admin/AdminProfessors.test.jsx` |
 | F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-32 (gated); the next day QA-5 and every "Opens: the next day" |
 
 ## Workflows
