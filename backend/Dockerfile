@@ -1,4 +1,4 @@
-# The API on Render (T-JM-8, docs/LARAVEL_PLAN.md §4 B2): PHP 8.2 with Apache,
+# The API on Render (T-JM-8, docs/archive/LARAVEL_PLAN.md §4 B2): PHP 8.2 with Apache,
 # serving public/. Render has no native PHP, so it runs this image. The start
 # script (docker/start.sh) prepares Laravel and the database, then starts
 # Apache on the port Render gives the service.

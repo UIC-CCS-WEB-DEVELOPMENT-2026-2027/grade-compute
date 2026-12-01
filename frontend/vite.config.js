@@ -9,7 +9,7 @@ export default defineConfig({
     server: {
         // The Laravel API (backend/, php artisan serve) answers on port 8000.
         // The dev server forwards its routes, so the app and the API share one
-        // site, as Sanctum's cookie sign-in needs (docs/LARAVEL_PLAN.md §1.6).
+        // site, as Sanctum's cookie sign-in needs (docs/archive/LARAVEL_PLAN.md §1.6).
         proxy: {
             "/api": "http://127.0.0.1:8000",
             "/sanctum": "http://127.0.0.1:8000",
