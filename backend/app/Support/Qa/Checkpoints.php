@@ -21,7 +21,9 @@ use InvalidArgumentException;
  *
  * A change made by a task that uses other roles than the student's (a role
  * stage, ROLE_STAGES) is part of the chain only for testers who test all of
- * those roles: the others never got that task.
+ * those roles: the others never got that task. A task names the last
+ * checkpoint before it, role stage or not, so restoring it gives every tester
+ * the term as far as they got.
  */
 class Checkpoints
 {
@@ -170,9 +172,6 @@ class Checkpoints
         $until = array_search($name, self::NAMES, true);
         if ($until === false) {
             throw new InvalidArgumentException("\"$name\" isn't a checkpoint.");
-        }
-        if (! self::appliesTo($name, $tester)) {
-            throw new InvalidArgumentException("\"$name\" needs the roles ".implode(', ', self::ROLE_STAGES[$name]).", and {$tester->lastname} doesn't test them all.");
         }
         $stages = array_values(array_filter(
             array_slice(self::NAMES, 0, $until + 1),
