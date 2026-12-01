@@ -357,7 +357,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-62 · Role-aware routing, landing pages and sidebars
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-role-routing
 - Areas: layout; `frontend/src/app/` (App.jsx, the route guards); `frontend/src/pages/` (a page per role's landing); auth (`frontend/src/features/auth/`); backend-api only if a check is missing
 - Spec: `SPEC.md` §6 (locked roles, statuses); F1, F13, F20; the Screens sections of `spec/roles/professor.md`, `admin.md` and `parent.md`. Replaces the commented-out professor and admin routes in `App.jsx` (`AGENTS.md` §6). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: each signed-in role reaches its own routes and no other's (a route guard per role, with the student's guard unchanged), lands where its role spec says after signing in, and sees its own sidebar; a pending professor sees only "Your professor account is waiting for an administrator's approval." and an account that must change its password sees only the password form, both with Log Out; the coming-soon messages are removed for the roles this workflow builds; Vitest covers every guard and landing; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
