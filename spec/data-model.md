@@ -67,7 +67,7 @@ tasks build them.
 
 #### Tables
 
-**`users`** (Laravel's, with six columns added)
+**`users`** (Laravel's, with seven columns added)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -82,6 +82,7 @@ tasks build them.
 | `must_change_password` | boolean, default false | Set by a temporary password (`spec/roles/admin.md` §4) |
 | `privacy_accepted_at` | timestamp, null | When the person accepted the Privacy Notice and the Terms and Conditions (owner decision, 2026-11-29). Set by registration once T-JM-48 adds them; null for accounts made before |
 | `privacy_notice_version` | string(20), null | The version of the Privacy Notice they accepted |
+| `qa_tester_id` | foreign key to `qa_testers`, null, set null on delete | Test site only (`SPEC.md` §2): the QA tester the account belongs to. Set when the account is made, if its email is `<lastname>.<role>@qa.test` for a tester who tests that role. Always null with `APP_ENV=production` |
 | `remember_token` | string, null | Laravel's |
 | timestamps | | |
 
@@ -308,6 +309,18 @@ Rows are written by the API and never edited or deleted from the app. Each row i
 years from `created_at`, then deleted by a daily scheduled job (Laravel's `Prunable` models,
 `php artisan model:prune`) (owner decision, 2026-11-29).
 
+**`qa_testers`** (test site only, `SPEC.md` §2; empty in production)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `lastname` | string(50), unique | Lowercase letters, digits and hyphens: the `<lastname>` in the tester's emails |
+| `roles` | json | The roles the tester tests, for example `["student"]`: one account each |
+| timestamps | | |
+
+Made by `QaSeeder` from `QA_TESTERS` and `QA_ROLES` in `.env`. Deleting a tester keeps their
+accounts and sets their `qa_tester_id` to null.
+
 **Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
 by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
 `job_batches`, `failed_jobs`, `migrations`, and Sanctum's `personal_access_tokens` (unused: the app
@@ -360,6 +373,12 @@ new numeric ids and hashed passwords:
 - the request `REQ-1`, pointing to a second, student-made subject of Ysa's (owner decision, CP3, 2026-11-29)
 - a parent account (`parent@compugrade.edu`, `password123`) with an `approved` link to Ysa, and
   Ysa's guardian details matching it, to try the portal
+
+On the test site only, `php artisan db:seed --class=QaSeeder` adds the QA testers
+(`qa_testers`) and, for each tester who tests the `admin` role, their administrator account
+`<lastname>.admin@qa.test`, with the password `QA_PASSWORD` from `.env`. It only adds what is
+missing, so running it again changes nothing, and it refuses to run with `APP_ENV=production`.
+`DatabaseSeeder` never calls it.
 
 #### What stays in the browser
 
