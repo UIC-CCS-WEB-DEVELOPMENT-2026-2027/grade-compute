@@ -34,6 +34,8 @@ class ProfileResource extends JsonResource
             'emailNotifications' => $this->email_notifications,
             'systemNotifications' => $this->system_notifications,
             'gradeNotifications' => $this->grade_notifications,
+            // F21: an object, {} when every option is at its default.
+            'displayPreferences' => (object) ($this->display_preferences ?? []),
         ];
     }
 }

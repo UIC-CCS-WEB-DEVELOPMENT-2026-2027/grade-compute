@@ -8,6 +8,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resizePhoto } from "@/features/settings/resizePhoto";
+import {
+    DISPLAY_STORAGE_KEY,
+    clearDisplayPreferences,
+    setDisplayPreferences,
+} from "@/features/settings/hooks/useDisplayPreferences";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { NETWORK_ERROR, TEST_PROFILE, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -153,6 +158,46 @@ describe("the account", () => {
     });
 });
 
+describe("Easier reading (F21)", () => {
+    afterEach(() => clearDisplayPreferences());
+
+    it("saves it on the account and applies it to every screen", async () => {
+        const { server, result } = await renderSettings();
+        expect(result.current.easierReading).toBe(false);
+
+        await act(() => result.current.toggleEasierReading());
+        expect(server.callsTo("PATCH", "/profile")[0].body).toEqual({
+            displayPreferences: { reading: "easier" },
+        });
+        expect(result.current.easierReading).toBe(true);
+        expect(document.documentElement.dataset.reading).toBe("easier");
+        expect(JSON.parse(localStorage.getItem(DISPLAY_STORAGE_KEY))).toEqual({
+            reading: "easier",
+        });
+    });
+
+    it("turns it off with null", async () => {
+        setDisplayPreferences({ reading: "easier" });
+        const { server, result } = await renderSettings();
+
+        await act(() => result.current.toggleEasierReading());
+        expect(server.callsTo("PATCH", "/profile")[0].body).toEqual({
+            displayPreferences: { reading: null },
+        });
+        expect(result.current.easierReading).toBe(false);
+        expect(document.documentElement.hasAttribute("data-reading")).toBe(false);
+    });
+
+    it("stays as it was when the save fails, with the API's message", async () => {
+        const { result } = await renderSettings({ "PATCH /profile": () => NETWORK_ERROR });
+
+        await act(() => result.current.toggleEasierReading());
+        expect(result.current.easierReading).toBe(false);
+        expect(document.documentElement.hasAttribute("data-reading")).toBe(false);
+        expect(result.current.statusMessage).not.toBe("");
+    });
+});
+
 describe("security", () => {
     function typePassword(result, current, next, confirm) {
         act(() => result.current.security.setPasswordForm({ current, next, confirm }));
@@ -247,6 +292,15 @@ describe("deleting the account", () => {
         await act(() => result.current.confirmDeleteAccount());
         expect(server.callsTo("DELETE", "/user")[0].body).toEqual({ password: "password123" });
         expect(server.callsTo("POST", "/logout")).toHaveLength(1);
+    });
+
+    it("removes this browser's copy of the display preferences", async () => {
+        setDisplayPreferences({ reading: "easier" });
+        const { result } = await renderSettings({ "DELETE /user": () => ({ status: 204 }) });
+        act(() => result.current.setDeletePassword("password123"));
+        await act(() => result.current.confirmDeleteAccount());
+        expect(localStorage.getItem(DISPLAY_STORAGE_KEY)).toBeNull();
+        expect(document.documentElement.hasAttribute("data-reading")).toBe(false);
     });
 });
 

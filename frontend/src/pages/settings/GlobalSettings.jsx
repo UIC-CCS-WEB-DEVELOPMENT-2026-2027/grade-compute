@@ -11,6 +11,7 @@ import { AccountSection } from "@/features/settings/components/AccountSection";
 import { SecuritySection } from "@/features/settings/components/SecuritySection";
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
 import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
+import { DisplaySection } from "@/features/settings/components/DisplaySection";
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 
@@ -19,6 +20,7 @@ const sidebarItems = [
     { label: "Account", icon: "account" },
     { label: "Security", icon: "security" },
     { label: "Notifications", icon: "notifications" },
+    { label: "Display", icon: "display" },
     { label: "Account Actions", icon: "actions" },
 ];
 
@@ -49,6 +51,8 @@ export function GlobalSettings() {
         saveAccountChanges,
         notifications,
         toggleNotification,
+        easierReading,
+        toggleEasierReading,
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
@@ -98,6 +102,13 @@ export function GlobalSettings() {
                     <NotificationsSection
                         notifications={notifications}
                         onToggle={toggleNotification}
+                    />
+                );
+            case "Display":
+                return (
+                    <DisplaySection
+                        easierReading={easierReading}
+                        onToggleEasierReading={toggleEasierReading}
                     />
                 );
             case "Account Actions":
@@ -189,6 +200,8 @@ export function GlobalSettings() {
                                         "Protect your account with password, verification, and session controls."}
                                     {activeSection === "Notifications" &&
                                         "Choose which alerts and updates you want to receive."}
+                                    {activeSection === "Display" &&
+                                        "Choose how text looks on every screen."}
                                     {activeSection === "Account Actions" &&
                                         "Review account data and take higher-risk actions carefully."}
                                 </p>

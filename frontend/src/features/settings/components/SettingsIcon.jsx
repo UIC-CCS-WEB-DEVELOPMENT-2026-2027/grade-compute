@@ -1,5 +1,5 @@
 // The line icons of the Settings page (its tabs and the Security section).
-// name: profile | account | security | privacy | notifications | actions.
+// name: profile | account | security | privacy | notifications | display | actions.
 // className: size changes where it sits.
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,12 @@ export function SettingsIcon({ name, className }) {
         notifications: (
             <>
                 <path d="M18 9a6 6 0 0 0-12 0c0 7-2.5 7-2.5 9h17C20.5 16 18 16 18 9ZM10 21h4" />
+            </>
+        ),
+        display: (
+            <>
+                <path d="M4 17 9 5l5 12M5.8 13h6.4" />
+                <path d="M15.5 19h4.5M17 9h3M16 13h4" />
             </>
         ),
         actions: (

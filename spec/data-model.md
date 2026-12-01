@@ -102,6 +102,7 @@ tasks build them.
 | `email_notifications` | boolean | The three Settings toggles (F14), with today's defaults |
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | |
+| `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`. Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
 | `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register (`spec/roles/parent.md` §2) |
 | timestamps | | |
 
@@ -366,6 +367,7 @@ Only display choices for one browser, in `localStorage`:
 
 - `compugrade-sidebar-minimized` (`"1"` or `"0"`)
 - `compugrade_rule_thumbnail`
+- `compugrade-display`: a copy of the signed-in account's `display_preferences`, so the first screen draws with them (F21). It's replaced when another account signs in and removed by Delete my account
 
 `compugrade_db`, `activeUserId`, `compugrade-account` and the legacy keys are no longer written,
 and the app deletes them when it finds them (T-JM-6).

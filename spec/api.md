@@ -99,8 +99,8 @@ are caught before a request is sent.
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
-| `GET /api/profile` | signed in | — | the profile (`spec/data-model.md` §5) and the notification toggles | — |
-| `PATCH /api/profile` | signed in | any of `name`, `username`, `phone`, `studentNumber`, `program`, `yearLevel`, `programSection`, `bio`, `emailNotifications`, `systemNotifications`, `gradeNotifications` | the profile | 422: lengths (§5 tables); `username` taken: "This username is taken." |
+| `GET /api/profile` | signed in | — | the profile (`spec/data-model.md` §5), the notification toggles and `displayPreferences` | — |
+| `PATCH /api/profile` | signed in | any of `name`, `username`, `phone`, `studentNumber`, `program`, `yearLevel`, `programSection`, `bio`, `emailNotifications`, `systemNotifications`, `gradeNotifications`, `displayPreferences` (an object; each key given replaces its saved value, the others stay) | the profile | 422: lengths (§5 tables); `username` taken: "This username is taken."; `displayPreferences` with an unknown key or value: "This display setting isn't available." |
 | `PUT /api/profile/photo` | signed in | `photo`: a data URL (JPEG, PNG or WebP), at most 300 KB | the profile | 422: "That image couldn't be read. Try another file." or "This photo is too large." |
 | `GET /api/profile/photo` | signed in | — | `{ "data": { "photo": "<data URL>" } }` | 404 if there is none |
 | `DELETE /api/profile/photo` | signed in | — | 204 | — |

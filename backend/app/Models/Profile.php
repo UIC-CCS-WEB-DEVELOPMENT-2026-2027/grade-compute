@@ -41,6 +41,7 @@ class Profile extends Model
         'email_notifications',
         'system_notifications',
         'grade_notifications',
+        'display_preferences',
         'parent_link_variant',
     ];
 
@@ -55,6 +56,7 @@ class Profile extends Model
             'email_notifications' => 'boolean',
             'system_notifications' => 'boolean',
             'grade_notifications' => 'boolean',
+            'display_preferences' => 'array',
         ];
     }
 

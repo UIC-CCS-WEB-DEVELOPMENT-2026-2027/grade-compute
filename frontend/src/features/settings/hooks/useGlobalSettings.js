@@ -10,6 +10,11 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { resizePhoto } from "@/features/settings/resizePhoto";
+import {
+    clearDisplayPreferences,
+    setDisplayPreferences,
+    useDisplayPreferences,
+} from "@/features/settings/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
 import { signOut } from "@/services/auth";
@@ -118,6 +123,7 @@ export function useGlobalSettings() {
         profilePicture: savedPhoto ?? photoRead.data ?? "",
         loginSessions: (sessionsRead.data ?? []).map(toSession),
     };
+    const displayPreferences = useDisplayPreferences();
     const notifications = {
         email: apiProfile?.emailNotifications ?? true,
         system: apiProfile?.systemNotifications ?? true,
@@ -211,6 +217,20 @@ export function useGlobalSettings() {
         });
     };
 
+    // Easier reading (F21), saved on the account at once. It changes every
+    // screen only once the API has saved it, so a failed save leaves the
+    // switch as it was, with the API's message.
+    const easierReading = displayPreferences.reading === "easier";
+    const toggleEasierReading = () => {
+        write(async () => {
+            const saved = await saveProfile({
+                displayPreferences: { reading: easierReading ? null : "easier" },
+            });
+            profileRead.setData(saved);
+            setDisplayPreferences(saved.displayPreferences);
+        });
+    };
+
     const togglePasswordVisibility = (field) => {
         setVisiblePasswords((prev) => ({ ...prev, [field]: !prev[field] }));
     };
@@ -295,6 +315,7 @@ export function useGlobalSettings() {
         setBusy(true);
         try {
             await deleteAccount(deletePassword);
+            clearDisplayPreferences();
             await signOut();
             navigate("/");
         } catch (failure) {
@@ -374,6 +395,8 @@ export function useGlobalSettings() {
         saveAccountChanges,
         notifications,
         toggleNotification,
+        easierReading,
+        toggleEasierReading,
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
