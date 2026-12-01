@@ -6,6 +6,7 @@ use App\Http\Requests\Enrolment\JoinClassRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\SchoolClass;
 use App\Support\ClassLinker;
+use App\Support\StudentSubjects;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -64,7 +65,7 @@ class JoinController extends Controller
         } else {
             $enrolment = $class->enrolments()->create([
                 'student_id' => $student->id,
-                'desired_final_grade' => EnrolmentController::DEFAULT_TARGET,
+                'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
             ]);
         }
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -79,6 +80,20 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'privacy_accepted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * On the test site, an account whose email is `<lastname>.<role>@qa.test` belongs
+     * to that QA tester (spec/data-model.md §5). Set when the account is made, never
+     * from a request, and never in production.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if ($user->qa_tester_id === null && is_string($user->email) && is_string($user->role)) {
+                $user->qa_tester_id = QaTester::forAccount($user->email, $user->role)?->id;
+            }
+        });
     }
 
     /**
@@ -200,6 +215,12 @@ class User extends Authenticatable
     public function parentLinkCode(): HasOne
     {
         return $this->hasOne(ParentLinkCode::class, 'student_id');
+    }
+
+    /** The QA tester the account belongs to, on the test site only. */
+    public function qaTester(): BelongsTo
+    {
+        return $this->belongsTo(QaTester::class);
     }
 
     /** The activity log entries of an administrator's actions. */

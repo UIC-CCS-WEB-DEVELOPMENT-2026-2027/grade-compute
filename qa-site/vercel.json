@@ -1,0 +1,55 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": null,
+    "installCommand": "npm ci --prefix ../frontend",
+    "buildCommand": "VITE_QA_PANEL=true npm run build --prefix ../frontend && rm -rf dist && cp -r ../frontend/dist dist",
+    "outputDirectory": "dist",
+    "git": {
+        "deploymentEnabled": {
+            "*": false,
+            "main": true
+        }
+    },
+    "rewrites": [
+        {
+            "source": "/api/:path*",
+            "destination": "https://compugrade-qa-api.onrender.com/api/:path*"
+        },
+        {
+            "source": "/sanctum/:path*",
+            "destination": "https://compugrade-qa-api.onrender.com/sanctum/:path*"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/index.html"
+        }
+    ],
+    "headers": [
+        {
+            "source": "/api/(.*)",
+            "headers": [
+                {
+                    "key": "x-vercel-enable-rewrite-caching",
+                    "value": "0"
+                }
+            ]
+        },
+        {
+            "source": "/(.*)",
+            "headers": [
+                {
+                    "key": "Content-Security-Policy",
+                    "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+                },
+                {
+                    "key": "X-Content-Type-Options",
+                    "value": "nosniff"
+                },
+                {
+                    "key": "Referrer-Policy",
+                    "value": "strict-origin-when-cross-origin"
+                }
+            ]
+        }
+    ]
+}
