@@ -1032,3 +1032,124 @@ share a rule can have their own.
 ```
 
 **Reason:** what the API takes and answers.
+
+## T-JM-69 · Professor: attendance
+
+### T-JM-69/1 · `spec/roles/professor.md` §10: attendance is built
+
+**Before**
+
+```md
+## 10. Attendance — `[PLANNED]` (can be turned off per class)
+```
+
+**After**
+
+```md
+## 10. Attendance — `[BUILT]` (T-JM-69; can be turned off per class)
+
+- **Class settings, Attendance:** **Take attendance** ("Sessions and each student's present, late
+  or absent, with an Attendance tab. It never changes a grade."), and while it's on, "An absence
+  counts" (1), "A late counts" (0.5), "Consult after (absences)" (3) and "Drop after (absences)"
+  (6), then **Save attendance**. The checks use the API's words: "Enter how much an absence
+  counts, from 0 to 10.", "Enter how much a late counts, from 0 to 10.", "Enter the absences after
+  which a student is asked to consult, from 0 to 100.", "Enter the absences after which a student
+  is dropped, from 0 to 100." and "Drop must come after Consult."
+- **The Attendance tab** (only while attendance is on): **Session date** (today in Manila by
+  default) and **Add session** ("This class already has a session on that date."); a **Session**
+  picker (the latest first chosen), each student with **Present**, **Late** and **Absent**, **Save
+  marks** ("Marks saved."; pressing the chosen mark again clears it), and **Delete session** ("Delete
+  the session on &lt;date&gt;? Its marks are deleted too."). Under it, **Absences**: each student's
+  "&lt;n&gt; absences (&lt;n&gt; absent, &lt;n&gt; late)" and status. With no session: "No sessions
+  yet" ("Add the date of each class meeting to take its attendance.").
+- **Status:** Consult when the absences are more than the first threshold, Drop when more than the
+  second, otherwise Active.
+- **The student's card** on Subject Detail, under Official score changes, only while the class
+  takes attendance: "Attendance" ("Your professor's record. It doesn't change your grade."), the
+  absences and status, a line for the status ("You're within the class's allowed absences.",
+  "You're past the class's limit before a consultation. Talk to your professor." or "You're past
+  the class's limit for dropping. Talk to your professor.") with the class's counts, and each
+  session's date and mark ("Not marked" when none). With no session: "No sessions yet. Your
+  professor's attendance shows here."
+```
+
+**Reason:** T-JM-69's Done when, with the wording drafted before it was built.
+
+### T-JM-69/2 · `spec/data-model.md` §5: attendance's columns and tables
+
+**Before**
+
+```md
+- the attendance settings
+- `class_sessions` (a class's dates) and `attendance_marks` (a student's present, late or absent
+  for one session)
+```
+
+**After**
+
+(removed: the column and tables are built, below)
+
+**Insert** after the `course_outcomes` row of `school_classes`:
+
+```md
+| `attendance` | json, null | The attendance settings, `{absentWeight, lateWeight, consultAfter, dropAfter}`; null when the class doesn't take attendance (`spec/roles/professor.md` §10, T-JM-69) |
+```
+
+**Insert** after the `score_changes` table:
+
+```md
+**`class_sessions`** (a class's sessions for attendance; `spec/roles/professor.md` §10)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `held_on` | date | Unique per class |
+| timestamps | | |
+
+**`attendance_marks`** (a student's mark for one session)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `class_session_id` | foreign key to `class_sessions`, cascade on delete | |
+| `enrolment_id` | foreign key to `enrolments`, cascade on delete | |
+| `status` | enum: `present`, `late`, `absent` | No row: not marked |
+| timestamps | | |
+
+Unique on (`class_session_id`, `enrolment_id`). Attendance never changes a grade.
+```
+
+**Reason:** T-JM-69's migrations.
+
+### T-JM-69/3 · `spec/api.md` §5.6 and §5.4: the attendance endpoints
+
+**Insert** at the end of §5.6's table:
+
+```md
+| `GET /api/classes/{id}/attendance` | its professor | — | the sessions, oldest first, each `{id, heldOn, marks: {enrolmentId: status}}` | 404 |
+| `POST /api/classes/{id}/sessions` | its professor | `heldOn` (`YYYY-MM-DD`) | 201, the session | 422: "Choose the date of the session.", "This class already has a session on that date." or "Turn attendance on in Class settings first." |
+| `DELETE /api/class-sessions/{id}` | its class's professor | — | 204, with its marks | 404 |
+| `PUT /api/class-sessions/{id}/marks` | its class's professor | `marks`: up to 500 of `{enrolmentId, status}`, `status` `present`, `late`, `absent` or null to clear | the session, all marks saved in one transaction | 422: "This student is not in this class.", "Choose present, late or absent." |
+```
+
+**Insert** at the end of §5.4's table:
+
+```md
+| `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
+```
+
+**Before** (§5.6)
+
+```md
+| `PATCH /api/classes/{id}` | its professor | any of the fields above, and `updatedAt` | the class | 409; 422 |
+```
+
+**After**
+
+```md
+| `PATCH /api/classes/{id}` | its professor | any of the fields above, `attendance` (the settings, or null to turn it off), and `updatedAt` | the class, with `attendance` | 409; 422 |
+```
+
+**Reason:** what the built endpoints take and answer. The session routes are `/api/class-sessions`
+because `/api/sessions` is Settings' sign-in sessions.
