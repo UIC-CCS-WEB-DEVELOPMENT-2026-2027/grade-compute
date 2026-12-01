@@ -688,7 +688,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-59 · Update dev dependencies for the 2026-12-01 npm advisories
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_chore-audit-fix
+- State: done in PR #232
 - Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps)
 - Spec: CI's `npm audit --audit-level=high` fails on `main` since advisories published on 2026-12-01: GHSA-ghv9-86vm-4v8m (`cross-spawn`, critical) and GHSA-g3hv-75wg-m249 (`minimatch`, moderate), both reached through ESLint and the shadcn CLI, which are development tools only. Owner decision, 2026-12-01. No spec change and no new dependency
 - Done when: `npm audit --audit-level=high` passes in `frontend/` with only already-approved packages updated (`npm audit fix`, no `--force` unless the owner agrees), and lint, format check, build, the bundle check, the tests and the end-to-end tests still pass
@@ -715,7 +715,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-59 since 2026-12-01
+- State: free
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
