@@ -725,3 +725,184 @@ loaded" with Try again.
 ```
 
 **Reason:** `frontend/src/services/apiErrors.js` gained `apiMessage`.
+
+## T-JM-67 · Professor: tasks, official scores and the spreadsheet-like grid
+
+### T-JM-67/1 · `spec/roles/professor.md` §5: tasks and official scores are built
+
+**Before**
+
+```md
+## 5. Tasks and official scores (`/professor/classes/:classId`, Scores tab)
+```
+
+**After**
+
+```md
+## 5. Tasks and official scores (`/professor/classes/:classId`, Scores tab) — `[BUILT]` (T-JM-67)
+
+The tab has the term buttons (`?term=`) and a card per leaf criterion. Each card lists its tasks
+for the term ("&lt;title&gt; (&lt;maximum&gt;)", with **Edit** and **Delete**), **Add task**
+(Task name, Description (optional), Maximum score; **Add task** or Cancel), and the grid. With no
+task: "No &lt;criterion&gt; tasks for &lt;term&gt; yet. Add one to enter its scores."; with no
+student: "Students show here once they join the class." The task form's checks use the API's
+words: "Please enter a task name.", "Use 100 characters or fewer.", "Use 255 characters or
+fewer." and "Please enter a whole-number maximum score greater than zero." Delete asks "Delete
+&lt;title&gt;?" ("Its &lt;n&gt; official scores in &lt;code&gt; &lt;section&gt; will be deleted
+too.", **Keep it** or **Delete task**).
+```
+
+**Before**
+
+```md
+- "Save" sends the changed cells together, and they're saved all together or not at all. If a cell
+  is refused, nothing is saved: each refused cell shows its message, and the rest keep what was
+  typed, so the professor fixes the cell and saves again.
+```
+
+**After**
+
+```md
+- "Save &lt;criterion&gt; scores" sends the changed cells together, and they're saved all together
+  or not at all ("Scores saved."; "Nothing to save." when nothing changed). If a cell is refused,
+  nothing is saved: each refused cell shows its message ("Enter a score between 0 and
+  &lt;max&gt;.", checked in the browser first), the rest keep what was typed, and the grid says
+  "Fix the marked cells, then save again. Nothing was saved." A changed maximum is saved first;
+  if the API refuses it ("Some scores are higher than this maximum.", which also counts the
+  students' own scores the professor can't see), nothing else is saved.
+```
+
+**Before**
+
+```md
+- **History** (owner decision, CP3, 2026-11-29): every change to a saved official score is recorded with the old
+  and new score, who made it, when, and the reason if the professor gives one (optional, up to 200
+  characters, typed in the grid before saving). A cell with changes shows a small "Changed" mark;
+  pressing it lists the changes. The student sees the same list for their own scores on Subject
+  Detail. Entering a first score isn't a change.
+```
+
+**After**
+
+```md
+- **History** (owner decision, CP3, 2026-11-29): every change to a saved official score is recorded with the old
+  and new score, who made it, when, and the reason if the professor gives one (optional, up to 200
+  characters, in "Reason for changing saved scores (optional)" under the grid, which applies to
+  every changed cell of that save: "Your students see it with each change to a score they already
+  had."). A cell with changes shows a small "Changed" mark; pressing it lists the changes ("Changes
+  to &lt;task&gt; for &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no score&gt;, by
+  &lt;who&gt; on &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for their own
+  scores on Subject Detail. Entering a first score isn't a change.
+```
+
+**Before**
+
+```md
+- **Someone else changed it:** if one of the scores was saved elsewhere after this grid loaded
+  (another tab), nothing is saved, and that cell shows "This was changed since you opened it" with
+  the newer value (`spec/api.md`, 409).
+```
+
+**After**
+
+```md
+- **Someone else changed it:** if one of the scores was saved elsewhere after this grid loaded
+  (another tab), nothing is saved, and that cell shows "This was changed since you opened it" with
+  the newer value, while the other cells keep what was typed; the grid says "Some scores were
+  changed elsewhere. Nothing was saved; check them and save again." (`spec/api.md`, 409).
+```
+
+**Reason:** T-JM-67's Done when, with the wording drafted before it was built.
+
+### T-JM-67/2 · `spec/roles/professor.md` §11: the grid and the summary are built
+
+**Before**
+
+```md
+## 11. The grid and the class summary — `[PLANNED]`
+```
+
+**After**
+
+```md
+## 11. The grid and the class summary — `[BUILT]` (T-JM-67)
+```
+
+**Before**
+
+```md
+- Under the grid, a **summary row** for the term and for the final grade: the number of students
+  passed, failed, and the pass rate.
+```
+
+**After**
+
+```md
+- Under the grid, a **summary row** for the term and for the final grade: the number of students
+  passed, failed, and the pass rate. Built as a "Class summary" card under the criteria ("Official
+  grades only. Passing is &lt;passing grade&gt; or more."): "&lt;term&gt; grade" and "Final grade
+  so far", each "&lt;n&gt; passed, &lt;n&gt; failed, pass rate &lt;rate&gt;%" (the rate, 1 decimal,
+  of the students who have a grade; left out when none has). Passed means at or above the rule's
+  passing grade (`spec/grading-rules.md` §4).
+- The arrow keys move between cells (left and right at the start or end of a cell's text), Enter
+  moves down and Shift+Enter up, and the maximum row is above the first student. The grid scrolls
+  sideways inside its own area on a narrow screen; the page doesn't.
+```
+
+**Reason:** as built.
+
+### T-JM-67/3 · `spec/api.md` §5.6: tasks and official scores are built
+
+**Before**
+
+```md
+| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null and `reason` is optional (up to 200 characters) | 200, the saved scores. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with each changed entry's current score; 422 with `errors["entries.3.officialScore"]` |
+```
+
+**After**
+
+```md
+| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null, `updatedAt` is the score's as loaded (the roster's `scoreUpdatedAt`, null for none) and `reason` is optional (up to 200 characters) | 200, the saved cells, each `{taskId, enrolmentId, officialScore, updatedAt}`. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with `current`, each changed entry's cell as it is now; 422 with `errors["entries.3.officialScore"]`: "Enter a score between 0 and &lt;max&gt;." or "This score is not in this class." |
+```
+
+**Before**
+
+```md
+| `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes: task, student, old and new score, who, when, reason | — |
+```
+
+**After**
+
+```md
+| `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes, newest first: `taskId`, `taskTitle`, `enrolmentId`, `studentName`, `oldScore`, `newScore`, `changedBy`, `changedAt`, `reason` | 404 for another professor's class |
+```
+
+**Insert** after the §5.6 table (with T-JM-65/3's note):
+
+```md
+Tasks are built (T-JM-67): `GET /api/classes/{id}` includes the class's `tasks`, each `{id, term,
+criterionKey, sequenceNumber, title, description, maxScore, updatedAt}`; `POST
+/api/classes/{id}/tasks` numbers the task next in its term and criterion; the task form's 422
+messages are `spec/roles/professor.md` §5's; a `PATCH /api/tasks/{id}` with an old `updatedAt`
+answers 409 with `current`. A student's own task is a 404 to these routes.
+```
+
+**Reason:** what the built endpoints take and answer.
+
+### T-JM-67/4 · `spec/features.md` F6: official scores can be entered
+
+**Before**
+
+```md
+- **Missing:** nobody can enter an official score in the app yet. Official scores come only from the API's seed data until the professor workspace exists.
+- **Planned:** the professor enters official scores for their subjects (§6).
+```
+
+**After**
+
+```md
+- **Official scores** are entered by the class's professor in the grid (`spec/roles/professor.md`
+  §5, T-JM-67); the student sees each one at once, locked.
+```
+
+**Reason:** the professor's grid is built.
