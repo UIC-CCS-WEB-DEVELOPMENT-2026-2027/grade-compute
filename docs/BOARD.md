@@ -427,7 +427,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-72 · Administrator: verification requests
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-admin-requests
 - Areas: admin (features, pages); backend-api (admin verification requests)
 - Spec: `spec/roles/admin.md` §5; `spec/roles/professor.md` §6; `spec/api.md` §5.8; F3 (the student's side, built). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: the waiting list, 25 to a page, waiting ones first; proposing a link to a professor's class (searched by code, section or professor) makes the request `link_proposed` and the student's existing card offers Link it or Decline; rejecting with a note marks the class not verified; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
