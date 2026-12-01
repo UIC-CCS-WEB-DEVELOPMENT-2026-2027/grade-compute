@@ -39,6 +39,7 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 - The same subjects table, with a semester picker listing the current academic year's
   semesters. Only the current semester can be selected.
+- **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
 - **Verification:** an admin-side feature, `[PLANNED]` (§6). A pending (unverified) subject is fully usable by the student.
 - **`[PLANNED]` (T-JM-53):** "Requests awaiting verification" shows the student's waiting,
   `link proposed` and rejected requests, and the student accepts or declines a proposed link
@@ -57,9 +58,15 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   an existing one is reused. The API's messages show under the fields.
 - **What it creates:** a student-made class in the current semester, with status `pending`, 3
   units and a target of 90, and a verification request.
-- **`[PLANNED]` (T-JM-52):** a student can also join a professor's class with its join code
-  (`spec/roles/professor.md` §3).
-- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`)
+- **Join with a class code** (T-JM-52): Add subject's second tab, "Join with a class code"
+  (`spec/roles/professor.md` §3). The student types the code, in any case, and presses "Find
+  class" (`GET /api/classes/join/{code}`), which shows the class it opens: subject, professor,
+  section, semester and rule. If they already added a subject with the same code this semester,
+  it lists what linking changes (`spec/roles/professor.md` §6), and "Link and join" confirms the
+  link; otherwise "Join class" joins (`POST /api/enrolments/join`). An empty code shows "Please
+  enter your class code."; the API's "This code isn't valid. Ask your professor for a new one."
+  and "You're already in this class." show under the code.
+- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/features/subjects/components/JoinClassForm.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`, `getLinkChangeLines`)
 
 ### F5. Remove subject — [BUILT]
 
