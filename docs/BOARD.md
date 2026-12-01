@@ -336,24 +336,157 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-9 · Professor workspace
 
-- State: proposed
+- State: split into T-JM-62 to T-JM-70 for the role workflow (owner decision, 2026-12-02)
 - Areas: to be set from its spec (React pages and features for the professor, backend/)
 - Spec: F20; SPEC.md §6, §10 question 1, D1, D2; F6, F10; spec/roles/professor.md
 - Done when: the workspace works as `spec/roles/professor.md` describes: professors create subjects with their own rules and enter official scores that students see as locked; the professor's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), the tasks that need the professor role are checked against the built workspace, and `qa:reset` can restore the `professor-class` checkpoint
 
 ### T-JM-10 · Administrator workspace
 
-- State: proposed
+- State: split into T-JM-71 to T-JM-75 for the role workflow (owner decision, 2026-12-02)
 - Areas: to be set from its spec (React pages and features for the administrator, backend/)
 - Spec: F20; SPEC.md §6, D11; F3; spec/roles/admin.md
 - Done when: the workspace works as `spec/roles/admin.md` describes: administrators verify subjects; the administrator's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the admin role are checked against the built workspace
 
 ### T-JM-11 · Parent portal
 
-- State: proposed
+- State: split into T-JM-76 and T-JM-77 for the role workflow (owner decision, 2026-12-02)
 - Areas: to be set from its spec (React pages and features for the parent, backend/)
 - Spec: F20; SPEC.md §1, §8; spec/roles/parent.md
 - Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only; registering as a parent gives the account a link variant at random (`profiles.parent_link_variant`, `spec/roles/parent.md` §2; owner decision, 2026-12-01: random on every site until the owner ends the A/B test); the parent's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the parent role are checked against the built portal
+
+### T-JM-62 · Role-aware routing, landing pages and sidebars
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: layout; `frontend/src/app/` (App.jsx, the route guards); `frontend/src/pages/` (a page per role's landing); auth (`frontend/src/features/auth/`); backend-api only if a check is missing
+- Spec: `SPEC.md` §6 (locked roles, statuses); F1, F13, F20; the Screens sections of `spec/roles/professor.md`, `admin.md` and `parent.md`. Replaces the commented-out professor and admin routes in `App.jsx` (`AGENTS.md` §6). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: each signed-in role reaches its own routes and no other's (a route guard per role, with the student's guard unchanged), lands where its role spec says after signing in, and sees its own sidebar; a pending professor sees only "Your professor account is waiting for an administrator's approval." and an account that must change its password sees only the password form, both with Log Out; the coming-soon messages are removed for the roles this workflow builds; Vitest covers every guard and landing; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-63 · Rule settings in the grading engine
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: `frontend/src/lib/` (grades, rules, history, sandbox, targets, subjects); grade-rules; term-records; subject-detail; sandbox; history; backend-data (a migration for `computation_rules.settings`, LOCK-data); backend-api (rules validation and resources)
+- Spec: `spec/grading-rules.md` §4, "Rule settings for every school level" (T-JM-61, owner approved); `spec/data-model.md` §5 (planned columns); F10. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: a rule stores its settings (conversion: none, linear base or table; component totals; empty tasks; rounding; passing grade; grade scale; descriptors) and the engine applies them to the official grade, the expected grade, the history, the sandbox and the status; a rule with no settings grades exactly as today (the existing tests pass unchanged); the rule editor sets each setting; the API validates them; Vitest and Pest cover each setting and the defaults; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-64 · Template rules for every school level
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: backend-data (seeders, LOCK-data); grade-rules (templates shown read-only)
+- Spec: `spec/grading-rules.md` §4, "Template rules for school levels"; DepEd Order No. 015, s. 2026 Tables 9 and 10 and Annex D (the adjusted transmutation table for SY 2026–2027); the owner's college sheets. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: the seeder adds the college outcomes-based and Master's templates and one DepEd template per subject group, read-only and duplicable, with DepEd's transmutation table transcribed from Annex D and checked by a test at its row edges; a computed example from each college sheet and from DepEd's Annex D steps matches the template's grade in a test; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-65 · Professor: classes
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: new folders `frontend/src/features/professor/`, `frontend/src/pages/professor/`; `frontend/src/services/` (a classes service); backend-api (`/api/classes` routes, controllers, requests, resources, policies)
+- Spec: `spec/roles/professor.md` §2, §13; `spec/api.md` §5.6 (classes, join code). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: a professor lists their classes by semester, creates, edits and deletes a class as §2 describes (a subject reused by code and name; units 1–10; their own rule), and makes a new join code or turns joining off; another professor's class is a 404; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-66 · Professor: roster and missing tasks
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: professor (features, pages); backend-api (students routes)
+- Spec: `spec/roles/professor.md` §3; `spec/api.md` §5.6 (students). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: a class's Students tab lists each student with their official term and final grades and missing-task count, opens the missing tasks per student and for the whole class, adds a student by email with §3's messages, and removes a student after a confirmation; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-67 · Professor: tasks, official scores and the spreadsheet-like grid
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: professor (features, pages); backend-api (tasks, official scores, score changes)
+- Spec: `spec/roles/professor.md` §5, §11; `spec/api.md` §5.6 (tasks, official-scores, score-changes); F6, F8, F11. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: the Scores tab adds, edits and deletes tasks per term and criterion; the grid saves official scores together or not at all with each change recorded (old, new, who, when, optional reason) and a 409 for a cell changed elsewhere; the maximum-score row is edited in place, arrow keys, Tab and Enter move between cells, a block pasted from Excel or Google Sheets fills the cells with invalid values marked and nothing saved until fixed; a summary row shows passed, failed and the pass rate for the term and the final grade; students see the scores locked at once; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-68 · Professor: class settings and course outcomes
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: professor (features, pages); backend-data (`school_classes` columns, LOCK-data); backend-api; subject-detail and sandbox (the class's grading periods)
+- Spec: `spec/roles/professor.md` §8, §9; `spec/data-model.md` §5 (planned columns). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: a class's settings set its grading periods (Prelim/Midterm/Finals, one period, or Term 1–3) and school level, guarded by the impact warning once official scores exist; students' Subject Detail and sandbox show the class's periods; criteria can be marked course outcomes with a passing mark and target, and the attainment report shows passed, failed, rate and Attained per outcome, per term and for the course; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-69 · Professor: attendance
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: professor (features, pages); backend-data (`class_sessions`, `attendance_marks`, LOCK-data); backend-api; subject-detail (the student's own attendance)
+- Spec: `spec/roles/professor.md` §10; `spec/data-model.md` §5 (planned tables). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: attendance can be turned on per class; the professor adds sessions and marks each student present, late or absent; absences count 1 and lates 0.5 (changeable), with Active, Consult and Drop at the class's thresholds (default 3 and 6); the student sees their own attendance and status on Subject Detail; the grade doesn't change; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-70 · Professor: rule pages and the impact warning
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: grade-rules (the professor's routes reuse the rule pages); professor
+- Spec: `spec/roles/professor.md` §4; F10. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: a professor uses the rule list and editor at `/professor/rules` with their own rules and the templates; the impact warning lists their classes using the rule with each one's student count; students of the class can read and duplicate the rule but not change it; Vitest covers each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-71 · Administrator: overview, professor approvals and the activity-log record
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: new folders `frontend/src/features/admin/`, `frontend/src/pages/admin/`; `frontend/src/services/` (an admin service); backend-api (`/api/admin` summary and user approval routes; an audit-log writer used by every admin action)
+- Spec: `spec/roles/admin.md` §2, §3, §9; `spec/api.md` §5.8 (summary, approve, reject). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: `/admin` shows the waiting counts and accounts by role with links; pending professors are approved or rejected as §3 describes; every administrator action from here on writes its `audit_logs` row in the same transaction (never a password); Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-72 · Administrator: verification requests
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: admin (features, pages); backend-api (admin verification requests)
+- Spec: `spec/roles/admin.md` §5; `spec/roles/professor.md` §6; `spec/api.md` §5.8; F3 (the student's side, built). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: the waiting list, 25 to a page, waiting ones first; proposing a link to a professor's class (searched by code, section or professor) makes the request `link_proposed` and the student's existing card offers Link it or Decline; rejecting with a note marks the class not verified; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-73 · Administrator: accounts
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: admin (features, pages); backend-api (admin users)
+- Spec: `spec/roles/admin.md` §1, §4; `spec/api.md` §5.8 (users). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: the account list with search and filters; deactivate and reactivate (not yourself, not the last administrator; sessions signed out); a temporary password that forces a change at the next sign-in (T-JM-62's screen); a new administrator; one account's page with its parent links; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-74 · Administrator: classes and subjects
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: admin (features, pages); backend-api (admin classes, subjects)
+- Spec: `spec/roles/admin.md` §6, §7; `spec/api.md` §5.8. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: every class with search and filters, and one class's roster with no scores or grades; the subject catalogue with search, and editing a code or name with the duplicate check; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-75 · Administrator: parent links and the activity log
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: admin (features, pages); backend-api (admin parent links, audit logs)
+- Spec: `spec/roles/admin.md` §8, §9; `spec/roles/parent.md` §2; `spec/api.md` §5.8. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: the parent-link waiting list (never a request still waiting for the student) with each request's details and variant; approve, reject with a note, and remove a link; the read-only activity log, newest first, with its filters; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-76 · Parent: the link variant and linking a student
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: new folders `frontend/src/features/parent/`, `frontend/src/pages/parent/`; auth (registration); backend-api (`POST /api/parent-links`, registration); backend-data only if a column is missing (LOCK-data)
+- Spec: `spec/roles/parent.md` §1, §2 (the A/B test: a random variant for every parent on every site, owner decision, 2026-12-01); `spec/api.md` §5.7. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: registering as a parent stores a variant chosen at random; "Link a student" asks only for the parent's variant's fields and answers as §2 describes for A, B and C (C always "Request sent…"), with 403 for another variant's fields and the 5-a-minute limit; the parent sees each request's status; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-77 · Parent: linked students and official subjects
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: parent (features, pages); backend-api (`/api/parent/students/{id}/enrolments`)
+- Spec: `spec/roles/parent.md` §3–§6; `spec/api.md` §5.7. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: `/parent` shows a card per approved linked student with their official subjects, final grades and status; a student's page has a semester picker and each official subject read-only with term tabs and official scores only (no self-reported scores, custom tasks, targets or sandbox); an unlinked student is a 404; a parent can remove a link; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-78 · QA for every role
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: docs/qa/; backend-api (`backend/app/Support/Qa/`, `routes/console.php`); backend-data (QaSeeder, LOCK-data)
+- Spec: M18; `docs/qa/README.md`; T-JM-45, T-JM-51, T-JM-58. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: the gated QA tasks (joining a professor's class, a corrected official score, a parent link) are rewritten against the built screens; `qa:reset` restores the professor-class checkpoint and every new role checkpoint; `docs/qa/SETUP.md` says to add `professor,admin,parent` to `QA_ROLES` on the test site; `TASKS.md` still passes its rule-checking test; Pest covers each checkpoint; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-79 · End-to-end tests and screenshots for every role
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`); `docs/BEHAVIOUR_CHECKLIST.md`
+- Spec: every task of the role workflow (T-JM-62 to T-JM-78). Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: Playwright tests against the local API cover each role's main flows (a professor's class, roster, grid with a paste, settings, attendance; an administrator's approvals, requests, accounts, parent links; a parent's link and read-only view), with test data made without changing the seeders' demo data; `npm run screenshots` adds each role's screens; the Behaviour Checklist gains a section per role; any bug found is fixed in its area and listed; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-80 · Apply the role workflow's spec changes
+
+- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- Areas: SPEC.md, spec/ (LOCK-spec); `docs/roles/SPEC_CHANGES.md` (deleted)
+- Spec: `docs/roles/SPEC_CHANGES.md`, written by T-JM-62 to T-JM-79; `AGENTS.md` §2. Owner decision, 2026-12-02: the owner approves the drafted text at the end of the unattended run, and each edit's permission prompt is the confirmation. Part of the role workflow (`docs/roles/WORKFLOW.md`)
+- Done when: every edit the owner approves is applied with the normal file-edit tool, each with its dated `SPEC.md` §11 line; edits the owner declines are left out and listed; the draft is deleted in the same commit; the role specs' `[PLANNED]` tags become `[BUILT]` where built, and F20 says the workspaces are built
 
 ### T-JM-27 · Data privacy review
 
