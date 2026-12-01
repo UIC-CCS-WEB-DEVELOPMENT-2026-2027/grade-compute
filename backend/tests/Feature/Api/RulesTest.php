@@ -226,3 +226,15 @@ describe('DELETE /api/rules/{id}', function () {
         expect(ComputationRule::find($this->template->id))->not->toBeNull();
     });
 });
+
+it('gives a professor each class using the rule with its number of students (T-JM-70)', function () {
+    $professor = User::factory()->professor()->create();
+    $rule = ComputationRule::factory()->create(['user_id' => $professor->id]);
+    $class = SchoolClass::factory()->forProfessor($professor)->create(['computation_rule_id' => $rule->id]);
+    Enrolment::factory()->count(2)->create(['school_class_id' => $class->id]);
+
+    $this->actingAs($professor)->getJson("/api/rules/{$rule->id}")
+        ->assertOk()
+        ->assertJsonPath('data.usage.0.classId', $class->id)
+        ->assertJsonPath('data.usage.0.studentCount', 2);
+});
