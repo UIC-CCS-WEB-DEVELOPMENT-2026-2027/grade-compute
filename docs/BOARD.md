@@ -353,7 +353,7 @@ spec, and adds React screens and the API endpoints behind them.
 - State: proposed
 - Areas: to be set from its spec (React pages and features for the parent, backend/)
 - Spec: F20; SPEC.md §1, §8; spec/roles/parent.md
-- Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only; the parent's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the parent role are checked against the built portal
+- Done when: the portal works as `spec/roles/parent.md` describes: a parent linked to a student sees that student's grades, read-only; registering as a parent gives the account a link variant at random (`profiles.parent_link_variant`, `spec/roles/parent.md` §2; owner decision, 2026-12-01: random on every site until the owner ends the A/B test); the parent's QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes (T-JM-58), and the tasks that need the parent role are checked against the built portal
 
 ### T-JM-27 · Data privacy review
 
@@ -692,6 +692,20 @@ owner makes its decisions during implementation.
 - Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps)
 - Spec: CI's `npm audit --audit-level=high` fails on `main` since advisories published on 2026-12-01: GHSA-ghv9-86vm-4v8m (`cross-spawn`, critical) and GHSA-g3hv-75wg-m249 (`minimatch`, moderate), both reached through ESLint and the shadcn CLI, which are development tools only. Owner decision, 2026-12-01. No spec change and no new dependency
 - Done when: `npm audit --audit-level=high` passes in `frontend/` with only already-approved packages updated (`npm audit fix`, no `--force` unless the owner agrees), and lint, format check, build, the bundle check, the tests and the end-to-end tests still pass
+
+### T-JM-60 · Docs brought up to date with the back end
+
+- State: todo
+- Areas: README.md, backend/README.md, AGENTS.md §4 and §5, CHANGELOG.md, docs/ (not docs/archive/ except the moves below, not docs/qa/), docs/defense/ (through the `defense-update` skill)
+- Spec: the document audit of 2026-12-01 (owner request, before the role workspaces). No spec change
+- Done when: `README.md` describes the app as it is (React app, Laravel API, MySQL or TiDB, Vercel and Render, the QA test site), with no browser-database setup left; `backend/README.md` replaces Laravel's boilerplate with how to set up, run and test the API (or points to `docs/DEVELOPER_GUIDE.md` §2); `AGENTS.md` §4's test counts and §5's file tree match the repository (`features/qa`, the services, `backend/app/Support`, `docs/qa/`, `qa-site/`, `render.qa.yaml`); `docs/TEAM_WORKFLOW.md` §4 names no deleted file; `docs/BEHAVIOUR_CHECKLIST.md` matches today's messages and covers joining by code, verification requests, parents and guardians, official score changes, Display and the QA panel, without the browser-storage checks; `docs/LOAD_PERFORMANCE.md` says how runs sign in now; `CHANGELOG.md` covers the back end, the deployment and the features since the clean-up; `docs/ai-context/CONTEXT_PACK.md` describes the API, `useApiData` and `useApiAction`; `docs/defense/` is refreshed with the `defense-update` skill; `docs/BACKUP_PLAN.md` records whether the first copy and the restore test (§3, §5) were done; finished documents move to `docs/archive/` with the links to them updated: `docs/LARAVEL_PLAN.md`, `docs/ROADMAP.md`, `docs/ERROR_HANDLING_REVIEW.md`, `docs/ACCESSIBILITY_PLAN.md`, and the drafts in `docs/proposals/` already written into the spec (`docs/proposals/README.md` and `privacy-review.md` stay); a check finds no path in these documents that doesn't exist
+
+### T-JM-61 · Spec catch-up after the back end
+
+- State: todo
+- Areas: SPEC.md, spec/ (LOCK-spec)
+- Spec: the document audit of 2026-12-01 (owner request). Privacy review PR6: the parents' A/B test stays, with a variant given at random to every parent on every site, the test site and production, until the owner ends the test (owner decision, 2026-12-01). Every edit goes through the protocol in `AGENTS.md` §2
+- Done when: `SPEC.md` says F1 to F25 where it lists the features; §2 says the app is deployed and which "after the clean-up" items are done; §6 describes roles and access as the API enforces them today (rules belong to their creator; templates are duplicated), without the browser-era list (a) to (g) or a `[PLANNED]` heading over what is built; §9's done items are marked or removed; F24 no longer calls the 404 page `[PLANNED]`; `spec/api.md`'s title says what is built; `spec/data-model.md` drops or shortens the replaced browser database and says the seeders are PHP files written from the old `db.json`; `spec/roles/parent.md` §2 records PR6 as decided; the role specs say where each role lands after signing in, the administrator's and parent's sidebars, and their empty and "couldn't load" states (F23), or list them as open questions; each change has its `SPEC.md` §11 line. Registration assigning the variant is code, done in T-JM-11
 
 ### T-JM-57 · End-to-end tests for the four new screens
 
