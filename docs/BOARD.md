@@ -696,7 +696,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: free
+- State: held by June-05 for T-JM-45 to T-JM-51 (QA workflow) since 2026-12-01
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -706,5 +706,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for T-JM-45 to T-JM-51 (QA workflow) since 2026-12-01
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
