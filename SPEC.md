@@ -8,13 +8,13 @@ This file and the files in `spec/` record what CompUGrade is and does. They chan
 
 ## Where things are
 
-Section and feature numbers (§1–§11, F1–F20) are the same in every file, so a reference
+Section and feature numbers (§1–§11, F1–F25) are the same in every file, so a reference
 such as "SPEC.md §4" or "F9" still points to one place.
 
 | Section | File | Read it when the task |
 | --- | --- | --- |
 | §1, §2, §6–§11 | this file | always |
-| §3 Features (F1–F20) | `spec/features.md` | touches a screen or feature. Read only its F entries |
+| §3 Features (F1–F25) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[PLANNED]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
@@ -58,16 +58,17 @@ Audience:
 - grade history
 - account settings
 
-**Today** the student experience runs on the back end below (T-JM-3 to T-JM-6): sign-in and
-every student screen read and write through the API. Deploying it (T-JM-8) is still to come.
+**Today** the student experience runs on the back end below and is deployed (T-JM-3 to T-JM-8):
+the React app on Vercel (`https://grade-compute.vercel.app`) and the API on Render, with its
+database on TiDB Cloud.
 
-**The back end** (T-JM-3 to T-JM-8, `docs/LARAVEL_PLAN.md`). Phase 1 moves onto
+**The back end** (T-JM-3 to T-JM-8, `docs/archive/LARAVEL_PLAN.md`). Phase 1 runs on
 a shared back end: `backend/`, a Laravel 12 REST API with Sanctum's cookie sign-in, stores every
 account and record in a MySQL database (MySQL 8 on Laragon locally, TiDB Cloud when hosted). The
 React app (`frontend/`) calls it through `frontend/src/services/`. Grades are still computed in
 the browser by `frontend/src/lib/` (§4). The API stores rules and scores, checks every input, and
 decides who may read and write each record (§6). `spec/api.md` lists every endpoint, and
-`spec/data-model.md` §5 every table. Once it is built, only per-browser display choices stay in
+`spec/data-model.md` §5 every table. Only per-browser display choices stay in
 `localStorage`: the sidebar's minimised state and the rule-card thumbnail.
 
 **The test site (QA, M18).** A second copy of the app runs as a test site: the same Docker image,
@@ -95,21 +96,32 @@ give feedback on the QA task panel (F25), which production leaves out.
 Until a workspace is built, its role can sign in only to a page that says the workspace is coming
 soon (§6). Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
-**Excluded from Phase 1 and from the role workspaces:**
+**Every school level.** CompUGrade serves elementary, high-school and college classes. A school
+level changes only the class's settings and its rule's settings (grading periods, score
+conversion, rounding, the grade scale and its descriptors; `spec/grading-rules.md` §4,
+`spec/roles/professor.md` §8), never the app's screens or the grading engine. The Philippine
+public-school rules are those of DepEd Order No. 015, s. 2026.
 
-- integrations (Google Classroom, Microsoft Teams), bulk CSV or Excel upload and export
-- email and SMS notifications and alerts
-- chat, tickets and "Report a problem", until their specs are approved (T-JM-36 to T-JM-38)
-- several schools in one deployment
-- everything in §8
+**Approved, each built only once its spec is written and approved:**
 
-**After the clean-up job.** These are owner-approved follow-up branches, not part of this job, and none of them is built yet:
+- email and SMS notifications and alerts (owner decision, 2026-12-01)
+- chat, tickets and "Report a problem" (T-JM-36 to T-JM-38; owner decision, 2026-12-01)
 
-- **Branding:** logo, product name, favicon and page title.
-- **Semesters:** show the class's real semester on Subject Detail (AUDIT B7), and assign semesters without depending on today's date (AUDIT B12). With the back end, each class stores its semester
-  and academic year, and the server works out the current semester in Manila time.
-- **Features the UI already points to:** the CSV export promised in the sidebar Help, a real "Recent Updates" feed, and the header bell and profile menu (AUDIT B13).
-- **Gauge enhancements (F17):** details to be decided then.
+**Excluded for now:**
+
+- several schools in one deployment (owner decision, 2026-12-01)
+- the long-term vision in §8 until the owner brings an item forward
+
+**After the clean-up job.** Owner-approved follow-up branches:
+
+- **Branding:** logo, product name, favicon and page title. Not built yet (T-16).
+- **Semesters:** built (T-4, T-JM-6). Each class stores its semester and academic year, Subject
+  Detail shows it (AUDIT B7), and the server works out the current semester in Manila time
+  (AUDIT B12).
+- **Features the UI already points to:** the CSV export promised in the sidebar Help, a real
+  "Recent Updates" feed, and the header bell and profile menu (AUDIT B13). Not built yet (T-1 to
+  T-3).
+- **Gauge enhancements (F17):** details to be decided then (T-14).
 
 ## 3. Features
 
@@ -123,32 +135,13 @@ Moved to `spec/grading-rules.md`.
 
 Moved to `spec/data-model.md`.
 
-## 6. Roles and access (today)
-
-- **Not signed in:** only `/` (log in or register).
-- **Student:**
-  - can use everything in §3, but only sees and edits their own enrolments and scores
-  - can create, edit and delete any rule (rules are shared)
-  - cannot enter official scores
-- **Professor, parent, administrator:** `[PLANNED]`. No workspace exists for any of them. Intended:
-  - the professor creates subjects with their own rules and enters official scores (F6, F10)
-  - the administrator verifies subjects (F3)
-
-The code contains, or contained, these non-student pieces. (f) and (g) are gone; the rest are kept. None of them gives access to anything:
-
-- (a) **Registering as a Professor** saves the account and shows "Professor account created. Your workspace is coming soon."
-- (b) **Professor and admin logins** are checked and then stopped, with "Login verified. The Professor Workspace is coming soon." or "Login verified. This workspace is not available yet."
-- (c) **Commented-out routes and imports** in `frontend/src/app/App.jsx` point to professor and admin pages that don't exist.
-- (d) **Seed accounts:** professor `U2` and admin `U3`.
-- (e) **Verification data:** `verificationQueue` requests and the class `status` field. `addSubject` writes them, but no one can act on them yet.
-- (f) **An unused prototype:** the "Dev: Switch Workspace" prototype (`src/pages/StudentSettingsPrototype.jsx`), with its CSS. It was dead code and was deleted in Phase 5a of the clean-up job (T5a.1; owner decision, Gate 3, 2026-11-11).
-- (g) **Settings** shows the label "Workspace: Student", left over from a discontinued workspace-switching feature. It was removed when Settings moved onto the shared page shell (T7.L0, 2026-11-12; owner decision, 2026-11-11).
-
-### With the back end — `[PLANNED]`
+## 6. Roles and access
 
 The server enforces everything below: a Laravel policy checks each request, and the React app
 only hides what a role can't use. A request that breaks a rule is refused with 403, or 404 for a
-record the caller may not see (`spec/api.md`).
+record the caller may not see (`spec/api.md`). The student's side is built; the professor,
+administrator and parent workspaces are `[PLANNED]` (T-JM-9 to T-JM-11), and until each is built
+its role is locked (below).
 
 **Accounts**
 
@@ -198,15 +191,10 @@ record the caller may not see (`spec/api.md`).
   (`spec/roles/parent.md`).
 
 **Locked roles before their workspace is built.** A professor, administrator or parent who signs
-in while their workspace doesn't exist yet sees today's messages (§6 (b)): "Login verified. The
+in while their workspace doesn't exist yet sees these messages (F1): "Login verified. The
 Professor Workspace is coming soon." for a professor, and "Login verified. This workspace is not
 available yet." for the others. The commented-out professor and admin routes in
 `frontend/src/app/App.jsx` stay as they are until their workspace's task replaces them.
-
-When the back end is built, today's non-student pieces are replaced: (a) and (b) by the account
-statuses and the coming-soon page above, (d) by the seeder's accounts (`spec/data-model.md` §5),
-and (e) by the `verification_requests` table and the administrator's workspace
-(`spec/roles/admin.md`).
 
 ## 7. UX principles (from the project details)
 
@@ -216,32 +204,33 @@ and (e) by the `verification_requests` table and the administrator's workspace
 - **Conversational copywriting:** encouraging, conversational sandbox predictions — `[PARTIAL]` (F18).
 - **Micro-interactions and milestones:** a confetti burst when an officially locked grade meets the target — `[BUILT]`, differs (F12, D3).
 - **Supportive mascot:** in empty states and sandbox predictions — `[PLANNED]` (F19).
-- **Empty states:** every list and screen says what's happening and offers the next step — `[PLANNED]` (F23).
+- **Empty states:** every list and screen says what's happening and offers the next step — `[BUILT]` (F23).
 
-## 8. Long-term vision (Phase 2 and beyond — not in scope)
+## 8. Long-term vision (approved, on the back burner)
 
-- **Professor workspaces:** create classes, set computation formulas, push official grades.
-- **Parental portals and alerts:** linked accounts, plus email or SMS summaries and threshold alerts.
+The owner approved every item below on 2026-12-01, but none is scheduled: each is complex and
+changes a lot, so it waits until the owner brings it forward, as its own task with its own spec.
+The professor workspace, once listed here, is planned now (§2, `spec/roles/professor.md`).
+
+- **Parent alerts:** email or SMS summaries and threshold alerts (the parent portal itself is planned in §2).
 - **Study-group and peer-tutoring suggestions.**
-- **Integrations:** Google Classroom and Microsoft Teams sync, bulk Excel/CSV upload and export.
+- **Integrations:** Google Classroom and Microsoft Teams sync, and bulk import of a whole school's records. (Excel import and export for one class is part of the professor workspace, `spec/roles/professor.md` §12.)
 - **Institutional integration:** automated sectioning, campus-wide adoption, verifiable reports and transcripts.
 - **A full school system:** CompUGrade grows, step by step, into a system for the whole school,
   with class schedules, enrolment status ("Officially enrolled", seen by students and parents)
   and more, after the research on deployment, onboarding and the registrar (T-JM-35; the Week 1
   meeting, owner decision, CP3, 2026-11-29).
-- **Secondary audiences** in §1.
+- **Every school level as an audience:** elementary and high-school learners, counsellors and parents, alongside college students (§1). Grading for every level is specified in §4 already (`spec/grading-rules.md`).
 
-## 9. Backlog (not approved; nothing here is a commitment)
+## 9. Backlog
 
-Suggested by the agent on 2026-11-11:
+- **Interactive homepage hero:** approved (owner decision, 2026-12-01), task T-12: the sign-in
+  page's hero becomes something visitors can try, such as a grade calculator; a professor sees a
+  grade inputter. Its spec comes first, through the protocol.
 
-- After the freeze, decide one by one which bugs in `docs/AUDIT.md` §12 to fix.
-- Hash the login passwords, or move accounts to a backend (AUDIT B15).
-- Link the Settings account to the signed-in user in `db.users` (AUDIT B4).
-
-Suggested by the owner on 2026-11-11:
-
-- **Interactive homepage hero:** replace the hero section of the sign-in page (`/`) with something visitors can try, such as a grade calculator. When a professor is on the homepage, it switches to a grade inputter. Professor features are `[PLANNED]` (§6).
+Done and removed (2026-12-01): hashing passwords (the back end stores bcrypt hashes, AUDIT B15)
+and linking Settings to the signed-in account (AUDIT B4). Which other bugs in `docs/AUDIT.md` §12
+to fix is decided one task at a time on `docs/BOARD.md`.
 
 ## 10. Open questions
 
@@ -328,3 +317,7 @@ Suggested by the owner on 2026-11-11:
 - **2026-12-01:** §5 (`spec/data-model.md`): `users.qa_tester_id`, the `qa_testers` table and `QaSeeder` (T-JM-45, owner approved, bundled, 2026-12-01).
 - **2026-12-01:** F25 (`spec/features.md`): the QA task panel, on the test site only; §2 names it (T-JM-51, owner approved, bundled, 2026-12-01).
 - **2026-12-01:** `spec/api.md` §5.9: the QA routes, refused in production; §5 (`spec/data-model.md`): the `qa_tasks` and `qa_assignments` tables (T-JM-51, owner approved, bundled, 2026-12-01).
+- **2026-12-01:** §2, §6, §7, F21, F24, F25, `spec/api.md`, `spec/data-model.md` §5 and the three role specs: the spec says what is built (deployed; roles and access as the API enforces them; the browser database removed; F25's header correction; landing pages, sidebars and empty states for the role workspaces) (T-JM-61, owner approved).
+- **2026-12-01:** `spec/roles/parent.md` §2: the parents' A/B test gives every parent a random variant on every site until the owner ends it (T-JM-61, privacy review PR6, owner approved).
+- **2026-12-01:** §2, §8, §9: notifications, chat, tickets and Report a problem approved; several schools excluded for now; the long-term vision approved on the back burner; the homepage hero approved (T-JM-12); every school level (T-JM-61, owner approved).
+- **2026-12-01:** §4 (`spec/grading-rules.md`), `spec/roles/professor.md` §8–§12, `spec/data-model.md` §5: rule settings and templates for every school level, class settings, course outcomes, attendance, the spreadsheet-like grid and Excel (on the back burner), all `[PLANNED]` (T-JM-61, owner approved).

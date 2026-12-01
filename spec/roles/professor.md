@@ -1,8 +1,8 @@
 # CompUGrade — Professor role `[PLANNED]`
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Nothing in this file is built yet: the workspace is
-T-JM-9, after the switch-over to the back end.
+`AGENTS.md` §2, logged in `SPEC.md` §11. Not built yet: the workspace is T-JM-9. §8–§12 add the
+settings and tools that match the grading sheets teachers use today (owner decision, 2026-12-01).
 
 The professor creates classes with their own computation rules, lets students in, creates the
 class's tasks and enters the official scores that students see as locked (F6, D1, D2). The
@@ -129,7 +129,61 @@ Nothing is linked without the student's confirmation, and nothing the student ty
 - Write a score in a student-made class.
 - Approve accounts or verify subjects (that's the administrator's).
 
-## 8. Screens
+## 8. Class settings — `[PLANNED]`
+
+- **Grading periods:** Prelim, Midterm and Finals (default); one period for the whole course
+  (a graduate class); or Term 1 to Term 3 (DepEd's three-term school year). Students see the
+  class's periods on Subject Detail and the sandbox.
+- **School level:** college, senior high, junior high or elementary. It only suggests templates
+  (`spec/grading-rules.md` §4); it changes nothing by itself.
+- Every setting can be changed while the class has no official scores; after that, a change
+  shows the impact warning first.
+
+## 9. Course outcomes — `[PLANNED]`
+
+- Any criterion of the class's rule can be marked a **course outcome** (CO1, CO2, …), with a
+  passing mark (default 75; the Master's sheet uses 85) and an attainment target (default 70% of
+  students).
+- The **attainment report**, per term and for the course: for each outcome, the number of students
+  at or above its passing mark, the number below, the rate, and "Attained" when the rate reaches
+  the target. Students don't see it.
+
+## 10. Attendance — `[PLANNED]` (can be turned off per class)
+
+- The professor adds class sessions (a date) and marks each student present, late or absent.
+- A student's **absences** count 1 for each absence and 0.5 for each late (both changeable per
+  class). Their **status** is Active, Consult (more than 3) or Drop (more than 6), with the
+  thresholds set per class.
+- The student sees their own attendance and status on Subject Detail. Attendance doesn't change
+  the grade.
+
+## 11. The grid and the class summary — `[PLANNED]`
+
+- The official-scores grid (§5) works like a spreadsheet: the maximum score ("number of items")
+  is a row at the top, edited in place; arrow keys, Tab and Enter move between cells; and a block
+  of scores copied from Excel or Google Sheets can be pasted, filling the cells from the selected
+  one. A pasted value that isn't a valid score is marked, and nothing is saved until it's fixed.
+- Under the grid, a **summary row** for the term and for the final grade: the number of students
+  passed, failed, and the pass rate.
+
+## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
+
+Not scheduled; it waits for the owner, together with the choice of library (PhpSpreadsheet is the
+recommended one, read on the server).
+
+- **Export:** download the class record as an Excel file: one sheet per grading period plus a
+  summary, laid out like the professor's own sheet (raw scores, then the computed columns).
+- **Import a template:** upload an Excel class record; CompUGrade reads its sheets, headers,
+  merged cells, "number of items" row and formulas, recognises known layouts (the college sheets,
+  DepEd's class record) and otherwise infers the criteria, weights and conversion from the
+  formulas, then shows the rule, tasks and column order it found. Nothing is saved until the
+  professor confirms or corrects it. Colours and Excel formatting aren't copied.
+- **Import scores:** the same upload fills the grid's official scores for students already on the
+  roster, through the grid's checks.
+- Limits on the free host (512 MB, 0.1 CPU): files up to a few megabytes, one at a time; only
+  the sheets needed are read.
+
+## 13. Screens
 
 | Route | Screen |
 | --- | --- |
@@ -142,8 +196,12 @@ The professor's sidebar has Classes, Grade Rules and Settings, and lists the pro
 for the current semester under Classes, as the student's sidebar lists subjects (F13). Every screen
 follows `AGENTS.md` §7.
 
-## 9. Not in this version
+After signing in, an active professor lands on `/professor/classes`. Every list and screen
+follows F23's empty-state and "couldn't load" pattern; T-JM-9 writes their wording into this file
+through the protocol before it builds them.
 
-- uploading or exporting scores as CSV or Excel (`SPEC.md` §8)
+## 14. Not in this version
+
+- importing a whole school's records at once (`SPEC.md` §8)
 - notifying students or parents when scores are posted (`SPEC.md` §8)
 - several professors on one class

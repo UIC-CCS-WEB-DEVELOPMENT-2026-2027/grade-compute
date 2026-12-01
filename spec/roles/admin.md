@@ -1,8 +1,8 @@
 # CompUGrade — Administrator role `[PLANNED]`
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Nothing in this file is built yet: the workspace is
-T-JM-10, after the professor's (T-JM-9).
+`AGENTS.md` §2, logged in `SPEC.md` §11. Not built yet: the workspace is T-JM-10, after the
+professor's (T-JM-9).
 
 The administrator keeps CompUGrade's accounts and subjects trustworthy: they approve professor
 accounts, verify the subjects students add by linking them to their professor's class (F3, D11),
@@ -130,6 +130,11 @@ subject.
 | `/settings` | Settings (F14) |
 
 Every screen follows `AGENTS.md` §7. The lists are paginated by the API (`spec/api.md`).
+
+After signing in, an administrator lands on `/admin`. The sidebar has Overview, Professors,
+Requests, Classes, Parent links, Accounts, Subjects, Activity and Settings, each showing its
+waiting count where it has one. Every list and screen follows F23's empty-state and "couldn't
+load" pattern; T-JM-10 writes their wording here through the protocol before it builds them.
 
 ## 12. Not in this version
 

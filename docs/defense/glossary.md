@@ -54,7 +54,7 @@ Words you will hear in the defense, and where they live in our code. "Planned" m
 
 ## Back-end words (planned)
 
-None of these exist in the code yet. Plan: `docs/LARAVEL_PLAN.md`.
+None of these exist in the code yet. Plan: `docs/archive/LARAVEL_PLAN.md`.
 
 | Term | Meaning | Board task |
 | --- | --- | --- |

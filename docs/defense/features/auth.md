@@ -106,7 +106,7 @@ Tests: [accounts.test.js](../../../frontend/src/features/auth/lib/accounts.test.
 
 **"How is the next user id chosen?"**
 - Highest `U<n>` + 1 ([accounts.js:69-74](../../../frontend/src/features/auth/lib/accounts.js#L69-L74))
-- The database will use auto-increment ids instead (`docs/LARAVEL_PLAN.md` §8)
+- The database will use auto-increment ids instead (`docs/archive/LARAVEL_PLAN.md` §8)
 
 **"Why does the form use `noValidate`?"**
 - So our messages (linked to the field, announced) show instead of the browser's own bubbles

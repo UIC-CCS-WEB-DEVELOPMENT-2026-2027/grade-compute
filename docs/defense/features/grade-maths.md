@@ -115,7 +115,7 @@ These numbers were checked by running the functions on `db.json`.
   ([rules.js:3-5](../../../frontend/src/lib/rules.js#L3-L5)); failures return the original tree
   so the UI can always call `setTree(result.tree)` ([rules.js:120-128](../../../frontend/src/lib/rules.js#L120-L128)).
 - **Grade maths stays in the browser after the Laravel back end** (owner decision,
-  `docs/LARAVEL_PLAN.md` §1 item 4). The API will store and validate; it is not built yet.
+  `docs/archive/LARAVEL_PLAN.md` §1 item 4). The API will store and validate; it is not built yet.
 
 ## 5. Likely questions
 
@@ -171,7 +171,7 @@ These numbers were checked by running the functions on `db.json`.
   ([targets.js:34-42](../../../frontend/src/lib/targets.js#L34-L42)).
 - **Trust:** today the student's browser holds all data, so a student could edit their own
   `localStorage`. There is no server to stop it yet. The planned API validates input
-  (`docs/LARAVEL_PLAN.md` §1 item 4).
+  (`docs/archive/LARAVEL_PLAN.md` §1 item 4).
 - **Display rounding only:** grades are not rounded in the maths; `formatGrade` rounds for display
   (2 decimals by default, 1 on the subjects table) ([format.js:4-8](../../../frontend/src/lib/format.js#L4-L8)).
 

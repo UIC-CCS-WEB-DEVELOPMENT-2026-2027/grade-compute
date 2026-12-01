@@ -127,7 +127,7 @@ in `docs/AUDIT.md` §12.
 
 Owner decision, 2026-11-28: T-24 and T-29 are dropped, and T-26 is narrowed to E19 and the photo
 size limit. They only fixed `localStorage`, and the back end starts with fresh data and no real
-users (`docs/LARAVEL_PLAN.md` §7).
+users (`docs/archive/LARAVEL_PLAN.md` §7).
 
 Not proposed as tasks: E4, E5 and E22 (recorded above).
 

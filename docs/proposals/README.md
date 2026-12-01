@@ -4,7 +4,7 @@ Drafts written for T-JM-16 (2026-11-28). **None of this is the spec.** The six d
 written into the spec and kept, finished, in `docs/archive/proposals/`; this page stays as the
 record of the decisions (M1 to M19 and the open questions' answers). At CP3 the owner answers the
 open questions; then T-JM-1 writes the approved drafts into `SPEC.md` and `spec/`, one change at a
-time, through the protocol in `AGENTS.md` §2, in this order (`docs/LARAVEL_PLAN.md` §3):
+time, through the protocol in `AGENTS.md` §2, in this order (`docs/archive/LARAVEL_PLAN.md` §3):
 
 | Draft | Becomes | What it covers |
 | --- | --- | --- |

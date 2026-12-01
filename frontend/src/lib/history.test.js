@@ -19,7 +19,7 @@ import {
 
 const rule = makeStandardRule();
 
-// Damaged stored data (docs/ERROR_HANDLING_REVIEW.md E8): a null task in a
+// Damaged stored data (docs/archive/ERROR_HANDLING_REVIEW.md E8): a null task in a
 // term's list is ignored, as if it weren't there.
 describe("damaged task lists", () => {
     const recordWithNullTask = () => {

@@ -449,7 +449,7 @@ The same pages were also measured in the browser (overflow, font sizes, target s
 
 ### Error-handling findings (T-21, 2026-11-14)
 
-From the error-handling review, `docs/ERROR_HANDLING_REVIEW.md`, which gives for each one where it happens in the code, what the student sees today and the proposed fix. They are reported only, like the rows above: each fix is a proposed task on `docs/BOARD.md` and needs the owner's approval. **High** = the student loses data or can't use the app. **Medium** = a screen breaks or a change is lost, but only with unusual data or a failed save. **Low** = confusing, but nothing is lost.
+From the error-handling review, `docs/archive/ERROR_HANDLING_REVIEW.md`, which gives for each one where it happens in the code, what the student sees today and the proposed fix. They are reported only, like the rows above: each fix is a proposed task on `docs/BOARD.md` and needs the owner's approval. **High** = the student loses data or can't use the app. **Medium** = a screen breaks or a change is lost, but only with unusual data or a failed save. **Low** = confusing, but nothing is lost.
 
 | # | Severity | Finding | Task |
 | --- | --- | --- | --- |
@@ -476,7 +476,7 @@ From the error-handling review, `docs/ERROR_HANDLING_REVIEW.md`, which gives for
 | E21 | Low | A Subject Detail target outside 0–100 quietly goes back to the old value, with no message (the sandbox shows one) | T-30 |
 | E22 | Low | Settings' account fields (email, phone and so on) accept anything | none: belongs with T-11 |
 
-Owner decision, 2026-11-28: T-24 (E1–E3) and T-29 (E10) are dropped, and T-26 is narrowed to E19 and the photo size limit (E17's likely cause), so E16, E18 and the rest of E17 are not fixed. They only fix `localStorage`, and the back end starts with fresh data (`docs/LARAVEL_PLAN.md` §7).
+Owner decision, 2026-11-28: T-24 (E1–E3) and T-29 (E10) are dropped, and T-26 is narrowed to E19 and the photo size limit (E17's likely cause), so E16, E18 and the rest of E17 are not fixed. They only fix `localStorage`, and the back end starts with fresh data (`docs/archive/LARAVEL_PLAN.md` §7).
 
 ## 13. Assumption check
 

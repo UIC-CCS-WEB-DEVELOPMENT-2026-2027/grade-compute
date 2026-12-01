@@ -3,53 +3,15 @@
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
 `AGENTS.md` §2, logged in `SPEC.md` §11.
 
-## 5. Data model (as implemented)
+## 5. Data model
 
-**Storage**
+Every account and record lives in the API's database (below). Until T-JM-6 the app kept its data
+in the browser (`localStorage` `compugrade_db`, seeded from `db.json`); that database and its seed
+file are gone, and the shape they had is kept in `docs/AUDIT.md` §6. The tests' fixture
+`frontend/src/test/seedDb.json` still uses it, because `frontend/src/lib/` reads the same record
+shape.
 
-- **Replaced (T-JM-6).** The browser database described in this part (`localStorage`
-  `compugrade_db`, `schemaVersion: 2`, seeded from `db.json`) is no longer used: every record
-  lives in the API's database, as "With the back end" below describes. This part stays as the
-  record of the shape the seed data and the browser's grade maths come from; the seed data is now
-  the tests' fixture (`frontend/src/test/seedDb.json`).
-- Hosted on Vercel as a single-page app.
-
-| Entity | Attributes |
-| --- | --- |
-| `users[]` | `id` (`U<n>`), `role` (`student`, `professor` or `admin`), `name`, `email`, `password` (plaintext), `programSection?` |
-| `computationRules[]` | `id` (`CR-n`), `ruleName`, `tags[]` (`Graduate` or `Undergraduate`), `schools[]`, `criteria` (a tree of `{id, name, weight (fraction of parent), children}`), `effectiveMultipliers {leafId: fraction}`, `isCopy?`, `copiedFromRuleId?`, legacy `hierarchy` |
-| `subjects[]` | `id` (`SUB-n`), `subjectCode`, `subjectName`, `defaultComputationRuleId` |
-| `classes[]` (one enrolment) | `id` (seed `C101`, new ones `C-<n>`), `subjectId`, `semester?`, `academicYear?`, `programSection`, `units` (always 3), `professorId`, `professorName?`, `status` (`verified` or `pending`), `computationRuleId`, `studentRecords[]` |
-| `studentRecords[]` | `studentId`, `targetGradeSandbox {desiredFinalGrade, terms{[term]: {desiredFinalGrade, sandboxDesiredFinalGrade, criteria{[leafId]: {upcoming, expected}}, draftScores?{[taskId]: score}, legacy upcomingAT/upcomingTLA/expectedExamScore}}}`, `grades {prelim, midterm, finals: {[leafId]: Task[]}}` |
-| Task | `id`, `type`, `sequenceNumber`, `title`, `description`, `maxScore`, `officialScore`, `studentReportedScore`, `isCustomTask`, `studentScoredAt?`, `officialScoredAt?`, `createdAt?` |
-| `verificationQueue[]` | `id` (`REQ-n`), `requestedByStudentId`, `subjectId`, `subjectCode`, `subjectName`, `programSection`, `requestedProfessorId`, `requestedProfessorName`, `computationRuleId`, `status`, `createdAt` |
-
-**Relationships**
-
-- A subject has many classes.
-- A class uses one rule (`computationRuleId`) and may name a professor user (`professorId`; this is null for subjects a student adds).
-- A class holds one record per enrolled student.
-- `grades[term]` is keyed by the leaf criterion ids of the class's rule.
-- A verification request points to a student, a subject and a rule.
-- Rules and subjects have no owner: every account in the browser shares them.
-
-**Seed data** (`db.json`)
-
-- users `U1` (student), `U2` (professor) and `U3` (admin)
-- rule `CR-1`
-- subject `SUB-1`
-- class `C101` (verified, with official scores)
-- request `REQ-1` (pending)
-
-**Other `localStorage` keys**
-
-- `activeUserId`
-- `compugrade-sidebar-minimized` (`"1"` or `"0"`)
-- `compugrade_rule_thumbnail`
-- `compugrade-account`: the Settings profile, sessions and a PBKDF2 `passwordCredential`, per browser
-- legacy keys deleted when read: `compugrade-profile`, `compugrade-password`, `compugrade-settings-theme`
-
-### With the back end
+### Storage and tables
 
 The tables are built (T-JM-3), and the React app reads and writes them through the API
 (T-JM-6); the browser storage above is gone. The role workspaces' tables are used once their
@@ -355,6 +317,17 @@ Loaded from `docs/qa/TASKS.md` by `php artisan qa:tasks-load`, which adds and up
 Unique on (`qa_tester_id`, `qa_task_id`). `qa:reset <tester> --from=<QA-n>` deletes the tester's
 assignments from that task on, so it is their next task again.
 
+**Planned for the professor workspace's settings — `[PLANNED]`** (`spec/grading-rules.md` §4,
+`spec/roles/professor.md` §8–§11). Their exact columns are written here through the protocol by
+the task that builds them:
+
+- `computation_rules.settings`: json, null: the rule settings (conversion, component totals, empty
+  tasks, rounding, passing grade, grade scale, descriptors). Null means today's behaviour
+- `computation_rules.criteria`: a leaf may carry `isOutcome`, its passing mark and its target
+- `school_classes.grading_periods` and `school_classes.school_level`; the attendance settings
+- `class_sessions` (a class's dates) and `attendance_marks` (a student's present, late or absent
+  for one session)
+
 **Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
 by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
 `job_batches`, `failed_jobs`, `migrations`, and Sanctum's `personal_access_tokens` (unused: the app
@@ -393,7 +366,7 @@ signs in with cookies, not tokens).
 
 #### Seed data
 
-`php artisan migrate:fresh --seed` fills the database from `frontend/src/services/db.json`, with
+`php artisan migrate:fresh --seed` fills the database from the seeders in `backend/database/seeders/` (written from the old `db.json`), with
 new numeric ids and hashed passwords:
 
 - student `Ysa Ang` (`ysa@student.edu`), professor `Prof. Maria Santos` (`maria@faculty.edu`,

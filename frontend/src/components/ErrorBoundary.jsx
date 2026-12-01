@@ -43,7 +43,7 @@ function ErrorScreen() {
     );
 }
 
-// The app-wide error boundary (docs/ERROR_HANDLING_REVIEW.md E6). React can
+// The app-wide error boundary (docs/archive/ERROR_HANDLING_REVIEW.md E6). React can
 // only catch render errors in a class component, so this is the app's one
 // class (AGENTS.md section 6). It catches errors while rendering, not in event
 // handlers or async code.

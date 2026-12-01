@@ -1,9 +1,8 @@
 # CompUGrade — Parent role `[PLANNED]`
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Nothing in this file is built yet: the portal is
-T-JM-11, after the administrator's workspace (T-JM-10). The data privacy review (T-JM-27)
-may change §2 before the portal is built.
+`AGENTS.md` §2, logged in `SPEC.md` §11. Not built yet: the portal is T-JM-11, after the
+administrator's workspace (T-JM-10). The student's side of §2 is built (T-JM-55).
 
 A parent or guardian, linked to a student once an administrator has checked the link against the
 school's guardian record, sees that student's official grades, read-only (`SPEC.md` §1, §8). They
@@ -67,8 +66,8 @@ A student can have several linked parents, and a parent several linked students.
 
 **The A/B test** compares the variants by the share of parents who send a request, how long it
 takes, and the share of requests approved, from the request records only (each records its
-variant). Whether parents must be told about the test, and asked first, is for the privacy review
-(T-JM-27). When the test ends, the owner keeps one variant.
+variant). Every parent gets a variant at random, on the test site and in production alike, until
+the owner ends the test and keeps one variant (owner decision, 2026-12-01; privacy review PR6).
 
 ## 3. Linked students (`/parent`)
 
@@ -108,6 +107,10 @@ The status is worked out from the official final grade, with the student's thres
 | `/settings` | Settings (F14) |
 
 Every screen follows `AGENTS.md` §7.
+
+After signing in, a parent lands on `/parent`. The sidebar has Students (with the linked
+students listed under it) and Settings. Every list and screen follows F23's pattern; T-JM-11
+writes the wording here through the protocol before it builds them.
 
 ## 7. Not in this version
 
