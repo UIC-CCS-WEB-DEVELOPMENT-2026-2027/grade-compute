@@ -149,8 +149,11 @@ it("needs the parent's account for the parent link", function () {
     qaReset('reyes', 'parent-link')->expectsOutputToContain('has no parent account yet')->assertFailed();
 });
 
-it("refuses a role checkpoint the tester doesn't test", function () {
-    qaReset('reyes', 'parent-link')->expectsOutputToContain("reyes doesn't test them all")->assertFailed();
+it("leaves out a role stage the tester doesn't test, even the one named", function () {
+    qaReset('reyes', 'parent-link')->assertSuccessful();
+
+    expect($this->student->guardians()->count())->toBe(1)
+        ->and($this->student->linksAsStudent()->count())->toBe(0);
 });
 
 it("can't build the professor's stages before the professor's workspace", function () {
