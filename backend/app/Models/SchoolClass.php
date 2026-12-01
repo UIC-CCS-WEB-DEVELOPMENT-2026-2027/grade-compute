@@ -56,6 +56,7 @@ class SchoolClass extends Model
         'grading_periods',
         'school_level',
         'course_outcomes',
+        'attendance',
         'computation_rule_id',
         'status',
         'join_code',
@@ -71,6 +72,7 @@ class SchoolClass extends Model
         return [
             'units' => 'integer',
             'course_outcomes' => 'array',
+            'attendance' => 'array',
         ];
     }
 
@@ -135,6 +137,12 @@ class SchoolClass extends Model
     }
 
     /** The class's tasks and its students' custom tasks. */
+    /** The class's sessions for attendance (spec/roles/professor.md §10). */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ClassSession::class)->orderBy('held_on');
+    }
+
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
