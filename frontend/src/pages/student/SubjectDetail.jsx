@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { TermNavigation } from "@/components/TermNavigation";
 import { SubjectGradeHistory } from "@/features/history/components/SubjectGradeHistory";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
+import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHistory";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { getSpaceSplitInitials } from "@/lib/format";
@@ -265,6 +266,7 @@ export function SubjectDetail() {
             />
 
             <SubjectGradeHistory enrolment={enrolment} termKey={termKey} />
+            <ScoreChangeHistory enrolmentId={enrolment.id} />
             {celebration && <CelebrationDialog message={celebration} onClose={closeCelebration} />}
         </PageShell>
     );

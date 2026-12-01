@@ -2,7 +2,7 @@
 // Subject Detail through the API: the target fallback and its save (PATCH
 // .../terms/{term}), the gauges, the target-reached celebration, and the
 // page's loading, couldn't-load and not-found states.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
@@ -47,6 +47,7 @@ function serve(enrolment, routes = {}) {
             stored = { ...stored, grades };
             return { data: task };
         },
+        "GET /enrolments/:id/score-changes": () => ({ data: [] }),
         ...routes,
     });
     return { server, stored: () => stored };
@@ -355,5 +356,46 @@ describe("target-reached celebration", () => {
         expect(screen.getByRole("dialog")).toBeTruthy();
         act(() => vi.advanceTimersByTime(1));
         expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});
+
+describe("SubjectDetail official score changes", () => {
+    it("lists each change with its task, scores, who, when and reason", async () => {
+        renderPage(undefined, undefined, {
+            "GET /enrolments/:id/score-changes": () => ({
+                data: [
+                    {
+                        id: 3,
+                        taskId: 40,
+                        taskTitle: "AT 1",
+                        oldScore: 18,
+                        newScore: 16,
+                        changedBy: "Prof. Maria Santos",
+                        changedAt: "2026-11-10T02:00:00.000000Z",
+                        reason: "Rechecked item 4.",
+                    },
+                ],
+            }),
+        });
+
+        const region = await screen.findByRole("region", { name: "Official score changes" });
+        expect(await within(region).findByText("Changed from 18 to 16")).toBeTruthy();
+        expect(within(region).getByText("AT 1")).toBeTruthy();
+        expect(within(region).getByText(/Prof\. Maria Santos · Nov 10, 2026/)).toBeTruthy();
+        expect(within(region).getByText("Rechecked item 4.")).toBeTruthy();
+    });
+
+    it("says when no official score has changed", async () => {
+        renderPage();
+
+        expect(await screen.findByText("No score changes")).toBeTruthy();
+    });
+
+    it("offers Try again when the changes can't be read", async () => {
+        renderPage(undefined, undefined, {
+            "GET /enrolments/:id/score-changes": () => ({ status: 500, data: { message: "x" } }),
+        });
+
+        expect(await screen.findByText("The score changes couldn't be loaded")).toBeTruthy();
     });
 });
