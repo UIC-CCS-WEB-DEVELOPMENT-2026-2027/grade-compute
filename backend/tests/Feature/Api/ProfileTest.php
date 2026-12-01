@@ -52,6 +52,7 @@ describe('GET /api/profile', function () {
                 'emailNotifications' => true,
                 'systemNotifications' => true,
                 'gradeNotifications' => true,
+                'displayPreferences' => [],
             ]]);
     });
 
@@ -136,6 +137,49 @@ describe('PATCH /api/profile', function () {
             ->and($this->user->fresh()->role)->toBe('student')
             ->and($this->profile->fresh()->user_id)->toBe($this->user->id);
     });
+});
+
+describe('display preferences (F21)', function () {
+    it('starts as an empty object, every option at its default', function () {
+        $response = $this->actingAs($this->user)->getJson('/api/profile')->assertOk();
+
+        expect($response->getContent())->toContain('"displayPreferences":{}');
+    });
+
+    it('saves Easier reading and turns it off again', function () {
+        $this->actingAs($this->user)
+            ->patchJson('/api/profile', ['displayPreferences' => ['reading' => 'easier']])
+            ->assertOk()
+            ->assertJsonPath('data.displayPreferences.reading', 'easier');
+        expect($this->profile->fresh()->display_preferences)->toBe(['reading' => 'easier']);
+
+        $this->actingAs($this->user)
+            ->patchJson('/api/profile', ['displayPreferences' => ['reading' => null]])
+            ->assertOk()
+            ->assertJsonMissingPath('data.displayPreferences.reading');
+        expect($this->profile->fresh()->display_preferences)->toBeNull();
+    });
+
+    it('keeps the options not sent', function () {
+        $this->profile->update(['display_preferences' => ['reading' => 'easier']]);
+
+        $this->actingAs($this->user)
+            ->patchJson('/api/profile', ['displayPreferences' => [], 'bio' => 'Hi'])
+            ->assertOk()
+            ->assertJsonPath('data.displayPreferences.reading', 'easier');
+    });
+
+    it('refuses an option or value that doesn\'t exist', function (mixed $sent, string $key) {
+        $this->actingAs($this->user)
+            ->patchJson('/api/profile', ['displayPreferences' => $sent])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$key => "This display setting isn't available."]);
+        expect($this->profile->fresh()->display_preferences)->toBeNull();
+    })->with([
+        'an unknown option' => [['theme' => 'dark'], 'displayPreferences'],
+        'an unknown value' => [['reading' => 'huge'], 'displayPreferences.reading'],
+        'not an object' => ['easier', 'displayPreferences'],
+    ]);
 });
 
 describe('the photo', function () {

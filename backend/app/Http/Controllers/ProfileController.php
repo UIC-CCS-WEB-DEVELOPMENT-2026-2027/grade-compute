@@ -57,9 +57,36 @@ class ProfileController extends Controller
                     $changes[$column] = $data[$field];
                 }
             }
+            if (array_key_exists('displayPreferences', $data)) {
+                $changes['display_preferences'] = self::mergeDisplayPreferences(
+                    $profile->display_preferences ?? [],
+                    $data['displayPreferences'],
+                );
+            }
             $profile->update($changes);
         });
 
         return new ProfileResource($profile->fresh('user'));
+    }
+
+    /**
+     * Each option sent replaces its saved value, and null removes it; the others
+     * stay. Null when nothing is left, so the column only holds real choices.
+     *
+     * @param  array<string, string>  $saved
+     * @param  array<string, string|null>  $sent
+     * @return array<string, string>|null
+     */
+    private static function mergeDisplayPreferences(array $saved, array $sent): ?array
+    {
+        foreach ($sent as $option => $value) {
+            if ($value === null) {
+                unset($saved[$option]);
+            } else {
+                $saved[$option] = $value;
+            }
+        }
+
+        return $saved === [] ? null : $saved;
     }
 }

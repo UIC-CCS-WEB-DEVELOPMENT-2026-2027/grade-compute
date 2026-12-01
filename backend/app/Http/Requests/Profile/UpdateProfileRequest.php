@@ -27,6 +27,12 @@ class UpdateProfileRequest extends FormRequest
     /** The three notification toggles. */
     public const TOGGLES = ['emailNotifications', 'systemNotifications', 'gradeNotifications'];
 
+    /** F21's display options and the values each may be saved with. Null clears one. */
+    public const DISPLAY_PREFERENCES = ['reading' => ['easier']];
+
+    /** The message for a display option or value that doesn't exist (spec/api.md §5.2). */
+    public const DISPLAY_PREFERENCE_MESSAGE = "This display setting isn't available.";
+
     /**
      * Only the signed-in user's own profile is changed (the controller's policy check).
      */
@@ -51,6 +57,11 @@ class UpdateProfileRequest extends FormRequest
         foreach (self::TOGGLES as $toggle) {
             $rules[$toggle] = ['sometimes', 'boolean'];
         }
+        $options = array_keys(self::DISPLAY_PREFERENCES);
+        $rules['displayPreferences'] = ['sometimes', 'array:'.implode(',', $options)];
+        foreach (self::DISPLAY_PREFERENCES as $option => $values) {
+            $rules["displayPreferences.$option"] = ['sometimes', 'nullable', Rule::in($values)];
+        }
 
         return $rules;
     }
@@ -66,6 +77,10 @@ class UpdateProfileRequest extends FormRequest
         ];
         foreach (self::LENGTHS as $field => $length) {
             $messages["$field.max"] = "Use $length characters or fewer.";
+        }
+        $messages['displayPreferences.array'] = self::DISPLAY_PREFERENCE_MESSAGE;
+        foreach (array_keys(self::DISPLAY_PREFERENCES) as $option) {
+            $messages["displayPreferences.$option.in"] = self::DISPLAY_PREFERENCE_MESSAGE;
         }
 
         return $messages;
