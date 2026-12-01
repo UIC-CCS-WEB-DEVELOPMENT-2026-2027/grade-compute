@@ -74,3 +74,68 @@ export async function downloadAccountData() {
 export async function deleteAccount(password) {
     await api.delete("/user", { data: { password } });
 }
+
+// Parents and guardians (spec/api.md §5.2, §5.7; spec/roles/parent.md §2).
+
+// GET /api/guardians: the student's guardian details, each with id, name,
+// relationship and email.
+export async function fetchGuardians({ signal } = {}) {
+    const response = await api.get("/guardians", { signal });
+    return response.data.data;
+}
+
+// POST /api/guardians: name, relationship, email. Returns the details.
+export async function addGuardian(values) {
+    const response = await api.post("/guardians", values);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// PATCH /api/guardians/{id}: any of name, relationship, email.
+export async function updateGuardian(id, values) {
+    const response = await api.patch(`/guardians/${id}`, values);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// DELETE /api/guardians/{id}.
+export async function removeGuardian(id) {
+    await api.delete(`/guardians/${id}`);
+    notifyDataChanged();
+}
+
+// POST /api/parent-link-codes: a new link code, { code, expiresAt }, shown
+// once. It replaces any earlier one.
+export async function createParentLinkCode() {
+    const response = await api.post("/parent-link-codes");
+    return response.data.data;
+}
+
+// GET /api/parent-links: the student's links and requests, newest first, each
+// with id, relationship, status (waiting_for_student, pending, approved,
+// rejected), note, createdAt and parent { name, email }.
+export async function fetchParentLinks({ signal } = {}) {
+    const response = await api.get("/parent-links", { signal });
+    return response.data.data;
+}
+
+// POST /api/parent-links/{id}/allow: the student agrees; the request goes on
+// to an administrator. Returns the link.
+export async function allowParentLink(id) {
+    const response = await api.post(`/parent-links/${id}/allow`);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/parent-links/{id}/decline: the request ends. Returns the link.
+export async function declineParentLink(id) {
+    const response = await api.post(`/parent-links/${id}/decline`);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// DELETE /api/parent-links/{id}: removes a link or a waiting request.
+export async function removeParentLink(id) {
+    await api.delete(`/parent-links/${id}`);
+    notifyDataChanged();
+}
