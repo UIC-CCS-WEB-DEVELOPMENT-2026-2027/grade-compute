@@ -17,6 +17,7 @@ import { getRuleUsage, searchRules } from "@/lib/rules";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolments } from "@/services/enrolments";
+import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
 import { duplicateRule, fetchRules } from "@/services/rules";
 import { cn } from "@/lib/utils";
 
@@ -50,8 +51,13 @@ export function GradeRules() {
     const navigate = useNavigate();
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
     // For the delete dialog: the tasks a replacement rule wouldn't count.
-    const { data: enrolments } = useApiData(["enrolments", "current"], (signal) =>
-        fetchEnrolments({}, { signal }),
+    const rulesPath = useRulesPath();
+    // A student's subjects, for what a deleted rule's replacement changes; a
+    // professor's classes come with each rule's usage (T-JM-70).
+    const isStudent = rulesPath === "/student/rules";
+    const { data: enrolments } = useApiData(
+        isStudent ? ["enrolments", "current"] : null,
+        (signal) => fetchEnrolments({}, { signal }),
     );
     const duplication = useApiAction(duplicateRule);
     const [query, setQuery] = useState("");
@@ -70,7 +76,7 @@ export function GradeRules() {
     async function handleDuplicate(ruleId) {
         setMessage("");
         const result = await duplication.run(ruleId);
-        if (result.ok) navigate(`/student/rules/${result.data.id}`);
+        if (result.ok) navigate(`${rulesPath}/${result.data.id}`);
         else if (result.error) setMessage(result.error.message);
     }
 
@@ -89,7 +95,7 @@ export function GradeRules() {
                         How each part of your work adds up to your grade.
                     </p>
                 </div>
-                <Link className={cn(buttonVariants(), "no-underline")} to="/student/rules/new">
+                <Link className={cn(buttonVariants(), "no-underline")} to={`${rulesPath}/new`}>
                     + New rule
                 </Link>
             </header>
@@ -192,7 +198,7 @@ export function GradeRules() {
                     actions={
                         <Link
                             className={cn(buttonVariants(), "no-underline")}
-                            to="/student/rules/new"
+                            to={`${rulesPath}/new`}
                         >
                             New rule
                         </Link>

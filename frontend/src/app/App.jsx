@@ -170,6 +170,30 @@ export function App() {
                         }
                     />
                     <Route
+                        path="/professor/rules"
+                        element={
+                            <RequireRole roles={PROFESSOR}>
+                                <GradeRules />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/professor/rules/new"
+                        element={
+                            <RequireRole roles={PROFESSOR}>
+                                <RuleDetailPage isNew />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/professor/rules/:ruleId"
+                        element={
+                            <RequireRole roles={PROFESSOR}>
+                                <RuleDetailPage />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
                         path="/professor/classes/:classId"
                         element={
                             <RequireRole roles={PROFESSOR}>
