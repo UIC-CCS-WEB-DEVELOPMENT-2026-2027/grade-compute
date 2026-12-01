@@ -3,6 +3,7 @@
 // isn't a QA tester's (the API answers 404). It gives the tester's current
 // task, the steps only when asked, and no help with the interface itself.
 import { useId, useState } from "react";
+import { ClipboardList } from "lucide-react";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { askNextQaTask, fetchQaTask, finishQaTask, showQaSteps, skipQaTask } from "@/services/qa";
@@ -265,7 +266,19 @@ export function QaTaskPanel() {
 
     return (
         <Sheet>
-            <SheetTrigger render={<Button type="button" variant="outline" />}>QA task</SheetTrigger>
+            {/* On phones an icon, so the header's title keeps its room; the name stays "QA task". */}
+            <SheetTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="max-md:size-11 max-md:px-0"
+                    />
+                }
+            >
+                <ClipboardList data-icon="inline-start" aria-hidden="true" />
+                <span className="max-md:sr-only">QA task</span>
+            </SheetTrigger>
             <SheetContent>
                 <SheetHeader className="pr-12">
                     <SheetTitle>QA task</SheetTitle>
