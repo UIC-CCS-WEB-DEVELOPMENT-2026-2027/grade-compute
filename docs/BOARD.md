@@ -413,7 +413,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-70 · Professor: rule pages and the impact warning
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-prof-rules
 - Areas: grade-rules (the professor's routes reuse the rule pages); professor
 - Spec: `spec/roles/professor.md` §4; F10. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: a professor uses the rule list and editor at `/professor/rules` with their own rules and the templates; the impact warning lists their classes using the rule with each one's student count; students of the class can read and duplicate the rule but not change it; Vitest covers each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
