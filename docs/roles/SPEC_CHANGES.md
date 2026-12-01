@@ -465,3 +465,63 @@ for today's behaviour (T-JM-63).
 ```
 
 **Reason:** T-JM-63's Done when: the rule editor sets each setting.
+
+## T-JM-64 · Template rules for every school level (partly built)
+
+### T-JM-64/1 · `spec/grading-rules.md` §4: the templates built so far
+
+**Before**
+
+```md
+**Template rules for school levels — `[PLANNED]`.** The seeder adds templates, read-only and
+duplicated before use (F10):
+```
+
+**After**
+
+```md
+**Template rules for school levels — `[PARTIAL]`.** The seeder adds templates, read-only and
+duplicated before use (F10). Built (T-JM-64, `backend/database/seeders/data/level-templates.json`,
+`LevelTemplateSeeder`, which adds only what is missing, so the owner can run it on a database that
+already has data): "College, outcomes-based (CO1–CO3)", and "DepEd: English, Filipino, Math,
+Science, AP, GMRC/VE (from SY 2027–2028)" with no conversion. Not built yet, waiting for the
+official sources: the Master's template (its full 1.0–2.0 scale and the grade where "Passed"
+starts), the other DepEd subject groups of Tables 9 and 10, and the adjusted transmutation table
+of Annex D for SY 2026–2027.
+```
+
+**Before**
+
+```md
+- "College, outcomes-based (CO1–CO3)": each course outcome 30% TLA and 70% AT, the outcomes
+  averaged for 70%, the exam 30%; linear base 40; empty tasks counted as zero
+```
+
+**After**
+
+```md
+- "College, outcomes-based (CO1–CO3)" `[BUILT]`: each course outcome 30% TLA and 70% AT, the
+  outcomes averaged for 70% (33.33%, 33.33% and 33.34%), the exam 30%; linear base 40; empty tasks
+  counted as zero
+```
+
+**Reason:** T-JM-64 built what the spec states in full; the rest needs sources the run couldn't
+read (Annex D isn't on DepEd's site in a readable copy, and secondary copies disagree).
+
+### T-JM-64/2 · `spec/data-model.md` §5, Seed data
+
+**Before**
+
+```md
+- the rule `Standard IT Rule (70/30)` as a template (no owner), and a copy owned by the professor
+```
+
+**After**
+
+```md
+- the rule `Standard IT Rule (70/30)` as a template (no owner), and a copy owned by the professor
+- the template rules for school levels (`spec/grading-rules.md` §4), from
+  `backend/database/seeders/data/level-templates.json` (`LevelTemplateSeeder`, T-JM-64)
+```
+
+**Reason:** the demo data now has the level templates.
