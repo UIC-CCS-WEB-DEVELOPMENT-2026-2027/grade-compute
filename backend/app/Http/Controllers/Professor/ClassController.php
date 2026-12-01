@@ -61,6 +61,9 @@ class ClassController extends Controller
                 'academic_year' => $data['academicYear'],
                 'units' => $data['units'],
                 'computation_rule_id' => $data['computationRuleId'],
+                'grading_periods' => $data['gradingPeriods'] ?? SchoolClass::GRADING_PERIODS[0],
+                'school_level' => $data['schoolLevel'] ?? null,
+                'course_outcomes' => self::outcomes($data['courseOutcomes'] ?? null),
                 'status' => 'verified',
                 'join_code' => SchoolClass::newJoinCode(),
             ]);
@@ -93,7 +96,14 @@ class ClassController extends Controller
             'academic_year' => $data['academicYear'] ?? null,
             'units' => $data['units'] ?? null,
             'computation_rule_id' => $data['computationRuleId'] ?? null,
+            'grading_periods' => $data['gradingPeriods'] ?? null,
         ], fn ($value) => $value !== null);
+        if (array_key_exists('schoolLevel', $data)) {
+            $changes['school_level'] = $data['schoolLevel'];
+        }
+        if (array_key_exists('courseOutcomes', $data)) {
+            $changes['course_outcomes'] = self::outcomes($data['courseOutcomes']);
+        }
         if (isset($data['subjectCode']) || isset($data['subjectName'])) {
             $changes['subject_id'] = Subject::findOrCreateFor(
                 $data['subjectCode'] ?? $class->subject->subject_code,
@@ -134,6 +144,27 @@ class ClassController extends Controller
         $class->update(['join_code' => null]);
 
         return response()->noContent();
+    }
+
+    /**
+     * The course outcomes as stored: only their fields, the names trimmed, none
+     * as null.
+     *
+     * @param  list<array<string, mixed>>|null  $outcomes
+     * @return list<array<string, mixed>>|null
+     */
+    private static function outcomes(?array $outcomes): ?array
+    {
+        if (! $outcomes) {
+            return null;
+        }
+
+        return array_map(fn (array $outcome) => [
+            'criterionKey' => $outcome['criterionKey'],
+            'label' => trim($outcome['label']),
+            'passingMark' => $outcome['passingMark'] + 0,
+            'target' => $outcome['target'] + 0,
+        ], array_values($outcomes));
     }
 
     private function answer(SchoolClass $class, int $status = 200): JsonResponse

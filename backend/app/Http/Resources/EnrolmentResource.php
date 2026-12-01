@@ -48,6 +48,7 @@ class EnrolmentResource extends JsonResource
                 'semester' => $class->semester,
                 'academicYear' => $class->academic_year,
                 'units' => $class->units,
+                'gradingPeriods' => $class->grading_periods,
                 'status' => $class->status,
             ],
             'rule' => new ComputationRuleResource($class->computationRule),

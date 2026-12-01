@@ -30,6 +30,15 @@ class SchoolClass extends Model
 
     public const JOIN_CODE_LENGTH = 8;
 
+    /** A class's grading periods (spec/roles/professor.md §8): the terms it uses. */
+    public const GRADING_PERIODS = ['prelim-midterm-finals', 'whole-course', 'three-terms'];
+
+    /** The school levels a class can be for; a level only suggests templates. */
+    public const SCHOOL_LEVELS = ['college', 'senior-high', 'junior-high', 'elementary'];
+
+    /** The most course outcomes a class can have. */
+    public const MAX_OUTCOMES = 20;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -44,6 +53,9 @@ class SchoolClass extends Model
         'semester',
         'academic_year',
         'units',
+        'grading_periods',
+        'school_level',
+        'course_outcomes',
         'computation_rule_id',
         'status',
         'join_code',
@@ -58,6 +70,7 @@ class SchoolClass extends Model
     {
         return [
             'units' => 'integer',
+            'course_outcomes' => 'array',
         ];
     }
 
