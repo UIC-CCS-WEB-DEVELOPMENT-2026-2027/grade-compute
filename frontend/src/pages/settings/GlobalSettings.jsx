@@ -12,8 +12,10 @@ import { SecuritySection } from "@/features/settings/components/SecuritySection"
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
 import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
 import { DisplaySection } from "@/features/settings/components/DisplaySection";
+import { GuardiansSection } from "@/features/settings/components/GuardiansSection";
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
+import { useSession } from "@/hooks/useSession";
 
 const sidebarItems = [
     { label: "Profile", icon: "profile" },
@@ -25,6 +27,7 @@ const sidebarItems = [
 ];
 
 export function GlobalSettings() {
+    const { user } = useSession();
     const {
         loading,
         isSlow,
@@ -83,17 +86,20 @@ export function GlobalSettings() {
                 return <ProfileSection profile={profile} initials={profileInitials} />;
             case "Account":
                 return (
-                    <AccountSection
-                        profile={profile}
-                        initials={profileInitials}
-                        selectedImage={selectedImage}
-                        isEditing={isAccountEditing}
-                        onFieldChange={handleAccountInput}
-                        onImageSelect={handleImageSelect}
-                        onSavePhoto={saveProfilePicture}
-                        onSave={saveAccountChanges}
-                        onEditAgain={() => setIsAccountEditing(true)}
-                    />
+                    <>
+                        <AccountSection
+                            profile={profile}
+                            initials={profileInitials}
+                            selectedImage={selectedImage}
+                            isEditing={isAccountEditing}
+                            onFieldChange={handleAccountInput}
+                            onImageSelect={handleImageSelect}
+                            onSavePhoto={saveProfilePicture}
+                            onSave={saveAccountChanges}
+                            onEditAgain={() => setIsAccountEditing(true)}
+                        />
+                        {user?.role === "student" && <GuardiansSection />}
+                    </>
                 );
             case "Security":
                 return <SecuritySection security={security} />;
