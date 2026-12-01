@@ -21,6 +21,7 @@ import {
     isCopiedRule,
     ruleToTree,
 } from "@/lib/rules";
+import { getRuleSettings } from "@/lib/ruleSettings";
 import { createRule, duplicateRule, updateRule } from "@/services/rules";
 
 // The API's field names and the editor's.
@@ -37,13 +38,18 @@ function detailsOf(rule) {
         ruleName: rule?.ruleName ?? "",
         tags: rule?.tags ?? [],
         schools: rule?.schools ?? [],
+        // Every setting, with today's defaults for what the rule doesn't set (T-JM-63).
+        settings: getRuleSettings(rule),
     };
 }
 
+// The API's errors under the editor's fields; a setting's stay "settings.<name>".
 function toEditorErrors(fieldErrors) {
     const errors = {};
     Object.entries(fieldErrors ?? {}).forEach(([field, message]) => {
-        const key = EDITOR_FIELDS[field.split(".")[0]];
+        const key = field.startsWith("settings.")
+            ? field.split(".").slice(0, 2).join(".")
+            : EDITOR_FIELDS[field.split(".")[0]];
         if (key && !errors[key]) errors[key] = message;
     });
     return errors;
@@ -232,6 +238,12 @@ export function useRuleEditor({ rule, rules, enrolments }) {
         }));
     }
 
+    // One rule setting changed (T-JM-63).
+    function setSetting(name, value) {
+        setDetails((current) => ({ ...current, settings: { ...current.settings, [name]: value } }));
+        setErrors((current) => ({ ...current, [`settings.${name}`]: undefined }));
+    }
+
     function handleTreeChange(nextTree) {
         setTree(nextTree);
         setErrors((current) => ({ ...current, tree: undefined }));
@@ -276,6 +288,7 @@ export function useRuleEditor({ rule, rules, enrolments }) {
         addSchool,
         removeSchool,
         handleTreeChange,
+        setSetting,
         subjectCount,
     };
 }

@@ -9,6 +9,7 @@ import { PillEditor } from "@/features/grade-rules/components/PillEditor";
 import { RuleFormula } from "@/features/grade-rules/components/RuleFormula";
 import { RulePieChart } from "@/features/grade-rules/components/RulePieChart";
 import { RuleHierarchyTable } from "@/features/grade-rules/components/RuleHierarchyTable";
+import { RuleSettingsEditor } from "@/features/grade-rules/components/RuleSettingsEditor";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -155,6 +156,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
         addSchool,
         removeSchool,
         handleTreeChange,
+        setSetting,
         subjectCount,
     } = useRuleEditor({ rule: loadedRule, rules, enrolments });
 
@@ -401,6 +403,26 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                             </p>
                         )}
                         <RuleFormula tree={tree} />
+                    </section>
+
+                    <Separator />
+                    <section className={SECTION} aria-labelledby="rule-settings-title">
+                        <div className="flex flex-col gap-1.5">
+                            <h2 id="rule-settings-title" className={SECTION_TITLE}>
+                                Grading settings
+                            </h2>
+                            <p className="m-0 type-small text-muted-foreground">
+                                How scores become grades, for your school level. The defaults keep
+                                the plain mean of each criterion's tasks.
+                            </p>
+                        </div>
+                        <RuleSettingsEditor
+                            settings={details.settings}
+                            isEditing={isEditing}
+                            onChange={setSetting}
+                            errors={errors}
+                            disabled={saving}
+                        />
                     </section>
 
                     <Separator />

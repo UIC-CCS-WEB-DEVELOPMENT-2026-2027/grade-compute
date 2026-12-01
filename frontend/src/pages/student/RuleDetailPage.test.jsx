@@ -230,6 +230,32 @@ describe("new rules and copies", () => {
         expect(server.callsTo("POST", "/rules")[0].body).toMatchObject({ ruleName: "My Rule" });
     });
 
+    it("saves the rule's grading settings with it (T-JM-63)", async () => {
+        const server = renderPage("/student/rules/new", {
+            "POST /rules": ({ body }) => ({
+                status: 201,
+                data: { data: { ...makeRules()[0], ...body, id: 7 } },
+            }),
+        });
+        fireEvent.change(await screen.findByLabelText(/^Rule name/), {
+            target: { value: "Sheet Rule" },
+        });
+        fireEvent.change(screen.getByLabelText("Rounding"), { target: { value: "whole" } });
+        fireEvent.change(screen.getByLabelText("Passing grade"), { target: { value: "120" } });
+        await click("Create rule");
+        expect(await screen.findByText("Enter a passing grade from 0 to 100.")).toBeTruthy();
+        expect(server.callsTo("POST", "/rules")).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText("Passing grade"), { target: { value: "85" } });
+        await click("Create rule");
+        await vi.waitFor(() => expect(server.callsTo("POST", "/rules")).toHaveLength(1));
+        expect(server.callsTo("POST", "/rules")[0].body.settings).toMatchObject({
+            rounding: "whole",
+            passingGrade: 85,
+            conversion: "none",
+        });
+    });
+
     it("duplicates through the API and opens the copy", async () => {
         const server = renderPage(undefined, {
             "POST /rules/:id/duplicate": () => ({
