@@ -121,3 +121,47 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 > - A draft box starts from the task's real self-reported score. A cleared box stores `""`, which counts as no score in the sandbox.
 > - On the sandbox chart, tasks scored by a draft are drawn after all real scores, in rule order (owner decision, 2026-11-11).
 > - There was no migration: scores saved by the old behaviour stay real scores.
+
+**Rule settings for every school level — `[PLANNED]`** (owner decision, 2026-12-01)
+
+Each rule may carry the settings below. Every one has a default that gives today's behaviour, so
+existing rules don't change.
+
+- **Score conversion** (default: none). How a score becomes a percentage:
+  - *none:* `score / maxScore × 100`, as today
+  - *linear base:* `score / maxScore × (100 − base) + base`, applied to each task. With base 40
+    (the college sheets): 0 becomes 40 and a full score 100
+  - *table:* the term's initial grade is looked up in a conversion table (for example DepEd's
+    adjusted transmutation table for SY 2026–2027, where an initial grade of 70.00 becomes 75)
+- **Component totals** (default: off). When on, a criterion's grade is its total score over its
+  total maximum (DepEd: `total raw score / highest possible score × 100`), instead of the mean of
+  its task percentages.
+- **Empty tasks** (default: not counted). *Counted as zero* makes a task with no score count as
+  0 (the undergraduate sheet). It applies to the official grade; the expected grade and the
+  sandbox keep treating empty tasks as still to come.
+- **Rounding** (default: none). The term grade and the final grade may be rounded to a whole
+  number (DepEd, the Master's sheet). Display rounding (above) is unchanged.
+- **Passing grade** (default 75), used by the status, the history's passing line and every count
+  of who passed. "At or above the passing grade" passes, everywhere.
+- **Grade scale** (default: none). A table that turns the grade into another scale, for example
+  99+ → 1.0, 97–98 → 1.1, … below 81 → 2.0 (the Master's sheet), shown beside the grade.
+- **Descriptors** (default: Passing, Below passing, No grades yet, as today). A table of ranges
+  and words, for example DepEd's Advancing (90–100), Benchmarking (80–89), Connecting (75–79),
+  Developing (65–74) and Emerging (0–64), or "Passed" / "No Credit".
+- **Final grade** (default: the mean of the term grades that have one). The class's grading
+  periods (`spec/roles/professor.md` §8) decide which terms there are.
+
+A criterion may also be marked a **course outcome** (`spec/roles/professor.md` §9).
+
+**Template rules for school levels — `[PLANNED]`.** The seeder adds templates, read-only and
+duplicated before use (F10):
+
+- "College, outcomes-based (CO1–CO3)": each course outcome 30% TLA and 70% AT, the outcomes
+  averaged for 70%, the exam 30%; linear base 40; empty tasks counted as zero
+- "College, Master's": TLA 30%, assessment tasks by course outcome 40%, exams 30%; linear base
+  40; rounded; the 1.0–2.0 scale; "Passed" below 1.8, otherwise "No Credit"
+- DepEd, one per subject group of DO 015, s. 2026 Tables 9 and 10 (for example English, Filipino,
+  Mathematics, Science, AP and GMRC/VE: Written/Oral Works 20%, Performance Tasks 50%,
+  Examinations 30%, with Examinations split 30/30/40 into Summative Tests 1 and 2 and the Term
+  Exam); component totals; rounded; DepEd's descriptors; the adjusted transmutation table for SY
+  2026–2027 and no conversion from SY 2027–2028

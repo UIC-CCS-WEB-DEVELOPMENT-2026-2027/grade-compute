@@ -1,8 +1,9 @@
-# CompUGrade — API `[PLANNED]`
+# CompUGrade — API
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Sign-in and the student endpoints (§5.1 to §5.5, and
-the student's side of §5.7) are built (T-JM-4, T-JM-5), and the React app uses them (T-JM-6).
+`AGENTS.md` §2, logged in `SPEC.md` §11. Sign-in, the student endpoints (§5.1 to §5.5, and the
+student's side of §5.7) and the QA routes (§5.9) are built (T-JM-4, T-JM-5, T-JM-51), and the
+React app uses them (T-JM-6).
 The professor, parent and administrator endpoints are `[PLANNED]`: the role workspaces (T-JM-9
 to T-JM-11) add them.
 
@@ -59,7 +60,7 @@ Too many requests answer 429 with a `Retry-After` header.
 ## 4. Errors
 
 Every error uses Laravel's format (owner decision, CP3, 2026-11-29). What the user sees, by status (the wording
-of `docs/LARAVEL_PLAN.md` §7, plus the API's own cases):
+of `docs/archive/LARAVEL_PLAN.md` §7, plus the API's own cases):
 
 | Status | When | Body | What the user sees |
 | --- | --- | --- | --- |
@@ -308,7 +309,7 @@ Each one is something to explain in the Code Defense (`docs/defense/`).
   every administrator action with its log entry.
 - **Mass assignment:** each model lists its `$fillable` columns, so a request can't set `role`,
   `status` or `official_score` by adding a field.
-- **No raw SQL:** queries go through Eloquent and the query builder (`docs/LARAVEL_PLAN.md` §8).
+- **No raw SQL:** queries go through Eloquent and the query builder (`docs/archive/LARAVEL_PLAN.md` §8).
 - **Secrets and errors:** keys live in `.env`, never in the repository; hosted, `APP_DEBUG=false`,
   so a 500 shows no details (OWASP A02:2025, Security Misconfiguration).
 

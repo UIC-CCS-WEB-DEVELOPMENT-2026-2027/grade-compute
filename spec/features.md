@@ -257,7 +257,7 @@ See §6.
   - no screen scrolls sideways or clips text at 320, 375, 768, 1024 and 1440
 - **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
 - **Before the first screen draws,** the app applies the copy this browser last saved (`compugrade-display`), the sign-in page included. Once the account loads, the account's value replaces that copy. Signing out keeps the copy, so the same person's sign-in page still reads the same way; another account that signs in replaces it. Delete my account removes it.
-- **Planned** (`docs/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
+- **Planned** (`docs/archive/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
 - **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/features/settings/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)
 
 ### F22. When a screen fails — [BUILT]
@@ -296,7 +296,7 @@ See §6.
 ### F24. Not found page — [BUILT]
 
 - An address that matches no screen shows "This page doesn't exist" and "The link may be wrong, or the page has moved." instead of quietly opening the login page. It offers one way back: **Go to the Dashboard** when a student is signed in, **Go to the login page** otherwise. Like the error screen (F22), it has no sidebar.
-- With the back end `[PLANNED]` (T-JM-6): when the API answers 404 for a record (`spec/api.md` §4), the same page says "This doesn't exist any more" and "It may have been deleted, or it belongs to another account.", with the same way back.
+- Through the API (T-JM-6): when the API answers 404 for a record (`spec/api.md` §4), the same page says "This doesn't exist any more" and "It may have been deleted, or it belongs to another account.", with the same way back.
 - Subject Detail and the rule pages keep their own "isn't available" empty states (F23), which point back to their lists.
 - **Files:** `frontend/src/pages/NotFound.jsx`, and the `path="*"` route in `frontend/src/app/App.jsx`.
 
@@ -310,9 +310,10 @@ For QA testers on the test site (`SPEC.md` §2; M18, changed by the owner on 202
 - **Who sees it:** a signed-in account that belongs to a QA tester (`users.qa_tester_id`), on a
   front end built with `VITE_QA_PANEL=true`. Production's build leaves the panel's code out, and
   its API refuses every QA route (`spec/api.md` §5.9). Other accounts never see it.
-- **Where:** a "QA task" button in the header opens the panel, a sheet from the right. It is on
-  every signed-in screen with the header (Subject Detail has none), and shows only once the API
-  has answered that the account is a tester's.
+- **Where:** a "QA task" button in the header opens the panel, a sheet from the right; on phones
+  the button is an icon, still named "QA task". It is on every signed-in screen with the header
+  (all but Subject Detail's "isn't available" state), and shows only once the API has answered
+  that the account is a tester's.
 - **One task at a time, in order.** With no task open, the panel says "Ask for your next task when
   you're ready." and offers **Next task**, which opens the next task in `docs/qa/TASKS.md`'s order
   that the tester hasn't done or skipped and whose roles they all test. When none is left: "You've
