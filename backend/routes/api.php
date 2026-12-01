@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\ClassController as AdminClassController;
 use App\Http\Controllers\Admin\SummaryController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\VerificationRequestController as AdminVerificationRequestController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
@@ -136,6 +138,12 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->whereNumber('user');
         Route::post('/users/{user}/reject', [AdminUserController::class, 'reject'])->whereNumber('user');
+        Route::get('/verification-requests', [AdminVerificationRequestController::class, 'index']);
+        Route::post('/verification-requests/{verificationRequest}/propose-link', [AdminVerificationRequestController::class, 'proposeLink'])
+            ->whereNumber('verificationRequest');
+        Route::post('/verification-requests/{verificationRequest}/reject', [AdminVerificationRequestController::class, 'reject'])
+            ->whereNumber('verificationRequest');
+        Route::get('/classes', [AdminClassController::class, 'index']);
     });
 
     // Rules (§5.5)
