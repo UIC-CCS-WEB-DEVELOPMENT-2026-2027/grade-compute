@@ -420,7 +420,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-71 · Administrator: overview, professor approvals and the activity-log record
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-admin-approvals
 - Areas: new folders `frontend/src/features/admin/`, `frontend/src/pages/admin/`; `frontend/src/services/` (an admin service); backend-api (`/api/admin` summary and user approval routes; an audit-log writer used by every admin action)
 - Spec: `spec/roles/admin.md` §2, §3, §9; `spec/api.md` §5.8 (summary, approve, reject). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: `/admin` shows the waiting counts and accounts by role with links; pending professors are approved or rejected as §3 describes; every administrator action from here on writes its `audit_logs` row in the same transaction (never a password); Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
