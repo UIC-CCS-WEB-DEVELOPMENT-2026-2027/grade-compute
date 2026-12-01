@@ -525,3 +525,119 @@ read (Annex D isn't on DepEd's site in a readable copy, and secondary copies dis
 ```
 
 **Reason:** the demo data now has the level templates.
+
+## T-JM-65 · Professor: classes
+
+### T-JM-65/1 · `spec/roles/professor.md` §2: the classes are built
+
+**Before**
+
+```md
+## 2. Classes (`/professor/classes`)
+
+A class is one section of one subject in one semester, taught by the professor.
+```
+
+**After**
+
+```md
+## 2. Classes (`/professor/classes`) — `[BUILT]` (T-JM-65)
+
+A class is one section of one subject in one semester, taught by the professor.
+
+- **The page:** "Classes" with a **Semester** picker (this academic year's three semesters and
+  the next year's, the current one first and chosen by default, `?semester=` in the address) and
+  **New class**. Each class is a row opening it: code and section, name, rule and "n students".
+  While it loads, its shape; with none, "No classes in &lt;semester&gt;" ("Create a class to let
+  its students join and to enter their official scores.", **New class**); if it can't be read,
+  "Your classes couldn't be loaded" with Try again.
+- **New class** opens a form in a dialog ("Students join it with its class code. It needs no
+  check by the school."): Subject code (saved in capitals), Subject name, Section, Semester,
+  Academic year and Units (3), and **Grading rule**, a list of the professor's own rules; with
+  none, "You have no rules of your own yet. Make one on Grade Rules, or duplicate a template
+  there." **Create class** opens the new class. The browser checks the fields first, with the
+  API's words: "Please enter the subject code." (and the subject name and the section), "Use
+  &lt;n&gt; characters or fewer.", "Choose a semester.", "Enter the academic year as two years in
+  a row, for example 2026-2027.", "Units must be a whole number from 1 to 10." and "Please choose
+  a grading rule."; the API adds "Choose one of your own rules. Duplicate a template first to use
+  it."
+- **One class** (`/professor/classes/:classId`): its code and section, name, semester, units and
+  rule, with tabs (`?tab=`). A class that isn't the professor's shows "This class isn't
+  available" ("It may have been deleted, or it belongs to another professor.", **Back to
+  Classes**).
+- **Class settings** tab: **Class details**, the New class form with **Save changes**, which
+  sends only what changed ("Changes saved."). Changing the rule of a class with students first
+  asks "Change this class's rule?" ("The grades of its &lt;n&gt; students will be worked out with
+  &lt;rule&gt;. Tasks under criteria the new rule doesn't have stay saved but don't count.",
+  **Keep the rule** or **Change rule**). If the class changed elsewhere since it was opened, the
+  form shows the newer class: "This class was changed since you opened it. Here is the newer
+  version." **Delete this class** ("Only a class with no students can be deleted.") asks "Delete
+  &lt;code&gt; &lt;section&gt;?" ("The class, its tasks and its join code are deleted. This can't
+  be undone.", **Keep it** or **Delete class**), and shows the API's "Remove the students first,
+  then delete the class." when it has students.
+- **The sidebar** lists the current semester's classes under Classes ("&lt;code&gt;
+  &lt;section&gt;"), each opening its class.
+```
+
+**Reason:** T-JM-65's Done when, with the screens' words drafted before they were built.
+
+### T-JM-65/2 · `spec/roles/professor.md` §3: the class code
+
+**Before**
+
+```md
+- **Join code:** 8 letters and digits, without look-alike characters such as 0 and O, shown with
+  a copy button. "New code" makes another and stops the old one working. "Turn off" stops anyone
+  joining until a new code is made.
+```
+
+**After**
+
+```md
+- **Join code** `[BUILT]` (T-JM-65): on the Students tab, a "Class code" card ("Students join
+  this class with this code, from Add subject."): 8 letters and digits, without look-alike
+  characters such as 0 and O, with **Copy** ("Code copied."). **New code** makes another and stops
+  the old one working. **Turn off** stops anyone joining until a new code is made ("Joining is
+  off. Make a new code to let students join again.").
+```
+
+**Reason:** as built.
+
+### T-JM-65/3 · `spec/api.md` §5.6: the class endpoints are built
+
+**Before**
+
+```md
+### 5.6 Classes, tasks and official scores (professor)
+```
+
+**After**
+
+```md
+### 5.6 Classes, tasks and official scores (professor)
+
+The classes and their join codes are built (T-JM-65). A class is `{id, subjectCode, subjectName,
+programSection, semester, academicYear, units, status, joinCode, studentCount, rule,
+updatedAt}`; `rule` is the whole rule (§5.5). `POST /api/classes/{id}/join-code` answers the
+class with its new code. The 422 messages are `spec/roles/professor.md` §2's; a `PATCH` whose
+`updatedAt` is out of date answers 409 with `message` "This class was changed since you opened
+it." and `current`, the class now. Another professor's class is a 404 on every route.
+```
+
+**Reason:** what the built endpoints answer.
+
+### T-JM-65/4 · `spec/roles/professor.md` §13: the class page's tabs so far
+
+**Before**
+
+```md
+| `/professor/classes/:classId` | One class: Students, Scores and Class settings tabs |
+```
+
+**After**
+
+```md
+| `/professor/classes/:classId` | One class: Students, Scores and Class settings tabs (`?tab=students`, `scores`, `settings`) |
+```
+
+**Reason:** the tabs are addressable.
