@@ -69,6 +69,14 @@ The same files load on every page, because the app is one bundle:
   (`frontend/src/services/db.json`) and, except for the login page, `activeUserId` `U1`. The
   HTTP cache is then cleared, and Lighthouse runs with `--disable-storage-reset` so it keeps
   `localStorage`. Without that, the signed-in pages redirect to the login page.
+  - **Since T-JM-6 (note, 2026-12-01):** the measurements above were taken while the app still
+    kept its data in the browser. The browser database is gone, so a run today signs in through
+    the API instead: start the API (`php artisan migrate:fresh --seed`, `php artisan serve` in
+    `backend/`), serve the build on a port `SANCTUM_STATEFUL_DOMAINS` lists (for example
+    `npx vite preview --port 5199`, as the end-to-end tests do), sign in once as
+    `ysa@student.edu` in that browser profile, and keep `--disable-storage-reset` so Lighthouse
+    keeps the session cookie. The first request after the API has been idle includes its wake-up,
+    so run each page once before measuring it.
 - **INP isn't measured.** A Lighthouse page load has no user interaction, so it reports Total
   Blocking Time (TBT) instead, which web.dev gives as the lab stand-in for INP. A real INP needs
   a Lighthouse "timespan" run with scripted clicks, or field data from the hosted app.
