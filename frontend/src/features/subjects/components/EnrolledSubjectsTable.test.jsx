@@ -88,4 +88,16 @@ describe("EnrolledSubjectsTable empty states", () => {
             screen.getByRole("button", { name: "All subjects" }).getAttribute("aria-pressed"),
         ).toBe("true");
     });
+
+    it("offers to join a professor's class with its code instead", () => {
+        renderTable({ subjects: [] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Add subject" }));
+        fireEvent.click(screen.getByRole("tab", { name: "Join with a class code" }));
+
+        expect(screen.getByText("Join a Professor's Class")).toBeTruthy();
+        expect(screen.queryByText("New Subject Request")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(screen.queryByText("Join a Professor's Class")).toBeNull();
+    });
 });
