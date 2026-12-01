@@ -2,7 +2,7 @@
 // The student's subjects through the API (spec/api.md §5.3).
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { joinClass, previewJoin } from "./enrolments.js";
+import { acceptLink, declineLink, joinClass, previewJoin } from "./enrolments.js";
 
 const PREVIEW = {
     classId: 7,
@@ -68,5 +68,40 @@ describe("joinClass", () => {
             joinCode: "AB12CD34",
             linkEnrolmentId: 101,
         });
+    });
+});
+
+describe("acceptLink", () => {
+    it("links the subject to the proposed class and returns the new record", async () => {
+        const server = fakeApi({
+            "POST /verification-requests/:id/accept-link": () => ({ data: { id: 57 } }),
+        });
+
+        await expect(acceptLink(12)).resolves.toEqual({ id: 57 });
+        expect(server.callsTo("POST", "/verification-requests/12/accept-link")).toHaveLength(1);
+    });
+});
+
+describe("declineLink", () => {
+    it("sends the request back to the waiting list", async () => {
+        const server = fakeApi({
+            "POST /verification-requests/:id/decline-link": () => ({
+                data: { id: 12, status: "pending", note: null, proposedClassId: null },
+            }),
+        });
+
+        await expect(declineLink(12)).resolves.toMatchObject({ status: "pending" });
+        expect(server.callsTo("POST", "/verification-requests/12/decline-link")).toHaveLength(1);
+    });
+
+    it("passes on a request that no longer waits for an answer", async () => {
+        fakeApi({
+            "POST /verification-requests/:id/decline-link": () => ({
+                status: 409,
+                data: { message: "This link is no longer waiting for your answer." },
+            }),
+        });
+
+        await expect(declineLink(12)).rejects.toMatchObject({ response: { status: 409 } });
     });
 });
