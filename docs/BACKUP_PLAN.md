@@ -1,8 +1,11 @@
 # CompUGrade — Database backup plan
 
 T-JM-26. **Agreed with the owner on 2026-11-30**, before T-JM-8 switches over. The decisions come
-first. Nothing here is set up yet: the first copy (§3) and the restore test (§5) happen before
-T-JM-8.
+first.
+
+**Status (2026-12-01, T-JM-60):** the app went live (T-JM-8) before the first copy (§3) and the
+restore test (§5) were made. Both are still to do, by the owner; until then only TiDB's own daily
+backup (§2) exists. Record the date of each here when it's done.
 
 ## Decisions
 
@@ -78,9 +81,9 @@ and redeploy.
 
 Data made after the copy is lost: up to a week with BK1.
 
-## 5. Testing a restore once, before the switch-over
+## 5. Testing a restore once
 
-A copy that has never been restored isn't known to work. Once, before T-JM-8:
+A copy that has never been restored isn't known to work. Once, as soon as possible:
 
 1. Make a copy as in §3 from the hosted database (with the seed data or test accounts in it).
 2. Restore it into a **new local database on Laragon** (for example `webdev2_restore`), with the
