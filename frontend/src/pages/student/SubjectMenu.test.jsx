@@ -5,7 +5,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { studentRoutes } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { SubjectMenu } from "./SubjectMenu";
@@ -16,8 +16,8 @@ function ShowSearch() {
     return <p data-testid="search">{useLocation().search}</p>;
 }
 
-function renderPage(url) {
-    fakeApi(studentRoutes());
+function renderPage(url, routes = studentRoutes()) {
+    fakeApi(routes);
     return render(
         <MemoryRouter initialEntries={[url]}>
             <Routes>
@@ -68,5 +68,19 @@ describe("SubjectMenu", () => {
             true,
         );
         expect(screen.getByRole("option", { name: "Summer · 2026–2027" }).disabled).toBe(true);
+    });
+
+    it("lists the subjects whose verification is still open", async () => {
+        const [enrolment] = makeApiEnrolments();
+        const waiting = {
+            ...enrolment,
+            verificationRequest: { id: 4, status: "pending", note: null, proposedClassId: null },
+        };
+        renderPage("/student/subject", studentRoutes({ enrolments: [waiting] }));
+
+        expect(
+            await screen.findByRole("heading", { name: "Requests awaiting verification" }),
+        ).toBeTruthy();
+        expect(screen.getByText("Waiting")).toBeTruthy();
     });
 });

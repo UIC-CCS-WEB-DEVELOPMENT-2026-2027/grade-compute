@@ -35,16 +35,28 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state "No updates yet" (F23). The fixed sample updates it used to show were removed, because a new student could take them for real ones (owner decision, 2026-11-30). A real feed is planned (T-1, §2). `frontend/src/pages/student/StudentDashboard.jsx`
 
-### F3. My Subjects (`/student/subject`) — [PARTIAL]
+### F3. My Subjects (`/student/subject`) — [BUILT]
 
 - The same subjects table, with a semester picker listing the current academic year's
   semesters. Only the current semester can be selected.
+- **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
 - **Verification:** an admin-side feature, `[PLANNED]` (§6). A pending (unverified) subject is fully usable by the student.
-- **`[PLANNED]` (T-JM-53):** "Requests awaiting verification" shows the student's waiting,
-  `link proposed` and rejected requests, and the student accepts or declines a proposed link
-  (`spec/roles/admin.md` §5). The browser-only list that could never appear (AUDIT B8) was
-  removed with the browser database.
-- **Files:** `frontend/src/pages/student/SubjectMenu.jsx`
+- **Requests awaiting verification** (T-JM-53): above the subjects table, a card lists the
+  semester's subjects whose verification request is `link proposed` (first), waiting or
+  rejected, from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
+  requests aren't listed, and the card doesn't show when there are none. Each shows the subject,
+  its professor and a badge: "Link proposed", "Waiting" or "Not verified".
+  - **Link proposed:** "Your professor has this subject in CompUGrade. Link it to see official
+    scores?", with what linking changes (`spec/roles/professor.md` §6), and **Link it**
+    (`accept-link`) or **Decline** (`decline-link`, back to waiting). A link that no longer
+    waits shows the API's "This link is no longer waiting for your answer."
+  - **Waiting:** "Waiting for the school to match it with your professor's class. You can use it
+    meanwhile."
+  - **Not verified:** "The school couldn't verify this subject. You can keep using it.", with the
+    school's note if there is one.
+  - The browser-only list that could never appear (AUDIT B8) was removed with the browser
+    database.
+- **Files:** `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/features/subjects/components/VerificationRequests.jsx`, `frontend/src/lib/subjects.js` (`getVerificationRequests`), `frontend/src/services/enrolments.js`
 
 ### F4. Add subject — [BUILT]
 
@@ -57,9 +69,15 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   an existing one is reused. The API's messages show under the fields.
 - **What it creates:** a student-made class in the current semester, with status `pending`, 3
   units and a target of 90, and a verification request.
-- **`[PLANNED]` (T-JM-52):** a student can also join a professor's class with its join code
-  (`spec/roles/professor.md` §3).
-- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`)
+- **Join with a class code** (T-JM-52): Add subject's second tab, "Join with a class code"
+  (`spec/roles/professor.md` §3). The student types the code, in any case, and presses "Find
+  class" (`GET /api/classes/join/{code}`), which shows the class it opens: subject, professor,
+  section, semester and rule. If they already added a subject with the same code this semester,
+  it lists what linking changes (`spec/roles/professor.md` §6), and "Link and join" confirms the
+  link; otherwise "Join class" joins (`POST /api/enrolments/join`). An empty code shows "Please
+  enter your class code."; the API's "This code isn't valid. Ask your professor for a new one."
+  and "You're already in this class." show under the code.
+- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/features/subjects/components/JoinClassForm.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`, `getLinkChangeLines`)
 
 ### F5. Remove subject — [BUILT]
 
@@ -89,7 +107,15 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   exist, shows F23's "This subject isn't available"; other failures show "couldn't load" with Try
   again. The target is saved with `PATCH .../terms/{term}`; it shows at once, goes back with the
   API's message if refused, and stays with the message if the API can't be reached.
-- **Files:** `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/history/components/SubjectGradeHistory.jsx`, `frontend/src/components/TermNavigation.jsx`, `frontend/src/lib/targets.js`, `frontend/src/lib/dom/focusTask.js`
+- **Official score changes** (T-JM-54): a card below the grade history lists every change a
+  professor made to the student's saved official scores in this subject, newest first
+  (`GET /api/enrolments/{id}/score-changes`, `spec/roles/professor.md` §5): the task, the old and
+  new score ("no score" for a cleared one), who made it, when (Manila time), and the reason if
+  one was given. Entering a first score isn't a change. While it loads it shows its shape; with
+  none, F23's "No score changes" ("When your professor changes one of your official scores, the
+  change and its reason show here."); if it fails, "The score changes couldn't be loaded" with
+  Try again.
+- **Files:** `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/features/subjects/components/ScoreChangeHistory.jsx`, `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/history/components/SubjectGradeHistory.jsx`, `frontend/src/components/TermNavigation.jsx`, `frontend/src/lib/targets.js`, `frontend/src/lib/dom/focusTask.js`
 
 ### F8. Current Term Records — [BUILT]
 

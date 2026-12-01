@@ -45,3 +45,57 @@ export function getInitialRuleId(enrolments, rules) {
         .find((enrolment) => usable.has(enrolment.rule?.id))?.rule.id;
     return lastUsed ?? rules?.[0]?.id ?? null;
 }
+
+// What joining a professor's class changes for the student's own subject of
+// the same code (spec/roles/professor.md §6), one sentence each, from the
+// join preview's linkChanges (GET /api/classes/join/{code}).
+export function getLinkChangeLines(linkChanges) {
+    if (!linkChanges) return [];
+    const { ruleFrom, ruleTo, tasksKept, tasksNotCounted, draftScoresDropped } = linkChanges;
+    const lines = [
+        `The grading rule changes from ${ruleFrom} to ${ruleTo}.`,
+        "Your professor's tasks and official scores appear.",
+    ];
+    if (tasksKept > 0) {
+        lines.push(
+            tasksKept === 1
+                ? "Your 1 task stays, as your own task, with your scores."
+                : `Your ${tasksKept} tasks stay, as your own tasks, with your scores.`,
+        );
+    }
+    if (tasksNotCounted > 0) {
+        lines.push(
+            tasksNotCounted === 1
+                ? "1 of them won't count: your professor's rule has no part for it."
+                : `${tasksNotCounted} of them won't count: your professor's rule has no part for them.`,
+        );
+    }
+    lines.push("Your targets carry over.");
+    if (draftScoresDropped) {
+        lines.push(
+            "Your sandbox draft scores are dropped, because they belonged to your old tasks.",
+        );
+    }
+    return lines;
+}
+
+// The verification requests My Subjects lists (F3; spec/roles/admin.md §5):
+// one row per enrolment whose request waits for the school (`pending`), for
+// the student's answer to a proposed link (`link_proposed`, listed first) or
+// was rejected. Linked requests are done and aren't listed.
+const REQUEST_ORDER = ["link_proposed", "pending", "rejected"];
+
+export function getVerificationRequests(enrolments) {
+    return (enrolments ?? [])
+        .filter((enrolment) => REQUEST_ORDER.includes(enrolment.verificationRequest?.status))
+        .map((enrolment) => ({
+            requestId: enrolment.verificationRequest.id,
+            enrolmentId: enrolment.id,
+            subjectCode: enrolment.class.subjectCode,
+            subjectName: enrolment.class.subjectName,
+            professor: enrolment.class.professorName,
+            status: enrolment.verificationRequest.status,
+            note: enrolment.verificationRequest.note ?? null,
+        }))
+        .sort((a, b) => REQUEST_ORDER.indexOf(a.status) - REQUEST_ORDER.indexOf(b.status));
+}

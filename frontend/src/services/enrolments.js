@@ -21,6 +21,44 @@ export async function addSubject(values) {
     return response.data.data;
 }
 
+// GET /api/classes/join/{code}: the professor's class a join code opens
+// (subjectCode, subjectName, professorName, programSection, semester,
+// academicYear, ruleName), with linksEnrolmentId and linkChanges (ruleFrom,
+// ruleTo, tasksKept, tasksNotCounted, draftScoresDropped) when the student
+// made the same subject themselves this semester. 5 a minute (spec/api.md §3).
+export async function previewJoin(code, { signal } = {}) {
+    const response = await api.get(`/classes/join/${encodeURIComponent(code)}`, { signal });
+    return response.data.data;
+}
+
+// POST /api/enrolments/join: joins a professor's class with its code. With
+// linkEnrolmentId, the student confirms that their own subject of the same
+// code is linked to it (spec/roles/professor.md §6). Returns the new enrolment.
+export async function joinClass({ joinCode, linkEnrolmentId }) {
+    const body = linkEnrolmentId ? { joinCode, linkEnrolmentId } : { joinCode };
+    const response = await api.post("/enrolments/join", body);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/verification-requests/{id}/accept-link: the student accepts the
+// professor's class an administrator proposed for their own subject, which is
+// linked to it (spec/roles/admin.md §5). Returns the new enrolment.
+export async function acceptLink(requestId) {
+    const response = await api.post(`/verification-requests/${requestId}/accept-link`);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/verification-requests/{id}/decline-link: the student declines it,
+// and the request goes back to waiting, with no class proposed. Returns the
+// request.
+export async function declineLink(requestId) {
+    const response = await api.post(`/verification-requests/${requestId}/decline-link`);
+    notifyDataChanged();
+    return response.data.data;
+}
+
 // DELETE /api/enrolments/{id}, Remove subject (F5).
 export async function removeEnrolment(id) {
     await api.delete(`/enrolments/${id}`);
@@ -31,6 +69,14 @@ export async function removeEnrolment(id) {
 // else's, or none).
 export async function fetchEnrolment(id, { signal } = {}) {
     const response = await api.get(`/enrolments/${id}`, { signal });
+    return response.data.data;
+}
+
+// GET /api/enrolments/{id}/score-changes: the history of the official scores
+// in the student's enrolment, newest first. Each change: id, taskId,
+// taskTitle, oldScore, newScore, changedBy, changedAt, reason.
+export async function fetchScoreChanges(enrolmentId, { signal } = {}) {
+    const response = await api.get(`/enrolments/${enrolmentId}/score-changes`, { signal });
     return response.data.data;
 }
 
