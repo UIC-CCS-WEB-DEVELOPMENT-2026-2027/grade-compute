@@ -378,7 +378,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-65 · Professor: classes
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-prof-classes
 - Areas: new folders `frontend/src/features/professor/`, `frontend/src/pages/professor/`; `frontend/src/services/` (a classes service); backend-api (`/api/classes` routes, controllers, requests, resources, policies)
 - Spec: `spec/roles/professor.md` §2, §13; `spec/api.md` §5.6 (classes, join code). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: a professor lists their classes by semester, creates, edits and deletes a class as §2 describes (a subject reused by code and name; units 1–10; their own rule), and makes a new join code or turns joining off; another professor's class is a 404; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
