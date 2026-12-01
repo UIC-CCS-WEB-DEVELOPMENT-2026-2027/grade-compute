@@ -1,5 +1,6 @@
 // One subject's term grade after each scored task (solid line), with:
-// - the target and the 75% passing grade as reference lines,
+// - the target and the passing grade (the rule's, 75% by default) as
+//   reference lines,
 // - a faded dot where an official score replaced your own entry,
 // - a "Target reached" marker on the latest task when it is at or above the
 //   target (on the plan's last task when only the plan gets there),
@@ -53,6 +54,7 @@ export function HistoryChart({
     termLabel,
     onSelect,
     heightClass = "h-75",
+    passingGrade = PASSING_GRADE,
 }) {
     const { plotRef, store, show, hide } = usePointHover();
     // What each dot needs to open and close the tooltip.
@@ -84,7 +86,7 @@ export function HistoryChart({
             ...points.flatMap((point) => [point.grade, point.ghostGrade]),
             ...plan.map((point) => point.planGrade),
             target,
-            PASSING_GRADE,
+            passingGrade,
         ],
         rows.length,
     );
@@ -100,7 +102,7 @@ export function HistoryChart({
         hasGhosts && ["ghost", "Your entry before the official score"],
         plan.length > 0 && ["plan", "Plan for remaining tasks"],
         target !== null && ["target", `${targetLabel} ${formatGrade(target)}`],
-        ["passing", `Passing ${PASSING_GRADE}%`],
+        ["passing", `Passing ${passingGrade}%`],
     ]
         .filter(Boolean)
         .map(([mark, text]) => ({ mark: LEGEND_MARKS[mark], text }));
@@ -158,6 +160,7 @@ export function HistoryChart({
                         planReachedStep={planReachedStep}
                         onSelect={onSelect}
                         hover={hover}
+                        passingGrade={passingGrade}
                     />
                 }
                 plotRef={plotRef}

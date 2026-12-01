@@ -27,12 +27,6 @@ import { cn } from "@/lib/utils";
 import { formatGrade } from "@/lib/format";
 import { PASSING_GRADE } from "@/lib/subjects";
 
-const STATUS_LABELS = {
-    passing: "Passing",
-    below: "Below passing",
-    none: "No grades yet",
-};
-
 const STATUS_VARIANTS = {
     passing: "secondary",
     below: "destructive",
@@ -324,6 +318,11 @@ export function EnrolledSubjectsTable({
                                         </span>
                                         <span className="block type-card-title text-foreground">
                                             {formatGrade(row.officialGrade, { decimals: 1 })}
+                                            {row.officialScale && (
+                                                <span className="ml-2 type-small text-muted-foreground">
+                                                    ({row.officialScale})
+                                                </span>
+                                            )}
                                         </span>
                                         <span className="block type-small text-muted-foreground">
                                             {row.officialGrade === null
@@ -338,6 +337,11 @@ export function EnrolledSubjectsTable({
                                         {/* Expected grades use the self-reported color. */}
                                         <span className="block type-card-title text-self-reported-foreground">
                                             {formatGrade(row.expectedGrade, { decimals: 1 })}
+                                            {row.expectedScale && (
+                                                <span className="ml-2 type-small text-muted-foreground">
+                                                    ({row.expectedScale})
+                                                </span>
+                                            )}
                                         </span>
                                         <span className="block type-small text-muted-foreground">
                                             {row.expectedGrade === null
@@ -354,7 +358,7 @@ export function EnrolledSubjectsTable({
                                                     "bg-muted text-muted-foreground",
                                             )}
                                         >
-                                            {STATUS_LABELS[row.status]}
+                                            {row.statusLabel}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="py-4.5 text-right @max-2xl:self-center @max-2xl:p-0 @max-2xl:whitespace-normal">

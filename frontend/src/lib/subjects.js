@@ -4,8 +4,15 @@
 // GET /api/enrolments returns them (services/enrolments.js); adding and
 // removing a subject is the API's job.
 import { calculateOfficialFinalGrade, calculateUnofficialFinalGrade } from "./grades.js";
+import {
+    DEFAULT_RULE_SETTINGS,
+    getGradeScaleValue,
+    getGradeStatus,
+    getRuleSettings,
+} from "./ruleSettings.js";
 
-export const PASSING_GRADE = 75;
+// The passing grade of a rule without settings (spec/grading-rules.md §4).
+export const PASSING_GRADE = DEFAULT_RULE_SETTINGS.passingGrade;
 
 // One row per enrolment (the API returns one semester's).
 // grades: official = professor scores only; expected = official scores with
@@ -18,9 +25,9 @@ export function getEnrolledSubjects(enrolments) {
 
         // Status follows the expected grade: it already prefers official
         // scores, so it is the most complete picture of where the student is.
-        const statusGrade = expectedGrade;
-        const status =
-            statusGrade === null ? "none" : statusGrade >= PASSING_GRADE ? "passing" : "below";
+        // The rule's passing grade and descriptors decide it (T-JM-63).
+        const settings = getRuleSettings(enrolment.rule);
+        const status = getGradeStatus(settings, expectedGrade);
 
         return {
             enrolmentId: enrolment.id,
@@ -29,7 +36,11 @@ export function getEnrolledSubjects(enrolments) {
             professor: enrolment.class.professorName || "Awaiting assignment",
             officialGrade,
             expectedGrade,
-            status,
+            // The grades on the rule's other scale, or null (T-JM-63).
+            officialScale: getGradeScaleValue(settings, officialGrade),
+            expectedScale: getGradeScaleValue(settings, expectedGrade),
+            status: status.key,
+            statusLabel: status.label,
         };
     });
 }

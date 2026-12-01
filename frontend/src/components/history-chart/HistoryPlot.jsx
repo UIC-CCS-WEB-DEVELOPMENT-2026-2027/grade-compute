@@ -1,5 +1,5 @@
 // The Recharts part both grade-history charts share (AUDIT G21): the grid,
-// the axes and the 75% passing line. Each chart passes its own series (Line,
+// the axes and the passing line (75% unless the rule says otherwise, T-JM-63). Each chart passes its own series (Line,
 // ReferenceLine) as children. Only the chart files that are loaded on their
 // own (HistoryChartPlot, AllSubjectsPlot) import it, so Recharts stays out of
 // the pages' first download (T-JM-50).
@@ -11,7 +11,14 @@ import { cn } from "@/lib/utils";
 
 // scale: from getChartScale. heightClass: the plot height as a Tailwind
 // class. marginTop: room above the plot (for labels drawn over the top line).
-export function HistoryPlot({ scale, heightClass, marginTop = 16, children }) {
+// passingGrade: where the passing line goes.
+export function HistoryPlot({
+    scale,
+    heightClass,
+    marginTop = 16,
+    passingGrade = PASSING_GRADE,
+    children,
+}) {
     const colors = {
         grid: resolveColor("var(--border)"),
         muted: resolveColor("var(--muted-foreground)"),
@@ -52,12 +59,12 @@ export function HistoryPlot({ scale, heightClass, marginTop = 16, children }) {
                     stroke={colors.grid}
                 />
                 <ReferenceLine
-                    y={PASSING_GRADE}
+                    y={passingGrade}
                     stroke={colors.passing}
                     strokeDasharray="2 4"
                     strokeWidth={1.5}
                     label={{
-                        value: `Passing ${PASSING_GRADE}%`,
+                        value: `Passing ${passingGrade}%`,
                         position: "insideBottomLeft",
                         fill: colors.passing,
                         fontSize: 12,
