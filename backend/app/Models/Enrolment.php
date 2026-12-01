@@ -93,7 +93,7 @@ class Enrolment extends Model
             'schoolClass.subject',
             'schoolClass.professor',
             'schoolClass.computationRule',
-            'schoolClass.verificationRequest',
+            'schoolClass.verificationRequests',
             'schoolClass.tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id'),
             'customTasks',
             'scores',

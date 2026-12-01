@@ -243,3 +243,47 @@ describe('a link an administrator proposed', function () {
         expect($this->request->fresh()->status)->toBe('link_proposed');
     });
 });
+
+describe('after a link, each enrolment shows only its own request', function () {
+    beforeEach(function () {
+        $own = ownSubject($this->student, $this->subject);
+        $this->actingAs($this->student)
+            ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345', 'linkEnrolmentId' => $own->id])
+            ->assertCreated();
+        $this->classmate = User::factory()->create();
+        $this->actingAs($this->classmate)
+            ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345'])
+            ->assertCreated();
+    });
+
+    it('gives a classmate who joined with the code no request', function () {
+        $this->actingAs($this->classmate)->getJson('/api/enrolments')
+            ->assertOk()
+            ->assertJsonPath('data.0.verificationRequest', null);
+        $enrolment = Enrolment::where('student_id', $this->classmate->id)->sole();
+        $this->actingAs($this->classmate)->getJson("/api/enrolments/{$enrolment->id}")
+            ->assertOk()
+            ->assertJsonPath('data.verificationRequest', null);
+    });
+
+    it('keeps the linked student\'s own request', function () {
+        $request = VerificationRequest::where('requested_by', $this->student->id)->sole();
+        $this->actingAs($this->student)->getJson('/api/enrolments')
+            ->assertOk()
+            ->assertJsonPath('data.0.verificationRequest.id', $request->id)
+            ->assertJsonPath('data.0.verificationRequest.status', 'linked');
+    });
+
+    it('gives each of two linked students their own request', function () {
+        $second = User::factory()->create();
+        $theirs = ownSubject($second, $this->subject);
+        $this->actingAs($second)
+            ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345', 'linkEnrolmentId' => $theirs->id])
+            ->assertCreated();
+        $request = VerificationRequest::where('requested_by', $second->id)->sole();
+
+        $this->actingAs($second)->getJson('/api/enrolments')
+            ->assertOk()
+            ->assertJsonPath('data.0.verificationRequest.id', $request->id);
+    });
+});
