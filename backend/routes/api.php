@@ -9,6 +9,7 @@ use App\Http\Controllers\JoinController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\Professor\ClassController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\QaTaskController;
@@ -97,6 +98,17 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/steps', [QaTaskController::class, 'steps'])->name('steps');
         Route::post('/done', [QaTaskController::class, 'done'])->name('done');
         Route::post('/skip', [QaTaskController::class, 'skip'])->name('skip');
+    });
+
+    // Professors' classes and join codes (§5.6)
+    Route::middleware('role:professor')->group(function () {
+        Route::get('/classes', [ClassController::class, 'index']);
+        Route::post('/classes', [ClassController::class, 'store']);
+        Route::get('/classes/{class}', [ClassController::class, 'show'])->whereNumber('class');
+        Route::patch('/classes/{class}', [ClassController::class, 'update'])->whereNumber('class');
+        Route::delete('/classes/{class}', [ClassController::class, 'destroy'])->whereNumber('class');
+        Route::post('/classes/{class}/join-code', [ClassController::class, 'newJoinCode'])->whereNumber('class');
+        Route::delete('/classes/{class}/join-code', [ClassController::class, 'turnOffJoinCode'])->whereNumber('class');
     });
 
     // Rules (§5.5)
