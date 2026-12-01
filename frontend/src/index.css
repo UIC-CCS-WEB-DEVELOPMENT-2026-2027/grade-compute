@@ -13,6 +13,9 @@
 /* A task row picked from a History chart: lib/dom/focusTask.js adds the
    is-highlighted class for 2.4 seconds. */
 @custom-variant task-highlighted (&.is-highlighted);
+/* Only while Easier reading is on (F21): reading-easier:w-28. For layout that
+   has to make room for the wider text, so nothing changes while it is off. */
+@custom-variant reading-easier (&:where(:root[data-reading="easier"] *));
 
 /* Scan app code only (src/). The tooling folders, docs and Markdown files
    are not app code (AGENTS.md section 7). */
@@ -153,6 +156,10 @@
        (their own line heights) until Easier reading sets it. */
     --reading-letter-spacing: 0.12em;
     --reading-word-spacing: 0.16em;
+    /* About half, for headings, the title roles and the header title (owner
+       decision, 2026-12-01). */
+    --reading-title-letter-spacing: 0.05em;
+    --reading-title-word-spacing: 0.08em;
     --reading-line-height: 1.5;
     --text-line-height-min: 0;
 
@@ -206,6 +213,41 @@
 :where(:root[data-reading="easier"]) :where(:not(.brand-name *)) {
     letter-spacing: var(--reading-letter-spacing);
     word-spacing: var(--reading-word-spacing);
+}
+
+/* Headings and the title roles (with or without a breakpoint prefix, such as
+   md:type-card-title), and the text inside them, get the title spacing. Later
+   in the file at the same zero specificity, so it wins over the rule above. */
+:where(:root[data-reading="easier"])
+    :where(
+        :is(
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+            [class*="type-display"],
+            [class*="type-page-title"],
+            [class*="type-section-title"],
+            [class*="type-card-title"]
+        ):not(.brand-name *),
+        :is(
+                h1,
+                h2,
+                h3,
+                h4,
+                h5,
+                h6,
+                [class*="type-display"],
+                [class*="type-page-title"],
+                [class*="type-section-title"],
+                [class*="type-card-title"]
+            )
+            *
+    ) {
+    letter-spacing: var(--reading-title-letter-spacing);
+    word-spacing: var(--reading-title-word-spacing);
 }
 
 /* Tailwind names for the tokens above (bg-primary, text-muted-foreground,
