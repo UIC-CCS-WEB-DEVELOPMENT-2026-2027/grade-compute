@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { getInitials } from "@/lib/format";
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
@@ -5,6 +6,18 @@ import { fetchProfile } from "@/services/profile";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
+
+// The QA task panel (F25) exists only in the test site's build
+// (VITE_QA_PANEL=true, qa-site/vercel.json). Elsewhere this is null at build
+// time, so production's bundle leaves the panel's code out.
+const QaTaskPanel =
+    import.meta.env.VITE_QA_PANEL === "true"
+        ? lazy(() =>
+              import("@/features/qa/components/QaTaskPanel").then((module) => ({
+                  default: module.QaTaskPanel,
+              })),
+          )
+        : null;
 
 function BellIcon({ className }) {
     return (
@@ -93,6 +106,11 @@ export function Header({ title, subtitle = "A little progress, every day." }) {
             </div>
 
             <div className="flex items-center gap-3 max-md:gap-1.5">
+                {QaTaskPanel && user && (
+                    <Suspense fallback={null}>
+                        <QaTaskPanel />
+                    </Suspense>
+                )}
                 {/* No action yet (AUDIT B13). */}
                 <Button
                     variant="ghost"

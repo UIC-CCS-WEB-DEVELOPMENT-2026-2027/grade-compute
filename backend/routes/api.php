@@ -11,6 +11,7 @@ use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\QaTaskController;
 use App\Http\Controllers\RuleController;
 use App\Http\Controllers\ScoreChangeController;
 use App\Http\Controllers\ScoreController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
 use App\Http\Controllers\VerificationRequestController;
+use App\Http\Middleware\EnsureQaTester;
 use App\Models\Task;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +87,15 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update']);
         Route::patch('/enrolments/{enrolment}/terms/{term}', [TermPlanController::class, 'update'])
             ->whereIn('term', Task::TERMS);
+    });
+
+    // QA, test site only (§5.9): 404 in production and for accounts that aren't a QA tester's
+    Route::middleware(EnsureQaTester::class)->prefix('qa/task')->name('qa.task.')->group(function () {
+        Route::get('/', [QaTaskController::class, 'show'])->name('show');
+        Route::post('/next', [QaTaskController::class, 'next'])->name('next');
+        Route::post('/steps', [QaTaskController::class, 'steps'])->name('steps');
+        Route::post('/done', [QaTaskController::class, 'done'])->name('done');
+        Route::post('/skip', [QaTaskController::class, 'skip'])->name('skip');
     });
 
     // Rules (§5.5)

@@ -217,6 +217,22 @@ Each administrator action writes an `audit_logs` row in the same transaction as 
 who, what, which record, a short summary, when (`spec/roles/admin.md` §9, owner decision, CP3, 2026-11-29). A
 temporary password is never written to it.
 
+### 5.9 QA (test site only)
+
+For the QA task panel (F25). Every route here answers **404** when `APP_ENV=production`, and for
+any account that doesn't belong to a QA tester (`users.qa_tester_id`), so production has no QA
+routes to find. Each answers the tester's state: `task` (the open task, or null) and `remaining`
+(the tasks still to do that the tester's roles allow). A task has `key` (`QA-1`), `title`, `goal`,
+`roles`, `stepsShown`, and `steps` once shown. The expected result is never sent.
+
+| Method and path | Accepts | Returns | Errors |
+| --- | --- | --- | --- |
+| `GET /api/qa/task` | — | the state | — |
+| `POST /api/qa/task/next` | — | the state, with the next task in order open; `task` stays null when none is left | 409: "Finish or skip your current task first." |
+| `POST /api/qa/task/steps` | — | the state, with `steps`. Records when the steps were first shown | 409: "Ask for a task first." |
+| `POST /api/qa/task/done` | `feedback` (up to 2000 characters) | the state, with `task` null | 422: "Tell us what was hard, confusing or missing."; 409 as above |
+| `POST /api/qa/task/skip` | `reason` (up to 2000 characters) | the state, with `task` null | 422: "Tell us why you're skipping this task."; 409 as above |
+
 ## 6. How the React app calls the API
 
 All of this lives in `frontend/src/services/`; no component calls Axios itself.

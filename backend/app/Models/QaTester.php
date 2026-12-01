@@ -51,6 +51,12 @@ class QaTester extends Model
         return $this->hasMany(User::class);
     }
 
+    /** The QA tasks the tester asked for (F25). */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(QaAssignment::class);
+    }
+
     /** The tester's account for one role, if it exists. */
     public function account(string $role): ?User
     {

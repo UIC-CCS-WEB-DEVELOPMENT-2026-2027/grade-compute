@@ -1,12 +1,16 @@
 <?php
 
+use App\Models\QaAssignment;
 use App\Models\QaTester;
 use App\Models\User;
 use App\Support\Qa\Checkpoints;
+use App\Support\Qa\QaProgress;
 use App\Support\Qa\QaSite;
 use App\Support\Qa\TaskList;
+use App\Support\Qa\TaskLoader;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -49,7 +53,10 @@ Artisan::command('qa:reset {tester : The tester\'s last name} {--from= : The tas
         if (! $this->option('force') && ! $this->confirm("Reset {$tester->lastname}'s data to the start of {$task['key']} ({$task['checkpoint']})?", true)) {
             return 1;
         }
-        Checkpoints::restore($tester, $task['checkpoint']);
+        DB::transaction(function () use ($tester, $task) {
+            Checkpoints::restore($tester, $task['checkpoint']);
+            QaProgress::restartFrom($tester, $task['key']);
+        });
     } catch (InvalidArgumentException|RuntimeException $exception) {
         $this->error($exception->getMessage());
 
@@ -59,3 +66,64 @@ Artisan::command('qa:reset {tester : The tester\'s last name} {--from= : The tas
 
     return 0;
 })->purpose("Restore a QA tester's data to the checkpoint a task starts from");
+
+// Loads docs/qa/TASKS.md into the database for the QA task panel (F25). Run it
+// again whenever the task list changes.
+Artisan::command('qa:tasks-load {path? : The task list, by default docs/qa/TASKS.md}', function () {
+    try {
+        $result = TaskLoader::load(TaskList::fromFile($this->argument('path')));
+    } catch (InvalidArgumentException|RuntimeException $exception) {
+        $this->error($exception->getMessage());
+
+        return 1;
+    }
+    $this->info("Loaded {$result['loaded']} QA tasks.");
+    if ($result['removed'] !== []) {
+        $this->line('Removed: '.implode(', ', $result['removed']).'.');
+    }
+    if ($result['kept'] !== []) {
+        $this->warn('No longer in the list but kept, because testers started them: '.implode(', ', $result['kept']).'.');
+    }
+
+    return 0;
+})->purpose('Load the QA task list into the database');
+
+// The owner's reading of QA progress (F25): each tester's tasks, whether they were
+// done or skipped, whether the steps were used, and the feedback.
+Artisan::command('qa:report {tester? : One tester\'s last name; every tester when left out}', function () {
+    try {
+        QaSite::ensureEnabled();
+    } catch (RuntimeException $exception) {
+        $this->error($exception->getMessage());
+
+        return 1;
+    }
+    $testers = QaTester::query()
+        ->when($this->argument('tester'), fn ($query, $lastname) => $query->where('lastname', strtolower($lastname)))
+        ->with(['users', 'assignments' => fn ($query) => $query->with('task')->orderBy('created_at')->orderBy('id')])
+        ->orderBy('lastname')
+        ->get();
+    if ($testers->isEmpty()) {
+        $this->warn('No QA testers found.');
+
+        return 0;
+    }
+    foreach ($testers as $tester) {
+        $this->newLine();
+        $this->info("{$tester->lastname} (".implode(', ', $tester->roles).')');
+        $this->line('Accounts: '.($tester->users->pluck('email')->implode(', ') ?: 'none yet'));
+        $this->table(
+            ['Task', 'Status', 'Steps used', 'Asked', 'Finished', 'Feedback'],
+            $tester->assignments->map(fn (QaAssignment $assignment) => [
+                "{$assignment->task->key} {$assignment->task->title}",
+                $assignment->status,
+                $assignment->steps_shown_at === null ? 'no' : 'yes',
+                $assignment->created_at?->toDateTimeString(),
+                $assignment->finished_at?->toDateTimeString() ?? '',
+                $assignment->feedback ?? '',
+            ])->all(),
+        );
+    }
+
+    return 0;
+})->purpose("Show every QA tester's progress and feedback");

@@ -79,7 +79,8 @@ makes only the administrator accounts (`spec/data-model.md` §5). A tester's dat
 task to task (`docs/qa/TASKS.md`) and is reset only by the owner, with
 `php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
 from. QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
-`qa:` command refuse to run, and no account belongs to a tester.
+`qa:` command refuse to run, and no account belongs to a tester. Testers ask for their tasks and
+give feedback on the QA task panel (F25), which production leaves out.
 
 **After Phase 1, specified ahead and built one at a time** (`[PLANNED]`, each in `spec/roles/`):
 
@@ -325,3 +326,5 @@ Suggested by the owner on 2026-11-11:
 - **2026-12-01:** F14 (`spec/features.md`): a student's "Parents and guardians" in Settings, Account, is built: links and requests with Allow, Decline and Remove, a link code shown once, and guardian details to add, change and remove (T-JM-55, owner approved, bundled, 2026-12-01).
 - **2026-12-01:** §2: the test site (QA): set up like production with its own database, testers' role accounts, `qa:reset`, and nothing QA in production (T-JM-45, owner approved, bundled, 2026-12-01).
 - **2026-12-01:** §5 (`spec/data-model.md`): `users.qa_tester_id`, the `qa_testers` table and `QaSeeder` (T-JM-45, owner approved, bundled, 2026-12-01).
+- **2026-12-01:** F25 (`spec/features.md`): the QA task panel, on the test site only; §2 names it (T-JM-51, owner approved, bundled, 2026-12-01).
+- **2026-12-01:** `spec/api.md` §5.9: the QA routes, refused in production; §5 (`spec/data-model.md`): the `qa_tasks` and `qa_assignments` tables (T-JM-51, owner approved, bundled, 2026-12-01).
