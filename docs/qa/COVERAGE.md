@@ -12,31 +12,31 @@ has none.
 
 | Feature | Tasks |
 | --- | --- |
-| F1 Sign-in and registration: register, sign in, a wrong password, the route guard's way back | QA-1, QA-33 (signed out elsewhere), QA-41, QA-42; professor and parent registration QA-16, QA-32 (gated) |
-| F2 Student Hub: semester badge, all-subjects history (term switch, subject chips, a point opens its task), enrolled-subjects table | QA-5, QA-13, QA-38, QA-39 |
+| F1 Sign-in and registration: register, sign in, a wrong password, the route guard's way back | QA-1, QA-34 (signed out elsewhere), QA-42, QA-43; professor and parent registration QA-16, QA-33 (gated) |
+| F2 Student Hub: semester badge, all-subjects history (term switch, subject chips, a point opens its task), enrolled-subjects table | QA-5, QA-13, QA-39, QA-40 |
 | F2a Recent Updates ("No updates yet") | QA-13 |
-| F3 My Subjects: semester picker, requests awaiting verification ("Waiting") | QA-4, QA-13, QA-28; "Link proposed" needs the administrator (T-JM-72) |
+| F3 My Subjects: semester picker, requests awaiting verification ("Waiting") | QA-4, QA-13, QA-29; "Not verified" with the school's note QA-27 (gated); "Link proposed": none, a tester's own subjects have no professor's class to link to. Covered by `backend/tests/Feature/Api/AdminVerificationRequestsTest.php` and `frontend/src/features/subjects/components/VerificationRequests.test.jsx` |
 | F4 Add subject: the form, a repeated code refused, joining with a class code | QA-4, QA-11; joining QA-16 (gated) |
-| F5 Remove subject | QA-28 |
-| F6 3-state engine: self-reported, official (locked), empty | QA-5 to QA-37; official QA-16, QA-20 (gated) |
-| F7 Subject Detail: term tabs, target per term, gauges, history, the sandbox link, `?task=`, semester shown, official score changes | QA-5, QA-15, QA-18, QA-29, QA-30, QA-39; score changes QA-20 (gated) |
-| F8 Current Term Records: add a custom task, enter and change a score, the score message | QA-5, QA-7, QA-12, QA-14, QA-15, QA-19, QA-29, QA-35, QA-37 |
-| F9 Target Grade Sandbox: target, expected %, upcoming tasks, draft scores, the result (required, out of reach) | QA-18, QA-36 |
-| F10 Rules: new rule, edit with the impact warning, duplicate a template, rename, split, change shares, delete with a replacement, a template only duplicated, a professor's rule only duplicated | QA-3, QA-8, QA-9, QA-10, QA-27; a professor's rule QA-16 (gated) |
-| F11 Historical analytics: a subject's term history, the all-subjects chart, the plan line | QA-18, QA-36, QA-39 |
-| F12 Target-reached celebration | QA-29 |
-| F13 Navigation: sidebar (open, minimised, Ctrl/⌘+B), phone menu, subject list, Help, header | QA-30 (phone), every task (the sidebar's subject list) |
-| F14 Settings: profile, account details, photo, parents and guardians, password, sessions, notifications, display, download, delete my account, log out | QA-2, QA-6, QA-31, QA-32 (gated), QA-33, QA-34, QA-30, QA-40, QA-42, QA-1 (log out) |
+| F5 Remove subject | QA-29 |
+| F6 3-state engine: self-reported, official (locked), empty | QA-5 to QA-38; official QA-16, QA-20 (gated) |
+| F7 Subject Detail: term tabs, target per term, gauges, history, the sandbox link, `?task=`, semester shown, official score changes | QA-5, QA-15, QA-18, QA-30, QA-31, QA-40; score changes QA-20 (gated) |
+| F8 Current Term Records: add a custom task, enter and change a score, the score message | QA-5, QA-7, QA-12, QA-14, QA-15, QA-19, QA-30, QA-36, QA-38 |
+| F9 Target Grade Sandbox: target, expected %, upcoming tasks, draft scores, the result (required, out of reach) | QA-18, QA-37 |
+| F10 Rules: new rule, edit with the impact warning, duplicate a template, rename, split, change shares, delete with a replacement, a template only duplicated, a professor's rule only duplicated | QA-3, QA-8, QA-9, QA-10, QA-28; a professor's rule QA-16 (gated) |
+| F11 Historical analytics: a subject's term history, the all-subjects chart, the plan line | QA-18, QA-37, QA-40 |
+| F12 Target-reached celebration | QA-30 |
+| F13 Navigation: sidebar (open, minimised, Ctrl/⌘+B), phone menu, subject list, Help, header | QA-31 (phone), every task (the sidebar's subject list) |
+| F14 Settings: profile, account details, photo, parents and guardians, password, sessions, notifications, display, download, delete my account, log out | QA-2, QA-6, QA-32, QA-33 (gated), QA-34, QA-35, QA-31, QA-41, QA-43, QA-1 (log out) |
 | F15 Stored-data upgrade | Removed (T-JM-6): nothing to test |
 | F16 Subject emoji and accent colour | `[PLANNED]`: nothing to test |
-| F17 Gauges | QA-29, QA-30 |
-| F18 Sandbox copy | QA-18, QA-36 |
+| F17 Gauges | QA-30, QA-31 |
+| F18 Sandbox copy | QA-18, QA-37 |
 | F19 Mascot | `[PLANNED]`: nothing to test |
-| F20 Professor, parent and administrator workspaces | QA-16, QA-20, QA-32 (gated); each role task adds its own |
-| F21 Easier reading | QA-30 |
+| F20 Professor, parent and administrator workspaces | QA-16, QA-20, QA-33 (gated); each role task adds its own |
+| F21 Easier reading | QA-31 |
 | F22 The error screen | None: a tester can't make a screen fail on purpose. Covered by `frontend/src/components/ErrorBoundary.test.jsx` |
-| F23 Empty states: no subjects, no match, nothing needs attention, no updates, no tasks in a term, a subject not available | QA-4 (before the first subject), QA-13, QA-28, QA-18 (a Midterm with no tasks yet), QA-41 |
-| F24 Not found page | QA-41 |
+| F23 Empty states: no subjects, no match, nothing needs attention, no updates, no tasks in a term, a subject not available | QA-4 (before the first subject), QA-13, QA-29, QA-18 (a Midterm with no tasks yet), QA-42 |
+| F24 Not found page | QA-42 |
 | Professor: classes (`spec/roles/professor.md` §2, §3): the list by semester, New class, Class settings (edit, delete only without students), the class code (copy, new code, turn off), the sidebar's list | QA-16, QA-17, QA-21 (gated) |
 | Professor: roster and missing tasks (`spec/roles/professor.md` §3): each student's official grades, their missing tasks, the class's missing tasks, add by email with its messages, remove after a confirmation | QA-22 (gated) |
 | Professor: tasks and official scores (`spec/roles/professor.md` §5, §11): add, edit and delete tasks, the grid (keys, paste, the maximum row, Save all or nothing, the reason, "Changed"), the class summary | QA-16, QA-20, QA-23 (gated) |
@@ -44,52 +44,54 @@ has none.
 | Professor: attendance (`spec/roles/professor.md` §10): turned on with its counts, sessions, marks, absences and status; the student's own attendance on Subject Detail | QA-25 (gated) |
 | Professor: rule pages and the impact warning (`spec/roles/professor.md` §4): the list and editor at /professor/rules, the warning with each class and its students, Save as new rule | QA-16, QA-26 (gated) |
 | Administrator: overview and professor approvals (`spec/roles/admin.md` §2, §3, §9): the waiting counts and accounts by role, the sidebar's counts, Approve, Reject after a confirmation, the activity log entry | QA-16 (gated); Reject: none, a tester's professor account must stay active for the later tasks. Covered by `backend/tests/Feature/Api/AdminApprovalsTest.php` and `frontend/src/pages/admin/AdminProfessors.test.jsx` |
-| F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-32 (gated); the next day QA-5 and every "Opens: the next day" |
+| Administrator: verification requests (`spec/roles/admin.md` §5): the list, waiting ones first, the status filter, the search for a professor's class, Link to a class, Reject with a note | QA-27 (gated); proposing a link: none (as F3). Covered by `backend/tests/Feature/Api/AdminVerificationRequestsTest.php` and `frontend/src/pages/admin/AdminRequests.test.jsx` |
+| F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-33 (gated); the next day QA-5 and every "Opens: the next day" |
 
 ## Workflows
 
 | Workflow | Tasks |
 | --- | --- |
 | A new student's first day: account, details, rule, subjects | QA-1 to QA-4 |
-| Recording a term day by day: a quiz, an activity, an exam | QA-5, QA-7, QA-12, QA-14, QA-19, QA-29, QA-35, QA-37 |
+| Recording a term day by day: a quiz, an activity, an exam | QA-5, QA-7, QA-12, QA-14, QA-19, QA-30, QA-36, QA-38 |
 | Correcting a mistyped score | QA-15 |
-| Changing a target, and planning for it | QA-18, QA-36 |
+| Changing a target, and planning for it | QA-18, QA-37 |
 | Editing a rule a subject uses | QA-8 |
-| A forgotten subject, then dropping it | QA-11, QA-28 |
-| Checking what needs attention | QA-13, QA-28 |
-| Moving a subject to another rule by deleting its rule | QA-27 |
-| Closing the term and looking back | QA-38, QA-39 |
-| Keeping the account safe: password and sessions | QA-33 |
-| A parent's link, from the student's details to the approval | QA-31, QA-32 (gated) |
+| A forgotten subject, then dropping it | QA-11, QA-29 |
+| A subject the school can't verify, with the administrator's note | QA-27 (gated) |
+| Checking what needs attention | QA-13, QA-29 |
+| Moving a subject to another rule by deleting its rule | QA-28 |
+| Closing the term and looking back | QA-39, QA-40 |
+| Keeping the account safe: password and sessions | QA-34 |
+| A parent's link, from the student's details to the approval | QA-32, QA-33 (gated) |
 | Joining a professor's class and seeing official scores | QA-16 (gated) |
 | A professor's second section, then fixing its details | QA-17, QA-21 (gated) |
 | A student added to the wrong section, then removed | QA-22 (gated) |
 | Midterm scores pasted from a spreadsheet | QA-23 (gated) |
 | A professor's correction, seen by the student | QA-20 (gated) |
-| Links that go nowhere | QA-41 |
-| Leaving CompUGrade | QA-42 |
+| Links that go nowhere | QA-42 |
+| Leaving CompUGrade | QA-43 |
 
 ## Controls
 
 | Control | Tasks |
 | --- | --- |
-| Register and sign-in forms, Log Out | QA-1, QA-42 |
+| Register and sign-in forms, Log Out | QA-1, QA-43 |
 | Add subject form, its rule picker | QA-4, QA-11 |
-| Subjects table: filter (Needs attention), search | QA-13, QA-28 |
+| Subjects table: filter (Needs attention), search | QA-13, QA-29 |
 | Semester picker | QA-13 |
 | Term tabs and `?term=` | QA-5 onwards |
 | Target grade box | QA-18 |
 | Add custom task, score boxes | QA-5 onwards |
-| Sandbox: target, expected %, upcoming tasks, draft scores | QA-18, QA-36 |
-| History chart: term switch, subject chips, opening a point, the table view | QA-39 |
-| Rules list: search, card thumbnails (bar, pie, table, remembered), duplicate, delete with a replacement | QA-9, QA-10, QA-27 |
+| Sandbox: target, expected %, upcoming tasks, draft scores | QA-18, QA-37 |
+| History chart: term switch, subject chips, opening a point, the table view | QA-40 |
+| Rules list: search, card thumbnails (bar, pie, table, remembered), duplicate, delete with a replacement | QA-9, QA-10, QA-28 |
 | Rule editor: name, tags, schools, pill editor (type a %, drag, add, rename, split, delete), formula, pie and table views, save, the impact warning | QA-3, QA-8, QA-9, QA-10 |
-| Remove subject (sidebar), with its confirmation | QA-28 |
-| Sidebar: minimise, Ctrl/⌘+B, phone menu, Help | QA-30 |
-| Settings: Account edit and photo, Parents and guardians (guardian details, link code, Allow, Decline, Remove), Security (password, sessions), Notifications, Display, Download, Delete my account | QA-2, QA-6, QA-31, QA-32 (gated), QA-33, QA-34, QA-30, QA-40, QA-42 |
+| Remove subject (sidebar), with its confirmation | QA-29 |
+| Sidebar: minimise, Ctrl/⌘+B, phone menu, Help | QA-31 |
+| Settings: Account edit and photo, Parents and guardians (guardian details, link code, Allow, Decline, Remove), Security (password, sessions), Notifications, Display, Download, Delete my account | QA-2, QA-6, QA-32, QA-33 (gated), QA-34, QA-35, QA-31, QA-41, QA-43 |
 | Professor's classes: semester picker, New class form, class code (Copy, New code, Turn off), Class settings (Save changes, the rule-change question, Delete class) | QA-16, QA-17, QA-21 (gated) |
 | Professor's Students tab: Add student, the missing-tasks list per student, Remove with its confirmation | QA-22 (gated) |
 | Professor's Scores tab: term buttons, Add task, Edit, Delete with its question, the grid's cells and maximum row, paste, Save, the reason, Changed | QA-16, QA-20, QA-23 (gated) |
 | Professor's Class settings: Grading (periods, level, Save grading), Course outcomes (Add an outcome, remove, Save outcomes), the change question | QA-24 (gated) |
 | Attendance: Take attendance and its counts, Session date and Add session, the session picker, Present/Late/Absent, Save marks, Delete session; the student's Attendance card | QA-25 (gated) |
-| QA panel: Next task, Show steps, Done, Skip, Next part | Every task; Next part in QA-16, QA-20, QA-32 (gated) |
+| QA panel: Next task, Show steps, Done, Skip, Next part | Every task; Next part in QA-16, QA-20, QA-33 (gated) |

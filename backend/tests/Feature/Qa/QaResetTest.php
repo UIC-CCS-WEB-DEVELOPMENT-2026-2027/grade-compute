@@ -8,9 +8,11 @@
 use App\Models\Enrolment;
 use App\Models\ParentLink;
 use App\Models\QaTester;
+use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\VerificationRequest;
 use App\Support\Qa\Checkpoints;
 use App\Support\Qa\QaSite;
 use Database\Seeders\ComputationRuleSeeder;
@@ -142,6 +144,22 @@ it('adds a role stage only for testers who test its roles', function () {
     expect($this->student->linksAsStudent()->count())->toBe(0);
 });
 
+it("rejects QA204's request for a tester who tests the administrator", function () {
+    $this->tester->update(['roles' => ['student', 'admin']]);
+    $admin = qaAccount('reyes', 'admin');
+
+    qaReset('reyes', 'art-not-verified')->assertSuccessful();
+    $class = SchoolClass::whereHas('subject', fn ($subject) => $subject->where('subject_code', 'QA204'))
+        ->with('verificationRequest')->sole();
+    expect($class->status)->toBe('rejected')
+        ->and($class->verificationRequest->only('status', 'note', 'decided_by'))
+        ->toBe(['status' => 'rejected', 'note' => Checkpoints::ART_NOTE, 'decided_by' => $admin->id]);
+
+    $this->tester->update(['roles' => ['student']]);
+    qaReset('reyes', 'art-not-verified')->assertSuccessful();
+    expect(VerificationRequest::where('status', 'rejected')->count())->toBe(0);
+});
+
 it("needs the parent's account for the parent link", function () {
     $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
     qaAccount('reyes', 'admin');
@@ -182,9 +200,10 @@ it('takes the student back to a new account at signed-up, links and guardians in
 
 it('removes the accounts the tester registered at start, and keeps their administrator', function () {
     $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
+    // QaSeeder makes the administrator before any reset.
+    $admin = qaAccount('reyes', 'admin');
     qaReset('reyes', 'guardian')->assertSuccessful();
     qaAccount('reyes', 'parent');
-    $admin = qaAccount('reyes', 'admin');
 
     qaReset('reyes', 'start')->assertSuccessful();
 
