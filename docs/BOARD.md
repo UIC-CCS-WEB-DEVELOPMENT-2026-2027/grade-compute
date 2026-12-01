@@ -364,7 +364,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-63 · Rule settings in the grading engine
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-rule-settings
 - Areas: `frontend/src/lib/` (grades, rules, history, sandbox, targets, subjects); grade-rules; term-records; subject-detail; sandbox; history; backend-data (a migration for `computation_rules.settings`, LOCK-data); backend-api (rules validation and resources)
 - Spec: `spec/grading-rules.md` §4, "Rule settings for every school level" (T-JM-61, owner approved); `spec/data-model.md` §5 (planned columns); F10. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: a rule stores its settings (conversion: none, linear base or table; component totals; empty tasks; rounding; passing grade; grade scale; descriptors) and the engine applies them to the official grade, the expected grade, the history, the sandbox and the status; a rule with no settings grades exactly as today (the existing tests pass unchanged); the rule editor sets each setting; the API validates them; Vitest and Pest cover each setting and the defaults; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
