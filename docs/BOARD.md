@@ -103,7 +103,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-54 · History of official score changes
 
-- State: todo
+- State: claimed by June-05 on 2026-12-01, branch Manla_feat-score-history
 - Areas: subject-detail, shared (frontend/src/services/enrolments.js)
 - Spec: spec/api.md §5.4 (`GET /api/enrolments/{id}/score-changes`); spec/roles/professor.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: Subject Detail shows the history of the official scores in the subject: each change's task, old and new score, who made it, when, and the reason, with its loading, empty and couldn't-load states. `SPEC.md` F7 describes it through its protocol
