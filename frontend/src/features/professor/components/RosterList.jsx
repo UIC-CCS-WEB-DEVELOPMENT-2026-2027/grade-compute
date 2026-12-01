@@ -26,7 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { getRosterRow } from "@/features/professor/lib/roster";
 import { useApiAction } from "@/hooks/useApiAction";
 import { formatGrade } from "@/lib/format";
-import { TERM_KEYS, getTermLabel } from "@/lib/terms";
+import { getClassTerms } from "@/lib/terms";
 import { removeStudent } from "@/services/classes";
 
 // roster: GET /api/classes/{id}/students. schoolClass: the class, with its
@@ -81,7 +81,10 @@ export function RosterList({ roster, schoolClass, onRemoved }) {
                         </div>
                         <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
                             {[
-                                ...TERM_KEYS.map((term) => [getTermLabel(term), terms[term]]),
+                                ...getClassTerms(schoolClass.gradingPeriods).map((term) => [
+                                    term.label,
+                                    terms[term.key],
+                                ]),
                                 ["Final", final],
                             ].map(([label, grade]) => (
                                 <div key={label} className="flex flex-col gap-0.5">

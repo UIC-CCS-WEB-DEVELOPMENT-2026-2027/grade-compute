@@ -23,13 +23,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { AttainmentReport } from "@/features/professor/components/AttainmentReport";
 import { OfficialScoresGrid } from "@/features/professor/components/OfficialScoresGrid";
 import { PassSummary } from "@/features/professor/components/PassSummary";
 import { TaskForm } from "@/features/professor/components/TaskForm";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { getRuleLeaves } from "@/lib/rules";
-import { getTermLabel, toTermKey } from "@/lib/terms";
+import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import {
     createTask,
     deleteTask,
@@ -87,8 +88,9 @@ function CriterionScores({ schoolClass, term, criterion, roster, changes }) {
                 )}
                 {tasks.length === 0 ? (
                     <p className="m-0 type-small text-muted-foreground">
-                        No {criterion.name} tasks for {getTermLabel(term)} yet. Add one to enter its
-                        scores.
+                        No {criterion.name} tasks for{" "}
+                        {getTermLabel(term, getClassTerms(schoolClass.gradingPeriods))} yet. Add one
+                        to enter its scores.
                     </p>
                 ) : (
                     <>
@@ -217,7 +219,8 @@ function CriterionScores({ schoolClass, term, criterion, roster, changes }) {
 // schoolClass: the class, with its rule and tasks.
 export function ClassScores({ schoolClass }) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const term = toTermKey(searchParams.get("term") ?? "prelim");
+    const terms = getClassTerms(schoolClass.gradingPeriods);
+    const term = toTermKey(searchParams.get("term"), terms);
     const rosterRead = useApiData(["roster", schoolClass.id], (signal) =>
         fetchRoster(schoolClass.id, { signal }),
     );
@@ -245,6 +248,7 @@ export function ClassScores({ schoolClass }) {
         <div className="flex flex-col gap-6">
             <TermNavigation
                 termKey={term}
+                terms={terms}
                 className="mb-0"
                 onTermChange={(next) =>
                     setSearchParams({ tab: "scores", term: next }, { replace: true })
@@ -260,7 +264,19 @@ export function ClassScores({ schoolClass }) {
                     changes={changesRead.data}
                 />
             ))}
-            <PassSummary roster={rosterRead.data} rule={schoolClass.rule} term={term} />
+            <PassSummary
+                roster={rosterRead.data}
+                rule={schoolClass.rule}
+                term={term}
+                termLabel={getTermLabel(term, terms)}
+            />
+            <AttainmentReport
+                roster={rosterRead.data}
+                schoolClass={schoolClass}
+                term={term}
+                termLabel={getTermLabel(term, terms)}
+                termKeys={terms.map((item) => item.key)}
+            />
         </div>
     );
 }

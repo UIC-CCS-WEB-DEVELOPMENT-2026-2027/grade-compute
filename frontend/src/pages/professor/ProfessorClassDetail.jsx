@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassScores } from "@/features/professor/components/ClassScores";
 import { ClassStudents } from "@/features/professor/components/ClassStudents";
+import { ClassGradingSettings } from "@/features/professor/components/ClassGradingSettings";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
 import { useApiData } from "@/hooks/useApiData";
@@ -96,11 +97,18 @@ export function ProfessorClassDetail() {
                     </TabsContent>
                     <TabsContent value="settings">
                         {rulesRead.data ? (
-                            <ClassSettingsCard
-                                schoolClass={schoolClass}
-                                rules={rulesRead.data.filter((rule) => rule.canEdit)}
-                                onSaved={classRead.setData}
-                            />
+                            <div className="flex flex-col gap-6">
+                                <ClassSettingsCard
+                                    schoolClass={schoolClass}
+                                    rules={rulesRead.data.filter((rule) => rule.canEdit)}
+                                    onSaved={classRead.setData}
+                                />
+                                <ClassGradingSettings
+                                    key={schoolClass.updatedAt}
+                                    schoolClass={schoolClass}
+                                    onSaved={classRead.setData}
+                                />
+                            </div>
                         ) : rulesRead.error ? (
                             <LoadError
                                 what="Your rules"
