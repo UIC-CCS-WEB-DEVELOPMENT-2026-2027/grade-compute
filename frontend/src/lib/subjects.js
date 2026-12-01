@@ -45,3 +45,36 @@ export function getInitialRuleId(enrolments, rules) {
         .find((enrolment) => usable.has(enrolment.rule?.id))?.rule.id;
     return lastUsed ?? rules?.[0]?.id ?? null;
 }
+
+// What joining a professor's class changes for the student's own subject of
+// the same code (spec/roles/professor.md §6), one sentence each, from the
+// join preview's linkChanges (GET /api/classes/join/{code}).
+export function getLinkChangeLines(linkChanges) {
+    if (!linkChanges) return [];
+    const { ruleFrom, ruleTo, tasksKept, tasksNotCounted, draftScoresDropped } = linkChanges;
+    const lines = [
+        `The grading rule changes from ${ruleFrom} to ${ruleTo}.`,
+        "Your professor's tasks and official scores appear.",
+    ];
+    if (tasksKept > 0) {
+        lines.push(
+            tasksKept === 1
+                ? "Your 1 task stays, as your own task, with your scores."
+                : `Your ${tasksKept} tasks stay, as your own tasks, with your scores.`,
+        );
+    }
+    if (tasksNotCounted > 0) {
+        lines.push(
+            tasksNotCounted === 1
+                ? "1 of them won't count: your professor's rule has no part for it."
+                : `${tasksNotCounted} of them won't count: your professor's rule has no part for them.`,
+        );
+    }
+    lines.push("Your targets carry over.");
+    if (draftScoresDropped) {
+        lines.push(
+            "Your sandbox draft scores are dropped, because they belonged to your old tasks.",
+        );
+    }
+    return lines;
+}
