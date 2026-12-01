@@ -1,16 +1,19 @@
 <?php
 
-// php artisan qa:reset <tester> --from=<QA-n> (T-JM-45): restores the checkpoint
-// that task starts from (docs/qa/TASKS.md), for one tester only. Never in
+// php artisan qa:reset <tester> --from=<QA-n> (T-JM-45, T-JM-58): restores the
+// checkpoint that task starts from (docs/qa/TASKS.md), for one tester only. A
+// role stage is part of the term only for testers who test its roles. Never in
 // production.
 
 use App\Models\Enrolment;
+use App\Models\ParentLink;
 use App\Models\QaTester;
 use App\Models\Score;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Qa\Checkpoints;
 use App\Support\Qa\QaSite;
+use Database\Seeders\ComputationRuleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -46,55 +49,120 @@ function qaReset(string $tester, string $checkpoint)
     return test()->artisan('qa:reset', ['tester' => $tester, '--from' => qaTaskFrom($checkpoint), '--force' => true]);
 }
 
+/** The student's enrolment in a subject, by code. */
+function qaEnrolment(User $student, string $code): Enrolment
+{
+    return $student->enrolments()->whereHas('schoolClass.subject', fn ($subject) => $subject->where('subject_code', $code))
+        ->with('schoolClass.computationRule')->sole();
+}
+
+function qaCodes(User $student): array
+{
+    return $student->enrolments()->with('schoolClass.subject')->get()
+        ->map(fn (Enrolment $enrolment) => $enrolment->schoolClass->subject->subject_code)->sort()->values()->all();
+}
+
 beforeEach(function () {
     $this->seed();
     config(['qa.tasks_file' => qaTaskListFile()]);
-    $this->tester = QaTester::create(['lastname' => 'reyes', 'roles' => ['student', 'parent', 'admin']]);
+    $this->tester = QaTester::create(['lastname' => 'reyes', 'roles' => ['student']]);
     $this->student = qaAccount('reyes', 'student');
     $this->student->profile()->create(['program_section' => 'New Student']);
 });
 
 it('builds the whole term up to the finals', function () {
-    qaReset('reyes', 'finals')->expectsOutputToContain('reyes starts again from QA-9')->assertSuccessful();
+    qaReset('reyes', 'finals')->expectsOutputToContain('reyes starts again from '.qaTaskFrom('finals'))->assertSuccessful();
 
     $profile = $this->student->profile()->first();
     expect($profile->program_section)->toBe('BSIT-2A')
         ->and($profile->student_number)->toBe('2026-99999')
-        ->and($this->student->computationRules()->pluck('rule_name')->all())->toBe(['My Lecture Rule']);
+        ->and($this->student->computationRules()->pluck('rule_name')->all())->toBe(['My Lecture Rule'])
+        ->and(qaCodes($this->student))->toBe(['QA201', 'QA202']);
 
-    $enrolments = $this->student->enrolments()->with('schoolClass.subject', 'schoolClass.computationRule', 'schoolClass.verificationRequest')->get();
-    $scores = collect(Checkpoints::SCORES)->flatMap(fn (array $subjects) => collect($subjects)->flatten(1));
-    expect($enrolments->map(fn (Enrolment $enrolment) => $enrolment->schoolClass->subject->subject_code)->sort()->values()->all())
-        ->toBe(['QA201', 'QA202'])
-        ->and(Task::whereIn('enrolment_id', $enrolments->pluck('id'))->count())->toBe(20)
-        ->and((int) Score::whereIn('enrolment_id', $enrolments->pluck('id'))->sum('student_reported_score'))
-        ->toBe($scores->sum(fn (array $task) => $task[3]));
+    $enrolments = $this->student->enrolments()->pluck('id');
+    $kept = collect(Checkpoints::SCORES)->flatten(1)->reject(fn (array $task) => $task[0] === 'QA204');
+    expect(Task::whereIn('enrolment_id', $enrolments)->count())->toBe($kept->count())
+        ->and((int) Score::whereIn('enrolment_id', $enrolments)->sum('student_reported_score'))
+        ->toBe($kept->sum(fn (array $task) => $task[5]) + Checkpoints::QUIZ_2_FIXED - 16);
 
-    $qa201 = $enrolments->first(fn (Enrolment $enrolment) => $enrolment->schoolClass->subject->subject_code === 'QA201');
-    expect($qa201->schoolClass->computationRule->rule_name)->toBe('My Lecture Rule')
+    $qa201 = qaEnrolment($this->student, 'QA201');
+    expect($qa201->schoolClass->computationRule->effective_multipliers)->toBe(Checkpoints::RULE_WEIGHTS)
         ->and($qa201->schoolClass->status)->toBe('pending')
-        ->and($qa201->schoolClass->verificationRequest)->not->toBeNull()
-        ->and((float) $qa201->termPlans()->where('term', 'midterm')->sole()->desired_final_grade)->toBe(88.0);
+        ->and((float) $qa201->termPlans()->where('term', 'midterm')->sole()->desired_final_grade)->toBe(88.0)
+        ->and(array_values($qa201->termPlans()->where('term', 'finals')->sole()->draft_scores))->toBe(['20'])
+        ->and($this->student->guardians()->sole()->only('name', 'relationship', 'email'))
+        ->toBe(['name' => 'Rosa Villanueva', 'relationship' => 'Mother', 'email' => 'reyes.parent@qa.test'])
+        ->and(ParentLink::count())->toBe(1); // only the seed data's
 });
 
-it('builds each checkpoint with the stages up to it and nothing after', function () {
+it('builds each checkpoint with the changes up to it and nothing after', function () {
     qaReset('reyes', 'rule')->assertSuccessful();
     expect($this->student->computationRules()->count())->toBe(1)
         ->and($this->student->enrolments()->count())->toBe(0);
 
-    qaReset('reyes', 'prelims')->assertSuccessful();
-    expect(Task::whereIn('enrolment_id', $this->student->enrolments()->pluck('id'))->distinct()->pluck('term')->all())
-        ->toBe(['prelim']);
+    qaReset('reyes', 'art-subject')->assertSuccessful();
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA204'])
+        ->and(qaEnrolment($this->student, 'QA204')->schoolClass->computationRule->rule_name)->toBe('Art Rule')
+        ->and(Task::whereIn('enrolment_id', $this->student->enrolments()->pluck('id'))->pluck('title')->sort()->values()->all())
+        ->toBe(['Quiz 1', 'Quiz 2', 'Workshop 1']);
+
+    qaReset('reyes', 'art-rule-gone')->assertSuccessful();
+    expect(qaEnrolment($this->student, 'QA204')->schoolClass->computationRule->rule_name)->toBe(ComputationRuleSeeder::TEMPLATE_NAME)
+        ->and($this->student->computationRules()->pluck('rule_name')->all())->toBe(['My Lecture Rule']);
+
+    qaReset('reyes', 'dropped')->assertSuccessful();
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202']);
 
     qaReset('reyes', 'profile')->assertSuccessful();
     expect($this->student->profile()->first()->program_section)->toBe('BSIT-2A')
         ->and($this->student->computationRules()->count())->toBe(0);
 });
 
+it('keeps the mistyped score until the checkpoint that fixes it', function () {
+    $quiz2 = fn () => Score::whereHas('task', fn ($task) => $task->where('title', 'Quiz 2'))->sole()->student_reported_score;
+
+    qaReset('reyes', 'prelims')->assertSuccessful();
+    expect($quiz2())->toBe(16);
+
+    qaReset('reyes', 'prelims-fixed')->assertSuccessful();
+    expect($quiz2())->toBe(Checkpoints::QUIZ_2_FIXED);
+});
+
+it('adds a role stage only for testers who test its roles', function () {
+    $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
+    $parent = qaAccount('reyes', 'parent');
+    $admin = qaAccount('reyes', 'admin');
+
+    qaReset('reyes', 'finals')->assertSuccessful();
+
+    expect($this->student->linksAsStudent()->sole()->only('parent_id', 'status', 'relationship', 'decided_by'))
+        ->toBe(['parent_id' => $parent->id, 'status' => 'approved', 'relationship' => 'Mother', 'decided_by' => $admin->id]);
+
+    qaReset('reyes', 'guardian')->assertSuccessful();
+    expect($this->student->linksAsStudent()->count())->toBe(0);
+});
+
+it("needs the parent's account for the parent link", function () {
+    $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
+    qaAccount('reyes', 'admin');
+
+    qaReset('reyes', 'parent-link')->expectsOutputToContain('has no parent account yet')->assertFailed();
+});
+
+it("refuses a role checkpoint the tester doesn't test", function () {
+    qaReset('reyes', 'parent-link')->expectsOutputToContain("reyes doesn't test them all")->assertFailed();
+});
+
+it("can't build the professor's stages before the professor's workspace", function () {
+    $this->tester->update(['roles' => ['student', 'professor', 'admin']]);
+
+    qaReset('reyes', 'midterm-plan')->expectsOutputToContain("needs the professor's workspace")->assertFailed();
+    qaReset('reyes', 'prelims-fixed')->assertSuccessful();
+});
+
 it('takes the student back to a new account at signed-up, links and guardians included', function () {
     qaReset('reyes', 'finals')->assertSuccessful();
     $parent = qaAccount('reyes', 'parent');
-    $this->student->guardians()->create(['name' => 'Ana Reyes', 'relationship' => 'Mother', 'email' => 'reyes.parent@qa.test']);
     $this->student->linksAsStudent()->create(['parent_id' => $parent->id, 'relationship' => 'Mother', 'method' => 'details', 'status' => 'pending']);
 
     qaReset('reyes', 'signed-up')->assertSuccessful();
@@ -110,7 +178,8 @@ it('takes the student back to a new account at signed-up, links and guardians in
 });
 
 it('removes the accounts the tester registered at start, and keeps their administrator', function () {
-    qaReset('reyes', 'finals')->assertSuccessful();
+    $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
+    qaReset('reyes', 'guardian')->assertSuccessful();
     qaAccount('reyes', 'parent');
     $admin = qaAccount('reyes', 'admin');
 
@@ -133,8 +202,9 @@ it('leaves other testers and the seed data alone', function () {
 });
 
 it('stops when the owner says no', function () {
-    $this->artisan('qa:reset', ['tester' => 'reyes', '--from' => qaTaskFrom('finals')])
-        ->expectsConfirmation("Reset reyes's data to the start of QA-9 (finals)?", 'no')
+    $task = qaTaskFrom('finals');
+    $this->artisan('qa:reset', ['tester' => 'reyes', '--from' => $task])
+        ->expectsConfirmation("Reset reyes's data to the start of $task (finals)?", 'no')
         ->assertFailed();
 
     expect($this->student->enrolments()->count())->toBe(0);
@@ -158,7 +228,6 @@ it('explains what it cannot do', function (array $arguments, string $message) {
     'an unknown tester' => [['tester' => 'santos', '--from' => 'QA-2'], 'There is no QA tester "santos"'],
     'no task' => [['tester' => 'reyes'], '--from=QA-n'],
     'an unknown task' => [['tester' => 'reyes', '--from' => 'QA-99'], 'There is no task QA-99'],
-    'a professor class' => [['tester' => 'reyes', '--from' => 'QA-10'], 'needs the professor'],
 ]);
 
 it('needs the student account for any checkpoint after start', function () {
