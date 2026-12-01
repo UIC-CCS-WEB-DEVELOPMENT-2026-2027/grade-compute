@@ -78,7 +78,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-53 · Accept or decline a proposed link
 
-- State: todo
+- State: claimed by June-05 on 2026-12-01, branch Manla_feat-link-requests
 - Areas: subjects, shared (frontend/src/services/enrolments.js)
 - Spec: spec/api.md §5.3 (`POST /api/verification-requests/{id}/accept-link`, `decline-link`); F3's planned "Requests awaiting verification"; spec/roles/admin.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: My Subjects lists the student's waiting, link-proposed and rejected requests, and the student can accept or decline a proposed link, from each enrolment's `verificationRequest`. `SPEC.md` F3 marks it built through its protocol
