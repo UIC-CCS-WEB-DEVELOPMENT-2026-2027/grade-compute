@@ -5,14 +5,19 @@ import { fakeApi } from "@/test/api";
 import {
     addStudent,
     createClass,
+    createTask,
     deleteClass,
+    deleteTask,
     fetchClass,
+    fetchClassScoreChanges,
     fetchClasses,
     fetchRoster,
     makeJoinCode,
     removeStudent,
+    saveOfficialScores,
     turnOffJoinCode,
     updateClass,
+    updateTask,
 } from "./classes.js";
 
 const CLASS = { id: 4, subjectCode: "QA203", joinCode: "ABCD2345", updatedAt: "t1" };
@@ -75,5 +80,29 @@ describe("classes service", () => {
         expect((await addStudent(4, "ben@student.edu")).email).toBe("ben@student.edu");
         await removeStudent(4, 101);
         expect(server.callsTo("DELETE", "/classes/4/students/101")).toHaveLength(1);
+    });
+
+    it("adds, edits and deletes tasks, saves official scores and reads their changes (T-JM-67)", async () => {
+        const server = fakeApi({
+            "POST /classes/:id/tasks": ({ body }) => ({
+                status: 201,
+                data: { data: { id: 9, ...body } },
+            }),
+            "PATCH /tasks/:id": ({ body }) => ({ data: { id: 9, ...body } }),
+            "DELETE /tasks/:id": () => ({ status: 204 }),
+            "PUT /classes/:id/official-scores": ({ body }) => ({ data: body.entries }),
+            "GET /classes/:id/score-changes": () => ({ data: [{ id: 1 }] }),
+        });
+
+        expect((await createTask(4, { title: "Lab 1" })).id).toBe(9);
+        await updateTask(9, { maxScore: 60 }, "t1");
+        expect(server.callsTo("PATCH", "/tasks/9")[0].body).toEqual({
+            maxScore: 60,
+            updatedAt: "t1",
+        });
+        await deleteTask(9);
+        const entries = [{ taskId: 9, enrolmentId: 1, officialScore: "4", updatedAt: null }];
+        expect(await saveOfficialScores(4, entries)).toEqual(entries);
+        expect(await fetchClassScoreChanges(4)).toEqual([{ id: 1 }]);
     });
 });
