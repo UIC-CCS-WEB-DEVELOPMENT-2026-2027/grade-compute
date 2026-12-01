@@ -7,6 +7,7 @@ import {
     getEnrolledSubjects,
     getInitialRuleId,
     getLinkChangeLines,
+    getVerificationRequests,
     PASSING_GRADE,
 } from "./subjects.js";
 
@@ -121,5 +122,56 @@ describe("getLinkChangeLines", () => {
 
     it("has nothing to list without changes", () => {
         expect(getLinkChangeLines(null)).toEqual([]);
+    });
+});
+
+describe("getVerificationRequests", () => {
+    function withRequest(id, subjectCode, verificationRequest) {
+        const [enrolment] = makeApiEnrolments();
+        return {
+            ...enrolment,
+            id,
+            class: { ...enrolment.class, subjectCode, professorName: "Prof. Cruz" },
+            verificationRequest,
+        };
+    }
+
+    it("lists waiting, proposed and rejected requests, the ones to answer first", () => {
+        const rows = getVerificationRequests([
+            withRequest(1, "IT1", { id: 11, status: "pending", note: null, proposedClassId: null }),
+            withRequest(2, "IT2", {
+                id: 12,
+                status: "rejected",
+                note: "No such class.",
+                proposedClassId: null,
+            }),
+            withRequest(3, "IT3", {
+                id: 13,
+                status: "link_proposed",
+                note: null,
+                proposedClassId: 9,
+            }),
+        ]);
+        expect(rows.map((row) => [row.subjectCode, row.status])).toEqual([
+            ["IT3", "link_proposed"],
+            ["IT1", "pending"],
+            ["IT2", "rejected"],
+        ]);
+        expect(rows[2]).toMatchObject({
+            requestId: 12,
+            enrolmentId: 2,
+            subjectName: "Computer Systems Servicing",
+            professor: "Prof. Cruz",
+            note: "No such class.",
+        });
+    });
+
+    it("leaves out linked requests and subjects with none", () => {
+        const rows = getVerificationRequests([
+            withRequest(1, "IT1", { id: 11, status: "linked", note: null, proposedClassId: 9 }),
+            withRequest(2, "IT2", null),
+        ]);
+        expect(rows).toEqual([]);
+        expect(getVerificationRequests(undefined)).toEqual([]);
     });
 });
