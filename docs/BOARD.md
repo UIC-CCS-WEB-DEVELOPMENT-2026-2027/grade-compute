@@ -390,8 +390,8 @@ owner makes its decisions during implementation.
 
 ### T-JM-13 · Accessibility and reading preferences (F21)
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_feat-reading-preferences
-- Areas: settings, frontend/src/index.css (rule file), frontend/index.html (coordinate with T-16)
+- State: done in PR #219
+- Areas: settings, frontend/src/index.css (rule file), frontend/index.html (coordinate with T-16); frontend/src/app/main.jsx, layout and sandbox (owner decisions, 2026-12-01: applying the saved choice before the first screen, and the Easier reading cut-off fixes); backend-data and backend-api (`profiles.display_preferences`, LOCK-data)
 - Spec: docs/ACCESSIBILITY_PLAN.md; F21 in `spec/features.md` through the protocol. The options include dark mode (the Week 1 meeting; CP3, 2026-11-29), which adds a second theme (`AGENTS.md` §7)
 - Done when: to be specified with the owner, one option at a time
 
@@ -682,7 +682,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-13 since 2026-12-01
+- State: free
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -692,5 +692,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-13 since 2026-12-01
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
