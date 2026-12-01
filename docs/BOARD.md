@@ -385,7 +385,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-66 · Professor: roster and missing tasks
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-prof-roster
 - Areas: professor (features, pages); backend-api (students routes)
 - Spec: `spec/roles/professor.md` §3; `spec/api.md` §5.6 (students). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: a class's Students tab lists each student with their official term and final grades and missing-task count, opens the missing tasks per student and for the whole class, adds a student by email with §3's messages, and removes a student after a confirmation; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
