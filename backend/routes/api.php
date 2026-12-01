@@ -10,6 +10,7 @@ use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\Professor\ClassController;
+use App\Http\Controllers\Professor\RosterController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\QaTaskController;
@@ -100,7 +101,7 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/skip', [QaTaskController::class, 'skip'])->name('skip');
     });
 
-    // Professors' classes and join codes (§5.6)
+    // Professors' classes, join codes and rosters (§5.6)
     Route::middleware('role:professor')->group(function () {
         Route::get('/classes', [ClassController::class, 'index']);
         Route::post('/classes', [ClassController::class, 'store']);
@@ -109,6 +110,9 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::delete('/classes/{class}', [ClassController::class, 'destroy'])->whereNumber('class');
         Route::post('/classes/{class}/join-code', [ClassController::class, 'newJoinCode'])->whereNumber('class');
         Route::delete('/classes/{class}/join-code', [ClassController::class, 'turnOffJoinCode'])->whereNumber('class');
+        Route::get('/classes/{class}/students', [RosterController::class, 'index'])->whereNumber('class');
+        Route::post('/classes/{class}/students', [RosterController::class, 'store'])->whereNumber('class');
+        Route::delete('/classes/{class}/students/{student}', [RosterController::class, 'destroy'])->whereNumber(['class', 'student']);
     });
 
     // Rules (§5.5)
