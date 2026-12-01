@@ -167,7 +167,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-11 · Link the Settings account to the signed-in user
 
-- State: proposed
+- State: dropped: the back end links Settings to the signed-in account (T-JM-5, T-JM-6; owner decision, 2026-12-01)
 - Areas: settings, auth
 - Spec: F14; AUDIT B4; SPEC.md §9 backlog
 - Done when: to be specified with the owner. Changes stored data, so it needs LOCK-data
@@ -204,14 +204,14 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-12 · Interactive homepage hero
 
-- State: proposed
+- State: todo (approved by the owner, 2026-12-01; its spec comes first, through the protocol)
 - Areas: auth
 - Spec: SPEC.md §9 backlog (owner suggestion, 2026-11-11). The professor grade inputter part waits for the professor workspace (F20), which is out of scope
 - Done when: to be specified in SPEC.md
 
 ### T-13 · Hash the login passwords
 
-- State: proposed
+- State: dropped: the back end stores passwords as bcrypt hashes (T-JM-4; owner decision, 2026-12-01)
 - Areas: auth, shared (frontend/src/services/)
 - Spec: SPEC.md §9 backlog; AUDIT B15
 - Done when: to be specified with the owner. Changes stored data, so it needs LOCK-data
