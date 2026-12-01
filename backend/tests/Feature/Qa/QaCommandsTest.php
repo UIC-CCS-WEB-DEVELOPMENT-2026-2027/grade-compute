@@ -41,6 +41,20 @@ describe('qa:tasks-load', function () {
             ]);
     });
 
+    it("loads a task's parts and whether it opens the next day", function () {
+        $path = tempnam(sys_get_temp_dir(), 'qa-list');
+        file_put_contents($path, "## QA-1 · Linked\n\n- Roles: student, parent\n- Starts from: start\n- Opens: the next day\n\n"
+            ."### Goal\n\nLinked.\n\n### Parts\n\n1. As your parent: ask.\n2. As your student: allow.\n\n"
+            ."### Steps\n\n1. Ask.\n\n### Expected result\n\nLinked.\n");
+
+        $this->artisan('qa:tasks-load', ['path' => $path])->assertSuccessful();
+
+        expect(QaTask::sole()->only('parts', 'opens_next_day'))->toBe([
+            'parts' => [['role' => 'parent', 'text' => 'Ask.'], ['role' => 'student', 'text' => 'Allow.']],
+            'opens_next_day' => true,
+        ]);
+    });
+
     it('updates tasks by key and keeps their progress, in a new order', function () {
         $this->artisan('qa:tasks-load', ['path' => qaListFile(['QA-1', 'QA-2'])])->assertSuccessful();
         $assignment = $this->tester->assignments()->create(['qa_task_id' => QaTask::firstWhere('key', 'QA-1')->id, 'status' => 'open']);

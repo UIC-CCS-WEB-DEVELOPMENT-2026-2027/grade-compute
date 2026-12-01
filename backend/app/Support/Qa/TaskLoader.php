@@ -37,8 +37,10 @@ class TaskLoader
                     'title' => $task['title'],
                     'goal' => $task['goal'],
                     'steps' => $task['steps'],
+                    'parts' => $task['parts'],
                     'roles' => $task['roles'],
                     'checkpoint' => $task['checkpoint'],
+                    'opens_next_day' => $task['opensNextDay'],
                     'expected' => $task['expected'],
                 ]);
             }
