@@ -660,7 +660,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-46 · QA task list
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_docs-qa-tasks
+- State: done in PR #228
 - Areas: docs/qa/
 - Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`). After T-JM-45. Testers ask for tasks in the app (T-JM-51); the Google Chat delivery is dropped
 - Done when: `docs/qa/` lists the test tasks, numbered `QA-<n>` in the order of a real term (sign up, add subjects, Prelims, official scores, Midterm, Finals, the end of the term, history), so each builds on the data the earlier ones made; each task has: a goal specific enough to tell when it is done (what to reach, with which data), naming no screen, button or menu; steps for a tester who is stuck, saying what to do in order but never where to click or how to work the site; the roles it uses, all of them the tester's own accounts (working with another tester is optional and never needed); the checkpoint it starts from (T-JM-45); and the expected result, for the reviewer only. A tester may skip any task. T-JM-51 loads this list
