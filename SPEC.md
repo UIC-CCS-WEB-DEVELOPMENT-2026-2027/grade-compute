@@ -308,3 +308,4 @@ Suggested by the owner on 2026-11-11:
 - **2026-12-01:** F21 (`spec/features.md`): accessibility and reading preferences, a Display section in Settings with Easier reading, saved on the account and applied before the first screen draws; F14 lists the section (T-JM-13, owner approved).
 - **2026-12-01:** §5 (`spec/data-model.md`): `profiles.display_preferences` and the browser's `compugrade-display` copy; `spec/api.md` §5.2: `displayPreferences` in the profile (T-JM-13, owner approved).
 - **2026-12-01:** F21 (`spec/features.md`): headings get about half of Easier reading's spacing, and the Display section's line (T-JM-13, owner approved).
+- **2026-12-01:** F14 (`spec/features.md`): a student's "Parents and guardians" in Settings, Account, is built: links and requests with Allow, Decline and Remove, a link code shown once, and guardian details to add, change and remove (T-JM-55, owner approved, bundled, 2026-12-01).

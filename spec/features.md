@@ -174,14 +174,28 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
 - **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and Settings' own "Help & Resources" button beside them. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
   - Profile (read-only; the username line shows only when there is one)
   - Account (edit details and photo; the email is the sign-in name and is read-only). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
+  - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
+    `spec/api.md` §5.2 and §5.7), in three parts, each with its loading, empty and "couldn't
+    load" states:
+    - **Links and requests:** each parent's name, email, relationship and a badge: "Waiting for
+      you", "Waiting for the school", "Linked" or "Not approved" (with the school's note, if
+      any). A request waiting for the student says "*Name* asks to see your official grades as
+      your *relationship*." with **Allow** and **Decline**; one that no longer waits shows the
+      API's "This request isn't waiting for your answer." Any other link or request has
+      **Remove**, after a confirmation. With none: "No parents linked yet".
+    - **Link code:** "Create a link code" shows the new code once, with when it stops working
+      (48 hours later); a new code replaces the old one.
+    - **Guardian details:** name, relationship and email of each parent or guardian, added,
+      changed or removed (after a confirmation). Empty fields and an email that isn't one are
+      caught in the browser with the API's own messages ("Full name is required.", "Enter a
+      valid email address."). With none: "No guardian details yet", with "Add a guardian".
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
   - Display: the reading preferences (F21), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Missing or not working:**
   - Help opens only from Security (B2)
-  - a student's "Parents and guardians" section (`spec/roles/parent.md` §2), `[PLANNED]` (T-JM-55)
-- **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/profile.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection}.jsx`
+- **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/profile.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection,GuardiansSection,ParentLinks,ParentLinkCode,GuardianDetails,ConfirmRemoveDialog}.jsx`
 
 ### F15. Stored-data upgrade — removed
 
