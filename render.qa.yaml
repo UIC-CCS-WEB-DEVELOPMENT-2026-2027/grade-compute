@@ -28,7 +28,7 @@ services:
           - key: APP_DEBUG
             value: "false"
           - key: APP_URL
-            value: https://compugrade-qa.vercel.app
+            value: https://grade-compute-qa-site.vercel.app
           # `php artisan key:generate --show` in backend/, pasted in Render.
           - key: APP_KEY
             sync: false
@@ -56,7 +56,7 @@ services:
           # Sanctum's cookie sign-in through Vercel's rewrite (spec/api.md §1):
           # the browser only sees the Vercel site.
           - key: SANCTUM_STATEFUL_DOMAINS
-            value: compugrade-qa.vercel.app
+            value: grade-compute-qa-site.vercel.app
           - key: SESSION_DRIVER
             value: database
           - key: SESSION_SECURE_COOKIE
