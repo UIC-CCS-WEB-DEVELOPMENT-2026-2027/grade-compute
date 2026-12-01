@@ -8,7 +8,7 @@ import { TermNavigation } from "@/components/TermNavigation";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toTermKey } from "@/lib/terms";
+import { getClassTerms, toTermKey } from "@/lib/terms";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolment } from "@/services/enrolments";
 import { cn } from "@/lib/utils";
@@ -35,7 +35,6 @@ export function TargetGradeSandboxPage() {
     const { subjectId } = useParams();
     // Same ?term= as Subject Detail, so both pages stay on the same term.
     const [searchParams, setSearchParams] = useSearchParams();
-    const termKey = toTermKey(searchParams.get("term"));
     const enrolmentId = Number(subjectId);
     const validId = Number.isInteger(enrolmentId) && enrolmentId > 0;
     // Not live: the sandbox saves as the student types, and a read landing in
@@ -45,6 +44,9 @@ export function TargetGradeSandboxPage() {
         (signal) => fetchEnrolment(enrolmentId, { signal }),
         { live: false },
     );
+    // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
+    const terms = getClassTerms(enrolmentRead.data?.class?.gradingPeriods);
+    const termKey = toTermKey(searchParams.get("term"), terms);
     const enrolment = enrolmentRead.data;
     const rule = enrolment?.rule;
     const notFound = !validId || enrolmentRead.error?.response?.status === 404;
@@ -90,6 +92,7 @@ export function TargetGradeSandboxPage() {
                             <TermNavigation
                                 className="mb-0 ml-auto flex-none flex-col items-end gap-1.5"
                                 termKey={termKey}
+                                terms={terms}
                                 onTermChange={(nextTerm) =>
                                     setSearchParams({ term: nextTerm }, { replace: true })
                                 }

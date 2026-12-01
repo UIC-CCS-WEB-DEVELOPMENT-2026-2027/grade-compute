@@ -1,6 +1,6 @@
 // Characterization tests for terms.js.
 import { describe, expect, it } from "vitest";
-import { getTermLabel, TERM_KEYS, TERM_LABELS, TERMS, toTermKey } from "./terms.js";
+import { getClassTerms, getTermLabel, TERM_KEYS, TERM_LABELS, TERMS, toTermKey } from "./terms.js";
 
 describe("terms", () => {
     it("lists the three terms in order", () => {
@@ -34,5 +34,24 @@ describe("terms", () => {
         expect(getTermLabel("finals")).toBe("Finals");
         expect(getTermLabel("Finals")).toBe("Prelim");
         expect(getTermLabel(undefined)).toBe("Prelim");
+    });
+});
+
+describe("a class's grading periods (T-JM-68)", () => {
+    it("names the terms each grading period uses", () => {
+        expect(getClassTerms(undefined)).toBe(TERMS);
+        expect(getClassTerms("whole-course").map((term) => term.label)).toEqual(["Whole course"]);
+        expect(getClassTerms("three-terms").map((term) => term.label)).toEqual([
+            "Term 1",
+            "Term 2",
+            "Term 3",
+        ]);
+    });
+
+    it("keeps the address on a term the class uses, and names it", () => {
+        const whole = getClassTerms("whole-course");
+        expect(toTermKey("midterm", whole)).toBe("prelim");
+        expect(getTermLabel("prelim", whole)).toBe("Whole course");
+        expect(getTermLabel("finals", getClassTerms("three-terms"))).toBe("Term 3");
     });
 });

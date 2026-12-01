@@ -11,7 +11,7 @@ import { focusTaskRow } from "@/lib/dom/focusTask";
 import { getEntryAccuracy, getGradeHistory, getPlanPoints, isSpotOn } from "@/lib/history";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { getTermTarget } from "@/lib/targets";
-import { getTermLabel } from "@/lib/terms";
+import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { HistoryCard } from "./HistoryCard";
 import { HistoryChart } from "@/components/history-chart/HistoryChart";
 import { formatGrade } from "@/lib/format";
@@ -23,7 +23,7 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
 
     const record = enrolment;
     const rule = enrolment?.rule;
-    const termLabel = getTermLabel(termKey);
+    const termLabel = getTermLabel(termKey, getClassTerms(enrolment?.class?.gradingPeriods));
     if (!record || !rule) return null;
 
     const points = getGradeHistory(record, rule, termKey);

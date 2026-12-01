@@ -50,6 +50,7 @@ function SubjectDetailLoading({ isSlow }) {
 export function SubjectDetail() {
     const { subjectId } = useParams();
     const {
+        terms,
         status,
         loadError,
         reload,
@@ -108,6 +109,7 @@ export function SubjectDetail() {
             {/* Term Navigation */}
             <TermNavigation
                 termKey={termKey}
+                terms={terms}
                 onTermChange={setTermKey}
                 note="Official scores and draft notes are separate for each term."
             />

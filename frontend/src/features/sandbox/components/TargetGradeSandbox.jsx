@@ -20,7 +20,7 @@ import { focusTaskRow } from "@/lib/dom/focusTask";
 import { getGradeHistory, getPlanPoints } from "@/lib/history";
 import { validateScore } from "@/lib/scores";
 import { getSandboxTarget } from "@/lib/targets";
-import { getTermLabel } from "@/lib/terms";
+import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { HistoryChart } from "@/components/history-chart/HistoryChart";
 import { formatGrade } from "@/lib/format";
 import { GradeGauge } from "@/components/GradeGauge";
@@ -204,7 +204,7 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
     // The message a wrong draft-score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
 
-    const termLabel = getTermLabel(termKey);
+    const termLabel = getTermLabel(termKey, getClassTerms(enrolment?.class?.gradingPeriods));
     const studentRecord = enrolment;
     const rule = enrolment?.rule;
 
