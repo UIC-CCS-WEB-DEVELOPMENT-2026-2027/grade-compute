@@ -674,7 +674,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-51 · QA task panel and feedback
 
-- State: claimed by June-05 on 2026-12-01, branch Manla_feat-qa-panel
+- State: done in PR #229
 - Areas: set by its spec (layout, backend-api, backend-data)
 - Spec: M18, changed by the owner on 2026-11-30 (`docs/proposals/README.md`): testers ask for their next task in the app instead of getting a daily message. Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-45 and T-JM-46
 - Done when: on the test site only (the API refuses every QA route and the panel is left out when `APP_ENV=production`), a signed-in QA account sees a QA task panel with its tester's current task: the goal and the roles it uses, and a "Show steps" control that reveals the steps and records that they were used; the panel gives no help with the interface itself (no links to screens, highlights or guided tours); "Next task" gives the next task in order, "Done" needs typed feedback first (what was hard, confusing or missing), and "Skip" asks for a reason; progress belongs to the tester, so the same task shows whichever of their role accounts is signed in; progress, step use and feedback are kept in TiDB tables loaded from `docs/qa/` (T-JM-46), never on the host's disk, so a redeploy loses nothing; the expected results never reach the browser; the owner can read every tester's progress and feedback (an Artisan command or a read-only screen, decided in its spec); Pest tests cover each
@@ -696,7 +696,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-45 to T-JM-51 (QA workflow) since 2026-12-01
+- State: free
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -706,5 +706,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-45 to T-JM-51 (QA workflow) since 2026-12-01
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
