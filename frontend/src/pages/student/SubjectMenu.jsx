@@ -6,6 +6,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
+import { VerificationRequests } from "@/features/subjects/components/VerificationRequests";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolments } from "@/services/enrolments";
@@ -116,24 +117,27 @@ export function SubjectMenu() {
                     onRetry={enrolmentsRead.reload}
                 />
             ) : (
-                <EnrolledSubjectsTable
-                    subjects={enrolments && getEnrolledSubjects(enrolments)}
-                    subtitle={
-                        selectedSemester
-                            ? `Your subjects for ${selectedSemester.name}, ${selectedSemester.academicYear}.`
-                            : "Your subjects for this semester."
-                    }
-                    enrolments={enrolments}
-                    initialSection={profile?.programSection ?? ""}
-                    addRequest={addRequest}
-                    semesterLabel={
-                        selectedSemester
-                            ? `${selectedSemester.name} ${selectedSemester.academicYear}`
-                            : undefined
-                    }
-                    // New subjects go into the current semester, so show it.
-                    onSubjectAdded={() => setChosenSemesterId(null)}
-                />
+                <>
+                    <VerificationRequests enrolments={enrolments} />
+                    <EnrolledSubjectsTable
+                        subjects={enrolments && getEnrolledSubjects(enrolments)}
+                        subtitle={
+                            selectedSemester
+                                ? `Your subjects for ${selectedSemester.name}, ${selectedSemester.academicYear}.`
+                                : "Your subjects for this semester."
+                        }
+                        enrolments={enrolments}
+                        initialSection={profile?.programSection ?? ""}
+                        addRequest={addRequest}
+                        semesterLabel={
+                            selectedSemester
+                                ? `${selectedSemester.name} ${selectedSemester.academicYear}`
+                                : undefined
+                        }
+                        // New subjects go into the current semester, so show it.
+                        onSubjectAdded={() => setChosenSemesterId(null)}
+                    />
+                </>
             )}
         </PageShell>
     );

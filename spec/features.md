@@ -35,17 +35,28 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state "No updates yet" (F23). The fixed sample updates it used to show were removed, because a new student could take them for real ones (owner decision, 2026-11-30). A real feed is planned (T-1, §2). `frontend/src/pages/student/StudentDashboard.jsx`
 
-### F3. My Subjects (`/student/subject`) — [PARTIAL]
+### F3. My Subjects (`/student/subject`) — [BUILT]
 
 - The same subjects table, with a semester picker listing the current academic year's
   semesters. Only the current semester can be selected.
 - **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
 - **Verification:** an admin-side feature, `[PLANNED]` (§6). A pending (unverified) subject is fully usable by the student.
-- **`[PLANNED]` (T-JM-53):** "Requests awaiting verification" shows the student's waiting,
-  `link proposed` and rejected requests, and the student accepts or declines a proposed link
-  (`spec/roles/admin.md` §5). The browser-only list that could never appear (AUDIT B8) was
-  removed with the browser database.
-- **Files:** `frontend/src/pages/student/SubjectMenu.jsx`
+- **Requests awaiting verification** (T-JM-53): above the subjects table, a card lists the
+  semester's subjects whose verification request is `link proposed` (first), waiting or
+  rejected, from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
+  requests aren't listed, and the card doesn't show when there are none. Each shows the subject,
+  its professor and a badge: "Link proposed", "Waiting" or "Not verified".
+  - **Link proposed:** "Your professor has this subject in CompUGrade. Link it to see official
+    scores?", with what linking changes (`spec/roles/professor.md` §6), and **Link it**
+    (`accept-link`) or **Decline** (`decline-link`, back to waiting). A link that no longer
+    waits shows the API's "This link is no longer waiting for your answer."
+  - **Waiting:** "Waiting for the school to match it with your professor's class. You can use it
+    meanwhile."
+  - **Not verified:** "The school couldn't verify this subject. You can keep using it.", with the
+    school's note if there is one.
+  - The browser-only list that could never appear (AUDIT B8) was removed with the browser
+    database.
+- **Files:** `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/features/subjects/components/VerificationRequests.jsx`, `frontend/src/lib/subjects.js` (`getVerificationRequests`), `frontend/src/services/enrolments.js`
 
 ### F4. Add subject — [BUILT]
 
