@@ -145,6 +145,16 @@
     /* Typography Variables */
     --font-heading: "Khand", sans-serif;
     --font-body: "General Sans", sans-serif;
+    /* Headings and the title roles. Easier reading (F21) swaps it for the body
+       font; the brand name keeps --font-heading. */
+    --font-title: var(--font-heading);
+    /* Easier reading (F21): the text spacing of WCAG 2.2 SC 1.4.12. The body,
+       small and caption roles never go below --text-line-height-min, which is 0
+       (their own line heights) until Easier reading sets it. */
+    --reading-letter-spacing: 0.12em;
+    --reading-word-spacing: 0.16em;
+    --reading-line-height: 1.5;
+    --text-line-height-min: 0;
 
     /* New design tokens (docs/archive/TASKS.md section 4, T4.5). Approved values.
        Tokens that already existed keep today's values until T7.0a. */
@@ -182,6 +192,20 @@
     --sidebar-ring: var(--primary);
     --sidebar-width: 19.375rem;
     --sidebar-width-icon: 4.75rem;
+}
+
+/* Easier reading (F21): on when <html> has data-reading="easier", so nothing
+   changes while it is off. Unlayered, so the spacing beats the tracking
+   utilities; :where() keeps it at zero specificity, so the brand classes keep
+   their own spacing, and the brand name's dot is left out with it. */
+:root[data-reading="easier"] {
+    --font-title: var(--font-body);
+    --text-line-height-min: var(--reading-line-height);
+}
+
+:where(:root[data-reading="easier"]) :where(:not(.brand-name *)) {
+    letter-spacing: var(--reading-letter-spacing);
+    word-spacing: var(--reading-word-spacing);
 }
 
 /* Tailwind names for the tokens above (bg-primary, text-muted-foreground,
@@ -464,7 +488,7 @@
 /* Text roles (AGENTS.md section 7, docs/archive/TASKS.md 4.2). Each role sets its
    font, weight, size and line height, with the phone size first. */
 @utility type-display {
-    font-family: var(--font-heading);
+    font-family: var(--font-title);
     font-weight: 600;
     font-size: 2.5rem;
     line-height: 1.05;
@@ -474,7 +498,7 @@
 }
 
 @utility type-page-title {
-    font-family: var(--font-heading);
+    font-family: var(--font-title);
     font-weight: 600;
     font-size: 1.875rem;
     line-height: 1.1;
@@ -484,7 +508,7 @@
 }
 
 @utility type-section-title {
-    font-family: var(--font-heading);
+    font-family: var(--font-title);
     font-weight: 600;
     font-size: 1.5rem;
     line-height: 1.15;
@@ -494,7 +518,7 @@
 }
 
 @utility type-card-title {
-    font-family: var(--font-heading);
+    font-family: var(--font-title);
     font-weight: 600;
     font-size: 1.25rem;
     line-height: 1.2;
@@ -503,20 +527,20 @@
 @utility type-body {
     font-family: var(--font-body);
     font-size: 1rem;
-    line-height: 1.5;
+    line-height: max(1.5, var(--text-line-height-min));
 }
 
 @utility type-small {
     font-family: var(--font-body);
     font-size: 0.875rem;
-    line-height: 1.45;
+    line-height: max(1.45, var(--text-line-height-min));
 }
 
 @utility type-caption {
     font-family: var(--font-body);
     font-weight: 600;
     font-size: 0.75rem;
-    line-height: 1.3;
+    line-height: max(1.3, var(--text-line-height-min));
 }
 
 /* Page and element defaults on top of preflight. In the base layer, so
@@ -561,7 +585,7 @@
        :is() rather than :where(), so the weight beats preflight's
        "h1, ... { font-weight: inherit }". */
     :is(h1, h2, h3, h4, h5, h6):where(:not([data-slot])) {
-        font-family: var(--font-heading); /* Applied Heading Font */
+        font-family: var(--font-title); /* Applied Heading Font */
         color: var(--primary);
         font-weight: 600;
         margin-bottom: 0.5rem;
