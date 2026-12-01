@@ -467,7 +467,27 @@ The registrar says QA203 BSIT-2B is a 2-unit class, and its students may now joi
 
 QA203 BSIT-2B has 2 units and a new 8-character join code without look-alike characters (no 0, O, 1, I or L). Deleting BSIT-2A is refused with "Remove the students first, then delete the class.", and the class keeps its student and scores. A class with no students could be deleted after its confirmation.
 
-## QA-22 · Art Appreciation follows the standard rule
+## QA-22 · The wrong section
+
+- Roles: professor
+- Starts from: section-fixed
+
+### Goal
+
+You know who is in QA203 BSIT-2A, their official Prelim grade, and whether any of them has a task with no official score. You also added your student to BSIT-2B by email by mistake, and took them out again, so BSIT-2B still has no students.
+
+### Steps
+
+1. Sign in as your professor.
+2. Open QA203 BSIT-2A and look at its students, their grades and their missing tasks.
+3. Try to add your student to BSIT-2A by their email, and read what CompUGrade says.
+4. Open QA203 BSIT-2B, add your student by their email, then remove them again, confirming when asked.
+
+### Expected result (reviewer only)
+
+BSIT-2A lists one student, the tester's, with an official Prelim grade of 86.4 (Labs 90%, Exam 81%), the final grade so far 86.4, and 0 missing tasks; the class's missing tasks say every student has an official score for every task. Adding them to BSIT-2A again says "This student is already in this class." In BSIT-2B the student is added (their roster entry has no scores) and then removed; BSIT-2B ends with no students and the student's BSIT-2A enrolment and scores are untouched. An email no student uses says "No student account uses this email."
+
+## QA-23 · Art Appreciation follows the standard rule
 
 - Roles: student
 - Starts from: section-fixed
@@ -488,7 +508,7 @@ Prof. Diaz says QA204 follows the school's standard rule after all. Art Rule is 
 
 Art Rule no longer exists. QA204 uses Standard IT Rule (70/30), and its Prelim grade is still 48 (only AT is scored).
 
-## QA-23 · Drop a subject
+## QA-24 · Drop a subject
 
 - Roles: student
 - Starts from: art-rule-gone
@@ -507,7 +527,7 @@ You dropped QA204 Art Appreciation, so it is no longer one of your subjects. QA2
 
 QA204 is gone, with its class and its verification request; it no longer appears among the subjects needing attention, which is now empty ("Nothing needs attention"). QA201 and QA202 keep all their scores.
 
-## QA-24 · Midterm exams
+## QA-25 · Midterm exams
 
 - Roles: student
 - Starts from: dropped
@@ -528,7 +548,7 @@ Your Midterm exams are recorded: QA201's Midterm Exam 84/100 and QA202's Midterm
 
 QA201's Midterm grade is 88.3 (Quizzes 90%, Activities 92%, Exam 84%), at or above the target of 88, so the target counts as reached; if the subject was open when the last score went in, the celebration shows. QA202's Midterm grade is 81.44. The final grades so far are 86.35 (QA201, 86.3 in the list) and 80.27 (QA202, 80.3 in the list), both Passing.
 
-## QA-25 · Easier reading, on your phone
+## QA-26 · Easier reading, on your phone
 
 - Roles: student
 - Starts from: midterms
@@ -548,7 +568,7 @@ CompUGrade's text is set to be easier to read on every device you use, and on yo
 
 The profile's display preferences have reading "easier": more space between letters, words and lines, and headings in the body font, on every screen, without a reload. On a phone-sized window nothing scrolls sideways and the navigation opens as a phone menu. QA202's Midterm grade is 81.44 (81 on the gauge).
 
-## QA-26 · Your parent's details
+## QA-27 · Your parent's details
 
 - Roles: student
 - Starts from: midterms
@@ -569,7 +589,7 @@ Your student account keeps the details of your parent: Rosa Villanueva, Mother, 
 
 One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lowercase. An empty name says "Full name is required."; a wrong email says "Enter a valid email address."
 
-## QA-27 · Let a parent follow your grades
+## QA-28 · Let a parent follow your grades
 
 - Roles: student, parent, admin
 - Starts from: guardian
@@ -597,7 +617,7 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 
 One parent link, method code, details or name_number (the parent's variant), status approved, approved by the tester's administrator, with an activity log entry. A details or name_number request waited for the student's Allow first; a code request did not. The student sees the parent as "Linked"; the parent sees the student. The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
 
-## QA-28 · Keep your account safe
+## QA-29 · Keep your account safe
 
 - Roles: student
 - Starts from: parent-link
@@ -618,7 +638,7 @@ Your student account has a new password of your choosing, and it is signed in on
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
 
-## QA-29 · Choose what CompUGrade tells you
+## QA-30 · Choose what CompUGrade tells you
 
 - Roles: student
 - Starts from: parent-link
@@ -638,7 +658,7 @@ Your student account sends you no email notifications, but still tells you about
 
 The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
-## QA-30 · Finals quizzes and activities
+## QA-31 · Finals quizzes and activities
 
 - Roles: student
 - Starts from: parent-link
@@ -659,7 +679,7 @@ This week's Finals work is recorded. QA201: Quiz 5 16/20 (Quizzes) and Activity 
 
 QA201's Finals grade so far is 80 (Quizzes 80%, Activities 80%). QA202's is 93 (AT 90%, TLA 100%).
 
-## QA-31 · What if
+## QA-32 · What if
 
 - Roles: student
 - Starts from: finals-work
@@ -679,7 +699,7 @@ Before QA201's Final Exam you know two things: whether a Finals grade of 90 is s
 
 With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80.
 
-## QA-32 · Final exams
+## QA-33 · Final exams
 
 - Roles: student
 - Starts from: drafts
@@ -700,7 +720,7 @@ Your Final Exams are recorded: QA201's Final Exam 78/100 and QA202's Final Exam 
 
 QA201's Finals grade is 79.2 (Quizzes 80%, Activities 80%, Exam 78%). QA202's is 85.5 (AT 90%, TLA 100%, Exam 68%).
 
-## QA-33 · Close the term
+## QA-34 · Close the term
 
 - Roles: student
 - Starts from: finals
@@ -719,7 +739,7 @@ You know each subject's final grade for the term and whether you passed it.
 
 QA201's final grade is 83.97 (shown as 84 in the list of subjects), the mean of 84.4, 88.3 and 79.2. QA202's is 82.01 (shown as 82), the mean of 79.1, 81.44 and 85.5. Both are Passing (75 or more).
 
-## QA-34 · Look back at your term
+## QA-35 · Look back at your term
 
 - Roles: student
 - Starts from: finals
@@ -740,7 +760,7 @@ You know in which term QA201's grade was highest, in which terms it reached its 
 
 QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
 
-## QA-35 · Keep a copy of your records
+## QA-36 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
@@ -759,7 +779,7 @@ You have a file on your computer with everything your student account holds in C
 
 A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
 
-## QA-36 · Links that go nowhere
+## QA-37 · Links that go nowhere
 
 - Roles: student
 - Starts from: finals
@@ -779,7 +799,7 @@ A classmate sent you two links on the test site. You know what CompUGrade shows 
 
 The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
 
-## QA-37 · Try leaving with a spare account
+## QA-38 · Try leaving with a spare account
 
 - Roles: student
 - Starts from: finals
