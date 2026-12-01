@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\SummaryController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
@@ -126,6 +128,14 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/classes/{class}/sessions', [AttendanceController::class, 'storeSession'])->whereNumber('class');
         Route::delete('/class-sessions/{session}', [AttendanceController::class, 'destroySession'])->whereNumber('session');
         Route::put('/class-sessions/{session}/marks', [AttendanceController::class, 'saveMarks'])->whereNumber('session');
+    });
+
+    // The administrator (§5.8): every action writes the activity log
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/summary', SummaryController::class);
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->whereNumber('user');
+        Route::post('/users/{user}/reject', [AdminUserController::class, 'reject'])->whereNumber('user');
     });
 
     // Rules (§5.5)
