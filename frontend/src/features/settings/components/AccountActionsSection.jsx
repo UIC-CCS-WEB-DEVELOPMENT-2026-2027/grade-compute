@@ -17,8 +17,11 @@ const ROW =
 // onLogout(), onCancelLogout(), onConfirmLogout(): the GlobalSettings handlers.
 // onDownload(): saves the account's data. busy: a request is on its way.
 // showDeleteAccount, deletePassword, deleteError and the on…Delete handlers:
-// the "Delete my account" panel, which needs the current password.
+// the "Delete my account" panel, which needs the current password. canDelete:
+// students and parents can delete their own account; professors and administrators
+// can't (spec/api.md §5.2, T-JM-62).
 export function AccountActionsSection({
+    canDelete = true,
     showLogoutConfirm,
     onLogout,
     onCancelLogout,
@@ -50,53 +53,59 @@ export function AccountActionsSection({
                         Download
                     </Button>
                 </div>
-                <div className={ROW}>
-                    <SettingText
-                        title="Delete my account"
-                        description="Delete your account and everything it holds. This can't be undone."
-                    />
-                    <Button
-                        variant="outline"
-                        className="shrink-0 bg-card max-sm:w-29"
-                        onClick={onDeleteAccount}
-                    >
-                        Delete
-                    </Button>
-                </div>
-                {showDeleteAccount && (
-                    <div className="mt-2 flex flex-col gap-3.5 rounded-xl border border-solid border-border bg-muted p-4">
-                        <Field data-invalid={Boolean(deleteError)} className="gap-2">
-                            <FieldLabel htmlFor="delete-account-password">
-                                Type your password to delete your account
-                            </FieldLabel>
-                            <Input
-                                id="delete-account-password"
-                                type="password"
-                                autoComplete="current-password"
-                                value={deletePassword}
-                                onChange={(event) => onDeletePasswordChange(event.target.value)}
-                                aria-invalid={Boolean(deleteError)}
-                                className="bg-card"
+                {canDelete && (
+                    <>
+                        <div className={ROW}>
+                            <SettingText
+                                title="Delete my account"
+                                description="Delete your account and everything it holds. This can't be undone."
                             />
-                            {deleteError && <FieldError>{deleteError}</FieldError>}
-                        </Field>
-                        <div className="flex justify-end gap-3 max-lg:justify-start max-sm:flex-col-reverse">
                             <Button
                                 variant="outline"
-                                className={SECONDARY_BUTTON}
-                                onClick={onCancelDelete}
+                                className="shrink-0 bg-card max-sm:w-29"
+                                onClick={onDeleteAccount}
                             >
-                                Cancel
-                            </Button>
-                            <Button
-                                className={cn("max-sm:w-full", DANGER_BUTTON)}
-                                disabled={busy}
-                                onClick={onConfirmDelete}
-                            >
-                                {busy ? "Deleting…" : "Delete my account"}
+                                Delete
                             </Button>
                         </div>
-                    </div>
+                        {showDeleteAccount && (
+                            <div className="mt-2 flex flex-col gap-3.5 rounded-xl border border-solid border-border bg-muted p-4">
+                                <Field data-invalid={Boolean(deleteError)} className="gap-2">
+                                    <FieldLabel htmlFor="delete-account-password">
+                                        Type your password to delete your account
+                                    </FieldLabel>
+                                    <Input
+                                        id="delete-account-password"
+                                        type="password"
+                                        autoComplete="current-password"
+                                        value={deletePassword}
+                                        onChange={(event) =>
+                                            onDeletePasswordChange(event.target.value)
+                                        }
+                                        aria-invalid={Boolean(deleteError)}
+                                        className="bg-card"
+                                    />
+                                    {deleteError && <FieldError>{deleteError}</FieldError>}
+                                </Field>
+                                <div className="flex justify-end gap-3 max-lg:justify-start max-sm:flex-col-reverse">
+                                    <Button
+                                        variant="outline"
+                                        className={SECONDARY_BUTTON}
+                                        onClick={onCancelDelete}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        className={cn("max-sm:w-full", DANGER_BUTTON)}
+                                        disabled={busy}
+                                        onClick={onConfirmDelete}
+                                    >
+                                        {busy ? "Deleting…" : "Delete my account"}
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
 
                 <div className="mt-4 flex items-center justify-between gap-4.5 rounded-xl bg-warning-soft p-4 max-sm:gap-3">

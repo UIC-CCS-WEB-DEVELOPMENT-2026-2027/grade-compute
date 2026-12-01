@@ -6,13 +6,26 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 
+// Each role's name on its badge.
+const ROLE_NAMES = {
+    student: "Student",
+    professor: "Professor",
+    admin: "Administrator",
+    parent: "Parent",
+};
+
 // profile: the signed-in user's profile (useGlobalSettings). initials: shown without a photo.
-export function ProfileSection({ profile, initials }) {
-    const summary = [
-        ["Student ID", profile.studentId],
-        ["Program", profile.program],
-        ["Year level", profile.yearLevel],
-    ];
+// role: the signed-in user's role; only a student has a student ID, program and year
+// level (spec/roles, T-JM-62).
+export function ProfileSection({ profile, initials, role = "student" }) {
+    const summary =
+        role === "student"
+            ? [
+                  ["Student ID", profile.studentId],
+                  ["Program", profile.program],
+                  ["Year level", profile.yearLevel],
+              ]
+            : [];
 
     return (
         <Card className="gap-0">
@@ -36,27 +49,29 @@ export function ProfileSection({ profile, initials }) {
                             </p>
                         )}
                         <Badge className="h-auto bg-highlight-soft px-2.5 py-1.5 font-bold text-primary">
-                            Student
+                            {ROLE_NAMES[role]}
                         </Badge>
                     </div>
                 </div>
 
-                <div className="mb-5 grid gap-2.5 lg:grid-cols-3">
-                    {summary.map(([label, value]) => (
-                        <Item
-                            key={label}
-                            variant="outline"
-                            className="items-start rounded-xl bg-muted p-4"
-                        >
-                            <ItemContent className="gap-1.5">
-                                <ItemDescription>{label}</ItemDescription>
-                                <ItemTitle className="line-clamp-none text-foreground">
-                                    {value}
-                                </ItemTitle>
-                            </ItemContent>
-                        </Item>
-                    ))}
-                </div>
+                {summary.length > 0 && (
+                    <div className="mb-5 grid gap-2.5 lg:grid-cols-3">
+                        {summary.map(([label, value]) => (
+                            <Item
+                                key={label}
+                                variant="outline"
+                                className="items-start rounded-xl bg-muted p-4"
+                            >
+                                <ItemContent className="gap-1.5">
+                                    <ItemDescription>{label}</ItemDescription>
+                                    <ItemTitle className="line-clamp-none text-foreground">
+                                        {value}
+                                    </ItemTitle>
+                                </ItemContent>
+                            </Item>
+                        ))}
+                    </div>
+                )}
 
                 <Separator className="mb-4" />
                 <h3 className="m-0 mb-2 type-small font-semibold text-primary">Short bio</h3>
