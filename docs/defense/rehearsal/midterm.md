@@ -14,7 +14,7 @@ From the CC013.23 documents (not in the repository; check against the syllabus):
 
 ## 2. Where we stand (2026-11-28)
 
-There is no API yet, so most API security lives in the plan (`docs/LARAVEL_PLAN.md`), not the
+There is no API yet, so most API security lives in the plan (`docs/archive/LARAVEL_PLAN.md`), not the
 code. Know both: what the browser app does today, and what the API will do.
 
 | Topic | Today, in the code | Planned |
@@ -23,7 +23,7 @@ code. Know both: what the browser app does today, and what the API will do.
 | Sign-in and sessions | `activeUserId` in `localStorage` ([session.js](../../../frontend/src/services/session.js)) | Sanctum SPA cookie auth, CSRF token (T-JM-4) |
 | Access control | Client-side route guard only ([RequireStudent.jsx](../../../frontend/src/app/RequireStudent.jsx)) | Policies on every record (T-JM-4) |
 | Input validation | Score, target, rule and form checks in the browser ([scores.js](../../../frontend/src/lib/scores.js), [rules.js:910-945](../../../frontend/src/lib/rules.js#L910-L945)) | Form Requests on the API (T-JM-5) |
-| Injection | No SQL; React escapes text; task ids are CSS-escaped ([focusTask.js:6](../../../frontend/src/lib/dom/focusTask.js#L6)) | Eloquent only, no raw SQL (`docs/LARAVEL_PLAN.md` §8) |
+| Injection | No SQL; React escapes text; task ids are CSS-escaped ([focusTask.js:6](../../../frontend/src/lib/dom/focusTask.js#L6)) | Eloquent only, no raw SQL (`docs/archive/LARAVEL_PLAN.md` §8) |
 | Redirects | Only our own paths after sign-in ([useAuthForm.js:162-168](../../../frontend/src/features/auth/hooks/useAuthForm.js#L162-L168)) | — |
 | Secrets | None in the code | `.env`, never committed (T-JM-17) |
 | Error details | Caught errors show a message, some with the browser's error text (T-28); no app-wide error boundary yet (T-25) | One error format; `APP_DEBUG=false` in production (T-JM-4, T-JM-8) |
@@ -45,7 +45,7 @@ code. Know both: what the browser app does today, and what the API will do.
 **Other likely questions:**
 
 - "What is CSRF and how does Sanctum stop it?" → [glossary.md](../glossary.md), back-end words
-- "Why cookies and not tokens in `localStorage`?" → owner decision, `docs/LARAVEL_PLAN.md` §1 item 6
+- "Why cookies and not tokens in `localStorage`?" → owner decision, `docs/archive/LARAVEL_PLAN.md` §1 item 6
 - "What does the server trust from the client?" → planned: nothing; it validates every input (T-JM-5). Grade maths stays in the browser, but stored scores are validated
 - "Show me one input check and its test." → `validateScore` and [scores.test.js](../../../frontend/src/lib/scores.test.js)
 

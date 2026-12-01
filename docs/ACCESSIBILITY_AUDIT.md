@@ -3,7 +3,7 @@
 Task T-JM-12 (2026-11-28). A read-only review of all 14 screens against WCAG 2.2 level AA, and
 against the accessibility and responsive rules in `AGENTS.md` §7. **Nothing here is fixed.** Each
 fix becomes a task of its own once the owner approves it (§6). It is step 1 of
-`docs/ACCESSIBILITY_PLAN.md` §4.
+`docs/archive/ACCESSIBILITY_PLAN.md` §4.
 
 - **Code reviewed:** `main` at `fcb2906` (2026-11-28).
 - **Screens:** sign-in, Student Hub, My Subjects, Subject Detail (Prelim and Midterm), the
@@ -60,7 +60,7 @@ colour alone (§7). What matters most:
 | --- | --- | --- | --- | --- |
 | **AX7** Medium | 1.4.10 Reflow | Subject Detail at 320 pixels: the "View Complete Official Grade Breakdown" button (`frontend/src/features/term-records/components/CurrentTermRecords.jsx:512-515`), which can't wrap (the button's `whitespace-nowrap`) | The page scrolls sideways by 16 pixels **(measured)**. 320 pixels is what WCAG uses for a 1280-pixel screen zoomed to 400%. Every other screen reflows at 320, and none scrolls sideways at 375 to 1440 | `whitespace-normal` on that trigger, so the label wraps. (A shorter label would also work, but it's a wording change) |
 | **AX10** Low | 2.5.8 Target Size (Minimum); `AGENTS.md` §7 (44 pixels on phone and tablet) | "Show password" (`frontend/src/pages/auth/LoginRegister.jsx:57`, 24 by 24), "Add a criterion" (`frontend/src/features/grade-rules/components/PillLevel.jsx:275`, 24 by 24), a criterion's percentage box on New rule (34 pixels wide), and the Notifications switches (32 pixels wide; their touch area is already 46 pixels tall, `tap:after:-inset-y-3.5`) **(measured at 375 and 768)** | Small targets are hard to hit with a finger or with shaky hands. All of these reach WCAG's 24 pixels, so AA passes; they miss the project's own 44 | The `tap:` sizes the other controls use (for example `tap:size-11` on the icon buttons, and a wider touch area on the switches) |
-| **AX12** Low | `AGENTS.md` §7 (the 12-pixel `caption` role is for chart axes, badges and eyebrow labels only) | The caption role on: table headers ("Status", "Score / Max", "You need"); a heading (the sandbox's criterion headings, `TargetGradeSandbox.jsx:632`); the sandbox result label ("Your result · To reach 90% in Prelim"); "Prelim expected" and "target reached"; the subject code in the subjects table; and the sign-in hero's preview card **(measured)** | 12-pixel text is harder to read, especially for low-vision and dyslexic readers (`docs/ACCESSIBILITY_PLAN.md`). WCAG sets no minimum size, so this isn't an AA failure | `type-small` (14 pixels) for these, keeping `caption` for axes, badges and eyebrows |
+| **AX12** Low | `AGENTS.md` §7 (the 12-pixel `caption` role is for chart axes, badges and eyebrow labels only) | The caption role on: table headers ("Status", "Score / Max", "You need"); a heading (the sandbox's criterion headings, `TargetGradeSandbox.jsx:632`); the sandbox result label ("Your result · To reach 90% in Prelim"); "Prelim expected" and "target reached"; the subject code in the subjects table; and the sign-in hero's preview card **(measured)** | 12-pixel text is harder to read, especially for low-vision and dyslexic readers (`docs/archive/ACCESSIBILITY_PLAN.md`). WCAG sets no minimum size, so this isn't an AA failure | `type-small` (14 pixels) for these, keeping `caption` for axes, badges and eyebrows |
 | **AX13** Low | 1.4.3 Contrast (Minimum) | Settings, Account Actions: "Sign out of your CompuGrade account." (`frontend/src/features/settings/components/AccountActionsSection.jsx:49`), `--muted-foreground` on the `bg-warning-soft` panel | **4.47:1** where 4.5:1 is needed **(measured)**: a near miss. Every other text on the 14 screens meets AA (§7) | `text-foreground` for the description on that panel, or a slightly darker muted colour there |
 
 ## 5. Structure
@@ -113,7 +113,7 @@ Checked and found fine, so it stays as it is:
   task" buttons, so clicking a point has a keyboard equivalent (1.1.1, 2.1.1).
 - **Dragging:** the pill editor's percentages can be typed (2.5.7 Dragging Movements).
 - **Sound:** the celebration's voice clip stops when its dialog closes (1.4.2 Audio Control).
-  Motion follows the device's reduced-motion setting (`docs/ACCESSIBILITY_PLAN.md` §2).
+  Motion follows the device's reduced-motion setting (`docs/archive/ACCESSIBILITY_PLAN.md` §2).
 - **Names:** every button, link, switch and field has an accessible name, apart from AX11
   **(measured)**. Base UI's hidden checkbox inputs are `aria-hidden` and out of the tab order.
 - **Landmarks:** every screen has one `main`; signed-in screens have the sidebar's `nav` and a

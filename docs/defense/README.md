@@ -1,7 +1,7 @@
 # Code Defense Guide
 
 A study guide for the CC013.23 one-on-one Code Defense: each of us must explain every line we
-submit, or that work earns no credit (`docs/LARAVEL_PLAN.md` §8). This guide maps the real code,
+submit, or that work earns no credit (`docs/archive/LARAVEL_PLAN.md` §8). This guide maps the real code,
 chapter by chapter, with a link to the lines behind every claim.
 
 It is not the spec. `SPEC.md` says what CompUGrade should do; this guide explains the code as it is.

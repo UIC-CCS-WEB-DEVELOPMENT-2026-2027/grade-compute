@@ -1,7 +1,7 @@
 # AI use log
 
 The CC013.23 Code Defense rule: every student must be able to explain every line they submit in a
-one-on-one defense, or the work earns no credit (`docs/LARAVEL_PLAN.md` §8). This log records
+one-on-one defense, or the work earns no credit (`docs/archive/LARAVEL_PLAN.md` §8). This log records
 where AI tools were used, so each owner knows which code to study hardest. Using AI is allowed;
 not being able to explain the result is what costs marks.
 
@@ -39,8 +39,8 @@ git log --follow --format='%h %ad %an%n  %(trailers:key=Co-Authored-By,valueonly
 
 | Rule (CC013.23) | Today |
 | --- | --- |
-| No hard-coded keys; secrets in `.env`, never committed | No keys exist yet. `AGENTS.md` and `docs/LARAVEL_PLAN.md` §8 require `.env` |
-| No raw SQL; use Eloquent | No back end yet. `docs/LARAVEL_PLAN.md` §8 sets Eloquent and migrations only |
+| No hard-coded keys; secrets in `.env`, never committed | No keys exist yet. `AGENTS.md` and `docs/archive/LARAVEL_PLAN.md` §8 require `.env` |
+| No raw SQL; use Eloquent | No back end yet. `docs/archive/LARAVEL_PLAN.md` §8 sets Eloquent and migrations only |
 | Explain every line in the defense | This guide; each chapter's self-check |
 | Every member pushes verifiable commits | See the commit counts above; the README's "who owns what" assigns chapters |
 

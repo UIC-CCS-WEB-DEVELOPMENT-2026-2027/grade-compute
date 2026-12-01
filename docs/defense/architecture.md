@@ -11,7 +11,7 @@ Everyone must be able to give this chapter's trace without notes.
 - CompUGrade is a **React + Vite single-page app**. Today it has **no back end**: all data lives
   in the browser's `localStorage` (`SPEC.md` §2, "All data stays in the browser").
 - The course's target is three tiers: **React → Laravel REST API → MySQL**. Only the first tier is
-  built. The Laravel API and MySQL are planned in `docs/LARAVEL_PLAN.md` and on the board
+  built. The Laravel API and MySQL are planned in `docs/archive/LARAVEL_PLAN.md` and on the board
   (T-JM-17 scaffold, T-JM-3 database, T-JM-4 accounts, T-JM-5 endpoints, T-JM-6 switch-over).
 
 ### The three tiers, as a restaurant
@@ -19,12 +19,12 @@ Everyone must be able to give this chapter's trace without notes.
 | Restaurant | Course tier | In CompUGrade today | Planned |
 | --- | --- | --- | --- |
 | Dining room: menu, tables, what the customer sees | **Presentation** (React) | Pages and components in [`frontend/src/`](../../frontend/src/) | Stays |
-| Waiter: takes the order to the kitchen, brings the dish back | **HTTP / JSON** (Axios) | No waiter yet: [services/db.js](../../frontend/src/services/db.js) reads and writes `localStorage` directly | Axios calls from `frontend/src/services/` (`docs/LARAVEL_PLAN.md` §1 item 7) |
+| Waiter: takes the order to the kitchen, brings the dish back | **HTTP / JSON** (Axios) | No waiter yet: [services/db.js](../../frontend/src/services/db.js) reads and writes `localStorage` directly | Axios calls from `frontend/src/services/` (`docs/archive/LARAVEL_PLAN.md` §1 item 7) |
 | Kitchen: checks the order, decides what may be served | **Application / API** (Laravel) | Not built | `backend/`, Laravel 12, Sanctum (T-JM-17, T-JM-4) |
 | Pantry: where the ingredients are kept | **Data** (MySQL) | The browser's `localStorage` key `compugrade_db` ([db.js:4](../../frontend/src/services/db.js#L4)) | MySQL `webdev2` through migrations (T-JM-3) |
 
 - One thing stays in the dining room on purpose: the **grade maths** (the recipe for a grade)
-  runs in the browser, in [`frontend/src/lib/`](../../frontend/src/lib/) (`docs/LARAVEL_PLAN.md`
+  runs in the browser, in [`frontend/src/lib/`](../../frontend/src/lib/) (`docs/archive/LARAVEL_PLAN.md`
   §1 item 4). The kitchen will store and check the ingredients (rules and scores).
 
 ## 2. Where the code is
@@ -110,7 +110,7 @@ What is stored in the browser:
 **"Where is your back end?"**
 - There isn't one yet; Phase 1 keeps all data in the browser (`SPEC.md` §2)
 - `services/` is the seam: today it talks to `localStorage`, later to the Laravel API through Axios
-- Plan and order: `docs/LARAVEL_PLAN.md` §1 and §5
+- Plan and order: `docs/archive/LARAVEL_PLAN.md` §1 and §5
 
 **"How does a page know the data changed?"**
 - `saveDb` fires `compugrade-db-updated` ([db.js:52](../../frontend/src/services/db.js#L52))
@@ -139,7 +139,7 @@ What is stored in the browser:
 ## 6. Security and QA notes
 
 - **No secrets in the code.** There are no API keys today. The planned `.env` holds them and is
-  never committed (`docs/LARAVEL_PLAN.md` §8).
+  never committed (`docs/archive/LARAVEL_PLAN.md` §8).
 - **Seed passwords are plain text in [db.json](../../frontend/src/services/db.json)** and are
   compared as plain text at sign-in. See [auth.md](features/auth.md) §6 (board task T-13).
 - **Everything is visible to the user.** Any data in `localStorage` can be read and changed in
