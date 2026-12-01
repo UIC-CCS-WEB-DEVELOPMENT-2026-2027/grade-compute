@@ -363,7 +363,7 @@ The professor account is active after the administrator's approval (an activity 
 ## QA-17 · Plan for the Midterm
 
 - Roles: student
-- Starts from: prelims-fixed
+- Starts from: professor-class
 - Opens: the next day
 
 ### Goal
@@ -429,7 +429,7 @@ The student sees one change: Lab 1, 42 to 45, by the professor, with the time an
 ## QA-20 · Art Appreciation follows the standard rule
 
 - Roles: student
-- Starts from: midterm-work
+- Starts from: score-corrected
 - Opens: the next day
 
 ### Goal
@@ -559,7 +559,7 @@ One parent link, method code, details or name_number (the parent's variant), sta
 ## QA-26 · Keep your account safe
 
 - Roles: student
-- Starts from: guardian
+- Starts from: parent-link
 - Opens: the next day
 
 ### Goal
@@ -580,7 +580,7 @@ The password change needs the current password ("The current password is incorre
 ## QA-27 · Choose what CompUGrade tells you
 
 - Roles: student
-- Starts from: guardian
+- Starts from: parent-link
 
 ### Goal
 
@@ -600,7 +600,7 @@ The profile has email notifications off and grade notifications on, saved at onc
 ## QA-28 · Finals quizzes and activities
 
 - Roles: student
-- Starts from: guardian
+- Starts from: parent-link
 - Opens: the next day
 
 ### Goal
