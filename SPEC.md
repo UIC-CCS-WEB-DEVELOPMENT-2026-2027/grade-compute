@@ -70,6 +70,17 @@ decides who may read and write each record (§6). `spec/api.md` lists every endp
 `spec/data-model.md` §5 every table. Once it is built, only per-browser display choices stay in
 `localStorage`: the sidebar's minimised state and the rule-card thumbnail.
 
+**The test site (QA, M18).** A second copy of the app runs as a test site: the same Docker image,
+hosts and deploy steps as production (T-JM-8), with its own TiDB database, `APP_ENV=staging`, and
+its own front end (`docs/qa/SETUP.md`). Testers use it as real users would, cold starts and
+redeploys included. Each tester has one account per role they test, `<lastname>.<role>@qa.test`,
+with made-up details: the roles that register do so through the normal form, and `QaSeeder`
+makes only the administrator accounts (`spec/data-model.md` §5). A tester's data builds up from
+task to task (`docs/qa/TASKS.md`) and is reset only by the owner, with
+`php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
+from. QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
+`qa:` command refuse to run, and no account belongs to a tester.
+
 **After Phase 1, specified ahead and built one at a time** (`[PLANNED]`, each in `spec/roles/`):
 
 - **Professor workspace** (`spec/roles/professor.md`): classes with the professor's own rules,
@@ -312,3 +323,5 @@ Suggested by the owner on 2026-11-11:
 - **2026-12-01:** F3 (`spec/features.md`): "Requests awaiting verification" is built, with each request's status, the school's note, and Link it or Decline for a proposed link; F3 is `[BUILT]` (T-JM-53, owner approved, bundled, 2026-12-01).
 - **2026-12-01:** F7 (`spec/features.md`): Subject Detail's "Official score changes" card is built: each change's task, old and new score, who, when and reason, with its loading, empty and couldn't-load states (T-JM-54, owner approved, bundled, 2026-12-01).
 - **2026-12-01:** F14 (`spec/features.md`): a student's "Parents and guardians" in Settings, Account, is built: links and requests with Allow, Decline and Remove, a link code shown once, and guardian details to add, change and remove (T-JM-55, owner approved, bundled, 2026-12-01).
+- **2026-12-01:** §2: the test site (QA): set up like production with its own database, testers' role accounts, `qa:reset`, and nothing QA in production (T-JM-45, owner approved, bundled, 2026-12-01).
+- **2026-12-01:** §5 (`spec/data-model.md`): `users.qa_tester_id`, the `qa_testers` table and `QaSeeder` (T-JM-45, owner approved, bundled, 2026-12-01).
