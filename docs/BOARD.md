@@ -392,7 +392,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-67 · Professor: tasks, official scores and the spreadsheet-like grid
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-prof-grid
 - Areas: professor (features, pages); backend-api (tasks, official scores, score changes)
 - Spec: `spec/roles/professor.md` §5, §11; `spec/api.md` §5.6 (tasks, official-scores, score-changes); F6, F8, F11. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: the Scores tab adds, edits and deletes tasks per term and criterion; the grid saves official scores together or not at all with each change recorded (old, new, who, when, optional reason) and a 409 for a cell changed elsewhere; the maximum-score row is edited in place, arrow keys, Tab and Enter move between cells, a block pasted from Excel or Google Sheets fills the cells with invalid values marked and nothing saved until fixed; a summary row shows passed, failed and the pass rate for the term and the final grade; students see the scores locked at once; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
