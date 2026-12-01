@@ -857,7 +857,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: free
+- State: held by June-05 for the role workflow (T-JM-58 to T-JM-80) since 2026-12-02
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -867,5 +867,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for the role workflow (T-JM-58 to T-JM-80) since 2026-12-02
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
