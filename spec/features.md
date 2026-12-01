@@ -176,6 +176,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   - Account (edit details and photo; the email is the sign-in name and is read-only). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
+  - Display: the reading preferences (F21), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Missing or not working:**
   - Help opens only from Security (B2)
@@ -205,6 +206,18 @@ The result messages are plain instructions, for example "Score at least {x} on e
 ### F20. Professor, parent and administrator workspaces — [PLANNED]
 
 See §6.
+
+### F21. Accessibility and reading preferences — [PARTIAL]
+
+- **Built:** a **Display** section in Settings, after Notifications, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." Turned off, every screen looks exactly as it does without the feature.
+- **Easier reading** changes every screen at once, without a reload:
+  - letter spacing 0.12 and word spacing 0.16 times the font size, and line height at least 1.5 for the body, small and caption roles (the levels in WCAG 2.2 SC 1.4.12, Text Spacing)
+  - headings in General Sans instead of the condensed Khand, at the same sizes and weight
+  - no screen scrolls sideways or clips text at 320, 375, 768, 1024 and 1440
+- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
+- **Before the first screen draws,** the app applies the copy this browser last saved (`compugrade-display`), the sign-in page included. Once the account loads, the account's value replaces that copy. Signing out keeps the copy, so the same person's sign-in page still reads the same way; another account that signs in replaces it. Delete my account removes it.
+- **Planned** (`docs/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
+- **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/features/settings/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)
 
 ### F22. When a screen fails — [BUILT]
 
