@@ -399,7 +399,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-68 · Professor: class settings and course outcomes
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-prof-settings
 - Areas: professor (features, pages); backend-data (`school_classes` columns, LOCK-data); backend-api; subject-detail and sandbox (the class's grading periods)
 - Spec: `spec/roles/professor.md` §8, §9; `spec/data-model.md` §5 (planned columns). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: a class's settings set its grading periods (Prelim/Midterm/Finals, one period, or Term 1–3) and school level, guarded by the impact warning once official scores exist; students' Subject Detail and sandbox show the class's periods; criteria can be marked course outcomes with a passing mark and target, and the attainment report shows passed, failed, rate and Attained per outcome, per term and for the course; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
