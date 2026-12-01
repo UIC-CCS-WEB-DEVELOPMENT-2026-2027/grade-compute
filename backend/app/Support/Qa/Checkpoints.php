@@ -43,9 +43,11 @@ class Checkpoints
         'prelims',
         'prelims-fixed',
         'professor-class',
+        'second-section',
         'midterm-plan',
         'midterm-work',
         'score-corrected',
+        'section-fixed',
         'art-rule-gone',
         'dropped',
         'midterms',
@@ -59,7 +61,9 @@ class Checkpoints
     /** The changes made by tasks with other roles: the roles each needs. */
     public const ROLE_STAGES = [
         'professor-class' => ['student', 'professor', 'admin'],
+        'second-section' => ['professor'],
         'score-corrected' => ['student', 'professor'],
+        'section-fixed' => ['professor'],
         'parent-link' => ['student', 'parent', 'admin'],
     ];
 
@@ -67,7 +71,7 @@ class Checkpoints
      * Role stages whose workspace isn't built yet, so they can't be restored
      * (the professor's, T-JM-9).
      */
-    public const NOT_BUILT = ['professor-class', 'score-corrected'];
+    public const NOT_BUILT = ['professor-class', 'second-section', 'score-corrected', 'section-fixed'];
 
     /** The accounts testers register themselves (QaSeeder makes the administrators). */
     public const REGISTERED_ROLES = ['student', 'professor', 'parent'];
