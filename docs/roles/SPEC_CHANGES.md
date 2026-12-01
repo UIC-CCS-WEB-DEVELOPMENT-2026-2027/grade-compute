@@ -1320,3 +1320,82 @@ parent link requests waiting, and accounts by role.
 ```
 
 **Reason:** the fields as built (T-JM-71); a rejected account must not stay signed in.
+
+## T-JM-72 · Administrator: verification requests
+
+### T-JM-72/1 · `spec/roles/admin.md` §5: the requests page is built
+
+**Before**
+
+```md
+## 5. Verification requests (`/admin/requests`)
+
+A request is made each time a student adds a subject themselves (F4). The list shows the waiting
+ones first, 25 to a page: the student, the subject code and name, the section, the professor name
+the student typed, and the date.
+```
+
+**After**
+
+```md
+## 5. Verification requests (`/admin/requests`) — `[BUILT]` (T-JM-72)
+
+A request is made each time a student adds a subject themselves (F4). The list shows the waiting
+ones first, 25 to a page: the student, the subject code and name, the section, the professor name
+the student typed, and the date.
+
+- **The page:** "Requests", with **Show** ("All, waiting ones first", Waiting, Link proposed,
+  Linked, Not verified; `?status=` and `?page=` in the address). Each request shows its status in
+  the student's words. A waiting one has **Link to a class** and **Reject**; a decided one shows
+  the proposed class or the note, and who decided it and when. With none, "No requests".
+- **Link to a class** opens "Link to a professor's class": a search of the professors' classes
+  (the subject code to start with; a code, section or professor), each result with its code,
+  section, professor, name and student count, one to choose, then **Propose link** ("Choose a
+  class." if none is chosen). With no match: "No professor's class matches "&lt;search&gt;". A
+  request whose class isn't in CompUGrade yet stays waiting." A class the student is already in
+  is refused: "This student is already in that class."
+- **Reject** opens "Reject &lt;code&gt;?" with **Note for the student** (required, "Write a note
+  for the student."; up to 200 characters, counted under it), then **Reject request**.
+- A request another administrator already decided answers "This request is no longer waiting for
+  a decision."
+```
+
+**Reason:** T-JM-72's Done when, with the wording it was built with.
+
+### T-JM-72/2 · `spec/api.md` §5.8: the requests' and classes' fields and messages
+
+**Before**
+
+```md
+| `GET /api/admin/verification-requests` | `status`, `page` | requests, waiting ones first | — |
+| `POST /api/admin/verification-requests/{id}/propose-link` | `classId` (a professor's class) | the request, now `link_proposed` | 409; 422 if the class isn't a professor's |
+| `POST /api/admin/verification-requests/{id}/reject` | `note` (up to 200 characters) | the request; the class becomes `rejected` (still usable) | 409 |
+| `GET /api/admin/classes` | `search`, `semester`, `kind` (`professor` or `student`), `page` | classes, with their student counts; professors' classes are the ones to pick for a link | — |
+```
+
+**After**
+
+```md
+| `GET /api/admin/verification-requests` | `status`, `page` | requests, waiting ones first, then the newest: `id`, `status`, `student` (`id`, `name`, `email`), `subjectCode`, `subjectName`, `programSection`, `professorName` (as typed), `requestedAt`, `note`, `proposedClass` (as in `classes`), `decidedBy` (a name), `decidedAt` | — |
+| `POST /api/admin/verification-requests/{id}/propose-link` | `classId` (a professor's class) | the request, now `link_proposed` | 409: "This request is no longer waiting for a decision."; 422: "Choose a class a professor teaches." or "This student is already in that class." |
+| `POST /api/admin/verification-requests/{id}/reject` | `note` (required, up to 200 characters) | the request; the class becomes `rejected` (still usable) | 409 as above; 422: "Write a note for the student." or "Keep the note to 200 characters or fewer." |
+| `GET /api/admin/classes` | `search` (subject code or name, section, professor), `semester`, `kind` (`professor` or `student`), `page` | classes, newest first, with their student counts: `id`, `subjectCode`, `subjectName`, `programSection`, `semester`, `academicYear`, `professorName`, `kind`, `status`, `studentCount`; professors' classes are the ones to pick for a link | — |
+```
+
+**Reason:** the fields and messages as built (T-JM-72); `GET /api/admin/classes` was built here for the link's search, and T-JM-74 adds its page.
+
+### T-JM-72/3 · `spec/features.md` F3: the statuses come from an administrator's decision
+
+**Before**
+
+```md
+  rejected, from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
+```
+
+**After**
+
+```md
+  rejected (by an administrator's link or rejection, T-JM-72), from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
+```
+
+**Reason:** the statuses the student's card already showed now come from a real decision.
