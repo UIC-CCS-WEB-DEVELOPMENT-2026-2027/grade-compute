@@ -371,7 +371,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-64 · Template rules for every school level
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-level-templates
 - Areas: backend-data (seeders, LOCK-data); grade-rules (templates shown read-only)
 - Spec: `spec/grading-rules.md` §4, "Template rules for school levels"; DepEd Order No. 015, s. 2026 Tables 9 and 10 and Annex D (the adjusted transmutation table for SY 2026–2027); the owner's college sheets. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: the seeder adds the college outcomes-based and Master's templates and one DepEd template per subject group, read-only and duplicable, with DepEd's transmutation table transcribed from Annex D and checked by a test at its row edges; a computed example from each college sheet and from DepEd's Annex D steps matches the template's grade in a test; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
