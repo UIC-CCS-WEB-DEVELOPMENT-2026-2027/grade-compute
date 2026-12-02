@@ -1,14 +1,17 @@
-// The professor's workspace against the real API (T-JM-79; spec/roles/professor.md):
-// a class and its code, the roster, the grid with a pasted block, and the class's
-// settings with attendance. Each test makes its own professor (and students) with
-// testData.js, so none of them goes past the API's limits or changes the seed data.
+// The professor's workspace against the real API (T-JM-79, T-JM-86;
+// spec/roles/professor.md): a class and its code, the roster, the class record
+// with a task typed in and a pasted block, the demo roster's 40 students, and the
+// class's settings with attendance. Each test makes its own professor (and
+// students) with testData.js, so none of them goes past the API's limits or
+// changes the seed data; the demo roster's test makes the demo class again first.
 import { expect, test } from "@playwright/test";
-import { paste, signInTo } from "./helpers.js";
+import { paste, signIn, signInTo } from "./helpers.js";
 import {
     createAccount,
     createProfessorRule,
     createStudent,
     createTeachingClass,
+    resetDemoRoster,
 } from "./testData.js";
 
 // A professor of their own, signed in on their classes.
@@ -17,13 +20,6 @@ async function signInProfessor(page, name) {
     createProfessorRule(email);
     await signInTo(page, email, "/professor/classes");
     return email;
-}
-
-// The card of one of the rule's criteria on the Scores tab.
-function criterionCard(page, name) {
-    return page
-        .locator("[data-slot=card]")
-        .filter({ has: page.getByRole("heading", { name, exact: true }) });
 }
 
 test("a professor creates a class and manages its code", async ({ page }) => {
@@ -91,7 +87,7 @@ test("the roster adds a student by email, shows missing tasks, and removes them"
     await expect(page.getByText("No students yet")).toBeVisible();
 });
 
-test("the grid takes a pasted block, refuses a bad cell, saves, and keeps each change", async ({
+test("the class record takes a typed task and a pasted block, refuses a bad cell, saves once, and keeps each change", async ({
     page,
     browser,
 }) => {
@@ -105,37 +101,33 @@ test("the grid takes a pasted block, refuses a bad cell, saves, and keeps each c
     });
     await signInTo(page, professor, "/professor/classes");
     await page.goto(`/professor/classes/${classId}?tab=scores`);
+    const sheet = page.getByRole("region", { name: "Prelim sheet" });
 
-    const labs = criterionCard(page, "Labs");
-    await labs.getByRole("button", { name: "Add task" }).click();
-    await labs.getByLabel("Task name").fill("Lab 1");
-    await labs.getByLabel("Maximum score").fill("50");
-    await labs.locator("form").getByRole("button", { name: "Add task" }).click();
-    await expect(labs.getByText("Lab 1 (50)")).toBeVisible();
-
-    const anaCell = labs.getByLabel("Lab 1 for Ana Grid");
-    const benCell = labs.getByLabel("Lab 1 for Ben Grid");
+    await sheet.getByLabel("Task name of a new Labs task").fill("Lab 1");
+    await sheet.getByLabel("Number of items of Lab 1").fill("50");
+    const anaCell = sheet.getByLabel("Lab 1 for Ana Grid");
+    const benCell = sheet.getByLabel("Lab 1 for Ben Grid");
     await paste(anaCell, "42\n51\n");
     await expect(anaCell).toHaveValue("42");
     await expect(benCell).toHaveValue("51");
-    await expect(labs.getByText("Enter a score between 0 and 50.")).toBeVisible();
-    await labs.getByRole("button", { name: "Save Labs scores" }).click();
+    await expect(sheet.getByText("Enter a score between 0 and 50.")).toBeVisible();
+    await page.getByRole("button", { name: "Save 3 changes" }).click();
     await expect(
-        labs.getByText("Fix the marked cells, then save again. Nothing was saved."),
+        page.getByText("Fix the marked cells, then save again. Nothing was saved."),
     ).toBeVisible();
 
     await anaCell.press("Enter");
     await expect(benCell).toBeFocused();
     await benCell.fill("48");
-    await labs.getByRole("button", { name: "Save Labs scores" }).click();
-    await expect(labs.getByText("Scores saved.")).toBeVisible();
-    await expect(page.getByText("2 passed, 0 failed, pass rate 100%").first()).toBeVisible();
+    await page.getByRole("button", { name: "Save 3 changes" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(sheet.locator("tfoot tr", { hasText: "Pass rate" })).toContainText("100%");
 
     await anaCell.fill("45");
-    await labs.getByLabel("Reason for changing saved scores (optional)").fill("Rechecked");
-    await labs.getByRole("button", { name: "Save Labs scores" }).click();
-    await expect(labs.getByText("Scores saved.")).toBeVisible();
-    await labs.getByRole("button", { name: "Changes to Lab 1 for Ana Grid" }).click();
+    await page.getByLabel("Reason for changing saved scores (optional)").fill("Rechecked");
+    await page.getByRole("button", { name: "Save 1 change" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await sheet.getByRole("button", { name: "Changes to Lab 1 for Ana Grid" }).click();
     await expect(page.getByRole("dialog")).toContainText("42 → 45, by Prof. Grid Keeper");
     await expect(page.getByRole("dialog")).toContainText(": Rechecked");
 
@@ -147,6 +139,34 @@ test("the grid takes a pasted block, refuses a bad cell, saves, and keeps each c
     await expect(studentPage.getByText("45 / 50").first()).toBeVisible();
     await expect(studentPage.getByText("Locked · Official").first()).toBeVisible();
     await context.close();
+});
+
+test("the demo roster's class takes 40 pasted scores in one save, and sums up its Prelim", async ({
+    page,
+}) => {
+    const { classId, names } = resetDemoRoster();
+    expect(names).toHaveLength(40);
+    await page.goto("/");
+    await signIn(page, { email: "maria@faculty.edu", password: "password123" });
+    await page.waitForURL("**/professor/classes");
+
+    // T-JM-89's made-up Prelim: 30 of the 40 pass.
+    await page.goto(`/professor/classes/${classId}?tab=scores&term=prelim`);
+    const prelim = page.getByRole("region", { name: "Prelim sheet" });
+    await expect(prelim.locator("tfoot tr", { hasText: "Pass rate" })).toContainText("75%");
+
+    await page.getByRole("tab", { name: "Midterm" }).click();
+    const midterm = page.getByRole("region", { name: "Midterm sheet" });
+    const scores = names.map((_, index) => String(index % 11));
+    await paste(midterm.getByLabel(`TLA.1 for ${names[0]}`), `${scores.join("\n")}\n`);
+    await expect(midterm.getByLabel(`TLA.1 for ${names[39]}`)).toHaveValue(scores[39]);
+    await page.getByRole("button", { name: "Save 40 changes" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    await page.reload();
+    await expect(
+        page.getByRole("region", { name: "Midterm sheet" }).getByLabel(`TLA.1 for ${names[39]}`),
+    ).toHaveValue(scores[39]);
 });
 
 test("class settings change the terms and outcomes, and attendance is taken", async ({ page }) => {
@@ -177,8 +197,8 @@ test("class settings change the terms and outcomes, and attendance is taken", as
     await page.getByRole("button", { name: "Save attendance" }).click();
     await expect(page.getByRole("tab", { name: "Attendance" })).toBeVisible();
 
-    await page.getByRole("tab", { name: "Scores" }).click();
-    await expect(page.getByRole("button", { name: "Term 1" }).first()).toBeVisible();
+    await page.getByRole("tab", { name: "Class record" }).click();
+    await expect(page.getByRole("tab", { name: "Term 1" })).toBeVisible();
     await expect(page.getByText("No course outcomes yet")).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Attendance" }).click();

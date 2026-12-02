@@ -6,7 +6,6 @@ import {
     addSession,
     addStudent,
     createClass,
-    createTask,
     deleteClass,
     deleteSession,
     deleteTask,
@@ -18,7 +17,7 @@ import {
     makeJoinCode,
     removeStudent,
     saveMarks,
-    saveOfficialScores,
+    saveRecord,
     turnOffJoinCode,
     updateClass,
     updateTask,
@@ -86,27 +85,27 @@ describe("classes service", () => {
         expect(server.callsTo("DELETE", "/classes/4/students/101")).toHaveLength(1);
     });
 
-    it("adds, edits and deletes tasks, saves official scores and reads their changes (T-JM-67)", async () => {
+    it("edits and deletes a task, saves the class record and reads the score changes (T-JM-86)", async () => {
+        const saved = { tasks: [{ id: 9, key: "new-1" }], scores: [] };
         const server = fakeApi({
-            "POST /classes/:id/tasks": ({ body }) => ({
-                status: 201,
-                data: { data: { id: 9, ...body } },
-            }),
             "PATCH /tasks/:id": ({ body }) => ({ data: { id: 9, ...body } }),
             "DELETE /tasks/:id": () => ({ status: 204 }),
-            "PUT /classes/:id/official-scores": ({ body }) => ({ data: body.entries }),
+            "PUT /classes/:id/record": () => ({ data: saved }),
             "GET /classes/:id/score-changes": () => ({ data: [{ id: 1 }] }),
         });
 
-        expect((await createTask(4, { title: "Lab 1" })).id).toBe(9);
         await updateTask(9, { maxScore: 60 }, "t1");
         expect(server.callsTo("PATCH", "/tasks/9")[0].body).toEqual({
             maxScore: 60,
             updatedAt: "t1",
         });
         await deleteTask(9);
-        const entries = [{ taskId: 9, enrolmentId: 1, officialScore: "4", updatedAt: null }];
-        expect(await saveOfficialScores(4, entries)).toEqual(entries);
+        const payload = {
+            tasks: [{ id: null, key: "new-1", title: "Lab 1" }],
+            scores: [{ taskId: "new-1", enrolmentId: 1, officialScore: "4", updatedAt: null }],
+        };
+        expect(await saveRecord(4, payload)).toEqual(saved);
+        expect(server.callsTo("PUT", "/classes/4/record")[0].body).toEqual(payload);
         expect(await fetchClassScoreChanges(4)).toEqual([{ id: 1 }]);
     });
 

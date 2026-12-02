@@ -116,8 +116,8 @@ changes.
 
 ## 8. A full class for the class record (T-JM-89)
 
-The class-record tasks work with a class of 40, as the professor's own sheets have. For a tester
-who reaches them:
+The class-record tasks work with a class of 40, as the professor's own sheets have, from "The
+whole class on one sheet" on (`TASKS.md`). For a tester who reaches them:
 
 ```sh
 php artisan qa:roster <lastname> --env=qa

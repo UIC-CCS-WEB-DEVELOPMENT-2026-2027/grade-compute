@@ -337,6 +337,10 @@
     --spacing-picker-list: min(55vh, 26.25rem);
     --spacing-rule-dialog-list: min(40vh, 18.75rem);
 
+    /* The class record's sheet scrolls inside its own area past this height,
+       so its header rows stay in view (spec/roles/professor.md §11). */
+    --spacing-record-sheet: 70vh;
+
     /* Decorative glyphs that stand in for icons (the celebration's sparkle
        and trophy). They are not text, so they sit outside the text roles. */
     --text-glyph: 2.25rem;

@@ -74,14 +74,6 @@ export async function removeStudent(classId, studentId) {
     notifyDataChanged();
 }
 
-// POST /api/classes/{id}/tasks: term, criterionKey, title, description,
-// maxScore. Returns the task, numbered next in its criterion.
-export async function createTask(classId, fields) {
-    const response = await api.post(`/classes/${classId}/tasks`, fields);
-    notifyDataChanged();
-    return response.data.data;
-}
-
 // PATCH /api/tasks/{id}: title, description or maxScore, with the updatedAt it
 // was loaded with. 422 "Some scores are higher than this maximum."
 export async function updateTask(id, fields, updatedAt) {
@@ -96,11 +88,12 @@ export async function deleteTask(id) {
     notifyDataChanged();
 }
 
-// PUT /api/classes/{id}/official-scores: the grid's changed cells, all saved
-// or none. 422 with errors["entries.<n>.officialScore"]; 409 with the newer
-// cells in `current`. Returns the saved cells.
-export async function saveOfficialScores(classId, entries) {
-    const response = await api.put(`/classes/${classId}/official-scores`, { entries });
+// PUT /api/classes/{id}/record: the class record's one save (T-JM-86), all or
+// nothing. payload: { tasks, scores, reason } (features/professor/lib/record.js
+// getRecordPayload). 422 with errors by path; 409 with { tasks, scores } as
+// they are now in `current`. Returns { tasks (each new one with its key), scores }.
+export async function saveRecord(classId, payload) {
+    const response = await api.put(`/classes/${classId}/record`, payload);
     notifyDataChanged();
     return response.data.data;
 }

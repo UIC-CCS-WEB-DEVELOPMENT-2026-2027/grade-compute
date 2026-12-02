@@ -114,6 +114,57 @@ export function calculateOfficialGrade(studentRecord, term, computationRule) {
     return calculateTermGrade(studentRecord, term, computationRule, false);
 }
 
+// A task's official percentage (the class record's "base 40" columns,
+// spec/roles/professor.md §5): its official score over its maximum, lifted by
+// the rule's linear base. With "empty tasks counted as zero", a professor's
+// task with no official score counts as 0. Null when it doesn't count.
+export function calculateOfficialTaskPercentage(task, computationRule) {
+    const settings = getRuleSettings(computationRule);
+    const [counted] = countedTasks([task], false, settings);
+    return counted ? convertPercent(settings, (counted.score / counted.maxScore) * 100) : null;
+}
+
+// The ids of a criterion's deepest criteria in the rule's tree, or the
+// criterion itself when it is one of effectiveMultipliers' leaves.
+function leafIdsOf(computationRule, criterionId) {
+    const find = (nodes) => {
+        for (const node of nodes ?? []) {
+            if (node.id === criterionId) return node;
+            const found = find(node.children);
+            if (found) return found;
+        }
+        return null;
+    };
+    const leaves = (node) => (node.children?.length ? node.children.flatMap(leaves) : [node.id]);
+    const node = find(computationRule?.criteria);
+    if (node) return leaves(node);
+    return criterionId in (computationRule?.effectiveMultipliers ?? {}) ? [criterionId] : [];
+}
+
+// A criterion's official grade in a term (the class record's computed
+// columns and the course outcomes, spec/roles/professor.md §5, §9): a leaf's
+// grade from its tasks, or a parent's from its leaves, weighed as the rule
+// weighs them and renormalised over those that have a grade, with the rule's
+// linear base but without its conversion table or rounding (those turn the
+// term grade into a report grade). Null when nothing counts.
+export function calculateOfficialCriterionGrade(studentRecord, term, computationRule, criterionId) {
+    const ids = leafIdsOf(computationRule, criterionId);
+    if (!ids.length) return null;
+    const settings = getRuleSettings(computationRule);
+    const reduced = {
+        ...computationRule,
+        effectiveMultipliers: Object.fromEntries(
+            ids.map((id) => [id, computationRule.effectiveMultipliers?.[id] ?? 0]),
+        ),
+        settings: {
+            ...settings,
+            conversion: settings.conversion === "table" ? "none" : settings.conversion,
+            rounding: "none",
+        },
+    };
+    return calculateTermGrade(studentRecord, term, reduced, false);
+}
+
 // Grade including self-reported scores and custom tasks.
 // Official scores still take priority over self-reported ones.
 export function calculateUnofficialGrade(studentRecord, term, computationRule) {

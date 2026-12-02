@@ -1,0 +1,533 @@
+// The class record (spec/roles/professor.md §5, §9, §11, T-JM-86): one sheet
+// per grading period, laid out like the professor's own grading sheets, and a
+// Summary sheet. Pure functions: the sheet's columns and header rows, the
+// unsaved edits, the values the computed columns show (worked out by
+// lib/grades.js), the browser's checks, what one save sends, and the footer
+// rows.
+//
+// A task is referred to by its id once saved, or by the key the browser gave
+// it while it's new ("new-3"). edits = { tasks: { ref: { title, maxScore } },
+// newTasks: [{ key, term, criterionKey }], scores: { cellKey: text }, nextKey }.
+import {
+    calculateOfficialCriterionGrade,
+    calculateOfficialFinalGrade,
+    calculateOfficialGrade,
+    calculateOfficialTaskPercentage,
+} from "@/lib/grades";
+import { getGradeScaleValue, getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
+import { ruleToTree } from "@/lib/rules";
+import { validateScore } from "@/lib/scores";
+import { TERM_KEYS } from "@/lib/terms";
+import { getAttainment, getOutcomeGrade } from "@/features/professor/lib/outcomes";
+
+export const EMPTY_EDITS = { tasks: {}, newTasks: [], scores: {}, nextKey: 1 };
+
+export const MAX_MESSAGE = "Please enter a whole-number maximum score greater than zero.";
+
+// The key of one cell: a student's enrolment and a task (its id or new key).
+export function cellKey(enrolmentId, ref) {
+    return `${enrolmentId}:${ref}`;
+}
+
+// The empty column at the end of a leaf criterion's group, where a new task is typed.
+export function placeholderRef(term, leafId) {
+    return `+${term}:${leafId}`;
+}
+
+const isWhole = (text) => /^\d+$/.test(String(text ?? "").trim());
+
+// ---------------------------------------------------------------------------
+// The saved data
+// ---------------------------------------------------------------------------
+
+// Each saved cell of the roster (GET /api/classes/{id}/students): its official
+// score and the updatedAt the save sends back.
+export function getSavedCells(roster) {
+    const cells = {};
+    for (const entry of roster) {
+        for (const criteria of Object.values(entry.grades ?? {})) {
+            for (const tasks of Object.values(criteria ?? {})) {
+                for (const task of Array.isArray(tasks) ? tasks : []) {
+                    cells[cellKey(entry.id, task.id)] = {
+                        saved: task.officialScore ?? null,
+                        updatedAt: task.scoreUpdatedAt ?? null,
+                    };
+                }
+            }
+        }
+    }
+    return cells;
+}
+
+const savedText = (savedCells, key) => {
+    const saved = savedCells[key]?.saved;
+    return saved === null || saved === undefined ? "" : String(saved);
+};
+
+// The term whose sheet opens when the link names none: the latest of the
+// class's terms with a saved task, so a finished Prelim doesn't come first
+// (owner decision, 2026-12-03); the first term when none has one.
+export function getOpeningTerm(terms, tasks) {
+    const used = new Set(tasks.map((task) => task.term));
+    return terms.findLast((term) => used.has(term.key))?.key ?? terms[0].key;
+}
+
+// ---------------------------------------------------------------------------
+// Tasks, saved and new, with what was typed over them
+// ---------------------------------------------------------------------------
+
+// Every task of the record, saved and new: { ref, term, criterionKey, task
+// (the saved one, or null), title, maxText, maxScore (the maximum in effect:
+// the typed one when it's a whole number above 0, else the saved one) }.
+export function getRecordTasks(tasks, edits) {
+    const toRecordTask = (ref, term, criterionKey, task) => {
+        const typed = edits.tasks[ref] ?? {};
+        const title = typed.title ?? task?.title ?? "";
+        const maxText = typed.maxScore ?? (task ? String(task.maxScore) : "");
+        const typedMax = isWhole(maxText) && Number(maxText) > 0 ? Number(maxText) : null;
+        return {
+            ref,
+            term,
+            criterionKey,
+            task,
+            title,
+            maxText,
+            maxScore: typedMax ?? task?.maxScore ?? null,
+        };
+    };
+    return [
+        ...[...tasks]
+            .sort((a, b) => a.sequenceNumber - b.sequenceNumber || a.id - b.id)
+            .map((task) => toRecordTask(task.id, task.term, task.criterionKey, task)),
+        ...edits.newTasks.map((item) => toRecordTask(item.key, item.term, item.criterionKey, null)),
+    ];
+}
+
+// A cell's text: what was typed, or the saved score.
+export function getCellText(edits, savedCells, key) {
+    return key in edits.scores ? edits.scores[key] : savedText(savedCells, key);
+}
+
+// ---------------------------------------------------------------------------
+// Editing
+// ---------------------------------------------------------------------------
+
+// A saved or new task's title or number of items ("title" or "maxScore").
+export function editTask(edits, ref, field, value) {
+    return pruneNewTasks({
+        ...edits,
+        tasks: { ...edits.tasks, [ref]: { ...edits.tasks[ref], [field]: value } },
+    });
+}
+
+export function editScore(edits, key, value) {
+    return pruneNewTasks({ ...edits, scores: { ...edits.scores, [key]: value } });
+}
+
+// Typing into a leaf's empty column makes a new task there: returns the
+// edits with it, and its key.
+export function addNewTask(edits, term, criterionKey) {
+    const key = `new-${edits.nextKey}`;
+    return {
+        edits: {
+            ...edits,
+            newTasks: [...edits.newTasks, { key, term, criterionKey }],
+            nextKey: edits.nextKey + 1,
+        },
+        key,
+    };
+}
+
+// A new task whose title, number of items and cells are all empty again is
+// dropped, so it doesn't count as a change.
+function pruneNewTasks(edits) {
+    const isEmpty = ({ key }) =>
+        !String(edits.tasks[key]?.title ?? "").trim() &&
+        !String(edits.tasks[key]?.maxScore ?? "").trim() &&
+        !Object.entries(edits.scores).some(
+            ([cell, text]) => cell.endsWith(`:${key}`) && String(text).trim(),
+        );
+    const empty = edits.newTasks.filter(isEmpty).map((item) => item.key);
+    if (!empty.length) return edits;
+    return {
+        ...edits,
+        newTasks: edits.newTasks.filter((item) => !empty.includes(item.key)),
+        tasks: Object.fromEntries(
+            Object.entries(edits.tasks).filter(([ref]) => !empty.includes(ref)),
+        ),
+        scores: Object.fromEntries(
+            Object.entries(edits.scores).filter(
+                ([cell]) => !empty.some((key) => cell.endsWith(`:${key}`)),
+            ),
+        ),
+    };
+}
+
+// The edits without a task's (after it's deleted, or its details were saved
+// from its menu: "fields" keeps its cells).
+export function dropTaskEdits(edits, ref, { fieldsOnly = false } = {}) {
+    const tasks = { ...edits.tasks };
+    delete tasks[ref];
+    if (fieldsOnly) return { ...edits, tasks };
+    return {
+        ...edits,
+        tasks,
+        newTasks: edits.newTasks.filter((item) => item.key !== ref),
+        scores: Object.fromEntries(
+            Object.entries(edits.scores).filter(([cell]) => !cell.endsWith(`:${ref}`)),
+        ),
+    };
+}
+
+// A block copied from Excel or Google Sheets: rows by line, cells by tab.
+export function parsePaste(text) {
+    const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
+    if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+    return lines.map((line) => line.split("\t").map((cell) => cell.trim()));
+}
+
+// The edits after pasting `block` with its top-left cell at (rowIndex,
+// columnIndex) of the score cells: rows are enrolment ids, columns task refs.
+// What falls outside them is left out.
+export function applyPaste(edits, rowIds, columnRefs, rowIndex, columnIndex, block) {
+    const scores = { ...edits.scores };
+    block.forEach((values, rowOffset) => {
+        const enrolmentId = rowIds[rowIndex + rowOffset];
+        if (enrolmentId === undefined) return;
+        values.forEach((value, columnOffset) => {
+            const ref = columnRefs[columnIndex + columnOffset];
+            if (ref !== undefined) scores[cellKey(enrolmentId, ref)] = value;
+        });
+    });
+    return pruneNewTasks({ ...edits, scores });
+}
+
+// ---------------------------------------------------------------------------
+// A term's sheet: columns and header rows
+// ---------------------------------------------------------------------------
+
+// The rule's criteria as a tree of { id, name, share (of its parent, in
+// hundredths of a percent), children, depth }.
+function criteriaTree(rule) {
+    const withDepth = (nodes, depth) =>
+        (nodes ?? []).map((node) => ({
+            id: node.id,
+            name: node.name,
+            share: node.share,
+            depth,
+            children: withDepth(node.children, depth + 1),
+        }));
+    return withDepth(ruleToTree(rule).children, 1);
+}
+
+const leavesOf = (node) => (node.children.length ? node.children.flatMap(leavesOf) : [node]);
+
+// A term's sheet. Returns { depth, groupRows, leaves, raw, computed }:
+// - groupRows: one header row per level of the rule, each cell { id, name,
+//   colSpan, rowSpan, leaf } over its leaves' raw columns (a leaf above the
+//   deepest level reaches down to it)
+// - raw: the raw columns, leaf by leaf: { ref, leafId, leafName, recordTask }
+//   for each task, then { ref, leafId, leafName, placeholder: true }
+// - computed: { kind: "task", ref, label } for each task's percentage, then
+//   { kind: "criterion", id, label, share } for each criterion (a parent after
+//   its children), then { kind: "term" }, and "scale" and "descriptor" when
+//   the rule has a grade scale or descriptors
+export function getSheetColumns(rule, recordTasks, term) {
+    const tree = criteriaTree(rule);
+    const depth = Math.max(1, ...tree.flatMap(leavesOf).map((leaf) => leaf.depth));
+    const raw = [];
+    const width = {};
+    for (const leaf of tree.flatMap(leavesOf)) {
+        const own = recordTasks.filter(
+            (item) => item.term === term && item.criterionKey === leaf.id,
+        );
+        own.forEach((recordTask) =>
+            raw.push({ ref: recordTask.ref, leafId: leaf.id, leafName: leaf.name, recordTask }),
+        );
+        raw.push({
+            ref: placeholderRef(term, leaf.id),
+            leafId: leaf.id,
+            leafName: leaf.name,
+            placeholder: true,
+        });
+        width[leaf.id] = own.length + 1;
+    }
+    const span = (node) =>
+        node.children.length
+            ? node.children.reduce((sum, child) => sum + span(child), 0)
+            : width[node.id];
+
+    const groupRows = Array.from({ length: depth }, () => []);
+    const visit = (node) => {
+        const leaf = node.children.length === 0;
+        groupRows[node.depth - 1].push({
+            id: node.id,
+            name: node.name,
+            colSpan: span(node),
+            rowSpan: leaf ? depth - node.depth + 1 : 1,
+            leaf,
+        });
+        node.children.forEach(visit);
+    };
+    tree.forEach(visit);
+
+    const settings = getRuleSettings(rule);
+    const criteria = [];
+    const postOrder = (node, path) => {
+        const names = [...path, node.name];
+        node.children.forEach((child) => postOrder(child, names));
+        // A parent by its name ("CO1"); a leaf with its parent's ("CO1 TLA").
+        criteria.push({
+            kind: "criterion",
+            id: node.id,
+            label: node.children.length ? node.name : names.slice(-2).join(" "),
+            share: node.share,
+        });
+    };
+    tree.forEach((node) => postOrder(node, []));
+    const computed = [
+        ...raw
+            .filter((column) => !column.placeholder)
+            .map((column) => ({
+                kind: "task",
+                ref: column.ref,
+                label: `${column.recordTask.title || "New task"} %`,
+            })),
+        ...criteria,
+        { kind: "term" },
+        ...(settings.gradeScale.length ? [{ kind: "scale" }] : []),
+        ...(settings.descriptors.length ? [{ kind: "descriptor" }] : []),
+    ];
+    return { depth, groupRows, raw, computed };
+}
+
+// ---------------------------------------------------------------------------
+// The computed columns
+// ---------------------------------------------------------------------------
+
+// A student's record as lib/grades.js reads it, with what was typed counted
+// at once: each task with the maximum in effect and the score typed (a score
+// that isn't valid counts as none).
+export function buildRecordEntry(entry, recordTasks, edits, savedCells) {
+    const grades = Object.fromEntries(TERM_KEYS.map((term) => [term, {}]));
+    for (const item of recordTasks) {
+        if (item.maxScore === null) continue;
+        const text = getCellText(edits, savedCells, cellKey(entry.id, item.ref)).trim();
+        const score = text !== "" && validateScore(text, item.maxScore).ok ? Number(text) : null;
+        const term = (grades[item.term] ??= {});
+        (term[item.criterionKey] ??= []).push({
+            id: item.ref,
+            maxScore: item.maxScore,
+            officialScore: score,
+            isCustomTask: false,
+        });
+    }
+    return { id: entry.id, name: entry.name, grades };
+}
+
+// The values of one student's computed columns in a term, in `computed`'s order.
+export function getComputedValues(recordEntry, rule, term, computed) {
+    const settings = getRuleSettings(rule);
+    const termGrade = calculateOfficialGrade(recordEntry, term, rule);
+    const tasks = Object.values(recordEntry.grades[term] ?? {}).flat();
+    return computed.map((column) => {
+        if (column.kind === "task") {
+            const task = tasks.find((item) => item.id === column.ref);
+            return task ? calculateOfficialTaskPercentage(task, rule) : null;
+        }
+        if (column.kind === "criterion") {
+            return calculateOfficialCriterionGrade(recordEntry, term, rule, column.id);
+        }
+        if (column.kind === "term") return termGrade;
+        if (column.kind === "scale") return getGradeScaleValue(settings, termGrade);
+        return termGrade === null ? null : getGradeStatus(settings, termGrade).label;
+    });
+}
+
+// A number as the sheet shows it: 1 decimal, without a trailing zero, or "—".
+export function formatSheetNumber(value) {
+    if (value === null || value === undefined) return "—";
+    return typeof value === "number" ? String(Number(value.toFixed(1))) : String(value);
+}
+
+// ---------------------------------------------------------------------------
+// The footer rows and the Summary sheet
+// ---------------------------------------------------------------------------
+
+// Who passed a term ("prelim", …) or the final grade ("final"), at the rule's
+// passing grade: { passed, failed, rate }, the rate in percent (1 decimal) of
+// the students who have a grade, or null when none has.
+export function getPassSummary(entries, rule, term) {
+    const settings = getRuleSettings(rule);
+    let passed = 0;
+    let failed = 0;
+    for (const entry of entries) {
+        const grade =
+            term === "final"
+                ? calculateOfficialFinalGrade(entry, rule)
+                : calculateOfficialGrade(entry, term, rule);
+        const status = getGradeStatus(settings, grade).key;
+        if (status === "passing") passed += 1;
+        else if (status === "below") failed += 1;
+    }
+    const graded = passed + failed;
+    return { passed, failed, rate: graded ? Math.round((passed / graded) * 1000) / 10 : null };
+}
+
+// Each course outcome's attainment in a term or for the course ("course"),
+// by the criterion it's on: { criterionKey: { label, passed, below, rate,
+// attained } }.
+export function getOutcomeFooters(entries, rule, outcomes, term, termKeys) {
+    const rows = getAttainment(entries, rule, outcomes, term, termKeys);
+    return Object.fromEntries(
+        (outcomes ?? []).map((outcome, index) => [outcome.criterionKey, rows[index]]),
+    );
+}
+
+// One student's row of the Summary sheet: each term's grade, the final grade
+// (each with its grade-scale value and descriptor) and each outcome's grade
+// for the course.
+export function getSummaryRow(recordEntry, rule, termKeys, outcomes) {
+    const settings = getRuleSettings(rule);
+    const withWords = (grade) => ({
+        grade,
+        scale: getGradeScaleValue(settings, grade),
+        descriptor: grade === null ? null : getGradeStatus(settings, grade).label,
+    });
+    return {
+        terms: Object.fromEntries(
+            termKeys.map((term) => [
+                term,
+                withWords(calculateOfficialGrade(recordEntry, term, rule)),
+            ]),
+        ),
+        final: withWords(calculateOfficialFinalGrade(recordEntry, rule)),
+        outcomes: (outcomes ?? []).map((outcome) =>
+            getOutcomeGrade(recordEntry, rule, outcome.criterionKey, "course", termKeys),
+        ),
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Checking and saving
+// ---------------------------------------------------------------------------
+
+// A score cell's message, or "" when its text is a valid score or empty
+// (spec/grading-rules.md §4, score-entry validation).
+export function getCellError(text, maxScore) {
+    if (maxScore === null) return "";
+    return validateScore(String(text ?? "").trim(), maxScore).ok
+        ? ""
+        : `Enter a score between 0 and ${maxScore}.`;
+}
+
+// A new or changed task's messages, with the API's words: { title, maxScore }.
+export function getTaskErrors(recordTask) {
+    const errors = {};
+    const title = recordTask.title.trim();
+    if (!title) errors.title = "Please enter a task name.";
+    else if (title.length > 100) errors.title = "Use 100 characters or fewer.";
+    const max = String(recordTask.maxText ?? "").trim();
+    if (!isWhole(max) || Number(max) < 1 || Number(max) > 100000) errors.maxScore = MAX_MESSAGE;
+    return errors;
+}
+
+const isChangedTask = (item, edits) =>
+    item.task === null ||
+    (item.ref in edits.tasks &&
+        (item.title.trim() !== item.task.title ||
+            String(item.maxText).trim() !== String(item.task.maxScore)));
+
+// What the browser refuses before saving: { tasks: { ref: { title, maxScore } },
+// cells: { key: message } }, every sheet's.
+export function getRecordErrors(recordTasks, enrolmentIds, edits, savedCells) {
+    const tasks = {};
+    const cells = {};
+    for (const item of recordTasks) {
+        if (isChangedTask(item, edits)) {
+            const found = getTaskErrors(item);
+            if (Object.keys(found).length) tasks[item.ref] = found;
+        }
+        for (const enrolmentId of enrolmentIds) {
+            const key = cellKey(enrolmentId, item.ref);
+            const message = getCellError(getCellText(edits, savedCells, key), item.maxScore);
+            if (message) cells[key] = message;
+        }
+    }
+    return { tasks, cells };
+}
+
+// How many refused cells each term's sheet has: { term: n }.
+export function countErrorsByTerm(errors, recordTasks) {
+    const termOf = Object.fromEntries(recordTasks.map((item) => [String(item.ref), item.term]));
+    const counts = {};
+    const add = (ref, n) => {
+        const term = termOf[String(ref)];
+        if (term) counts[term] = (counts[term] ?? 0) + n;
+    };
+    Object.entries(errors.tasks).forEach(([ref, found]) => add(ref, Object.keys(found).length));
+    Object.keys(errors.cells).forEach((key) => add(key.slice(key.indexOf(":") + 1), 1));
+    return counts;
+}
+
+// What PUT /api/classes/{id}/record takes: { tasks, scores, reason }, the new
+// and changed tasks and the cells whose text differs from the saved score.
+export function getRecordPayload(recordTasks, edits, savedCells, reason = "") {
+    const tasks = recordTasks
+        .filter((item) => isChangedTask(item, edits))
+        .map((item) => ({
+            id: item.task ? item.task.id : null,
+            key: item.task ? null : item.ref,
+            term: item.term,
+            criterionKey: item.criterionKey,
+            title: item.title.trim(),
+            maxScore: Number(String(item.maxText).trim()),
+            updatedAt: item.task ? item.task.updatedAt : null,
+        }));
+    const scores = Object.entries(edits.scores).flatMap(([key, typed]) => {
+        const text = String(typed).trim();
+        if (text === savedText(savedCells, key)) return [];
+        const split = key.indexOf(":");
+        const ref = key.slice(split + 1);
+        return [
+            {
+                taskId: /^\d+$/.test(ref) ? Number(ref) : ref,
+                enrolmentId: Number(key.slice(0, split)),
+                officialScore: text === "" ? null : text,
+                updatedAt: savedCells[key]?.updatedAt ?? null,
+            },
+        ];
+    });
+    const why = reason.trim();
+    return { tasks, scores, ...(why ? { reason: why } : {}) };
+}
+
+// How many unsaved changes the record has: each new or changed task, and each
+// changed score.
+export function countChanges(payload) {
+    return payload.tasks.length + payload.scores.length;
+}
+
+// The API's 422 errors by path, on the record's tasks and cells: { tasks,
+// cells, other } (other: messages that belong to no cell).
+export function mapRecordErrors(payload, fieldErrors) {
+    const tasks = {};
+    const cells = {};
+    const other = [];
+    for (const [path, message] of Object.entries(fieldErrors ?? {})) {
+        const task = path.match(/^tasks\.(\d+)\.(\w+)$/);
+        const score = path.match(/^scores\.(\d+)\.\w+$/);
+        if (task && payload.tasks[Number(task[1])]) {
+            const sent = payload.tasks[Number(task[1])];
+            const field = task[2] === "title" ? "title" : "maxScore";
+            const ref = sent.id ?? sent.key;
+            tasks[ref] = { ...tasks[ref], [field]: message };
+        } else if (score && payload.scores[Number(score[1])]) {
+            const sent = payload.scores[Number(score[1])];
+            cells[cellKey(sent.enrolmentId, sent.taskId)] = message;
+        } else {
+            other.push(message);
+        }
+    }
+    return { tasks, cells, other };
+}

@@ -19,6 +19,7 @@ use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\Professor\AttendanceController;
 use App\Http\Controllers\Professor\ClassController;
+use App\Http\Controllers\Professor\ClassRecordController;
 use App\Http\Controllers\Professor\ClassTaskController;
 use App\Http\Controllers\Professor\OfficialScoreController;
 use App\Http\Controllers\Professor\RosterController;
@@ -135,6 +136,7 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::patch('/tasks/{task}', [ClassTaskController::class, 'update'])->whereNumber('task');
         Route::delete('/tasks/{task}', [ClassTaskController::class, 'destroy'])->whereNumber('task');
         Route::put('/classes/{class}/official-scores', [OfficialScoreController::class, 'update'])->whereNumber('class');
+        Route::put('/classes/{class}/record', [ClassRecordController::class, 'update'])->whereNumber('class');
         Route::get('/classes/{class}/score-changes', [OfficialScoreController::class, 'changes'])->whereNumber('class');
         Route::get('/classes/{class}/attendance', [AttendanceController::class, 'index'])->whereNumber('class');
         Route::post('/classes/{class}/sessions', [AttendanceController::class, 'storeSession'])->whereNumber('class');

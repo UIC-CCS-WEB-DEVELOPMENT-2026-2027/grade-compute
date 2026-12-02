@@ -5,8 +5,10 @@ import { FIXED_NOW_ISO } from "@/test/fixedDate.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     updateTermTasks,
+    calculateOfficialCriterionGrade,
     calculateOfficialFinalGrade,
     calculateOfficialGrade,
+    calculateOfficialTaskPercentage,
     calculateUnofficialFinalGrade,
     calculateUnofficialGrade,
     getOfficialAssessments,
@@ -333,5 +335,70 @@ describe("getOfficialAssessments", () => {
     it("returns an empty list when there are no term grades", () => {
         expect(getOfficialAssessments(null)).toEqual([]);
         expect(getOfficialAssessments(undefined)).toEqual([]);
+    });
+});
+
+// The class record's computed columns (spec/roles/professor.md §5, T-JM-86).
+describe("a task's official percentage and a criterion's official grade", () => {
+    // CO1 (TLA 30%, AT 70%) is 60% of the grade, the exam 40%; base 40; empty
+    // tasks counted as zero.
+    const outcomesRule = {
+        criteria: [
+            {
+                id: "co1",
+                name: "CO1",
+                weight: 0.6,
+                children: [
+                    { id: "tla", name: "TLA", weight: 0.3, children: [] },
+                    { id: "at", name: "AT", weight: 0.7, children: [] },
+                ],
+            },
+            { id: "exam", name: "Exam", weight: 0.4, children: [] },
+        ],
+        effectiveMultipliers: { tla: 0.18, at: 0.42, exam: 0.4 },
+        settings: {
+            conversion: "linear",
+            conversionBase: 40,
+            emptyTasks: "zero",
+            rounding: "whole",
+            conversionTable: [],
+        },
+    };
+    const record = recordWith({
+        tla: [makeTask("t1", 10, 8), makeTask("t2", 10)], // 88 and 40 (empty) → 64
+        at: [makeTask("a1", 20, 15)], // 85
+        exam: [],
+    });
+
+    it("lifts a task's percentage by the linear base, and counts an empty task as 0 when the rule does", () => {
+        expect(calculateOfficialTaskPercentage(makeTask("t1", 10, 8), outcomesRule)).toBe(88);
+        expect(calculateOfficialTaskPercentage(makeTask("t2", 10), outcomesRule)).toBe(40);
+        expect(calculateOfficialTaskPercentage(makeTask("t2", 10), rule)).toBeNull();
+        expect(calculateOfficialTaskPercentage(makeTask("t1", 10, 7), rule)).toBe(70);
+        expect(calculateOfficialTaskPercentage(makeTask("t3", 0, 7), rule)).toBeNull();
+    });
+
+    it("gives a leaf the mean of its tasks and a parent the weighted mean of its leaves, unrounded", () => {
+        expect(calculateOfficialCriterionGrade(record, "prelim", outcomesRule, "tla")).toBe(64);
+        expect(calculateOfficialCriterionGrade(record, "prelim", outcomesRule, "at")).toBe(85);
+        // 64 × 0.3 + 85 × 0.7 = 78.7, not rounded to 79.
+        expect(calculateOfficialCriterionGrade(record, "prelim", outcomesRule, "co1")).toBeCloseTo(
+            78.7,
+            9,
+        );
+        // The term grade is rounded; the criterion grades are not.
+        expect(calculateOfficialGrade(record, "prelim", outcomesRule)).toBe(79);
+    });
+
+    it("is null for a criterion with nothing to count, or one the rule doesn't have", () => {
+        expect(calculateOfficialCriterionGrade(record, "prelim", outcomesRule, "exam")).toBeNull();
+        expect(calculateOfficialCriterionGrade(record, "prelim", outcomesRule, "quiz")).toBeNull();
+        expect(calculateOfficialCriterionGrade(record, "midterm", outcomesRule, "co1")).toBeNull();
+    });
+
+    it("reads a rule's leaves from effectiveMultipliers when it has no criteria tree", () => {
+        const flat = { effectiveMultipliers: { AT: 0.7, Exam: 0.3 } };
+        const flatRecord = recordWith({ AT: [makeTask("a", 20, 15)] });
+        expect(calculateOfficialCriterionGrade(flatRecord, "prelim", flat, "AT")).toBe(75);
     });
 });
