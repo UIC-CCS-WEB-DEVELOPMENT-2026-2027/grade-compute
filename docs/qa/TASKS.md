@@ -737,20 +737,22 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 
 1. As your parent: register as Rosa Villanueva with your QA parent email, and ask to be linked to your student as Mother.
 2. As your student: allow the request if you're asked, and check where it stands.
-3. As your admin: check the request and approve it.
-4. As your parent: find your linked student.
+3. As your parent: check where your request stands.
+4. As your admin: check the request and approve it.
+5. As your parent: find your linked student.
 
 ### Steps
 
 1. Register your parent account as Rosa Villanueva with your QA parent email.
 2. As your parent, ask to be linked to your student as Mother. The site asks for one of three things: a link code from the student, the guardian details the student gave, or the student's name and number. Get whatever it asks for from your student account.
 3. If your student is asked to allow the request, allow it.
-4. As your administrator, check the request and approve it.
-5. Check the link as your student and as your parent.
+4. As your parent, check that the request now waits for the school.
+5. As your administrator, check the request and approve it.
+6. Check the link as your student and as your parent.
 
 ### Expected result (reviewer only)
 
-One parent link, method code, details or name_number (the parent's variant), status approved, approved by the tester's administrator, with an activity log entry. A details or name_number request waited for the student's Allow first; a code request did not. The student sees the parent as "Linked"; the parent sees the student. The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
+The parent account has a variant (profiles.parent_link_variant: code, details or name_number) and was asked only for that variant's fields besides Relationship: Link code (code); Student number, Your full name and Your email (details); or Student's full name and Student number (name_number). Sending says "Request sent. The school will check it." (code) or "Request sent. The student and the school will check it." (details, name_number). A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for the school to confirm." A details or name_number request first showed the parent "Waiting for the student to confirm" and waited for the student's Allow; a code request did not, and the code stopped working. After the Allow, the parent's request said "Waiting for the school to confirm". In the end: one parent link, method the parent's variant, status approved, approved by the tester's administrator, with a parent_link.approved activity log entry. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
 
 ## QA-35 · Keep your account safe
 
