@@ -4,8 +4,8 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 `AGENTS.md` §2, logged in `SPEC.md` §11. Sign-in, the student endpoints (§5.1 to §5.5, and the
 student's side of §5.7) and the QA routes (§5.9) are built (T-JM-4, T-JM-5, T-JM-51), and the
 React app uses them (T-JM-6).
-The professor, parent and administrator endpoints are `[PLANNED]`: the role workspaces (T-JM-9
-to T-JM-11) add them.
+The professor, parent and administrator endpoints are built too (T-JM-62 to T-JM-77, the role
+workflow), and the role workspaces use them.
 
 The Laravel API in `backend/` is the only way the React app reads or writes data. Endpoints are
 in `backend/routes/api.php`.
@@ -90,10 +90,10 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`) | 201, the user, signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent." |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`) | 201, the user, signed in. A parent is given a variant at random (`spec/roles/parent.md` §2) | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent." |
 | `POST /api/login` | guest | `email`, `password`, `remember` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school's administrator." |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto` | — |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto`, and `linkVariant`: a parent's A/B variant (`code`, `details` or `name_number`; given then if the account had none), null for other roles | — |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
 
 ### 5.2 Settings (F14)
@@ -120,7 +120,7 @@ are caught before a request is sent.
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
-| `GET /api/enrolments` | student | `semester`, `academicYear` (default: the current ones) | the student's enrolments, each as a full record in the shape `frontend/src/lib/` reads today (`grades.{term}.{criterionKey}` holds the task list, each task with its `officialScore` and `studentReportedScore`; `targetGradeSandbox` holds the targets and term plans) with its class (subject code and name, professor, section, semester, units, status), rule and verification request | — |
+| `GET /api/enrolments` | student | `semester`, `academicYear` (default: the current ones) | the student's enrolments, each as a full record in the shape `frontend/src/lib/` reads today (`grades.{term}.{criterionKey}` holds the task list, each task with its `officialScore` and `studentReportedScore`; `targetGradeSandbox` holds the targets and term plans) with its class (subject code and name, professor, section, semester, units, grading periods, status), rule and verification request | — |
 | `GET /api/enrolments/{id}` | its student | — | one record | 404 |
 | `POST /api/enrolments` | student | `subjectCode`, `subjectName`, `professorName`, `programSection`, `computationRuleId` | 201. A student-made class in the current semester (`pending`, 3 units, target 90), its enrolment and a verification request (F4) | 422: "You already have a subject with that code this semester." (the check is per semester and academic year, so a retake is allowed); a rule the student can't use |
 | `GET /api/classes/join/{code}` | student | — | the professor's class: subject, professor, section, semester, rule name; and `linksEnrolmentId` if the student has a student-made subject with the same code in the same semester, with `linkChanges`: `ruleFrom`, `ruleTo`, `tasksKept`, `tasksNotCounted`, `draftScoresDropped` (`spec/roles/professor.md` §6) | 404: "This code isn't valid. Ask your professor for a new one."; 409: "You're already in this class." |
@@ -141,51 +141,72 @@ whole link happens, or nothing changes.
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: a whole number as digits in text, or null or "" to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
 | `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target grade from 0 to 100." |
 | `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
+| `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
 
 ### 5.5 Rules (F10)
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
-| `GET /api/rules` | student, professor | — | the rules the user can use: their own, the templates, and (for a student) their classes' rules. Each has `isTemplate`, `canEdit` and its usage (the user's classes that use it) | — |
+| `GET /api/rules` | student, professor | — | the rules the user can use: their own, the templates, and (for a student) their classes' rules. Each has `isTemplate`, `canEdit` and its usage (the user's classes that use it, each `{classId, subjectCode, subjectName, programSection, studentCount}`) | — |
 | `GET /api/rules/{id}` | who can see it | — | the rule | 404 |
-| `POST /api/rules` | student, professor | `ruleName`, `tags`, `schools`, `criteria`, `effectiveMultipliers` | 201, the rule, owned by the caller | 422: the rule editor's messages (`spec/grading-rules.md` §4, rule maths); multipliers that don't match the tree's leaves or don't add up to 1 |
+| `POST /api/rules` | student, professor | `ruleName`, `tags`, `schools`, `criteria`, `effectiveMultipliers`, and `settings` (optional; an object, or null for none) | 201, the rule, owned by the caller, with its `settings` (every default filled in, or null) | 422: the rule editor's messages (`spec/grading-rules.md` §4, rule maths and rule settings), a setting's under `settings.<name>`; multipliers that don't match the tree's leaves or don't add up to 1 |
 | `PUT /api/rules/{id}` | its owner | the same, and `updatedAt` | the rule | 403 for a rule the caller can read but doesn't own; 409; 422 |
 | `POST /api/rules/{id}/duplicate` | who can see it | — | 201, the copy, owned by the caller and named as `getCopyName` does | 404 |
 | `DELETE /api/rules/{id}` | its owner | `replacementRuleId` when the rule is in use | 204. Classes using it move to the replacement | 403; 422: "Choose the rule these subjects will use next." or "Choose a different rule that still exists." |
 
 "At least one grade computation rule must exist" no longer applies: the template rules always do.
 
+Every rule the API returns, here and as an enrolment's `rule` (§5.3), has its `settings`, or null
+for today's behaviour (T-JM-63).
+
 ### 5.6 Classes, tasks and official scores (professor)
+
+The classes and their join codes are built (T-JM-65). A class is `{id, subjectCode, subjectName,
+programSection, semester, academicYear, units, status, joinCode, studentCount, rule,
+updatedAt}`; `rule` is the whole rule (§5.5). `POST /api/classes/{id}/join-code` answers the
+class with its new code. The 422 messages are `spec/roles/professor.md` §2's; a `PATCH` whose
+`updatedAt` is out of date answers 409 with `message` "This class was changed since you opened
+it." and `current`, the class now. Another professor's class is a 404 on every route.
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `GET /api/classes` | professor | `semester`, `academicYear` | the professor's classes, with student counts | — |
-| `POST /api/classes` | professor | `subjectCode`, `subjectName`, `programSection`, `semester`, `academicYear`, `units`, `computationRuleId` | 201, the class with its join code | 422: a rule that isn't the professor's; `units` 1–10 |
+| `POST /api/classes` | professor | `subjectCode`, `subjectName`, `programSection`, `semester`, `academicYear`, `units`, `computationRuleId`, and optionally `gradingPeriods`, `schoolLevel`, `courseOutcomes` | 201, the class with its join code, `gradingPeriods`, `schoolLevel`, `courseOutcomes` and `officialScoreCount` | 422: a rule that isn't the professor's; `units` 1–10; `spec/roles/professor.md` §8–§9's messages |
 | `GET /api/classes/{id}` | its professor | — | the class, its rule and its tasks | 404 |
-| `PATCH /api/classes/{id}` | its professor | any of the fields above, and `updatedAt` | the class | 409; 422 |
+| `PATCH /api/classes/{id}` | its professor | any of the fields above, `attendance` (the settings, or null to turn it off), and `updatedAt` | the class, with `attendance` | 409; 422 |
 | `DELETE /api/classes/{id}` | its professor | — | 204 | 422: "Remove the students first, then delete the class." |
 | `POST /api/classes/{id}/join-code` | its professor | — | a new join code; the old one stops working | — |
 | `DELETE /api/classes/{id}/join-code` | its professor | — | 204, joining turned off | — |
-| `GET /api/classes/{id}/students` | its professor | — | the roster: each student's name, email and section, and their official scores (the enrolment shape in §5.3, official fields only). The browser works out each student's missing tasks from it (`spec/roles/professor.md` §3) | — |
-| `POST /api/classes/{id}/students` | its professor | `email` | 201, the enrolment | 404: "No student account uses this email."; 409: "This student is already in this class." or "This student added this subject themselves. Ask them to join with the class code, so they can link it." |
+| `GET /api/classes/{id}/students` | its professor | — | the roster, by name: each `{id (the enrolment), studentId, name, email, programSection, grades}`, where `grades` has the class's tasks in the enrolment shape of §5.3 with official fields only (`officialScore`, `officialScoredAt`, and `scoreUpdatedAt` for the grid's saves), never a self-reported score, a custom task, a target or a plan. The browser works out each student's missing tasks from it (`spec/roles/professor.md` §3) | 404 for another professor's class |
+| `POST /api/classes/{id}/students` | its professor | `email` (any case) | 201, the student's roster entry (above), with a target of 90 | 404: "No student account uses this email." (also for an email of another role); 409: "This student is already in this class." or "This student added this subject themselves. Ask them to join with the class code, so they can link it."; 422: "Enter the student's email." or "Enter a valid email address." |
 | `DELETE /api/classes/{id}/students/{studentId}` | its professor | — | 204, the enrolment and its data removed | 404 |
 | `POST /api/classes/{id}/tasks` | its professor | `term`, `criterionKey`, `title`, `description`, `maxScore` | 201, the task, numbered next in its criterion | 422 |
 | `PATCH /api/tasks/{id}` | its class's professor | any of `title`, `description`, `maxScore`, and `updatedAt` | the task | 409; 422: "Some scores are higher than this maximum." |
 | `DELETE /api/tasks/{id}` | its class's professor | — | 204, with its scores | 404 |
-| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null and `reason` is optional (up to 200 characters) | 200, the saved scores. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with each changed entry's current score; 422 with `errors["entries.3.officialScore"]` |
-| `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes: task, student, old and new score, who, when, reason | — |
+| `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null, `updatedAt` is the score's as loaded (the roster's `scoreUpdatedAt`, null for none) and `reason` is optional (up to 200 characters) | 200, the saved cells, each `{taskId, enrolmentId, officialScore, updatedAt}`. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with `current`, each changed entry's cell as it is now; 422 with `errors["entries.3.officialScore"]`: "Enter a score between 0 and &lt;max&gt;." or "This score is not in this class." |
+| `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes, newest first: `taskId`, `taskTitle`, `enrolmentId`, `studentName`, `oldScore`, `newScore`, `changedBy`, `changedAt`, `reason` | 404 for another professor's class |
+| `GET /api/classes/{id}/attendance` | its professor | — | the sessions, oldest first, each `{id, heldOn, marks: {enrolmentId: status}}` | 404 |
+| `POST /api/classes/{id}/sessions` | its professor | `heldOn` (`YYYY-MM-DD`) | 201, the session | 422: "Choose the date of the session.", "This class already has a session on that date." or "Turn attendance on in Class settings first." |
+| `DELETE /api/class-sessions/{id}` | its class's professor | — | 204, with its marks | 404 |
+| `PUT /api/class-sessions/{id}/marks` | its class's professor | `marks`: up to 500 of `{enrolmentId, status}`, `status` `present`, `late`, `absent` or null to clear | the session, all marks saved in one transaction | 422: "This student is not in this class.", "Choose present, late or absent." |
+
+Tasks are built (T-JM-67): `GET /api/classes/{id}` includes the class's `tasks`, each `{id, term,
+criterionKey, sequenceNumber, title, description, maxScore, updatedAt}`; `POST
+/api/classes/{id}/tasks` numbers the task next in its term and criterion; the task form's 422
+messages are `spec/roles/professor.md` §5's; a `PATCH /api/tasks/{id}` with an old `updatedAt`
+answers 409 with `current`. A student's own task is a 404 to these routes.
 
 ### 5.7 Parent links and the parent portal
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/parent-link-codes` | student | — | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | — |
-| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `pending`, `approved`, `rejected`) and, when rejected, the note: for a student, the parents' names and emails; for a parent, the students' names and sections (approved links only show the section) | — |
-| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A: 201, the request, `pending`. B: 201, the request, `waiting_for_student`. C: 202, with no body, whether or not a student matches | 403 if the fields don't belong to the parent's variant; A, 422: "This code isn't valid. Ask the student for a new one."; B, 422: "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for the school to confirm." |
+| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `pending`, `approved`, `rejected`) and, when rejected, the note: for a student, the parents' names and emails; for a parent, the students' names, and for an approved link also their `id` and section | — |
+| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A: 201, the request, `pending`; the code stops working. B: 201, the request, `waiting_for_student`. C: 202, with no body, whether or not a student matches; a match makes a `waiting_for_student` request. A student is matched among active students by their student number, then B by a guardian detail with the same name (ignoring case) and email, C by the same full name (ignoring case). A rejected request between the same parent and student is replaced by the new one | 403: "This way of linking isn't available for your account." if a field belongs to another variant; 422: the field messages of `spec/roles/parent.md` §2; A, 422 (`code`): "This code isn't valid. Ask the student for a new one." (wrong, expired or used); B, 422 (`details`): "These details don't match a student's guardian details. Ask the student to check their Settings."; A and B, 409: "You're already linked to this student, or waiting for the school to confirm." (C answers 202 instead); 429 after five a minute |
 | `POST /api/parent-links/{id}/allow` | the link's student | — | the request, now `pending` | 404; 409 if it isn't waiting for the student |
 | `POST /api/parent-links/{id}/decline` | the link's student | — | the request, now `rejected` | 404; 409 as above |
 | `DELETE /api/parent-links/{id}` | the link's student or parent | — | 204, the link or the waiting request removed | 404 |
-| `GET /api/parent/students/{studentId}/enrolments` | a linked parent | `semester`, `academicYear` | the student's enrolments, official data only: no custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked |
+| `GET /api/parent/students/{studentId}/enrolments` | a parent with an approved link to the student | `semester`, `academicYear` (the current semester by default) | the student's enrolments in professors' classes that semester, official data only: `id`, `class` (`id`, `subjectCode`, `subjectName`, `professorName`, `programSection`, `semester`, `academicYear`, `units`, `gradingPeriods`), `rule` (`ruleName`, `criteria`, `effectiveMultipliers`, `settings`) and `grades` (by term and criterion, the class's tasks: `id`, `type`, `sequenceNumber`, `title`, `maxScore`, `officialScore`, `officialScoredAt`). No custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked, or the link isn't approved; 422: "Choose first, second or summer." or "Write the academic year as 2026-2027." |
 
 ### 5.8 Administrator
 
@@ -193,26 +214,26 @@ Every endpoint here is for the `admin` role only. Lists are paginated (§1).
 
 | Method and path | Accepts | Returns | Errors |
 | --- | --- | --- | --- |
-| `GET /api/admin/summary` | — | waiting professors, waiting verification requests, waiting parent link requests, accounts by role | — |
-| `GET /api/admin/users` | `role`, `status`, `search`, `page` | accounts: name, email, role, status, registered; a student's section | — |
-| `GET /api/admin/users/{id}` | — | one account, with its parent links | 404 |
-| `POST /api/admin/users` | `name`, `email`, `temporaryPassword` | 201, a new administrator who must change the password | 422 |
-| `PATCH /api/admin/users/{id}` | `status` (`active` or `deactivated`) | the account. Deactivating signs out its sessions | 422: "You can't deactivate your own account." or "At least one administrator must stay active." |
+| `GET /api/admin/summary` | — | `waitingProfessors`, `waitingRequests`, `waitingParentLinks`, and `accountsByRole` (a count for each role) | — |
+| `GET /api/admin/users` | `role`, `status`, `search` (name or email), `page` | accounts, newest first: `id`, `name`, `email`, `role`, `status`, `registeredAt`; a student's `programSection` | — |
+| `GET /api/admin/users/{id}` | — | one account, as in the list plus `mustChangePassword`, with its `parentLinks` (as a student or as a parent): `id`, `relationship`, `status`, `otherId`, `otherName`, `otherEmail`, `createdAt` | 404 |
+| `POST /api/admin/users` | `name`, `email`, `temporaryPassword` | 201, a new administrator who must change the password | 422: F1's name, email and password messages; "An account already uses this email." |
+| `PATCH /api/admin/users/{id}` | `status` (`active` or `deactivated`) | the account. Deactivating signs out its sessions | 422: "You can't deactivate your own account.", "At least one administrator must stay active." or, for a professor waiting for approval, "This professor is waiting for approval. Approve or reject them first." |
 | `POST /api/admin/users/{id}/approve` | — | the professor, now `active` | 409 if not a pending professor |
-| `POST /api/admin/users/{id}/reject` | — | the professor, now `deactivated` | 409 as above |
+| `POST /api/admin/users/{id}/reject` | — | the professor, now `deactivated`; its sessions are signed out | 409 as above |
 | `PUT /api/admin/users/{id}/temporary-password` | `password` | 204. The account must change it, and its sessions are signed out | 422: F1's password rules |
-| `GET /api/admin/verification-requests` | `status`, `page` | requests, waiting ones first | — |
-| `POST /api/admin/verification-requests/{id}/propose-link` | `classId` (a professor's class) | the request, now `link_proposed` | 409; 422 if the class isn't a professor's |
-| `POST /api/admin/verification-requests/{id}/reject` | `note` (up to 200 characters) | the request; the class becomes `rejected` (still usable) | 409 |
-| `GET /api/admin/classes` | `search`, `semester`, `kind` (`professor` or `student`), `page` | classes, with their student counts; professors' classes are the ones to pick for a link | — |
-| `GET /api/admin/classes/{id}` | — | the class, and its roster: each student's name, email and section. No scores or grades | 404 |
-| `GET /api/admin/subjects` | `search`, `page` | the subject catalogue | — |
-| `PATCH /api/admin/subjects/{id}` | `subjectCode`, `subjectName` | the subject | 422: "A subject with this code and name already exists." |
+| `GET /api/admin/verification-requests` | `status`, `page` | requests, waiting ones first, then the newest: `id`, `status`, `student` (`id`, `name`, `email`), `subjectCode`, `subjectName`, `programSection`, `professorName` (as typed), `requestedAt`, `note`, `proposedClass` (as in `classes`), `decidedBy` (a name), `decidedAt` | — |
+| `POST /api/admin/verification-requests/{id}/propose-link` | `classId` (a professor's class) | the request, now `link_proposed` | 409: "This request is no longer waiting for a decision."; 422: "Choose a class a professor teaches." or "This student is already in that class." |
+| `POST /api/admin/verification-requests/{id}/reject` | `note` (required, up to 200 characters) | the request; the class becomes `rejected` (still usable) | 409 as above; 422: "Write a note for the student." or "Keep the note to 200 characters or fewer." |
+| `GET /api/admin/classes` | `search` (subject code or name, section, professor), `semester`, `kind` (`professor` or `student`), `page` | classes, newest first, with their student counts: `id`, `subjectCode`, `subjectName`, `programSection`, `semester`, `academicYear`, `professorName`, `kind`, `status`, `studentCount`; professors' classes are the ones to pick for a link | — |
+| `GET /api/admin/classes/{id}` | — | the class as in the list, with `ruleName` and its `roster`: each student's `id`, `name`, `email` and `programSection`. No scores or grades | 404 |
+| `GET /api/admin/subjects` | `search` (code or name), `page` | the subject catalogue, by code then name: `id`, `subjectCode`, `subjectName`, `classCount` | — |
+| `PATCH /api/admin/subjects/{id}` | `subjectCode` (saved in capitals, up to 20 characters), `subjectName` (up to 100) | the subject | 422: "A subject with this code and name already exists.", "Enter the subject code.", "Enter the subject name." |
 | `GET /api/admin/parent-links` | `status`, `page` | parent link requests, waiting ones first (never one still waiting for the student): the parent, the relationship, the student (name, number, section), the variant, the date | — |
-| `POST /api/admin/parent-links/{id}/approve` | — | the link, now `approved` | 409 if it's already decided |
-| `POST /api/admin/parent-links/{id}/reject` | `note` (up to 200 characters) | the link, now `rejected` | 409 |
-| `DELETE /api/admin/parent-links/{id}` | — | 204 | 404 |
-| `GET /api/admin/audit-logs` | `userId`, `action`, `from`, `to`, `page` | the activity log, newest first | — |
+| `POST /api/admin/parent-links/{id}/approve` | — | the link, now `approved`: `id`, `status`, `method`, `relationship`, `parent` (`id`, `name`, `email`), `student` (`id`, `name`, `email`, `studentNumber`, `programSection`), `requestedAt`, `note`, `decidedBy`, `decidedAt`; the list's items have the same fields | 409: "This request was already decided." (also for one still waiting for the student) |
+| `POST /api/admin/parent-links/{id}/reject` | `note` (required, up to 200 characters) | the link, now `rejected` | 409 as above; 422: "Write a note for the parent." or "Keep the note to 200 characters or fewer." |
+| `DELETE /api/admin/parent-links/{id}` | — | 204. Any link or request, with its `parent_link.removed` entry | 404 |
+| `GET /api/admin/audit-logs` | `userId`, `action`, `from`, `to` (Manila days, `Y-m-d`), `page` | the activity log, newest first: `id`, `at`, `adminId`, `adminName`, `action`, `subjectType`, `subjectId`, `summary` | 422: "The end date must be on or after the start date." |
 
 Each administrator action writes an `audit_logs` row in the same transaction as the action itself:
 who, what, which record, a short summary, when (`spec/roles/admin.md` §9, owner decision, CP3, 2026-11-29). A
@@ -222,14 +243,18 @@ temporary password is never written to it.
 
 For the QA task panel (F25). Every route here answers **404** when `APP_ENV=production`, and for
 any account that doesn't belong to a QA tester (`users.qa_tester_id`), so production has no QA
-routes to find. Each answers the tester's state: `task` (the open task, or null) and `remaining`
-(the tasks still to do that the tester's roles allow). A task has `key` (`QA-1`), `title`, `goal`,
-`roles`, `stepsShown`, and `steps` once shown. The expected result is never sent.
+routes to find. Each answers the tester's state: `task` (the open task, or null), `remaining`
+(the tasks still to do that the tester's roles allow) and `opensAt` (with no task open, when the
+next task opens if it waits for the next day; otherwise null). A task has `key` (`QA-1`),
+`title`, `goal`, `roles`, `stepsShown`, and `steps` once shown; a task in parts also has `parts`
+(each `{role, text}`) and `part`, the one the tester is on (from 1). The expected result is never
+sent.
 
 | Method and path | Accepts | Returns | Errors |
 | --- | --- | --- | --- |
 | `GET /api/qa/task` | — | the state | — |
-| `POST /api/qa/task/next` | — | the state, with the next task in order open; `task` stays null when none is left | 409: "Finish or skip your current task first." |
+| `POST /api/qa/task/next` | — | the state, with the next task in order open; `task` stays null when none is left | 409: "Finish or skip your current task first."; "Your next task opens on Thursday, 3 December." while it waits for the next day (Manila time) |
+| `POST /api/qa/task/part` | — | the state, with the open task on its next part | 409: "This is the task's last part."; "Ask for a task first." |
 | `POST /api/qa/task/steps` | — | the state, with `steps`. Records when the steps were first shown | 409: "Ask for a task first." |
 | `POST /api/qa/task/done` | `feedback` (up to 2000 characters) | the state, with `task` null | 422: "Tell us what was hard, confusing or missing."; 409 as above |
 | `POST /api/qa/task/skip` | `reason` (up to 2000 characters) | the state, with `task` null | 422: "Tell us why you're skipping this task."; 409 as above |
@@ -270,7 +295,9 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 - **Loading** follows T-JM-6's convention: shadcn's `Skeleton` where the layout's shape is known
   (tables, cards, charts), and a pending button or spinner for actions.
 - **Messages** come from one helper in `frontend/src/services/` (T-JM-6), which turns the statuses
-  in §4 into their wording, so every screen words the same error the same way.
+  in §4 into their wording, so every screen words the same error the same way. It also keeps the
+  API's own message (never a 500's), for a form whose 404 or 409 can mean more than one thing,
+  such as adding a student by email (T-JM-66).
 - **Grades** are still computed in the browser with `frontend/src/lib/`, from the records the API
   returns (§5.3).
 
@@ -285,6 +312,13 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `rules/{id}` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
 | Settings (F14) | `profile`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
+
+**The parent's screens** (`spec/roles/parent.md`, T-JM-76, T-JM-77):
+
+| Screen | Reads | Writes |
+| --- | --- | --- |
+| Students (`/parent`), the sidebar's list | `parent-links`, `semesters/current`, `parent/students/{id}/enrolments` | `POST parent-links`, `DELETE parent-links/{id}` |
+| A student's subjects (`/parent/students/:studentId`) | `parent-links`, `semesters/current`, `parent/students/{id}/enrolments` | — |
 
 ## 7. Laravel practices the API follows
 

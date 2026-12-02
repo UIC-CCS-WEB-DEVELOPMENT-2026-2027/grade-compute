@@ -17,16 +17,15 @@ such as "SPEC.md §4" or "F9" still points to one place.
 | §3 Features (F1–F25) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
-| Professor role `[PLANNED]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
-| Administrator role `[PLANNED]` | `spec/roles/admin.md` | touches the administrator workspace, verification requests, parent link requests or the activity log |
-| Parent role `[PLANNED]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
-| API `[PLANNED]` | `spec/api.md` | reads or writes data through the API, or adds an endpoint |
+| Professor role `[BUILT]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
+| Administrator role `[BUILT]` | `spec/roles/admin.md` | touches the administrator workspace, verification requests, parent link requests or the activity log |
+| Parent role `[BUILT]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
+| API `[BUILT]` | `spec/api.md` | reads or writes data through the API, or adds an endpoint |
 
-**Role specs.** Professor, parent and administrator workspaces are `[PLANNED]` (§6, F20).
-When the owner approves a task for one, its spec starts as `spec/roles/<role>.md` (for
-example `spec/roles/professor.md`), through the protocol. A role file describes only what
-that role sees and does. For shared rules it links to §4 and §5 instead of repeating them.
-The student is the only built role, so the student spec stays in `spec/features.md`.
+**Role specs.** The professor, parent and administrator workspaces are `[BUILT]` (§6, F20;
+the role workflow, T-JM-62 to T-JM-79), each described in `spec/roles/<role>.md`. A role file
+describes only what that role sees and does. For shared rules it links to §4 and §5 instead of
+repeating them. The student spec stays in `spec/features.md`.
 
 **One changelog.** A change to any spec file is logged in §11 of this file.
 
@@ -76,25 +75,32 @@ hosts and deploy steps as production (T-JM-8), with its own TiDB database, `APP_
 its own front end (`docs/qa/SETUP.md`). Testers use it as real users would, cold starts and
 redeploys included. Each tester has one account per role they test, `<lastname>.<role>@qa.test`,
 with made-up details: the roles that register do so through the normal form, and `QaSeeder`
-makes only the administrator accounts (`spec/data-model.md` §5). A tester's data builds up from
-task to task (`docs/qa/TASKS.md`) and is reset only by the owner, with
+makes only the administrator accounts (`spec/data-model.md` §5). The tasks follow a real term of
+about four weeks, day by day, some done in parts by different accounts and some opening only the
+next day (`docs/qa/TASKS.md`, written as `docs/qa/WRITING_TASKS.md` says). A tester's data builds
+up from task to task and is reset only by the owner, with
 `php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
-from. QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
+from. Every role is tested there (`QA_ROLES=student,professor,admin,parent`), and every
+checkpoint can be restored, the professor's, administrator's and parent's included (T-JM-78).
+QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
 `qa:` command refuse to run, and no account belongs to a tester. Testers ask for their tasks and
 give feedback on the QA task panel (F25), which production leaves out.
 
-**After Phase 1, specified ahead and built one at a time** (`[PLANNED]`, each in `spec/roles/`):
+**After Phase 1, the role workspaces** (`[BUILT]` in the role workflow, T-JM-62 to T-JM-79,
+each in `spec/roles/`):
 
-- **Professor workspace** (`spec/roles/professor.md`): classes with the professor's own rules,
-  a roster with missing tasks, tasks, and official scores with their change history.
-- **Administrator workspace** (`spec/roles/admin.md`): approving professor accounts and parent
-  links, verifying student-added subjects by linking them to their professor's class, managing
-  accounts and classes, and an activity log.
-- **Parent portal** (`spec/roles/parent.md`): a read-only view of a linked student's official
-  grades, once an administrator has approved the link.
+- **Professor workspace** (`spec/roles/professor.md`, built in T-JM-65 to T-JM-70): classes with
+  the professor's own rules, a roster with missing tasks, tasks, and official scores with their
+  change history, class settings, course outcomes and attendance. Excel import and export stays
+  `[PLANNED]`, on the back burner.
+- **Administrator workspace** (`spec/roles/admin.md`, built in T-JM-71 to T-JM-75): approving
+  professor accounts and parent links, verifying student-added subjects by linking them to their
+  professor's class, managing accounts and classes, and an activity log.
+- **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
+  a linked student's official grades, once an administrator has approved the link.
 
-Until a workspace is built, its role can sign in only to a page that says the workspace is coming
-soon (§6). Registrar and school (client) accounts aren't specified yet (T-JM-35).
+Each role signs in to its own workspace (§6). Registrar and school (client) accounts aren't
+specified yet (T-JM-35).
 
 **Every school level.** CompUGrade serves elementary, high-school and college classes. A school
 level changes only the class's settings and its rule's settings (grading periods, score
@@ -139,9 +145,9 @@ Moved to `spec/data-model.md`.
 
 The server enforces everything below: a Laravel policy checks each request, and the React app
 only hides what a role can't use. A request that breaks a rule is refused with 403, or 404 for a
-record the caller may not see (`spec/api.md`). The student's side is built; the professor,
-administrator and parent workspaces are `[PLANNED]` (T-JM-9 to T-JM-11), and until each is built
-its role is locked (below).
+record the caller may not see (`spec/api.md`). The student's side and the professor,
+administrator and parent workspaces are built (T-JM-62 to T-JM-79); each role opens only its own
+addresses (below).
 
 **Accounts**
 
@@ -170,7 +176,7 @@ its role is locked (below).
 | Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | read, write | no |
 | A student-made class (one student's own subject) | its student: read, write, remove | no | read, with its roster; link or reject | no |
 | A professor's class | its students: read | its professor: read, write | read, with its roster | no |
-| Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read | no |
+| Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read | read: the rules of a linked student's professors' classes, through the portal (T-JM-77) |
 | Tasks of a professor's class | its students: read | its professor: read, write | no | linked parents: read |
 | Custom tasks | their own: read, write | no | no | no |
 | Official scores | their own: read | their classes': read, write | no | linked students': read |
@@ -190,11 +196,13 @@ its role is locked (below).
   or sandbox plans. A parent sees only what an approved link allows, and only official subjects
   (`spec/roles/parent.md`).
 
-**Locked roles before their workspace is built.** A professor, administrator or parent who signs
-in while their workspace doesn't exist yet sees these messages (F1): "Login verified. The
-Professor Workspace is coming soon." for a professor, and "Login verified. This workspace is not
-available yet." for the others. The commented-out professor and admin routes in
-`frontend/src/app/App.jsx` stay as they are until their workspace's task replaces them.
+**Each role's own addresses (T-JM-62).** After signing in, each role lands on its own page: a
+student on `/student/dashboard`, a professor on `/professor/classes`, an administrator on `/admin`
+and a parent on `/parent`. Each role opens only its own addresses and `/settings`; another role's
+address sends them to their own landing page, and a visitor who isn't signed in to the login page,
+which brings them back afterwards. A `pending` professor sees only "Your professor account is
+waiting for an administrator's approval.", and an account that `mustChangePassword` sees only
+the form to choose a new password; both have Log Out (F1).
 
 ## 7. UX principles (from the project details)
 
@@ -240,21 +248,21 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 
 **Recorded as the code behaves:**
 
-- **D1 Official scores:** only in stored data until the professor workspace exists (F6).
+- **D1 Official scores:** entered by the class's professor in the professor workspace (F6, T-JM-67).
 - **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17).
 - **D4 Historical analytics:** term grade only; GPA and category trends are `[PARTIAL]` (F11).
 - **D6 Subject emoji and accent colour:** `[PLANNED]` (F16).
 - **D7 Mascot:** `[PLANNED]` (F19).
 - **D8 Conversational copy:** `[PARTIAL]` (F18).
 - **D13 "Empty":** a recorded task with no score; future tasks are only the sandbox's upcoming count (F6).
-- **D14 Locked roles:** placeholder code exists (§6).
+- **D14 Locked roles:** replaced by each role's own addresses (§6, T-JM-62).
 
 **Settled with an owner decision:**
 
 - **D2 Who writes rules:** professor-made subjects use the professor's rule, and student-made subjects use the student's (F10).
 - **D5 Progress metaphor:** a gauge, to be enhanced after the clean-up job (F17, §2).
 - **D9, D10 Semesters:** fixed in a follow-up branch (§2).
-- **D11 Verification:** admin-side and `[PLANNED]`; unverified subjects are usable (F3).
+- **D11 Verification:** admin-side and built (`spec/roles/admin.md` §5, T-JM-72); unverified subjects are usable (F3).
 - **D12 Things the UI shows that don't exist:** built in a follow-up branch (§2).
 - **D15 Sandbox draft scores:** a bug with an approved fix (§4 note).
 
@@ -321,3 +329,78 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-01:** `spec/roles/parent.md` §2: the parents' A/B test gives every parent a random variant on every site until the owner ends it (T-JM-61, privacy review PR6, owner approved).
 - **2026-12-01:** §2, §8, §9: notifications, chat, tickets and Report a problem approved; several schools excluded for now; the long-term vision approved on the back burner; the homepage hero approved (T-JM-12); every school level (T-JM-61, owner approved).
 - **2026-12-01:** §4 (`spec/grading-rules.md`), `spec/roles/professor.md` §8–§12, `spec/data-model.md` §5: rule settings and templates for every school level, class settings, course outcomes, attendance, the spreadsheet-like grid and Excel (on the back burner), all `[PLANNED]` (T-JM-61, owner approved).
+- **2026-12-02:** F25 (`spec/features.md`): the QA panel's tasks in parts and tasks that open the next day (T-JM-58, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.9: the QA state's `opensAt`, `parts` and `part`, and `POST /api/qa/task/part` (T-JM-58, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`): `qa_tasks.parts`, `qa_tasks.opens_next_day` and `qa_assignments.part` (T-JM-58, owner approved, 2026-12-02).
+- **2026-12-02:** §2: the test site's tasks follow a real term, day by day, some in parts and some opening the next day (T-JM-58, owner approved, 2026-12-02).
+- **2026-12-02:** §6: each role's own landing page and addresses replace the locked roles (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** F1 (`spec/features.md`): every role signs in, the route guard per role, the waiting-for-approval and choose-a-new-password screens (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** F13 (`spec/features.md`): each role's sidebar menu (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** F14 (`spec/features.md`): Settings for every role; Delete my account isn't offered to professors and administrators (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** F24 (`spec/features.md`): the Not found page's way back for every role (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md`, `admin.md` and `parent.md` §1: signing in opens the role's workspace; the coming-soon messages are gone (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** §10, D14: the locked roles are replaced by each role's own addresses (T-JM-62, owner approved, 2026-12-02).
+- **2026-12-02:** §4 (`spec/grading-rules.md`): the rule settings are `[BUILT]`, with how the engine applies them and the editor's messages (T-JM-63, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`): `computation_rules.settings` (T-JM-63, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.5: rules take and return their `settings` (T-JM-63, owner approved, 2026-12-02).
+- **2026-12-02:** F10 (`spec/features.md`): the rule editor's Grading settings (T-JM-63, owner approved, 2026-12-02).
+- **2026-12-02:** §4 (`spec/grading-rules.md`): the school-level templates are `[PARTIAL]`: the college outcomes-based and DepEd (from SY 2027–2028) templates are built; the Master's, the other DepEd groups and Annex D wait for their sources (T-JM-64, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`), seed data: the level templates from `level-templates.json` (T-JM-64, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §2: the classes are built, with their wording (T-JM-65, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §3: the class code card (T-JM-65, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.6: the class endpoints as built, with their 409 (T-JM-65, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §13: the class page's tabs in the address (T-JM-65, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §3: the roster, missing tasks, adding and removing a student (T-JM-66, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.6: the roster endpoints' fields and messages (T-JM-66, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §6: the message helper keeps the API's own words for an ambiguous 404 or 409 (T-JM-66, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §5: tasks and the official-scores grid's saves, history and 409, with their wording (T-JM-67, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §11: the spreadsheet-like grid and the class summary are built (T-JM-67, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.6: official scores, score changes and tasks as built (T-JM-67, owner approved, 2026-12-02).
+- **2026-12-02:** F6 (`spec/features.md`): professors enter official scores (T-JM-67, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §8: grading periods and school level are built (T-JM-68, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §9: course outcomes and the attainment report are built (T-JM-68, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`): `school_classes.grading_periods`, `school_level` and `course_outcomes` (T-JM-68, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.6 and §5.3: the class's settings fields (T-JM-68, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §10: attendance is built, with the student's card (T-JM-69, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`): `school_classes.attendance`, `class_sessions` and `attendance_marks` (T-JM-69, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.6 and §5.4: the attendance endpoints (T-JM-69, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` §4: the professor's rule pages and the impact warning's wording (T-JM-70, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.5: a rule's usage counts each class's students (T-JM-70, owner approved, 2026-12-02).
+- **2026-12-02:** F10 (`spec/features.md`): professors use the same rule pages (T-JM-70, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §2 and §3: the overview and professor approvals are built (T-JM-71, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §9: the activity log's single writer, `AuditTrail` (T-JM-71, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.8: the summary's and users' fields; rejecting a professor signs out their sessions (T-JM-71, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §5: the verification requests page, the link dialog and rejecting (T-JM-72, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.8: the requests' and classes' fields and messages (T-JM-72, owner approved, 2026-12-02).
+- **2026-12-02:** F3 (`spec/features.md`): the requests' statuses come from an administrator's decision (T-JM-72, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §4: the accounts list and one account's page (T-JM-73, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.8: the accounts' fields and messages (T-JM-73, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §9: the account actions' log entries (T-JM-73, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §6 and §7: the classes and subjects pages (T-JM-74, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.8: one class's and the subjects' fields (T-JM-74, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §8: the parent links page and removing a link (T-JM-75, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/admin.md` §9: the activity log page and the parent-link and subject entries (T-JM-75, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.8: the parent links' and the activity log's fields (T-JM-75, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/parent.md` §2: "Link a student" as built, per variant (T-JM-76, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.1: `GET /api/user` carries a parent's `linkVariant`; registration gives a parent a variant (T-JM-76, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.7: `POST /api/parent-links` as built: matching, the replaced rejected request and the messages (T-JM-76, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`): an older parent account gets its variant on its first sign-in (T-JM-76, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/parent.md`: the parent role is `[BUILT]` (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/parent.md` §3: the linked students' cards, Remove and the sidebar's list (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/parent.md` §4: a student's subjects and one subject, read-only (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/parent.md` §6: the sidebar's students, and where the wording is (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §5.7: the portal endpoint's fields; a parent's link list carries an approved student's id (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md` §6: the parent's screens and the endpoints they use (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** §2: the parent portal is built (merged into the workspaces' list with T-JM-80's edit) (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** §6, "Who may read and write what": a parent reads the rules of a linked student's professors' classes, through the portal (T-JM-77, owner approved, 2026-12-02).
+- **2026-12-02:** §2: every role on the test site, and every checkpoint restorable (T-JM-78, owner approved, 2026-12-02).
+- **2026-12-02:** "Where things are": the professor, administrator, parent and API rows are `[BUILT]` (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** "Where things are", the role-specs paragraph: the workspaces are built (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** §2: the three role workspaces are built, Excel stays `[PLANNED]`, and the coming-soon sentence is removed (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** §6: the workspaces are built and each role opens only its own addresses (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** §10: D1 (professors enter official scores) and D11 (verification is built) (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** F20 (`spec/features.md`): the professor, parent and administrator workspaces are `[BUILT]` (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** F3, F6 and F10 (`spec/features.md`): verification built, F6 `[BUILT]`, F10's planned rule ownership built (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/roles/professor.md` and `spec/roles/admin.md`: `[BUILT]`, without the "not built yet" and "writes the wording" lines; Excel stays `[PLANNED]` (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** `spec/api.md`: the professor, parent and administrator endpoints are built (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-02:** §5 (`spec/data-model.md`): the role workspaces use their tables, and the emptied "Planned for the professor workspace's settings" list is removed (T-JM-80, owner approved, 2026-12-02).

@@ -122,7 +122,8 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 > - On the sandbox chart, tasks scored by a draft are drawn after all real scores, in rule order (owner decision, 2026-11-11).
 > - There was no migration: scores saved by the old behaviour stay real scores.
 
-**Rule settings for every school level — `[PLANNED]`** (owner decision, 2026-12-01)
+**Rule settings for every school level — `[BUILT]`** (owner decision, 2026-12-01; T-JM-63,
+`frontend/src/lib/ruleSettings.js`)
 
 Each rule may carry the settings below. Every one has a default that gives today's behaviour, so
 existing rules don't change.
@@ -153,11 +154,49 @@ existing rules don't change.
 
 A criterion may also be marked a **course outcome** (`spec/roles/professor.md` §9).
 
-**Template rules for school levels — `[PLANNED]`.** The seeder adds templates, read-only and
-duplicated before use (F10):
+How the engine applies them (T-JM-63):
 
-- "College, outcomes-based (CO1–CO3)": each course outcome 30% TLA and 70% AT, the outcomes
-  averaged for 70%, the exam 30%; linear base 40; empty tasks counted as zero
+- **Order:** each task's percentage (lifted by a linear base), each criterion's grade (the mean of
+  its tasks, or with component totals Σ score / Σ maximum, lifted once), the weighted term grade
+  renormalised over the criteria that have scores (the *initial grade*), then the conversion
+  table, then rounding. The final grade is the mean of the term grades, then rounding.
+- **Tables** are rows in ascending order, the first starting at 0, each `{min, …}`: a grade takes
+  the last row whose `min` it reaches. A conversion table's rows give the term grade (`grade`), a
+  grade scale's what is shown beside the grade (`value`, up to 10 characters), and descriptors'
+  the status's words (`label`, up to 30 characters).
+- **Rounding** is half up (84.5 becomes 85).
+- **Empty tasks counted as zero** count a professor's task with no official score as 0 in the
+  official grade only. A student's own tasks never do, and the expected grade, the history and the
+  sandbox keep treating empty tasks as still to come.
+- **Status:** "passing" or "below" comes from the rule's passing grade; its words are the
+  descriptor of the grade, when the rule has descriptors, otherwise Passing, Below passing and No
+  grades yet. The subjects table shows them, and the grade scale's value in brackets beside each
+  grade. The history's passing line is at the rule's passing grade, on Subject Detail and in the
+  sandbox; the Dashboard's all-subjects chart keeps 75.
+- **The sandbox** solves for the raw percentage needed on the remaining tasks. A linear base and
+  component totals keep the plan a straight line in R; with component totals an upcoming task is
+  assumed to have the mean maximum of its criterion's tasks (100 when it has none). With a
+  conversion table or rounding, it solves for the lowest initial grade the rule turns into the
+  target (half a point below a whole target when rounded), and shows the term grade the rule
+  gives.
+- **The editor's checks**, with the API's words: "Choose a conversion.", "Enter a base from 0 to
+  99.", "Add the table's rows, starting from 0.", "Each row starts above the one before it, from 0
+  to 100.", "Choose how empty tasks count.", "Choose a rounding.", "Enter a passing grade from 0 to
+  100.", "Give each row a value, and start the first row at 0." and "Give each row a word, and
+  start the first row at 0."
+
+**Template rules for school levels — `[PARTIAL]`.** The seeder adds templates, read-only and
+duplicated before use (F10). Built (T-JM-64, `backend/database/seeders/data/level-templates.json`,
+`LevelTemplateSeeder`, which adds only what is missing, so the owner can run it on a database that
+already has data): "College, outcomes-based (CO1–CO3)", and "DepEd: English, Filipino, Math,
+Science, AP, GMRC/VE (from SY 2027–2028)" with no conversion. Not built yet, waiting for the
+official sources: the Master's template (its full 1.0–2.0 scale and the grade where "Passed"
+starts), the other DepEd subject groups of Tables 9 and 10, and the adjusted transmutation table
+of Annex D for SY 2026–2027.
+
+- "College, outcomes-based (CO1–CO3)" `[BUILT]`: each course outcome 30% TLA and 70% AT, the
+  outcomes averaged for 70% (33.33%, 33.33% and 33.34%), the exam 30%; linear base 40; empty tasks
+  counted as zero
 - "College, Master's": TLA 30%, assessment tasks by course outcome 40%, exams 30%; linear base
   40; rounded; the 1.0–2.0 scale; "Passed" below 1.8, otherwise "No Credit"
 - DepEd, one per subject group of DO 015, s. 2026 Tables 9 and 10 (for example English, Filipino,
