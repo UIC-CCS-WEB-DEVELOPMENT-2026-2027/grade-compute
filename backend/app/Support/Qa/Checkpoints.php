@@ -6,7 +6,11 @@ use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\QaTester;
 use App\Models\SchoolClass;
+use App\Models\ScoreChange;
+use App\Models\Subject;
 use App\Models\User;
+use App\Support\RuleSettings;
+use App\Support\Semesters;
 use App\Support\StudentSubjects;
 use Database\Seeders\ComputationRuleSeeder;
 use Illuminate\Support\Carbon;
@@ -79,9 +83,9 @@ class Checkpoints
 
     /**
      * Role stages whose workspace isn't built yet, so they can't be restored
-     * (the professor's, T-JM-9).
+     * (docs/qa/WRITING_TASKS.md). Every role's workspace is built (T-JM-78).
      */
-    public const NOT_BUILT = ['professor-class', 'second-section', 'score-corrected', 'section-fixed', 'professor-midterm', 'class-outcomes', 'attendance', 'lab-rule-copy'];
+    public const NOT_BUILT = [];
 
     /** The accounts testers register themselves (QaSeeder makes the administrators). */
     public const REGISTERED_ROLES = ['student', 'professor', 'parent'];
@@ -133,6 +137,52 @@ class Checkpoints
 
     /** QA-29: the draft score tried for QA201's Quiz 5. */
     public const DRAFT_QUIZ_5 = '20';
+
+    /** QA-16: the professor's class, its subject and its rule. */
+    public const PROFESSOR_SUBJECT = ['code' => 'QA203', 'name' => 'Web Development'];
+
+    public const PROFESSOR_RULE_NAME = 'Web Lab Rule';
+
+    /** Web Lab Rule's criteria: id, name and share of the grade. */
+    public const PROFESSOR_RULE_CRITERIA = [
+        ['labs', 'Labs', 0.6],
+        ['exam', 'Exam', 0.4],
+    ];
+
+    /** QA-17: the professor's second section of QA203. */
+    public const SECOND_SECTION = 'BSIT-2B';
+
+    /**
+     * The professor's tasks and the student's official scores, by stage: term,
+     * criterion, title, maximum and score.
+     */
+    public const OFFICIAL_SCORES = [
+        'professor-class' => [
+            ['prelim', 'labs', 'Lab 1', 50, 42],
+            ['prelim', 'exam', 'Prelim Exam', 100, 81],
+        ],
+        'professor-midterm' => [
+            ['midterm', 'labs', 'Lab 2', 50, 47],
+            ['midterm', 'exam', 'Midterm Exam', 100, 88],
+        ],
+    ];
+
+    /** QA-20: Lab 1 corrected, with the professor's reason. */
+    public const LAB_1_CORRECTED = 45;
+
+    public const CORRECTION_REASON = 'Rechecked against the rubric';
+
+    /** QA-24: BSIT-2A's course outcomes. */
+    public const COURSE_OUTCOMES = [
+        ['criterionKey' => 'labs', 'label' => 'CO1', 'passingMark' => 75, 'target' => 70],
+        ['criterionKey' => 'exam', 'label' => 'CO2', 'passingMark' => 85, 'target' => 60],
+    ];
+
+    /** QA-25: BSIT-2A's attendance settings, the usual counts. */
+    public const ATTENDANCE = ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6];
+
+    /** QA-26: the professor's 50/50 copy of Web Lab Rule. */
+    public const PROFESSOR_RULE_COPY = ['name' => 'Web Lab Rule (50/50)', 'weights' => ['labs' => 0.5, 'exam' => 0.5]];
 
     /**
      * Each day's tasks and self-reported scores: subject, term, criterion,
@@ -196,7 +246,7 @@ class Checkpoints
         ));
         foreach ($stages as $stage) {
             if (in_array($stage, self::NOT_BUILT, true)) {
-                throw new InvalidArgumentException("\"$stage\" needs the professor's workspace (T-JM-9), which isn't built yet.");
+                throw new InvalidArgumentException("\"$stage\" can't be restored yet: its workspace isn't built.");
             }
         }
 
@@ -209,6 +259,7 @@ class Checkpoints
 
             $student = $tester->account('student')
                 ?? throw new InvalidArgumentException("{$tester->lastname} has no student account yet: they register it in the first task.");
+            self::clearProfessor($tester);
             self::clear($student);
             foreach ($stages as $stage) {
                 self::build($stage, $tester, $student);
@@ -245,6 +296,15 @@ class Checkpoints
                 ...self::GUARDIAN,
                 'email' => QaSite::email($tester->lastname, 'parent'),
             ]),
+            'professor-class' => self::professorClass($tester, $student),
+            'second-section' => self::secondSection($tester),
+            'score-corrected' => self::correctLab1($tester),
+            'section-fixed' => self::professorClassOf($tester, self::SECOND_SECTION)
+                ->update(['units' => 2, 'join_code' => SchoolClass::newJoinCode()]),
+            'professor-midterm' => self::officialScores($tester, $stage),
+            'class-outcomes' => self::classOutcomes($tester),
+            'attendance' => self::attendance($tester),
+            'lab-rule-copy' => self::labRuleCopy($tester),
             'parent-link' => self::parentLink($tester, $student),
             'drafts' => self::drafts($student),
             default => null, // start and signed-up: the student as just registered
@@ -280,6 +340,21 @@ class Checkpoints
             'program_section' => 'New Student',
             'bio' => null,
         ]);
+    }
+
+    /**
+     * The professor's account as just registered and approved: no classes or
+     * rules. The account itself stays, as the parent's does.
+     */
+    private static function clearProfessor(QaTester $tester): void
+    {
+        $professor = $tester->account('professor');
+        if ($professor === null) {
+            return;
+        }
+        // `school_classes.computation_rule_id` is restrict: the classes go first.
+        $professor->createdClasses()->delete();
+        $professor->computationRules()->delete();
     }
 
     /** The student's rule with this name; My Lecture Rule is made the first time. */
@@ -463,6 +538,162 @@ class Checkpoints
             'decided_at' => now(),
         ]);
         $class->update(['status' => 'rejected']);
+    }
+
+    /**
+     * QA-16: the tester's professor, approved, with Web Lab Rule and QA203
+     * BSIT-2A, the student in it with the official Prelim scores.
+     */
+    private static function professorClass(QaTester $tester, User $student): void
+    {
+        $professor = self::professor($tester);
+        $professor->update(['status' => 'active']);
+        $criteria = self::PROFESSOR_RULE_CRITERIA;
+        $rule = $professor->computationRules()->create([
+            'rule_name' => self::PROFESSOR_RULE_NAME,
+            'tags' => ['Undergraduate'],
+            'schools' => ['University of the Immaculate Conception'],
+            'criteria' => array_map(
+                fn (array $leaf) => ['id' => $leaf[0], 'name' => $leaf[1], 'weight' => $leaf[2], 'children' => []],
+                $criteria,
+            ),
+            'effective_multipliers' => array_combine(array_column($criteria, 0), array_column($criteria, 2)),
+            // A rule saved from the editor has every setting's default (T-JM-63).
+            'settings' => RuleSettings::normalize([]),
+        ]);
+        $class = self::newProfessorClass($professor, self::PROFILE['program_section'], $rule, SchoolClass::newJoinCode());
+        $class->enrolments()->create([
+            'student_id' => $student->id,
+            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
+        ]);
+        self::officialScores($tester, 'professor-class');
+    }
+
+    /** QA-17: QA203 BSIT-2B, 3 units, Web Lab Rule, joining off, no students. */
+    private static function secondSection(QaTester $tester): void
+    {
+        self::newProfessorClass(self::professor($tester), self::SECOND_SECTION, self::webLabRule($tester), null);
+    }
+
+    private static function newProfessorClass(User $professor, string $section, ComputationRule $rule, ?string $joinCode): SchoolClass
+    {
+        return SchoolClass::create([
+            'subject_id' => Subject::findOrCreateFor(self::PROFESSOR_SUBJECT['code'], self::PROFESSOR_SUBJECT['name'], $professor)->id,
+            'professor_id' => $professor->id,
+            'created_by' => $professor->id,
+            'program_section' => $section,
+            'semester' => Semesters::current()['semester'],
+            'academic_year' => Semesters::current()['academicYear'],
+            'units' => 3,
+            'computation_rule_id' => $rule->id,
+            'status' => 'verified',
+            'join_code' => $joinCode,
+        ]);
+    }
+
+    /**
+     * A day's professor's tasks in QA203 BSIT-2A, each numbered next in its
+     * criterion, with the student's official scores, a minute apart.
+     */
+    private static function officialScores(QaTester $tester, string $stage): void
+    {
+        $professor = self::professor($tester);
+        $class = self::professorClassOf($tester, self::PROFILE['program_section']);
+        $enrolment = $class->enrolments()->sole();
+        $at = Carbon::now()->subDays(count(self::NAMES) - array_search($stage, self::NAMES, true));
+        foreach (self::OFFICIAL_SCORES[$stage] as [$term, $criterion, $title, $max, $score]) {
+            $at = $at->copy()->addMinute();
+            $task = $class->tasks()->create([
+                'term' => $term,
+                'criterion_key' => $criterion,
+                'sequence_number' => $class->tasks()->where('term', $term)->where('criterion_key', $criterion)->count() + 1,
+                'title' => $title,
+                'max_score' => $max,
+                'created_by' => $professor->id,
+            ]);
+            $task->scores()->create([
+                'enrolment_id' => $enrolment->id,
+                'official_score' => $score,
+                'official_scored_at' => $at,
+                'official_scored_by' => $professor->id,
+            ]);
+        }
+    }
+
+    /** QA-20: Lab 1 corrected from 42 to 45, the change recorded with its reason. */
+    private static function correctLab1(QaTester $tester): void
+    {
+        $professor = self::professor($tester);
+        $score = self::professorClassOf($tester, self::PROFILE['program_section'])
+            ->tasks()->where('title', 'Lab 1')->sole()->scores()->sole();
+        ScoreChange::create([
+            'score_id' => $score->id,
+            'old_score' => $score->official_score,
+            'new_score' => self::LAB_1_CORRECTED,
+            'changed_by' => $professor->id,
+            'reason' => self::CORRECTION_REASON,
+        ]);
+        // The first score time is kept (spec/roles/professor.md §5).
+        $score->update(['official_score' => self::LAB_1_CORRECTED, 'official_scored_by' => $professor->id]);
+    }
+
+    /** QA-24: BSIT-2A at college level with CO1 and CO2; BSIT-2B in three terms. */
+    private static function classOutcomes(QaTester $tester): void
+    {
+        self::professorClassOf($tester, self::PROFILE['program_section'])
+            ->update(['school_level' => 'college', 'course_outcomes' => self::COURSE_OUTCOMES]);
+        self::professorClassOf($tester, self::SECOND_SECTION)->update(['grading_periods' => 'three-terms']);
+    }
+
+    /** QA-25: BSIT-2A takes attendance; the student present yesterday and late today (Manila). */
+    private static function attendance(QaTester $tester): void
+    {
+        $class = self::professorClassOf($tester, self::PROFILE['program_section']);
+        $class->update(['attendance' => self::ATTENDANCE]);
+        $enrolment = $class->enrolments()->sole();
+        $today = Carbon::now(Semesters::TIMEZONE)->startOfDay();
+        foreach ([[$today->copy()->subDay(), 'present'], [$today, 'late']] as [$day, $status]) {
+            $class->sessions()->create(['held_on' => $day->toDateString()])
+                ->marks()->create(['enrolment_id' => $enrolment->id, 'status' => $status]);
+        }
+    }
+
+    /** QA-26: the professor's copy of Web Lab Rule at 50/50, saved as a new rule. */
+    private static function labRuleCopy(QaTester $tester): void
+    {
+        $rule = self::webLabRule($tester);
+        $weights = self::PROFESSOR_RULE_COPY['weights'];
+        self::professor($tester)->computationRules()->create([
+            'rule_name' => self::PROFESSOR_RULE_COPY['name'],
+            'tags' => $rule->tags,
+            'schools' => $rule->schools,
+            'criteria' => array_map(fn (array $leaf) => [...$leaf, 'weight' => $weights[$leaf['id']]], $rule->criteria),
+            'effective_multipliers' => $weights,
+            'settings' => $rule->settings,
+            'copied_from_rule_id' => $rule->id,
+        ]);
+    }
+
+    private static function professor(QaTester $tester): User
+    {
+        return $tester->account('professor')
+            ?? throw new InvalidArgumentException("{$tester->lastname} has no professor account yet: they register it in the task that makes QA203.");
+    }
+
+    private static function webLabRule(QaTester $tester): ComputationRule
+    {
+        return self::professor($tester)->computationRules()->where('rule_name', self::PROFESSOR_RULE_NAME)->first()
+            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no Web Lab Rule: it's made by an earlier task with the student, professor and admin roles.");
+    }
+
+    /** The professor's QA203 class for a section, which the professor's stages build on. */
+    private static function professorClassOf(QaTester $tester, string $section): SchoolClass
+    {
+        return SchoolClass::where('professor_id', self::professor($tester)->id)
+            ->where('program_section', $section)
+            ->whereHas('subject', fn ($subject) => $subject->where('subject_code', self::PROFESSOR_SUBJECT['code']))
+            ->first()
+            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no QA203 {$section}: it's made by an earlier task with the student, professor and admin roles.");
     }
 
     private static function enrolment(User $student, string $code): Enrolment

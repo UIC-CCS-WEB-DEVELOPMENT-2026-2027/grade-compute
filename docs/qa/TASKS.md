@@ -335,30 +335,32 @@ Quiz 2 is 18/20. QA201's Prelim grade is 84.4 (Quizzes 90%, Activities 90%, Exam
 
 ### Goal
 
-Your professor account teaches QA203 Web Development, section BSIT-2A, graded by its own rule "Web Lab Rule" (Labs 60%, Exam 40%), with two Prelim tasks: Lab 1 out of 50 and Prelim Exam out of 100. Your student account is in that class, and it shows the official Prelim scores your professor gave it: Lab 1 42 and Prelim Exam 81.
+Your professor account, approved by your administrator, teaches QA203 Web Development, section BSIT-2A, this semester, graded by its own rule "Web Lab Rule" (Labs 60%, Exam 40%), with two Prelim tasks: Lab 1 under Labs, out of 50, and Prelim Exam under Exam, out of 100. Your student account joined that class with its code, and shows the official Prelim scores your professor gave it: Lab 1 42 and Prelim Exam 81.
 
 ### Parts
 
-1. As your professor: register your professor account with your QA professor email.
+1. As your professor: register your professor account with your QA professor email, and see what it can do before it is approved.
 2. As your admin: find your professor account waiting for approval, and approve it.
-3. As your professor: set up the rule, the class and its two Prelim tasks, and find the class's code.
+3. As your professor: make the rule, then the class with it, then its two Prelim tasks, and find the class's code.
 4. As your student: join the class with its code.
-5. As your professor: enter your student's official scores for both tasks.
+5. As your professor: enter and save your student's official scores for both tasks.
 6. As your student: find those official scores and the class's Prelim grade.
 
 ### Steps
 
-1. Register your professor account with your QA professor email.
+1. Register as a professor with your QA professor email, and sign in.
 2. As your administrator, find your professor account waiting for approval, and approve it.
-3. As your professor, make the rule Web Lab Rule, then the class QA203 Web Development for section BSIT-2A with that rule.
-4. As your professor, add the two Prelim tasks with their maximum scores.
-5. Give your student the class's code, and join the class with it as your student.
-6. As your professor, enter your student's official scores for both tasks.
-7. As your student, find those official scores and the class's Prelim grade.
+3. As your professor, make your own rule Web Lab Rule with Labs 60% and Exam 40%.
+4. Make the class QA203 Web Development for section BSIT-2A, this semester, 3 units, with Web Lab Rule.
+5. In the class's Prelim scores, add Lab 1 under Labs with a maximum of 50, and Prelim Exam under Exam with a maximum of 100.
+6. Find the class's code and give it to your student.
+7. As your student, add the subject by joining with the code, after checking the class it opens.
+8. As your professor, enter your student's scores, 42 for Lab 1 and 81 for Prelim Exam, and save each.
+9. As your student, open QA203 and find those official scores and its Prelim grade.
 
 ### Expected result (reviewer only)
 
-The administrator's overview counted the professor waiting, and the sidebar's Professors entry showed the same count. The professor account is active after the administrator's approval (an activity log entry, professor.approved, records it), and it no longer appears under Professors. The student's QA203 is a professor's class, verified, using Web Lab Rule, which the student can only duplicate. Both scores are official and locked for the student. The official Prelim grade is 82.8 (Labs 84%, Exam 81%).
+Before the approval, every address of the professor account shows only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out. The administrator's overview counted 1 professor waiting, and the sidebar's Professors entry showed the same count; Approve says "<name> can now use the professor workspace.", the account becomes active (an activity log entry, professor.approved, records it), and it leaves the list ("No professors waiting"). The professor's New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, with Join class (not Link and join: the student has no QA203 of their own). Each criterion's scores are saved with their own save ("Scores saved."); first scores aren't changes, so no "Changed" mark shows. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it.
 
 ## QA-17 · A second section
 
@@ -429,22 +431,24 @@ QA201's Midterm grade so far is 91.17 (Quizzes 90%, Activities 92%, weighted 25/
 
 ### Goal
 
-Your professor corrected your Lab 1 score in QA203 from 42 to 45, with the reason "Rechecked against the rubric", and your student account can see that change: the old score, the new one, who changed it, when, and why.
+Your professor corrected your Lab 1 score in QA203 BSIT-2A from 42 to 45, with the reason "Rechecked against the rubric", and both accounts can see the record of that change: the old score, the new one, who changed it, when, and why.
 
 ### Parts
 
-1. As your professor: correct your student's Lab 1 score in QA203 to 45, with the reason.
+1. As your professor: correct your student's Lab 1 score in QA203 to 45, with the reason, and check the record of the change.
 2. As your student: find the record of the change and QA203's Prelim grade.
 
 ### Steps
 
-1. As your professor, change your student's official Lab 1 score in QA203 to 45, giving the reason.
-2. As your student, open QA203 and find the record of changes to your official scores.
-3. Check the old score, the new score, who made the change, when and the reason.
+1. As your professor, open QA203 BSIT-2A's Prelim scores.
+2. Change your student's Lab 1 score to 45, give the reason Rechecked against the rubric, and save.
+3. Find the record of changes to that score.
+4. As your student, open QA203 and find the record of changes to your official scores.
+5. Check the old score, the new score, who made the change, when and the reason, and QA203's Prelim grade.
 
 ### Expected result (reviewer only)
 
-The student sees one change: Lab 1, 42 to 45, by the professor, with the time and the reason "Rechecked against the rubric". QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
+The reason is typed under the Labs scores ("Reason for changing saved scores (optional)", up to 200 characters) before saving; the save says "Scores saved." Lab 1's cell then has a "Changed" mark, which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
 
 ## QA-21 · Fix a section's details
 

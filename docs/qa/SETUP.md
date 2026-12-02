@@ -60,7 +60,7 @@ DB_USERNAME=    # as in step 1
 DB_PASSWORD=    # as in step 1
 MYSQL_ATTR_SSL_CA=C:\laragon\etc\ssl\cacert.pem
 QA_TESTERS=     # the testers' last names, comma-separated, e.g. reyes,dela-cruz
-QA_ROLES=student
+QA_ROLES=student,professor,admin,parent
 QA_PASSWORD=    # at least 8 characters; used for the accounts QaSeeder makes
 ```
 
@@ -78,7 +78,16 @@ php artisan db:seed --class=QaSeeder --env=qa
 
 It adds each tester in `QA_TESTERS`. With `admin` in `QA_ROLES`, it also makes each tester's
 administrator account, `<lastname>.admin@qa.test` with `QA_PASSWORD`. Running it again only adds
-what is missing. Give each tester:
+what is missing.
+
+**Every role (T-JM-78).** The professor, administrator and parent workspaces are built, so
+`QA_ROLES` lists all four roles, as above. On a test site set up with `QA_ROLES=student`, add
+`professor,admin,parent` to it in `.env.qa`, set `QA_PASSWORD` if it isn't set, and run `QaSeeder`
+again: every existing tester gets the new roles and an administrator account, and the tasks that
+use those roles become available to them. Then reload the tasks (§6), because the role tasks were
+rewritten against the built screens.
+
+Give each tester:
 
 - the test site's address, `https://grade-compute-qa-site.vercel.app`
 - their email for each role, `<lastname>.<role>@qa.test`, to register with (made-up details;

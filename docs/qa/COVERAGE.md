@@ -5,8 +5,9 @@ workflow and control (T-JM-58). Testers never need this file. When a task is add
 update its rows here; every feature, workflow and control has at least one task, or says why it
 has none.
 
-"Gated" marks a task that waits for a role's workspace (`TASKS.md`, Roles): until that role is in
-`QA_ROLES`, no tester gets it.
+"Gated" marks a task that needs a role other than the student's (`TASKS.md`, Roles): until that
+role is in `QA_ROLES`, no tester gets it. Every role's workspace is built, and its tasks are
+written against the built screens (T-JM-78).
 
 ## Features
 
