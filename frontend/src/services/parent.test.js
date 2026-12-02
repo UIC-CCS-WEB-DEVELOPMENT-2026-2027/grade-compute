@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+// The parent's calls (spec/api.md §5.7, T-JM-76).
+import { describe, expect, it } from "vitest";
+import { fakeApi } from "@/test/api";
+import { requestParentLink } from "./parent.js";
+
+describe("parent service (T-JM-76)", () => {
+    it("sends a request and returns it", async () => {
+        const server = fakeApi({
+            "POST /parent-links": () => ({ status: 201, data: { data: { id: 4 } } }),
+        });
+
+        expect(await requestParentLink({ relationship: "Mother", code: "ABCD2345" })).toEqual({
+            id: 4,
+        });
+        expect(server.callsTo("POST", "/parent-links")[0].body).toEqual({
+            relationship: "Mother",
+            code: "ABCD2345",
+        });
+    });
+
+    it("returns null for the name and number's answer with no body", async () => {
+        fakeApi({ "POST /parent-links": () => ({ status: 202, data: "" }) });
+
+        expect(await requestParentLink({ relationship: "Father" })).toBeNull();
+    });
+});

@@ -111,9 +111,10 @@ export async function createParentLinkCode() {
     return response.data.data;
 }
 
-// GET /api/parent-links: the student's links and requests, newest first, each
+// GET /api/parent-links: the user's links and requests, newest first, each
 // with id, relationship, status (waiting_for_student, pending, approved,
-// rejected), note, createdAt and parent { name, email }.
+// rejected), note, createdAt, and parent { name, email } for a student or
+// student { name, programSection } for a parent (the parent's landing page).
 export async function fetchParentLinks({ signal } = {}) {
     const response = await api.get("/parent-links", { signal });
     return response.data.data;
