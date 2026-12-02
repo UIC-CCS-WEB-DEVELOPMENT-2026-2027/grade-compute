@@ -52,23 +52,34 @@ function check(values) {
     return errors;
 }
 
-// schoolClass: the class. onSaved(class).
+// The fields' text, from a class's settings (the usual counts while it's off).
+function fieldValues(schoolClass) {
+    return Object.fromEntries(
+        Object.entries(schoolClass.attendance ?? DEFAULT_ATTENDANCE).map(([key, value]) => [
+            key,
+            String(value),
+        ]),
+    );
+}
+
+// schoolClass: the class. onSaved(class). After a save, or a 409's newer
+// class, the fields show the class the API answered with, and the card keeps
+// its message (it isn't remounted).
 export function AttendanceSettingsCard({ schoolClass, onSaved }) {
     const id = useId();
     const [on, setOn] = useState(schoolClass.attendance !== null);
-    const [values, setValues] = useState(() =>
-        Object.fromEntries(
-            Object.entries(schoolClass.attendance ?? DEFAULT_ATTENDANCE).map(([key, value]) => [
-                key,
-                String(value),
-            ]),
-        ),
-    );
+    const [values, setValues] = useState(() => fieldValues(schoolClass));
     const [errors, setErrors] = useState({});
     const [status, setStatus] = useState("");
     const save = useApiAction((attendance) =>
         updateClass(schoolClass.id, { attendance }, schoolClass.updatedAt),
     );
+
+    function showClass(saved) {
+        setOn(saved.attendance !== null);
+        setValues(fieldValues(saved));
+        onSaved(saved);
+    }
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -85,10 +96,10 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
         );
         if (result.ok) {
             setStatus("Changes saved.");
-            onSaved(result.data);
+            showClass(result.data);
         } else if (result.error?.status === 409 && result.error.current) {
             setStatus("This class was changed since you opened it. Here is the newer version.");
-            onSaved(result.error.current);
+            showClass(result.error.current);
         } else if (result.error) {
             const fieldErrors = Object.fromEntries(
                 Object.entries(result.error.fieldErrors ?? {}).map(([key, message]) => [

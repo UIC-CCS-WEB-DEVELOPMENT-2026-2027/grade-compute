@@ -120,6 +120,54 @@ describe("ProfessorClassDetail", () => {
         });
     });
 
+    it("says the grading was saved, with the saved choice still shown", async () => {
+        let current = { ...CLASS, gradingPeriods: "prelim-midterm-finals", officialScoreCount: 0 };
+        const server = await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: current }),
+                "PATCH /classes/:id": ({ body }) => {
+                    current = { ...current, ...body, updatedAt: "t2" };
+                    return { data: current };
+                },
+            },
+            "?tab=settings",
+        );
+        fireEvent.change(await screen.findByLabelText("Grading periods"), {
+            target: { value: "three-terms" },
+        });
+        await press("Save grading");
+
+        expect(await screen.findByText("Changes saved.")).toBeTruthy();
+        expect(screen.getByLabelText("Grading periods").value).toBe("three-terms");
+        expect(server.callsTo("PATCH", "/classes/4")[0].body).toMatchObject({
+            gradingPeriods: "three-terms",
+            updatedAt: "t1",
+        });
+    });
+
+    it("says attendance was turned on, and adds its tab", async () => {
+        let current = { ...CLASS, gradingPeriods: "prelim-midterm-finals", attendance: null };
+        await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: current }),
+                "PATCH /classes/:id": ({ body }) => {
+                    current = { ...current, ...body, updatedAt: "t2" };
+                    return { data: current };
+                },
+            },
+            "?tab=settings",
+        );
+        await screen.findByText("Save attendance", undefined, { timeout: 4000 });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("switch", { name: "Take attendance" }));
+        });
+        await press("Save attendance");
+
+        expect(await screen.findByText("Changes saved.")).toBeTruthy();
+        expect(screen.getByLabelText("An absence counts").value).toBe("1");
+        expect(screen.getByRole("tab", { name: "Attendance" })).toBeTruthy();
+    });
+
     it("shows the newer class when someone changed it meanwhile (409)", async () => {
         await renderPage(
             {
