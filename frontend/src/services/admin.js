@@ -67,3 +67,29 @@ export async function fetchAdminClasses(params = {}, { signal } = {}) {
     const response = await api.get("/admin/classes", { params, signal });
     return toPage(response.data);
 }
+
+// GET /api/admin/users/{id}: one account, with its parentLinks.
+export async function fetchAdminUser(id, { signal } = {}) {
+    const response = await api.get(`/admin/users/${id}`, { signal });
+    return response.data.data;
+}
+
+// POST /api/admin/users: { name, email, temporaryPassword }, a new administrator.
+export async function createAdministrator(fields) {
+    const response = await api.post("/admin/users", fields);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// PATCH /api/admin/users/{id}: status "active" or "deactivated".
+export async function setAccountStatus(id, status) {
+    const response = await api.patch(`/admin/users/${id}`, { status });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// PUT /api/admin/users/{id}/temporary-password: 204. The person must change it.
+export async function setTemporaryPassword(id, password) {
+    await api.put(`/admin/users/${id}/temporary-password`, { password });
+    notifyDataChanged();
+}
