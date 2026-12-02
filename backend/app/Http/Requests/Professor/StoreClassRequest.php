@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Requests\Professor;
+
+use App\Models\ComputationRule;
+use App\Models\SchoolClass;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * POST /api/classes (spec/api.md §5.6, spec/roles/professor.md §2): a class of
+ * the professor's, with the New class form's messages. The rule must be one of
+ * the professor's own; a template is duplicated first.
+ */
+class StoreClassRequest extends FormRequest
+{
+    /** Each text field, its column's length and the form's name for it. */
+    public const FIELDS = [
+        'subjectCode' => [20, 'subject code'],
+        'subjectName' => [100, 'subject name'],
+        'programSection' => [30, 'section'],
+    ];
+
+    public const RULE_MESSAGE = 'Choose one of your own rules. Duplicate a template first to use it.';
+
+    public const YEAR_MESSAGE = 'Enter the academic year as two years in a row, for example 2026-2027.';
+
+    /**
+     * Professors only (the route's role check).
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        $rules = [];
+        foreach (self::FIELDS as $field => [$length]) {
+            $rules[$field] = [$this->presence(), 'string', "max:$length"];
+        }
+
+        return [
+            ...$rules,
+            'semester' => [$this->presence(), Rule::in(SchoolClass::SEMESTERS)],
+            'academicYear' => [$this->presence(), 'string', 'regex:/^\d{4}-\d{4}$/'],
+            'units' => [$this->presence(), 'integer', 'between:1,10'],
+            'computationRuleId' => [$this->presence(), 'integer'],
+        ];
+    }
+
+    /** Every field for a new class; only those sent for an edit. */
+    protected function presence(): string
+    {
+        return 'required';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $messages = [
+            'semester.required' => 'Choose a semester.',
+            'semester.in' => 'Choose a semester.',
+            'academicYear.required' => self::YEAR_MESSAGE,
+            'academicYear.regex' => self::YEAR_MESSAGE,
+            'units.required' => 'Units must be a whole number from 1 to 10.',
+            'units.integer' => 'Units must be a whole number from 1 to 10.',
+            'units.between' => 'Units must be a whole number from 1 to 10.',
+            'computationRuleId.required' => 'Please choose a grading rule.',
+            'computationRuleId.integer' => self::RULE_MESSAGE,
+        ];
+        foreach (self::FIELDS as $field => [$length, $label]) {
+            $messages["$field.required"] = "Please enter the $label.";
+            $messages["$field.max"] = "Use $length characters or fewer.";
+        }
+
+        return $messages;
+    }
+
+    /**
+     * The academic year's second year follows its first, and the rule is the
+     * professor's own.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $year = $this->input('academicYear');
+            if (is_string($year) && preg_match('/^(\d{4})-(\d{4})$/', $year, $match) === 1
+                && (int) $match[2] !== (int) $match[1] + 1) {
+                $validator->errors()->add('academicYear', self::YEAR_MESSAGE);
+            }
+            $ruleId = $this->input('computationRuleId');
+            if ($this->has('computationRuleId') && ! $validator->errors()->has('computationRuleId')
+                && ! ComputationRule::whereKey($ruleId)->where('user_id', $this->user()->id)->exists()) {
+                $validator->errors()->add('computationRuleId', self::RULE_MESSAGE);
+            }
+        }];
+    }
+
+    /** The texts trimmed, the code in capitals. */
+    protected function prepareForValidation(): void
+    {
+        foreach (array_keys(self::FIELDS) as $field) {
+            if (is_string($this->input($field))) {
+                $this->merge([$field => trim($this->input($field))]);
+            }
+        }
+        if (is_string($this->input('subjectCode'))) {
+            $this->merge(['subjectCode' => strtoupper($this->input('subjectCode'))]);
+        }
+    }
+}

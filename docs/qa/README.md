@@ -68,17 +68,19 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `prelims` | QA-14 | Both Prelim Exams |
 | `prelims-fixed` | QA-15 | QA201's Quiz 2 corrected to 18 |
 | `professor-class` | QA-16 (role) | Their professor's class QA203 with its rule, tasks and official scores, the student in it: needs the professor's workspace (T-JM-9), so it can't be restored yet |
-| `midterm-plan` | QA-17 | A Midterm target of 88 for QA201, expecting 90% on its quizzes and activities |
-| `midterm-work` | QA-18 | The Midterm quizzes, activities, essays and workshops |
-| `score-corrected` | QA-19 (role) | QA203's Lab 1 corrected from 42 to 45: needs the professor's workspace, so it can't be restored yet |
-| `art-rule-gone` | QA-20 | Art Rule deleted; QA204 on the template |
-| `dropped` | QA-21 | QA204 removed |
-| `midterms` | QA-22 | Both Midterm Exams |
-| `guardian` | QA-24 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
-| `parent-link` | QA-25 (role) | Their parent account linked as Mother, approved by their administrator |
-| `finals-work` | QA-28 | The Finals quizzes, activities, essays and workshops |
-| `drafts` | QA-29 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
-| `finals` | QA-30 | Both Final Exams |
+| `second-section` | QA-17 (role) | QA203 BSIT-2B, their second class: 3 units, Web Lab Rule, joining off: needs the professor's workspace to be restored (T-JM-78) |
+| `midterm-plan` | QA-18 | A Midterm target of 88 for QA201, expecting 90% on its quizzes and activities |
+| `midterm-work` | QA-19 | The Midterm quizzes, activities, essays and workshops |
+| `score-corrected` | QA-20 (role) | QA203's Lab 1 corrected from 42 to 45: needs the professor's workspace, so it can't be restored yet |
+| `section-fixed` | QA-21 (role) | QA203 BSIT-2B at 2 units, with a new join code: needs the professor's workspace to be restored (T-JM-78) |
+| `art-rule-gone` | QA-22 | Art Rule deleted; QA204 on the template |
+| `dropped` | QA-23 | QA204 removed |
+| `midterms` | QA-24 | Both Midterm Exams |
+| `guardian` | QA-26 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
+| `parent-link` | QA-27 (role) | Their parent account linked as Mother, approved by their administrator |
+| `finals-work` | QA-30 | The Finals quizzes, activities, essays and workshops |
+| `drafts` | QA-31 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
+| `finals` | QA-32 | Both Final Exams |
 
 ## The task list's format
 

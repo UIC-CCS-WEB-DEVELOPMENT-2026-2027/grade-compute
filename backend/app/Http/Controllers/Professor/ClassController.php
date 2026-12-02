@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Http\Controllers\Professor;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Enrolment\ListEnrolmentsRequest;
+use App\Http\Requests\Professor\StoreClassRequest;
+use App\Http\Requests\Professor\UpdateClassRequest;
+use App\Http\Resources\ProfessorClassResource;
+use App\Models\SchoolClass;
+use App\Models\Subject;
+use App\Support\Semesters;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * A professor's classes (spec/api.md §5.6, spec/roles/professor.md §2): list
+ * them by semester, create, edit and delete one, and make or turn off its join
+ * code. Professors only (the route's role check); another professor's class is
+ * a 404 (SchoolClassPolicy).
+ */
+class ClassController extends Controller
+{
+    public const STILL_HAS_STUDENTS = 'Remove the students first, then delete the class.';
+
+    public const CHANGED = 'This class was changed since you opened it.';
+
+    /** GET /api/classes: the professor's classes in one semester (default: the current one). */
+    public function index(ListEnrolmentsRequest $request): AnonymousResourceCollection
+    {
+        $current = Semesters::current();
+        $classes = $request->user()->taughtClasses()
+            ->where('semester', $request->validated('semester') ?? $current['semester'])
+            ->where('academic_year', $request->validated('academicYear') ?? $current['academicYear'])
+            ->with(['subject', 'computationRule'])
+            ->withCount('enrolments')
+            ->get()
+            ->sortBy(fn (SchoolClass $class) => [$class->subject->subject_code, $class->program_section])
+            ->values();
+
+        return ProfessorClassResource::collection($classes);
+    }
+
+    /** POST /api/classes: verified at once, with a new join code. */
+    public function store(StoreClassRequest $request): JsonResponse
+    {
+        $professor = $request->user();
+        $class = DB::transaction(function () use ($request, $professor) {
+            $data = $request->validated();
+
+            return SchoolClass::create([
+                'subject_id' => Subject::findOrCreateFor($data['subjectCode'], $data['subjectName'], $professor)->id,
+                'professor_id' => $professor->id,
+                'professor_name' => null,
+                'created_by' => $professor->id,
+                'program_section' => $data['programSection'],
+                'semester' => $data['semester'],
+                'academic_year' => $data['academicYear'],
+                'units' => $data['units'],
+                'computation_rule_id' => $data['computationRuleId'],
+                'status' => 'verified',
+                'join_code' => SchoolClass::newJoinCode(),
+            ]);
+        });
+
+        return $this->answer($class, 201);
+    }
+
+    /** GET /api/classes/{class} */
+    public function show(SchoolClass $class): JsonResponse
+    {
+        Gate::authorize('update', $class);
+
+        return $this->answer($class);
+    }
+
+    /** PATCH /api/classes/{class}: with the updatedAt it was loaded with (409 otherwise). */
+    public function update(UpdateClassRequest $request, SchoolClass $class): JsonResponse
+    {
+        if ($class->updated_at?->toJSON() !== $request->validated('updatedAt')) {
+            return response()->json([
+                'message' => self::CHANGED,
+                'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))->resolve($request),
+            ], 409);
+        }
+        $data = $request->validated();
+        $changes = array_filter([
+            'program_section' => $data['programSection'] ?? null,
+            'semester' => $data['semester'] ?? null,
+            'academic_year' => $data['academicYear'] ?? null,
+            'units' => $data['units'] ?? null,
+            'computation_rule_id' => $data['computationRuleId'] ?? null,
+        ], fn ($value) => $value !== null);
+        if (isset($data['subjectCode']) || isset($data['subjectName'])) {
+            $changes['subject_id'] = Subject::findOrCreateFor(
+                $data['subjectCode'] ?? $class->subject->subject_code,
+                $data['subjectName'] ?? $class->subject->subject_name,
+                $request->user(),
+            )->id;
+        }
+        $class->update($changes);
+
+        return $this->answer($class->refresh());
+    }
+
+    /** DELETE /api/classes/{class}: only while no student is enrolled. */
+    public function destroy(SchoolClass $class): Response|JsonResponse
+    {
+        Gate::authorize('delete', $class);
+        if ($class->enrolments()->exists()) {
+            return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
+        }
+        $class->delete();
+
+        return response()->noContent();
+    }
+
+    /** POST /api/classes/{class}/join-code: a new code; the old one stops working. */
+    public function newJoinCode(SchoolClass $class): JsonResponse
+    {
+        Gate::authorize('update', $class);
+        $class->update(['join_code' => SchoolClass::newJoinCode()]);
+
+        return $this->answer($class);
+    }
+
+    /** DELETE /api/classes/{class}/join-code: nobody can join until a new code is made. */
+    public function turnOffJoinCode(SchoolClass $class): Response
+    {
+        Gate::authorize('update', $class);
+        $class->update(['join_code' => null]);
+
+        return response()->noContent();
+    }
+
+    private function answer(SchoolClass $class, int $status = 200): JsonResponse
+    {
+        return (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))
+            ->response()
+            ->setStatusCode($status);
+    }
+}

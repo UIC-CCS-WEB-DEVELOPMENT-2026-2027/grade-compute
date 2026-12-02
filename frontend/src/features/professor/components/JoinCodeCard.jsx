@@ -1,0 +1,99 @@
+// A class's join code (spec/roles/professor.md §3, T-JM-65): shown with Copy,
+// New code (the old one stops working) and Turn off (nobody can join until a
+// new code is made).
+import { useState } from "react";
+import { CopyIcon } from "lucide-react";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
+import { useApiAction } from "@/hooks/useApiAction";
+import { makeJoinCode, turnOffJoinCode } from "@/services/classes";
+
+// schoolClass: the class (ProfessorClassResource). onChanged(class): the API's answer.
+export function JoinCodeCard({ schoolClass, onChanged }) {
+    const [copied, setCopied] = useState("");
+    const renew = useApiAction(makeJoinCode);
+    const turnOff = useApiAction(turnOffJoinCode);
+    const busy = renew.pending || turnOff.pending;
+    const error = renew.error ?? turnOff.error;
+    const code = schoolClass.joinCode;
+
+    // A new code answers the class with it; turning joining off answers nothing.
+    async function run(action) {
+        setCopied("");
+        const result = await action.run(schoolClass.id);
+        if (result.ok) onChanged(result.data ?? { ...schoolClass, joinCode: null });
+    }
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(code);
+            setCopied("Code copied.");
+        } catch {
+            setCopied("Select the code and copy it yourself.");
+        }
+    }
+
+    return (
+        <Card>
+            <CardContent className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                    <h2 className="m-0 type-card-title text-foreground">Class code</h2>
+                    <p className="m-0 type-small text-muted-foreground">
+                        {code
+                            ? "Students join this class with this code, from Add subject."
+                            : "Joining is off. Make a new code to let students join again."}
+                    </p>
+                </div>
+                {code && (
+                    <div className="flex flex-wrap items-center gap-3">
+                        <output
+                            aria-label="Class code"
+                            className="rounded-lg border border-border bg-muted px-4 py-2 font-mono type-section-title tracking-widest text-foreground"
+                        >
+                            {code}
+                        </output>
+                        <Button type="button" variant="outline" onClick={copy}>
+                            <CopyIcon data-icon="inline-start" aria-hidden="true" />
+                            Copy
+                        </Button>
+                    </div>
+                )}
+                <p role="status" className="m-0 type-small text-muted-foreground empty:hidden">
+                    {copied}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => run(renew)}
+                        disabled={busy}
+                    >
+                        {renew.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
+                        New code
+                    </Button>
+                    {code && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => run(turnOff)}
+                            disabled={busy}
+                        >
+                            {turnOff.pending && (
+                                <Spinner data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            Turn off
+                        </Button>
+                    )}
+                </div>
+                <ServerStartingNotice show={renew.isSlow || turnOff.isSlow} className="m-0" />
+                {error && (
+                    <p role="alert" className="m-0 type-small text-destructive">
+                        {error.message}
+                    </p>
+                )}
+            </CardContent>
+        </Card>
+    );
+}

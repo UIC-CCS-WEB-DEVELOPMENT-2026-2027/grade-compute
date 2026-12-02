@@ -1,0 +1,126 @@
+// One of the professor's classes, /professor/classes/:classId
+// (spec/roles/professor.md §2, §3, §13, T-JM-65): its subject and details,
+// with a tab per part (?tab=): Students (the class code) and Class settings.
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { BackLink } from "@/components/BackLink";
+import { EmptyState } from "@/components/EmptyState";
+import { LoadError } from "@/components/LoadError";
+import { PageHeading } from "@/components/layout/PageHeading";
+import { PageShell } from "@/components/layout/PageShell";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
+import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
+import { useApiData } from "@/hooks/useApiData";
+import { cn } from "@/lib/utils";
+import { fetchClass } from "@/services/classes";
+import { fetchRules } from "@/services/rules";
+import { formatAcademicYear, getSemesterName } from "@/services/semesters";
+
+const TABS = [
+    ["students", "Students"],
+    ["settings", "Class settings"],
+];
+
+export function ProfessorClassDetail() {
+    const { classId } = useParams();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tab = TABS.some(([key]) => key === searchParams.get("tab"))
+        ? searchParams.get("tab")
+        : "students";
+    const classRead = useApiData(["class", classId], (signal) => fetchClass(classId, { signal }));
+    const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
+    const schoolClass = classRead.data;
+
+    let body;
+    if (classRead.error?.response?.status === 404) {
+        body = (
+            <EmptyState
+                title="This class isn't available"
+                description="It may have been deleted, or it belongs to another professor."
+                actions={
+                    <Link to="/professor/classes" className={cn(buttonVariants(), "no-underline")}>
+                        Back to Classes
+                    </Link>
+                }
+            />
+        );
+    } else if (classRead.error && !schoolClass) {
+        body = <LoadError what="This class" error={classRead.error} onRetry={classRead.reload} />;
+    } else if (!schoolClass) {
+        body = (
+            <div className="flex flex-col gap-4" aria-busy="true">
+                <span role="status" className="sr-only">
+                    Loading the class…
+                </span>
+                <ServerStartingNotice show={classRead.isSlow} />
+                <Skeleton className="h-16 w-2/3" />
+                <Skeleton className="h-48 w-full" />
+            </div>
+        );
+    } else {
+        body = (
+            <div className="flex flex-col gap-6">
+                <PageHeading
+                    eyebrow={`${schoolClass.subjectCode} · ${schoolClass.programSection}`}
+                    title={schoolClass.subjectName}
+                    description={`${getSemesterName(schoolClass.semester)} ${formatAcademicYear(
+                        schoolClass.academicYear,
+                    )} · ${schoolClass.units} units · ${schoolClass.rule?.ruleName ?? ""}`}
+                />
+                <Tabs
+                    value={tab}
+                    onValueChange={(value) => setSearchParams({ tab: value }, { replace: true })}
+                    className="gap-6"
+                >
+                    <TabsList variant="line" aria-label="Parts of this class">
+                        {TABS.map(([key, label]) => (
+                            <TabsTrigger key={key} value={key} className="tap:min-h-11">
+                                {label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                    <TabsContent value="students" className="flex flex-col gap-6">
+                        <JoinCodeCard schoolClass={schoolClass} onChanged={classRead.setData} />
+                        {schoolClass.studentCount === 0 && (
+                            <EmptyState
+                                title="No students yet"
+                                description="Students show here once they join with the class code."
+                            />
+                        )}
+                    </TabsContent>
+                    <TabsContent value="settings">
+                        {rulesRead.data ? (
+                            <ClassSettingsCard
+                                schoolClass={schoolClass}
+                                rules={rulesRead.data.filter((rule) => rule.canEdit)}
+                                onSaved={classRead.setData}
+                            />
+                        ) : rulesRead.error ? (
+                            <LoadError
+                                what="Your rules"
+                                error={rulesRead.error}
+                                onRetry={rulesRead.reload}
+                            />
+                        ) : (
+                            <Skeleton className="h-64 w-full" />
+                        )}
+                    </TabsContent>
+                </Tabs>
+            </div>
+        );
+    }
+
+    return (
+        <PageShell>
+            <div className="flex flex-col gap-6">
+                <div>
+                    <BackLink to="/professor/classes">All classes</BackLink>
+                </div>
+                {body}
+            </div>
+        </PageShell>
+    );
+}

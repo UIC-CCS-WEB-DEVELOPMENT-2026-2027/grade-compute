@@ -20,14 +20,16 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { MENU_LINK } from "./menuLink";
+import { ProfessorClassList } from "./ProfessorClassList";
 
 // Each role's label and entries: where an entry goes, and the addresses that
-// mark it as the current one (the entry's own, and those under it).
+// mark it as the current one (the entry's own, and those under it), and the
+// list shown under it, if any.
 const MENUS = {
     professor: {
         label: "YOUR TEACHING",
         items: [
-            { to: "/professor/classes", label: "Classes", icon: School },
+            { to: "/professor/classes", label: "Classes", icon: School, List: ProfessorClassList },
             { to: "/professor/rules", label: "Grade Rules", icon: Ruler },
         ],
     },
@@ -70,8 +72,9 @@ export function RoleMenu({ role }) {
             <SidebarMenu className="gap-2">
                 {menu.items.map((item) => {
                     const Icon = item.icon;
+                    const List = item.List;
                     return (
-                        <SidebarMenuItem key={item.to}>
+                        <SidebarMenuItem key={item.to} className="flex flex-col gap-1">
                             <SidebarMenuButton
                                 render={<Link to={item.to} />}
                                 isActive={isCurrent(pathname, item)}
@@ -81,6 +84,7 @@ export function RoleMenu({ role }) {
                                 <Icon aria-hidden="true" />
                                 <span>{item.label}</span>
                             </SidebarMenuButton>
+                            {List && <List />}
                         </SidebarMenuItem>
                     );
                 })}
