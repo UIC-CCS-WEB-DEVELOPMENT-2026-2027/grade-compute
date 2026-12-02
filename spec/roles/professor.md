@@ -169,13 +169,13 @@ With attendance on, it also shows each student's absences and status for the who
 
 - **Adding:** typing a title into the empty column at the end of a leaf criterion's group, with
   its maximum in the Number of items cell, adds a task there, numbered next in its criterion. It's
-  created when the record is saved.
+  created when the record is saved. **+ add next** does the same in one press (§11).
 - **Changing:** typing over a title or a number of items changes it. A maximum lower than a score
   already entered is refused: "Some scores are higher than this maximum."
 - **A task's menu** (on its title): **Edit details** (the task form: Task name, Description
-  (optional), Maximum score) and **Delete task**, which asks "Delete &lt;title&gt;?" ("Its
-  &lt;n&gt; official scores in &lt;code&gt; &lt;section&gt; will be deleted too.", **Keep it** or
-  **Delete task**) and deletes it at once.
+  (optional), Maximum score), **Fill empty cells with 0** (§11), and **Delete task**, which asks
+  "Delete &lt;title&gt;?" ("Its &lt;n&gt; official scores in &lt;code&gt; &lt;section&gt; will be
+  deleted too.", **Keep it** or **Delete task**) and deletes it at once.
 - The checks use the API's words: "Please enter a task name.", "Use 100 characters or fewer.",
   "Use 255 characters or fewer." and "Please enter a whole-number maximum score greater than
   zero." (also under a new title with no number of items).
@@ -304,7 +304,9 @@ Mark criteria as course outcomes in Class settings."
   (its date, "Dec 2"), then **Absences** and **Status** for the term. Each session belongs to one
   term: the sheet it was added on.
 - **Adding a session:** typing a date into the empty date column at the end ("This class already
-  has a session on that date."); it's created when the record is saved (§5).
+  has a session on that date."); it's created when the record is saved (§5). **+ Today** and
+  **+ Next meeting** do it in one press, and a new date column starts with every student present
+  (§11).
 - **Marks:** a cell takes P (present), L (late) or A (absent), or the counts the sheets use: 0
   for present, the class's late count (0.5) and its absence count (1). Numbers are taken only while
   the late and absence counts differ. A cell shows the count (present in muted text), and an empty
@@ -331,7 +333,7 @@ Mark criteria as course outcomes in Class settings."
 - The student sees their own attendance and status on Subject Detail. Attendance doesn't change
   the grade.
 
-## 11. Working in the class record — `[BUILT]` (T-JM-67, T-JM-86)
+## 11. Working in the class record — `[BUILT]` (T-JM-67, T-JM-86, T-JM-88)
 
 The record works like a spreadsheet (owner decision, 2026-12-02: faster, but still familiar to a
 professor who used the Excel sheets).
@@ -341,8 +343,42 @@ professor who used the Excel sheets).
   Number of items rows, the scores and the attendance marks; computed columns are skipped.
 - **Narrow screens:** the sheet scrolls sideways inside its own area, with the name column and the
   header rows kept in view; the page doesn't scroll sideways.
+- **Selecting and copying:** Shift with the arrow keys, or dragging, selects a block. Ctrl+C (⌘C
+  on a Mac) copies it as rows and tabs for Excel or Google Sheets; Delete or Backspace clears it.
 - **Pasting:** a block copied from Excel or Google Sheets fills the cells from the selected one. A
   pasted value that isn't valid is marked, and nothing is saved until it's fixed.
+- **Pasting by name:** a block whose first column holds students' names, pasted into the name
+  column, goes to the student each name matches, whatever the order; each row's values fill the
+  row from the first score column. Names match ignoring capitals, extra spaces, commas and word
+  order ("Dela Cruz, Juan" matches "Juan Dela Cruz"). Rows that match no student, or more than
+  one, aren't pasted: "Not pasted, no single student matches: &lt;names&gt;."
+- **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right
+  from its left cell.
+- **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes
+  (typing, pastes and fills alike). Saving or discarding clears them.
+- **Fill empty cells with 0** (a task's menu) puts 0 in that task's empty cells, as unsaved
+  changes. When the rule already counts empty tasks as zero, the menu says so: "This rule already
+  counts empty tasks as 0."
+- **+ add next**, at the end of each leaf criterion's group, labelled with the task it adds
+  ("+ TLA.4"): the title continues the number at the end of the group's last task (TLA.3 → TLA.4,
+  Quiz 2 → Quiz 3), a title with no number gets " 2", and the first task of an empty group is
+  "&lt;criterion&gt; 1". Its Number of items cell is chosen, holding the group's last maximum
+  (empty for the first task); Enter then moves to the first student's score.
+- **+ Today (&lt;date&gt;)**, at the end of a term's attendance dates, while the class has no
+  session today (in Manila); otherwise **+ Next meeting (&lt;date&gt;)**: the first date after the
+  latest session that falls on a weekday the past sessions used (from two sessions or more), or a
+  week after the latest session. A date the class already has is skipped. The new date shows in
+  its header and can be changed before saving.
+- **A new date column** starts with every student present, so only lates and absences are typed.
+- **Collapsing:** each group-row heading and the computed columns' heading collapse their columns
+  to one narrow column and back; kept in this browser.
+- **Sorting:** the name, term grade and Absences headings sort the rows (by name by default). It
+  changes only the order shown.
+- **Highlighting:** a term grade below the rule's passing grade shows on the warning colour's tint
+  with "Below passing" in its name for screen readers; a status of Consult or Drop shows on that
+  tint (Drop in the destructive colour), beside its word.
+- **Unsaved changes:** closing or reloading the tab with unsaved changes asks first (the browser's
+  own question).
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 
