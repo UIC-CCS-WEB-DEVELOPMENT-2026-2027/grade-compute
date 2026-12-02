@@ -9,6 +9,7 @@ use App\Http\Controllers\JoinController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\Professor\AttendanceController;
 use App\Http\Controllers\Professor\ClassController;
 use App\Http\Controllers\Professor\ClassTaskController;
 use App\Http\Controllers\Professor\OfficialScoreController;
@@ -88,6 +89,7 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update']);
         Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store']);
         Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index']);
+        Route::get('/enrolments/{enrolment}/attendance', [AttendanceController::class, 'mine']);
         Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update']);
         Route::patch('/enrolments/{enrolment}/terms/{term}', [TermPlanController::class, 'update'])
             ->whereIn('term', Task::TERMS);
@@ -120,6 +122,10 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::delete('/tasks/{task}', [ClassTaskController::class, 'destroy'])->whereNumber('task');
         Route::put('/classes/{class}/official-scores', [OfficialScoreController::class, 'update'])->whereNumber('class');
         Route::get('/classes/{class}/score-changes', [OfficialScoreController::class, 'changes'])->whereNumber('class');
+        Route::get('/classes/{class}/attendance', [AttendanceController::class, 'index'])->whereNumber('class');
+        Route::post('/classes/{class}/sessions', [AttendanceController::class, 'storeSession'])->whereNumber('class');
+        Route::delete('/class-sessions/{session}', [AttendanceController::class, 'destroySession'])->whereNumber('session');
+        Route::put('/class-sessions/{session}/marks', [AttendanceController::class, 'saveMarks'])->whereNumber('session');
     });
 
     // Rules (§5.5)

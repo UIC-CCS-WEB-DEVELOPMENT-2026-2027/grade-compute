@@ -33,6 +33,7 @@ class ProfessorClassResource extends JsonResource
             'gradingPeriods' => $this->grading_periods,
             'schoolLevel' => $this->school_level,
             'courseOutcomes' => $this->course_outcomes ?? [],
+            'attendance' => $this->attendance,
             'officialScoreCount' => Score::whereNotNull('official_score')
                 ->whereHas('task', fn ($tasks) => $tasks->where('school_class_id', $this->id)->whereNull('enrolment_id'))
                 ->count(),

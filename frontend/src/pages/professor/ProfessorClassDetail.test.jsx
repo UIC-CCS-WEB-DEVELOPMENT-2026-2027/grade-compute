@@ -145,6 +145,29 @@ describe("ProfessorClassDetail", () => {
         });
     });
 
+    it("says attendance was turned on, and adds its tab", async () => {
+        let current = { ...CLASS, gradingPeriods: "prelim-midterm-finals", attendance: null };
+        await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: current }),
+                "PATCH /classes/:id": ({ body }) => {
+                    current = { ...current, ...body, updatedAt: "t2" };
+                    return { data: current };
+                },
+            },
+            "?tab=settings",
+        );
+        await screen.findByText("Save attendance", undefined, { timeout: 4000 });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("switch", { name: "Take attendance" }));
+        });
+        await press("Save attendance");
+
+        expect(await screen.findByText("Changes saved.")).toBeTruthy();
+        expect(screen.getByLabelText("An absence counts").value).toBe("1");
+        expect(screen.getByRole("tab", { name: "Attendance" })).toBeTruthy();
+    });
+
     it("shows the newer class when someone changed it meanwhile (409)", async () => {
         await renderPage(
             {

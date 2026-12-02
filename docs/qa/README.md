@@ -75,14 +75,15 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `section-fixed` | QA-21 (role) | QA203 BSIT-2B at 2 units, with a new join code: needs the professor's workspace to be restored (T-JM-78) |
 | `professor-midterm` | QA-23 (role) | QA203 BSIT-2A's Midterm tasks Lab 2 (50) and Midterm Exam (100), with the student's official 47 and 88: needs the professor's workspace to be restored (T-JM-78) |
 | `class-outcomes` | QA-24 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3: needs the professor's workspace to be restored (T-JM-78) |
-| `art-rule-gone` | QA-25 | Art Rule deleted; QA204 on the template |
-| `dropped` | QA-26 | QA204 removed |
-| `midterms` | QA-27 | Both Midterm Exams |
-| `guardian` | QA-29 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
-| `parent-link` | QA-30 (role) | Their parent account linked as Mother, approved by their administrator |
-| `finals-work` | QA-33 | The Finals quizzes, activities, essays and workshops |
-| `drafts` | QA-34 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
-| `finals` | QA-35 | Both Final Exams |
+| `attendance` | QA-25 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, the student present then late: needs the professor's workspace to be restored (T-JM-78) |
+| `art-rule-gone` | QA-26 | Art Rule deleted; QA204 on the template |
+| `dropped` | QA-27 | QA204 removed |
+| `midterms` | QA-28 | Both Midterm Exams |
+| `guardian` | QA-30 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
+| `parent-link` | QA-31 (role) | Their parent account linked as Mother, approved by their administrator |
+| `finals-work` | QA-34 | The Finals quizzes, activities, essays and workshops |
+| `drafts` | QA-35 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
+| `finals` | QA-36 | Both Final Exams |
 
 ## The task list's format
 

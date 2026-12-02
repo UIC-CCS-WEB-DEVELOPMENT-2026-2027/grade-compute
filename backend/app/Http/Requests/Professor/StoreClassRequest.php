@@ -58,6 +58,11 @@ class StoreClassRequest extends FormRequest
             'courseOutcomes.*.label' => ['required', 'string', 'max:10'],
             'courseOutcomes.*.passingMark' => ['required', 'numeric', 'between:0,100'],
             'courseOutcomes.*.target' => ['required', 'numeric', 'between:0,100'],
+            'attendance' => ['sometimes', 'nullable', 'array'],
+            'attendance.absentWeight' => ['required_with:attendance', 'numeric', 'between:0,10'],
+            'attendance.lateWeight' => ['required_with:attendance', 'numeric', 'between:0,10'],
+            'attendance.consultAfter' => ['required_with:attendance', 'numeric', 'between:0,100'],
+            'attendance.dropAfter' => ['required_with:attendance', 'numeric', 'between:0,100', 'gt:attendance.consultAfter'],
         ];
     }
 
@@ -94,6 +99,11 @@ class StoreClassRequest extends FormRequest
             'courseOutcomes.*.target.required' => 'Enter a target from 0 to 100%.',
             'courseOutcomes.*.target.numeric' => 'Enter a target from 0 to 100%.',
             'courseOutcomes.*.target.between' => 'Enter a target from 0 to 100%.',
+            'attendance.absentWeight.*' => 'Enter how much an absence counts, from 0 to 10.',
+            'attendance.lateWeight.*' => 'Enter how much a late counts, from 0 to 10.',
+            'attendance.consultAfter.*' => 'Enter the absences after which a student is asked to consult, from 0 to 100.',
+            'attendance.dropAfter.gt' => 'Drop must come after Consult.',
+            'attendance.dropAfter.*' => 'Enter the absences after which a student is dropped, from 0 to 100.',
         ];
         foreach (self::FIELDS as $field => [$length, $label]) {
             $messages["$field.required"] = "Please enter the $label.";

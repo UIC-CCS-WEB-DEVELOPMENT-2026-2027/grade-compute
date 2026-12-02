@@ -64,6 +64,7 @@ class ClassController extends Controller
                 'grading_periods' => $data['gradingPeriods'] ?? SchoolClass::GRADING_PERIODS[0],
                 'school_level' => $data['schoolLevel'] ?? null,
                 'course_outcomes' => self::outcomes($data['courseOutcomes'] ?? null),
+                'attendance' => self::attendance($data['attendance'] ?? null),
                 'status' => 'verified',
                 'join_code' => SchoolClass::newJoinCode(),
             ]);
@@ -103,6 +104,9 @@ class ClassController extends Controller
         }
         if (array_key_exists('courseOutcomes', $data)) {
             $changes['course_outcomes'] = self::outcomes($data['courseOutcomes']);
+        }
+        if (array_key_exists('attendance', $data)) {
+            $changes['attendance'] = self::attendance($data['attendance']);
         }
         if (isset($data['subjectCode']) || isset($data['subjectName'])) {
             $changes['subject_id'] = Subject::findOrCreateFor(
@@ -165,6 +169,26 @@ class ClassController extends Controller
             'passingMark' => $outcome['passingMark'] + 0,
             'target' => $outcome['target'] + 0,
         ], array_values($outcomes));
+    }
+
+    /**
+     * The attendance settings as stored, or null when attendance is off.
+     *
+     * @param  array<string, mixed>|null  $attendance
+     * @return array<string, int|float>|null
+     */
+    private static function attendance(?array $attendance): ?array
+    {
+        if ($attendance === null) {
+            return null;
+        }
+
+        return [
+            'absentWeight' => $attendance['absentWeight'] + 0,
+            'lateWeight' => $attendance['lateWeight'] + 0,
+            'consultAfter' => $attendance['consultAfter'] + 0,
+            'dropAfter' => $attendance['dropAfter'] + 0,
+        ];
     }
 
     private function answer(SchoolClass $class, int $status = 200): JsonResponse
