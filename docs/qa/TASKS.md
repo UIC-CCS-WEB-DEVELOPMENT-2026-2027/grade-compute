@@ -753,7 +753,32 @@ Your student account has a new password of your choosing, and it is signed in on
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
 
-## QA-35 · Choose what CompUGrade tells you
+## QA-35 · A forgotten password
+
+- Roles: student, admin
+- Starts from: parent-link
+
+### Goal
+
+Pretend your student forgot its password. Your administrator gave your student account a temporary password, and your student account then chose a new password of its own. Only that new password signs your student in.
+
+### Parts
+
+1. As your admin: give your student account a temporary password.
+2. As your student: sign in with it and choose your own new password.
+
+### Steps
+
+1. As your administrator, find your student account and give it a temporary password that follows the password rules. Write it down.
+2. Sign in as your student with the temporary password.
+3. Choose a new password of your own when you are asked to.
+4. Sign out, and check that the temporary password no longer signs you in and the new one does.
+
+### Expected result (reviewer only)
+
+Setting the temporary password signs the student out everywhere, and the activity log has `user.temporary_password` for the student, with no password in it. The student's account page says "They must choose a new password when they next sign in." until then. Signing in with the temporary password shows "Choose a new password" first, and nothing else opens until it is changed. Afterwards the temporary password is refused with "The email or password is incorrect.", and `must_change_password` is false.
+
+## QA-36 · Choose what CompUGrade tells you
 
 - Roles: student
 - Starts from: parent-link
@@ -773,7 +798,7 @@ Your student account sends you no email notifications, but still tells you about
 
 The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
-## QA-36 · Finals quizzes and activities
+## QA-37 · Finals quizzes and activities
 
 - Roles: student
 - Starts from: parent-link
@@ -794,7 +819,7 @@ This week's Finals work is recorded. QA201: Quiz 5 16/20 (Quizzes) and Activity 
 
 QA201's Finals grade so far is 80 (Quizzes 80%, Activities 80%). QA202's is 93 (AT 90%, TLA 100%).
 
-## QA-37 · What if
+## QA-38 · What if
 
 - Roles: student
 - Starts from: finals-work
@@ -814,7 +839,7 @@ Before QA201's Final Exam you know two things: whether a Finals grade of 90 is s
 
 With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80.
 
-## QA-38 · Final exams
+## QA-39 · Final exams
 
 - Roles: student
 - Starts from: drafts
@@ -835,7 +860,7 @@ Your Final Exams are recorded: QA201's Final Exam 78/100 and QA202's Final Exam 
 
 QA201's Finals grade is 79.2 (Quizzes 80%, Activities 80%, Exam 78%). QA202's is 85.5 (AT 90%, TLA 100%, Exam 68%).
 
-## QA-39 · Close the term
+## QA-40 · Close the term
 
 - Roles: student
 - Starts from: finals
@@ -854,7 +879,7 @@ You know each subject's final grade for the term and whether you passed it.
 
 QA201's final grade is 83.97 (shown as 84 in the list of subjects), the mean of 84.4, 88.3 and 79.2. QA202's is 82.01 (shown as 82), the mean of 79.1, 81.44 and 85.5. Both are Passing (75 or more).
 
-## QA-40 · Look back at your term
+## QA-41 · Look back at your term
 
 - Roles: student
 - Starts from: finals
@@ -875,7 +900,7 @@ You know in which term QA201's grade was highest, in which terms it reached its 
 
 QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
 
-## QA-41 · Keep a copy of your records
+## QA-42 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
@@ -894,7 +919,7 @@ You have a file on your computer with everything your student account holds in C
 
 A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
 
-## QA-42 · Links that go nowhere
+## QA-43 · Links that go nowhere
 
 - Roles: student
 - Starts from: finals
@@ -914,7 +939,7 @@ A classmate sent you two links on the test site. You know what CompUGrade shows 
 
 The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
 
-## QA-43 · Try leaving with a spare account
+## QA-44 · Try leaving with a spare account
 
 - Roles: student
 - Starts from: finals

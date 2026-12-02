@@ -4,13 +4,17 @@ import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import {
     approveProfessor,
+    createAdministrator,
     fetchAdminClasses,
     fetchAdminSummary,
+    fetchAdminUser,
     fetchAdminUsers,
     fetchVerificationRequests,
     proposeLink,
     rejectProfessor,
     rejectVerificationRequest,
+    setAccountStatus,
+    setTemporaryPassword,
 } from "./admin.js";
 
 describe("admin service (T-JM-71)", () => {
@@ -73,6 +77,26 @@ describe("admin service (T-JM-71)", () => {
         ).toEqual({ classId: 12 });
         expect(server.callsTo("POST", "/admin/verification-requests/7/reject")[0].body).toEqual({
             note: "No such section.",
+        });
+    });
+
+    it("reads an account, changes its status, sets a password, creates an admin (T-JM-73)", async () => {
+        const server = fakeApi({
+            "GET /admin/users/:id": () => ({ data: { id: 3, parentLinks: [] } }),
+            "PATCH /admin/users/:id": () => ({ data: { id: 3, status: "deactivated" } }),
+            "PUT /admin/users/:id/temporary-password": () => ({ status: 204 }),
+            "POST /admin/users": () => ({ status: 201, data: { data: { id: 9 } } }),
+        });
+
+        expect((await fetchAdminUser(3)).parentLinks).toEqual([]);
+        expect((await setAccountStatus(3, "deactivated")).status).toBe("deactivated");
+        await setTemporaryPassword(3, "Temp#2026");
+        expect((await createAdministrator({ name: "Ben" })).id).toBe(9);
+        expect(server.callsTo("PATCH", "/admin/users/3")[0].body).toEqual({
+            status: "deactivated",
+        });
+        expect(server.callsTo("PUT", "/admin/users/3/temporary-password")[0].body).toEqual({
+            password: "Temp#2026",
         });
     });
 });

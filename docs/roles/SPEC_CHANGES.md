@@ -1399,3 +1399,83 @@ the student typed, and the date.
 ```
 
 **Reason:** the statuses the student's card already showed now come from a real decision.
+
+## T-JM-73 · Administrator: accounts
+
+### T-JM-73/1 · `spec/roles/admin.md` §4: the accounts pages are built
+
+**Before**
+
+```md
+## 4. Accounts (`/admin/accounts`)
+
+- A list of every account, 25 to a page, with search (name or email) and filters (role, status).
+```
+
+**After**
+
+```md
+## 4. Accounts (`/admin/accounts`) — `[BUILT]` (T-JM-73)
+
+- A list of every account, 25 to a page, with search (name or email) and filters (role, status).
+- **The list:** "Accounts", newest first, with **Name or email** and **Search**, **Role** ("Every
+  role", Student, Professor, Administrator, Parent) and **Status** ("Every status", Active,
+  Waiting for approval, Deactivated), all in the address (`?search=`, `?role=`, `?status=`,
+  `?page=`). Each account is a row opening its page: name, email, role, a student's section and
+  the registration date, with a badge unless it is active. With none, "No accounts match" ("Try
+  another name or email, or clear the filters.").
+- **One account** (`/admin/accounts/:userId`): email, role, status, registration date and a
+  student's section; "They must choose a new password when they next sign in." while that is so;
+  **Deactivate** or **Reactivate** (not on your own account) and **Temporary password**; and for a
+  student or a parent, **Parent links**: the person at the other end (opening their account), the
+  relationship, the date and the status ("Waiting for the student", "Waiting for approval",
+  "Approved", "Rejected"), or "No parent links." A professor waiting for approval has neither
+  action, only a link to Professors. An account that doesn't exist: "This account isn't
+  available".
+- **Deactivate** asks "Deactivate &lt;name&gt;?" ("They are signed out everywhere, and signing in
+  says the account is deactivated."); **Reactivate** asks "Reactivate &lt;name&gt;?" ("They can
+  sign in again with their password.").
+- **Temporary password** and **New administrator** show the password as typed, so the
+  administrator can pass it on; it is checked by the API with F1's rules and messages.
+```
+
+**Reason:** T-JM-73's Done when, with the wording it was built with.
+
+### T-JM-73/2 · `spec/api.md` §5.8: the accounts' fields and messages
+
+**Before**
+
+```md
+| `GET /api/admin/users/{id}` | — | one account, with its parent links | 404 |
+| `POST /api/admin/users` | `name`, `email`, `temporaryPassword` | 201, a new administrator who must change the password | 422 |
+| `PATCH /api/admin/users/{id}` | `status` (`active` or `deactivated`) | the account. Deactivating signs out its sessions | 422: "You can't deactivate your own account." or "At least one administrator must stay active." |
+```
+
+**After**
+
+```md
+| `GET /api/admin/users/{id}` | — | one account, as in the list plus `mustChangePassword`, with its `parentLinks` (as a student or as a parent): `id`, `relationship`, `status`, `otherId`, `otherName`, `otherEmail`, `createdAt` | 404 |
+| `POST /api/admin/users` | `name`, `email`, `temporaryPassword` | 201, a new administrator who must change the password | 422: F1's name, email and password messages; "An account already uses this email." |
+| `PATCH /api/admin/users/{id}` | `status` (`active` or `deactivated`) | the account. Deactivating signs out its sessions | 422: "You can't deactivate your own account.", "At least one administrator must stay active." or, for a professor waiting for approval, "This professor is waiting for approval. Approve or reject them first." |
+```
+
+**Reason:** the fields and messages as built (T-JM-73); a pending professor is decided only through approvals (§3), so the activity log says which it was.
+
+### T-JM-73/3 · `spec/roles/admin.md` §9: the account actions' log entries
+
+**Before**
+
+```md
+- Each action writes its entry in the same transaction as the change, through one writer
+```
+
+**After**
+
+```md
+- The account actions' entries (T-JM-73): `user.deactivated`, `user.reactivated`,
+  `user.temporary_password` ("Set a temporary password for &lt;name&gt; (&lt;email&gt;).") and
+  `user.created` for a new administrator.
+- Each action writes its entry in the same transaction as the change, through one writer
+```
+
+**Reason:** the action names as built. This edit goes after T-JM-71/2, which adds the "Each action writes its entry" bullet.

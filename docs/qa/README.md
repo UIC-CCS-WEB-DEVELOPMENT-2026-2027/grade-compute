@@ -83,9 +83,9 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `midterms` | QA-30 | Both Midterm Exams |
 | `guardian` | QA-32 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
 | `parent-link` | QA-33 (role) | Their parent account linked as Mother, approved by their administrator |
-| `finals-work` | QA-36 | The Finals quizzes, activities, essays and workshops |
-| `drafts` | QA-37 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
-| `finals` | QA-38 | Both Final Exams |
+| `finals-work` | QA-37 | The Finals quizzes, activities, essays and workshops |
+| `drafts` | QA-38 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
+| `finals` | QA-39 | Both Final Exams |
 
 ## The task list's format
 

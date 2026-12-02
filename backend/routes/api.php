@@ -136,6 +136,10 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/summary', SummaryController::class);
         Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users', [AdminUserController::class, 'store']);
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user');
+        Route::patch('/users/{user}', [AdminUserController::class, 'update'])->whereNumber('user');
+        Route::put('/users/{user}/temporary-password', [AdminUserController::class, 'temporaryPassword'])->whereNumber('user');
         Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->whereNumber('user');
         Route::post('/users/{user}/reject', [AdminUserController::class, 'reject'])->whereNumber('user');
         Route::get('/verification-requests', [AdminVerificationRequestController::class, 'index']);
