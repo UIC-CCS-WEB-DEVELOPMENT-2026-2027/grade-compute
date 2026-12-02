@@ -1479,3 +1479,78 @@ the student typed, and the date.
 ```
 
 **Reason:** the action names as built. This edit goes after T-JM-71/2, which adds the "Each action writes its entry" bullet.
+
+## T-JM-74 · Administrator: classes and subjects
+
+### T-JM-74/1 · `spec/roles/admin.md` §6 and §7: the classes and subjects pages are built
+
+**Before**
+
+```md
+## 6. Classes (`/admin/classes`)
+
+- Every class in CompUGrade, 25 to a page, with search (subject code, section or professor) and
+  filters (semester, professor's or student-made).
+- **A class** (`/admin/classes/:classId`) shows its subject, section, semester, professor and rule,
+  and its roster: each enrolled student's name, email and program section. No scores or grades
+  (owner decision, CP3, 2026-11-29).
+
+## 7. Subjects (`/admin/subjects`)
+
+- The catalogue of subject codes and names, with search.
+- **Edit** fixes a code or a name (for example a typo). The change shows on every class of that
+  subject. Two subjects can't end up with the same code and name.
+```
+
+**After**
+
+```md
+## 6. Classes (`/admin/classes`) — `[BUILT]` (T-JM-74)
+
+- Every class in CompUGrade, 25 to a page, with search (subject code, section or professor) and
+  filters (semester, professor's or student-made).
+- **The list:** "Classes", newest first, with **Code, section or professor** and **Search**,
+  **Semester** ("Every semester" or one) and **Kind** ("Every class", Professors', Student-made),
+  all in the address (`?search=`, `?semester=`, `?kind=`, `?page=`). Each class is a row opening
+  its page: code, section and professor, the subject name, semester and student count, and
+  "Student-made" for a student's own. With none, "No classes match".
+- **A class** (`/admin/classes/:classId`) shows its subject, section, semester, professor and rule,
+  and its roster: each enrolled student's name, email and program section. No scores or grades
+  (owner decision, CP3, 2026-11-29). A student-made class's professor is marked "(typed by the
+  student)"; each student opens their account (§4). The roster is "Students (&lt;n&gt;)", or "No
+  students in this class."; a class that doesn't exist: "This class isn't available".
+
+## 7. Subjects (`/admin/subjects`) — `[BUILT]` (T-JM-74)
+
+- The catalogue of subject codes and names, with search.
+- **Edit** fixes a code or a name (for example a typo). The change shows on every class of that
+  subject. Two subjects can't end up with the same code and name.
+- **The page:** "Subjects", by code then name, 25 to a page, with **Code or name** and **Search**
+  (`?search=`, `?page=`). Each subject shows how many classes use it, and **Edit** opens "Edit
+  &lt;code&gt;" ("The change shows on all &lt;n&gt; of its classes."): **Subject code** (saved in
+  capitals) and **Subject name**, then **Save subject** ("Saved &lt;code&gt; &lt;name&gt;."). Names
+  are compared ignoring case, as Add subject and New class match them. Each edit is in the
+  activity log as `subject.updated` ("Changed the subject &lt;before&gt; to &lt;after&gt;.").
+```
+
+**Reason:** T-JM-74's Done when, with the wording it was built with.
+
+### T-JM-74/2 · `spec/api.md` §5.8: one class's and the subjects' fields
+
+**Before**
+
+```md
+| `GET /api/admin/classes/{id}` | — | the class, and its roster: each student's name, email and section. No scores or grades | 404 |
+| `GET /api/admin/subjects` | `search`, `page` | the subject catalogue | — |
+| `PATCH /api/admin/subjects/{id}` | `subjectCode`, `subjectName` | the subject | 422: "A subject with this code and name already exists." |
+```
+
+**After**
+
+```md
+| `GET /api/admin/classes/{id}` | — | the class as in the list, with `ruleName` and its `roster`: each student's `id`, `name`, `email` and `programSection`. No scores or grades | 404 |
+| `GET /api/admin/subjects` | `search` (code or name), `page` | the subject catalogue, by code then name: `id`, `subjectCode`, `subjectName`, `classCount` | — |
+| `PATCH /api/admin/subjects/{id}` | `subjectCode` (saved in capitals, up to 20 characters), `subjectName` (up to 100) | the subject | 422: "A subject with this code and name already exists.", "Enter the subject code.", "Enter the subject name." |
+```
+
+**Reason:** the fields and messages as built (T-JM-74).
