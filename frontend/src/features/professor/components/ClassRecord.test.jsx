@@ -1,0 +1,324 @@
+// @vitest-environment jsdom
+// A class's Class record tab (spec/roles/professor.md §5, §9, §11, T-JM-86): the
+// sheet's rows and computed columns, adding a task by typing, one save for the
+// whole record, refused cells, a 409, discarding, the Summary sheet, a task's
+// menu, and where the Number of items row goes.
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+import { fakeApi } from "@/test/api";
+import { setupBrowserTests } from "@/test/browser.js";
+import { ClassRecord } from "./ClassRecord";
+
+setupBrowserTests();
+
+const RULE = {
+    criteria: [
+        { id: "labs", name: "Labs", weight: 0.6, children: [] },
+        { id: "exam", name: "Exam", weight: 0.4, children: [] },
+    ],
+    effectiveMultipliers: { labs: 0.6, exam: 0.4 },
+};
+const LAB = {
+    id: 1,
+    term: "prelim",
+    criterionKey: "labs",
+    sequenceNumber: 1,
+    title: "Lab 1",
+    maxScore: 50,
+    updatedAt: "t1",
+};
+const CLASS = {
+    id: 4,
+    subjectCode: "QA203",
+    programSection: "BSIT-2A",
+    gradingPeriods: "prelim-midterm-finals",
+    rule: RULE,
+    tasks: [LAB],
+    courseOutcomes: [{ criterionKey: "labs", label: "CO1", passingMark: 75, target: 70 }],
+};
+const student = (id, name, score) => ({
+    id,
+    name,
+    grades: {
+        prelim: {
+            labs: [
+                {
+                    id: 1,
+                    maxScore: 50,
+                    officialScore: score,
+                    scoreUpdatedAt: score === null ? null : `s${id}`,
+                },
+            ],
+        },
+        midterm: {},
+        finals: {},
+    },
+});
+const ROSTER = [student(10, "Ana Cruz", 45), student(11, "Ben Dela Cruz", null)];
+
+function renderRecord({
+    routes = {},
+    roster = ROSTER,
+    entry = "/professor/classes/4?tab=scores",
+} = {}) {
+    const server = fakeApi({
+        "GET /classes/:id/students": () => ({ data: roster }),
+        "GET /classes/:id/score-changes": () => ({ data: [] }),
+        ...routes,
+    });
+    render(
+        <MemoryRouter initialEntries={[entry]}>
+            <ClassRecord schoolClass={CLASS} />
+        </MemoryRouter>,
+    );
+    return server;
+}
+
+const type = (label, value) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const saveButton = () => screen.getByRole("button", { name: /^Save \d+ changes?$/ });
+
+describe("ClassRecord", () => {
+    it("lays out a term's sheet: the groups, the items and task rows, the scores, the computed columns and the footer", async () => {
+        renderRecord();
+        const sheet = await screen.findByRole("region", { name: "Prelim sheet" });
+
+        // The group row and the computed column both name the criterion.
+        expect(within(sheet).getAllByRole("columnheader", { name: "Labs" })).toHaveLength(2);
+        expect(within(sheet).getByLabelText("Task name of Lab 1").value).toBe("Lab 1");
+        expect(within(sheet).getByLabelText("Number of items of Lab 1").value).toBe("50");
+        expect(within(sheet).getByLabelText("Lab 1 for Ana Cruz").value).toBe("45");
+        expect(within(sheet).getByLabelText("Lab 1 for Ben Dela Cruz").value).toBe("");
+        // Ana: 45/50 = 90 on Labs, the only criterion with a score, so 90.
+        const ana = within(sheet).getByRole("rowheader", { name: "Ana Cruz" }).closest("tr");
+        expect(within(ana).getAllByRole("cell").at(-1).textContent).toBe("90");
+        const ben = within(sheet).getByRole("rowheader", { name: "Ben Dela Cruz" }).closest("tr");
+        expect(within(ben).getAllByRole("cell").at(-1).textContent).toBe("—");
+        expect(within(sheet).getByText("Official grades only.")).toBeTruthy();
+        expect(within(sheet).getByText("1 at or above")).toBeTruthy();
+        expect(within(sheet).getByText("CO1: Attained")).toBeTruthy();
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("adds a task typed into a criterion's empty column, and saves it with its scores in one save", async () => {
+        const server = renderRecord({
+            routes: {
+                "PUT /classes/:id/record": ({ body }) => ({
+                    data: {
+                        tasks: [{ ...body.tasks[0], id: 2, sequenceNumber: 1, updatedAt: "t2" }],
+                        scores: [
+                            { taskId: 2, enrolmentId: 10, officialScore: 88, updatedAt: "s9" },
+                        ],
+                    },
+                }),
+            },
+        });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        type("Task name of a new Exam task", "Prelim Exam");
+        type("Number of items of Prelim Exam", "100");
+        type("Prelim Exam for Ana Cruz", "88");
+        // Typed cells count at once: Ana's Prelim grade is 90 × 0.6 + 88 × 0.4.
+        const ana = screen.getByRole("rowheader", { name: "Ana Cruz" }).closest("tr");
+        expect(within(ana).getAllByRole("cell").at(-1).textContent).toBe("89.2");
+        expect(saveButton().textContent).toBe("Save 2 changes");
+
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(server.callsTo("PUT", "/classes/4/record")[0].body).toEqual({
+            tasks: [
+                {
+                    id: null,
+                    key: "new-1",
+                    term: "prelim",
+                    criterionKey: "exam",
+                    title: "Prelim Exam",
+                    maxScore: 100,
+                    updatedAt: null,
+                },
+            ],
+            scores: [{ taskId: "new-1", enrolmentId: 10, officialScore: "88", updatedAt: null }],
+        });
+        expect(screen.getByText("Saved.")).toBeTruthy();
+        expect(screen.getByLabelText("Prelim Exam for Ana Cruz").value).toBe("88");
+        expect(saveButton().textContent).toBe("Save 0 changes");
+    });
+
+    it("refuses a score above the maximum before saving, and counts it on its sheet's tab", async () => {
+        const server = renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        type("Lab 1 for Ben Dela Cruz", "51");
+        expect(screen.getByText("Enter a score between 0 and 50.")).toBeTruthy();
+        expect(screen.getByRole("tab", { name: /Prelim/ }).textContent).toContain("1 cells to fix");
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(
+            screen.getByText("Fix the marked cells, then save again. Nothing was saved."),
+        ).toBeTruthy();
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+    });
+
+    it("asks for a new task's name and number of items when it's saved without them", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        type("New Exam task for Ana Cruz", "40");
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(screen.getByText("Please enter a task name.")).toBeTruthy();
+        expect(
+            screen.getByText("Please enter a whole-number maximum score greater than zero."),
+        ).toBeTruthy();
+    });
+
+    it("shows the API's message under the cell it refused, with the reason sent along", async () => {
+        const server = renderRecord({
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    status: 422,
+                    data: {
+                        message: "The given data was invalid.",
+                        errors: {
+                            "tasks.0.maxScore": ["Some scores are higher than this maximum."],
+                        },
+                    },
+                }),
+            },
+        });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        type("Number of items of Lab 1", "46");
+        type("Reason for changing saved scores (optional)", "Rubric fixed");
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(server.callsTo("PUT", "/classes/4/record")[0].body.reason).toBe("Rubric fixed");
+        expect(screen.getByText("Some scores are higher than this maximum.")).toBeTruthy();
+        expect(
+            screen.getByText("Fix the marked cells, then save again. Nothing was saved."),
+        ).toBeTruthy();
+    });
+
+    it("shows the newer score when it was changed elsewhere, and keeps the other cells", async () => {
+        renderRecord({
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    status: 409,
+                    data: {
+                        message: "This was changed since you opened it.",
+                        current: {
+                            tasks: [],
+                            scores: [
+                                { taskId: 1, enrolmentId: 10, officialScore: 47, updatedAt: "s99" },
+                            ],
+                        },
+                    },
+                }),
+            },
+        });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        type("Lab 1 for Ana Cruz", "44");
+        type("Lab 1 for Ben Dela Cruz", "30");
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(screen.getByLabelText("Lab 1 for Ana Cruz").value).toBe("47");
+        expect(screen.getByText("This was changed since you opened it")).toBeTruthy();
+        expect(screen.getByLabelText("Lab 1 for Ben Dela Cruz").value).toBe("30");
+        expect(
+            screen.getByText(
+                "Some scores were changed elsewhere. Nothing was saved; check them and save again.",
+            ),
+        ).toBeTruthy();
+    });
+
+    it("keeps unsaved cells across sheets, and discards them all after asking", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+        type("Lab 1 for Ben Dela Cruz", "30");
+
+        fireEvent.click(screen.getByRole("tab", { name: "Midterm" }));
+        expect(await screen.findByRole("region", { name: "Midterm sheet" })).toBeTruthy();
+        fireEvent.click(screen.getByRole("tab", { name: "Prelim" }));
+        expect((await screen.findByLabelText("Lab 1 for Ben Dela Cruz")).value).toBe("30");
+
+        fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+        const dialog = await screen.findByRole("alertdialog");
+        expect(within(dialog).getByText("Discard 1 unsaved change?")).toBeTruthy();
+        fireEvent.click(within(dialog).getByRole("button", { name: "Discard changes" }));
+        expect(screen.getByLabelText("Lab 1 for Ben Dela Cruz").value).toBe("");
+    });
+
+    it("sums up each student's term grades and final grade, and who passed", async () => {
+        renderRecord({ entry: "/professor/classes/4?tab=scores&term=summary" });
+        const summary = await screen.findByRole("region", { name: "Summary sheet" });
+
+        const ana = within(summary).getByRole("rowheader", { name: "Ana Cruz" }).closest("tr");
+        expect(
+            within(ana)
+                .getAllByRole("cell")
+                .map((cell) => cell.textContent),
+        ).toEqual(["90", "—", "—", "90", "90"]);
+        expect(within(summary).getByRole("columnheader", { name: "Final grade" })).toBeTruthy();
+        expect(within(summary).getAllByText("no grades yet").length).toBeGreaterThan(0);
+        expect(within(summary).getByText("Attained")).toBeTruthy();
+    });
+
+    it("deletes a task from its menu after asking, with how many official scores go with it", async () => {
+        const server = renderRecord({ routes: { "DELETE /tasks/:id": () => ({ status: 204 }) } });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Delete task" }));
+        const dialog = await screen.findByRole("alertdialog");
+        expect(
+            within(dialog).getByText("Its 1 official scores in QA203 BSIT-2A will be deleted too."),
+        ).toBeTruthy();
+        await act(async () =>
+            fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" })),
+        );
+
+        expect(server.callsTo("DELETE", "/tasks/1")).toHaveLength(1);
+    });
+
+    it("puts the Number of items row below the task names when chosen, and remembers it in this browser", async () => {
+        renderRecord();
+        const sheet = await screen.findByRole("region", { name: "Prelim sheet" });
+        const order = () =>
+            within(sheet)
+                .getAllByRole("rowheader")
+                .slice(0, 2)
+                .map((cell) => cell.textContent);
+        expect(order()).toEqual(["Number of items", "Task"]);
+
+        fireEvent.change(screen.getByLabelText("Number of items"), { target: { value: "below" } });
+
+        expect(order()).toEqual(["Task", "Number of items"]);
+        expect(localStorage.getItem("compugrade-record-items-row")).toBe("below");
+    });
+
+    it("says students show once they join, and still takes tasks", async () => {
+        renderRecord({ roster: [] });
+        const sheet = await screen.findByRole("region", { name: "Prelim sheet" });
+
+        expect(
+            within(sheet).getByText("Students show here once they join the class."),
+        ).toBeTruthy();
+        expect(within(sheet).getByLabelText("Task name of a new Labs task")).toBeTruthy();
+    });
+
+    it("moves down a column with Enter, from the task rows to the students", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+        const title = screen.getByLabelText("Task name of Lab 1");
+        title.focus();
+
+        fireEvent.keyDown(title, { key: "Enter" });
+        expect(document.activeElement).toBe(screen.getByLabelText("Lab 1 for Ana Cruz"));
+        fireEvent.keyDown(document.activeElement, { key: "Enter" });
+        expect(document.activeElement).toBe(screen.getByLabelText("Lab 1 for Ben Dela Cruz"));
+        fireEvent.keyDown(document.activeElement, { key: "Enter", shiftKey: true });
+        expect(document.activeElement).toBe(screen.getByLabelText("Lab 1 for Ana Cruz"));
+    });
+});

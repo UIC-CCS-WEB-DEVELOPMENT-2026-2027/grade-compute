@@ -1,8 +1,8 @@
 // One of the professor's classes, /professor/classes/:classId
-// (spec/roles/professor.md §2, §3, §13, T-JM-65): its subject and details,
-// with a tab per part (?tab=): Students (the class code, the roster and
-// missing tasks), Scores (tasks and the official-scores grid) and Class
-// settings.
+// (spec/roles/professor.md §2, §3, §13, T-JM-65, T-JM-86): its subject and
+// details, with a tab per part (?tab=): Students (the class code, the roster
+// and missing tasks), Class record (?tab=scores: the sheets of tasks, official
+// scores and grades) and Class settings.
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -13,7 +13,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ClassScores } from "@/features/professor/components/ClassScores";
+import { ClassRecord } from "@/features/professor/components/ClassRecord";
 import { ClassStudents } from "@/features/professor/components/ClassStudents";
 import { AttendanceSettingsCard } from "@/features/professor/components/AttendanceSettingsCard";
 import { ClassAttendance } from "@/features/professor/components/ClassAttendance";
@@ -28,7 +28,7 @@ import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
 const TABS = [
     ["students", "Students"],
-    ["scores", "Scores"],
+    ["scores", "Class record"],
     ["attendance", "Attendance"],
     ["settings", "Class settings"],
 ];
@@ -89,7 +89,7 @@ export function ProfessorClassDetail() {
                     <TabsList
                         variant="line"
                         aria-label="Parts of this class"
-                        className="h-auto flex-wrap"
+                        className="h-auto flex-wrap group-data-horizontal/tabs:h-auto"
                     >
                         {tabs.map(([key, label]) => (
                             <TabsTrigger key={key} value={key} className="tap:min-h-11">
@@ -102,7 +102,7 @@ export function ProfessorClassDetail() {
                         <ClassStudents schoolClass={schoolClass} />
                     </TabsContent>
                     <TabsContent value="scores">
-                        <ClassScores schoolClass={schoolClass} />
+                        <ClassRecord schoolClass={schoolClass} />
                     </TabsContent>
                     {schoolClass.attendance && (
                         <TabsContent value="attendance">
