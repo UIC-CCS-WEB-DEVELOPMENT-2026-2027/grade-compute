@@ -1,140 +1,160 @@
-# Current Term Records (`features/term-records/`)
+# Current term records (`features/term-records/`)
 
-- Last checked against: `5e64e03`
-- Covers: `frontend/src/features/term-records/`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/grades.js`, `frontend/src/lib/scores.js`, `frontend/src/services/records.js`
+- Last checked against: `e4aa8de`
+- Covers: `frontend/src/features/term-records/`, `frontend/src/components/DraftInput.jsx`, `frontend/src/services/enrolments.js`, `backend/app/Http/Controllers/ScoreController.php`, `backend/app/Http/Controllers/CustomTaskController.php`, `backend/app/Http/Requests/Enrolment/UpdateScoreRequest.php`, `backend/app/Http/Requests/Enrolment/StoreCustomTaskRequest.php`, `backend/app/Support/ScoreText.php`
 - Owner: see [README](../README.md#who-owns-what)
 
-This is the **3-state grading engine** in action, the core idea of CompUGrade. Everyone should know
-its trace.
+Everyone must know this chapter's trace: it is the main trace of the app, from a keystroke to
+MySQL. The network half is in [architecture.md](../architecture.md) §3 and
+[backend.md](../backend.md) §3.
 
 ## 1. What it does
 
-On Subject Detail, for the chosen term:
-
-- One section per deepest criterion of the subject's rule (for example AT, TLA, Exam).
-- Each task shows its state:
-  - **Locked · Official**: a professor's score; the student can't change it
-  - **Self Reported**: the student's own score for a professor task
-  - **Custom Addition**: a private task the student added
-- The student types scores and adds custom tasks.
-- A collapsible "Official Grade Breakdown" lists only professor-recorded tasks.
+- On Subject Detail, one section per deepest criterion of the subject's rule (AT, TLA, Exam, …),
+  listing that term's tasks ([CurrentTermRecords.jsx:43-51](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L43-L51)).
+- The student types **their own score** for a task. A task with an **official** score (the
+  professor's) is locked.
+- The student can **add a custom task** of their own (for example a quiz the professor hasn't
+  posted yet). It counts in the expected grade only.
+- Tasks under criteria the rule no longer has are counted and reported, not shown as normal rows
+  ([CurrentTermRecords.jsx:83-86](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L83-L86)).
 
 ## 2. Where the code is
 
 | File | Role |
 | --- | --- |
-| [CurrentTermRecords.jsx](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx) | The whole section: rows, score boxes, add task, breakdown |
-| [DraftInput.jsx](../../../frontend/src/components/DraftInput.jsx) | A box that saves only on blur or Enter; Escape cancels |
-| [scores.js](../../../frontend/src/lib/scores.js) | `validateScore`: is the typed text a valid score? |
-| [grades.js](../../../frontend/src/lib/grades.js) | `withStudentScore`, `toTaskList`, the grade engine |
-| [records.js](../../../frontend/src/services/records.js) | `updateStudentRecord`: replace one student's record in one class |
+| [CurrentTermRecords.jsx](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx) | The sections, score boxes, the add-task form, saving |
+| [DraftInput.jsx](../../../frontend/src/components/DraftInput.jsx) | A box that keeps typing as a draft and reports it only on blur or Enter |
+| [enrolments.js](../../../frontend/src/services/enrolments.js) | `saveScore`, `addCustomTask` |
+| [grades.js](../../../frontend/src/lib/grades.js), [scores.js](../../../frontend/src/lib/scores.js) | `withStudentScore`, `updateTermTasks`; `validateScore` |
+| [ScoreController.php](../../../backend/app/Http/Controllers/ScoreController.php), [UpdateScoreRequest.php](../../../backend/app/Http/Requests/Enrolment/UpdateScoreRequest.php), [ScoreText.php](../../../backend/app/Support/ScoreText.php) | Saving the student's score |
+| [CustomTaskController.php](../../../backend/app/Http/Controllers/CustomTaskController.php), [StoreCustomTaskRequest.php](../../../backend/app/Http/Requests/Enrolment/StoreCustomTaskRequest.php) | Adding a custom task |
 
 Tests: [CurrentTermRecords.test.jsx](../../../frontend/src/features/term-records/components/CurrentTermRecords.test.jsx),
-[scores.test.js](../../../frontend/src/lib/scores.test.js), [grades.test.js](../../../frontend/src/lib/grades.test.js),
-[records.test.js](../../../frontend/src/services/records.test.js).
+[scores.test.js](../../../frontend/src/lib/scores.test.js),
+[ScoresTest.php](../../../backend/tests/Feature/Api/ScoresTest.php).
 
-## 3. Trace: the student enters a score and the grade updates
+## 3. Trace: the student enters a score
 
-1. The rows come from the rule's deepest criteria ([CurrentTermRecords.jsx:49-54](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L49-L54)).
-   Tasks with an official score get no input box ([CurrentTermRecords.jsx:338](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L338)).
-2. The student types `45` in TLA-1's box. Each keystroke goes through `acceptTyping` → `checkScore`
-   ([CurrentTermRecords.jsx:353-359](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L353-L359));
-   a bad keystroke is refused ([DraftInput.jsx:36-40](../../../frontend/src/components/DraftInput.jsx#L36-L40)).
-3. `checkScore` ([CurrentTermRecords.jsx:97-119](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L97-L119)):
-   - an official score → "locked"
-   - else `validateScore(text, maxScore)` ([scores.js:11-23](../../../frontend/src/lib/scores.js#L11-L23))
-4. Nothing is saved while typing. On blur or Enter, `DraftInput` calls `onCommit` once, only if
-   the text changed ([DraftInput.jsx:22-30](../../../frontend/src/components/DraftInput.jsx#L22-L30),
-   [DraftInput.jsx:45-52](../../../frontend/src/components/DraftInput.jsx#L45-L52)).
-5. `updateSandbox` checks again, then replaces that task with `withStudentScore(task, "45")`
-   ([CurrentTermRecords.jsx:124-136](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L124-L136)),
-   which also stamps `studentScoredAt` the first time ([grades.js:107-114](../../../frontend/src/lib/grades.js#L107-L114)).
-6. `saveChanges` re-reads the database **at the moment of saving**, builds the new one with
-   `updateStudentRecord`, and saves ([CurrentTermRecords.jsx:61-80](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L61-L80),
-   [records.js:6-20](../../../frontend/src/services/records.js#L6-L20)).
-7. `saveDb` fires `compugrade-db-updated` ([db.js:50-53](../../../frontend/src/services/db.js#L50-L53)).
-8. Subject Detail's live `useDb` re-reads ([useSubjectDetail.js:32](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L32)):
-   the expected gauge recomputes (seed: 90% → 76.5%, worked in [grade-maths.md](grade-maths.md#3-trace-how-one-grade-is-computed)),
-   the history chart redraws, and the celebration check runs.
+```mermaid
+flowchart TD
+    K["Keystroke in a score box"] --> A{"acceptTyping: checkScore()"}
+    A -- "official score, or not digits 0 to max" --> R["keystroke refused, message shown"]
+    A -- ok --> D["DraftInput keeps it as a draft (no save, no recalculation)"]
+    D --> B{"blur or Enter?"}
+    B -- "Escape" --> X["draft thrown away"]
+    B -- yes --> S["saveTaskScore(): show it at once (optimistic)"]
+    S --> P["PUT /api/enrolments/{id}/scores/{task}"]
+    P -- 200 --> OK["replace with the saved task; other screens read again"]
+    P -- 422 --> BACK["back to the saved score, with the API's reason"]
+    P -- "no connection" --> KEEP["keep the typed score, offer Try again"]
+```
 
-### Adding a custom task
+1. Each keystroke goes through `acceptTyping` → `checkScore`
+   ([CurrentTermRecords.jsx:396-399](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L396-L399),
+   [CurrentTermRecords.jsx:101-121](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L101-L121)):
+   an official score is locked; otherwise [scores.js:11-17](../../../frontend/src/lib/scores.js#L11-L17)
+   allows digits from 0 to the max, with no more digits than the max.
+2. [DraftInput.jsx](../../../frontend/src/components/DraftInput.jsx) keeps the text as a draft and
+   calls `onCommit` only on blur or Enter, so "8" on the way to "85" never recalculates the grade.
+3. [CurrentTermRecords.jsx:126-149](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L126-L149)
+   `saveTaskScore`: checks again, shows the score at once with `withStudentScore` (line 129), then
+   awaits `saveScore` (line 133).
+4. The API: [UpdateScoreRequest.php:21-51](../../../backend/app/Http/Requests/Enrolment/UpdateScoreRequest.php#L21-L51)
+   (the student's own enrolment, the task is theirs, digits 0 to max), then
+   [ScoreController.php:25-40](../../../backend/app/Http/Controllers/ScoreController.php#L25-L40)
+   (an official score can't be overwritten; the first time it was scored is kept).
+5. On success the saved task replaces the shown one; on 422 the old score comes back with the
+   API's reason; with no connection the typed score stays and "Try again" appears
+   ([CurrentTermRecords.jsx:134-145](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L134-L145)).
 
-- Name and a whole-number max score greater than 0 are required
-  ([CurrentTermRecords.jsx:138-156](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L138-L156)).
-- It gets id `CUSTOM-<time>`, `isCustomTask: true`, and is added under the chosen criterion
-  ([CurrentTermRecords.jsx:157-177](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L157-L177)).
-- Custom tasks count in the expected grade only ([grades.js:24](../../../frontend/src/lib/grades.js#L24)).
+**Adding a custom task**: [CurrentTermRecords.jsx:151-189](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L151-L189)
+checks the name and a whole-number max above 0, then `POST /api/enrolments/{id}/tasks`
+([CustomTaskController.php:16-31](../../../backend/app/Http/Controllers/CustomTaskController.php#L16-L31)).
+The task belongs to this enrolment only (`enrolment_id` set), so no other student sees it.
 
 ## 4. Decisions and why
 
-- **Save on blur, not on every keystroke** ([DraftInput.jsx:1-6](../../../frontend/src/components/DraftInput.jsx#L1-L6)).
-  - Why: half-typed values ("8" on the way to "85") would recompute grades and could fire the
-    celebration.
-- **Validate twice: per keystroke and before saving** ([CurrentTermRecords.jsx:95-96](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L95-L96),
-  [CurrentTermRecords.jsx:125](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L125)).
-  - Why: the keystroke check gives instant feedback; the save check guards the data.
-- **No more digits before the decimal than the max has** ([scores.js:4-9](../../../frontend/src/lib/scores.js#L4-L9)).
-  - Why: on a 50-point task, "500" is refused while typing, before it ever exceeds the max.
-- **`useDb({ live: false })` in this component** ([CurrentTermRecords.jsx:38](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L38)),
-  but every save re-reads the database first ([CurrentTermRecords.jsx:62](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L62)).
-  - Why: the list isn't redrawn under the student's typing, and a save never overwrites newer data.
-- **Tasks under criteria no longer in the rule are hidden and counted in a note**
-  ([CurrentTermRecords.jsx:56-59](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L56-L59),
-  [CurrentTermRecords.jsx:394-400](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L394-L400)).
-  - Why: they are kept (nothing is deleted), but they don't count, and the student is told.
-- **The breakdown excludes custom tasks** ([CurrentTermRecords.jsx:523-527](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L523-L527)).
+- **Save on blur or Enter, not on every keystroke** ([DraftInput.jsx](../../../frontend/src/components/DraftInput.jsx)).
+  - Why: half-typed values would recalculate the grade and could fire the celebration too early;
+    and one request per keystroke would hit the 60-a-minute limit.
+- **Optimistic update** ([CurrentTermRecords.jsx:129](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L129)).
+  - Why: the gauges move at once; the API's answer then confirms or undoes it.
+- **Different handling for "the API said no" and "the API couldn't be reached"**
+  ([CurrentTermRecords.jsx:138-145](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L138-L145)).
+  - Why: a 422 means the value is wrong, so undo it; a lost connection means the value may be
+    fine, so keep it for "Try again".
+- **The same score rule on both sides** ([scores.js:3-10](../../../frontend/src/lib/scores.js#L3-L10),
+  [ScoreText.php](../../../backend/app/Support/ScoreText.php)).
+  - Why: the browser's check is for speed; the API's is the one that counts.
+- **Official scores are locked on both sides** ([CurrentTermRecords.jsx:105-109](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L105-L109),
+  [ScoreController.php:28-30](../../../backend/app/Http/Controllers/ScoreController.php#L28-L30)).
+- **Scores are whole numbers** ([scores.js:11-17](../../../frontend/src/lib/scores.js#L11-L17)): the
+  `scores` columns are integers.
 
 ## 5. Likely questions
 
-**"What are the three states?"**
-- Official (locked), self-reported, empty
-- Official wins: `officialScore` first, then `studentReportedScore` ([grades.js:20-30](../../../frontend/src/lib/grades.js#L20-L30))
+<details>
+<summary><b>"Walk me through what happens when I type 18 in a score box."</b></summary>
 
-**"Can a student change an official score?"**
-- Not in the UI: no input box is drawn, and `checkScore` refuses it ([CurrentTermRecords.jsx:101-105](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L101-L105))
-- In DevTools they could edit `localStorage`; only a server can really lock it (T-JM-4, T-JM-5)
-- Today nobody can enter official scores in the app at all; the professor role is `[PLANNED]` (`SPEC.md` §6)
+- Each keystroke is checked (`checkScore`): locked if official, digits 0 to max
+- `DraftInput` holds it; on blur `saveTaskScore` shows it at once and calls `saveScore`
+- `PUT /api/enrolments/{id}/scores/{task}` → middleware → `UpdateScoreRequest` → `ScoreController`
+- The answer replaces the task; `notifyDataChanged` makes other screens read again
+</details>
 
-**"Why is a score of 0 not treated as empty?"**
-- `toNumber` returns `null` only for empty or invalid values; 0 is a number ([number.js:5-9](../../../frontend/src/lib/number.js#L5-L9))
-- Tested: "a score of 0 is a score, not empty" in [grades.test.js](../../../frontend/src/lib/grades.test.js)
+<details>
+<summary><b>"Can a student change an official score by calling the API directly?"</b></summary>
 
-**"What does Escape do in a score box?"**
-- Throws the draft away and shows the saved value ([DraftInput.jsx:49-51](../../../frontend/src/components/DraftInput.jsx#L49-L51))
+- No. The request only accepts `studentReportedScore`; `official_score` isn't in it
+- And if the task has an official score, the controller refuses with 422
+  ([ScoreController.php:28-30](../../../backend/app/Http/Controllers/ScoreController.php#L28-L30))
+</details>
 
-**"Why does the message say 'sandbox changes'?"**
-- Old wording in [CurrentTermRecords.jsx:73](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L73)
-- Board task T-28 replaces it
+<details>
+<summary><b>"Can a student save a score on someone else's enrolment?"</b></summary>
+
+- No: `authorize()` asks the policy, which answers 404 for anyone but its own student
+  ([UpdateScoreRequest.php:21-31](../../../backend/app/Http/Requests/Enrolment/UpdateScoreRequest.php#L21-L31))
+- And the task must belong to that enrolment: a class task or its own custom task
+</details>
+
+<details>
+<summary><b>"Why does a custom task not count in the official grade?"</b></summary>
+
+- Only the professor's tasks are official; the engine skips custom tasks in official mode
+  ([grades.js:35-42](../../../frontend/src/lib/grades.js#L35-L42))
+</details>
+
+<details>
+<summary><b>"What is an optimistic update, and what if it fails?"</b></summary>
+
+- Showing the change before the server confirms it
+- On 422 we put the old value back; on a lost connection we keep the new one and offer "Try again"
+</details>
 
 ## 6. Security and QA notes
 
-- **Input validation:** a regular expression plus range and digit checks ([scores.js:16-21](../../../frontend/src/lib/scores.js#L16-L21)).
-- **Errors are shown, not thrown:** a failed save shows a message and keeps the screen usable
-  ([CurrentTermRecords.jsx:70-75](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L70-L75)).
-- **Accessibility:** each score box has an `aria-label` naming its task and `aria-invalid` when wrong
-  ([CurrentTermRecords.jsx:347-351](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L347-L351)).
-- **One lint rule is disabled inline, with its reason** ([CurrentTermRecords.jsx:159-161](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L159-L161)):
-  `Date.now()` runs in a submit handler, not in render (a false positive). `AGENTS.md` §6 allows
-  this only with a comment.
-- **Damaged records:** a non-list task entry is handled by `toTaskList` ([grades.js:13-18](../../../frontend/src/lib/grades.js#L13-L18));
-  board task T-27 hardens the remaining damaged shapes.
+- **The browser's checks can be skipped**; the API repeats every one (owner, digits, max, official lock).
+- **Accessibility:** a wrong box points to its message with `aria-describedby`
+  ([CurrentTermRecords.jsx:64-65](../../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L64-L65)).
+- **Tests:** `CurrentTermRecords.test.jsx` (typing, locking, saving, 422, Try again),
+  `ScoresTest.php` (own enrolment only, official lock, digits and max).
 
 ## 7. AI provenance
 
-| File | Commits (`--follow`) | With a Claude trailer | People (commits without a trailer) |
+| File | Commits | With a Claude trailer | First commit |
 | --- | --- | --- | --- |
-| `features/term-records/components/CurrentTermRecords.jsx` | 36 | 19 | Lian Dumangas 12 (first commit, 2026-10-12), Jun Mari Manla 5 |
-| `components/DraftInput.jsx` | 8 | 7 | Jun Mari Manla 1 |
-| `lib/scores.js` | 2 | 2 | Extracted 2026-11-11 |
-| `services/records.js` | 3 | 3 | Extracted 2026-11-11 |
+| `features/term-records/components/CurrentTermRecords.jsx` | 42 | 25 | Lian Dumangas, 2026-10-12 (Lian Dumangas 12, Jun Mari Manla 30) |
+| `components/DraftInput.jsx` | 8 | 7 | Jun Mari Manla, 2026-10-25 |
+| `backend/.../ScoreController.php`, `CustomTaskController.php` | 1 each | 1 each | Jun Mari Manla, 2026-11-30 |
 
-Method and limits: [ai-log.md](../ai-log.md).
+`CurrentTermRecords.jsx` was started by Lian Dumangas: both authors should know its trace.
 
 ## 8. Self-check
 
-- [ ] Trace a typed score from the keystroke to the gauge, naming each function and file.
-- [ ] Explain why `DraftInput` exists.
-- [ ] Say which scores count in the official grade and which in the expected grade.
-- [ ] Explain why `saveChanges` calls `getDb()` instead of using the component's state.
-- [ ] Say what `validateScore("500", 50)` returns and why.
-- [ ] Explain the one `eslint-disable` comment in this file.
+- [ ] Give the score-entry trace from the keystroke to MySQL and back, without notes.
+- [ ] Say why scores are saved on blur and not on every keystroke (two reasons).
+- [ ] Explain the two different failures and what the box does for each.
+- [ ] Say which file stops a student overwriting an official score, on each side.
+- [ ] Explain what makes a task "custom", in the database and in the grade.
