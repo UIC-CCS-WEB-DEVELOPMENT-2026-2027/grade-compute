@@ -269,7 +269,7 @@ The result messages are plain instructions, for example "Score at least {x} on e
 
 ### F20. Professor, parent and administrator workspaces — [BUILT]
 
-Built in the role workflow (T-JM-62 to T-JM-79, `docs/roles/WORKFLOW.md`): each role signs in to
+Built in the role workflow (T-JM-62 to T-JM-79, `docs/archive/ROLES_WORKFLOW.md`): each role signs in to
 its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md`,
 `spec/roles/admin.md` and `spec/roles/parent.md`. Excel import and export for a class
 (`spec/roles/professor.md` §12) stays `[PLANNED]`.

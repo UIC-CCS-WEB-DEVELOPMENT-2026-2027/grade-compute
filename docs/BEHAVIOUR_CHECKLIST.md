@@ -28,6 +28,10 @@ marked with their number from `docs/AUDIT.md` §12.
    - **GE101 Purposive Communication**: Ysa's own subject (Prof. John Doe, BSIT-2B), on the
      template "Standard IT Rule (70/30)", with a verification request waiting for the school.
    - A parent, Liza Ang (`parent@compugrade.edu`), linked to Ysa as Mother.
+   - **The demo roster**, only after `php artisan app:demo-roster` (not part of `--seed`):
+     Maria's CS301 Systems Analysis and Design, BSCS-3A, with 40 made-up students, Prelim
+     scores and attendance, and Midterm tasks with no scores, to try the class record with a
+     full class. `--fresh` makes it again.
 5. Reset to the seed (`php artisan migrate:fresh --seed`) between areas when an item depends on
    the starting data. Items marked **(setup)** need records the seed doesn't have; the end-to-end
    tests make them with `php artisan tinker` (`frontend/e2e/testData.js`).
@@ -292,20 +296,26 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | P7 | Press Ysa's missing count | Each task with no official score: "&lt;term&gt; · &lt;criterion&gt; · &lt;task&gt;". The class's Missing tasks card lists them by task, with the students |
 | P8 | Add a student by email: an email nobody uses, then `ysa@student.edu` | "No student account uses this email." / "This student is already in this class." |
 | P9 | **(setup)** Remove a student from a class you made (confirm) | "Remove &lt;name&gt; from &lt;code&gt; &lt;section&gt;?" with Keep them and Remove student; the card goes, then "No students yet" |
-| P10 | Scores tab, Prelim: Add task under Exam with no name, then with a maximum of 0 | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." |
-| P11 | Type 25 in Ysa's AT 1 cell (maximum 20) and Save AT scores | The cell says "Enter a score between 0 and 20."; "Fix the marked cells, then save again. Nothing was saved." |
-| P12 | Copy two scores on two lines from a spreadsheet and paste them into the first cell of a task with two students | The cells below fill in; a value that isn't a score is marked; nothing is saved until it's fixed |
-| P13 | Change AT 1 to 19, type a reason, Save AT scores | "Scores saved." The cell shows "Changed"; pressing it lists "18 → 19, by Prof. Maria Santos on &lt;date and time&gt;: &lt;reason&gt;". Ysa sees 19 locked on Subject Detail, and the change under Official score changes |
-| P14 | Arrow keys, Enter and Shift+Enter in the grid | They move between cells; the Maximum row is above the first student |
-| P15 | The Class summary under the criteria | "&lt;term&gt; grade" and "Final grade so far": "&lt;n&gt; passed, &lt;n&gt; failed, pass rate &lt;rate&gt;%" |
-| P16 | Class settings: Grading periods Term 1 to Term 3, School level College, Save grading | IT101 has official scores, so it asks "Change how this class is graded?" first; Change it: "Changes saved." The Scores tab and Ysa's Subject Detail show Term 1 to Term 3 |
-| P17 | Course outcomes: Add an outcome, then Save outcomes | "Changes saved."; the Scores tab's report lists the outcome |
-| P18 | Attendance: Take attendance, keep the counts, Save attendance | "Changes saved."; an Attendance tab appears |
-| P19 | Attendance tab: Add session (today), mark Ysa Late, Save marks | "Marks saved."; Absences: "0.5 absences (0 absent, 1 late)", Active. Ysa's Subject Detail shows her Attendance card |
-| P20 | Class details: choose another rule, Save changes | "Change this class's rule?", with Keep the rule and Change rule |
-| P21 | Delete this class, on IT101 | "Remove the students first, then delete the class." |
-| P22 | Grade Rules (`/professor/rules`): change Prof. Santos's IT Rule and save | "Update this rule for every class?" listing IT101 with "1 student", with Save as new rule and Update anyway |
-| P23 | **(setup)** Register as a professor, then sign in | Only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out, on every address, until an administrator approves it |
+| P10 | IT101, Class record tab | Sheet tabs Prelim, Midterm, Finals and Summary, open on the latest term with a task (Prelim). The Prelim sheet: Ysa Ang's row; the group row (Classwork over AT and TLA, then Exam); the task row (AT 1, TLA 1, Prelim Exam, each group ending in an empty column); the Number of items row above it; then the computed columns (each task's percentage, each criterion's grade, "Prelim grade") and the footer rows "Passed", "Failed" and "Pass rate" under "Official grades only." |
+| P11 | In Exam's empty column, type 10 items with no task name; then a name with 0 items; Save | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero."; "Fix the marked cells, then save again. Nothing was saved." |
+| P12 | Type 25 in Ysa's AT 1 cell (20 items) | The cell says "Enter a score between 0 and 20." and the Prelim sheet tab shows the refused cell; Save says "Fix the marked cells, then save again. Nothing was saved." |
+| P13 | **(setup)** Copy two scores on two lines from a spreadsheet and paste them into the first score cell of a task, in a class with two students | The cells below fill in; a value that isn't a score is marked; nothing is saved until it's fixed |
+| P14 | Change AT 1 to 19 (the computed columns change as you type), type a reason, Save 1 change | "Saved." The cell shows "Changed"; pressing it lists "18 → 19, by Prof. Maria Santos on &lt;date and time&gt;: &lt;reason&gt;". Ysa sees 19 locked on Subject Detail, and the change under Official score changes |
+| P15 | Arrow keys, Tab, Enter and Shift+Enter in the sheet; then Number of items: Below the task names, and reload | They move across the task-name and Number of items rows and the scores, skipping the computed columns; the Number of items row moves under the task names and stays there after the reload |
+| P16 | The Summary sheet | Ysa's Prelim, Midterm, Finals and final grades, with the footer rows for each |
+| P17 | Type a score, then Discard changes; then type one and close the tab | "Discard 1 unsaved change?" with Keep them and Discard changes, and the cell goes back; closing asks first (the browser's own question) |
+| P18 | Class settings: Grading periods Term 1 to Term 3, School level College, Save grading | IT101 has official scores, so it asks "Change how this class is graded?" first; Change it: "Changes saved." The class record's sheet tabs and Ysa's Subject Detail show Term 1 to Term 3 |
+| P19 | Course outcomes: Add an outcome, then Save outcomes | "Changes saved."; on the class record, the outcome's attainment shows in the footer rows under its column, and on the Summary sheet for the course |
+| P20 | Attendance: Take attendance, keep the counts, Save attendance | "Changes saved."; there is no Attendance tab: each term's sheet has an Attendance block after the computed columns (an empty date column, Absences and Status) |
+| P21 | Term 1 sheet: press + Today (or type today's date in the empty date column), type L in Ysa's cell, Save | Ysa's cell shows 0.5 (a new date starts everyone present, shown muted); "Saved."; Absences 0.5, Status Active. The Summary sheet shows the course's absences and status; Ysa's Subject Detail shows her Attendance card |
+| P22 | Choose a score, Shift with the arrow keys to select a block, Ctrl+C, and paste into a spreadsheet; then Ctrl+D, Ctrl+Z and Ctrl+Y | The block pastes as rows and columns; Ctrl+D fills the block down from its top cell; Ctrl+Z undoes it and Ctrl+Y puts it back |
+| P23 | **+ TLA 2** at the end of TLA (the button names the task it adds) | A "TLA 2" column, its Number of items cell chosen with TLA 1's maximum; Enter moves to the first student's score |
+| P24 | **(setup)** On CS301 BSCS-3A (`php artisan app:demo-roster`), Midterm: paste "Dela Cruz, Juan" and a score, then a name nobody has, onto any student's name | Juan Dela Cruz's first score column takes the score; "Not pasted, no single student matches: &lt;name&gt;." |
+| P25 | On CS301's Prelim: press the Prelim grade heading; collapse CO1 and reload | The rows sort by the grade (again: reversed); grades below passing are on the warning tint, and Consult or Drop beside their word; CO1's columns become one narrow column, still collapsed after the reload |
+| P26 | Class details: choose another rule, Save changes | "Change this class's rule?", with Keep the rule and Change rule |
+| P27 | Delete this class, on IT101 | "Remove the students first, then delete the class." |
+| P28 | Grade Rules (`/professor/rules`): change Prof. Santos's IT Rule and save | "Update this rule for every class?" listing IT101 with "1 student", with Save as new rule and Update anyway |
+| P29 | **(setup)** Register as a professor, then sign in | Only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out, on every address, until an administrator approves it |
 
 ## Q. Administrator (`/admin…`)
 

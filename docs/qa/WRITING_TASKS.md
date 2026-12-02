@@ -96,7 +96,7 @@ A test (`backend/tests/Feature/Qa/TaskListTest.php`) fails when `TASKS.md` break
 
 ## When a role's workspace is built
 
-Each role task of the role workflow (`docs/roles/WORKFLOW.md`) adds the tasks for what it built:
+Each role task of the role workflow (`docs/archive/ROLES_WORKFLOW.md`) adds the tasks for what it built:
 
 1. Add the tasks where they fall in the term, as above, with the role in Roles and parts for
    every switch between accounts. Renumber the tasks after them.

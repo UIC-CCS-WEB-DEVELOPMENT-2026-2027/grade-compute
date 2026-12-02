@@ -131,8 +131,8 @@ loaded" with Try again.
 The **Class record** tab (`?tab=scores`; `?tab=attendance` opens it too) is laid out like the
 professor's own class record sheet (owner decision, 2026-12-02; the college and Master's sheets).
 It has a **sheet tab** per grading period of the class (§8; `?term=`) and a **Summary** sheet (`?term=summary`). With no `?term=`,
-it opens on the latest term that has a task, or the first term when none has one (owner
-decision, 2026-12-03). With no student: "Students show here once they join the class."
+or one the class doesn't use, it opens on the latest term that has a task, or the first term when
+none has one (owner decision, 2026-12-03). With no student: "Students show here once they join the class."
 
 **A term's sheet** is one grid: a row per student, by name, and three header rows:
 
@@ -248,8 +248,9 @@ Junior high, Elementary), whose line suggests templates ("Suggested: the College
 Grade Rules." for college, "Suggested: the DepEd template rules on Grade Rules." for the others),
 and **Save grading** ("Changes saved."). The periods keep the three terms' keys, so saved tasks
 and plans stay where they are: one period shows only the first term, named "Whole course"; Term 1
-to Term 3 renames the three. Subject Detail, the sandbox, the professor's roster and Scores tab
-show the class's terms, and an address with a term the class doesn't use opens its first term.
+to Term 3 renames the three. Subject Detail, the sandbox, the professor's roster and class record
+show the class's terms, and an address with a term the class doesn't use opens its first term
+(the class record: its latest term with a task, §5).
 The final grade is still the mean of the terms that have a grade. Once the class has official
 scores, saving its grading or its outcomes first asks "Change how this class is graded?" ("It
 already has &lt;n&gt; official scores. Your students see the change at once; their scores stay
@@ -356,6 +357,9 @@ professor who used the Excel sheets).
   from its left cell.
 - **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes
   (typing, pastes and fills alike). Saving or discarding clears them.
+- **The toolbar** ("Working with cells") does the same without keys, for touch screens: **Undo**,
+  **Redo**, **Select to here** (choose a cell, press it, then choose the block's last cell),
+  **Copy**, **Clear**, **Fill down** and **Fill right**. A line under it lists the keys.
 - **Fill empty cells with 0** (a task's menu) puts 0 in that task's empty cells, as unsaved
   changes. When the rule already counts empty tasks as zero, the menu says so: "This rule already
   counts empty tasks as 0."
