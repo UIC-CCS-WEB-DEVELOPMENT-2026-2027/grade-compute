@@ -483,7 +483,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-80 · Apply the role workflow's spec changes
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_docs-roles-spec
 - Areas: SPEC.md, spec/ (LOCK-spec); `docs/roles/SPEC_CHANGES.md` (deleted)
 - Spec: `docs/roles/SPEC_CHANGES.md`, written by T-JM-62 to T-JM-79; `AGENTS.md` §2. Owner decision, 2026-12-02: the owner approves the drafted text at the end of the unattended run, and each edit's permission prompt is the confirmation. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: every edit the owner approves is applied with the normal file-edit tool, each with its dated `SPEC.md` §11 line; edits the owner declines are left out and listed; the draft is deleted in the same commit; the role specs' `[PLANNED]` tags become `[BUILT]` where built, and F20 says the workspaces are built
