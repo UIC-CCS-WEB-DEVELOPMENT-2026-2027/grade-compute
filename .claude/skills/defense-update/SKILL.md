@@ -2,7 +2,7 @@
 name: defense-update
 description: Updates the Code Defense Guide in docs/defense/ against the code on main. Trigger A ("feature"), after a major feature is merged, updates the chapters whose Covers paths changed since their "Last checked against" commit and adds chapters for new feature folders. Trigger B ("defense prelim|midterm|final"), 1-2 weeks before a defense, re-checks every chapter and refreshes the matching rehearsal file. Use when someone asks to update, refresh or check the defense guide, or a defense is coming up.
 argument-hint: feature | defense <prelim|midterm|final>
-allowed-tools: Bash(git fetch *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git status *), Bash(node .claude/skills/defense-update/scripts/check-links.mjs *)
+allowed-tools: Bash(git fetch *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git status *), Bash(node .claude/skills/defense-update/scripts/check-links.mjs *), Bash(npx -y @mermaid-js/mermaid-cli *)
 ---
 
 # defense-update
@@ -51,17 +51,25 @@ Arguments: `$ARGUMENTS`
 
    A chapter whose Covers paths didn't change stays as it is. Rehearsal files are left for Trigger B.
 
-2. **Find what has no chapter.** List `frontend/src/features/*/` and, once it exists, `backend/`.
-   A feature folder (or back-end area) that no chapter's Covers names gets a new chapter from the
-   template in the README. For `backend/`, ask the owner how to split the chapters (for example one
-   per resource) before writing them. Add each new chapter to the README's Status table and to
-   "Who owns what" with the Owner cell **empty**.
+2. **Find what has no chapter.** List `frontend/src/features/*/` and `backend/app/Http/Controllers/`.
+   The back end is split as the owner chose (2026-12-03): what every request shares (routes,
+   middleware, Form Requests, policies, Resources, migrations) is in `backend.md`; a feature's
+   controllers, requests and policies go in that feature's chapter, whose trace runs from React to
+   MySQL; a new role or area gets its own chapter. A feature folder or controller that no chapter's
+   Covers names gets a new chapter from the template in the README, or joins the chapter it belongs
+   to. Add each new chapter to the README's Status table and to "Who owns what" with the Owner cell
+   **empty**.
 
 3. **Update each stale chapter.** For each one:
    - read the diff: `git diff <sha> origin/main -- <covers>`
    - read the changed files in full, at `origin/main`
    - rewrite every section the change affects: what it does, files, the trace, decisions,
      likely questions, security and QA notes, self-check
+   - **the diagrams**: every box, arrow and label of the chapter's Mermaid diagrams must still match
+     the code; change them with the text. If an overview picture in `docs/defense/diagrams/` changed,
+     edit it in draw.io and export it again as `.drawio.svg` with the diagram embedded (`-e`),
+     plain-text labels and a white background
+   - keep the likely questions as folded self-quiz blocks (the README's template)
    - **re-anchor every line link in the chapter**, not only the changed parts: lines move when
      code is added above them
    - known gaps: when a board task named in the chapter is `done`, check the code and rewrite the
@@ -84,10 +92,11 @@ Arguments: `$ARGUMENTS`
 ## Trigger B: a defense is 1–2 weeks away
 
 1. **Re-check every chapter**, changed or not. Do Trigger A step 3 for each one, reading every
-   linked range and the claim beside it. Re-run each worked example (section 3 of
-   `features/grade-maths.md`, `features/sandbox.md`) against `frontend/src/services/db.json`: write a
-   small Node script in your scratchpad that imports the `frontend/src/lib/` functions and prints
-   the numbers. Fix any number that changed.
+   linked range and the claim beside it. Re-run the worked example (`features/grade-maths.md` §3,
+   used by `features/sandbox.md` and the rehearsal demo) against the seed data
+   (`backend/database/seeders/ComputationRuleSeeder.php` and `SchoolClassSeeder.php`): write a small
+   Node script in `frontend/` (deleted afterwards, never committed) that builds that record and rule,
+   imports the `frontend/src/lib/` functions and prints the numbers. Fix any number that changed.
 2. **Refresh the rehearsal file** `docs/defense/rehearsal/<defense>.md`:
    - "Where we stand": one row per requirement, from the merged code and the board's States.
      "Not built" stays "Not built" until the code is on `main`
@@ -112,14 +121,22 @@ Arguments: `$ARGUMENTS`
 
 2. Run it with `--print` for the files you changed, and read each printed line against the claim
    beside its link. The checker only proves the line exists; you prove the claim is true.
-3. Re-read the writing rules in the README. In particular:
+3. Render every Mermaid diagram of the files you changed, on this machine (never an online
+   renderer), and fix any that fails:
+
+   ```sh
+   npx -y @mermaid-js/mermaid-cli -i docs/defense/<chapter>.md -o <scratchpad>/out.md
+   ```
+
+4. Re-read the writing rules in the README. In particular:
    - every claim links to the file and lines it describes
    - never describe code that isn't there; planned work is named by its board task
    - likely-question answers are bullet points, never prose to memorize
    - known bugs are stated plainly, with their board task
-4. Commit only `docs/defense/` files, staged by name:
+   - a "why" the code, the spec or an owner decision doesn't state is left out, not guessed
+5. Commit only `docs/defense/` files, staged by name:
    - Trigger A: `docs(defense): update <chapters> for <feature or PR>`
    - Trigger B: `docs(defense): refresh for the <defense>`
-5. Push the task branch (`AGENTS.md` §8). Don't open a pull request.
-6. Stop with a summary: chapters changed and why, new chapters, gaps found (with board tasks or
+6. Push the task branch (`AGENTS.md` §8). Don't open a pull request.
+7. Stop with a summary: chapters changed and why, new chapters, gaps found (with board tasks or
    "needs a task"), for Trigger B the per-member study lists, and anything that needs the owner.
