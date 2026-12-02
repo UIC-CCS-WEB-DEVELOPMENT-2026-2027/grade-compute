@@ -14,8 +14,8 @@ shape.
 ### Storage and tables
 
 The tables are built (T-JM-3), and the React app reads and writes them through the API
-(T-JM-6); the browser storage above is gone. The role workspaces' tables are used once their
-tasks build them.
+(T-JM-6); the browser storage above is gone. The role workspaces use their tables too
+(T-JM-62 to T-JM-77).
 
 **Storage**
 
@@ -66,7 +66,7 @@ tasks build them.
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | |
 | `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`. Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
-| `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register (`spec/roles/parent.md` §2) |
+| `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register, or the first time an older parent account signs in (`spec/roles/parent.md` §2) |
 | timestamps | | |
 
 **`computation_rules`**
@@ -80,6 +80,7 @@ tasks build them.
 | `schools` | json | A list of school names |
 | `criteria` | json | The tree `{id, name, weight, children}` (owner decision, CP3, 2026-11-29) |
 | `effective_multipliers` | json | `{leafId: fraction}`, checked by the API to match the tree's leaves and add up to 1 |
+| `settings` | json, null | The rule settings (`spec/grading-rules.md` §4): `conversion` (`none`, `linear`, `table`), `conversionBase` (0–99, linear only), `conversionTable` (`[{min, grade}]`, table only), `componentTotals`, `emptyTasks` (`skip`, `zero`), `rounding` (`none`, `whole`), `passingGrade` (0–100), `gradeScale` (`[{min, value}]`), `descriptors` (`[{min, label}]`). Stored with every default filled in; null means today's behaviour. Duplicate copies it (T-JM-63) |
 | `copied_from_rule_id` | foreign key to `computation_rules`, null, set null on delete | Set by Duplicate. Replaces `isCopy` |
 | timestamps | | |
 
@@ -111,6 +112,10 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `semester` | enum: `first`, `second`, `summer` | |
 | `academic_year` | string(9) | For example `2026-2027` |
 | `units` | unsignedTinyInteger, default 3 | 1 to 10 |
+| `grading_periods` | string(30), default `prelim-midterm-finals` | `prelim-midterm-finals`, `whole-course` or `three-terms` (`spec/roles/professor.md` §8, T-JM-68) |
+| `school_level` | string(20), null | `college`, `senior-high`, `junior-high` or `elementary`; only suggests templates |
+| `course_outcomes` | json, null | The class's course outcomes, each `{criterionKey, label, passingMark, target}` (`spec/roles/professor.md` §9); null for none |
+| `attendance` | json, null | The attendance settings, `{absentWeight, lateWeight, consultAfter, dropAfter}`; null when the class doesn't take attendance (`spec/roles/professor.md` §10, T-JM-69) |
 | `computation_rule_id` | foreign key to `computation_rules`, restrict on delete | A rule in use can't be deleted without a replacement (F10) |
 | `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`. A student-made one starts `pending`, and is `rejected` if an administrator rejects its request; it never becomes `verified` itself, because a link replaces it with an enrolment in the professor's class (`spec/roles/admin.md` §5) |
 | `join_code` | string(8), null, unique | Professor's classes only. Null when turned off |
@@ -198,6 +203,27 @@ whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4).
 
 A row is written only when a saved official score changes or is cleared; entering a first score
 isn't a change. Rows are never edited.
+
+**`class_sessions`** (a class's sessions for attendance; `spec/roles/professor.md` §10)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `held_on` | date | Unique per class |
+| timestamps | | |
+
+**`attendance_marks`** (a student's mark for one session)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `class_session_id` | foreign key to `class_sessions`, cascade on delete | |
+| `enrolment_id` | foreign key to `enrolments`, cascade on delete | |
+| `status` | enum: `present`, `late`, `absent` | No row: not marked |
+| timestamps | | |
+
+Unique on (`class_session_id`, `enrolment_id`). Attendance never changes a grade.
 
 **`verification_requests`** (a student-made class waiting for an administrator; F3)
 
@@ -293,8 +319,10 @@ accounts and sets their `qa_tester_id` to null.
 | `title` | string(100) | |
 | `goal` | text | |
 | `steps` | json | The steps for a stuck tester, in order |
+| `parts` | json, null | A task that uses several of the tester's accounts: its parts in order, each `{role, text}`. Null for a task with one account |
 | `roles` | json | The roles the task uses, for example `["student"]` |
 | `checkpoint` | string(30) | The checkpoint it starts from, which `qa:reset` restores |
+| `opens_next_day` | boolean, default false | The task waits until the day after the tester finished the one before it, in Manila time |
 | `expected` | text | The expected result, for the reviewer only. Never sent to the browser |
 | timestamps | | |
 
@@ -309,6 +337,7 @@ Loaded from `docs/qa/TASKS.md` by `php artisan qa:tasks-load`, which adds and up
 | `qa_tester_id` | foreign key to `qa_testers`, cascade on delete | |
 | `qa_task_id` | foreign key to `qa_tasks`, cascade on delete | |
 | `status` | enum: `open`, `done`, `skipped` | A tester has at most one `open` task |
+| `part` | unsignedTinyInteger, default 1 | The part of a task in parts the tester is on |
 | `steps_shown_at` | timestamp, null | When the tester first asked for the steps |
 | `feedback` | string(2000), null | What was hard, confusing or missing (Done), or why it was skipped (Skip) |
 | `finished_at` | timestamp, null | |
@@ -316,17 +345,6 @@ Loaded from `docs/qa/TASKS.md` by `php artisan qa:tasks-load`, which adds and up
 
 Unique on (`qa_tester_id`, `qa_task_id`). `qa:reset <tester> --from=<QA-n>` deletes the tester's
 assignments from that task on, so it is their next task again.
-
-**Planned for the professor workspace's settings — `[PLANNED]`** (`spec/grading-rules.md` §4,
-`spec/roles/professor.md` §8–§11). Their exact columns are written here through the protocol by
-the task that builds them:
-
-- `computation_rules.settings`: json, null: the rule settings (conversion, component totals, empty
-  tasks, rounding, passing grade, grade scale, descriptors). Null means today's behaviour
-- `computation_rules.criteria`: a leaf may carry `isOutcome`, its passing mark and its target
-- `school_classes.grading_periods` and `school_classes.school_level`; the attendance settings
-- `class_sessions` (a class's dates) and `attendance_marks` (a student's present, late or absent
-  for one session)
 
 **Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
 by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
@@ -374,6 +392,8 @@ new numeric ids and hashed passwords:
   passwords. `admin` is too short for the password rules (F1), so the seeded administrator gets
   `password123` like the others
 - the rule `Standard IT Rule (70/30)` as a template (no owner), and a copy owned by the professor
+- the template rules for school levels (`spec/grading-rules.md` §4), from
+  `backend/database/seeders/data/level-templates.json` (`LevelTemplateSeeder`, T-JM-64)
 - the subject `IT101 Computer Systems Servicing`
 - the class `C101` as the professor's class (section `BSIT-2A`, `verified`, with a join code),
   using the professor's copy of the rule, with Ysa enrolled and today's tasks and official scores

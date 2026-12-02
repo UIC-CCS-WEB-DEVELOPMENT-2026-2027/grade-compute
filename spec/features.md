@@ -15,14 +15,26 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
   student is signed in. Passwords are hashed on the server, and a new professor waits for an
   administrator's approval (`SPEC.md` §6). The API's messages show under the fields, and the
   button shows that it's working while the request is on its way.
-- **Locked roles:** a professor or parent who registers or signs in sees "Professor account
-  created. Your workspace is coming soon.", "Parent account created. This workspace is not
-  available yet.", "Login verified. The Professor Workspace is coming soon." or "Login verified.
-  This workspace is not available yet.", and is signed out again.
-- **Route guard:** every route except `/` needs a signed-in student. While the API is asked, the
-  page's shape shows; anyone else is sent to `/`, and comes back to the same path and query after
-  signing in. A 401 or 419 from any request does the same (`spec/api.md` §4).
-- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/app/RequireStudent.jsx`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
+- **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
+  landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
+  The coming-soon messages are gone.
+- **Route guards:** every route except `/` needs a signed-in account of the route's role:
+  `/student/…` a student, `/professor/…` a professor, `/admin…` an administrator, `/parent…` a
+  parent, and `/settings` any of them. While the API is asked, the page's shape shows. Anyone not
+  signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
+  419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
+  to its own landing page.
+- **Waiting for approval:** on every address, a `pending` professor sees only "Waiting for
+  approval" and "Your professor account is waiting for an administrator's approval.", with
+  **Log Out**, and no sidebar.
+- **Choose a new password:** on every address, an account that `mustChangePassword` sees only
+  "Choose a new password" ("An administrator set a temporary password for your account. Choose a
+  new one to continue."), with **Temporary password**, **New password** and **Confirm new
+  password**, **Save new password** and **Log Out**. The browser checks them first ("Enter your
+  temporary password.", F1's password rules, "Please confirm your password.", "Passwords do not
+  match."); the API's "The current password is incorrect." shows under the temporary password.
+  Once saved (`PUT /api/user/password`), the account opens as usual.
+- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/{PendingApproval,ChooseNewPassword}.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
@@ -40,10 +52,10 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 - The same subjects table, with a semester picker listing the current academic year's
   semesters. Only the current semester can be selected.
 - **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
-- **Verification:** an admin-side feature, `[PLANNED]` (§6). A pending (unverified) subject is fully usable by the student.
+- **Verification:** an admin-side feature (`spec/roles/admin.md` §5, T-JM-72). A pending (unverified) subject is fully usable by the student.
 - **Requests awaiting verification** (T-JM-53): above the subjects table, a card lists the
   semester's subjects whose verification request is `link proposed` (first), waiting or
-  rejected, from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
+  rejected (by an administrator's link or rejection, T-JM-72), from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
   requests aren't listed, and the card doesn't show when there are none. Each shows the subject,
   its professor and a badge: "Link proposed", "Waiting" or "Not verified".
   - **Link proposed:** "Your professor has this subject in CompUGrade. Link it to see official
@@ -83,12 +95,12 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
 
-### F6. 3-state grading engine — [PARTIAL]
+### F6. 3-state grading engine — [BUILT]
 
 - Official (locked), self-reported and empty tasks are handled as described in §4.
 - **"Empty"** means a recorded task with no official or self-reported score. Tasks that haven't been created yet are represented only by the sandbox's upcoming count (F9).
-- **Missing:** nobody can enter an official score in the app yet. Official scores come only from the API's seed data until the professor workspace exists.
-- **Planned:** the professor enters official scores for their subjects (§6).
+- **Official scores** are entered by the class's professor in the grid (`spec/roles/professor.md`
+  §5, T-JM-67); the student sees each one at once, locked.
 - **Files:** `frontend/src/lib/grades.js`, `frontend/src/features/term-records/components/CurrentTermRecords.jsx`
 
 ### F7. Subject Detail (`/student/subject/:subjectId`) — [BUILT]
@@ -152,8 +164,13 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   - formula, and a pie or table view
   - save, save as new, discard, duplicate, delete
   - an impact-warning dialog
-- **Who writes rules:** the student creates and edits them. The effective multipliers are applied automatically (§4).
-- **Planned** (owner decision, 2026-11-11):
+  - **Grading settings** (T-JM-63): score conversion (None, Linear base with its base, or Table
+    with its rows), "Add up each criterion's scores", empty tasks (Not counted or Counted as zero),
+    rounding (None or To a whole number), the passing grade, a grade scale and descriptors, each
+    table with Add row and a remove button per row. A rule that isn't being edited shows them as a
+    summary. Each setting's error shows under it
+- **Who writes rules:** the student creates and edits them, and so does a professor, on the same pages at `/professor/rules` (`spec/roles/professor.md` §4, T-JM-70). The effective multipliers are applied automatically (§4).
+- **Built** (owner decision, 2026-11-11; T-JM-52, T-JM-65, T-JM-72):
   - A subject a professor creates uses that professor's rule.
   - A subject a student creates uses a rule the student makes.
   - If a student-made subject is later linked to a professor-made one, it is overwritten by the professor-made subject and its rule (see §10).
@@ -189,7 +206,11 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
 
 - **Desktop sidebar:** collapsible to icons, with its toggle or Ctrl/⌘+B. The minimised state is remembered in `compugrade-sidebar-minimized`.
 - **Widths:** the sidebar starts minimised from 768 to 1023px and expanded at 1024px and wider, and becomes a phone menu at 767px or less (owner-approved change).
-- **Contents:** enrolled subjects by semester, the sandbox button, and a Help popup.
+- **Contents:** for a student, enrolled subjects by semester, the sandbox button, and a Help
+  popup. Each other role has its own menu (T-JM-62, `frontend/src/components/layout/RoleMenu.jsx`):
+  a professor Classes and Grade Rules ("YOUR TEACHING"); an administrator Overview, Professors,
+  Requests, Classes, Parent links, Accounts, Subjects and Activity ("ADMINISTRATION"); a parent
+  Students ("YOUR STUDENTS"). Settings and Logout are everyone's; Help is the student's.
 - **Header:** user initials.
 - **Known issues (AUDIT B13):** the Help text promises a CSV export that doesn't exist. The header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
 - **Footer:** not shown on the Grade Rules pages.
@@ -218,7 +239,10 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
   - Display: the reading preferences (F21), saved at once
-  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
+  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors and administrators; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
+- **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
+  (Student, Professor, Administrator or Parent); the student ID, program and year level, in
+  Profile and Account, are a student's only. Back goes to the role's landing page.
 - **Missing or not working:**
   - Help opens only from Security (B2)
 - **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/profile.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection,GuardiansSection,ParentLinks,ParentLinkCode,GuardianDetails,ConfirmRemoveDialog}.jsx`
@@ -243,9 +267,12 @@ The result messages are plain instructions, for example "Score at least {x} on e
 
 ### F19. Supportive mascot in empty states and predictions — [PLANNED]
 
-### F20. Professor, parent and administrator workspaces — [PLANNED]
+### F20. Professor, parent and administrator workspaces — [BUILT]
 
-See §6.
+Built in the role workflow (T-JM-62 to T-JM-79, `docs/roles/WORKFLOW.md`): each role signs in to
+its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md`,
+`spec/roles/admin.md` and `spec/roles/parent.md`. Excel import and export for a class
+(`spec/roles/professor.md` §12) stays `[PLANNED]`.
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
@@ -295,7 +322,7 @@ See §6.
 
 ### F24. Not found page — [BUILT]
 
-- An address that matches no screen shows "This page doesn't exist" and "The link may be wrong, or the page has moved." instead of quietly opening the login page. It offers one way back: **Go to the Dashboard** when a student is signed in, **Go to the login page** otherwise. Like the error screen (F22), it has no sidebar.
+- An address that matches no screen shows "This page doesn't exist" and "The link may be wrong, or the page has moved." instead of quietly opening the login page. It offers one way back, to the signed-in user's landing page: **Go to the Dashboard** (a student), **Go to Classes** (a professor), **Go to the Overview** (an administrator) or **Go to Students** (a parent); **Go to the login page** otherwise. Like the error screen (F22), it has no sidebar.
 - Through the API (T-JM-6): when the API answers 404 for a record (`spec/api.md` §4), the same page says "This doesn't exist any more" and "It may have been deleted, or it belongs to another account.", with the same way back.
 - Subject Detail and the rule pages keep their own "isn't available" empty states (F23), which point back to their lists.
 - **Files:** `frontend/src/pages/NotFound.jsx`, and the `path="*"` route in `frontend/src/app/App.jsx`.
@@ -321,6 +348,14 @@ For QA testers on the test site (`SPEC.md` §2; M18, changed by the owner on 202
 - **The open task** shows its number and title, the goal, and the roles it uses ("Use your
   accounts: student, parent"). It gives no help with the interface: no links to screens, no
   highlights, no guided tour.
+- **A task in parts** (T-JM-58), one that uses several of the tester's accounts, lists its parts,
+  each with the account it needs ("As your professor: …"), under "Part 1 of 2", with the current
+  one marked and the finished ones marked "(done)". When the signed-in account isn't the one the
+  current part needs, it says "This part needs your professor account. You're signed in as your
+  student." **Next part** moves on; the task stays open whichever account is signed in.
+- **A task that opens the next day** (T-JM-58) waits until the day after the tester finished the
+  task before it, in Manila time. Until then the panel says "Your next task opens on Thursday, 3
+  December, the day after your last one, as in a real term." instead of offering Next task.
 - **Show steps** reveals the steps for a tester who is stuck, and records that they were used. Once
   shown, they stay shown for that task.
 - **Done** asks "What was hard, confusing or missing?" in a text box; the task is finished only

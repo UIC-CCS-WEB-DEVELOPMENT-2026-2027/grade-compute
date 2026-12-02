@@ -1,8 +1,8 @@
-# CompUGrade — Parent role `[PLANNED]`
+# CompUGrade — Parent role `[BUILT]`
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Not built yet: the portal is T-JM-11, after the
-administrator's workspace (T-JM-10). The student's side of §2 is built (T-JM-55).
+`AGENTS.md` §2, logged in `SPEC.md` §11. Built: the student's side of §2 (T-JM-55), the
+parent's side (T-JM-76) and the portal, §3 to §6 (T-JM-77).
 
 A parent or guardian, linked to a student once an administrator has checked the link against the
 school's guardian record, sees that student's official grades, read-only (`SPEC.md` §1, §8). They
@@ -12,16 +12,16 @@ can't change anything of the student's.
 
 - **Register** as Parent on the sign-in page (F1). The account is `active` at once: it shows
   nothing until a link is approved (§2).
-- Until the portal is built, signing in shows "Login verified. This workspace is not available
-  yet." (`SPEC.md` §6).
+- Signing in opens Students, `/parent` (`SPEC.md` §6).
 - **Settings** (`/settings`) works as for everyone else (F14). A parent's profile has no student
   number, program or year level.
 
-## 2. Linking (owner decision, CP3, 2026-11-29)
+## 2. Linking (owner decision, CP3, 2026-11-29) — `[BUILT]` (T-JM-55, T-JM-76)
 
 **Every link is approved by an administrator** against the school's own guardian record
 (`spec/roles/admin.md` §8), after the student has agreed to it (owner decision, 2026-11-29). A parent starts the request in one of three ways (the A/B variants).
-Each parent is given one variant at random when they register, and keeps it.
+Each parent is given one variant at random when they register, and keeps it. A parent account
+made before the variants existed gets one the first time it signs in (T-JM-76).
 
 **The student's side.** In Settings, Account, "Parents and guardians", the student can:
 
@@ -43,6 +43,30 @@ student and then, depending on their variant:
 - **C, the student's name and number:** the student's full name and student number. The answer is
   always "Request sent. The student and the school will check it.", whether or not a student matches, so the
   form can't be used to find out who is a student.
+
+**"Link a student" as built (T-JM-76).** On `/parent`, a "Link a student" card with the
+variant's line and fields, all required, checked in the browser with the API's own messages:
+
+| Variant | Line | Fields |
+| --- | --- | --- |
+| A | "Ask the student to create a link code in their CompUGrade settings and give it to you." | **Relationship**, **Link code** |
+| B | "Use the student's student number, and your name and email exactly as the student entered them in their guardian details." | **Relationship**, **Student number**, **Your full name**, **Your email** |
+| C | "Give the student's full name and student number. The student and the school check every request." | **Relationship**, **Student's full name**, **Student number** |
+
+- **Relationship** suggests "e.g. Mother, Guardian". Empty fields: "Relationship is required.",
+  "Enter the link code.", "Student number is required.", "Full name is required.", "Email is
+  required."; a wrong email: "Enter a valid email address."; anything too long: "Use
+  &lt;n&gt; characters or fewer."
+- **Send request** sends it. Once sent, the form empties and says "Request sent. The school will
+  check it." (A) or "Request sent. The student and the school will check it." (B and C). A's and
+  B's refusals show under the form, word for word as above, and so do "You're already linked to
+  this student, or waiting for the school to confirm." and the five-a-minute limit's "Too many
+  attempts. Try again in a minute."
+- **Requests** lists the parent's requests that aren't approved, newest first: the student's
+  name, "as &lt;relationship&gt;", and "Waiting for the student to confirm",
+  "Waiting for the school to confirm" or "Not approved" with "This request wasn't approved." and,
+  when the school wrote one, "The school's note: &lt;note&gt;". The list shows only when there is
+  a request.
 
 **Then, for every variant:**
 
@@ -69,7 +93,7 @@ takes, and the share of requests approved, from the request records only (each r
 variant). Every parent gets a variant at random, on the test site and in production alike, until
 the owner ends the test and keeps one variant (owner decision, 2026-12-01; privacy review PR6).
 
-## 3. Linked students (`/parent`)
+## 3. Linked students (`/parent`) — `[BUILT]` (T-JM-77)
 
 A card for each linked student: name, program section, and their official subjects for the
 current semester with each subject's official final grade and status (owner decision, CP3, 2026-11-29). A parent
@@ -79,7 +103,22 @@ The status is worked out from the official final grade, with the student's thres
 "Passing" at 75 or more, "Below passing" under 75, and "No grades yet" when there is none
 (`spec/grading-rules.md` §4). The student's own status uses the expected grade.
 
-## 4. A student's subjects (`/parent/students/:studentId`)
+- **A card for each linked student**, by name: the student's name (opening their subjects, §4),
+  "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
+  official subjects in the current semester ("&lt;Semester&gt; &lt;year&gt;"): each subject's
+  code and name, its official final grade (one decimal, "—" with none) and status; the
+  semester's name above them. With none:
+  "No official subjects this semester" ("Subjects show here once the student is in their
+  professors' classes."). Each card has its own loading and "couldn't load" state.
+- **Remove** on each card opens "Remove the link with &lt;name&gt;?" ("You won't see their
+  grades any more. To follow them again, send a new request."), with **Keep it** and **Remove
+  link**; the link is deleted (`DELETE /api/parent-links/{id}`), and the student sees that it's
+  gone.
+- With no linked student: "No linked students yet" ("A student shows here once the school
+  approves your link."). The requests and "Link a student" follow (§2).
+- The sidebar lists the linked students under Students, each opening their subjects.
+
+## 4. A student's subjects (`/parent/students/:studentId`) — `[BUILT]` (T-JM-77)
 
 - A semester picker, and the student's official subjects for that semester (professors' classes
   only; owner decision, CP3, 2026-11-29): code, name, professor, section, official final grade and status.
@@ -89,6 +128,23 @@ The status is worked out from the official final grade, with the student's thres
   - for each criterion of the class's rule, the professor's tasks with their official scores, or
     "No score yet"
 - Grades are computed in the browser with `frontend/src/lib/grades.js`, from official scores only.
+- **As built:** "All students" goes back to `/parent`. The title is the student's name, with
+  "&lt;section&gt; · your &lt;relationship&gt;". **Semester** lists last academic year's
+  semesters and this one's (`?semester=first-2026-2027`), the current one by default. Each
+  official subject: code and name, "&lt;professor&gt; · &lt;section&gt;", its official final
+  grade (one decimal) and status, and **View grades**. With none: "No official subjects in
+  &lt;semester&gt;" ("Subjects show here once the student is in their professors' classes.").
+- **A subject** (`?subject=<enrolmentId>&term=<term>`): "All subjects" replaces "All students"
+  and goes back to the list; the title is "&lt;code&gt; &lt;name&gt;", with "&lt;professor&gt; ·
+  &lt;section&gt; · &lt;semester&gt;". The class's own terms (`spec/roles/professor.md` §8) as
+  buttons when it has more than one; "&lt;term&gt; grade" and "Final grade", two decimals, each
+  with its status. Then each criterion of the rule, named with its parents ("Classwork · AT")
+  and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
+  &lt;max&gt;", or "No score yet". A criterion with no task in the term: "No tasks yet."
+- A student who isn't linked to the parent (or whose link was removed, or isn't approved yet):
+  "This student isn't available" ("The link may have been removed, or it isn't approved yet."),
+  with **Back to Students**. A subject that isn't theirs: "This subject isn't available" ("It
+  isn't one of the student's official subjects in this semester.").
 
 ## 5. What a parent can't do
 
@@ -109,8 +165,8 @@ The status is worked out from the official final grade, with the student's thres
 Every screen follows `AGENTS.md` §7.
 
 After signing in, a parent lands on `/parent`. The sidebar has Students (with the linked
-students listed under it) and Settings. Every list and screen follows F23's pattern; T-JM-11
-writes the wording here through the protocol before it builds them.
+students listed under it, T-JM-77) and Settings. Every list and screen follows F23's pattern,
+with the wording in §2 to §4.
 
 ## 7. Not in this version
 
