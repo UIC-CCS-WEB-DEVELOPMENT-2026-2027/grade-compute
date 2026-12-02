@@ -1,167 +1,178 @@
-# Subjects, the Dashboard and Subject Detail (`features/subjects/`)
+# Subjects (`features/subjects/`)
 
-- Last checked against: `5e64e03`
-- Covers: `frontend/src/features/subjects/`, `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/lib/subjects.js`, `frontend/src/lib/celebration.js`, `frontend/src/lib/targets.js`, `frontend/src/components/layout/Sidebar.jsx`
+- Last checked against: `e4aa8de`
+- Covers: `frontend/src/features/subjects/`, `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/services/enrolments.js`, `backend/app/Http/Controllers/EnrolmentController.php`, `backend/app/Http/Controllers/JoinController.php`, `backend/app/Http/Controllers/VerificationRequestController.php`, `backend/app/Http/Requests/Enrolment/`, `backend/app/Support/StudentSubjects.php`, `backend/app/Support/ClassLinker.php`
 - Owner: see [README](../README.md#who-owns-what)
 
 ## 1. What it does
 
-- **Dashboard** (`/student/dashboard`): this semester's subjects with official and expected grades,
-  the all-subjects history chart, and a "Recent Updates" list.
-- **My Subjects** (`/student/subject`): the same table, with a semester picker.
-- **Add a subject:** code, name, professor, section and grading rule. It is saved at once and
-  marked as a pending verification request.
-- **Remove a subject:** from the sidebar's subject menu.
-- **Subject Detail** (`/student/subject/:id`): per-term gauges (official, expected, target), the
-  target box, Current Term Records ([term-records.md](term-records.md)), the history chart
-  ([history.md](history.md)), and a celebration when a grade reaches the target.
+- **Dashboard** (`/student/dashboard`): the student's subjects this semester with their official and
+  expected grades, the grade history, and quick links.
+- **My Subjects** (`/student/subject`): the same table, **Add subject**, **Join a class** with a
+  professor's code, and the requests waiting for the school to verify a subject.
+- **Subject Detail** (`/student/subject/:id`): one subject per term: the grade gauges, the target,
+  the term's records ([term-records.md](term-records.md)), the history, official score changes,
+  the student's attendance, and a celebration when a grade reaches the target.
+- A subject the student adds is a **student-made class**, `pending` until an administrator links
+  it to a real professor's class ([admin.md](admin.md)); joining with a code links it straight away.
 
 ## 2. Where the code is
 
 | File | Role |
 | --- | --- |
-| [StudentDashboard.jsx](../../../frontend/src/pages/student/StudentDashboard.jsx) | Dashboard page (composes) |
-| [SubjectMenu.jsx](../../../frontend/src/pages/student/SubjectMenu.jsx) | My Subjects page and the semester picker |
-| [EnrolledSubjectsTable.jsx](../../../frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx) | The table, filter, search and the "+ Add subject" button |
-| [AddSubjectForm.jsx](../../../frontend/src/features/subjects/components/AddSubjectForm.jsx) | The "New Subject Request" form |
-| [SubjectDetail.jsx](../../../frontend/src/pages/student/SubjectDetail.jsx) | Subject Detail page |
-| [useSubjectDetail.js](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js) | Subject Detail's state: term, grades, target, celebration |
-| [CelebrationDialog.jsx](../../../frontend/src/features/subjects/components/CelebrationDialog.jsx) | "Target achieved" popup with confetti |
-| [subjects.js](../../../frontend/src/lib/subjects.js) | Semesters, table rows, `addSubject`, `removeEnrollment` |
-| [targets.js](../../../frontend/src/lib/targets.js), [celebration.js](../../../frontend/src/lib/celebration.js) | Target lookups, when to celebrate |
-| [Sidebar.jsx](../../../frontend/src/components/layout/Sidebar.jsx) | The subject list and "Remove this subject?" |
+| [StudentDashboard.jsx](../../../frontend/src/pages/student/StudentDashboard.jsx), [SubjectMenu.jsx](../../../frontend/src/pages/student/SubjectMenu.jsx), [SubjectDetail.jsx](../../../frontend/src/pages/student/SubjectDetail.jsx) | The three pages |
+| [EnrolledSubjectsTable.jsx](../../../frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx) | The subjects table and its Add / Remove actions |
+| [AddSubjectForm.jsx](../../../frontend/src/features/subjects/components/AddSubjectForm.jsx), [JoinClassForm.jsx](../../../frontend/src/features/subjects/components/JoinClassForm.jsx) | Add a subject; join with a code |
+| [VerificationRequests.jsx](../../../frontend/src/features/subjects/components/VerificationRequests.jsx) | Requests waiting for the school, and proposed links to accept or decline |
+| [useSubjectDetail.js](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js), [CelebrationDialog.jsx](../../../frontend/src/features/subjects/components/CelebrationDialog.jsx) | Subject Detail's data, term, target and celebration |
+| [ScoreChangeHistory.jsx](../../../frontend/src/features/subjects/components/ScoreChangeHistory.jsx), [AttendanceCard.jsx](../../../frontend/src/features/subjects/components/AttendanceCard.jsx) | Official score changes; the student's own attendance |
+| [enrolments.js](../../../frontend/src/services/enrolments.js) | Every call for enrolments |
+| [subjects.js](../../../frontend/src/lib/subjects.js) | The table's rows: grades, status, scale ([grade-maths.md](grade-maths.md)) |
+| [EnrolmentController.php](../../../backend/app/Http/Controllers/EnrolmentController.php), [StudentSubjects.php](../../../backend/app/Support/StudentSubjects.php) | List, show, add, change the target, remove |
+| [JoinController.php](../../../backend/app/Http/Controllers/JoinController.php), [ClassLinker.php](../../../backend/app/Support/ClassLinker.php) | Join with a code; link a student-made subject to a professor's class |
 
-Tests: [subjects.test.js](../../../frontend/src/lib/subjects.test.js),
-[targets.test.js](../../../frontend/src/lib/targets.test.js),
-[celebration.test.js](../../../frontend/src/lib/celebration.test.js),
-[SubjectDetail.test.jsx](../../../frontend/src/pages/student/SubjectDetail.test.jsx).
-
-### Data shape (`db.json`)
-
-- `subjects` are **shared** by all students (code, name, default rule).
-- `classes` are one offering of a subject; each has `studentRecords`, one per enrolled student,
-  holding that student's grades and targets.
-- A student "has" a subject when a class has a record with their id
-  ([subjects.js:60-66](../../../frontend/src/lib/subjects.js#L60-L66)).
+Tests: [EnrolledSubjectsTable.test.jsx](../../../frontend/src/features/subjects/components/EnrolledSubjectsTable.test.jsx),
+[JoinClassForm.test.jsx](../../../frontend/src/features/subjects/components/JoinClassForm.test.jsx),
+[VerificationRequests.test.jsx](../../../frontend/src/features/subjects/components/VerificationRequests.test.jsx),
+[subjects.test.js](../../../frontend/src/lib/subjects.test.js),
+[enrolments.test.js](../../../frontend/src/services/enrolments.test.js),
+[EnrolmentTest.php](../../../backend/tests/Feature/Api/EnrolmentTest.php),
+[JoinTest.php](../../../backend/tests/Feature/Api/JoinTest.php).
 
 ## 3. Trace: adding a subject
 
-1. "+ Add subject" opens the form ([EnrolledSubjectsTable.jsx:93-111](../../../frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx#L93-L111)).
-2. The form starts on the rule of the student's last added subject
-   ([AddSubjectForm.jsx:33-48](../../../frontend/src/features/subjects/components/AddSubjectForm.jsx#L33-L48),
-   [subjects.js:99-112](../../../frontend/src/lib/subjects.js#L99-L112)).
-3. Submit: every field is required; the first empty one gets focus
-   ([AddSubjectForm.jsx:54-74](../../../frontend/src/features/subjects/components/AddSubjectForm.jsx#L54-L74)).
-4. `addSubject(db, studentId, values)` ([subjects.js:116-222](../../../frontend/src/lib/subjects.js#L116-L222)):
-   - refuses a code this student already has ([subjects.js:124-140](../../../frontend/src/lib/subjects.js#L124-L140))
-   - reuses the shared subject when code and name both match, else adds one ([subjects.js:160-177](../../../frontend/src/lib/subjects.js#L160-L177))
-   - adds a class with one record, empty terms, target 90 ([subjects.js:178-197](../../../frontend/src/lib/subjects.js#L178-L197))
-   - adds a `pending` verification request ([subjects.js:198-210](../../../frontend/src/lib/subjects.js#L198-L210))
-5. The form saves with `saveDb`, or shows the error ([AddSubjectForm.jsx:95-101](../../../frontend/src/features/subjects/components/AddSubjectForm.jsx#L95-L101)).
-6. The Dashboard's live `useDb` re-reads and the new row appears
-   ([StudentDashboard.jsx:42-48](../../../frontend/src/pages/student/StudentDashboard.jsx#L42-L48));
-   My Subjects also switches to the new subject's semester
-   ([SubjectMenu.jsx:82-83](../../../frontend/src/pages/student/SubjectMenu.jsx#L82-L83)).
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant F as AddSubjectForm.jsx
+    participant E as services/enrolments.js
+    participant R as StoreEnrolmentRequest
+    participant C as EnrolmentController
+    participant SS as StudentSubjects::add
+    participant DB as MySQL
+    S->>F: code, name, professor, section, rule, Save
+    F->>F: every field filled? (else focus the first empty one)
+    F->>E: addSubject(values)
+    E->>R: POST /api/enrolments
+    R->>R: trim, code in capitals, lengths, rule usable, code not taken this semester
+    R->>C: store()
+    C->>SS: add(student, data)
+    SS->>DB: one transaction: subject (reused if it exists), class (pending), verification request, enrolment (target 90)
+    C-->>E: 201 the enrolment
+    E->>E: notifyDataChanged()
+    E-->>F: the new subject, and the table reads again
+```
 
-### Trace: the celebration on Subject Detail
+1. [AddSubjectForm.jsx:78-110](../../../frontend/src/features/subjects/components/AddSubjectForm.jsx#L78-L110):
+   ignore a second click, check that nothing is empty, then `submit.run(...)` through `useApiAction`.
+2. [enrolments.js:18-19](../../../frontend/src/services/enrolments.js#L18-L19) posts to
+   [api.php:95](../../../backend/routes/api.php#L95) (students only).
+3. [StoreEnrolmentRequest.php:73-98](../../../backend/app/Http/Requests/Enrolment/StoreEnrolmentRequest.php#L73-L98):
+   tidies the text before validating, then checks the rule is one the student may use and that
+   they don't already have this code this semester.
+4. [EnrolmentController.php:54-59](../../../backend/app/Http/Controllers/EnrolmentController.php#L54-L59)
+   hands over to [StudentSubjects.php:28-57](../../../backend/app/Support/StudentSubjects.php#L28-L57):
+   everything is made in **one transaction**, so a failure leaves nothing half-made.
+5. The answer is the full enrolment record; `notifyDataChanged()` makes the table and the sidebar
+   read again.
 
-1. The term comes from the URL (`?term=midterm`) ([useSubjectDetail.js:26-29](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L26-L29)).
-2. After every database change, compute official, expected and target, then whether each has
-   reached the target ([useSubjectDetail.js:37-57](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L37-L57)).
-3. Celebrate only when a grade has **just** reached it, compared with what the student last saw
-   for this subject and term ([celebration.js:18-29](../../../frontend/src/lib/celebration.js#L18-L29)).
-   Opening the page doesn't celebrate.
-4. The dialog closes after 6 seconds; the audio plays and stops with it
-   ([useSubjectDetail.js:72-99](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L72-L99)).
-5. The target box saves on blur or Enter, not per keystroke
-   ([SubjectDetail.jsx:110-123](../../../frontend/src/pages/student/SubjectDetail.jsx#L110-L123)), so
-   "8" on the way to "85" can't trigger it.
+**Joining with a code** ([JoinClassForm.jsx](../../../frontend/src/features/subjects/components/JoinClassForm.jsx)):
+`GET /api/classes/join/{code}` previews the class ([JoinController.php:31](../../../backend/app/Http/Controllers/JoinController.php#L31),
+5 tries a minute); `POST /api/enrolments/join` joins it
+([JoinController.php:54](../../../backend/app/Http/Controllers/JoinController.php#L54)). If the
+student already added the same subject themselves, [ClassLinker.php:12-29](../../../backend/app/Support/ClassLinker.php#L12-L29)
+moves their tasks and scores into the professor's class as custom tasks, in one transaction.
+
+**Subject Detail** reads one enrolment ([useSubjectDetail.js:33-35](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L33-L35));
+someone else's id is a 404 from the policy ([EnrolmentController.php:44-49](../../../backend/app/Http/Controllers/EnrolmentController.php#L44-L49)).
 
 ## 4. Decisions and why
 
-- **Subjects are shared; enrolments are per student** ([subjects.js:124-126](../../../frontend/src/lib/subjects.js#L124-L126)).
-  - Why: two students can add IT101 without clashing; one student can't add it twice.
-- **The same code with a different name is a different subject** ([subjects.js:160-162](../../../frontend/src/lib/subjects.js#L160-L162)).
-  - Why: the same code can mean different courses at different schools.
-- **Status follows the expected grade, passing at 75%** ([subjects.js:75-79](../../../frontend/src/lib/subjects.js#L75-L79)).
-- **Semesters come from the date** ([subjects.js:14-35](../../../frontend/src/lib/subjects.js#L14-L35)): August to December
-  is First, January to May Second, June and July Summer. Other semesters are disabled in the
-  picker ([SubjectMenu.jsx:60-68](../../../frontend/src/pages/student/SubjectMenu.jsx#L60-L68)).
-- **Removing the last record removes the class, and an unused subject goes too**
-  ([subjects.js:228-272](../../../frontend/src/lib/subjects.js#L228-L272)), along with the
-  student's pending requests for it.
-- **The whole table row is clickable for mouse users; the links inside are what keyboards and
-  screen readers use** ([EnrolledSubjectsTable.jsx:171-183](../../../frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx#L171-L183)).
-- **The celebration respects reduced motion** (`motion-reduce:animate-none`,
-  [CelebrationDialog.jsx:50](../../../frontend/src/features/subjects/components/CelebrationDialog.jsx#L50)).
+- **Add subject is one transaction** ([StudentSubjects.php:32](../../../backend/app/Support/StudentSubjects.php#L32)).
+  - Why: a class without its enrolment, or an enrolment without its request, would break the screens.
+- **The API, not the form, decides if the code is taken** ([StoreEnrolmentRequest.php:67-87](../../../backend/app/Http/Requests/Enrolment/StoreEnrolmentRequest.php#L67-L87)).
+  - Why: only the API sees every subject; a retake in another semester is allowed.
+- **A subject with the same code and name is reused** ([StudentSubjects.php:33](../../../backend/app/Support/StudentSubjects.php#L33)).
+  - Why: the administrator can match students to the same subject.
+- **Linking keeps everything the student typed** ([ClassLinker.php:12-29](../../../backend/app/Support/ClassLinker.php#L12-L29)).
+  - Why: a student must never lose their own scores because they joined a class.
+- **Removing a subject removes a student-made class nobody else uses**
+  ([EnrolmentController.php:71-88](../../../backend/app/Http/Controllers/EnrolmentController.php#L71-L88)).
+- **The celebration fires only when a grade has just reached the target**, not when the page opens
+  ([useSubjectDetail.js:47-64](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L47-L64),
+  [celebration.js:18-29](../../../frontend/src/lib/celebration.js#L18-L29)).
+- **The selected term is in the URL** (`?term=midterm`), so the sandbox can link back to the same term
+  ([useSubjectDetail.js:1-10](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L1-L10)).
 
 ## 5. Likely questions
 
-**"What is the difference between the official and the expected grade on the table?"**
-- Official: professor scores only. Expected: official first, then the student's own scores
-- Both are the final grade so far, three terms equal ([subjects.js:56-69](../../../frontend/src/lib/subjects.js#L56-L69))
-- Details: [grade-maths.md](grade-maths.md)
+<details>
+<summary><b>"What is the difference between the official and the expected grade on the table?"</b></summary>
 
-**"Who verifies a new subject?"**
-- Nobody yet: the request is saved as `pending` ([subjects.js:198-210](../../../frontend/src/lib/subjects.js#L198-L210))
-- The administrator who would verify it is `[PLANNED]` (`SPEC.md` §6, item e)
-- The "Requests awaiting verification" list is never shown today, because every request has a class (AUDIT B8, [SubjectMenu.jsx:86](../../../frontend/src/pages/student/SubjectMenu.jsx#L86))
+- Official: the professor's scores only. Expected: official first, then the student's own scores
+- Both are the final grade so far ([subjects.js:17-46](../../../frontend/src/lib/subjects.js#L17-L46))
+</details>
 
-**"Is 'Recent Updates' real?"**
-- No. Three fixed sample entries ([StudentDashboard.jsx:19-39](../../../frontend/src/pages/student/StudentDashboard.jsx#L19-L39), AUDIT B13)
-- Board task T-1 makes it real
+<details>
+<summary><b>"Who verifies a new subject?"</b></summary>
 
-**"Why does Subject Detail say First Semester 2026–2027 for every subject?"**
-- The label is fixed text ([SubjectDetail.jsx:63-65](../../../frontend/src/pages/student/SubjectDetail.jsx#L63-L65))
-- Board task T-4 shows the class's real semester
+- An administrator, on the Requests page: they propose a link to a professor's class or reject it
+  ([admin.md](admin.md))
+- The student accepts or declines a proposed link ([VerificationRequests.jsx](../../../frontend/src/features/subjects/components/VerificationRequests.jsx))
+</details>
 
-**"How does the celebration avoid firing when you just open the page?"**
-- It compares with the previous achievement for the same subject and term; with none, it returns `null`
-  ([celebration.js:21-22](../../../frontend/src/lib/celebration.js#L21-L22))
+<details>
+<summary><b>"What if the id in the URL isn't the student's?"</b></summary>
 
-**"What if a subject's id in the URL isn't yours?"**
-- `getStudentClass` finds no record for you, `found` is false, and the page says
-  "Subject not found" ([SubjectDetail.jsx:42-49](../../../frontend/src/pages/student/SubjectDetail.jsx#L42-L49))
+- The API answers 404, as if it didn't exist ([EnrolmentPolicy.php:31-34](../../../backend/app/Policies/EnrolmentPolicy.php#L31-L34))
+- The page shows "not found" instead of someone else's grades
+</details>
+
+<details>
+<summary><b>"What happens to the student's scores when they join a professor's class?"</b></summary>
+
+- They move with their tasks, as custom tasks under the same criterion ids
+- Tasks under a criterion the professor's rule lacks stay saved but don't count
+- Draft scores are dropped, because they belonged to the old tasks
+  ([ClassLinker.php:12-29](../../../backend/app/Support/ClassLinker.php#L12-L29))
+</details>
+
+<details>
+<summary><b>"How does the celebration avoid firing when you just open the page?"</b></summary>
+
+- It compares with the achievement the student last saw for this subject and term
+- When the page has only just opened there is no "last seen", so nothing fires
+  ([celebration.js:18-22](../../../frontend/src/lib/celebration.js#L18-L22))
+</details>
 
 ## 6. Security and QA notes
 
-- **Free-text fields** (professor, section, subject name) are shown as React text, which React
-  escapes, so typed HTML is not run.
-- **Remove subject saves with plain `saveDb` and no `try`/`catch`**
-  ([Sidebar.jsx:107-123](../../../frontend/src/components/layout/Sidebar.jsx#L107-L123)). A full
-  storage would throw. Board task T-28 adds the error to the dialog.
-- **The Subject Detail target is not range-checked when read** (AUDIT B11, kept)
-  ([targets.js:34-42](../../../frontend/src/lib/targets.js#L34-L42)); typed targets are checked
-  before saving ([targets.js:44-50](../../../frontend/src/lib/targets.js#L44-L50)).
-- **The audio's autoplay block is expected** and not logged as an error
-  ([useSubjectDetail.js:89-93](../../../frontend/src/features/subjects/hooks/useSubjectDetail.js#L89-L93)).
-- **Semesters depend on today's date.** A class with no semester (the seed's `C101`) counts as the
-  First Semester of the current academic year ([subjects.js:42-50](../../../frontend/src/lib/subjects.js#L42-L50)),
-  so from January it drops off the Dashboard and My Subjects, where only the current semester can
-  be picked. The sidebar still lists it. Board task T-4.
-- **Tests freeze the date** at 2026-11-11 so the semester logic is repeatable
-  ([fixedDate.js](../../../frontend/src/test/fixedDate.js)).
+- **Students only**: every route here is in the `role:student` group ([api.php:93-111](../../../backend/routes/api.php#L93-L111)).
+- **Join codes are rate-limited** (5 tries a minute), so codes can't be guessed quickly
+  ([api.php:98](../../../backend/routes/api.php#L98)).
+- **Validation lengths match the columns** (20, 100, 100, 30), so the database never cuts text.
+- **Tests:** `EnrolmentTest.php` (add, list, remove, someone else's enrolment), `JoinTest.php`
+  (preview, join, link), and the component tests above.
 
 ## 7. AI provenance
 
-| File | Commits (`--follow`) | With a Claude trailer | People (commits without a trailer) |
+| File | Commits | With a Claude trailer | First commit |
 | --- | --- | --- | --- |
-| `pages/student/StudentDashboard.jsx` | 43 | 15 | Kit Jasper M. Caballero 12, Jun Mari Manla 9, Lian Dumangas 5, others 2 |
-| `pages/student/SubjectDetail.jsx` | 56 | 32 | Lian Dumangas 14, Jun Mari Manla 8, LerasanReyian 2 |
-| `pages/student/SubjectMenu.jsx` | 27 | 12 | Jun Mari Manla 9, Kit Jasper M. Caballero 3, Lian Dumangas 3 |
-| `features/subjects/components/AddSubjectForm.jsx` | 14 | 9 | Jun Mari Manla 3, Lian Dumangas 2 (first commit: Lian Dumangas) |
-| `features/subjects/components/EnrolledSubjectsTable.jsx` | 13 | 10 | Jun Mari Manla 3 |
-| `features/subjects/hooks/useSubjectDetail.js`, `CelebrationDialog.jsx` | 2 each | 2 each | Extracted from `SubjectDetail.jsx` on 2026-11-13 |
-| `lib/subjects.js` | 8 | 6 | Jun Mari Manla 2 |
-| `components/layout/Sidebar.jsx` | 49 | 19 | Jun Mari Manla 19, Lian Dumangas 10, LerasanReyian 1 |
-
-Method and limits: [ai-log.md](../ai-log.md).
+| `pages/student/SubjectDetail.jsx` | 64 | 40 | Jun Mari Manla, 2026-10-06 (Lian Dumangas 14, LerasanReyian 2) |
+| `pages/student/StudentDashboard.jsx` | 46 | 18 | Jun Mari Manla, 2026-10-06 (Kit Jasper M. Caballero 12, Lian Dumangas 5, Marco Liu 1, LerasanReyian 1) |
+| `pages/student/SubjectMenu.jsx` | 31 | 16 | Jun Mari Manla, 2026-10-06 (Lian Dumangas 3, Kit Jasper M. Caballero 3) |
+| `features/subjects/components/EnrolledSubjectsTable.jsx` | 20 | 17 | Jun Mari Manla, 2026-10-25 |
+| `features/subjects/components/AddSubjectForm.jsx` | 16 | 11 | Lian Dumangas, 2026-10-25 (then Jun Mari Manla, 14) |
+| `features/subjects/hooks/useSubjectDetail.js` | 5 | 5 | Jun Mari Manla, 2026-11-13 |
+| `JoinClassForm.jsx` | 1 | 1 | Jun Mari Manla, 2026-12-01 |
+| `backend/.../EnrolmentController.php`, `JoinController.php` | 3, 2 | all | Jun Mari Manla, 2026-11-30 |
+| `backend/.../StudentSubjects.php`, `ClassLinker.php` | 2 each | all | Jun Mari Manla, 2026-11-30 and 2026-12-01 |
 
 ## 8. Self-check
 
-- [ ] Trace "Add subject" from the button to the new row, naming each function.
-- [ ] Explain shared subjects versus per-student records, with the `db.json` seed.
-- [ ] Say which semester 2026-11-11 falls in and why ([subjects.js:14-22](../../../frontend/src/lib/subjects.js#L14-L22)).
+- [ ] Give the add-subject trace from Save to the database, without notes.
+- [ ] Say what one transaction protects in `StudentSubjects::add`.
+- [ ] Explain what happens to a student's own tasks when they join a professor's class.
+- [ ] Say why the code-taken check is in the API and not only the form.
 - [ ] Explain when the celebration fires and when it doesn't.
-- [ ] Name two things on these screens that are placeholders today, and their board tasks.
-- [ ] Say what happens to verification requests when a subject is removed.

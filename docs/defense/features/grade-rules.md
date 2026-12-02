@@ -1,151 +1,164 @@
-# Grade computation rules (`features/grade-rules/`)
+# Grading rules (`features/grade-rules/`)
 
-- Last checked against: `5e64e03`
-- Covers: `frontend/src/features/grade-rules/`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/lib/rules.js`
+- Last checked against: `e4aa8de`
+- Covers: `frontend/src/features/grade-rules/`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/services/rules.js`, `backend/app/Http/Controllers/RuleController.php`, `backend/app/Http/Requests/Rule/`, `backend/app/Policies/ComputationRulePolicy.php`, `backend/app/Support/RuleMath.php`, `backend/app/Support/RuleSettings.php`
 - Owner: see [README](../README.md#who-owns-what)
+
+The maths of a rule (share units, effective shares) is in [grade-maths.md](grade-maths.md).
+This chapter is the editor and the API around it.
 
 ## 1. What it does
 
-- **Grade Rules** (`/student/rules`): every saved rule as a card (bar, pie or table preview),
-  search by name, tag or school, Duplicate, Delete, "+ New rule".
-- **Rule editor** (`/student/rules/new`, `/student/rules/:ruleId`): name, tags, schools and the
-  **pill editor**, where each level of criteria is a bar split into sections.
-  - type a percentage, or drag (or arrow-key) the divider between two sections
-  - add, rename, split (give a criterion subcriteria) and delete criteria
-  - up to 8 criteria per level and 3 levels deep ([rules.js:27-31](../../../frontend/src/lib/rules.js#L27-L31))
-- Saving a rule that subjects use shows which subjects and how many recorded tasks it affects;
-  the student can update it or save it as a new rule.
-- Rules are shared by every student (`SPEC.md` §6).
-
-The maths behind it (share units, effective shares) is in [grade-maths.md](grade-maths.md).
+- **Grade Rules** lists the rules the user can use: their own, the built-in templates, and the
+  rules of their classes, each as a card with a bar, pie or table preview.
+- The **rule page** shows one rule; its owner can edit it with the **pill editor** (criteria,
+  subcriteria and percentages that always add up to 100%) and the **settings** (conversion,
+  rounding, passing grade, …).
+- Students and professors share the same pages: `/student/rules` and `/professor/rules`
+  ([useRulesPath.js:1-8](../../../frontend/src/features/grade-rules/hooks/useRulesPath.js#L1-L8)).
+- A rule that subjects use asks before saving, and says which tasks would stop counting.
+- Deleting a used rule moves its classes to a replacement first.
 
 ## 2. Where the code is
 
 | File | Role |
 | --- | --- |
-| [GradeRules.jsx](../../../frontend/src/pages/student/GradeRules.jsx) | The rules list page |
-| [RuleDetailPage.jsx](../../../frontend/src/pages/student/RuleDetailPage.jsx) | The rule editor page and its save dialogs |
-| [useRuleEditor.js](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js) | The editor's state: details, tree, dirty check, save, duplicate, discard |
-| [PillEditor.jsx](../../../frontend/src/features/grade-rules/components/PillEditor.jsx) | One `PillLevel` per level of the tree |
-| [PillLevel.jsx](../../../frontend/src/features/grade-rules/components/PillLevel.jsx) | One pill: typing, dragging, keyboard, add, rename, split, delete |
-| [DeleteRuleDialog.jsx](../../../frontend/src/features/grade-rules/components/DeleteRuleDialog.jsx) | Delete, with a replacement rule for subjects that use it |
-| [RuleCard.jsx](../../../frontend/src/features/grade-rules/components/RuleCard.jsx), [RuleBar.jsx](../../../frontend/src/features/grade-rules/components/RuleBar.jsx), [RulePieChart.jsx](../../../frontend/src/features/grade-rules/components/RulePieChart.jsx), [RuleHierarchyTable.jsx](../../../frontend/src/features/grade-rules/components/RuleHierarchyTable.jsx), [RuleFormula.jsx](../../../frontend/src/features/grade-rules/components/RuleFormula.jsx) | The previews |
-| [rules.js](../../../frontend/src/lib/rules.js) | Every rule operation, as pure functions |
+| [GradeRules.jsx](../../../frontend/src/pages/student/GradeRules.jsx), [RuleDetailPage.jsx](../../../frontend/src/pages/student/RuleDetailPage.jsx) | The list page and the rule page |
+| [useRuleEditor.js](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js) | The editor's state, validation, save, save as new, the impact dialog, the 409 |
+| [PillEditor.jsx](../../../frontend/src/features/grade-rules/components/PillEditor.jsx), [PillLevel.jsx](../../../frontend/src/features/grade-rules/components/PillLevel.jsx) | The pill editor |
+| [RuleSettingsEditor.jsx](../../../frontend/src/features/grade-rules/components/RuleSettingsEditor.jsx) | The rule's settings |
+| [RuleCard.jsx](../../../frontend/src/features/grade-rules/components/RuleCard.jsx), [RuleBar.jsx](../../../frontend/src/features/grade-rules/components/RuleBar.jsx), [RulePieChart.jsx](../../../frontend/src/features/grade-rules/components/RulePieChart.jsx), [RuleHierarchyTable.jsx](../../../frontend/src/features/grade-rules/components/RuleHierarchyTable.jsx) | The previews |
+| [RuleDialog.jsx](../../../frontend/src/features/grade-rules/components/RuleDialog.jsx), [DeleteRuleDialog.jsx](../../../frontend/src/features/grade-rules/components/DeleteRuleDialog.jsx) | The impact and delete dialogs |
+| [rules.js](../../../frontend/src/services/rules.js) (services) | `fetchRules`, `createRule`, `updateRule`, `duplicateRule`, `deleteRule` |
+| [RuleController.php](../../../backend/app/Http/Controllers/RuleController.php) | List, show, create, update (with 409), duplicate, delete |
+| [StoreRuleRequest.php](../../../backend/app/Http/Requests/Rule/StoreRuleRequest.php), [UpdateRuleRequest.php](../../../backend/app/Http/Requests/Rule/UpdateRuleRequest.php) | The checks, including the rule maths |
+| [ComputationRulePolicy.php](../../../backend/app/Policies/ComputationRulePolicy.php) | Who may see, change, delete or copy a rule |
 
-Tests: [rules.test.js](../../../frontend/src/lib/rules.test.js) (the largest test file in the app).
+Tests: [rules.test.js](../../../frontend/src/lib/rules.test.js),
+[ruleSettings.test.js](../../../frontend/src/lib/ruleSettings.test.js),
+[RuleSettingsEditor.test.jsx](../../../frontend/src/features/grade-rules/components/RuleSettingsEditor.test.jsx),
+[RulesTest.php](../../../backend/tests/Feature/Api/RulesTest.php),
+[RuleSettingsTest.php](../../../backend/tests/Feature/Api/RuleSettingsTest.php),
+[RuleMathTest.php](../../../backend/tests/Unit/RuleMathTest.php).
 
-## 3. Trace: changing a percentage and saving a rule in use
+## 3. Trace: saving an edited rule
 
-The seed rule "Standard IT Rule (70/30)": Classwork 70% (AT 70%, TLA 30%), Exam 30%.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Owner
+    participant E as useRuleEditor.js
+    participant S as services/rules.js
+    participant R as UpdateRuleRequest
+    participant C as RuleController
+    U->>E: Save
+    E->>E: validate(): buildRuleFields (name, tags, schools, the tree)
+    E->>E: getRuleChangeImpact(): do subjects use it, or is it a copy?
+    alt used or a copy
+        E-->>U: impact dialog (tasks that stop counting), Save or Save as new
+    end
+    E->>S: updateRule(id, fields, loadedAt)
+    S->>R: PUT /api/rules/{id} with updatedAt
+    R->>R: owner only, the fields, RuleMath (tree and multipliers), RuleSettings
+    R->>C: update()
+    alt changed by someone else since it was loaded
+        C-->>E: 409 with the current rule
+        E-->>U: shows the newer rule, asks to edit again
+    else
+        C-->>E: 200 the saved rule
+    end
+```
 
-1. The editor builds a tree from the saved rule: `ruleToTree` ([useRuleEditor.js:42](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L42),
-   [rules.js:535-543](../../../frontend/src/lib/rules.js#L535-L543)); weights become share units (70% = 7000).
-2. The student types 75 in AT's box. On blur, `setCriterionPercent` runs
-   ([PillLevel.jsx:85-94](../../../frontend/src/features/grade-rules/components/PillLevel.jsx#L85-L94),
-   [rules.js:211-215](../../../frontend/src/lib/rules.js#L211-L215)).
-3. `setCriterionShare` takes the 5% from AT's right neighbour, TLA: AT 75%, TLA 25%
-   ([rules.js:168-208](../../../frontend/src/lib/rules.js#L168-L208)). Typing 100 is refused:
-   "AT can be at most 99.00%. TLA must keep at least 1%."
-4. `apply` keeps the new tree, or shows the warning and keeps the old one
-   ([PillLevel.jsx:73-81](../../../frontend/src/features/grade-rules/components/PillLevel.jsx#L73-L81)).
-5. Save: `handleSave` validates the name, tags, schools and tree
-   ([useRuleEditor.js:74-84](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L74-L84),
-   [useRuleEditor.js:118-131](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L118-L131)).
-6. The rule is used by class `C101`, so `getRuleChangeImpact` fills the warning dialog first
-   ([useRuleEditor.js:125-129](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L125-L129),
-   [RuleDetailPage.jsx:416-473](../../../frontend/src/pages/student/RuleDetailPage.jsx#L416-L473)).
-7. "Update anyway" (or "Save as new rule") → `applyUpdate` → `updateRule` ([useRuleEditor.js:101-116](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L101-L116),
-   [rules.js:996-1028](../../../frontend/src/lib/rules.js#L996-L1028)), which runs
-   `buildRuleMath` to store `criteria` and the new `effectiveMultipliers` (AT 0.525, TLA 0.175, Exam 0.3)
-   ([rules.js:596-606](../../../frontend/src/lib/rules.js#L596-L606)).
-8. `commit` saves with `saveDbSafely` and shows an error if it fails
-   ([useRuleEditor.js:63-71](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L63-L71)).
-   Every subject using the rule now computes with the new weights.
+1. [useRuleEditor.js:158-172](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L158-L172)
+   `handleSave`: validate ([useRuleEditor.js:104-112](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L104-L112)),
+   then, if classes use the rule or it is a copy, show the impact dialog first (lines 166-169).
+2. [useRuleEditor.js:126-156](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L126-L156)
+   `applyUpdate` sends the fields with `loadedAt`, the rule's `updatedAt` when the editor opened it.
+3. The API checks the owner ([ComputationRulePolicy.php:42-45](../../../backend/app/Policies/ComputationRulePolicy.php#L42-L45)),
+   then the tree, the multipliers and the settings
+   ([StoreRuleRequest.php:75-96](../../../backend/app/Http/Requests/Rule/StoreRuleRequest.php#L75-L96)).
+4. [RuleController.php:71-83](../../../backend/app/Http/Controllers/RuleController.php#L71-L83): if the
+   rule changed since it was loaded, answer **409** with the current rule; otherwise save.
+5. On 409 the editor shows the newer rule and asks the user to make their change again
+   ([useRuleEditor.js:140-154](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L140-L154)).
 
 ## 4. Decisions and why
 
-- **Edits trade with one neighbour and are rejected, not clamped, when out of range**
-  ([rules.js:165-167](../../../frontend/src/lib/rules.js#L165-L167)).
-  - Why: the student sees exactly what changed; totals stay 100% by construction.
-- **Dragging never warns; it stops at the 1% limits** ([rules.js:217-220](../../../frontend/src/lib/rules.js#L217-L220)).
-- **The divider is a keyboard slider** with `role="slider"` and value text
-  ([PillLevel.jsx:393-404](../../../frontend/src/features/grade-rules/components/PillLevel.jsx#L393-L404)):
-  arrows move 1%, Shift+arrow 10%, Home and End jump to the limits
-  ([PillLevel.jsx:140-161](../../../frontend/src/features/grade-rules/components/PillLevel.jsx#L140-L161)).
-  - Why: dragging alone would lock out keyboard users (WCAG 2.1.1).
-- **Pointer Events with pointer capture** ([PillLevel.jsx:104-112](../../../frontend/src/features/grade-rules/components/PillLevel.jsx#L104-L112)).
-  - Why: one code path for mouse and touch; the drag continues when the pointer leaves the handle.
-- **Deleting a criterion that has subcriteria asks first** ([PillLevel.jsx:209-223](../../../frontend/src/features/grade-rules/components/PillLevel.jsx#L209-L223)).
-- **The last rule can't be deleted; a rule in use needs a replacement**
-  ([rules.js:1055-1075](../../../frontend/src/lib/rules.js#L1055-L1075),
-  [DeleteRuleDialog.jsx:19-34](../../../frontend/src/features/grade-rules/components/DeleteRuleDialog.jsx#L19-L34)).
-  - Why: no subject is ever left without a rule.
-- **Copies are marked and always go through the save dialog** ([rules.js:1030-1053](../../../frontend/src/lib/rules.js#L1030-L1053),
-  [useRuleEditor.js:126](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L126)).
-- **"Dirty" is a JSON comparison** with the last saved copy ([useRuleEditor.js:43](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L43),
-  [useRuleEditor.js:59](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L59)).
-  - Why: Save is enabled only when something changed; Discard restores the saved copy.
-- **The card preview choice lives in its own key, not the database**
-  ([GradeRules.jsx:24-41](../../../frontend/src/pages/student/GradeRules.jsx#L24-L41)): it is a per-browser preference.
+- **Optimistic locking with `updatedAt` (409)** ([RuleController.php:67-83](../../../backend/app/Http/Controllers/RuleController.php#L67-L83)).
+  - Why: two tabs or two people editing one rule must not silently overwrite each other.
+- **The API re-checks the rule maths in PHP** ([StoreRuleRequest.php:85-90](../../../backend/app/Http/Requests/Rule/StoreRuleRequest.php#L85-L90)).
+  - Why: a hand-made request could send multipliers that don't match the tree.
+- **Templates and class rules are read and copied, never changed**
+  ([RuleController.php:20-24](../../../backend/app/Http/Controllers/RuleController.php#L20-L24),
+  [ComputationRulePolicy.php:29-45](../../../backend/app/Policies/ComputationRulePolicy.php#L29-L45)).
+  - Why: one student's edit must not change everyone's grades.
+- **Warn before a change that makes tasks stop counting**
+  ([useRuleEditor.js:166-169](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L166-L169)).
+  - Why: deleting a criterion doesn't delete tasks, but they stop counting.
+- **Deleting a used rule moves its classes to a replacement in the same transaction**
+  ([RuleController.php:108-124](../../../backend/app/Http/Controllers/RuleController.php#L108-L124)).
+- **One editor for students and professors** ([useRulesPath.js](../../../frontend/src/features/grade-rules/hooks/useRulesPath.js)).
+  - Why: the rule is the same thing for both; only the address differs.
+- **The card preview choice is stored in this browser only** ([GradeRules.jsx:32-44](../../../frontend/src/pages/student/GradeRules.jsx#L32-L44)).
 
 ## 5. Likely questions
 
-**"How do you make sure a rule always adds up to 100%?"**
-- Integer share units; every edit moves an exact amount between two siblings
-- `validateTree` checks every level totals 10000 before saving ([rules.js:565-593](../../../frontend/src/lib/rules.js#L565-L593))
-- Effective shares use the largest remainder, so they add up too ([rules.js:424-455](../../../frontend/src/lib/rules.js#L424-L455))
+<details>
+<summary><b>"What stops two people overwriting each other's rule edits?"</b></summary>
 
-**"What happens to students' scores if I delete a criterion?"**
-- The tasks stay stored but stop counting; the save dialog says how many
-  ([rules.js:1101-1126](../../../frontend/src/lib/rules.js#L1101-L1126))
-- Current Term Records shows a note for hidden tasks ([term-records.md](term-records.md))
+- The editor sends the `updatedAt` it loaded; if the stored one differs, the API answers 409 with
+  the current rule ([RuleController.php:74-79](../../../backend/app/Http/Controllers/RuleController.php#L74-L79))
+- The editor shows the newer version instead of saving over it
+</details>
 
-**"Can any student edit any rule?"**
-- Yes, today: rules are shared, and any student can create, edit and delete any rule (`SPEC.md` §6)
-- The professor role that should own rules is `[PLANNED]`
+<details>
+<summary><b>"Can a student change the rule of a professor's class?"</b></summary>
 
-**"How is the formula text built?"**
-- From each deepest criterion's effective share: "Grade = 0.49 × AT + 0.21 × TLA + 0.30 × Exam"
-  ([rules.js:649-662](../../../frontend/src/lib/rules.js#L649-L662))
+- No: they can see it (it grades their class) and copy it, but only the owner can change it
+  ([ComputationRulePolicy.php:42-45](../../../backend/app/Policies/ComputationRulePolicy.php#L42-L45))
+- A change by the owner applies to every class that uses the rule
+</details>
 
-**"Why random ids for new criteria?"**
-- Tasks are stored under criterion ids; a reused id would attach old tasks to a new criterion
-  ([rules.js:260-262](../../../frontend/src/lib/rules.js#L260-L262))
+<details>
+<summary><b>"Why must the percentages add up to exactly 100%?"</b></summary>
 
-**"How are colours chosen?"**
-- Top-level criteria by position; deeper ones cycle through 8 colours, skipping the neighbours'
-  ([rules.js:677-715](../../../frontend/src/lib/rules.js#L677-L715)); tokens `criteria-1` to `criteria-8`
+- The grade is a weighted mean; weights that don't add up would make a perfect score more or
+  less than 100%
+- The editor makes it impossible; the API refuses anything else ([RuleMath.php:32](../../../backend/app/Support/RuleMath.php#L32))
+</details>
+
+<details>
+<summary><b>"What happens to tasks when you delete a criterion?"</b></summary>
+
+- They stay stored but stop counting; the dialog says how many before saving
+  ([grade-maths.md](grade-maths.md) §5)
+</details>
 
 ## 6. Security and QA notes
 
-- **Known bug, board task T-23:** Grade Rules and the editor read the database once
-  (`live: false`, [GradeRules.jsx:45](../../../frontend/src/pages/student/GradeRules.jsx#L45),
-  [useRuleEditor.js:38](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L38)) and build
-  every save from that copy. A subject removed in the Sidebar meanwhile comes back on the next save.
-  Current Term Records avoids this by re-reading before it saves ([term-records.md](term-records.md)).
-- **A failed Duplicate on the editor shows nothing** ([useRuleEditor.js:143-146](../../../frontend/src/features/grade-rules/hooks/useRuleEditor.js#L143-L146)); also T-23.
-- **Saves report failure instead of throwing** (`saveDbSafely`, [GradeRules.jsx:54-62](../../../frontend/src/pages/student/GradeRules.jsx#L54-L62)).
-- **Names are trimmed, limited to 30 characters and unique per level** ([rules.js:279-291](../../../frontend/src/lib/rules.js#L279-L291)); rule names are unique ([rules.js:910-922](../../../frontend/src/lib/rules.js#L910-L922)).
-- **Tags must be from a fixed list** ([rules.js:33](../../../frontend/src/lib/rules.js#L33), [rules.js:924-928](../../../frontend/src/lib/rules.js#L924-L928)).
+- **Parents can't see any rule**; others see only their own, the templates, and their classes' rules
+  ([ComputationRulePolicy.php:29-40](../../../backend/app/Policies/ComputationRulePolicy.php#L29-L40)).
+- **The browser's checks can be skipped**; the API repeats them (names, lengths, the tree, the settings).
+- **Tests:** `RulesTest.php` (owner only, 409, duplicate names, delete with replacement),
+  `RuleSettingsTest.php`, `RuleMathTest.php`; `rules.test.js` for the editor's maths.
 
 ## 7. AI provenance
 
-| File | Commits (`--follow`) | With a Claude trailer | People (commits without a trailer) |
+| File | Commits | With a Claude trailer | First commit |
 | --- | --- | --- | --- |
-| `pages/student/GradeRules.jsx` | 19 | 15 | Marco Liu (first commit, 2026-10-07), Jun Mari Manla 2, Lian Dumangas 1 |
-| `pages/student/RuleDetailPage.jsx` | 25 | 22 | Lian Dumangas 2, Jun Mari Manla 1 |
-| `features/grade-rules/components/PillLevel.jsx` | 12 | 11 | Jun Mari Manla 1 |
-| `features/grade-rules/components/PillEditor.jsx`, `RuleFormula.jsx`, `RuleHierarchyTable.jsx`, `RulePieChart.jsx` | 9–12 each | 6–8 each | First commits by Marco Liu, 2026-10-07 |
-| `features/grade-rules/hooks/useRuleEditor.js` | 2 | 2 | Extracted from `RuleDetailPage.jsx`, 2026-11-13 |
-| `lib/rules.js` | 10 | 7 | Jun Mari Manla 2, Lian Dumangas 1 |
+| `pages/student/GradeRules.jsx` | 25 | 21 | Marco C. Liu, 2026-10-07 (then Jun Mari Manla, 23; Lian Dumangas, 1) |
+| `pages/student/RuleDetailPage.jsx` | 29 | 26 | Jun Mari Manla, 2026-10-25 (Lian Dumangas, 2) |
+| `features/grade-rules/components/PillEditor.jsx` | 9 | 6 | Marco C. Liu, 2026-10-07 (then Jun Mari Manla, 8) |
+| `features/grade-rules/hooks/useRuleEditor.js` | 9 | 9 | Jun Mari Manla, 2026-11-13 |
+| `RuleSettingsEditor.jsx` | 1 | 1 | Jun Mari Manla, 2026-12-02 |
+| `backend/.../RuleController.php`, `StoreRuleRequest.php` | 3, 2 | all | Jun Mari Manla, 2026-11-30 |
 
-Method and limits: [ai-log.md](../ai-log.md).
+The pill editor was started by Marco C. Liu: both authors should know how it works.
 
 ## 8. Self-check
 
-- [ ] Change AT from 70% to 75% on paper: what are the new shares and effective multipliers?
-- [ ] Explain why the editor rejects 100% for AT.
-- [ ] Explain what `splitCriterion` does to ids ([rules.js:399-414](../../../frontend/src/lib/rules.js#L399-L414)).
-- [ ] Use the divider with the keyboard only, and say which keys do what.
-- [ ] Explain the T-23 bug and how Current Term Records avoids the same problem.
-- [ ] Say what happens when you delete a rule that a subject uses.
+- [ ] Give the save trace, including the impact dialog and the 409.
+- [ ] Explain optimistic locking with `updatedAt`.
+- [ ] Say who may see, change, copy and delete a rule.
+- [ ] Say why the API checks the rule maths when the editor already does.
+- [ ] Explain what happens to a used rule's classes when it is deleted.

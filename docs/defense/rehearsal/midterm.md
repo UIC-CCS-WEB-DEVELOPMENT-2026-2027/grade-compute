@@ -1,7 +1,7 @@
 # Rehearsal: midterm
 
-- Last checked against: `5e64e03`
-- Covers: `frontend/src/features/auth/`, `frontend/src/services/`, `frontend/src/app/`, `frontend/src/features/settings/`, `frontend/src/lib/scores.js`
+- Last checked against: `e4aa8de`
+- Covers: `backend/app/Http/`, `backend/app/Policies/`, `backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`, `frontend/src/services/`, `frontend/src/app/`, `render.yaml`, `frontend/vercel.json`
 - Date of the defense: _(owner fills in)_
 
 ## 1. What the midterm asks
@@ -12,46 +12,63 @@ From the CC013.23 documents (not in the repository; check against the syllabus):
 - The **AT2 audit**. Its checklist isn't in the repository; add it here when the professor gives it.
 - Course outcome CO2 names WCAG 2.2, OWASP and Playwright.
 
-## 2. Where we stand (2026-11-28)
+## 2. Where we stand (2026-12-03)
 
-There is no API yet, so most API security lives in the plan (`docs/archive/LARAVEL_PLAN.md`), not the
-code. Know both: what the browser app does today, and what the API will do.
+Every request passes the same checks before a controller runs ([backend.md](../backend.md) §3):
 
-| Topic | Today, in the code | Planned |
+```mermaid
+flowchart LR
+    R["Request"] --> C["CSRF (419)"] --> A["Signed in (401)"] --> T["Rate limit (429)"] --> B["Record exists (404)"] --> S["Account usable (403)"] --> RO["Role (403)"] --> P["Policy (404 / 403)"] --> V["Validation (422)"] --> K["Controller"]
+```
+
+| Topic | In the code | Where |
 | --- | --- | --- |
-| Passwords | **Plain text** for sign-in ([accounts.js:97](../../../frontend/src/features/auth/lib/accounts.js#L97)); PBKDF2 for the Settings password ([localAccountStore.js:157-173](../../../frontend/src/services/localAccountStore.js#L157-L173)) | Laravel hashing (T-JM-4); T-13 |
-| Sign-in and sessions | `activeUserId` in `localStorage` ([session.js](../../../frontend/src/services/session.js)) | Sanctum SPA cookie auth, CSRF token (T-JM-4) |
-| Access control | Client-side route guard only ([RequireStudent.jsx](../../../frontend/src/app/RequireStudent.jsx)) | Policies on every record (T-JM-4) |
-| Input validation | Score, target, rule and form checks in the browser ([scores.js](../../../frontend/src/lib/scores.js), [rules.js:910-945](../../../frontend/src/lib/rules.js#L910-L945)) | Form Requests on the API (T-JM-5) |
-| Injection | No SQL; React escapes text; task ids are CSS-escaped ([focusTask.js:6](../../../frontend/src/lib/dom/focusTask.js#L6)) | Eloquent only, no raw SQL (`docs/archive/LARAVEL_PLAN.md` §8) |
-| Redirects | Only our own paths after sign-in ([useAuthForm.js:162-168](../../../frontend/src/features/auth/hooks/useAuthForm.js#L162-L168)) | — |
-| Secrets | None in the code | `.env`, never committed (T-JM-17) |
-| Error details | Caught errors show a message, some with the browser's error text (T-28); no app-wide error boundary yet (T-25) | One error format; `APP_DEBUG=false` in production (T-JM-4, T-JM-8) |
-| HTTPS | Vercel serves HTTPS; `crypto.subtle` needs a secure context (T-31) | Render and Vercel both HTTPS (T-JM-8) |
-| Accessibility (WCAG 2.2) | Labels, focus, `aria-live`, keyboard slider, chart tables (see the chapters) | Audit T-JM-12 |
-| End-to-end tests (Playwright) | Screenshots only, not tests | T-JM-23 |
+| Passwords | Hashed with bcrypt (`hashed` cast); never returned; 8+ characters with an uppercase letter, a number and a symbol | [User.php:78](../../../backend/app/Models/User.php#L78), [RegisterRequest.php:18-22](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L18-L22) |
+| Sign-in and sessions | Sanctum SPA cookie (`HttpOnly`, `Secure`, `SameSite=Lax` hosted); session regenerated at sign-in; other sessions end on a password change | [app.php:18-20](../../../backend/bootstrap/app.php#L18-L20), [render.yaml:51-60](../../../render.yaml#L51-L60), [AuthController.php:82](../../../backend/app/Http/Controllers/Auth/AuthController.php#L82) |
+| CSRF | `XSRF-TOKEN` cookie copied into the `X-XSRF-TOKEN` header | [api.js:47-53](../../../frontend/src/services/api.js#L47-L53) |
+| Access control | Role middleware, then a policy per record; 404 for what you can't see | [ChecksAccess.php:11-41](../../../backend/app/Policies/Concerns/ChecksAccess.php#L11-L41) |
+| What each role sees | API Resources leave out other people's private fields (a parent or professor never sees self-reported scores) | [RosterEntryResource.php:10-17](../../../backend/app/Http/Resources/RosterEntryResource.php#L10-L17) |
+| Input validation | A Form Request on every write; the browser's checks repeated | [Http/Requests/](../../../backend/app/Http/Requests/) |
+| Injection | Eloquent only, no raw SQL; React escapes text | [ai-log.md](../ai-log.md) §2 |
+| Rate limiting | 60 a minute per user; 5 a minute on sign-in, register, password, join, parent links | [AppServiceProvider.php:33-44](../../../backend/app/Providers/AppServiceProvider.php#L33-L44) |
+| Mass assignment | Only `$fillable` columns | [Score.php:24-32](../../../backend/app/Models/Score.php#L24-L32) |
+| Redirects | Only the role's own paths after sign-in | [roles.js:29-39](../../../frontend/src/app/roles.js#L29-L39) |
+| Secrets | `.env` never committed; hosted secrets in Render's settings (`sync: false`) | [render.yaml:44-47](../../../render.yaml#L44-L47) |
+| Error details | JSON errors; `APP_DEBUG=false` hosted, so a 500 says only "Server Error" | [app.php:36-42](../../../backend/bootstrap/app.php#L36-L42), [render.yaml:23-24](../../../render.yaml#L23-L24) |
+| HTTPS and headers | Vercel and Render serve HTTPS; a Content-Security-Policy, `nosniff`, a referrer policy | [vercel.json](../../../frontend/vercel.json) |
+| Audit trail | Every administrator action logged in the same transaction | [AuditTrail.php](../../../backend/app/Support/AuditTrail.php) |
+| Accessibility (WCAG 2.2) | Audited (T-JM-12); labels, focus rings, keyboard slider, chart tables | [ACCESSIBILITY_AUDIT.md](../../ACCESSIBILITY_AUDIT.md) |
+| End-to-end tests (Playwright) | The built app in Chromium against the API, for every role | [e2e/](../../../frontend/e2e/) |
+| Security audit and penetration test | Approved, not run yet: runs only when the owner says (T-JM-44) | `docs/BOARD.md` |
 
 ## 3. Questions to drill
 
 **OWASP categories** (names stable across versions; check the numbering the course uses):
 
-- **Broken access control:** "Can a student see another student's grades?" → today, anyone with the
-  browser can read `localStorage`; the app filters by student id ([records.js:26-34](../../../frontend/src/services/records.js#L26-L34)); the API's policies fix it
-- **Cryptographic failures:** "How are passwords stored?" → [auth.md](../features/auth.md) §5 and [settings.md](../features/settings.md) §5. Say plainly that sign-in passwords are plain text today
-- **Injection:** "Where could injection happen?" → no SQL today; React escapes; once the API exists, Eloquent's parameter binding
-- **Authentication failures:** no rate limit or lockout today ([auth.md](../features/auth.md) §6); planned: Laravel's rate limiting on the login route (check the Laravel docs when T-JM-4 is built)
-- **Security misconfiguration:** debug mode off, CORS and Sanctum stateful domains (T-JM-4, T-JM-8)
+- **Broken access control:** "Can a student see another student's grades?" → no: the policy answers
+  404 ([backend.md](../backend.md) §5); `PolicyMatrixTest` tries every role on every record
+- **Cryptographic failures:** "How are passwords stored?" → bcrypt; session ids and link codes as SHA-256
+  ([settings.md](../features/settings.md) §4)
+- **Injection:** "Where could injection happen?" → Eloquent binds every value; no raw SQL; React escapes output
+- **Authentication failures:** rate limits, the same message for a wrong email or password, sessions
+  regenerated ([auth.md](../features/auth.md) §4)
+- **Security misconfiguration:** `APP_DEBUG=false`, `php artisan optimize`, Sanctum's stateful domain
+  set to the site ([render.yaml:53-54](../../../render.yaml#L53-L54))
+- **Insecure design / logging:** optimistic locking (409) on rules and the class record; the activity log
 
 **Other likely questions:**
 
-- "What is CSRF and how does Sanctum stop it?" → [glossary.md](../glossary.md), back-end words
-- "Why cookies and not tokens in `localStorage`?" → owner decision, `docs/archive/LARAVEL_PLAN.md` §1 item 6
-- "What does the server trust from the client?" → planned: nothing; it validates every input (T-JM-5). Grade maths stays in the browser, but stored scores are validated
-- "Show me one input check and its test." → `validateScore` and [scores.test.js](../../../frontend/src/lib/scores.test.js)
+- "What is CSRF and how does Sanctum stop it?" → [architecture.md](../architecture.md) §5
+- "Why cookies and not tokens in `localStorage`?" → [architecture.md](../architecture.md) §4
+- "What does the server trust from the client?" → nothing: every write is validated and authorised;
+  the grade maths runs in the browser, but the scores it reads were validated when saved
+- "Why 404 and not 403?" → [backend.md](../backend.md) §5
+- "Show me one input check and its test." → `UpdateScoreRequest` and [ScoresTest.php](../../../backend/tests/Feature/Api/ScoresTest.php)
 
 ## 4. Two weeks before
 
 - [ ] Run `/defense-update defense midterm`.
-- [ ] Replace section 2's "Planned" cells with links to the merged API code.
 - [ ] Add the AT2 audit checklist and answer each item with a code link or a board task.
+- [ ] Ask the owner whether T-JM-44 (security audit) should run before the exam.
 - [ ] Each owner rehearses their chapter's section 6 (security and QA notes).
+- [ ] Study the midterm deck and PDF study pack ([README](../README.md)).
