@@ -21,7 +21,25 @@ It is not the spec. `SPEC.md` says what CompUGrade should do; this guide explain
 5. In the defense, **answer in your own words**. The answers are bullet points on purpose: they are
    things to know, not lines to memorise.
 6. 1–2 weeks before a defense, use its file in [rehearsal/](rehearsal/), and its slide deck and PDF
-   study pack (made from this guide by T-JM-92).
+   study pack (below).
+
+## Study pack and slide decks
+
+Both are made from this guide by the `defense-update` skill, never edited by hand, and made fresh
+before each defense (Trigger B).
+
+| Defense | PDF study pack (download) | Slide deck |
+| --- | --- | --- |
+| Prelim | [export/prelim.pdf](export/prelim.pdf) | [Prelim deck](https://claude.ai/artifact/XCMEcDco15jSJ9UPeM9jRE) |
+| Midterm | [export/midterm.pdf](export/midterm.pdf) | [Midterm deck](https://claude.ai/artifact/HK2T4fcTT883gCLq2ajGQe) |
+| Final | [export/final.pdf](export/final.pdf) | [Final deck](https://claude.ai/artifact/31FM2F8v1Brq2xS6F73YGt) |
+
+- **The PDF** has a cover, the contents, that defense's rehearsal pages, then every chapter with
+  its diagrams; each chapter's self-quiz is numbered, with the answers at the chapter's end, and
+  every code link opens the exact lines on GitHub. It prints well.
+- **The deck** (28 slides) has the diagrams, the main trace, the request checks, the worked grade
+  maths, the roles, that defense's own slides, and quiz slides whose answer appears on a click. It
+  downloads as PowerPoint or PDF. The decks start private to the owner, who shares them with the team.
 
 ## Status
 
