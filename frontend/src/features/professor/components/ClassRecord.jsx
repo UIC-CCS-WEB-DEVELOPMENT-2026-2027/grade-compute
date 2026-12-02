@@ -53,6 +53,7 @@ import {
     editTask,
     getCellText,
     getComputedValues,
+    getOpeningTerm,
     getOutcomeFooters,
     getPassSummary,
     getRecordErrors,
@@ -84,7 +85,7 @@ import {
 } from "@/features/professor/lib/recordAttendance";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
-import { getClassTerms, toTermKey } from "@/lib/terms";
+import { getClassTerms } from "@/lib/terms";
 import {
     deleteSession,
     deleteTask,
@@ -138,10 +139,13 @@ export function ClassRecord({ schoolClass }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const termKeys = terms.map((term) => term.key);
+    const termParam = searchParams.get("term");
     const sheet =
-        searchParams.get("term") === "summary"
+        termParam === "summary"
             ? "summary"
-            : toTermKey(searchParams.get("term"), terms);
+            : termKeys.includes(termParam)
+              ? termParam
+              : getOpeningTerm(terms, schoolClass.tasks);
     const rosterRead = useApiData(["roster", schoolClass.id], (signal) =>
         fetchRoster(schoolClass.id, { signal }),
     );

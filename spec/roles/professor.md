@@ -126,55 +126,87 @@ loaded" with Try again.
   students (`spec/grading-rules.md` §4).
 - Students in the class can read the rule and duplicate it, but not change it (`SPEC.md` §6).
 
-## 5. Tasks and official scores (`/professor/classes/:classId`, Scores tab) — `[BUILT]` (T-JM-67)
+## 5. The class record (`/professor/classes/:classId`, Class record tab) — `[BUILT]` (T-JM-67, T-JM-86)
 
-The tab has the term buttons (`?term=`) and a card per leaf criterion. Each card lists its tasks
-for the term ("&lt;title&gt; (&lt;maximum&gt;)", with **Edit** and **Delete**), **Add task**
-(Task name, Description (optional), Maximum score; **Add task** or Cancel), and the grid. With no
-task: "No &lt;criterion&gt; tasks for &lt;term&gt; yet. Add one to enter its scores."; with no
-student: "Students show here once they join the class." The task form's checks use the API's
-words: "Please enter a task name.", "Use 100 characters or fewer.", "Use 255 characters or
-fewer." and "Please enter a whole-number maximum score greater than zero." Delete asks "Delete
-&lt;title&gt;?" ("Its &lt;n&gt; official scores in &lt;code&gt; &lt;section&gt; will be deleted
-too.", **Keep it** or **Delete task**).
+The **Class record** tab (`?tab=scores`) is laid out like the professor's own class record sheet
+(owner decision, 2026-12-02; the college and Master's sheets). It has a **sheet tab** per grading
+period of the class (§8; `?term=`) and a **Summary** sheet (`?term=summary`). With no `?term=`,
+it opens on the latest term that has a task, or the first term when none has one (owner
+decision, 2026-12-03). With no student: "Students show here once they join the class."
+
+**A term's sheet** is one grid: a row per student, by name, and three header rows:
+
+- the **group row**: each criterion that has criteria under it (CO1, CO2, Exam, …) over its
+  leaves' columns, as the rule nests them;
+- the **task row**: each task's title, under its leaf criterion, in the rule's order and then by
+  sequence number. A leaf criterion with no task shows only its empty column (§11);
+- the **Number of items** row: each task's maximum score, directly above the task row (default)
+  or below it, as the professor chooses ("Number of items: Above the task names / Below the task
+  names", kept in this browser).
+
+The **raw scores** come first, then the **computed columns**, read only and worked out by the
+same functions as the students' official grades (`spec/grading-rules.md` §4), in the rule's order:
+
+- each task's percentage, with the rule's linear base (the sheets' "base 40" columns);
+- each leaf criterion's grade and each parent criterion's grade (the sheets' "%" and "CO Rate");
+- the "&lt;term&gt; grade", and, when the rule has them, its grade-scale value and descriptor
+  (the Master's "Transmuted Grade" and "Passed" / "No Credit").
+
+Typed cells count in the computed columns at once, before they're saved. A student with no grade
+yet shows "—".
+
+**Footer rows**, under the students, as the sheets' last rows: under the term grade, "Passed",
+"Failed" and "Pass rate" (passed is at or above the rule's passing grade; the rate, 1 decimal, of
+the students who have a grade; "no grades yet" before any); under each course outcome's column,
+its attainment (§9). "Official grades only." is said once above them.
+
+**The Summary sheet**, read only: each student's term grades and final grade (1 decimal, with the
+grade-scale value and descriptor beside them when the rule has them), with the footer rows for each
+term and the final grade, and each outcome's attainment for the course (§9).
 
 **Tasks.** A class's tasks belong to the class, so every enrolled student has them.
 
-- The tab has term tabs (Prelim, Midterm, Finals), as Subject Detail does (F7), and one section
-  per leaf criterion of the class's rule.
-- **Add task:** title, an optional description, and a maximum score (a whole number above 0). The
-  sequence number is the next one in that criterion.
-- **Edit** changes the title, description or maximum. A maximum lower than a score already entered
-  is refused: "Some scores are higher than this maximum."
-- **Delete** after a confirmation: "Delete {title}? Its {n} official scores in {subject code}
-  {section} will be deleted too." (owner decision, CP3, 2026-11-29).
+- **Adding:** typing a title into the empty column at the end of a leaf criterion's group, with
+  its maximum in the Number of items cell, adds a task there, numbered next in its criterion. It's
+  created when the record is saved.
+- **Changing:** typing over a title or a number of items changes it. A maximum lower than a score
+  already entered is refused: "Some scores are higher than this maximum."
+- **A task's menu** (on its title): **Edit details** (the task form: Task name, Description
+  (optional), Maximum score) and **Delete task**, which asks "Delete &lt;title&gt;?" ("Its
+  &lt;n&gt; official scores in &lt;code&gt; &lt;section&gt; will be deleted too.", **Keep it** or
+  **Delete task**) and deletes it at once.
+- The checks use the API's words: "Please enter a task name.", "Use 100 characters or fewer.",
+  "Use 255 characters or fewer." and "Please enter a whole-number maximum score greater than
+  zero." (also under a new title with no number of items).
 
-**Official scores.** A grid for one term and one criterion: a row per student, a column per task.
+**Official scores.** Each cell takes a whole-number score from 0 to the task's maximum, checked as
+in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no score.
 
-- Each cell takes a whole-number score from 0 to the task's maximum, checked as in
-  `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no score.
-- "Save &lt;criterion&gt; scores" sends the changed cells together, and they're saved all together
-  or not at all ("Scores saved."; "Nothing to save." when nothing changed). If a cell is refused,
-  nothing is saved: each refused cell shows its message ("Enter a score between 0 and
-  &lt;max&gt;.", checked in the browser first), the rest keep what was typed, and the grid says
-  "Fix the marked cells, then save again. Nothing was saved." A changed maximum is saved first;
-  if the API refuses it ("Some scores are higher than this maximum.", which also counts the
-  students' own scores the professor can't see), nothing else is saved.
+- **Save** ("Save &lt;n&gt; changes"; disabled with none) saves every unsaved change on every
+  sheet of the record together: new and changed tasks and scores. All are saved, or none
+  ("Saved."). Switching sheets keeps the unsaved cells. **Discard changes** asks "Discard
+  &lt;n&gt; unsaved changes?" and puts every cell back.
+- If a cell is refused, nothing is saved: each refused cell shows its message ("Enter a score
+  between 0 and &lt;max&gt;.", checked in the browser first), the rest keep what was typed, each
+  sheet tab with refused cells shows how many, and the record says "Fix the marked cells, then
+  save again. Nothing was saved." A changed maximum the API refuses ("Some scores are higher than
+  this maximum.", which also counts the students' own scores the professor can't see) is refused
+  the same way.
 - **Students see a saved score at once**, locked (F6, F8): it replaces their self-reported score
   in both grades, and their entry becomes the history's ghost point (F11).
 - **Times:** a score's `officialScoredAt` is set when it's first entered, kept when it changes, and
   cleared when the score is cleared. The history orders tasks by it (`spec/grading-rules.md` §4).
-- **History** (owner decision, CP3, 2026-11-29): every change to a saved official score is recorded with the old
-  and new score, who made it, when, and the reason if the professor gives one (optional, up to 200
-  characters, in "Reason for changing saved scores (optional)" under the grid, which applies to
-  every changed cell of that save: "Your students see it with each change to a score they already
-  had."). A cell with changes shows a small "Changed" mark; pressing it lists the changes ("Changes
-  to &lt;task&gt; for &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no score&gt;, by
-  &lt;who&gt; on &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for their own
-  scores on Subject Detail. Entering a first score isn't a change.
-- **Someone else changed it:** if one of the scores was saved elsewhere after this grid loaded
+- **History** (owner decision, CP3, 2026-11-29): every change to a saved official score is
+  recorded with the old and new score, who made it, when, and the reason if the professor gives
+  one (optional, up to 200 characters, in "Reason for changing saved scores (optional)" beside
+  Save, which applies to every changed cell of that save: "Your students see it with each change
+  to a score they already had."). A cell with changes shows a small "Changed" mark; pressing it
+  lists the changes ("Changes to &lt;task&gt; for &lt;student&gt;", newest first: "&lt;old&gt; →
+  &lt;new or no score&gt;, by &lt;who&gt; on &lt;when&gt;: &lt;reason&gt;"). The student sees the
+  same list for their own scores on Subject Detail. Entering a first score isn't a change.
+- **Someone else changed it:** if a task or score was saved elsewhere after the record loaded
   (another tab), nothing is saved, and that cell shows "This was changed since you opened it" with
-  the newer value, while the other cells keep what was typed; the grid says "Some scores were
+  the newer value, while the other cells keep what was typed; the record says "Some scores were
   changed elsewhere. Nothing was saved; check them and save again." (`spec/api.md`, 409).
 
 ## 6. Linking a student-made subject to a professor's class
@@ -240,9 +272,10 @@ outcome a short name, such as CO1.", "Use 10 characters or fewer.", "Give each o
 name.", "Choose one of the rule's criteria, each once.", "Enter a passing mark from 0 to 100." and
 "Enter a target from 0 to 100%." With none: "No course outcomes yet."
 
-The **attainment report** is on the Scores tab, under the class summary: for the term shown and
-for the course, each outcome's "&lt;n&gt; at or above, &lt;n&gt; below · &lt;rate&gt;% ·
-Attained" (or "Not attained"; "no grades yet" before any). A student's grade on an outcome is the
+The **attainment report** is in the class record's footer rows (§5): on a term's sheet under each
+outcome's column, for that term, and on the Summary sheet for the course: "&lt;n&gt; at or
+above", "&lt;n&gt; below", "&lt;rate&gt;%" and "Attained" (or "Not attained"; "no grades yet"
+before any). A student's grade on an outcome is the
 official grade of its criterion's leaves, weighed as the rule weighs them, with the rule's linear
 base but without its conversion table or rounding; for the course, the mean of the terms that
 have one. Only graded students count toward the rate. With no outcome: "No course outcomes yet.
@@ -288,21 +321,18 @@ Mark criteria as course outcomes in Class settings."
 - The student sees their own attendance and status on Subject Detail. Attendance doesn't change
   the grade.
 
-## 11. The grid and the class summary — `[BUILT]` (T-JM-67)
+## 11. Working in the class record — `[BUILT]` (T-JM-67, T-JM-86)
 
-- The official-scores grid (§5) works like a spreadsheet: the maximum score ("number of items")
-  is a row at the top, edited in place; arrow keys, Tab and Enter move between cells; and a block
-  of scores copied from Excel or Google Sheets can be pasted, filling the cells from the selected
-  one. A pasted value that isn't a valid score is marked, and nothing is saved until it's fixed.
-- Under the grid, a **summary row** for the term and for the final grade: the number of students
-  passed, failed, and the pass rate. Built as a "Class summary" card under the criteria ("Official
-  grades only. Passing is &lt;passing grade&gt; or more."): "&lt;term&gt; grade" and "Final grade
-  so far", each "&lt;n&gt; passed, &lt;n&gt; failed, pass rate &lt;rate&gt;%" (the rate, 1 decimal,
-  of the students who have a grade; left out when none has). Passed means at or above the rule's
-  passing grade (`spec/grading-rules.md` §4).
-- The arrow keys move between cells (left and right at the start or end of a cell's text), Enter
-  moves down and Shift+Enter up, and the maximum row is above the first student. The grid scrolls
-  sideways inside its own area on a narrow screen; the page doesn't.
+The record works like a spreadsheet (owner decision, 2026-12-02: faster, but still familiar to a
+professor who used the Excel sheets).
+
+- **Moving:** the arrow keys move between cells (left and right at the start or end of a cell's
+  text), Tab and Shift+Tab along a row, Enter down and Shift+Enter up, across the title and
+  Number of items rows and the scores; computed columns are skipped.
+- **Narrow screens:** the sheet scrolls sideways inside its own area, with the name column and the
+  header rows kept in view; the page doesn't scroll sideways.
+- **Pasting:** a block copied from Excel or Google Sheets fills the cells from the selected one. A
+  pasted value that isn't valid is marked, and nothing is saved until it's fixed.
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 
