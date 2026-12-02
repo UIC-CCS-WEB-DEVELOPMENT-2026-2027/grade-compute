@@ -566,6 +566,19 @@ spec, and adds React screens and the API endpoints behind them.
   - every shortcut has a visible or announced equivalent for touch and screen-reader users
   - Vitest covers each; the e2e flows include a paste by name; its QA tasks are added; the common checks pass
 
+### T-JM-89 · Demo roster: 40 students with Prelim scores, in production and on the test site
+
+- State: todo
+- Areas: backend-data (`DemoRosterSeeder`, `seeders/data/demo-roster.json`; LOCK-data); backend-api (`routes/console.php`: `app:demo-roster`, `qa:roster`; `app/Support/Qa/`); backend-config (`backend/docker/start.sh`); qa (`docs/qa/SETUP.md`); SPEC.md, spec/ (LOCK-spec, applying its approved text)
+- Spec: `spec/data-model.md` §5 (Seed data, `users.qa_tester_id`) and `SPEC.md` §2, as approved on 2026-12-02 in `docs/proposals/demo-roster-spec.md` (applied in this task's PR). Before T-JM-86, whose e2e test pastes 40 rows
+- Done when:
+  - `app:demo-roster` makes the CS301 BSCS-3A class, its rule copy, outcomes, attendance, 40 students, Prelim tasks with scores and sessions, Midterm tasks without scores, and no Finals tasks, as spec §5 says; a second run changes nothing; `--fresh` rebuilds it; nothing happens without Maria's account
+  - the roster students can't sign in: a Pest test tries each with a guessed password and the password it was made with
+  - the Prelim scores are the same on every run, about a quarter of the class is below passing, and each task has one or two missing scores; a Pest test checks the class's Prelim grades against the college template's computation
+  - `docker/start.sh` runs it after `app:seed-if-empty`; a Pest test checks it after an empty seed and after a full one
+  - `qa:roster <tester>` adds the tester's 40 students and Prelim scores, refuses with `APP_ENV=production` and without a professor class, and `qa:reset` removes them; `docs/qa/SETUP.md` explains it
+  - `DatabaseSeeder` and the e2e tests' data don't change; the common checks pass (`docs/roles/WORKFLOW.md` §5)
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
