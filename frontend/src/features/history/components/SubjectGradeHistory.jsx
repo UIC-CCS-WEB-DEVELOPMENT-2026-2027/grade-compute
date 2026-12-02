@@ -9,6 +9,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { focusTaskRow } from "@/lib/dom/focusTask";
 import { getEntryAccuracy, getGradeHistory, getPlanPoints, isSpotOn } from "@/lib/history";
+import { getRuleSettings } from "@/lib/ruleSettings";
 import { getTermTarget } from "@/lib/targets";
 import { getTermLabel } from "@/lib/terms";
 import { HistoryCard } from "./HistoryCard";
@@ -80,6 +81,7 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
                 targetLabel="Target"
                 termLabel={termLabel}
                 onSelect={(point) => focusTaskRow(point.taskId)}
+                passingGrade={getRuleSettings(rule).passingGrade}
             />
 
             {showPlan && planPoints.length > 0 && (

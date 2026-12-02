@@ -188,6 +188,7 @@ export function HistoryChartPlot({
     planReachedStep,
     onSelect,
     hover,
+    passingGrade,
 }) {
     const colors = {
         line: resolveColor("var(--primary)"),
@@ -200,7 +201,12 @@ export function HistoryChartPlot({
     };
 
     return (
-        <HistoryPlot scale={scale} heightClass={heightClass} marginTop={26}>
+        <HistoryPlot
+            scale={scale}
+            heightClass={heightClass}
+            marginTop={26}
+            passingGrade={passingGrade}
+        >
             {target !== null && (
                 <ReferenceLine
                     y={target}

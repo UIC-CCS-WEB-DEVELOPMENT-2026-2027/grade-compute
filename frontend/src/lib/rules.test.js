@@ -1,5 +1,6 @@
 // Characterization tests for rules.js (grade computation rule maths,
 // the editor tree, and the rules as the API sends them).
+import { DEFAULT_RULE_SETTINGS } from "./ruleSettings.js";
 import { describe, expect, it } from "vitest";
 import { makeApiEnrolments, makeApiRules, toApiRule } from "@/test/apiFixtures.js";
 import { makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
@@ -1218,5 +1219,27 @@ describe("getHandleRatio", () => {
         const children = [{ share: 2000 }, { share: 3000 }, { share: 5000 }];
         expect(getHandleRatio(children, 0, 2500)).toBe(0.25);
         expect(getHandleRatio(children, 1, 4000)).toBe(0.6);
+    });
+});
+
+describe("buildRuleFields with settings (T-JM-63)", () => {
+    const tree = createDefaultTree();
+    const input = { ruleName: "Sheet rule", tags: [], schools: [], tree };
+
+    it("sends the settings with the rule", () => {
+        const settings = { ...DEFAULT_RULE_SETTINGS, rounding: "whole" };
+        expect(buildRuleFields([], { ...input, settings }).fields.settings).toEqual(settings);
+        expect("settings" in buildRuleFields([], input).fields).toBe(false);
+    });
+
+    it("refuses settings that aren't valid, under settings.<name>", () => {
+        const check = buildRuleFields([], {
+            ...input,
+            settings: { ...DEFAULT_RULE_SETTINGS, passingGrade: 120 },
+        });
+        expect(check.ok).toBe(false);
+        expect(check.errors).toEqual({
+            "settings.passingGrade": "Enter a passing grade from 0 to 100.",
+        });
     });
 });

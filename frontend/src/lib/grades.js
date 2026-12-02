@@ -1,11 +1,18 @@
 // CompUGrade grading engine.
-// All math uses the rule's effectiveMultipliers.
+// All math uses the rule's effectiveMultipliers, and its settings
+// (ruleSettings.js, T-JM-63): the defaults give today's behaviour.
 // effectiveMultipliers is keyed by the id of each deepest criterion, and each
 // term stores its tasks under those same ids:
 //   rule.effectiveMultipliers = { AT: 0.49, TLA: 0.21, Exam: 0.3 }
 //   studentRecord.grades.prelim = { AT: [tasks], TLA: [tasks], Exam: [tasks] }
 
 import { toNumber } from "./number.js";
+import {
+    convertPercent,
+    finishFinalGrade,
+    finishTermGrade,
+    getRuleSettings,
+} from "./ruleSettings.js";
 import { TERM_KEYS } from "./terms.js";
 
 // Every criterion holds a list of tasks. Older data stored the exam as a
@@ -34,37 +41,61 @@ function pickScore(task, includeSelfReported) {
     return includeSelfReported ? toNumber(task?.studentReportedScore) : null;
 }
 
-// A task's score as a percentage of its maxScore, or null if it has no usable score.
-function taskPercentage(task, includeSelfReported) {
-    const maxScore = toNumber(task?.maxScore);
-    if (maxScore === null || maxScore <= 0) return null;
-
-    const score = pickScore(task, includeSelfReported);
-    return score === null ? null : (score / maxScore) * 100;
-}
-
 function average(values) {
     return values.reduce((total, value) => total + value, 0) / values.length;
+}
+
+// The tasks of one criterion that count, each as { score, maxScore }. With
+// "empty tasks counted as zero", the official grade counts a professor's task
+// with no official score as 0; otherwise a task with no score doesn't count.
+function countedTasks(tasks, includeSelfReported, settings) {
+    const zeroEmpty = !includeSelfReported && settings.emptyTasks === "zero";
+    return toTaskList(tasks).flatMap((task) => {
+        const maxScore = toNumber(task?.maxScore);
+        if (maxScore === null || maxScore <= 0) return [];
+        const score = pickScore(task, includeSelfReported);
+        if (score !== null) return [{ task, score, maxScore }];
+        return zeroEmpty && !task?.isCustomTask ? [{ task, score: 0, maxScore }] : [];
+    });
+}
+
+// A criterion's grade from its counted tasks: the mean of their percentages
+// (every task counts equally, whatever its maxScore), or with component
+// totals Σ score / Σ max. The linear base lifts each task's percentage, or the
+// total's. Null when no task counts.
+function criterionGrade(counted, settings) {
+    if (counted.length === 0) return null;
+    if (settings.componentTotals) {
+        const score = counted.reduce((total, item) => total + item.score, 0);
+        const max = counted.reduce((total, item) => total + item.maxScore, 0);
+        return convertPercent(settings, (score / max) * 100);
+    }
+    return average(
+        counted.map(({ score, maxScore }) => convertPercent(settings, (score / maxScore) * 100)),
+    );
 }
 
 // Shared engine for both grade types.
 // Each criterion's grade is the average of its task percentages, so every
 // task counts equally regardless of its maxScore. Only criteria with at
-// least one score are included, so the result is the grade so far.
+// least one score are included, so the result is the grade so far. The
+// rule's settings then convert the initial grade and round it.
 function calculateTermGrade(studentRecord, term, computationRule, includeSelfReported) {
     const termGrades = studentRecord?.grades?.[term?.toLowerCase()];
     const multipliers = computationRule?.effectiveMultipliers;
     if (!termGrades || !multipliers) return null;
+    const settings = getRuleSettings(computationRule);
 
     const weightedGrades = [];
     for (const [criterionId, weightValue] of Object.entries(multipliers)) {
         const weight = toNumber(weightValue);
-        const percentages = toTaskList(termGrades[criterionId])
-            .map((task) => taskPercentage(task, includeSelfReported))
-            .filter((percentage) => percentage !== null);
+        const grade = criterionGrade(
+            countedTasks(termGrades[criterionId], includeSelfReported, settings),
+            settings,
+        );
 
-        if (weight !== null && weight > 0 && percentages.length > 0) {
-            weightedGrades.push({ grade: average(percentages), weight });
+        if (weight !== null && weight > 0 && grade !== null) {
+            weightedGrades.push({ grade, weight });
         }
     }
 
@@ -75,7 +106,7 @@ function calculateTermGrade(studentRecord, term, computationRule, includeSelfRep
         (total, item) => total + item.grade * item.weight,
         0,
     );
-    return weightedTotal / totalWeight;
+    return finishTermGrade(settings, weightedTotal / totalWeight);
 }
 
 // Grade from professor-entered scores only.
@@ -95,7 +126,9 @@ function calculateFinalGrade(studentRecord, computationRule, includeSelfReported
     const termGrades = TERM_KEYS.map((term) =>
         calculateTermGrade(studentRecord, term, computationRule, includeSelfReported),
     ).filter((grade) => grade !== null);
-    return termGrades.length > 0 ? average(termGrades) : null;
+    return termGrades.length > 0
+        ? finishFinalGrade(getRuleSettings(computationRule), average(termGrades))
+        : null;
 }
 
 export function calculateOfficialFinalGrade(studentRecord, computationRule) {

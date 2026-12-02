@@ -22,6 +22,7 @@
 
 import { toTaskList } from "./grades.js";
 import { clamp } from "./number.js";
+import { validateRuleSettings } from "./ruleSettings.js";
 import { TERM_KEYS } from "./terms.js";
 
 export const TOTAL_SHARE = 10000;
@@ -933,11 +934,24 @@ export function validateRuleDetails(rules, { ruleName, tags = [], schools = [] }
 
 // The fields POST and PUT /api/rules take, from the editor's details and
 // tree: { ok: true, fields } or { ok: false, errors }.
-// input: { ruleName, tags, schools, tree }
+// input: { ruleName, tags, schools, tree, settings? }. The settings' errors
+// are keyed "settings.<name>", as the API's (T-JM-63).
 export function buildRuleFields(rules, input, ruleId = null) {
     const details = validateRuleDetails(rules, input, ruleId);
     const math = buildRuleMath(input.tree);
-    const errors = { ...details.errors, ...(math.ok ? {} : { tree: math.error }) };
+    const settingsErrors = input.settings
+        ? Object.fromEntries(
+              Object.entries(validateRuleSettings(input.settings)).map(([name, message]) => [
+                  `settings.${name}`,
+                  message,
+              ]),
+          )
+        : {};
+    const errors = {
+        ...details.errors,
+        ...(math.ok ? {} : { tree: math.error }),
+        ...settingsErrors,
+    };
     if (Object.keys(errors).length > 0) return { ok: false, errors };
     return {
         ok: true,
@@ -946,6 +960,7 @@ export function buildRuleFields(rules, input, ruleId = null) {
             ...details.values,
             criteria: math.criteria,
             effectiveMultipliers: math.effectiveMultipliers,
+            ...(input.settings ? { settings: input.settings } : {}),
         },
     };
 }

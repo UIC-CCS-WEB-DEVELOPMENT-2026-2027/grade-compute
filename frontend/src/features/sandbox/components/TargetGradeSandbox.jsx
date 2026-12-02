@@ -15,6 +15,7 @@ import {
     updateSandboxSettings,
     withDraftScores,
 } from "@/lib/sandbox";
+import { getRuleSettings } from "@/lib/ruleSettings";
 import { focusTaskRow } from "@/lib/dom/focusTask";
 import { getGradeHistory, getPlanPoints } from "@/lib/history";
 import { validateScore } from "@/lib/scores";
@@ -430,6 +431,7 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                     termLabel={termLabel}
                                     onSelect={(point) => focusTaskRow(point.taskId)}
                                     heightClass="h-70"
+                                    passingGrade={getRuleSettings(rule).passingGrade}
                                 />
                             </CardContent>
                         </Card>

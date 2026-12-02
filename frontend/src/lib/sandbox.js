@@ -28,6 +28,7 @@
 import { toTaskList } from "./grades.js";
 import { clamp, toNumber } from "./number.js";
 import { getRuleLeaves, TOTAL_SHARE } from "./rules.js";
+import { finishTermGrade, getRuleSettings, neededTermGrade } from "./ruleSettings.js";
 import { getSandboxTarget } from "./targets.js";
 
 export const MAX_UPCOMING = 20;
@@ -64,6 +65,57 @@ export function getCriterionSettings(studentRecord, termKey, criterionId, taskCo
     };
 }
 
+// The rule's settings in the plan (T-JM-63). A linear base lifts every
+// percentage, lift(x) = base + slope·x, so the term grade stays a straight
+// line in R. Empty tasks stay to come here, whatever the rule says for the
+// official grade.
+function getLift(settings) {
+    if (settings.conversion !== "linear") return { lift: (value) => value, slope: 1 };
+    const base = settings.conversionBase ?? 0;
+    const slope = (100 - base) / 100;
+    return { lift: (value) => base + slope * value, slope };
+}
+
+// A criterion's grade = fixedPart + requiredPart * R, as the mean of its task
+// percentages (each lifted).
+function meanParts({ scored, slots, total, usesRequired, expected }, { lift, slope }) {
+    if (!total) return { fixedPart: 0, requiredPart: 0 };
+    const scoredSum = scored.reduce((sum, item) => sum + lift(item.percent), 0);
+    return {
+        fixedPart:
+            (scoredSum + (usesRequired ? slots * lift(0) : slots * lift(expected ?? 0))) / total,
+        requiredPart: usesRequired ? (slots * slope) / total : 0,
+    };
+}
+
+// The same with component totals: Σ score / Σ max. Open tasks keep their
+// maximum; an upcoming task is assumed to have the mean maximum of the
+// criterion's tasks (100 when it has none).
+function totalsParts({ tasks, upcoming, usesRequired, expected }, { lift, slope }) {
+    const maxOf = (item) => toNumber(item.task?.maxScore);
+    const maxes = tasks.map(maxOf).filter((max) => max !== null && max > 0);
+    const meanMax = maxes.length ? maxes.reduce((sum, max) => sum + max, 0) / maxes.length : 100;
+    let scoredScore = 0;
+    let scoredMax = 0;
+    let slotMax = upcoming * meanMax;
+    tasks.forEach((item) => {
+        const max = maxOf(item) ?? meanMax;
+        if (item.percent === null) slotMax += max;
+        else {
+            scoredScore += (item.percent * max) / 100;
+            scoredMax += max;
+        }
+    });
+    const totalMax = scoredMax + slotMax;
+    if (!totalMax) return { fixedPart: 0, requiredPart: 0 };
+    const share = (slope * slotMax) / totalMax;
+    return {
+        fixedPart:
+            lift((scoredScore / totalMax) * 100) + (usesRequired ? 0 : share * (expected ?? 0)),
+        requiredPart: usesRequired ? share : 0,
+    };
+}
+
 // The full plan for one term.
 // Returns {
 //   target, status, required, requiredRaw, projected, best, worst,
@@ -75,6 +127,9 @@ export function getCriterionSettings(studentRecord, termKey, criterionId, taskCo
 //   "reached"    - the target is reached even with 0% on the remaining tasks
 //   "complete"   - no task uses the required value (all scored or expected)
 //   "empty"      - nothing to plan yet (no tasks and no upcoming tasks)
+// With a conversion table or rounding, R is solved for the lowest initial
+// grade that the rule turns into the target, and projected, best and worst
+// are the term grades the rule gives.
 export function getSandboxPlan(
     studentRecord,
     rule,
@@ -82,6 +137,8 @@ export function getSandboxPlan(
     target = getSandboxTarget(studentRecord, termKey),
 ) {
     const termGrades = studentRecord?.grades?.[termKey] ?? {};
+    const ruleSettings = getRuleSettings(rule);
+    const lift = getLift(ruleSettings);
 
     const criteria = getRuleLeaves(rule).map((leaf) => {
         const tasks = toTaskList(termGrades[leaf.id]).map((task) => ({
@@ -96,6 +153,18 @@ export function getSandboxPlan(
         const weight = leaf.effectiveShare / TOTAL_SHARE;
         const scoredSum = scored.reduce((sum, item) => sum + item.percent, 0);
         const usesRequired = slots > 0 && settings.expected === null;
+        const shape = {
+            tasks,
+            scored,
+            slots,
+            total,
+            upcoming: settings.upcoming,
+            usesRequired,
+            expected: settings.expected,
+        };
+        const parts = ruleSettings.componentTotals
+            ? totalsParts(shape, lift)
+            : meanParts(shape, lift);
 
         return {
             id: leaf.id,
@@ -112,10 +181,7 @@ export function getSandboxPlan(
             usesRequired,
             counted: total > 0 && weight > 0,
             // grade = fixedPart + requiredPart * R (both over this criterion's tasks)
-            fixedPart: total
-                ? (scoredSum + (usesRequired ? 0 : slots * (settings.expected ?? 0))) / total
-                : 0,
-            requiredPart: total && usesRequired ? slots / total : 0,
+            ...parts,
         };
     });
 
@@ -126,20 +192,22 @@ export function getSandboxPlan(
         return { ...base, status: "empty", projected: null, best: null, worst: null };
     }
 
-    // Term grade as a function of R: A + B * R.
+    // Term grade as a function of R: A + B * R, before the rule converts and
+    // rounds it (finish).
     const A = counted.reduce((sum, c) => sum + c.weight * c.fixedPart, 0) / totalWeight;
     const B = counted.reduce((sum, c) => sum + c.weight * c.requiredPart, 0) / totalWeight;
-    const gradeAt = (r) => A + B * r;
+    const finish = (grade) => finishTermGrade(ruleSettings, grade);
+    const gradeAt = (r) => finish(A + B * r);
     const requiredSlots = counted
         .filter((criterion) => criterion.usesRequired)
         .reduce((sum, criterion) => sum + criterion.slots, 0);
     const shared = { ...base, requiredSlots, best: gradeAt(100), worst: gradeAt(0) };
 
     if (B <= 0) {
-        return { ...shared, status: "complete", projected: A };
+        return { ...shared, status: "complete", projected: finish(A) };
     }
 
-    const requiredRaw = (target - A) / B;
+    const requiredRaw = (neededTermGrade(ruleSettings, target) - A) / B;
     if (requiredRaw > 100 + 1e-9) {
         return { ...shared, status: "impossible", requiredRaw, projected: gradeAt(100) };
     }
