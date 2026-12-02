@@ -77,19 +77,24 @@ function checkOutcomes(rows) {
     return errors;
 }
 
-// schoolClass: the class, with its rule. onSaved(class).
+// The outcome rows the form edits, from a class.
+function outcomeRows(schoolClass) {
+    return (schoolClass.courseOutcomes ?? []).map((outcome) => ({
+        ...outcome,
+        passingMark: String(outcome.passingMark),
+        target: String(outcome.target),
+    }));
+}
+
+// schoolClass: the class, with its rule. onSaved(class). After a save, or a
+// 409's newer class, the fields show the class the API answered with, and the
+// card keeps its message (it isn't remounted).
 export function ClassGradingSettings({ schoolClass, onSaved }) {
     const id = useId();
     const choices = getCriterionChoices(schoolClass.rule);
     const [periods, setPeriods] = useState(schoolClass.gradingPeriods);
     const [level, setLevel] = useState(schoolClass.schoolLevel ?? "");
-    const [rows, setRows] = useState(() =>
-        (schoolClass.courseOutcomes ?? []).map((outcome) => ({
-            ...outcome,
-            passingMark: String(outcome.passingMark),
-            target: String(outcome.target),
-        })),
-    );
+    const [rows, setRows] = useState(() => outcomeRows(schoolClass));
     const [errors, setErrors] = useState({});
     const [status, setStatus] = useState({ grading: "", outcomes: "" });
     const [pending, setPending] = useState(null);
@@ -97,17 +102,24 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
         updateClass(schoolClass.id, fields, schoolClass.updatedAt),
     );
 
+    function showClass(saved) {
+        setPeriods(saved.gradingPeriods);
+        setLevel(saved.schoolLevel ?? "");
+        setRows(outcomeRows(saved));
+        onSaved(saved);
+    }
+
     async function send(part, fields) {
         const result = await save.run(fields);
         if (result.ok) {
             setStatus((current) => ({ ...current, [part]: "Changes saved." }));
-            onSaved(result.data);
+            showClass(result.data);
         } else if (result.error?.status === 409 && result.error.current) {
             setStatus((current) => ({
                 ...current,
                 [part]: "This class was changed since you opened it. Here is the newer version.",
             }));
-            onSaved(result.error.current);
+            showClass(result.error.current);
         } else if (result.error) {
             const first = Object.values(result.error.fieldErrors ?? {})[0];
             setStatus((current) => ({ ...current, [part]: first ?? result.error.message }));
