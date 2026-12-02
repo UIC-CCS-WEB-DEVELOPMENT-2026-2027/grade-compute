@@ -8,44 +8,55 @@ It is not the spec. `SPEC.md` says what CompUGrade should do; this guide explain
 
 ## How to use it
 
-1. **Everyone** knows [architecture.md](architecture.md), the grade maths in
+1. **Everyone** knows [architecture.md](architecture.md), [backend.md](backend.md), the grade maths in
    [features/grade-maths.md](features/grade-maths.md), and the score-entry trace in
    [features/term-records.md](features/term-records.md).
 2. **Each owner** goes deep on their own chapters (see "Who owns what"), starting with the code
    their own commits touched (each chapter's section 7).
-3. Answer each chapter's **self-check** out loud, without notes. Open the links to check yourself.
-4. In the defense, **answer in your own words**. The likely-question answers are bullet points on
-   purpose: they are things to know, not lines to memorize.
-5. 1–2 weeks before a defense, use its file in [rehearsal/](rehearsal/).
+3. **Study with the pictures first.** Each chapter has a diagram of its trace (Mermaid, drawn by
+   GitHub and VS Code's Markdown preview); [diagrams/](diagrams/) holds the two overview pictures,
+   which open in draw.io for editing.
+4. **Quiz yourself.** Each chapter's likely questions are folded: read the question, answer out
+   loud, then open it to check. Then do the self-check without notes and open the links to check.
+5. In the defense, **answer in your own words**. The answers are bullet points on purpose: they are
+   things to know, not lines to memorise.
+6. 1–2 weeks before a defense, use its file in [rehearsal/](rehearsal/), and its slide deck and PDF
+   study pack (made from this guide by T-JM-92).
 
 ## Status
 
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |
-| [architecture.md](architecture.md) | `app/`, `services/`, `hooks/`, `components/layout/`, CI and hosting config | `5e64e03` | First pass |
-| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths | `5e64e03` | First pass |
-| [features/auth.md](features/auth.md) | `features/auth/`, `pages/auth/`, session, route guard | `5e64e03` | First pass |
-| [features/subjects.md](features/subjects.md) | `features/subjects/`, Dashboard, My Subjects, Subject Detail, Sidebar | `5e64e03` | First pass |
-| [features/term-records.md](features/term-records.md) | `features/term-records/`, `DraftInput`, scores | `5e64e03` | First pass |
-| [features/grade-rules.md](features/grade-rules.md) | `features/grade-rules/`, rule pages, `rules.js` | `5e64e03` | First pass |
-| [features/sandbox.md](features/sandbox.md) | `features/sandbox/`, sandbox page, `sandbox.js`, `targets.js` | `5e64e03` | First pass |
-| [features/history.md](features/history.md) | `features/history/`, `components/history-chart/`, `history.js` | `5e64e03` | First pass |
-| [features/settings.md](features/settings.md) | `features/settings/`, `pages/settings/`, account and verification services | `5e64e03` | First pass |
-| [rehearsal/prelim.md](rehearsal/prelim.md) | The prelim demo | `5e64e03` | First pass |
-| [rehearsal/midterm.md](rehearsal/midterm.md) | The midterm security exam and audit | `5e64e03` | First pass |
-| [rehearsal/final.md](rehearsal/final.md) | The final cloud demo and code defense | `5e64e03` | First pass |
-| [glossary.md](glossary.md), [ai-log.md](ai-log.md) | Terms; AI use | — | First pass |
+| [architecture.md](architecture.md) | `app/`, `services/api*`, `auth.js`, the data hooks, configs, routes, migrations | `e4aa8de` | Up to date |
+| [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `e4aa8de` | New |
+| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `e4aa8de` | Up to date |
+| [features/auth.md](features/auth.md) | Sign-in, registration, `RequireRole`, `AuthController` | `e4aa8de` | Up to date |
+| [features/subjects.md](features/subjects.md) | Dashboard, My Subjects, Subject Detail, add, join, link | `e4aa8de` | Up to date |
+| [features/term-records.md](features/term-records.md) | Score entry, custom tasks | `e4aa8de` | Up to date |
+| [features/grade-rules.md](features/grade-rules.md) | The rule pages and editor, `RuleController` | `e4aa8de` | Up to date |
+| [features/sandbox.md](features/sandbox.md) | The sandbox, term plans | `e4aa8de` | Up to date |
+| [features/history.md](features/history.md) | Grade-history charts | `e4aa8de` | Up to date |
+| [features/settings.md](features/settings.md) | Settings, password, sessions, photo, guardians | `e4aa8de` | Up to date |
+| [features/professor.md](features/professor.md) | Classes, roster, the class record, attendance | `e4aa8de` | New |
+| [features/admin.md](features/admin.md) | Approvals, requests, accounts, the activity log | `e4aa8de` | New |
+| [features/parent.md](features/parent.md) | Parent links and the read-only portal | `e4aa8de` | New |
+| [features/qa.md](features/qa.md) | The QA test site and task panel | `e4aa8de` | New |
+| [rehearsal/prelim.md](rehearsal/prelim.md) | The local React + Laravel CRUD demo | `e4aa8de` | Up to date |
+| [rehearsal/midterm.md](rehearsal/midterm.md) | The API security exam and audit | `e4aa8de` | Up to date |
+| [rehearsal/final.md](rehearsal/final.md) | The cloud demo and code defense | `e4aa8de` | Up to date |
+| [glossary.md](glossary.md), [ai-log.md](ai-log.md) | Terms; AI use | — | Up to date |
 
 "Last checked against" is the commit on `main` whose code the chapter was checked against. The
 exact paths are in each chapter's "Covers" line.
 
 ## Who owns what
 
-The owner fills this in. Everyone still knows the architecture and the main trace.
+The owner fills this in. Everyone still knows the architecture, the back end and the main trace.
 
 | Chapter | Owner |
 | --- | --- |
 | architecture.md | |
+| backend.md | |
 | features/grade-maths.md | |
 | features/auth.md | |
 | features/subjects.md | |
@@ -54,6 +65,10 @@ The owner fills this in. Everyone still knows the architecture and the main trac
 | features/sandbox.md | |
 | features/history.md | |
 | features/settings.md | |
+| features/professor.md | |
+| features/admin.md | |
+| features/parent.md | |
+| features/qa.md | |
 
 ## The chapter template
 
@@ -70,11 +85,24 @@ Every chapter starts with:
 and has these sections, in this order:
 
 1. **What it does**: in plain words, what a user sees.
-2. **Where the code is**: a table of files, and the test files.
-3. **Trace**: one action end to end, each step linked to its lines.
-4. **Decisions and why**: each choice, with the reason.
-5. **Likely questions**: each question in bold, answers as bullet points.
-6. **Security and QA notes**: input checks, known gaps (with their board tasks), tests.
+2. **Where the code is**: a table of files (front end and back end), and the test files.
+3. **Trace**: one action end to end, from the click to the database and back, each step linked to
+   its lines, **with a Mermaid diagram** of it (a `sequenceDiagram` for a request, a `flowchart` for
+   a decision, a `stateDiagram-v2` for something with states). The grade maths also keeps a
+   **worked example** whose numbers come from running the functions.
+4. **Decisions and why**: each choice, with the reason. A reason the code, the spec or an owner
+   decision doesn't state is left out, not guessed.
+5. **Likely questions**: a self-quiz. Each question is a folded block, answers as bullet points:
+
+   ```md
+   <details>
+   <summary><b>"The question?"</b></summary>
+
+   - answer bullet, with a link
+   </details>
+   ```
+
+6. **Security and QA notes**: input checks, access checks, known gaps (with their board tasks), tests.
 7. **AI provenance**: who and what wrote the code, from git ([ai-log.md](ai-log.md)).
 8. **Self-check**: tick-boxes to answer out loud.
 
@@ -83,11 +111,16 @@ and has these sections, in this order:
 - **Every claim links to the file and lines it describes**, as
   `[file.js:12-20](../../../frontend/src/lib/file.js#L12-L20)`.
 - **Never describe code that isn't there.** Planned work is called planned and named by its board task.
-- **Bullets, not prose to memorize.**
+- **Bullets, not prose to memorise.**
 - **Known bugs are stated plainly**, with their board task. Hiding one in a defense is worse than knowing it.
 - **Ideas and fixes don't go here.** Bugs found while writing become board tasks (`AGENTS.md` §3).
+- **Diagrams:** Mermaid inside the chapter for traces and flows; draw.io (`diagrams/*.drawio.svg`,
+  plain-text labels, white background) only for the overview pictures. Every box names something
+  that exists in the code. In a Mermaid `sequenceDiagram`, a message can't contain `;` or `#`.
 - Check every link before committing:
   `node .claude/skills/defense-update/scripts/check-links.mjs` (add `--print` to see the first line each link points to).
+- Check every Mermaid diagram renders: `npx -y @mermaid-js/mermaid-cli -i <chapter>.md -o <scratch>/out.md`
+  (run on your own machine; never paste the diagrams into an online renderer).
 
 ## Keeping it up to date
 
