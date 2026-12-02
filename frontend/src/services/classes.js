@@ -73,3 +73,41 @@ export async function removeStudent(classId, studentId) {
     await api.delete(`/classes/${classId}/students/${studentId}`);
     notifyDataChanged();
 }
+
+// POST /api/classes/{id}/tasks: term, criterionKey, title, description,
+// maxScore. Returns the task, numbered next in its criterion.
+export async function createTask(classId, fields) {
+    const response = await api.post(`/classes/${classId}/tasks`, fields);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// PATCH /api/tasks/{id}: title, description or maxScore, with the updatedAt it
+// was loaded with. 422 "Some scores are higher than this maximum."
+export async function updateTask(id, fields, updatedAt) {
+    const response = await api.patch(`/tasks/${id}`, { ...fields, updatedAt });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// DELETE /api/tasks/{id}: the task and its scores.
+export async function deleteTask(id) {
+    await api.delete(`/tasks/${id}`);
+    notifyDataChanged();
+}
+
+// PUT /api/classes/{id}/official-scores: the grid's changed cells, all saved
+// or none. 422 with errors["entries.<n>.officialScore"]; 409 with the newer
+// cells in `current`. Returns the saved cells.
+export async function saveOfficialScores(classId, entries) {
+    const response = await api.put(`/classes/${classId}/official-scores`, { entries });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// GET /api/classes/{id}/score-changes: every change to a saved official
+// score in the class, newest first.
+export async function fetchClassScoreChanges(classId, { signal } = {}) {
+    const response = await api.get(`/classes/${classId}/score-changes`, { signal });
+    return response.data.data;
+}

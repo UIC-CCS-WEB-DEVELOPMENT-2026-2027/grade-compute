@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Requests\Professor;
+
+use App\Models\Task;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Validator;
+
+/**
+ * PATCH /api/tasks/{task} (spec/api.md §5.6, spec/roles/professor.md §5): the
+ * title, description or maximum of a class's task, by its professor, with the
+ * `updatedAt` it was loaded with. A maximum lower than a score already entered
+ * is refused.
+ */
+class UpdateClassTaskRequest extends StoreClassTaskRequest
+{
+    public const BELOW_SCORES = 'Some scores are higher than this maximum.';
+
+    public function authorize(): bool
+    {
+        /** @var Task $task */
+        $task = $this->route('task');
+        // A student's own task is theirs, never the professor's (404).
+        abort_if($task->enrolment_id !== null, 404);
+        Gate::authorize('update', $task);
+
+        return true;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [...self::fieldRules('sometimes'), 'updatedAt' => ['required', 'string']];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [...parent::messages(), 'updatedAt.required' => 'Reload the class, then save again.'];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $max = $this->input('maxScore');
+            if (! $validator->errors()->has('maxScore') && is_int($max)
+                && $this->route('task')->scores()
+                    ->where(fn ($scores) => $scores->where('official_score', '>', $max)->orWhere('student_reported_score', '>', $max))
+                    ->exists()) {
+                $validator->errors()->add('maxScore', self::BELOW_SCORES);
+            }
+        }];
+    }
+}

@@ -138,7 +138,10 @@ class ClassController extends Controller
 
     private function answer(SchoolClass $class, int $status = 200): JsonResponse
     {
-        return (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))
+        $class->load(['subject', 'computationRule', 'tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')
+            ->orderBy('term')->orderBy('criterion_key')->orderBy('sequence_number')]);
+
+        return (new ProfessorClassResource($class->loadCount('enrolments')))
             ->response()
             ->setStatusCode($status);
     }

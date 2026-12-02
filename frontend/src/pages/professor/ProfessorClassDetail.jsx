@@ -1,7 +1,8 @@
 // One of the professor's classes, /professor/classes/:classId
 // (spec/roles/professor.md §2, §3, §13, T-JM-65): its subject and details,
 // with a tab per part (?tab=): Students (the class code, the roster and
-// missing tasks) and Class settings.
+// missing tasks), Scores (tasks and the official-scores grid) and Class
+// settings.
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -12,6 +13,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClassScores } from "@/features/professor/components/ClassScores";
 import { ClassStudents } from "@/features/professor/components/ClassStudents";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
@@ -23,6 +25,7 @@ import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
 const TABS = [
     ["students", "Students"],
+    ["scores", "Scores"],
     ["settings", "Class settings"],
 ];
 
@@ -87,6 +90,9 @@ export function ProfessorClassDetail() {
                     <TabsContent value="students" className="flex flex-col gap-6">
                         <JoinCodeCard schoolClass={schoolClass} onChanged={classRead.setData} />
                         <ClassStudents schoolClass={schoolClass} />
+                    </TabsContent>
+                    <TabsContent value="scores">
+                        <ClassScores schoolClass={schoolClass} />
                     </TabsContent>
                     <TabsContent value="settings">
                         {rulesRead.data ? (
