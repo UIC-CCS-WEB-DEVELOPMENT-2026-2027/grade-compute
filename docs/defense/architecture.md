@@ -1,177 +1,357 @@
 # Architecture
 
-- Last checked against: `5e64e03`
-- Covers: `frontend/src/app/`, `frontend/src/services/`, `frontend/src/hooks/`, `frontend/src/components/layout/`, `frontend/vite.config.js`, `frontend/vercel.json`, `.github/workflows/ci.yml`
+- Last checked against: `e4aa8de`
+- Covers: `frontend/src/app/`, `frontend/src/services/api.js`, `frontend/src/services/apiCache.js`, `frontend/src/services/apiErrors.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useApiData.js`, `frontend/src/hooks/useApiAction.js`, `frontend/vite.config.js`, `frontend/vercel.json`, `backend/routes/api.php`, `backend/bootstrap/app.php`, `backend/database/migrations/`, `backend/docker/start.sh`, `.github/workflows/ci.yml`
 - Owner: everyone (see [README](README.md#who-owns-what))
 
-Everyone must be able to give this chapter's trace without notes.
+Everyone must be able to give this chapter's trace without notes. The back end's shared parts
+(middleware, Form Requests, policies, Resources) are in [backend.md](backend.md).
 
 ## 1. What it does
 
-- CompUGrade is a **React + Vite single-page app**. Today it has **no back end**: all data lives
-  in the browser's `localStorage` (`SPEC.md` §2, "All data stays in the browser").
-- The course's target is three tiers: **React → Laravel REST API → MySQL**. Only the first tier is
-  built. The Laravel API and MySQL are planned in `docs/archive/LARAVEL_PLAN.md` and on the board
-  (T-JM-17 scaffold, T-JM-3 database, T-JM-4 accounts, T-JM-5 endpoints, T-JM-6 switch-over).
+- CompUGrade is a **React + Vite single-page app** that talks to a **Laravel 12 REST API**, which
+  stores everything in **MySQL** (`webdev2` locally, TiDB Cloud when hosted).
+- Four roles share one app: **student**, **professor**, **administrator**, **parent**. Each has its
+  own pages; Settings is everyone's ([roles.js:9-22](../../frontend/src/app/roles.js#L9-L22)).
+- The **grade maths stays in the browser**, in [`frontend/src/lib/`](../../frontend/src/lib/)
+  ([grade-maths.md](features/grade-maths.md)). The API stores and checks the ingredients (rules,
+  tasks, scores); the browser cooks the grade.
 
 ### The three tiers, as a restaurant
 
-| Restaurant | Course tier | In CompUGrade today | Planned |
-| --- | --- | --- | --- |
-| Dining room: menu, tables, what the customer sees | **Presentation** (React) | Pages and components in [`frontend/src/`](../../frontend/src/) | Stays |
-| Waiter: takes the order to the kitchen, brings the dish back | **HTTP / JSON** (Axios) | No waiter yet: [services/db.js](../../frontend/src/services/db.js) reads and writes `localStorage` directly | Axios calls from `frontend/src/services/` (`docs/archive/LARAVEL_PLAN.md` §1 item 7) |
-| Kitchen: checks the order, decides what may be served | **Application / API** (Laravel) | Not built | `backend/`, Laravel 12, Sanctum (T-JM-17, T-JM-4) |
-| Pantry: where the ingredients are kept | **Data** (MySQL) | The browser's `localStorage` key `compugrade_db` ([db.js:4](../../frontend/src/services/db.js#L4)) | MySQL `webdev2` through migrations (T-JM-3) |
+![The three tiers](diagrams/architecture.drawio.svg)
 
-- One thing stays in the dining room on purpose: the **grade maths** (the recipe for a grade)
-  runs in the browser, in [`frontend/src/lib/`](../../frontend/src/lib/) (`docs/archive/LARAVEL_PLAN.md`
-  §1 item 4). The kitchen will store and check the ingredients (rules and scores).
+| Restaurant | Course tier | In CompUGrade |
+| --- | --- | --- |
+| Dining room: menu, tables, what the customer sees | **Presentation** (React) | Pages and features in [`frontend/src/`](../../frontend/src/) |
+| Waiter: takes the order to the kitchen, brings the dish back | **HTTP / JSON** (Axios) | One Axios instance, [api.js:32-37](../../frontend/src/services/api.js#L32-L37), called only from `services/` |
+| Kitchen: checks the order, decides what may be served | **Application** (Laravel) | [`backend/`](../../backend/): routes, middleware, Form Requests, policies, controllers ([backend.md](backend.md)) |
+| Pantry: where the ingredients are kept | **Data** (MySQL) | Tables made only by migrations, [`backend/database/migrations/`](../../backend/database/migrations/) |
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser: React + Vite (frontend/)"]
+        P["pages/ and features/"] --> H["useApiData / useApiAction"]
+        H --> S["services/*.js"]
+        S --> A["api.js (one Axios instance)"]
+        P --> L["lib/ (grade maths, pure)"]
+    end
+    A -- "JSON over HTTPS: /api, /sanctum" --> R
+    subgraph API["Laravel 12 API (backend/)"]
+        R["routes/api.php"] --> M["middleware: auth:sanctum, account, role, throttle"]
+        M --> F["Form Request: authorize() + rules()"]
+        F --> C["Controller"]
+        C --> E["Eloquent models"]
+        C --> J["API Resource (the JSON)"]
+    end
+    E --> D[("MySQL webdev2 / TiDB")]
+```
 
 ## 2. Where the code is
 
 | Layer | Folder | Rule |
 | --- | --- | --- |
-| Start-up and routes | [app/](../../frontend/src/app/) | `main.jsx` seeds data; `App.jsx` holds every route |
-| Pages | [pages/](../../frontend/src/pages/) | Pages only compose (`AGENTS.md` §5) |
+| Start-up and routes | [app/](../../frontend/src/app/) | `main.jsx` starts React; `App.jsx` holds every route; `RequireRole` guards them |
+| Pages | [pages/](../../frontend/src/pages/) | Grouped by role: `auth/`, `student/`, `professor/`, `admin/`, `parent/`, `settings/`. Pages only compose |
 | Features | [features/](../../frontend/src/features/) | One folder per feature: its components, hooks and logic |
 | Shared UI | [components/](../../frontend/src/components/) | `ui/` is shadcn/ui; `layout/` is the page shell |
-| Grade maths | [lib/](../../frontend/src/lib/) | Pure functions, no React, no storage ([grade-maths.md](features/grade-maths.md)) |
-| Data access | [services/](../../frontend/src/services/) | The only code that touches `localStorage` for the database |
-| Shared hooks | [hooks/](../../frontend/src/hooks/) | `useDb` turns the database into React state |
+| Grade maths | [lib/](../../frontend/src/lib/) | Pure functions: no React, no storage, no network |
+| API calls | [services/](../../frontend/src/services/) | The only code that calls the API ([api.js:1-3](../../frontend/src/services/api.js#L1-L3)) |
+| Shared hooks | [hooks/](../../frontend/src/hooks/) | `useApiData` reads, `useApiAction` writes, `useSession` says who is signed in |
+| The API | [backend/](../../backend/) | Laravel's folders: see [backend.md](backend.md) §2 |
 
-What is stored in the browser:
+Where it runs:
 
-| `localStorage` key | Holds | Code |
-| --- | --- | --- |
-| `compugrade_db` | The whole database: users, rules, subjects, classes, records | [db.js:4](../../frontend/src/services/db.js#L4) |
-| `activeUserId` | Who is signed in | [session.js:5](../../frontend/src/services/session.js#L5) |
-| `compugrade-account` | The Settings account and its password hash | [localAccountStore.js:1](../../frontend/src/services/localAccountStore.js#L1) |
-| `compugrade-sidebar-minimized` | Whether the sidebar is minimized | [useSidebarState.js:14](../../frontend/src/hooks/useSidebarState.js#L14) |
-| `compugrade_rule_thumbnail` | Bar, pie or table preview on Grade Rules | [GradeRules.jsx:17](../../frontend/src/pages/student/GradeRules.jsx#L17) |
+| | Front end | API | Database |
+| --- | --- | --- | --- |
+| On a laptop | `npm run dev`, port 5173; Vite forwards `/api` and `/sanctum` ([vite.config.js:13-16](../../frontend/vite.config.js#L13-L16)) | `php artisan serve`, port 8000 (Laragon) | MySQL `webdev2` |
+| Hosted | Vercel; it rewrites `/api` and `/sanctum` to the API ([vercel.json:9-22](../../frontend/vercel.json#L9-L22)) | Render, in Docker; each start runs migrations and seeds an empty database ([start.sh:18-25](../../backend/docker/start.sh#L18-L25)) | TiDB Cloud (MySQL-compatible, TLS) |
+| In CI | Lint, format, build, tests | Pint, Pest | SQLite (in memory, and a file for the end-to-end tests) |
+
+Because the browser always calls its **own** site (`/api/...`), the Sanctum cookie is a
+same-site cookie, which Sanctum's SPA sign-in needs.
+
+The tables (from the migrations; QA's tables are in [features/qa.md](features/qa.md)):
+
+```mermaid
+erDiagram
+    users ||--o| profiles : "has"
+    users ||--o{ computation_rules : "owns (null = built-in)"
+    subjects ||--o{ school_classes : "taught as"
+    computation_rules ||--o{ school_classes : "grades"
+    users |o--o{ school_classes : "professor_id"
+    school_classes ||--o{ enrolments : "has"
+    users ||--o{ enrolments : "student_id"
+    enrolments ||--o{ term_plans : "one per term"
+    school_classes ||--o{ tasks : "class tasks"
+    enrolments |o--o{ tasks : "custom tasks"
+    tasks ||--o{ scores : "scored as"
+    enrolments ||--o{ scores : "holds"
+    scores ||--o{ score_changes : "official history"
+    school_classes ||--o{ verification_requests : "asks to verify"
+    users ||--o{ parent_links : "parent_id, student_id"
+    users ||--o{ student_guardians : "lists"
+    users ||--o| parent_link_codes : "one live code"
+    school_classes ||--o{ class_sessions : "meets on"
+    class_sessions ||--o{ attendance_marks : "marks"
+    enrolments ||--o{ attendance_marks : "for"
+    users |o--o{ audit_logs : "acted"
+    users {
+        bigint id PK
+        string email UK
+        string password "hashed"
+        enum role "student, professor, admin, parent"
+        enum status "active, pending, deactivated"
+        bool must_change_password
+    }
+    school_classes {
+        bigint id PK
+        bigint subject_id FK
+        bigint professor_id FK "null = a student-made class"
+        bigint computation_rule_id FK
+        enum status "verified, pending, rejected"
+        string join_code UK
+    }
+    tasks {
+        bigint id PK
+        bigint school_class_id FK
+        bigint enrolment_id FK "set = a custom task"
+        enum term "prelim, midterm, finals"
+        string criterion_key
+        int max_score
+    }
+    scores {
+        bigint id PK
+        bigint task_id FK
+        bigint enrolment_id FK
+        int official_score "professor"
+        int student_reported_score "student"
+    }
+```
 
 ## 3. Trace: opening the app, then saving a score
 
 **Start-up**
 
-1. [main.jsx:7-8](../../frontend/src/app/main.jsx#L7-L8) calls `initializeDatabase()` before React renders.
-2. [db.js:11-24](../../frontend/src/services/db.js#L11-L24): if `compugrade_db` is empty, copy the seed
-   [db.json](../../frontend/src/services/db.json) into it; otherwise read it once so older data is upgraded.
-3. [main.jsx:10-14](../../frontend/src/app/main.jsx#L10-L14) renders `<App />` inside `StrictMode`.
+1. [main.jsx:9-12](../../frontend/src/app/main.jsx#L9-L12) deletes the keys the old browser
+   database left behind and applies the reading preferences, then
+   [main.jsx:14-20](../../frontend/src/app/main.jsx#L14-L20) renders `<App />` inside `StrictMode`
+   and the app-wide `ErrorBoundary`.
+2. [App.jsx:116-341](../../frontend/src/app/App.jsx#L116-L341): `BrowserRouter` picks the route.
+   Every page is lazy-loaded, its own download ([App.jsx:13-17](../../frontend/src/app/App.jsx#L13-L17)).
 
 **Opening `/student/dashboard`**
 
-4. [App.jsx:48-55](../../frontend/src/app/App.jsx#L48-L55) matches the route and wraps the page in `RequireStudent`.
-5. [RequireStudent.jsx:9-15](../../frontend/src/app/RequireStudent.jsx#L9-L15): no signed-in student →
-   redirect to `/`, remembering the page asked for; otherwise render the page inside the sidebar provider.
-6. [session.js:17-22](../../frontend/src/services/session.js#L17-L22): a student is signed in only
-   when `activeUserId` names a user whose role is `student`.
-7. The page calls [useDb](../../frontend/src/hooks/useDb.js#L8-L19), which holds `getDb()` as React state.
-8. The page passes the data to pure functions in `lib/` (for example `getEnrolledSubjects`) and renders.
+3. The route wraps the page in `RequireStudent`, which is `RequireRole` for students
+   ([RequireStudent.jsx:8-10](../../frontend/src/app/RequireStudent.jsx#L8-L10)).
+4. `RequireRole` reads the session store with `useSession`
+   ([RequireRole.jsx:37-64](../../frontend/src/app/RequireRole.jsx#L37-L64)). The first time,
+   [auth.js:38-75](../../frontend/src/services/auth.js#L38-L75) asks `GET /api/user`: 200 means
+   signed in, 401 means signed out.
+5. While it waits, a skeleton shows ([RequireRole.jsx:42](../../frontend/src/app/RequireRole.jsx#L42)).
+   Signed out → the login page, remembering the address
+   ([RequireRole.jsx:55-59](../../frontend/src/app/RequireRole.jsx#L55-L59)); pending professor or
+   temporary password → those screens (lines 60-61); another role → its own home (line 62).
+6. The page reads with `useApiData(key, load)`
+   ([useApiData.js:24-111](../../frontend/src/hooks/useApiData.js#L24-L111)): it shows a skeleton
+   until the answer comes, shares one request between screens asking the same thing, and reuses an
+   answer for 30 seconds ([apiCache.js:1-17](../../frontend/src/services/apiCache.js#L1-L17)).
+7. The page passes the data to pure functions in `lib/` and renders the grades.
 
-**Saving a score** (full detail in [term-records.md](features/term-records.md))
+**Saving a score** (the UI side is in [term-records.md](features/term-records.md))
 
-9. A component builds a new database object with a pure helper, for example
-   [records.js:6-20](../../frontend/src/services/records.js#L6-L20).
-10. [db.js:50-53](../../frontend/src/services/db.js#L50-L53) `saveDb` writes it and fires the
-    `compugrade-db-updated` window event.
-11. Every `useDb()` with `live: true` hears the event and re-reads
-    ([useDb.js:11-16](../../frontend/src/hooks/useDb.js#L11-L16)), so the gauges, tables and charts
-    on the page update.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant UI as CurrentTermRecords.jsx
+    participant SV as services/enrolments.js
+    participant AX as api.js (Axios)
+    participant L as Laravel
+    participant DB as MySQL
+    S->>UI: types 18, leaves the box
+    UI->>UI: checkScore(): not official, 0 to max
+    UI->>UI: shows 18 at once (optimistic)
+    UI->>SV: saveScore(enrolmentId, taskId, "18")
+    SV->>AX: PUT /enrolments/12/scores/40
+    AX->>L: first write? GET /sanctum/csrf-cookie, then PUT with X-XSRF-TOKEN
+    L->>L: auth:sanctum, account, role:student, throttle
+    L->>L: UpdateScoreRequest: authorize() (policy), rules() (0 to max)
+    L->>DB: Score::firstOrNew, save
+    L-->>AX: 200 { data: task }
+    AX-->>SV: response
+    SV->>SV: notifyDataChanged(): clear cache, fire event
+    SV-->>UI: the saved task
+    UI->>UI: replaceTask(), and live screens read again
+```
+
+8. [CurrentTermRecords.jsx:126-149](../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L126-L149)
+   `saveTaskScore` checks the score, shows it at once (line 129), then calls
+   [enrolments.js:93-99](../../frontend/src/services/enrolments.js#L93-L99) `saveScore`.
+9. [api.js:84-88](../../frontend/src/services/api.js#L84-L88): before the first write, Axios fetches
+   the CSRF cookie ([api.js:49-53](../../frontend/src/services/api.js#L49-L53)) and sends it back as
+   the `X-XSRF-TOKEN` header ([api.js:32-37](../../frontend/src/services/api.js#L32-L37)).
+10. Laravel matches [api.php:108](../../backend/routes/api.php#L108) inside the signed-in group
+    ([api.php:50](../../backend/routes/api.php#L50)) and the student-only group
+    ([api.php:93](../../backend/routes/api.php#L93)). The middleware, the Form Request and the
+    controller are in [backend.md](backend.md) §3.
+11. [ScoreController.php:25-40](../../backend/app/Http/Controllers/ScoreController.php#L25-L40)
+    refuses an official score (lines 28-30), saves, and answers with the task.
+12. [enrolments.js:97](../../frontend/src/services/enrolments.js#L97) `notifyDataChanged()` clears the
+    cached reads and fires `compugrade-data-changed`
+    ([api.js:75-78](../../frontend/src/services/api.js#L75-L78)); every `useApiData` with `live` reads
+    again ([useApiData.js:77-82](../../frontend/src/hooks/useApiData.js#L77-L82)), so the gauges and
+    charts update.
+13. On a 422 the box goes back to the saved score with the API's reason; on a lost connection it
+    keeps the typed score and offers "Try again"
+    ([CurrentTermRecords.jsx:134-145](../../frontend/src/features/term-records/components/CurrentTermRecords.jsx#L134-L145)).
 
 ## 4. Decisions and why
 
-- **One database object in one key**, read and written whole ([db.js:29-53](../../frontend/src/services/db.js#L29-L53)).
-  - Why: simple for a prototype; every change is "build a new object, save it".
-  - Cost: two open tabs don't see each other's saves. T-29 (re-read on the `storage` event) was
-    dropped, because the back end replaces `localStorage` (owner decision, 2026-11-28).
-- **A window event instead of a state library** ([db.js:5](../../frontend/src/services/db.js#L5), [useDb.js](../../frontend/src/hooks/useDb.js)).
-  - Why: every component that reads the database refreshes after any save, with no extra
-    dependency (`AGENTS.md` §4: no state library).
-  - `live: false` is for editors that must not be refreshed under the user's typing
-    ([useDb.js:1-4](../../frontend/src/hooks/useDb.js#L1-L4)).
-- **Schema version and migrations** ([migrations.js:8](../../frontend/src/services/migrations.js#L8), [migrations.js:62-71](../../frontend/src/services/migrations.js#L62-L71)).
-  - Why: browsers that saved the old format keep working after the format changes.
-  - The upgrade is saved only if it succeeds; on failure the stored copy is kept
-    ([db.js:37-44](../../frontend/src/services/db.js#L37-L44)).
-- **Every student route is guarded in one place** ([RequireStudent.jsx](../../frontend/src/app/RequireStudent.jsx)),
-  and unknown URLs go to `/` ([App.jsx:117-118](../../frontend/src/app/App.jsx#L117-L118)).
-- **Phase 2 routes are kept commented out** ([App.jsx:17-28](../../frontend/src/app/App.jsx#L17-L28),
-  [App.jsx:104-115](../../frontend/src/app/App.jsx#L104-L115)): owner decision, Gate 0 (`AGENTS.md` §6).
-  The pages they import don't exist.
-- **Sidebar state is a tiny external store** with `useSyncExternalStore`
-  ([useSidebarState.js:27-56](../../frontend/src/hooks/useSidebarState.js#L27-L56)).
-  - Why: every page shares it and it survives navigation without a context provider per page.
-- **`@/` import alias** ([vite.config.js:7-12](../../frontend/vite.config.js#L9-L15)): no `../../..` chains.
-- **Vercel serves `index.html` for every path** ([vercel.json](../../frontend/vercel.json)), so a
-  refresh on `/student/rules` still loads the app; React Router then picks the page.
+- **One Axios instance, called only from `services/`** ([api.js:1-3](../../frontend/src/services/api.js#L1-L3)).
+  - Why: the cookie, CSRF, time-outs, retries and the 401 handling are written once.
+- **Sanctum's cookie sign-in, not tokens in `localStorage`** ([app.php:18-20](../../backend/bootstrap/app.php#L18-L20)).
+  - Why: the session cookie is `HttpOnly`, so page scripts can't read it; a token in
+    `localStorage` could be stolen by any injected script.
+  - Cost: the app and the API must look like one site, hence the Vite proxy and Vercel's rewrites.
+- **Reads are retried once, writes never** ([api.js:102-105](../../frontend/src/services/api.js#L102-L105)).
+  - Why: a write may have reached the server and lost its answer; sending it again could save twice.
+- **Longer time-out when the host may be asleep** ([api.js:19-24](../../frontend/src/services/api.js#L19-L24), [api.js:84-85](../../frontend/src/services/api.js#L84-L85)).
+  - Why: Render's free plan sleeps after about 15 minutes; waking takes up to a minute.
+- **A shared 30-second cache of reads** ([apiCache.js:1-17](../../frontend/src/services/apiCache.js#L1-L17)).
+  - Why: the API allows 60 requests a minute per user; the sidebar, header and page often read the
+    same thing at once.
+- **A window event after every write instead of a state library**
+  ([api.js:28-30](../../frontend/src/services/api.js#L28-L30), [api.js:75-78](../../frontend/src/services/api.js#L75-L78)).
+  - Why: every screen showing the same records reads again; no extra dependency (`AGENTS.md` §4).
+- **A write button can't fire twice** ([useApiAction.js:26-29](../../frontend/src/hooks/useApiAction.js#L26-L29)).
+- **The grade maths stays in the browser**, on the record shape the API sends
+  ([EnrolmentResource.php:12-22](../../backend/app/Http/Resources/EnrolmentResource.php#L12-L22)).
+  - Why: it was built and tested before the API existed; the API returns the same shape, so the
+    maths didn't change.
+- **Every page is its own download** ([App.jsx:13-17](../../frontend/src/app/App.jsx#L13-L17)).
+  - Why: the login page doesn't download the charts library.
+- **Tables only through migrations** (the course's rule; [`migrations/`](../../backend/database/migrations/)).
+  - Why: every database (laptop, CI, Render) is built by the same steps, and they run on every
+    start ([start.sh:19](../../backend/docker/start.sh#L19)).
 
 ## 5. Likely questions
 
-**"Where is your back end?"**
-- There isn't one yet; Phase 1 keeps all data in the browser (`SPEC.md` §2)
-- `services/` is the seam: today it talks to `localStorage`, later to the Laravel API through Axios
-- Plan and order: `docs/archive/LARAVEL_PLAN.md` §1 and §5
+<details>
+<summary><b>"Walk me through what happens when a student saves a score."</b></summary>
 
-**"How does a page know the data changed?"**
-- `saveDb` fires `compugrade-db-updated` ([db.js:52](../../frontend/src/services/db.js#L52))
-- `useDb` listens and re-reads ([useDb.js:13-15](../../frontend/src/hooks/useDb.js#L13-L15))
-- The listener is removed on unmount (the effect's cleanup)
+- Box loses focus → `saveTaskScore` checks it and shows it at once
+- `saveScore` → Axios `PUT /api/enrolments/{id}/scores/{task}`, with the CSRF header
+- Laravel: route → `auth:sanctum` → account status → `role:student` → throttle → `UpdateScoreRequest`
+  (`authorize` through the policy, `rules` 0 to max) → `ScoreController`
+- Saved with Eloquent, answered as JSON → `notifyDataChanged` → screens read again
+</details>
 
-**"How do you stop someone who isn't signed in?"**
-- `RequireStudent` on every route except `/` ([App.jsx](../../frontend/src/app/App.jsx))
-- It is a client-side check only: it hides pages, it doesn't protect data. The data is already
-  in the browser. Real protection needs the API (T-JM-4: Sanctum and policies)
+<details>
+<summary><b>"Why does the grade maths run in the browser and not in Laravel?"</b></summary>
 
-**"What happens if `localStorage` is blocked or full?"**
-- `getDb` returns `null` instead of throwing ([db.js:41-44](../../frontend/src/services/db.js#L41-L44)); pages show a message
-- `saveDbSafely` returns `{ ok: false, error }` ([db.js:59-66](../../frontend/src/services/db.js#L59-L66))
-- Some callers still use plain `saveDb` with their own `try`/`catch`; making the messages plain is board task T-28
+- It was built first, with its tests, before the API ([grade-maths.md](features/grade-maths.md))
+- The API sends the record in the shape the maths reads
+  ([EnrolmentResource.php:12-22](../../backend/app/Http/Resources/EnrolmentResource.php#L12-L22))
+- The API still checks what matters for safety: who may write, and that scores are 0 to max
+</details>
 
-**"Why is there a schema version?"**
-- Stored data outlives the code; v1 rules had a fixed `hierarchy`, v2 has a `criteria` tree
-  ([migrations.js:10-14](../../frontend/src/services/migrations.js#L10-L14))
-- `AGENTS.md` §3: a stored-data change comes with a migration and a new `SCHEMA_VERSION`
+<details>
+<summary><b>"How does the browser stay signed in?"</b></summary>
 
-**"What does StrictMode do here?"**
-- In development, React renders and runs effects twice to expose side effects
-- Our effects clean up after themselves (for example the `useDb` listener)
+- Sanctum's SPA cookie: `POST /api/login` starts a session; the cookie goes with every request
+  (`withCredentials`, [api.js:32-37](../../frontend/src/services/api.js#L32-L37))
+- On start-up `GET /api/user` says who is signed in ([auth.js:50](../../frontend/src/services/auth.js#L50))
+- A 401 or 419 anywhere → signed out → the guard sends them to sign in and back
+  ([api.js:107-111](../../frontend/src/services/api.js#L107-L111), [auth.js:112](../../frontend/src/services/auth.js#L112))
+</details>
+
+<details>
+<summary><b>"Isn't the route guard enough to protect the data?"</b></summary>
+
+- No. `RequireRole` only decides which page shows; anyone can call the API directly
+- The API checks every request itself: signed in, account usable, role, then the policy for that
+  record ([backend.md](backend.md) §3)
+</details>
+
+<details>
+<summary><b>"What is CSRF and how do you stop it?"</b></summary>
+
+- Another site making the user's browser send a request with their cookie
+- Sanctum sets an `XSRF-TOKEN` cookie; Axios copies it into the `X-XSRF-TOKEN` header
+  ([api.js:47-53](../../frontend/src/services/api.js#L47-L53)); another site can't read the cookie, so
+  it can't send the header
+</details>
+
+<details>
+<summary><b>"How do screens know the data changed?"</b></summary>
+
+- Every write in `services/` calls `notifyDataChanged()` ([api.js:75-78](../../frontend/src/services/api.js#L75-L78))
+- It clears the read cache and fires `compugrade-data-changed`
+- `useApiData` with `live` listens and reads again ([useApiData.js:77-82](../../frontend/src/hooks/useApiData.js#L77-L82))
+</details>
+
+<details>
+<summary><b>"What does still use localStorage?"</b></summary>
+
+- Only display choices of this browser: the sidebar's minimised state, the rule-card thumbnail,
+  the class record's view choices, the reading preferences
+- The old browser database's keys are deleted at start-up ([auth.js:114-131](../../frontend/src/services/auth.js#L114-L131))
+- The read cache sits in the tab's `sessionStorage`, belongs to one account and goes when the tab closes
+</details>
+
+<details>
+<summary><b>"How do you deploy?"</b></summary>
+
+- Merge to `main` → Vercel builds `frontend/` (only `main` deploys, [vercel.json:3-8](../../frontend/vercel.json#L3-L8))
+- Render builds `backend/Dockerfile`; each start runs `optimize`, `migrate`, seeds an empty database,
+  prunes old rows, then starts Apache ([start.sh:18-25](../../backend/docker/start.sh#L18-L25))
+- Secrets live only in Render's settings, never in the repo
+</details>
 
 ## 6. Security and QA notes
 
-- **No secrets in the code.** There are no API keys today. The planned `.env` holds them and is
-  never committed (`docs/archive/LARAVEL_PLAN.md` §8).
-- **Seed passwords are plain text in [db.json](../../frontend/src/services/db.json)** and are
-  compared as plain text at sign-in. See [auth.md](features/auth.md) §6 (board task T-13).
-- **Everything is visible to the user.** Any data in `localStorage` can be read and changed in
-  DevTools. The route guard is a convenience, not security.
-- **CI** runs lint, format check, build and tests on every pull request and on `main`
-  ([ci.yml](../../.github/workflows/ci.yml)).
-- **Tests:** [db.test.js](../../frontend/src/services/db.test.js),
-  [migrations.test.js](../../frontend/src/services/migrations.test.js),
-  [records.test.js](../../frontend/src/services/records.test.js),
-  [useDb.test.jsx](../../frontend/src/hooks/useDb.test.jsx).
+- **The API is the only gatekeeper.** Every route but register and login is behind
+  `auth:sanctum` and the account check ([api.php:44-50](../../backend/routes/api.php#L44-L50)).
+- **Rate limits:** 60 requests a minute per user on every route, 5 a minute on sign-in, register,
+  password, join and parent-link ([AppServiceProvider.php:33-44](../../backend/app/Providers/AppServiceProvider.php#L33-L44)).
+- **Errors are always JSON**, and a 500 says only "Server Error" when `APP_DEBUG` is off
+  ([app.php:36-42](../../backend/bootstrap/app.php#L36-L42)).
+- **Security headers** on the hosted app: a Content-Security-Policy, `nosniff`, a referrer policy
+  ([vercel.json](../../frontend/vercel.json)).
+- **No secrets in the code.** `.env` is never committed; Render holds the hosted ones.
+- **CI** ([ci.yml](../../.github/workflows/ci.yml)): the front end (audit, lint, format, build, the
+  bundle budget, tests), the back end (Composer audit, Pint, Pest) and the end-to-end tests (Playwright
+  against the API on SQLite).
+- **Tests:** [api.test.js](../../frontend/src/services/api.test.js),
+  [apiCache.test.js](../../frontend/src/services/apiCache.test.js),
+  [auth.test.js](../../frontend/src/services/auth.test.js),
+  [useApiData.test.jsx](../../frontend/src/hooks/useApiData.test.jsx),
+  [useApiAction.test.jsx](../../frontend/src/hooks/useApiAction.test.jsx),
+  [RequireRole.test.jsx](../../frontend/src/app/RequireRole.test.jsx).
 
 ## 7. AI provenance
 
 | Path | Commits (`--follow`) | With a Claude trailer | First commit |
 | --- | --- | --- | --- |
-| `app/App.jsx` | 17 | 8 | Jun Mari Manla, 2026-10-05 |
-| `app/main.jsx` | 11 | 6 | Jun Mari Manla, 2026-10-05 |
-| `app/RequireStudent.jsx` | 7 | 6 | Jun Mari Manla, 2026-10-25 |
-| `services/db.js` | 12 | 6 | Jun Mari Manla, 2026-10-06 |
-| `services/migrations.js` | 7 | 6 | Jun Mari Manla, 2026-10-25 |
-| `services/session.js`, `records.js` | 5, 3 | 4, 3 | Jun Mari Manla |
-| `hooks/useDb.js` | 2 | 2 | Jun Mari Manla, 2026-11-11 |
-| `components/layout/Sidebar.jsx` | 49 | 19 | Jun Mari Manla, 2026-10-06 (also Lian Dumangas, 10) |
+| `frontend/src/app/App.jsx` | 29 | 20 | Jun Mari Manla, 2026-10-05 (also Marco C. Liu, Lian Dumangas, 1 each) |
+| `frontend/src/app/RequireRole.jsx` | 9 | 8 | Jun Mari Manla, 2026-10-25 |
+| `frontend/src/services/api.js` | 4 | 4 | Jun Mari Manla, 2026-11-30 |
+| `frontend/src/services/apiCache.js` | 2 | 2 | Jun Mari Manla, 2026-11-30 |
+| `frontend/src/services/auth.js` | 4 | 4 | Jun Mari Manla, 2026-11-30 |
+| `frontend/src/hooks/useApiData.js`, `useApiAction.js` | 3, 1 | 3, 1 | Jun Mari Manla, 2026-11-30 |
+| `frontend/vite.config.js` | 8 | 7 | Jun Mari Manla, 2026-10-05 |
+| `frontend/vercel.json` | 5 | 4 | Jun Mari Manla, 2026-10-06 |
 
 Method and limits: [ai-log.md](ai-log.md).
 
 ## 8. Self-check
 
-- [ ] Draw the three tiers and say which one exists today.
-- [ ] Give the start-up trace from `main.jsx` to the Dashboard without notes.
-- [ ] Explain what `compugrade-db-updated` is for and who listens to it.
-- [ ] Say what `RequireStudent` does and why it is not real security.
-- [ ] Name the five `localStorage` keys and what each holds.
-- [ ] Explain what happens to v1 data when the app starts.
-- [ ] Say where Axios calls will go when the API exists, and why grade maths stays in the browser.
+- [ ] Draw the three tiers and name the folder for each.
+- [ ] Give the save-a-score trace from the box to MySQL and back, without notes.
+- [ ] Say why the browser calls `/api` on its own site and not the Render address.
+- [ ] Explain the CSRF cookie and header.
+- [ ] Say why reads are retried and writes are not.
+- [ ] Explain `notifyDataChanged` and who listens to it.
+- [ ] Say why `RequireRole` is not security, and what is.
+- [ ] Draw the tables from users to scores.
