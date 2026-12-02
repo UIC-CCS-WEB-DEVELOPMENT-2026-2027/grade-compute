@@ -965,7 +965,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-92 · Code Defense study deck and PDF study pack
 
-- State: claimed by June-05 on 2026-12-03, branch Manla_docs-defense-study-pack
+- State: done in PR #270
 - Areas: docs/defense/ (`README.md`, `export/`), .claude/skills/defense-update/
 - Spec: owner decisions, 2026-12-03 (both a deck and a PDF, made from the guide; the PDF is committed so teammates can download it). No spec change. After T-JM-91
 - Done when:
