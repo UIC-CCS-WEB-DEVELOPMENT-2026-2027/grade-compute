@@ -97,6 +97,9 @@ const AdminActivity = lazy(() =>
 const ParentStudents = lazy(() =>
     import("@/pages/parent/ParentStudents").then((m) => ({ default: m.ParentStudents })),
 );
+const ParentStudent = lazy(() =>
+    import("@/pages/parent/ParentStudent").then((m) => ({ default: m.ParentStudent })),
+);
 
 // Shown while a page's chunk downloads, usually for a moment.
 function PageLoading() {
@@ -317,6 +320,14 @@ export function App() {
                         element={
                             <RequireRole roles={PARENT}>
                                 <ParentStudents />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/parent/students/:studentId"
+                        element={
+                            <RequireRole roles={PARENT}>
+                                <ParentStudent />
                             </RequireRole>
                         }
                     />

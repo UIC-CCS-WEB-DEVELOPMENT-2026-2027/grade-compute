@@ -116,7 +116,7 @@ describe('the list of links', function () {
             ->assertJsonMissingPath('data.0.student');
     });
 
-    it('shows a parent the student\'s section only once approved, and a rejection\'s note', function () {
+    it('shows a parent the student\'s id and section only once approved, and a rejection\'s note', function () {
         $approved = ParentLink::factory()->approved()->create([
             'parent_id' => $this->parent->id, 'student_id' => $this->student->id,
         ]);
@@ -129,10 +129,10 @@ describe('the list of links', function () {
 
         $this->actingAs($this->parent)->getJson('/api/parent-links')
             ->assertOk()
-            ->assertJsonPath('data.0.student', ['name' => 'Ben Cruz', 'programSection' => null])
+            ->assertJsonPath('data.0.student', ['id' => null, 'name' => 'Ben Cruz', 'programSection' => null])
             ->assertJsonPath('data.0.note', 'Not on our guardian record.')
             ->assertJsonPath('data.1.id', $approved->id)
-            ->assertJsonPath('data.1.student', ['name' => 'Ana Reyes', 'programSection' => 'BSIT-2A'])
+            ->assertJsonPath('data.1.student', ['id' => $this->student->id, 'name' => 'Ana Reyes', 'programSection' => 'BSIT-2A'])
             ->assertJsonMissingPath('data.0.parent');
     });
 

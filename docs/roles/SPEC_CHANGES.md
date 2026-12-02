@@ -1753,3 +1753,176 @@ signed in. A parent is given a variant at random (`spec/roles/parent.md` §2)".
 ```
 
 **Reason:** as T-JM-76/1.
+
+## T-JM-77 · Parent: linked students and official subjects
+
+### T-JM-77/1 · `spec/roles/parent.md`: the portal is built
+
+**Before** (the title and the paragraph under it)
+
+```md
+# CompUGrade — Parent role `[PLANNED]`
+
+Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
+`AGENTS.md` §2, logged in `SPEC.md` §11. Not built yet: the portal is T-JM-11, after the
+administrator's workspace (T-JM-10). The student's side of §2 is built (T-JM-55).
+```
+
+**After**
+
+```md
+# CompUGrade — Parent role `[BUILT]`
+
+Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
+`AGENTS.md` §2, logged in `SPEC.md` §11. Built: the student's side of §2 (T-JM-55), the
+parent's side (T-JM-76) and the portal, §3 to §6 (T-JM-77).
+```
+
+**Reason:** T-JM-76 and T-JM-77 build the parent's side.
+
+### T-JM-77/2 · `spec/roles/parent.md` §3: linked students, as built
+
+**Before**
+
+```md
+## 3. Linked students (`/parent`)
+```
+
+**After**
+
+```md
+## 3. Linked students (`/parent`) — `[BUILT]` (T-JM-77)
+```
+
+and, after the section's last paragraph ("…The student's own status uses the expected grade."), add:
+
+```md
+- **A card for each linked student**, by name: the student's name (opening their subjects, §4),
+  "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
+  official subjects in the current semester ("&lt;Semester&gt; &lt;year&gt;"): each subject's
+  code and name, its official final grade (one decimal, "—" with none) and status; the
+  semester's name above them. With none:
+  "No official subjects this semester" ("Subjects show here once the student is in their
+  professors' classes."). Each card has its own loading and "couldn't load" state.
+- **Remove** on each card opens "Remove the link with &lt;name&gt;?" ("You won't see their
+  grades any more. To follow them again, send a new request."), with **Keep it** and **Remove
+  link**; the link is deleted (`DELETE /api/parent-links/{id}`), and the student sees that it's
+  gone.
+- With no linked student: "No linked students yet" ("A student shows here once the school
+  approves your link."). The requests and "Link a student" follow (§2).
+- The sidebar lists the linked students under Students, each opening their subjects.
+```
+
+**Reason:** T-JM-77's Done when, with the wording it was built with.
+
+### T-JM-77/3 · `spec/roles/parent.md` §4: a student's subjects, as built
+
+**Before**
+
+```md
+## 4. A student's subjects (`/parent/students/:studentId`)
+```
+
+**After**
+
+```md
+## 4. A student's subjects (`/parent/students/:studentId`) — `[BUILT]` (T-JM-77)
+```
+
+and, after the section's last bullet ("…from official scores only."), add:
+
+```md
+- **As built:** "All students" goes back to `/parent`. The title is the student's name, with
+  "&lt;section&gt; · your &lt;relationship&gt;". **Semester** lists last academic year's
+  semesters and this one's (`?semester=first-2026-2027`), the current one by default. Each
+  official subject: code and name, "&lt;professor&gt; · &lt;section&gt;", its official final
+  grade (one decimal) and status, and **View grades**. With none: "No official subjects in
+  &lt;semester&gt;" ("Subjects show here once the student is in their professors' classes.").
+- **A subject** (`?subject=<enrolmentId>&term=<term>`): "All subjects" replaces "All students"
+  and goes back to the list; the title is "&lt;code&gt; &lt;name&gt;", with "&lt;professor&gt; ·
+  &lt;section&gt; · &lt;semester&gt;". The class's own terms (`spec/roles/professor.md` §8) as
+  buttons when it has more than one; "&lt;term&gt; grade" and "Final grade", two decimals, each
+  with its status. Then each criterion of the rule, named with its parents ("Classwork · AT")
+  and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
+  &lt;max&gt;", or "No score yet". A criterion with no task in the term: "No tasks yet."
+- A student who isn't linked to the parent (or whose link was removed, or isn't approved yet):
+  "This student isn't available" ("The link may have been removed, or it isn't approved yet."),
+  with **Back to Students**. A subject that isn't theirs: "This subject isn't available" ("It
+  isn't one of the student's official subjects in this semester.").
+```
+
+**Reason:** as T-JM-77/2.
+
+### T-JM-77/4 · `spec/roles/parent.md` §6: the sidebar's students
+
+**Before**
+
+```md
+After signing in, a parent lands on `/parent`. The sidebar has Students (with the linked
+students listed under it) and Settings. Every list and screen follows F23's pattern; T-JM-11
+writes the wording here through the protocol before it builds them.
+```
+
+**After**
+
+```md
+After signing in, a parent lands on `/parent`. The sidebar has Students (with the linked
+students listed under it, T-JM-77) and Settings. Every list and screen follows F23's pattern,
+with the wording in §2 to §4.
+```
+
+**Reason:** the sidebar's list is built, and the wording is in the sections above.
+
+### T-JM-77/5 · `spec/api.md` §5.7: the portal's endpoint and the parent's list
+
+**Before**
+
+```md
+| `GET /api/parent/students/{studentId}/enrolments` | a linked parent | `semester`, `academicYear` | the student's enrolments, official data only: no custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked |
+```
+
+**After**
+
+```md
+| `GET /api/parent/students/{studentId}/enrolments` | a parent with an approved link to the student | `semester`, `academicYear` (the current semester by default) | the student's enrolments in professors' classes that semester, official data only: `id`, `class` (`id`, `subjectCode`, `subjectName`, `professorName`, `programSection`, `semester`, `academicYear`, `units`, `gradingPeriods`), `rule` (`ruleName`, `criteria`, `effectiveMultipliers`, `settings`) and `grades` (by term and criterion, the class's tasks: `id`, `type`, `sequenceNumber`, `title`, `maxScore`, `officialScore`, `officialScoredAt`). No custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked, or the link isn't approved; 422: "Choose first, second or summer." or "Write the academic year as 2026-2027." |
+```
+
+and in `GET /api/parent-links`'s row, **Before** "for a parent, the students' names and sections
+(approved links only show the section)" **After** "for a parent, the students' names, and for an
+approved link also their `id` and section".
+
+**Reason:** the fields as built (T-JM-77); the portal opens a student by their id.
+
+### T-JM-77/6 · `spec/api.md` §6: the parent's screens
+
+After the student screens' table ("Which endpoints each student screen uses"), add:
+
+```md
+**The parent's screens** (`spec/roles/parent.md`, T-JM-76, T-JM-77):
+
+| Screen | Reads | Writes |
+| --- | --- | --- |
+| Students (`/parent`), the sidebar's list | `parent-links`, `semesters/current`, `parent/students/{id}/enrolments` | `POST parent-links`, `DELETE parent-links/{id}` |
+| A student's subjects (`/parent/students/:studentId`) | `parent-links`, `semesters/current`, `parent/students/{id}/enrolments` | — |
+```
+
+**Reason:** the table lists each screen's calls; the parent's are new.
+
+### T-JM-77/7 · `SPEC.md` §2, §6 and F20: the parent portal is built
+
+`SPEC.md` §2, **Before**
+
+```md
+- **Parent portal** (`spec/roles/parent.md`): a read-only view of a linked student's official
+  grades, once an administrator has approved the link.
+```
+
+**After**
+
+```md
+- **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
+  a linked student's official grades, once an administrator has approved the link.
+```
+
+**Reason:** the portal is built. (T-JM-80 merges this with the professor's and administrator's
+lines if their drafts change the same list.)

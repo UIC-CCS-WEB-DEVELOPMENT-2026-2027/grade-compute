@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The parent's landing page (spec/roles/parent.md §2, §3, T-JM-76): "Link a
-// student" with the parent's own variant, and where each request stands.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+// The parent's landing page (spec/roles/parent.md §2, §3, T-JM-76, T-JM-77):
+// "Link a student" with the parent's own variant, where each request stands,
+// and a card per linked student with their official subjects.
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
@@ -28,6 +29,7 @@ function link(id, status, extra = {}) {
         note: null,
         createdAt: "2026-11-10T02:00:00.000000Z",
         student: {
+            id: status === "approved" ? 100 + id : null,
             name: `Student ${id}`,
             programSection: status === "approved" ? "BSIT-2A" : null,
         },
@@ -35,10 +37,39 @@ function link(id, status, extra = {}) {
     };
 }
 
+// QA203 with Quiz 1 at 18/20: an official final grade of 90.
+const SUBJECT = {
+    id: 7,
+    class: {
+        subjectCode: "QA203",
+        subjectName: "Web Development",
+        professorName: "Prof. Lea Santos",
+        programSection: "BSIT-2A",
+        semester: "first",
+        academicYear: "2026-2027",
+        gradingPeriods: null,
+    },
+    rule: {
+        ruleName: "Web Lab Rule",
+        criteria: [{ id: "labs", name: "Labs", weight: 1, children: [] }],
+        effectiveMultipliers: { labs: 1 },
+        settings: null,
+    },
+    grades: {
+        prelim: { labs: [{ id: 1, title: "Quiz 1", maxScore: 20, officialScore: 18 }] },
+        midterm: {},
+        finals: {},
+    },
+};
+
 async function renderPage(variant, routes = {}) {
     const server = fakeApi({
         "GET /user": () => ({ data: { ...PARENT, linkVariant: variant } }),
         "GET /parent-links": () => ({ data: [] }),
+        "GET /semesters/current": () => ({
+            data: { semester: "first", academicYear: "2026-2027" },
+        }),
+        "GET /parent/students/:id/enrolments": () => ({ data: [] }),
         ...routes,
     });
     await loadSession({ force: true });
@@ -65,7 +96,7 @@ async function send() {
     });
 }
 
-describe("ParentStudents (T-JM-76)", () => {
+describe("ParentStudents (T-JM-76, T-JM-77)", () => {
     it("asks variant A for a link code and sends it to the school", async () => {
         const server = await renderPage("code", {
             "POST /parent-links": () => ({ status: 201, data: { data: link(4, "pending") } }),
@@ -186,7 +217,7 @@ describe("ParentStudents (T-JM-76)", () => {
         expect(screen.getByText("Too many attempts. Try again in a minute.")).toBeTruthy();
     });
 
-    it("lists the linked students, then each request with where it stands", async () => {
+    it("lists each request that isn't approved with where it stands", async () => {
         await renderPage("code", {
             "GET /parent-links": () => ({
                 data: [
@@ -197,18 +228,72 @@ describe("ParentStudents (T-JM-76)", () => {
                 ],
             }),
         });
-        expect(await screen.findByText("Student 5")).toBeTruthy();
-        expect(screen.getByText("BSIT-2A")).toBeTruthy();
 
-        const requests = screen
-            .getByRole("heading", { name: "Requests" })
-            .closest("[data-slot=card]");
+        const requests = (await screen.findByRole("heading", { name: "Requests" })).closest(
+            "[data-slot=card]",
+        );
         const items = within(requests).getAllByRole("listitem");
         expect(items.map((item) => item.textContent)).toEqual([
             "Student 1as MotherWaiting for the student to confirm",
             "Student 2as MotherWaiting for the school to confirm",
             "Student 3as MotherNot approvedThis request wasn't approved. The school's note: Not on the school's record.",
         ]);
+    });
+
+    it("shows a card per linked student with this semester's official subjects", async () => {
+        const server = await renderPage("code", {
+            "GET /parent-links": () => ({ data: [link(5, "approved")] }),
+            "GET /parent/students/:id/enrolments": () => ({ data: [SUBJECT] }),
+        });
+
+        const card = (await screen.findByRole("heading", { name: "Student 5" })).closest(
+            "[data-slot=card]",
+        );
+        expect(within(card).getByRole("link", { name: "Student 5" }).getAttribute("href")).toBe(
+            "/parent/students/105",
+        );
+        expect(within(card).getByText("BSIT-2A · your mother")).toBeTruthy();
+        await within(card).findByText("QA203");
+        expect(within(card).getByText("Web Development")).toBeTruthy();
+        // Quiz 1 18/20 → 90%: the official final grade.
+        expect(within(card).getByText("90%")).toBeTruthy();
+        expect(within(card).getByText("Passing")).toBeTruthy();
+        expect(within(card).getByText("FIRST SEMESTER 2026–2027")).toBeTruthy();
+        expect(server.callsTo("GET", "/parent/students/105/enrolments")[0].query).toEqual({});
+    });
+
+    it("says when a linked student has no official subjects this semester", async () => {
+        await renderPage("code", {
+            "GET /parent-links": () => ({ data: [link(5, "approved")] }),
+        });
+        expect(await screen.findByText("No official subjects this semester")).toBeTruthy();
+    });
+
+    it("removes a link after asking", async () => {
+        let links = [link(5, "approved")];
+        const server = await renderPage("code", {
+            "GET /parent-links": () => ({ data: links }),
+            "DELETE /parent-links/:id": () => {
+                links = [];
+                return { status: 204 };
+            },
+        });
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Remove the link with Student 5" }),
+        );
+        const dialog = await screen.findByRole("alertdialog");
+        expect(within(dialog).getByText("Remove the link with Student 5?")).toBeTruthy();
+        expect(
+            within(dialog).getByText(
+                "You won't see their grades any more. To follow them again, send a new request.",
+            ),
+        ).toBeTruthy();
+
+        await act(async () => {
+            fireEvent.click(within(dialog).getByRole("button", { name: "Remove link" }));
+        });
+        expect(server.callsTo("DELETE", "/parent-links/5")).toHaveLength(1);
+        await waitFor(() => expect(screen.getByText("No linked students yet")).toBeTruthy());
     });
 
     it("says how a student shows when none is linked, with no requests list", async () => {

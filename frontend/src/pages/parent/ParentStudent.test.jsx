@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+// One linked student's official subjects (spec/roles/parent.md §4, T-JM-77):
+// the semester picker, the subjects, one subject read-only by term, and a
+// student who isn't linked.
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+import { RequireRole } from "@/app/RequireRole";
+import { loadSession } from "@/services/auth";
+import { TEST_STUDENT, fakeApi } from "@/test/api";
+import { setupBrowserTests } from "@/test/browser.js";
+import { ParentStudent } from "./ParentStudent";
+
+setupBrowserTests();
+
+const LINK = {
+    id: 4,
+    relationship: "Mother",
+    status: "approved",
+    note: null,
+    createdAt: "2026-11-10T02:00:00.000000Z",
+    student: { id: 3, name: "Ana Reyes", programSection: "BSIT-2A" },
+};
+
+const task = (id, title, officialScore, maxScore = 20) => ({ id, title, maxScore, officialScore });
+
+// Quizzes 40%, Exam 60%. Prelim: quizzes 90% and 80% (85), exam 80 → 82.
+// Midterm: Quiz 3 with no score yet, no exam. Final grade: 82.
+const SUBJECT = {
+    id: 7,
+    class: {
+        subjectCode: "QA203",
+        subjectName: "Web Development",
+        professorName: "Prof. Lea Santos",
+        programSection: "BSIT-2A",
+        semester: "first",
+        academicYear: "2026-2027",
+        gradingPeriods: null,
+    },
+    rule: {
+        ruleName: "Web Lab Rule",
+        criteria: [
+            { id: "quizzes", name: "Quizzes", weight: 0.4, children: [] },
+            { id: "exam", name: "Exam", weight: 0.6, children: [] },
+        ],
+        effectiveMultipliers: { quizzes: 0.4, exam: 0.6 },
+        settings: null,
+    },
+    grades: {
+        prelim: {
+            quizzes: [task(1, "Quiz 1", 18), task(2, "Quiz 2", 16)],
+            exam: [task(3, "Prelim Exam", 80, 100)],
+        },
+        midterm: { quizzes: [task(4, "Quiz 3", null)] },
+        finals: {},
+    },
+};
+
+async function renderAt(path, routes = {}) {
+    const server = fakeApi({
+        "GET /user": () => ({
+            data: { ...TEST_STUDENT, id: 8, role: "parent", linkVariant: "code" },
+        }),
+        "GET /parent-links": () => ({ data: [LINK] }),
+        "GET /semesters/current": () => ({
+            data: { semester: "first", academicYear: "2026-2027" },
+        }),
+        "GET /parent/students/:id/enrolments": () => ({ data: [SUBJECT] }),
+        ...routes,
+    });
+    await loadSession({ force: true });
+    render(
+        <MemoryRouter initialEntries={[path]}>
+            <RequireRole roles={["parent"]}>
+                <Routes>
+                    <Route path="/parent/students/:studentId" element={<ParentStudent />} />
+                </Routes>
+            </RequireRole>
+        </MemoryRouter>,
+    );
+    return server;
+}
+
+describe("ParentStudent (T-JM-77)", () => {
+    it("lists the student's official subjects for the current semester", async () => {
+        const server = await renderAt("/parent/students/3");
+
+        expect(await screen.findByRole("heading", { level: 1, name: "Ana Reyes" })).toBeTruthy();
+        expect(screen.getByText("BSIT-2A · your mother")).toBeTruthy();
+        const item = (await screen.findByText("QA203 Web Development")).closest("li");
+        expect(within(item).getByText("Prof. Lea Santos · BSIT-2A")).toBeTruthy();
+        expect(within(item).getByText("82%")).toBeTruthy();
+        expect(within(item).getByText("Passing")).toBeTruthy();
+        expect(
+            within(item).getByRole("link", { name: "View grades for QA203" }).getAttribute("href"),
+        ).toBe("/parent/students/3?subject=7");
+        expect(server.callsTo("GET", "/parent/students/3/enrolments")[0].query).toEqual({
+            semester: "first",
+            academicYear: "2026-2027",
+        });
+    });
+
+    it("reads another semester from the picker", async () => {
+        const server = await renderAt("/parent/students/3", {
+            "GET /parent/students/:id/enrolments": ({ query }) => ({
+                data: query.semester === "second" ? [] : [SUBJECT],
+            }),
+        });
+        const picker = await screen.findByLabelText("Semester");
+        expect(picker.value).toBe("first-2026-2027");
+
+        fireEvent.change(picker, { target: { value: "second-2025-2026" } });
+        expect(
+            await screen.findByText("No official subjects in Second Semester 2025–2026"),
+        ).toBeTruthy();
+        expect(server.callsTo("GET", "/parent/students/3/enrolments").at(-1).query).toEqual({
+            semester: "second",
+            academicYear: "2025-2026",
+        });
+    });
+
+    it("shows one subject read-only, term by term", async () => {
+        await renderAt("/parent/students/3?subject=7");
+
+        expect(await screen.findByRole("heading", { name: "QA203 Web Development" })).toBeTruthy();
+        expect(
+            screen.getByText("Prof. Lea Santos · BSIT-2A · First Semester 2026–2027"),
+        ).toBeTruthy();
+        expect(screen.getByText("Prelim grade")).toBeTruthy();
+        expect(screen.getAllByText("82%")).toHaveLength(2);
+        const quizzes = screen
+            .getByRole("heading", { name: "Quizzes · 40%" })
+            .closest("[data-slot=card]");
+        expect(within(quizzes).getByText("18 / 20")).toBeTruthy();
+        expect(within(quizzes).getByText("16 / 20")).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Exam · 60%" })).toBeTruthy();
+        expect(screen.queryByRole("textbox")).toBeNull();
+        expect(screen.queryByLabelText("Semester")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        expect(await screen.findByText("Midterm grade")).toBeTruthy();
+        expect(screen.getByText("No score yet")).toBeTruthy();
+        expect(screen.getByText("No tasks yet.")).toBeTruthy();
+        expect(screen.getByText("No grades yet")).toBeTruthy();
+    });
+
+    it("says a subject that isn't the student's isn't available", async () => {
+        await renderAt("/parent/students/3?subject=99");
+        expect(await screen.findByText("This subject isn't available")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "All subjects" }).getAttribute("href")).toBe(
+            "/parent/students/3",
+        );
+    });
+
+    it("says a student who isn't linked isn't available", async () => {
+        await renderAt("/parent/students/9", {
+            "GET /parent/students/:id/enrolments": () => ({
+                status: 404,
+                data: { message: "Not Found" },
+            }),
+        });
+        expect(await screen.findByText("This student isn't available")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Back to Students" }).getAttribute("href")).toBe(
+            "/parent",
+        );
+    });
+});
