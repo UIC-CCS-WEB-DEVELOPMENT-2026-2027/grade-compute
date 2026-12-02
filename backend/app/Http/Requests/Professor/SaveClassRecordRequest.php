@@ -22,8 +22,8 @@ use Illuminate\Validation\Validator;
  * tasks (a new one has no id and a key the browser made); `scores` are up to one
  * per student and task of the class, whose `taskId` may be a new task's key.
  * With attendance on (T-JM-87), `sessions` are new sessions, each with a key, a
- * term and a date, and `marks` up to 500 of each student's mark, whose
- * `sessionId` may be a new session's key. Every error is under its path
+ * term and a date, and `marks` up to one per student and session of the class,
+ * whose `sessionId` may be a new session's key. Every error is under its path
  * (`tasks.2.maxScore`, `scores.3.officialScore`, `sessions.0.heldOn`,
  * `marks.4.status`) in the words of the task form, the score check and the
  * attendance routes.
@@ -40,7 +40,7 @@ class SaveClassRecordRequest extends FormRequest
 
     public const TOO_MANY_SCORES = "There are more scores than this class's sheet holds.";
 
-    public const MAX_MARKS = 500;
+    public const TOO_MANY_MARKS = "There are more marks than this class's sheet holds.";
 
     public function authorize(): bool
     {
@@ -76,7 +76,7 @@ class SaveClassRecordRequest extends FormRequest
             'sessions.*.key' => ['required', 'string', 'max:60'],
             'sessions.*.term' => ['required', Rule::in($class->terms())],
             'sessions.*.heldOn' => ['required', 'date_format:Y-m-d'],
-            'marks' => ['sometimes', 'array', 'max:'.self::MAX_MARKS],
+            'marks' => ['sometimes', 'array', 'max:'.$this->sheetMarks($class)],
             'marks.*.sessionId' => ['required'],
             'marks.*.enrolmentId' => ['required', 'integer'],
             'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
@@ -107,7 +107,7 @@ class SaveClassRecordRequest extends FormRequest
             'sessions.*.term.in' => AttendanceController::NO_TERM,
             'sessions.*.heldOn.required' => AttendanceController::NO_DATE,
             'sessions.*.heldOn.date_format' => AttendanceController::NO_DATE,
-            'marks.max' => 'Save at most '.self::MAX_MARKS.' marks at a time.',
+            'marks.max' => self::TOO_MANY_MARKS,
             'marks.*.status.in' => 'Choose present, late or absent.',
         ];
     }
@@ -123,6 +123,17 @@ class SaveClassRecordRequest extends FormRequest
         $newTasks = count(array_filter($tasks, fn ($task) => is_array($task) && ($task['id'] ?? null) === null));
 
         return $class->enrolments()->count() * ($class->tasks()->whereNull('enrolment_id')->count() + $newTasks);
+    }
+
+    /**
+     * The most marks one save can hold: each student of the class on each of its
+     * sessions, the save's new sessions included (no fixed limit, as for scores).
+     */
+    private function sheetMarks(SchoolClass $class): int
+    {
+        $sessions = is_array($this->input('sessions')) ? count($this->input('sessions')) : 0;
+
+        return $class->enrolments()->count() * ($class->sessions()->count() + $sessions);
     }
 
     protected function prepareForValidation(): void

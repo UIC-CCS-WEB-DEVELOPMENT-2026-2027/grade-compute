@@ -310,6 +310,25 @@ describe('attendance in the same save (T-JM-87)', function () {
             ->assertJsonValidationErrors(['sessions.0.term' => "Choose one of the class's terms."]);
     });
 
+    it('takes up to one mark per student and session, with no fixed limit', function () {
+        // One student and one new session: one mark at most.
+        $mark = ['sessionId' => 's-1', 'enrolmentId' => $this->enrolment->id, 'status' => 'present'];
+        saveRecord([
+            'sessions' => [['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-18']],
+            'marks' => [$mark, $mark],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['marks' => SaveClassRecordRequest::TOO_MANY_MARKS]);
+
+        // 40 students and 20 sessions: 800 marks in one save.
+        $enrolments = Enrolment::factory()->count(39)->create(['school_class_id' => $this->class->id])
+            ->push($this->enrolment);
+        $sessions = collect(range(1, 20))->map(fn ($n) => ['key' => "s-$n", 'term' => 'prelim', 'heldOn' => sprintf('2026-08-%02d', $n)]);
+        $marks = $sessions->flatMap(fn ($session) => $enrolments->map(fn ($enrolment) => [
+            'sessionId' => $session['key'], 'enrolmentId' => $enrolment->id, 'status' => 'late',
+        ]));
+        saveRecord(['sessions' => $sessions->all(), 'marks' => $marks->all()])->assertOk();
+        expect(AttendanceMark::count())->toBe(800);
+    });
+
     it('takes no sessions or marks while attendance is off', function () {
         $this->class->update(['attendance' => null]);
 
