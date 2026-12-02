@@ -7,20 +7,28 @@ not being able to explain the result is what costs marks.
 
 ## 1. What git can tell us
 
-Counted on 2026-11-28, at commit `5e64e03`.
+Counted on 2026-12-03, at commit `e4aa8de` on `main`.
 
 | Measure | Value |
 | --- | --- |
-| Commits (merges left out) | 350 |
-| Commits with a `Co-Authored-By: Claude …` trailer | 222 (220 Claude Opus 5.5, 2 Claude Fable 5.2) |
-| First and last commit with a Claude trailer | 2026-11-11 and 2026-11-28 |
+| Commits (merges left out) | 881 |
+| Commits with a `Co-Authored-By: Claude …` trailer | 745 (743 Claude Opus 5.5, 2 Claude Fable 5.2) |
+| First and last commit with a Claude trailer | 2026-11-11 and 2026-12-03 |
 | Git author of every commit with a Claude trailer | Jun Mari Manla (Claude Code sessions on that machine) |
-| Commits before 2026-11-11 | 148, none with a trailer: Jun Mari Manla 71, Lian Dumangas 39, LerasanReyian 20, Kit Jasper M. Caballero 13, Marco Liu 5 |
+| Commits without a trailer | 136: Jun Mari Manla 51 (43 + 8 as "Jun Mari S. Manla"), Lian Dumangas 39, LerasanReyian 20, Kit Jasper M. Caballero 13, Marco Liu 5 (3 + 2 as "Marco C. Liu"), Dependabot 8 |
+
+```mermaid
+pie showData title Commits on main (merges left out)
+    "With a Claude trailer" : 745
+    "Without a trailer, by the team" : 128
+    "Dependabot" : 8
+```
 
 How to read it:
 
-- **From 2026-11-11 the clean-up job** (PR #118, follow-ups in PR #119) and the work since were done
-  with Claude Code agents. They moved, split and rewrote files, so most current files have
+- **From 2026-11-11** the clean-up job (PR #118, #119) and everything since were done with Claude
+  Code agents, including the whole Laravel back end (from 2026-11-28) and the professor,
+  administrator and parent workspaces (2026-12-01 to 2026-12-02). Most current files have
   Claude-trailer commits even where a teammate wrote the first version.
 - **Before 2026-11-11** commits have no trailer. That does **not** prove no AI was used: ChatGPT,
   Copilot, Gemini and chat tools leave no trace in git. Each member adds their own entries below.
@@ -39,10 +47,10 @@ git log --follow --format='%h %ad %an%n  %(trailers:key=Co-Authored-By,valueonly
 
 | Rule (CC013.23) | Today |
 | --- | --- |
-| No hard-coded keys; secrets in `.env`, never committed | No keys exist yet. `AGENTS.md` and `docs/archive/LARAVEL_PLAN.md` §8 require `.env` |
-| No raw SQL; use Eloquent | No back end yet. `docs/archive/LARAVEL_PLAN.md` §8 sets Eloquent and migrations only |
-| Explain every line in the defense | This guide; each chapter's self-check |
-| Every member pushes verifiable commits | See the commit counts above; the README's "who owns what" assigns chapters |
+| No hard-coded keys; secrets in `.env`, never committed | `backend/.env` is git-ignored; `.env.example` lists the names; the hosted secrets live only in Render's settings |
+| No raw SQL; use Eloquent | No `DB::raw`, `DB::select`, `whereRaw` or similar in `backend/app`, `routes` or `database` (searched on 2026-12-03); tables only through migrations |
+| Explain every line in the defense | This guide; each chapter's trace, self-quiz and self-check |
+| Every member pushes verifiable commits | See the counts above; the README's "Who owns what" assigns chapters |
 
 ## 3. Log
 
@@ -50,7 +58,12 @@ Add a row whenever an AI tool writes or substantially changes code or docs you c
 
 | Date | Who | Tool | What it did | Files or PR | Checked by (how) |
 | --- | --- | --- | --- | --- | --- |
-| 2026-11-28 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | Wrote the first pass of this guide and the `defense-update` skill (T-JM-15) | `docs/defense/`, `.claude/skills/defense-update/` | Every link checked by `check-links.mjs`; worked examples run against `db.json` |
+| 2026-12-03 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | Rewrote this guide for the API and the role workspaces, with diagrams, worked examples and self-quizzes (T-JM-91) | `docs/defense/` | Every link checked by `check-links.mjs`; every Mermaid diagram rendered; the worked examples run with the real functions |
+| 2026-12-02 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | The class record, attendance and shortcuts; the demo roster (T-JM-86 to T-JM-90) | PRs up to #267 | CI (lint, tests, Pest, end-to-end); owner review |
+| 2026-12-01 to 2026-12-02 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | The professor, administrator and parent workspaces (the role workflow, T-JM-58 to T-JM-80) | PRs #238 to #257 | CI; owner review |
+| 2026-12-01 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | The QA test site, its task list and panel (T-JM-45, T-JM-46, T-JM-51) | `backend/app/Support/Qa/`, `frontend/src/features/qa/`, `docs/qa/` | Pest; owner review |
+| 2026-11-28 to 2026-12-01 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | The Laravel API, the database, accounts, the React switch-over to the API, hosting (T-JM-17, T-JM-3, T-JM-4, T-JM-5, T-JM-6, T-JM-8) | `backend/`, `frontend/src/services/` | Pest, CI; owner review |
+| 2026-11-28 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | Wrote the first pass of this guide and the `defense-update` skill (T-JM-15) | `docs/defense/`, `.claude/skills/defense-update/` | Every link checked by `check-links.mjs` |
 | 2026-11-28 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | Moved the React app into `frontend/` (T-JM-14) | PR #134 | CI; lint, format, build, tests and screenshots |
 | 2026-11-11 to 2026-11-13 | Jun Mari Manla | Claude Code (Claude Opus 5.5; 2 commits Claude Fable 5.2) | The codebase and UI clean-up | PR #118, PR #119 | Owner review at each gate; tests and screenshots |
 | | | | _Members: add your own entries, including earlier ones_ | | |
