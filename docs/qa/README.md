@@ -24,9 +24,9 @@ account for every role they test.
 - An account made with a tester's email for a role they test belongs to that tester
   (`users.qa_tester_id`). Their progress follows the tester, whichever of their accounts is signed
   in.
-- Today only the student role has a workspace, so `QA_ROLES` is `student`. When the professor,
-  administrator and parent workspaces are built (T-JM-9 to T-JM-11), add their roles to
-  `QA_ROLES` and run `QaSeeder` again: the tasks that use them then become available. A tester who
+- Every role has its workspace (T-JM-62 to T-JM-77), so `QA_ROLES` is
+  `student,professor,admin,parent` (`SETUP.md` §4). A role added to `QA_ROLES` reaches every
+  tester when `QaSeeder` runs again, and the tasks that use it then become available. A tester who
   tests the professor needs the administrator too, because an administrator approves a new
   professor.
 
@@ -44,7 +44,7 @@ first; `--force` skips the question. It refuses to run when `APP_ENV=production`
 
 Each checkpoint is named after the last change it holds, and holds every change before it. A
 change made by a task with other roles (marked "role" below) is part of the term only for testers
-who test all of that task's roles: the others never got the task, so their checkpoints leave it
+who test all of that task's roles, and their professor's classes and rules are rebuilt with it: the others never got the task, so their checkpoints leave it
 out. A task names the last checkpoint before it, a role one included, so restoring it gives every
 tester the term as far as they got. Account settings that no later task
 depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
@@ -67,16 +67,16 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `week-1-work` | QA-12 | QA202's Essay 1, QA201's Activity 1, QA204's Reading Quiz 1 |
 | `prelims` | QA-14 | Both Prelim Exams |
 | `prelims-fixed` | QA-15 | QA201's Quiz 2 corrected to 18 |
-| `professor-class` | QA-16 (role) | Their professor's class QA203 with its rule, tasks and official scores, the student in it: needs the professor's workspace (T-JM-9), so it can't be restored yet |
-| `second-section` | QA-17 (role) | QA203 BSIT-2B, their second class: 3 units, Web Lab Rule, joining off: needs the professor's workspace to be restored (T-JM-78) |
+| `professor-class` | QA-16 (role) | Their professor account, approved, with its rule "Web Lab Rule" (Labs 60%, Exam 40%) and its class QA203 Web Development BSIT-2A (3 units, a join code), Lab 1 (50) and Prelim Exam (100), and the student in it with the official 42 and 81 |
+| `second-section` | QA-17 (role) | QA203 BSIT-2B, their second class: 3 units, Web Lab Rule, joining off |
 | `midterm-plan` | QA-18 | A Midterm target of 88 for QA201, expecting 90% on its quizzes and activities |
 | `midterm-work` | QA-19 | The Midterm quizzes, activities, essays and workshops |
-| `score-corrected` | QA-20 (role) | QA203's Lab 1 corrected from 42 to 45: needs the professor's workspace, so it can't be restored yet |
-| `section-fixed` | QA-21 (role) | QA203 BSIT-2B at 2 units, with a new join code: needs the professor's workspace to be restored (T-JM-78) |
-| `professor-midterm` | QA-23 (role) | QA203 BSIT-2A's Midterm tasks Lab 2 (50) and Midterm Exam (100), with the student's official 47 and 88: needs the professor's workspace to be restored (T-JM-78) |
-| `class-outcomes` | QA-24 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3: needs the professor's workspace to be restored (T-JM-78) |
-| `attendance` | QA-25 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, the student present then late: needs the professor's workspace to be restored (T-JM-78) |
-| `lab-rule-copy` | QA-26 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule: needs the professor's workspace to be restored (T-JM-78) |
+| `score-corrected` | QA-20 (role) | QA203's Lab 1 corrected from 42 to 45, with the change recorded and its reason |
+| `section-fixed` | QA-21 (role) | QA203 BSIT-2B at 2 units, with a new join code |
+| `professor-midterm` | QA-23 (role) | QA203 BSIT-2A's Midterm tasks Lab 2 (50) and Midterm Exam (100), with the student's official 47 and 88 |
+| `class-outcomes` | QA-24 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3 |
+| `attendance` | QA-25 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, yesterday and today in Manila, the student present then late |
+| `lab-rule-copy` | QA-26 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule |
 | `art-not-verified` | QA-27 (role) | QA204's request rejected by the tester's administrator with the note, its class `rejected` (Not verified) |
 | `art-rule-gone` | QA-29 | Art Rule deleted; QA204 on the template |
 | `dropped` | QA-30 | QA204 removed |
