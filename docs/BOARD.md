@@ -448,7 +448,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-75 · Administrator: parent links and the activity log
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-admin-parent-links
 - Areas: admin (features, pages); backend-api (admin parent links, audit logs)
 - Spec: `spec/roles/admin.md` §8, §9; `spec/roles/parent.md` §2; `spec/api.md` §5.8. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: the parent-link waiting list (never a request still waiting for the student) with each request's details and variant; approve, reject with a note, and remove a link; the read-only activity log, newest first, with its filters; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
