@@ -16,7 +16,9 @@
 //   The class, account, rule, student and subject shown are the first ones
 //   listed. The script only reads: the seed data stays as it is. The
 //   professor's Attendance tab isn't shot, because the seed class doesn't take
-//   attendance (its Class settings tab shows the setting)
+//   attendance (its Class settings tab shows the setting). After
+//   `php artisan app:demo-roster`, the first class listed is the demo
+//   roster's CS301 BSCS-3A, so the class record shows its 40 students
 // - compugrade-sidebar-minimized is set explicitly to the state a new user
 //   gets at that width: "1" (minimized) at 768 and 1024, "0" otherwise.
 //   (useSidebarState starts minimized at 1100px or less; phones use the
@@ -110,8 +112,13 @@ const SCREENS = [
         action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
     })),
     { name: "professor-classes", url: "/professor/classes", account: "professor" },
-    ...["students", "scores", "settings"].map((tab) => ({
-        name: `professor-class-${tab}`,
+    ...[
+        ["students", "students"],
+        ["record", "scores"],
+        ["record-summary", "scores&term=summary"],
+        ["settings", "settings"],
+    ].map(([name, tab]) => ({
+        name: `professor-class-${name}`,
         url: `{class}?tab=${tab}`,
         account: "professor",
     })),

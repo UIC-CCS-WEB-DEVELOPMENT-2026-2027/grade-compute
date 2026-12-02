@@ -305,3 +305,21 @@ export function createLinkCode(studentEmail) {
         echo json_encode(['code' => $issued['code']]);
     `);
 }
+
+// The demo roster (T-JM-89): `php artisan app:demo-roster --fresh` makes Prof.
+// Maria Santos's CS301 BSCS-3A again, with its 40 made-up students and the same
+// Prelim scores, so a test that types into it starts from the same data each
+// run. Returns the class's id and its students' names, as the roster lists them.
+export function resetDemoRoster() {
+    execFileSync("php", ["artisan", "app:demo-roster", "--fresh"], {
+        cwd: BACKEND,
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 120_000,
+    });
+    return runPhp(`
+        $professor = App\\Models\\User::where('email', 'maria@faculty.edu')->firstOrFail();
+        $class = Database\\Seeders\\DemoRosterSeeder::findClass($professor);
+        $names = $class->students()->orderBy('name')->pluck('name');
+        echo json_encode(['classId' => $class->id, 'names' => $names]);
+    `);
+}
