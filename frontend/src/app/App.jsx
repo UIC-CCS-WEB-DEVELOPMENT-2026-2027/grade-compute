@@ -65,6 +65,9 @@ const ProfessorClassDetail = lazy(() =>
 const AdminOverview = lazy(() =>
     import("@/pages/admin/AdminOverview").then((m) => ({ default: m.AdminOverview })),
 );
+const AdminProfessors = lazy(() =>
+    import("@/pages/admin/AdminProfessors").then((m) => ({ default: m.AdminProfessors })),
+);
 
 // Parent Portal (spec/roles/parent.md)
 const ParentStudents = lazy(() =>
@@ -208,6 +211,14 @@ export function App() {
                         element={
                             <RequireRole roles={ADMIN}>
                                 <AdminOverview />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/admin/professors"
+                        element={
+                            <RequireRole roles={ADMIN}>
+                                <AdminProfessors />
                             </RequireRole>
                         }
                     />

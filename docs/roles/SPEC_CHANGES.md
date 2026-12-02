@@ -1221,3 +1221,102 @@ because `/api/sessions` is Settings' sign-in sessions.
 ```
 
 **Reason:** the pages are shared.
+
+## T-JM-71 · Administrator: overview, professor approvals and the activity-log record
+
+### T-JM-71/1 · `spec/roles/admin.md` §2 and §3: the overview and the approvals are built
+
+**Before**
+
+```md
+## 2. Overview (`/admin`)
+
+Counts with links: professor accounts waiting for approval, verification requests waiting,
+parent link requests waiting, and accounts by role.
+
+## 3. Professor approvals (`/admin/professors`)
+
+- A list of professor accounts with status `pending`: name, email and the date they registered.
+- **Approve** makes the account `active`. **Reject** deactivates it, so signing in shows the
+  deactivated-account message: "This account is deactivated. Contact your school's administrator."
+  (`spec/api.md` §5.1).
+```
+
+**After**
+
+```md
+## 2. Overview (`/admin`) — `[BUILT]` (T-JM-71)
+
+Counts with links: professor accounts waiting for approval, verification requests waiting,
+parent link requests waiting, and accounts by role.
+
+- "Waiting for you": each count links to its page (`/admin/professors`, `/admin/requests`,
+  `/admin/parent-links`). "Accounts by role": a count per role, each linking to
+  `/admin/accounts?role=<role>`.
+- The sidebar's Professors, Requests and Parent links entries show the same waiting counts while
+  they are above zero (hidden while the sidebar is minimised).
+
+## 3. Professor approvals (`/admin/professors`) — `[BUILT]` (T-JM-71)
+
+- A list of professor accounts with status `pending`, newest first, 25 to a page (`?page=`): name,
+  email and the date they registered (Manila's day). With none, "No professors waiting" ("New
+  professor accounts wait here for your approval.").
+- **Approve** makes the account `active` at once: "&lt;name&gt; can now use the professor
+  workspace." **Reject** first asks "Reject &lt;name&gt;?" (**Keep waiting** or **Reject
+  account**), then deactivates the account and signs out its sessions, so signing in shows the
+  deactivated-account message: "This account is deactivated. Contact your school's administrator."
+  (`spec/api.md` §5.1).
+- An account another administrator already decided answers "This account is not a professor
+  waiting for approval." Each decision is in the activity log (§9).
+```
+
+**Reason:** T-JM-71's Done when, with the wording it was built with.
+
+### T-JM-71/2 · `spec/roles/admin.md` §9: the activity log's writer
+
+**Before**
+
+```md
+- Nobody can change or delete an entry from the app. Entries are deleted automatically two years
+  after they were made. A temporary password is never written to the log, only that one was set.
+```
+
+**After**
+
+```md
+- Nobody can change or delete an entry from the app. Entries are deleted automatically two years
+  after they were made. A temporary password is never written to the log, only that one was set.
+- Each action writes its entry in the same transaction as the change, through one writer
+  (`App\Support\AuditTrail`, T-JM-71): the administrator, the action (for example
+  `professor.approved`, `professor.rejected`), the record (its kind in snake case, such as `user`,
+  and its id) and a summary such as "Approved the professor account of &lt;name&gt;
+  (&lt;email&gt;)." The list itself is T-JM-75.
+```
+
+**Reason:** every later admin task uses the same writer.
+
+### T-JM-71/3 · `spec/api.md` §5.8: the summary's fields, and rejecting signs out
+
+**Before**
+
+```md
+| `GET /api/admin/summary` | — | waiting professors, waiting verification requests, waiting parent link requests, accounts by role | — |
+| `GET /api/admin/users` | `role`, `status`, `search`, `page` | accounts: name, email, role, status, registered; a student's section | — |
+```
+
+```md
+| `POST /api/admin/users/{id}/reject` | — | the professor, now `deactivated` | 409 as above |
+```
+
+**After**
+
+```md
+| `GET /api/admin/summary` | — | `waitingProfessors`, `waitingRequests`, `waitingParentLinks`, and `accountsByRole` (a count for each role) | — |
+| `GET /api/admin/users` | `role`, `status`, `search` (name or email), `page` | accounts, newest first: `id`, `name`, `email`, `role`, `status`, `registeredAt`; a student's `programSection` | — |
+```
+
+```md
+| `POST /api/admin/users/{id}/reject` | — | the professor, now `deactivated`; its sessions are signed out | 409 as above |
+```
+
+**Reason:** the fields as built (T-JM-71); a rejected account must not stay signed in.
