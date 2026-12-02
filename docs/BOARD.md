@@ -590,6 +590,13 @@ owner makes its decisions during implementation.
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX8, AX12, AX13, AX14 (T-JM-12); WCAG 2.2 SC 1.3.1, 1.4.3; `AGENTS.md` §7 (the `caption` role). Owner request, 2026-11-29
 - Done when: each signed-in page has one `h1`, its own title (the header's greeting becomes a `p` with the same look); Settings' row titles are `h3`; the sandbox's step numbers aren't read into their headings; the decorative "•" and "·" separators are `aria-hidden`; the text the audit lists in AX12 uses `type-small` instead of `caption`; the Account Actions description meets 4.5:1; every screen touched checked at 375, 768, 1024 and 1440
 
+### T-JM-82 · 44px touch targets in Settings' tabs and the rule editor's tags
+
+- State: proposed
+- Areas: settings (the section tabs in `frontend/src/pages/settings/GlobalSettings.jsx`); grade-rules (the tag checkboxes in the rule editor)
+- Spec: `AGENTS.md` §7 (touch targets at least 44px on phone and tablet); WCAG 2.2 SC 2.5.8. Found in the role workflow's browser checks (T-JM-62, T-JM-63; 2026-12-02): Settings' line tabs are 39px tall on phones, and the tag checkboxes' touch area is 40 by 32 below 1024px. No spec change
+- Done when: Settings' section tabs and the rule editor's tag checkboxes (with their labels as the target) are at least 44 pixels tall on phone and tablet with the `tap:` sizes, as the professor's class page tabs already are; their look on desktop is unchanged; every screen touched checked at 375, 768, 1024 and 1440 with Easier reading off and on
+
 ## shared
 
 ### T-14 · Gauge enhancements
@@ -859,6 +866,27 @@ owner makes its decisions during implementation.
 - Areas: tooling (`frontend/e2e/`); any fix the real API shows is needed goes in the area of the screen it touches
 - Spec: F3, F4, F7 and F14 as built in T-JM-52 to T-JM-55 (PRs #220 to #223), which were checked only with mocked API answers. Owner decision, 2026-12-01. After T-JM-56
 - Done when: Playwright tests run against the local API cover joining a professor's class by its code (with and without a link to a same-code subject), accepting and declining a proposed link, the official score-change history on Subject Detail, and Parents and guardians in Settings (guardian details, a link code, and Allow, Decline and Remove on a parent's request); test data is set up without changing the seeders; `npx playwright test` and `npm run screenshots` pass; any front-end bug they find is fixed and listed in the PR
+
+### T-JM-83 · Steady timing in the sandbox and Subject Detail tests
+
+- State: proposed
+- Areas: sandbox (`frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx`); subject-detail (`frontend/src/pages/student/SubjectDetail.test.jsx`). Tests only: the app doesn't change
+- Spec: none. Found in the role workflow (2026-12-02): the sandbox's two "saving through the API" tests wait on the real clock for its 600 ms pause before saving (`SAVE_AFTER_MS`, about 700 ms each, against 15 to 84 ms for the file's other tests) and give up after 3 seconds, so they sometimes fail when the CPU is busy; Subject Detail's "is not range-checked when read" reads the target box with the default 1-second wait
+- Done when: the two saving tests fake only `setTimeout` and `clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), advance 600 ms instead of waiting, check that nothing is sent at 599 ms and that the save is sent at 600 ms, and go back to real timers after each test; the Subject Detail test waits for the page to load before reading the target; each of these tests takes well under 100 ms; the full `npm test` passes three runs in a row while the dev servers run
+
+### T-JM-84 · qa:reset removes the accounts a later task registers
+
+- State: proposed
+- Areas: qa (`backend/app/Support/Qa/Checkpoints.php`, `backend/tests/Feature/Qa/QaResetTest.php`, `docs/qa/README.md`)
+- Spec: `SPEC.md` §2 (`qa:reset` restores the checkpoint a task starts from); `docs/qa/README.md` ("Each checkpoint … holds every change before it"). Found in T-JM-78 (2026-12-02): restoring a checkpoint before QA-16 or QA-34 keeps the tester's professor or parent account, so that task's "register" part can't be done again. After T-JM-78. If `SPEC.md` §2 needs a word changed, through the protocol first
+- Done when: restoring a checkpoint before the one that needs the professor (`professor-class`) deletes the tester's professor account with what it owns (its classes first, as `start` does), and one before `parent-link` deletes the tester's parent account; later checkpoints keep them; the tester's administrator account is never deleted; `docs/qa/README.md` says so; `QaResetTest` covers each role and the whole term
+
+### T-JM-85 · Docs and comments after the role workflow
+
+- State: proposed
+- Areas: `AGENTS.md` §4; tooling (`frontend/playwright.config.js`); backend-data (`backend/app/Models/SchoolClass.php`, a docblock only)
+- Spec: none, and no behaviour change. Found in the role workflow (2026-12-02). After the role workflow's pull requests (T-JM-58 to T-JM-80) are merged
+- Done when: `AGENTS.md` §4's test counts match a run on `main` (end-to-end, Vitest and Pest, with the date); `playwright.config.js`'s comment says the tests make their starting records with tinker and drive each role's flows through the app, instead of "the records the app can't make yet"; the docblock "The class's tasks and its students' custom tasks." sits on `SchoolClass::tasks()`, not on `sessions()`
 
 ---
 
