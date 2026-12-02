@@ -1,0 +1,12 @@
+flowchart LR
+    T["A task"] --> C{"Official grade and a custom task?"}
+    C -- yes --> X["skipped"]
+    C -- no --> O{"officialScore set?"}
+    O -- yes --> U1["use the official score"]
+    O -- no --> M{"Expected grade?"}
+    M -- yes --> S{"studentReportedScore set?"}
+    S -- yes --> U2["use the self-reported score"]
+    S -- no --> X
+    M -- no --> Z{"empty tasks count as zero?"}
+    Z -- yes --> U3["count as 0"]
+    Z -- no --> X
