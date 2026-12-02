@@ -123,7 +123,6 @@ export function ProfessorClassDetail() {
                                     onSaved={classRead.setData}
                                 />
                                 <ClassGradingSettings
-                                    key={schoolClass.updatedAt}
                                     schoolClass={schoolClass}
                                     onSaved={classRead.setData}
                                 />
