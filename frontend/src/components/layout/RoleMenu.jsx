@@ -99,7 +99,7 @@ export function RoleMenu({ role }) {
                                 className={MENU_LINK}
                             >
                                 <Icon aria-hidden="true" />
-                                <span className="flex-1">{item.label}</span>
+                                <span className="flex-1 truncate">{item.label}</span>
                                 {item.count && summary?.[item.count] > 0 && (
                                     <Badge
                                         aria-label={`${summary[item.count]} waiting`}
