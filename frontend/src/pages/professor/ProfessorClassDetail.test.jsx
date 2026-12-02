@@ -171,6 +171,7 @@ describe("ProfessorClassDetail", () => {
     it("opens the class record at the old Attendance address", async () => {
         await renderPage(
             {
+                "GET /classes/:id": () => ({ data: { ...CLASS, tasks: [] } }),
                 "GET /classes/:id/students": () => ({ data: [] }),
                 "GET /classes/:id/score-changes": () => ({ data: [] }),
             },
