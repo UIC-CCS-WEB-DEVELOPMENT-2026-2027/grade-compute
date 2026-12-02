@@ -462,7 +462,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-77 · Parent: linked students and official subjects
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-parent-portal
 - Areas: parent (features, pages); backend-api (`/api/parent/students/{id}/enrolments`)
 - Spec: `spec/roles/parent.md` §3–§6; `spec/api.md` §5.7. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: `/parent` shows a card per approved linked student with their official subjects, final grades and status; a student's page has a semester picker and each official subject read-only with term tabs and official scores only (no self-reported scores, custom tasks, targets or sandbox); an unlinked student is a 404; a parent can remove a link; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
