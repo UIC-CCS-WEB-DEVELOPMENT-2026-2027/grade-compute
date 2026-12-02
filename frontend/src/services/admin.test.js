@@ -5,7 +5,9 @@ import { fakeApi } from "@/test/api";
 import {
     approveProfessor,
     createAdministrator,
+    fetchAdminClass,
     fetchAdminClasses,
+    fetchAdminSubjects,
     fetchAdminSummary,
     fetchAdminUser,
     fetchAdminUsers,
@@ -15,6 +17,7 @@ import {
     rejectVerificationRequest,
     setAccountStatus,
     setTemporaryPassword,
+    updateSubject,
 } from "./admin.js";
 
 describe("admin service (T-JM-71)", () => {
@@ -98,5 +101,21 @@ describe("admin service (T-JM-71)", () => {
         expect(server.callsTo("PUT", "/admin/users/3/temporary-password")[0].body).toEqual({
             password: "Temp#2026",
         });
+    });
+
+    it("reads a class and the subjects, and edits a subject (T-JM-74)", async () => {
+        const server = fakeApi({
+            "GET /admin/classes/:id": () => ({ data: { id: 12, roster: [] } }),
+            "GET /admin/subjects": () => ({
+                data: [{ id: 5 }],
+                meta: { current_page: 1, last_page: 1, total: 1 },
+            }),
+            "PATCH /admin/subjects/:id": ({ body }) => ({ data: { id: 5, ...body } }),
+        });
+
+        expect((await fetchAdminClass(12)).roster).toEqual([]);
+        expect((await fetchAdminSubjects({ search: "IT" })).items).toEqual([{ id: 5 }]);
+        expect((await updateSubject(5, { subjectName: "Web" })).subjectName).toBe("Web");
+        expect(server.callsTo("GET", "/admin/subjects")[0].query).toEqual({ search: "IT" });
     });
 });
