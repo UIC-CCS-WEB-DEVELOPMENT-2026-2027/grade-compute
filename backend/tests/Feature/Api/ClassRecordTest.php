@@ -1,0 +1,223 @@
+<?php
+
+// The class record's one save, PUT /api/classes/{id}/record (spec/api.md §5.6,
+// spec/roles/professor.md §5, T-JM-86): new and changed tasks and official
+// scores in one transaction or none, errors by path, a 409 for a task or score
+// saved elsewhere, each change to a saved score recorded, and what the student
+// sees.
+
+use App\Models\ComputationRule;
+use App\Models\Enrolment;
+use App\Models\SchoolClass;
+use App\Models\Score;
+use App\Models\ScoreChange;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->withHeader('Origin', 'http://localhost:5173');
+    $this->professor = User::factory()->professor()->create(['name' => 'Prof. Rivera']);
+    $rule = ComputationRule::factory()->create([
+        'user_id' => $this->professor->id,
+        'criteria' => [
+            ['id' => 'labs', 'name' => 'Labs', 'weight' => 0.6, 'children' => []],
+            ['id' => 'exam', 'name' => 'Exam', 'weight' => 0.4, 'children' => []],
+        ],
+        'effective_multipliers' => ['labs' => 0.6, 'exam' => 0.4],
+    ]);
+    $this->class = SchoolClass::factory()->forProfessor($this->professor)->create(['computation_rule_id' => $rule->id]);
+    $this->student = User::factory()->create();
+    $this->enrolment = Enrolment::factory()->create(['school_class_id' => $this->class->id, 'student_id' => $this->student->id]);
+    $this->lab = Task::create([
+        'school_class_id' => $this->class->id, 'term' => 'prelim', 'criterion_key' => 'labs', 'sequence_number' => 1,
+        'title' => 'Lab 1', 'max_score' => 50, 'created_by' => $this->professor->id,
+    ]);
+});
+
+function saveRecord(array $body)
+{
+    return test()->actingAs(test()->professor)->putJson('/api/classes/'.test()->class->id.'/record', [
+        'tasks' => [], 'scores' => [], ...$body,
+    ]);
+}
+
+/** A new task of the save, as the browser sends it. */
+function newRecordTask(string $key, array $fields = []): array
+{
+    return ['id' => null, 'key' => $key, 'term' => 'prelim', 'criterionKey' => 'labs', 'title' => 'Lab 2', 'maxScore' => 20, 'updatedAt' => null, ...$fields];
+}
+
+/** A saved task, changed, with the updatedAt it was loaded with. */
+function changedRecordTask(Task $task, array $fields = []): array
+{
+    return [
+        'id' => $task->id, 'key' => null, 'term' => $task->term, 'criterionKey' => $task->criterion_key,
+        'title' => $task->title, 'maxScore' => $task->max_score, 'updatedAt' => $task->updated_at->toJSON(), ...$fields,
+    ];
+}
+
+/** A cell of the record: a task's id (or a new task's key) and the student. */
+function recordCell(int|string $taskId, ?string $score, ?Enrolment $enrolment = null): array
+{
+    $enrolment ??= test()->enrolment;
+    $row = is_int($taskId) ? Score::where('task_id', $taskId)->where('enrolment_id', $enrolment->id)->first() : null;
+
+    return ['taskId' => $taskId, 'enrolmentId' => $enrolment->id, 'officialScore' => $score, 'updatedAt' => $row?->updated_at?->toJSON()];
+}
+
+it('adds new tasks numbered next in their criterion, with the scores typed under them', function () {
+    $response = saveRecord([
+        'tasks' => [newRecordTask('new-1'), newRecordTask('new-2', ['criterionKey' => 'exam', 'title' => 'Prelim Exam', 'maxScore' => 100])],
+        'scores' => [recordCell('new-1', '18'), recordCell('new-2', '77'), recordCell($this->lab->id, '45')],
+    ])->assertOk();
+
+    $lab2 = Task::where('title', 'Lab 2')->sole();
+    $exam = Task::where('title', 'Prelim Exam')->sole();
+    expect([$lab2->sequence_number, $exam->sequence_number])->toBe([2, 1])
+        ->and($lab2->enrolment_id)->toBeNull()
+        ->and($lab2->created_by)->toBe($this->professor->id)
+        ->and($response->json('data.tasks.0'))->toMatchArray(['id' => $lab2->id, 'key' => 'new-1', 'sequenceNumber' => 2, 'title' => 'Lab 2', 'maxScore' => 20])
+        ->and($response->json('data.scores'))->toHaveCount(3)
+        ->and($response->json('data.scores.0'))->toMatchArray(['taskId' => $lab2->id, 'officialScore' => 18])
+        ->and(Score::where('enrolment_id', $this->enrolment->id)->orderBy('task_id')->pluck('official_score', 'task_id')->all())
+        ->toBe([$this->lab->id => 45, $lab2->id => 18, $exam->id => 77]);
+});
+
+it('changes a task in place, and keeps its term and criterion', function () {
+    saveRecord(['tasks' => [changedRecordTask($this->lab, ['title' => 'TLA.1', 'maxScore' => 40, 'term' => 'finals', 'criterionKey' => 'exam'])]])
+        ->assertOk()
+        ->assertJsonPath('data.tasks.0.key', null)
+        ->assertJsonPath('data.tasks.0.title', 'TLA.1');
+
+    expect($this->lab->fresh()->only('title', 'max_score', 'term', 'criterion_key'))
+        ->toBe(['title' => 'TLA.1', 'max_score' => 40, 'term' => 'prelim', 'criterion_key' => 'labs']);
+});
+
+it('saves nothing when a cell is refused, with each error under its path', function () {
+    saveRecord([
+        'tasks' => [newRecordTask('new-1', ['title' => '  ', 'maxScore' => 0]), changedRecordTask($this->lab, ['title' => str_repeat('a', 101)])],
+        'scores' => [recordCell($this->lab->id, '45'), recordCell($this->lab->id, '51')],
+    ])->assertUnprocessable()->assertJsonValidationErrors([
+        'tasks.0.title' => 'Please enter a task name.',
+        'tasks.0.maxScore' => 'Please enter a whole-number maximum score greater than zero.',
+        'tasks.1.title' => 'Use 100 characters or fewer.',
+    ]);
+
+    saveRecord(['tasks' => [newRecordTask('new-1')], 'scores' => [recordCell('new-1', '21'), recordCell($this->lab->id, '4.5')]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'scores.0.officialScore' => 'Enter a score between 0 and 20.',
+            'scores.1.officialScore' => 'Enter a score between 0 and 50.',
+        ]);
+
+    expect(Task::count())->toBe(1)->and(Score::count())->toBe(0);
+});
+
+it("checks each score against its task's new maximum", function () {
+    saveRecord(['tasks' => [changedRecordTask($this->lab, ['maxScore' => 10])], 'scores' => [recordCell($this->lab->id, '12')]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['scores.0.officialScore' => 'Enter a score between 0 and 10.']);
+});
+
+it('refuses a maximum below a score the task keeps, the student’s own included', function () {
+    saveRecord(['scores' => [recordCell($this->lab->id, '45')]])->assertOk();
+
+    saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['maxScore' => 40])]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['tasks.0.maxScore' => 'Some scores are higher than this maximum.']);
+
+    // Lowered together with the score it would leave above: allowed.
+    saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['maxScore' => 40])], 'scores' => [recordCell($this->lab->id, '38')]])
+        ->assertOk();
+
+    Score::where('task_id', $this->lab->id)->update(['student_reported_score' => 39]);
+    saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['maxScore' => 30])], 'scores' => [recordCell($this->lab->id, '30')]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['tasks.0.maxScore' => 'Some scores are higher than this maximum.']);
+});
+
+it('records each change to a saved score with the reason, but not a first score', function () {
+    saveRecord(['scores' => [recordCell($this->lab->id, '42')]])->assertOk();
+    expect(ScoreChange::count())->toBe(0);
+    $first = Score::sole()->official_scored_at;
+
+    $this->travel(5)->minutes();
+    saveRecord(['scores' => [recordCell($this->lab->id, '45')], 'reason' => '  Rechecked  '])->assertOk();
+
+    $change = ScoreChange::sole();
+    expect($change->only('old_score', 'new_score', 'changed_by', 'reason'))
+        ->toBe(['old_score' => 42, 'new_score' => 45, 'changed_by' => $this->professor->id, 'reason' => 'Rechecked'])
+        ->and(Score::sole()->official_scored_at->equalTo($first))->toBeTrue();
+
+    saveRecord(['scores' => [recordCell($this->lab->id, null)]])->assertOk();
+    expect(Score::sole()->only('official_score', 'official_scored_at'))->toBe(['official_score' => null, 'official_scored_at' => null])
+        ->and(ScoreChange::latest('id')->first()->new_score)->toBeNull();
+});
+
+it('saves nothing when a task or a score was saved elsewhere, and answers both as they are now', function () {
+    saveRecord(['scores' => [recordCell($this->lab->id, '40')]])->assertOk();
+    $loadedTask = changedRecordTask($this->lab->fresh(), ['title' => 'Lab one']);
+    $loadedCell = recordCell($this->lab->id, '41');
+    $this->travel(1)->minutes();
+    // Another tab saves the task and the score.
+    saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['title' => 'Lab 1A'])], 'scores' => [recordCell($this->lab->id, '44')]])->assertOk();
+
+    $response = saveRecord(['tasks' => [newRecordTask('new-1'), $loadedTask], 'scores' => [$loadedCell]])
+        ->assertConflict()
+        ->assertJsonPath('message', 'This was changed since you opened it.');
+
+    expect($response->json('current.tasks.0'))->toMatchArray(['id' => $this->lab->id, 'title' => 'Lab 1A'])
+        ->and($response->json('current.scores.0'))->toMatchArray(['taskId' => $this->lab->id, 'officialScore' => 44])
+        ->and(Task::count())->toBe(1)
+        ->and($this->lab->fresh()->title)->toBe('Lab 1A')
+        ->and(Score::sole()->official_score)->toBe(44);
+});
+
+it("refuses cells and tasks that aren't the class's, and new tasks without a key of their own", function () {
+    $other = SchoolClass::factory()->forProfessor($this->professor)->create(['computation_rule_id' => $this->class->computation_rule_id]);
+    $otherTask = Task::create(['school_class_id' => $other->id, 'term' => 'prelim', 'criterion_key' => 'labs', 'sequence_number' => 1, 'title' => 'X', 'max_score' => 10, 'created_by' => $this->professor->id]);
+    $outsider = Enrolment::factory()->create(['school_class_id' => $other->id]);
+    $custom = Task::create(['school_class_id' => $this->class->id, 'enrolment_id' => $this->enrolment->id, 'term' => 'prelim', 'criterion_key' => 'labs', 'title' => 'Mine', 'max_score' => 10, 'created_by' => $this->student->id]);
+
+    saveRecord([
+        'tasks' => [changedRecordTask($otherTask), newRecordTask('dup'), newRecordTask('dup'), newRecordTask('12')],
+        'scores' => [recordCell($otherTask->id, '1'), recordCell($this->lab->id, '1', $outsider), recordCell($custom->id, '1'), recordCell('nope', '1')],
+    ])->assertUnprocessable()->assertJsonValidationErrors([
+        'tasks.0.id' => 'This task is not in this class.',
+        'tasks.2.key' => 'Give each new task its own key.',
+        'tasks.3.key' => 'Give each new task its own key.',
+        'scores.1.officialScore' => 'This score is not in this class.',
+        'scores.2.officialScore' => 'This score is not in this class.',
+        'scores.3.officialScore' => 'This score is not in this class.',
+    ]);
+});
+
+it('refuses a criterion the rule does not have, and more than 500 scores', function () {
+    saveRecord(['tasks' => [newRecordTask('new-1', ['criterionKey' => 'quizzes'])]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['tasks.0.criterionKey' => "Choose one of this class's criteria."]);
+
+    saveRecord(['scores' => array_fill(0, 501, recordCell($this->lab->id, '1'))])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['scores' => 'Save at most 500 scores at a time.']);
+});
+
+it("is only for the class's professor", function () {
+    $this->actingAs(User::factory()->professor()->create())
+        ->putJson("/api/classes/{$this->class->id}/record", ['tasks' => [], 'scores' => []])
+        ->assertNotFound();
+    $this->actingAs($this->student)
+        ->putJson("/api/classes/{$this->class->id}/record", ['tasks' => [], 'scores' => []])
+        ->assertForbidden();
+});
+
+it('shows the student a saved score at once, locked as official', function () {
+    saveRecord(['tasks' => [newRecordTask('new-1')], 'scores' => [recordCell('new-1', '18')]])->assertOk();
+
+    $task = $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")
+        ->assertOk()->json('data.grades.prelim.labs');
+    expect(collect($task)->firstWhere('title', 'Lab 2'))->toMatchArray(['officialScore' => 18, 'maxScore' => 20]);
+});
