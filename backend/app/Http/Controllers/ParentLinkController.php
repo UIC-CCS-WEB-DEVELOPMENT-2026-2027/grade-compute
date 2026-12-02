@@ -2,21 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ParentLink\StoreParentLinkRequest;
 use App\Http\Resources\ParentLinkResource;
 use App\Models\ParentLink;
+use App\Models\ParentLinkCode;
+use App\Models\StudentGuardian;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Parent links, from the student's side and the list a parent sees too
- * (spec/api.md §5.7, spec/roles/parent.md §2). A parent's own request
- * (POST /api/parent-links) comes with the parent portal (T-JM-11).
+ * Parent links (spec/api.md §5.7, spec/roles/parent.md §2): a parent's request
+ * through their A/B variant, the student's answer, and the list each of them sees.
  */
 class ParentLinkController extends Controller
 {
     public const NOT_WAITING = "This request isn't waiting for your answer.";
+
+    public const CODE_NOT_VALID = "This code isn't valid. Ask the student for a new one.";
+
+    public const DETAILS_DONT_MATCH = "These details don't match a student's guardian details. Ask the student to check their Settings.";
+
+    public const ALREADY_LINKED = "You're already linked to this student, or waiting for the school to confirm.";
+
+    /**
+     * POST /api/parent-links: a parent asks to be linked to a student through
+     * their variant. A (a link code) is the student's agreement already, so it
+     * goes to an administrator; B (guardian details) and C (the student's name
+     * and number) wait for the student. C answers the same whether or not a
+     * student matches, so it can't be used to find out who is a student.
+     */
+    public function store(StoreParentLinkRequest $request): JsonResponse|Response
+    {
+        $parent = $request->user();
+        $data = $request->validated();
+
+        return match ($request->variant()) {
+            'code' => $this->requestWithCode($parent, $data),
+            'details' => $this->requestWithDetails($parent, $data),
+            'name_number' => $this->requestWithNameAndNumber($parent, $data),
+        };
+    }
 
     /**
      * GET /api/parent-links: the user's links and requests, newest first.
@@ -70,6 +102,110 @@ class ParentLinkController extends Controller
         $parentLink->delete();
 
         return response()->noContent();
+    }
+
+    /** @param  array<string, string>  $data */
+    private function requestWithCode(User $parent, array $data): JsonResponse
+    {
+        $code = ParentLinkCode::with('student')
+            ->where('code_hash', ParentLinkCode::hashOf($data['code']))
+            ->where('expires_at', '>', now())
+            ->first();
+        if ($code === null || ! $this->isActiveStudent($code->student)) {
+            throw ValidationException::withMessages(['code' => self::CODE_NOT_VALID]);
+        }
+        abort_if($this->hasOpenLink($parent, $code->student), 409, self::ALREADY_LINKED);
+
+        $link = DB::transaction(function () use ($parent, $code, $data) {
+            // A used code stops working.
+            $code->delete();
+
+            return $this->newRequest($parent, $code->student, $data['relationship'], 'code', 'pending');
+        });
+
+        return (new ParentLinkResource($link))->response()->setStatusCode(201);
+    }
+
+    /** @param  array<string, string>  $data */
+    private function requestWithDetails(User $parent, array $data): JsonResponse
+    {
+        $name = mb_strtolower($data['name']);
+        $matches = $this->studentsNumbered($data['studentNumber'])
+            ->filter(fn (User $student) => $student->guardians->contains(
+                fn (StudentGuardian $guardian) => $guardian->email === $data['email']
+                    && mb_strtolower(trim($guardian->name)) === $name,
+            ));
+        if ($matches->count() !== 1) {
+            throw ValidationException::withMessages(['details' => self::DETAILS_DONT_MATCH]);
+        }
+        $student = $matches->first();
+        abort_if($this->hasOpenLink($parent, $student), 409, self::ALREADY_LINKED);
+
+        $link = DB::transaction(fn () => $this->newRequest(
+            $parent, $student, $data['relationship'], 'details', 'waiting_for_student',
+        ));
+
+        return (new ParentLinkResource($link))->response()->setStatusCode(201);
+    }
+
+    /** @param  array<string, string>  $data */
+    private function requestWithNameAndNumber(User $parent, array $data): Response
+    {
+        $name = mb_strtolower($data['studentName']);
+        $matches = $this->studentsNumbered($data['studentNumber'])
+            ->filter(fn (User $student) => mb_strtolower(trim($student->name)) === $name);
+        // Only one clear match makes a request; the answer is the same either way.
+        if ($matches->count() === 1 && ! $this->hasOpenLink($parent, $matches->first())) {
+            DB::transaction(fn () => $this->newRequest(
+                $parent, $matches->first(), $data['relationship'], 'name_number', 'waiting_for_student',
+            ));
+        }
+
+        return response()->noContent(202);
+    }
+
+    /**
+     * Active students with this student number, with their guardian details.
+     *
+     * @return Collection<int, User>
+     */
+    private function studentsNumbered(string $number): Collection
+    {
+        return User::where('role', 'student')
+            ->where('status', 'active')
+            ->whereHas('profile', fn ($query) => $query->where('student_number', $number))
+            ->with('guardians')
+            ->get();
+    }
+
+    private function isActiveStudent(?User $user): bool
+    {
+        return $user !== null && $user->role === 'student' && $user->status === 'active';
+    }
+
+    /** A link or a request between them that isn't rejected. */
+    private function hasOpenLink(User $parent, User $student): bool
+    {
+        return $parent->linksAsParent()
+            ->where('student_id', $student->id)
+            ->where('status', '!=', 'rejected')
+            ->exists();
+    }
+
+    /** A new request (in the caller's transaction); a rejected one between the two is replaced. */
+    private function newRequest(User $parent, User $student, string $relationship, string $method, string $status): ParentLink
+    {
+        $parent->linksAsParent()->where('student_id', $student->id)->delete();
+
+        return $parent->linksAsParent()
+            ->create([
+                'student_id' => $student->id,
+                'relationship' => $relationship,
+                'method' => $method,
+                'status' => $status,
+            ])
+            ->setRelation('student', $student->load('profile'))
+            ->setRelation('parent', $parent);
     }
 
     /** Only its student answers, and only while the request waits for them (409 otherwise). */

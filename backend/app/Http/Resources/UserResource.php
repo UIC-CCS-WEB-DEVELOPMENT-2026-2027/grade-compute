@@ -28,6 +28,8 @@ class UserResource extends JsonResource
             'mustChangePassword' => $this->must_change_password,
             // Asked of the database, so the photo itself isn't loaded.
             'hasPhoto' => $this->profile()->whereNotNull('photo')->exists(),
+            // A parent's A/B variant, so "Link a student" asks only for its fields.
+            'linkVariant' => $this->parentLinkVariant(),
         ];
     }
 }
