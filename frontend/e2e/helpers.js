@@ -39,6 +39,25 @@ export async function signIn(page, { email, password = PASSWORD }) {
     await page.getByRole("button", { name: "Log In" }).click();
 }
 
+// Signs in an account a test made (any role), and waits for its landing page.
+export async function signInTo(page, email, landing) {
+    await page.goto("/");
+    await signIn(page, { email });
+    await page.waitForURL(`**${landing}`);
+}
+
+// Pastes text into a field as a copy from a spreadsheet would (a paste event
+// with the text in its clipboard data).
+export async function paste(field, text) {
+    await field.evaluate((input, value) => {
+        const data = new DataTransfer();
+        data.setData("text/plain", value);
+        input.dispatchEvent(
+            new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+        );
+    }, text);
+}
+
 // Adds a subject through the Add subject form on My Subjects.
 export async function addSubject(page, code, name = "End-to-end Subject") {
     await page.goto("/student/subject?add=subject");

@@ -1,10 +1,11 @@
-// Test data the API can't make yet, made straight in the API's database with
-// `php artisan tinker` and the back end's model factories (T-JM-57): a
-// professor's class with its join code, a link an administrator proposes,
-// official score changes, and a parent's link request. The professor and
-// administrator workspaces (T-JM-9, T-JM-10) and the parent portal (T-JM-11)
-// will make these through the app instead. Every call makes new records for a
-// student the tests made, so the seed data is never changed.
+// Test data made straight in the API's database with `php artisan tinker` and
+// the back end's model factories (T-JM-57, T-JM-79): the accounts and records
+// a test needs before its own flow starts, such as a professor's class with
+// its join code, a link an administrator proposes, official score changes,
+// or a parent's link request. Each role's own flows are then driven through
+// the app (professor.spec.js, admin.spec.js, parent.spec.js). Every call
+// makes new records for accounts the tests made, so the seed data is never
+// changed.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PASSWORD, newEmail } from "./helpers.js";
@@ -155,5 +156,152 @@ export function createParentRequest(email, parentName, status = "waiting_for_stu
             'status' => ${php(status)},
         ]);
         echo json_encode(['parentName' => $parent->name]);
+    `);
+}
+
+// A new account of any role, as the app would have it: active (or the given
+// status), with its profile; a parent with the given link variant. Returns
+// its email; the password is PASSWORD.
+export function createAccount(role, name, { status = "active", variant = null } = {}) {
+    const email = newEmail(`${role}-${name.toLowerCase().replace(/\W+/g, "-")}`);
+    runPhp(`
+        $user = App\\Models\\User::factory()->create([
+            'name' => ${php(name)},
+            'email' => ${php(email)},
+            'password' => ${php(PASSWORD)},
+            'role' => ${php(role)},
+            'status' => ${php(status)},
+        ]);
+        $user->profile()->create([
+            'program_section' => ${php(role)} === 'student' ? 'BSIT-3C' : null,
+            'parent_link_variant' => ${variant === null ? "null" : php(variant)},
+        ]);
+        echo json_encode(['ok' => true]);
+    `);
+    return email;
+}
+
+// PHP that finds the professor's "E2E Lab Rule" (Labs 60%, Exam 40%, every
+// setting's default, as the rule editor saves it), making it the first time,
+// in $professor and $rule.
+function labRulePhp(professorEmail) {
+    return `
+        $professor = App\\Models\\User::where('email', ${php(professorEmail)})->firstOrFail();
+        $rule = $professor->computationRules()->firstOrCreate(['rule_name' => 'E2E Lab Rule'], [
+            'tags' => ['Undergraduate'],
+            'schools' => [],
+            'criteria' => [
+                ['id' => 'labs', 'name' => 'Labs', 'weight' => 0.6, 'children' => []],
+                ['id' => 'exam', 'name' => 'Exam', 'weight' => 0.4, 'children' => []],
+            ],
+            'effective_multipliers' => ['labs' => 0.6, 'exam' => 0.4],
+            'settings' => App\\Support\\RuleSettings::normalize([]),
+        ]);
+    `;
+}
+
+// The professor's own rule, "E2E Lab Rule". Returns { ruleId }.
+export function createProfessorRule(professorEmail) {
+    return runPhp(`
+        ${labRulePhp(professorEmail)}
+        echo json_encode(['ruleId' => $rule->id]);
+    `);
+}
+
+// A class of the professor's this semester with their "E2E Lab Rule", the
+// students enrolled (by email), and its tasks:
+// [{ term, criterionKey, title, maxScore, scores: { email: score } }].
+// Returns { classId, joinCode }.
+export function createTeachingClass(
+    professorEmail,
+    { code, name, section = "BSIT-3C", students = [], tasks = [] },
+) {
+    return runPhp(`
+        ${labRulePhp(professorEmail)}
+        $now = App\\Support\\Semesters::current();
+        $class = App\\Models\\SchoolClass::create([
+            'subject_id' => App\\Models\\Subject::findOrCreateFor(${php(code)}, ${php(name)}, $professor)->id,
+            'professor_id' => $professor->id,
+            'created_by' => $professor->id,
+            'program_section' => ${php(section)},
+            'semester' => $now['semester'],
+            'academic_year' => $now['academicYear'],
+            'units' => 3,
+            'computation_rule_id' => $rule->id,
+            'status' => 'verified',
+            'join_code' => App\\Models\\SchoolClass::newJoinCode(),
+        ]);
+        $enrolments = [];
+        foreach (json_decode(${php(JSON.stringify(students))}, true) as $email) {
+            $student = App\\Models\\User::where('email', $email)->firstOrFail();
+            $enrolments[$email] = $class->enrolments()->create([
+                'student_id' => $student->id,
+                'desired_final_grade' => 90,
+            ]);
+        }
+        foreach (json_decode(${php(JSON.stringify(tasks))}, true) as $data) {
+            $task = $class->tasks()->create([
+                'term' => $data['term'],
+                'criterion_key' => $data['criterionKey'],
+                'sequence_number' => $class->tasks()->where('term', $data['term'])
+                    ->where('criterion_key', $data['criterionKey'])->count() + 1,
+                'title' => $data['title'],
+                'max_score' => $data['maxScore'],
+                'created_by' => $professor->id,
+            ]);
+            foreach ($data['scores'] ?? [] as $email => $score) {
+                $task->scores()->create([
+                    'enrolment_id' => $enrolments[$email]->id,
+                    'official_score' => $score,
+                    'official_scored_at' => now()->subDay(),
+                    'official_scored_by' => $professor->id,
+                ]);
+            }
+        }
+        echo json_encode(['classId' => $class->id, 'joinCode' => $class->join_code]);
+    `);
+}
+
+// A subject the student added themselves this semester, with its waiting
+// verification request (F4), on the first template rule.
+export function createOwnSubject(studentEmail, code, name, professorName = "Prof. Elena Reyes") {
+    return runPhp(`
+        $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
+        $rule = App\\Models\\ComputationRule::query()->whereNull('user_id')->orderBy('id')->firstOrFail();
+        $enrolment = App\\Support\\StudentSubjects::add($student, [
+            'subjectCode' => ${php(code)},
+            'subjectName' => ${php(name)},
+            'professorName' => ${php(professorName)},
+            'programSection' => 'BSIT-3C',
+            'computationRuleId' => $rule->id,
+        ]);
+        echo json_encode(['enrolmentId' => $enrolment->id]);
+    `);
+}
+
+// A link between a parent and a student, as Mother, in the given status.
+// Returns { linkId, studentId }.
+export function createParentLink(parentEmail, studentEmail, status = "pending", method = "code") {
+    return runPhp(`
+        $parent = App\\Models\\User::where('email', ${php(parentEmail)})->firstOrFail();
+        $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
+        $link = App\\Models\\ParentLink::create([
+            'parent_id' => $parent->id,
+            'student_id' => $student->id,
+            'relationship' => 'Mother',
+            'method' => ${php(method)},
+            'status' => ${php(status)},
+        ]);
+        echo json_encode(['linkId' => $link->id, 'studentId' => $student->id]);
+    `);
+}
+
+// The student's link code (spec/roles/parent.md §2), as "Create a link code"
+// makes it. Returns { code }.
+export function createLinkCode(studentEmail) {
+    return runPhp(`
+        $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
+        $issued = App\\Models\\ParentLinkCode::issueFor($student);
+        echo json_encode(['code' => $issued['code']]);
     `);
 }
