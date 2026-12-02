@@ -1,18 +1,22 @@
-# The class-record run: T-JM-89, T-JM-86, T-JM-87 and T-JM-88, unattended
+# The class-record run: T-JM-89, T-JM-86, T-JM-87, T-JM-88 and T-JM-90, unattended
 
 One Claude Code session builds the demo roster and the class record, from T-JM-89 to T-JM-88,
-without the owner. The owner gives input only at the **start** (the prompt in §9) and at the
-**end** (the spec sitting in §6 and the pull-request numbers in §8). This file is the run's
-rulebook: the session reads it in full before anything else. It follows the role workflow's
-pattern (`docs/roles/WORKFLOW.md`, finished), with the differences in §1.
+then archives and updates the docs (T-JM-90), without the owner. The owner gives input only at
+the **start** (the prompt in §10) and at the **end** (the spec sitting in §6 and the
+pull-request numbers in §9). This file is the run's rulebook: the session reads it in full
+before anything else. It follows the role workflow's pattern (`docs/roles/WORKFLOW.md`,
+finished), with the differences in §1.
 
 ## 1. Owner decisions for this run (2026-12-02)
 
-- **Scope:** the four tasks on `docs/BOARD.md` (`roles`), built exactly as their approved spec
-  text says: `docs/proposals/demo-roster-spec.md` (T-JM-89) and
+- **Scope:** the four build tasks on `docs/BOARD.md` (`roles`), built exactly as their approved
+  spec text says: `docs/proposals/demo-roster-spec.md` (T-JM-89) and
   `docs/proposals/class-record-spec.md` (T-JM-86 to T-JM-88). **Not in the run:** Excel import and
   export, a warning on the app's own links for unsaved changes (it needs a data router; the
   approved text covers closing and reloading only), and anything else on the board.
+- **Clean-up last (owner request, 2026-12-02):** after the spec sitting, T-JM-90 archives the
+  documents the run has finished with and updates the docs that describe what changed (§7). It
+  takes over T-JM-85's `AGENTS.md` §4 test counts; T-JM-85 keeps its other two items.
 - **The spec text is already approved** (steps 1–2 of `AGENTS.md` §2). The run builds against it
   and doesn't draft new behaviour. Where the text leaves a detail open, pick the **simplest option
   consistent with the rest of the app and the spec**, and list it under "Choices made without
@@ -34,7 +38,7 @@ pattern (`docs/roles/WORKFLOW.md`, finished), with the differences in §1.
 - **Claims:** every task is claimed on `main` for **June-05** when it starts, even while earlier
   ones are still claimed (the one-claim rule is waived for this run).
 - **Locks:** LOCK-data and LOCK-spec are taken once, before the first seeder change, and held for
-  the whole run. They are freed on the last branch at the very end (§8).
+  the whole run. They are freed on the last branch at the very end (§9).
 - **Spec edits at the end, on each task's own branch** (§6): each task's pull request carries its
   own spec edits, as its board block says, but they are written in one sitting with the owner
   after the last task is built.
@@ -57,7 +61,7 @@ pattern (`docs/roles/WORKFLOW.md`, finished), with the differences in §1.
 
 ## 3. Order, branches and stacking
 
-The first branch starts from `main` after PR #262 (these four tasks and this file) is merged. Each
+The first branch starts from `main` after PR #262 (these five tasks and this file) is merged. Each
 later branch starts from the previous one's, so each pull request shows only its own task. When an
 earlier branch gets a later commit, merge it into the next branches (merge, never rebase).
 
@@ -67,6 +71,7 @@ earlier branch gets a later commit, merge it into the next branches (merge, neve
 | 2 | T-JM-86 · The class record, one sheet per term | `Manla_feat-class-record` | `class-record-spec.md` A1, A2, A4 (first two bullets), A5, A6, A9 |
 | 3 | T-JM-87 · Attendance on the term sheets | `Manla_feat-record-attendance` | `class-record-spec.md` A1 and A6 (the `[T-JM-87]` parts), A3, A7, A8, A9 |
 | 4 | T-JM-88 · Working faster in the class record | `Manla_feat-record-shortcuts` | `class-record-spec.md` A1 and A3 (the `[T-JM-88]` parts), A4 (the rest), A9 |
+| 5 | T-JM-90 · Docs and archive after the class-record run | `Manla_docs-record-cleanup` | none: no spec change (§7) |
 
 **If a task can't be finished:** commit and push what works, list the rest under "Stopped or
 skipped, and why", and go on with the next task only if it doesn't depend on the unfinished part.
@@ -93,7 +98,7 @@ Never leave a branch with failing checks: revert the unfinished part instead.
    end-to-end tests that used it are updated.
 7. Run the common checks (§5), commit (one logical change per commit, files staged by name,
    `type(scope): summary`), and push the branch.
-8. Write the task's notes for the summary (§7) as you go: what it does, checks and results,
+8. Write the task's notes for the summary (§8) as you go: what it does, checks and results,
    choices made without asking, anything skipped, bugs found elsewhere.
 
 **Notes per task:**
@@ -158,32 +163,71 @@ A1, A3, A4 and A6): apply each part on its own task's branch, after the merge fr
 before, so each pull request shows only its own part. The `[T-JM-n]` tags themselves are never
 written into the spec. A declined edit is left out and listed.
 
-## 7. The final summary
+## 7. Clean-up: T-JM-90, after the spec sitting
 
-When the spec sitting is done, stop with one summary, in this order:
+The run's last task archives what the run has finished with and brings the docs up to date
+(owner request, 2026-12-02). Claim it with the others, branch `Manla_docs-record-cleanup` from
+`Manla_feat-record-shortcuts` after its spec commit. No code, no behaviour and no spec changes.
+
+1. **Archive, in a move-only commit** (`git mv`; `AGENTS.md` §8: a commit that moves files changes
+   nothing else), `docs(archive): …`:
+   - `docs/class-record/WORKFLOW.md` → `docs/archive/CLASS_RECORD_WORKFLOW.md`
+   - `docs/roles/WORKFLOW.md` → `docs/archive/ROLES_WORKFLOW.md` (the role run, finished)
+   - `docs/proposals/class-record-spec.md` and `docs/proposals/demo-roster-spec.md` →
+     `docs/archive/proposals/`
+
+   Folders left empty go. Anything else that looks finished is listed in the summary for the
+   owner, not moved.
+2. **Fix the links, in a separate commit:** every link or path to a moved file, found with a
+   search outside `docs/archive/`: `docs/proposals/README.md` (each row says it was applied, by
+   which task, and links to the archived file), `docs/BOARD.md` (the Spec lines that name the
+   moved files; nothing else on the board changes), `AGENTS.md`, and the other guides.
+3. **Update the docs that describe what changed, in a separate commit:** search `docs/` (outside
+   `docs/archive/` and `docs/defense/`), `AGENTS.md` and `README.md` for the Scores tab, the
+   Attendance tab, the per-criterion grid, the Class summary card, `official-scores` as the
+   professor's save, and the seed data, and make each say what the app does now. At least:
+   - `AGENTS.md` §4: the test counts from a run on this branch (Vitest, Pest and end-to-end, with
+     the date) and the `docs/` folders; §5 if a folder changed
+   - `docs/BEHAVIOUR_CHECKLIST.md`: the professor's section, for the class record, attendance on
+     the sheets and the shortcuts
+   - `docs/qa/SETUP.md` and `docs/qa/README.md`, if T-JM-89 and the class-record tasks left
+     anything out (`qa:roster`)
+   - `docs/DEVELOPER_GUIDE.md`, `docs/AGENT_GUIDE.md`, `docs/AI_WORKFLOW.md` and `docs/ai-context/`,
+     where they name what changed
+
+   Where it's unclear whether a passage should change, leave it and list it in the summary.
+4. **Not touched:** `SPEC.md` and `spec/` (done in §6), `docs/defense/` (its own skill, run only
+   after the owner's backup reminder), the contents of `docs/archive/`, and the run's notes
+   outside the repository.
+5. Lint, format check and tests pass; commit and push; add its notes to `run-notes.md`.
+
+## 8. The final summary
+
+When T-JM-90 is done, stop with one summary, in this order:
 
 1. Each task: branch, what it does, the checks run and their results.
 2. The spec edits applied, and any declined or corrected.
-3. Choices made without asking.
-4. Stopped or skipped, and why; bugs found outside the tasks.
-5. What the owner needs to do: the order to open and merge the pull requests (§3); what happens
+3. The files archived and the docs updated (T-JM-90), and the passages left for the owner.
+4. Choices made without asking.
+5. Stopped or skipped, and why; bugs found outside the tasks.
+6. What the owner needs to do: the order to open and merge the pull requests (§3); what happens
    on the next deploy (the demo class appears on Maria's account in production and on the test
    site); and on the test site, `qa:roster <tester>` for each tester who reaches the QA tasks that
    need it, then `qa:tasks-load`.
 
-Then ask for the pull-request numbers (§8).
+Then ask for the pull-request numbers (§9).
 
-## 8. After the pull-request numbers
+## 9. After the pull-request numbers
 
-With the numbers, on the **last branch** (`Manla_feat-record-shortcuts`): set every task's State
-to "done in PR #n", free LOCK-data and LOCK-spec, commit (`chore(board)`), and push. The owner
+With the numbers, on the **last branch** (`Manla_docs-record-cleanup`): set every task's State to
+"done in PR #n", free LOCK-data and LOCK-spec, commit (`chore(board)`), and push. The owner
 merges the pull requests in order, so the board is right once the last one is merged. If that
 branch is already merged, make the commit on a new branch from `main` instead.
 
-## 9. The prompt to start the run
+## 10. The prompt to start the run
 
 The prompt is kept with the run's notes, outside the repository
 (`c:/Users/J M/Manla_HTML/record-run/PROMPT.md`), because it names local paths. In short: read
 this file, `AGENTS.md`, `SPEC.md`, the spec files the tasks change, `docs/TEAM_WORKFLOW.md`
-§3–§5, `docs/qa/README.md`, `docs/qa/WRITING_TASKS.md`, both approved proposals and the four
+§3–§5, `docs/qa/README.md`, `docs/qa/WRITING_TASKS.md`, both approved proposals and the five
 board blocks; then follow this workflow exactly, unattended, until the spec sitting.
