@@ -556,7 +556,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-88 · Professor: working faster in the class record
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-record-shortcuts
 - Areas: professor (features, pages); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
 - Spec: `spec/roles/professor.md` §5, §10, §11, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-87. The owner's 12 enhancements (2026-12-02)
 - Done when:
