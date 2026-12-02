@@ -74,18 +74,18 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `score-corrected` | QA-20 (role) | QA203's Lab 1 corrected from 42 to 45, with the change recorded and its reason |
 | `section-fixed` | QA-21 (role) | QA203 BSIT-2B at 2 units, with a new join code |
 | `professor-midterm` | QA-23 (role) | QA203 BSIT-2A's Midterm tasks Lab 2 (50) and Midterm Exam (100), with the student's official 47 and 88 |
-| `class-outcomes` | QA-24 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3 |
-| `attendance` | QA-25 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, yesterday and today in Manila, the student present then late |
-| `lab-rule-copy` | QA-26 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule |
-| `art-not-verified` | QA-27 (role) | QA204's request rejected by the tester's administrator with the note, its class `rejected` (Not verified) |
-| `art-rule-gone` | QA-29 | Art Rule deleted; QA204 on the template |
-| `dropped` | QA-30 | QA204 removed |
-| `midterms` | QA-31 | Both Midterm Exams |
-| `guardian` | QA-33 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
-| `parent-link` | QA-34 (role) | Their parent account linked as Mother, approved by their administrator |
-| `finals-work` | QA-38 | The Finals quizzes, activities, essays and workshops |
-| `drafts` | QA-39 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
-| `finals` | QA-40 | Both Final Exams |
+| `class-outcomes` | QA-26 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3 |
+| `attendance` | QA-27 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, yesterday and today in Manila, the student present then late |
+| `lab-rule-copy` | QA-28 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule |
+| `art-not-verified` | QA-29 (role) | QA204's request rejected by the tester's administrator with the note, its class `rejected` (Not verified) |
+| `art-rule-gone` | QA-31 | Art Rule deleted; QA204 on the template |
+| `dropped` | QA-32 | QA204 removed |
+| `midterms` | QA-33 | Both Midterm Exams |
+| `guardian` | QA-35 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
+| `parent-link` | QA-36 (role) | Their parent account linked as Mother, approved by their administrator |
+| `finals-work` | QA-40 | The Finals quizzes, activities, essays and workshops |
+| `drafts` | QA-41 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
+| `finals` | QA-42 | Both Final Exams |
 
 ## The task list's format
 

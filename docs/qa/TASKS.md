@@ -352,15 +352,15 @@ Your professor account, approved by your administrator, teaches QA203 Web Develo
 2. As your administrator, find your professor account waiting for approval, and approve it.
 3. As your professor, make your own rule Web Lab Rule with Labs 60% and Exam 40%.
 4. Make the class QA203 Web Development for section BSIT-2A, this semester, 3 units, with Web Lab Rule.
-5. In the class's Prelim scores, add Lab 1 under Labs with a maximum of 50, and Prelim Exam under Exam with a maximum of 100.
+5. In the class's Prelim record, type its two tasks: Lab 1 under Labs with 50 items, and Prelim Exam under Exam with 100 items.
 6. Find the class's code and give it to your student.
 7. As your student, add the subject by joining with the code, after checking the class it opens.
-8. As your professor, enter your student's scores, 42 for Lab 1 and 81 for Prelim Exam, and save each.
+8. As your professor, enter your student's scores, 42 for Lab 1 and 81 for Prelim Exam, and save.
 9. As your student, open QA203 and find those official scores and its Prelim grade.
 
 ### Expected result (reviewer only)
 
-Before the approval, every address of the professor account shows only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out. The administrator's overview counted 1 professor waiting, and the sidebar's Professors entry showed the same count; Approve says "<name> can now use the professor workspace.", the account becomes active (an activity log entry, professor.approved, records it), and it leaves the list ("No professors waiting"). The professor's New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, with Join class (not Link and join: the student has no QA203 of their own). Each criterion's scores are saved with their own save ("Scores saved."); first scores aren't changes, so no "Changed" mark shows. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it.
+Before the approval, every address of the professor account shows only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out. The administrator's overview counted 1 professor waiting, and the sidebar's Professors entry showed the same count; Approve says "<name> can now use the professor workspace.", the account becomes active (an activity log entry, professor.approved, records it), and it leaves the list ("No professors waiting"). The professor's New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, with Join class (not Link and join: the student has no QA203 of their own). The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no "Changed" mark shows. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it.
 
 ## QA-17 · A second section
 
@@ -440,7 +440,7 @@ Your professor corrected your Lab 1 score in QA203 BSIT-2A from 42 to 45, with t
 
 ### Steps
 
-1. As your professor, open QA203 BSIT-2A's Prelim scores.
+1. As your professor, open QA203 BSIT-2A's Prelim record.
 2. Change your student's Lab 1 score to 45, give the reason Rechecked against the rubric, and save.
 3. Find the record of changes to that score.
 4. As your student, open QA203 and find the record of changes to your official scores.
@@ -448,7 +448,7 @@ Your professor corrected your Lab 1 score in QA203 BSIT-2A from 42 to 45, with t
 
 ### Expected result (reviewer only)
 
-The reason is typed under the Labs scores ("Reason for changing saved scores (optional)", up to 200 characters) before saving; the save says "Scores saved." Lab 1's cell then has a "Changed" mark, which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
+The reason is typed beside Save ("Reason for changing saved scores (optional)", up to 200 characters) before saving ("Save 1 change"); the save says "Saved." Lab 1's cell then has a "Changed" mark, which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
 
 ## QA-21 · Fix a section's details
 
@@ -503,17 +503,59 @@ QA203 BSIT-2A has two Midterm tasks: Lab 2 under Labs with 50 items, and Midterm
 
 ### Steps
 
-1. Sign in as your professor and open QA203 BSIT-2A's Midterm scores.
-2. Add the task Lab 2 under Labs with a maximum of 40, then correct its maximum to 50 where the scores are entered.
-3. Add the task Midterm Exam under Exam with a maximum of 100.
+1. Sign in as your professor and open QA203 BSIT-2A's Midterm record.
+2. Type the task Lab 2 under Labs with 40 items, then correct its number of items to 50.
+3. Type the task Midterm Exam under Exam with 100 items.
 4. Copy each score from your spreadsheet and paste it into your student's cell for that task.
-5. Save, then read the class summary for the Midterm.
+5. Save, then read who passed the Midterm and the final grade so far.
 
 ### Expected result (reviewer only)
 
-Two professor's tasks in Midterm, each numbered 1 in its criterion: Lab 2 (labs, max 50 after the change made where the scores are entered) and Midterm Exam (exam, max 100). The student's official scores are 47 and 88; their official Midterm grade is 91.6 (Labs 94%, Exam 88%) and the final grade so far 89 (the mean of 86.4 and 91.6). The class summary says "1 passed, 0 failed, pass rate 100%" for the Midterm grade and the final grade so far. A pasted value that isn't a score, such as 51 for Lab 2, is marked "Enter a score between 0 and 50." and nothing is saved until it is fixed. A block of several cells pasted from a spreadsheet fills the cells to the right and below.
+Two professor's tasks in Midterm, each numbered 1 in its criterion: Lab 2 (labs, 50 items after the correction) and Midterm Exam (exam, max 100). The student's official scores are 47 and 88; their official Midterm grade is 91.6 (Labs 94%, Exam 88%) and the final grade so far 89 (the mean of 86.4 and 91.6). The Midterm's footer rows ("Official grades only.") show Passed 1, Failed 0 and Pass rate 100% under the Midterm grade, and the Summary's the same under the final grade. A pasted value that isn't a score, such as 51 for Lab 2, is marked "Enter a score between 0 and 50." and nothing is saved until it is fixed. A block of several cells pasted from a spreadsheet fills the cells to the right and below.
 
-## QA-24 · Course outcomes
+## QA-24 · The whole class on one sheet
+
+- Roles: professor
+- Starts from: professor-midterm
+- Opens: the next day
+
+### Goal
+
+QA203 BSIT-2A now has its whole class: 40 more students the school added, from Adrian Mercado to Vincent Rivera, each with official Prelim scores. Without changing any score, you know how many of the class's 41 students passed the Prelim and the pass rate, Juan Dela Cruz's Prelim grade and how it was worked out, and every student's Prelim, Midterm and final grade side by side. The number of items now shows below the task names, as some of your sheets have it.
+
+### Steps
+
+1. Sign in as your professor and open QA203 BSIT-2A's class record.
+2. On the Prelim, find Juan Dela Cruz's scores, what each counts for, and his Prelim grade.
+3. Find how many students passed and failed the Prelim, and the pass rate.
+4. Put the number of items below the task names.
+5. Find every student's Prelim, Midterm and final grade together.
+
+### Expected result (reviewer only)
+
+The owner ran qa:roster for this tester first (docs/qa/SETUP.md §8); without it the class has only the tester's student, and the tester skips the task. The Prelim sheet lists 41 students by name, the tester's among them, with Lab 1 (50 items) under Labs and Prelim Exam (100) under Exam, each criterion with an empty column after its tasks. Juan Dela Cruz has Lab 1 25 and Prelim Exam 40: 50 and 40 in the computed columns, Labs 50, Exam 40, and a Prelim grade of 46 (50 × 60% + 40 × 40%). Kristine Mendoza and Jerome Valdez have no Lab 1 score and Marco Morales no Prelim Exam score: their grade counts only the other criterion. Under "Official grades only.", the Prelim grade's footer shows Passed 11, Failed 30, Pass rate 26.8% (the tester's student, 86.4, passes). With no course outcomes yet the record says "No course outcomes yet. Mark criteria as course outcomes in Class settings." Choosing "Below the task names" moves the Number of items row under the task row, and the choice stays in that browser. The Summary sheet shows each student's Prelim, Midterm and Finals grades and Final grade: Juan 46, —, —, 46; the tester's student 86.4, 91.6, —, 89 (the made-up students have no Midterm scores); its footer: Prelim 11 passed, 30 failed, 26.8%; Midterm 1, 0, 100%; Finals "no grades yet"; Final grade 11, 30, 26.8%. Save stays "Save 0 changes", disabled: nothing changed.
+
+## QA-25 · Second thoughts
+
+- Roles: professor
+- Starts from: professor-midterm
+
+### Goal
+
+You tried giving your student 55 for Lab 2, which has 50 items, and saw what CompUGrade says. Then you started a Midterm quiz, Quiz 1 under Labs with 20 items and scores for your student and Juan Dela Cruz, and changed your mind: nothing of it was saved, and QA203 BSIT-2A's Midterm is as it was.
+
+### Steps
+
+1. Sign in as your professor and open QA203 BSIT-2A's Midterm.
+2. Type 55 as your student's Lab 2 score, and try to save.
+3. Type a new task, Quiz 1 under Labs with 20 items, then 18 for your student and 15 for Juan Dela Cruz.
+4. Throw away everything you typed, confirming when asked.
+
+### Expected result (reviewer only)
+
+55 is marked "Enter a score between 0 and 50." as soon as it is typed, and the Midterm's sheet name shows 1 cell to fix; saving says "Fix the marked cells, then save again. Nothing was saved." and nothing is sent. While Quiz 1 is typed, the computed columns count it at once: Juan's Midterm grade becomes 75 (Labs 75, his only Midterm score), and the tester's student's Labs the mean of Lab 2 and Quiz 1 (the 55 counts as no score while it's refused, so Labs is Quiz 1's 90 alone). Save counts each change: the 55, Quiz 1 and its two scores ("Save 4 changes"). Discard changes asks "Discard 4 unsaved changes?"; after it, Lab 2 shows 47 again, Quiz 1's column is gone (an empty column stays after Lab 2), and "Save 0 changes" is disabled. Nothing changed in the class.
+
+## QA-26 · Course outcomes
 
 - Roles: professor
 - Starts from: professor-midterm
@@ -527,14 +569,14 @@ QA203 BSIT-2A is a college class with two course outcomes: CO1 is its Labs (pass
 
 1. Sign in as your professor and open QA203 BSIT-2A's class settings.
 2. Set its school level to college, and make the two course outcomes with their passing marks and targets.
-3. Read the course outcomes on its scores for the Midterm, and for the course.
+3. Read each course outcome's attainment for the Midterm, and for the course.
 4. Open QA203 BSIT-2B's class settings and set its grading periods to Term 1 to Term 3.
 
 ### Expected result (reviewer only)
 
-QA203 BSIT-2A has school level college and two outcomes: CO1 on labs (75, 70%) and CO2 on exam (85, 60%). Saving them asks first, because the class has official scores ("Change how this class is graded?"). The Midterm report: CO1 1 at or above, 0 below, 100%, Attained (Labs 94); CO2 1 at or above, 0 below, 100%, Attained (Exam 88). For the course: CO1 Attained (the mean of 90 and 94, 92); CO2 Not attained (the mean of 81 and 88, 84.5, below 85: 0%). QA203 BSIT-2B's grading periods are Term 1 to Term 3, saved without the question (no official scores). The student doesn't see the report.
+QA203 BSIT-2A has school level college and two outcomes: CO1 on labs (75, 70%) and CO2 on exam (85, 60%). Saving them asks first, because the class has official scores ("Change how this class is graded?"). The Midterm's footer rows, under the Labs and Exam columns: CO1 1 at or above, 0 below, 100%, Attained (Labs 94); CO2 1 at or above, 0 below, 100%, Attained (Exam 88); the made-up students have no Midterm scores, so they don't count. The Summary's, for the course: CO1 Attained (the mean of 90 and 94, 92); CO2 Not attained (the mean of 81 and 88, 84.5, below 85: 0%). With the 40 made-up students in the class ("The whole class on one sheet"), the course figures count their Prelim too: CO1 11 at or above, 28 below, 28.2%, Not attained; CO2 3 at or above, 37 below, 7.5%, Not attained. QA203 BSIT-2B's grading periods are Term 1 to Term 3, saved without the question (no official scores). The student doesn't see the report.
 
-## QA-25 · Taking attendance
+## QA-27 · Taking attendance
 
 - Roles: student, professor
 - Starts from: class-outcomes
@@ -559,7 +601,7 @@ QA203 BSIT-2A takes attendance, with the usual counts: an absence counts 1 and a
 
 QA203 BSIT-2A's attendance settings are absentWeight 1, lateWeight 0.5, consultAfter 3, dropAfter 6; two class_sessions on yesterday's and today's dates (Manila); the student's marks present and late. The professor's absences list shows the student with 0.5 absences (0 absent, 1 late), Active. The student's Subject Detail for QA203 shows "0.5 absences", Active, "You're within the class's allowed absences.", and both sessions with Present and Late. QA203's official grades don't change. A second session on the same date says "This class already has a session on that date."
 
-## QA-26 · A rule for next term
+## QA-28 · A rule for next term
 
 - Roles: professor
 - Starts from: attendance
@@ -579,9 +621,9 @@ You're planning a 50/50 version of Web Lab Rule for next term: Labs 50% and Exam
 
 ### Expected result (reviewer only)
 
-Saving the change to Web Lab Rule asks "Update this rule for every class?" and lists QA203 Web Development (BSIT-2A) with 1 student and QA203 Web Development (BSIT-2B) with 0 students. "Save as new rule" makes a rule owned by the professor, copied from Web Lab Rule, with Labs 0.5 and Exam 0.5, named "Web Lab Rule (50/50)" after the rename (or "Web Lab Rule (Copy)" first). Web Lab Rule keeps 0.6 and 0.4, and QA203's grades don't change. The rule pages are at the professor's own addresses, and the templates can only be duplicated.
+Saving the change to Web Lab Rule asks "Update this rule for every class?" and lists QA203 Web Development (BSIT-2A) with 1 student (41 with the 40 made-up students) and QA203 Web Development (BSIT-2B) with 0 students. "Save as new rule" makes a rule owned by the professor, copied from Web Lab Rule, with Labs 0.5 and Exam 0.5, named "Web Lab Rule (50/50)" after the rename (or "Web Lab Rule (Copy)" first). Web Lab Rule keeps 0.6 and 0.4, and QA203's grades don't change. The rule pages are at the professor's own addresses, and the templates can only be duplicated.
 
-## QA-27 · Art Appreciation isn't in CompUGrade
+## QA-29 · Art Appreciation isn't in CompUGrade
 
 - Roles: student, admin
 - Starts from: lab-rule-copy
@@ -606,7 +648,7 @@ Prof. Carla Diaz doesn't use CompUGrade, so the school can't match your QA204 Ar
 
 Searching the professors' classes for QA204 or Diaz finds none ("No professor's class matches …"). The request is rejected with the note, decided by the tester's administrator, with an activity log entry `verification_request.rejected`. QA204's class is `rejected`: still usable, shown as "Not verified" with the school's note, and its Prelim grade is still 48. QA201 and QA202 are still waiting for the school.
 
-## QA-28 · Who is in your Data Structures class
+## QA-30 · Who is in your Data Structures class
 
 - Roles: admin
 - Starts from: art-not-verified
@@ -626,7 +668,7 @@ You know what the school sees of your student's QA201 Data Structures class: its
 
 The class is student-made, section BSIT-2A, professor "Prof. Ana Lim" (typed by the student), using My Lecture Rule, with one student: the tester's, with their email and section BSIT-2A. No score or grade shows anywhere. The subjects list QA201 · Data Structures with at least one class (testers' QA201 share one subject). Nothing is changed.
 
-## QA-29 · Art Appreciation follows the standard rule
+## QA-31 · Art Appreciation follows the standard rule
 
 - Roles: student
 - Starts from: art-not-verified
@@ -647,7 +689,7 @@ Prof. Diaz says QA204 follows the school's standard rule after all. Art Rule is 
 
 Art Rule no longer exists. QA204 uses Standard IT Rule (70/30), and its Prelim grade is still 48 (only AT is scored).
 
-## QA-30 · Drop a subject
+## QA-32 · Drop a subject
 
 - Roles: student
 - Starts from: art-rule-gone
@@ -666,7 +708,7 @@ You dropped QA204 Art Appreciation, so it is no longer one of your subjects. QA2
 
 QA204 is gone, with its class and its verification request; it no longer appears among the subjects needing attention, which is now empty ("Nothing needs attention"). QA201 and QA202 keep all their scores.
 
-## QA-31 · Midterm exams
+## QA-33 · Midterm exams
 
 - Roles: student
 - Starts from: dropped
@@ -687,7 +729,7 @@ Your Midterm exams are recorded: QA201's Midterm Exam 84/100 and QA202's Midterm
 
 QA201's Midterm grade is 88.3 (Quizzes 90%, Activities 92%, Exam 84%), at or above the target of 88, so the target counts as reached; if the subject was open when the last score went in, the celebration shows. QA202's Midterm grade is 81.44. The final grades so far are 86.35 (QA201, 86.3 in the list) and 80.27 (QA202, 80.3 in the list), both Passing.
 
-## QA-32 · Easier reading, on your phone
+## QA-34 · Easier reading, on your phone
 
 - Roles: student
 - Starts from: midterms
@@ -707,7 +749,7 @@ CompUGrade's text is set to be easier to read on every device you use, and on yo
 
 The profile's display preferences have reading "easier": more space between letters, words and lines, and headings in the body font, on every screen, without a reload. On a phone-sized window nothing scrolls sideways and the navigation opens as a phone menu. QA202's Midterm grade is 81.44 (81 on the gauge).
 
-## QA-33 · Your parent's details
+## QA-35 · Your parent's details
 
 - Roles: student
 - Starts from: midterms
@@ -728,7 +770,7 @@ Your student account keeps the details of your parent: Rosa Villanueva, Mother, 
 
 One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lowercase. An empty name says "Full name is required."; a wrong email says "Enter a valid email address."
 
-## QA-34 · Let a parent follow your grades
+## QA-36 · Let a parent follow your grades
 
 - Roles: student, parent, admin
 - Starts from: guardian
@@ -758,7 +800,7 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 
 The parent account has a variant (profiles.parent_link_variant: code, details or name_number) and was asked only for that variant's fields besides Relationship: Link code (code); Student number, Your full name and Your email (details); or Student's full name and Student number (name_number). Sending says "Request sent. The school will check it." (code) or "Request sent. The student and the school will check it." (details, name_number). A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for the school to confirm." A details or name_number request first showed the parent "Waiting for the student to confirm" and waited for the student's Allow; a code request did not, and the code stopped working. After the Allow, the parent's request said "Waiting for the school to confirm". In the end: one parent link, method the parent's variant, status approved, approved by the tester's administrator, with a parent_link.approved activity log entry. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
 
-## QA-35 · Keep your account safe
+## QA-37 · Keep your account safe
 
 - Roles: student
 - Starts from: parent-link
@@ -779,7 +821,7 @@ Your student account has a new password of your choosing, and it is signed in on
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
 
-## QA-36 · A forgotten password
+## QA-38 · A forgotten password
 
 - Roles: student, admin
 - Starts from: parent-link
@@ -804,7 +846,7 @@ Pretend your student forgot its password. Your administrator gave your student a
 
 Setting the temporary password signs the student out everywhere, and the activity log has `user.temporary_password` for the student, with no password in it. The student's account page says "They must choose a new password when they next sign in." until then. Signing in with the temporary password shows "Choose a new password" first, and nothing else opens until it is changed. Afterwards the temporary password is refused with "The email or password is incorrect.", and `must_change_password` is false.
 
-## QA-37 · Choose what CompUGrade tells you
+## QA-39 · Choose what CompUGrade tells you
 
 - Roles: student
 - Starts from: parent-link
@@ -824,7 +866,7 @@ Your student account sends you no email notifications, but still tells you about
 
 The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
-## QA-38 · Finals quizzes and activities
+## QA-40 · Finals quizzes and activities
 
 - Roles: student
 - Starts from: parent-link
@@ -845,7 +887,7 @@ This week's Finals work is recorded. QA201: Quiz 5 16/20 (Quizzes) and Activity 
 
 QA201's Finals grade so far is 80 (Quizzes 80%, Activities 80%). QA202's is 93 (AT 90%, TLA 100%).
 
-## QA-39 · What if
+## QA-41 · What if
 
 - Roles: student
 - Starts from: finals-work
@@ -865,7 +907,7 @@ Before QA201's Final Exam you know two things: whether a Finals grade of 90 is s
 
 With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80.
 
-## QA-40 · Final exams
+## QA-42 · Final exams
 
 - Roles: student
 - Starts from: drafts
@@ -886,7 +928,7 @@ Your Final Exams are recorded: QA201's Final Exam 78/100 and QA202's Final Exam 
 
 QA201's Finals grade is 79.2 (Quizzes 80%, Activities 80%, Exam 78%). QA202's is 85.5 (AT 90%, TLA 100%, Exam 68%).
 
-## QA-41 · Close the term
+## QA-43 · Close the term
 
 - Roles: student
 - Starts from: finals
@@ -905,7 +947,7 @@ You know each subject's final grade for the term and whether you passed it.
 
 QA201's final grade is 83.97 (shown as 84 in the list of subjects), the mean of 84.4, 88.3 and 79.2. QA202's is 82.01 (shown as 82), the mean of 79.1, 81.44 and 85.5. Both are Passing (75 or more).
 
-## QA-42 · Look back at your term
+## QA-44 · Look back at your term
 
 - Roles: student
 - Starts from: finals
@@ -926,7 +968,7 @@ You know in which term QA201's grade was highest, in which terms it reached its 
 
 QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
 
-## QA-43 · What your administrator did
+## QA-45 · What your administrator did
 
 - Roles: admin
 - Starts from: finals
@@ -944,9 +986,9 @@ You know everything your administrator account did this term, newest first, with
 
 ### Expected result (reviewer only)
 
-The activity log, newest first, filtered to the tester's administrator, lists what they did in this term's tasks: `user.temporary_password` for the student (QA-36), `parent_link.approved` for Rosa Villanueva as Mother (QA-34), `verification_request.rejected` for QA204 with the note (QA-27) and `professor.approved` (QA-16), each with its Manila date and time. Only actions done in the app are there: restoring a checkpoint writes no entries. No entry shows a password, and nothing on the screen changes or deletes an entry.
+The activity log, newest first, filtered to the tester's administrator, lists what they did in this term's tasks: `user.temporary_password` for the student (QA-38), `parent_link.approved` for Rosa Villanueva as Mother (QA-36), `verification_request.rejected` for QA204 with the note (QA-29) and `professor.approved` (QA-16), each with its Manila date and time. Only actions done in the app are there: restoring a checkpoint writes no entries. No entry shows a password, and nothing on the screen changes or deletes an entry.
 
-## QA-44 · What your parent sees
+## QA-46 · What your parent sees
 
 - Roles: professor, parent
 - Starts from: finals
@@ -971,7 +1013,7 @@ Your parent account, linked to your student as Mother, sees the same official QA
 
 The parent sees one card for the student (their section, "your mother") with this semester's official subjects: only QA203 Web Development, final grade 89% (the mean of 86.4 and 91.6), Passing. QA201 and QA202 are the student's own subjects and don't appear. The student's subjects list says the same, with "Prof. <professor's name> · BSIT-2A". QA203's grades, read-only: Prelim grade 86.4% (Labs 90%: Lab 1 45 / 50; Exam 81%: Prelim Exam 81 / 100), Midterm grade 91.6% (Lab 2 47 / 50, Midterm Exam 88 / 100), Finals "—" with "No grades yet" and "No tasks yet." under Labs 60% and Exam 40%; Final grade 89%. Nothing can be typed or changed, and no self-reported score, custom task, target or plan shows. The professor's roster shows the same 86.4 and 91.6.
 
-## QA-45 · Keep a copy of your records
+## QA-47 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
@@ -990,7 +1032,7 @@ You have a file on your computer with everything your student account holds in C
 
 A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
 
-## QA-46 · Links that go nowhere
+## QA-48 · Links that go nowhere
 
 - Roles: student
 - Starts from: finals
@@ -1010,7 +1052,7 @@ A classmate sent you two links on the test site. You know what CompUGrade shows 
 
 The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
 
-## QA-47 · Try leaving with a spare account
+## QA-49 · Try leaving with a spare account
 
 - Roles: student
 - Starts from: finals
