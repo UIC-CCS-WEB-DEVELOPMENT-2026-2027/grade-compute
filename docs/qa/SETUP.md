@@ -113,3 +113,27 @@ changes.
    QA-2".
 5. On production (`https://grade-compute.vercel.app`) there is no "QA task" button, and
    `/api/qa/task` answers 404.
+
+## 8. A full class for the class record (T-JM-89)
+
+The class-record tasks work with a class of 40, as the professor's own sheets have. For a tester
+who reaches them:
+
+```sh
+php artisan qa:roster <lastname> --env=qa
+```
+
+It adds the demo roster's 40 made-up students to the tester's first professor class, as
+`<lastname>.s01@qa.test` to `<lastname>.s40@qa.test`, and fills that class's Prelim tasks with
+made-up official scores. The students belong to the tester, and nobody can sign in as them (a
+random password that is never shown or kept). Running it again adds only the students who are
+missing. Without a professor class it answers "`<lastname>` has no professor class yet."
+
+They aren't part of any checkpoint: `qa:reset` deletes them, so run `qa:roster` again after a
+reset when a task needs them. Like every `qa:` command, it refuses to run with
+`APP_ENV=production`.
+
+Production and the test site also have the demo class of their own: `docker/start.sh` runs
+`php artisan app:demo-roster` on every start, which adds Prof. Maria Santos's CS301 BSCS-3A with
+the same 40 students (`maria@faculty.edu`; `spec/data-model.md` §5). It only adds what is
+missing, so scores someone typed stay.

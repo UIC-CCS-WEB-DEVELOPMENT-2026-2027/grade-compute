@@ -5,6 +5,7 @@ use App\Models\QaTester;
 use App\Models\User;
 use App\Support\Qa\Checkpoints;
 use App\Support\Qa\QaProgress;
+use App\Support\Qa\QaRoster;
 use App\Support\Qa\QaSite;
 use App\Support\Qa\TaskList;
 use App\Support\Qa\TaskLoader;
@@ -76,6 +77,26 @@ Artisan::command('qa:reset {tester : The tester\'s last name} {--from= : The tas
 
     return 0;
 })->purpose("Restore a QA tester's data to the checkpoint a task starts from");
+
+// Adds the demo roster's 40 made-up students, with Prelim scores, to a tester's
+// first professor class (spec/data-model.md §5, T-JM-89). Run it again when a
+// task needs them after a qa:reset, which deletes them.
+Artisan::command('qa:roster {tester : The tester\'s last name}', function () {
+    try {
+        QaSite::ensureEnabled();
+        $tester = QaTester::where('lastname', strtolower((string) $this->argument('tester')))->first()
+            ?? throw new InvalidArgumentException("There is no QA tester \"{$this->argument('tester')}\".");
+        $result = QaRoster::add($tester);
+    } catch (InvalidArgumentException|RuntimeException $exception) {
+        $this->error($exception->getMessage());
+
+        return 1;
+    }
+    $class = $result['class']->loadMissing('subject');
+    $this->info("Added {$result['added']} roster students to {$class->subject->subject_code} {$class->program_section}.");
+
+    return 0;
+})->purpose("Add 40 made-up students with Prelim scores to a QA tester's professor class");
 
 // Loads docs/qa/TASKS.md into the database for the QA task panel (F25). Run it
 // again whenever the task list changes.
