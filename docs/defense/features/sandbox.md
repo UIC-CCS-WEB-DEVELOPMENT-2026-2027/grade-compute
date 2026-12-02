@@ -1,139 +1,143 @@
 # Target Grade Sandbox (`features/sandbox/`)
 
-- Last checked against: `5e64e03`
-- Covers: `frontend/src/features/sandbox/`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/components/SandboxSubjectPicker.jsx`, `frontend/src/lib/sandbox.js`, `frontend/src/lib/targets.js`
+- Last checked against: `e4aa8de`
+- Covers: `frontend/src/features/sandbox/`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/lib/sandbox.js`, `frontend/src/lib/targets.js`, `backend/app/Http/Controllers/TermPlanController.php`, `backend/app/Http/Requests/Enrolment/UpdateTermPlanRequest.php`
 - Owner: see [README](../README.md#who-owns-what)
+
+The solver's maths and a worked example are in [grade-maths.md](grade-maths.md) §3. This
+chapter is the screen and how it saves.
 
 ## 1. What it does
 
-At `/student/subject/:id/sandbox?term=prelim`, for one subject and term, the student answers
-**"What do I need on each remaining task to reach my target?"**
-
-- **Step 1:** set a sandbox target (it starts at the subject's target, or 90).
-- **Step 2:** per criterion, say how many tasks are still to come ("upcoming") and, optionally,
-  the percentage they expect on them (for example 80% on the exam).
-- **Step 3:** "what if" draft scores for tasks already added. They never change real scores.
-- **The result card:** the percentage needed on every other remaining task, or "Out of reach",
-  "Reached", a projected grade, or "add upcoming tasks".
-- Gauges for official and expected grades, and a chart that continues the real history with the plan.
+- For one subject and term, answers **"What percentage do I need on each remaining task to reach
+  my target?"** ([sandbox.js:3-4](../../../frontend/src/lib/sandbox.js#L3-L4)).
+- One row per deepest criterion of the rule: how many **upcoming** tasks the student expects, and
+  optionally the % they **expect** on that criterion.
+- **Draft scores**: "what if" scores for tasks already added. They are used only here and never
+  change the real self-reported score ([sandbox.js:25-27](../../../frontend/src/lib/sandbox.js#L25-L27)).
+- Shows the required %, the best and worst possible grade, the gauges and a plan chart.
+- Everything is private to the student; it is saved per term in the `term_plans` table.
 
 ## 2. Where the code is
 
 | File | Role |
 | --- | --- |
-| [TargetGradeSandboxPage.jsx](../../../frontend/src/pages/student/TargetGradeSandboxPage.jsx) | The page: heading, term switch, back link |
-| [TargetGradeSandbox.jsx](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx) | The three steps, the result card, the gauges and chart |
-| [sandbox.js](../../../frontend/src/lib/sandbox.js) | The solver (`getSandboxPlan`), drafts, saved settings |
-| [targets.js](../../../frontend/src/lib/targets.js) | Which target applies: the sandbox's own, the subject's, or 90 |
-| [SandboxSubjectPicker.jsx](../../../frontend/src/components/SandboxSubjectPicker.jsx) | The sidebar's "which subject?" picker for the sandbox |
-| [history.js](../../../frontend/src/lib/history.js) | `getPlanPoints`: the plan as chart points ([history.md](history.md)) |
+| [TargetGradeSandboxPage.jsx](../../../frontend/src/pages/student/TargetGradeSandboxPage.jsx) | The page: reads the enrolment, picks the term |
+| [TargetGradeSandbox.jsx](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx) | The screen: target, rows, draft scores, gauges, chart |
+| [useTermPlanSaver.js](../../../frontend/src/features/sandbox/hooks/useTermPlanSaver.js) | Collects changes and saves them together after a pause |
+| [sandbox.js](../../../frontend/src/lib/sandbox.js), [targets.js](../../../frontend/src/lib/targets.js) | The solver, draft scores, where a target comes from |
+| [TermPlanController.php](../../../backend/app/Http/Controllers/TermPlanController.php), [UpdateTermPlanRequest.php](../../../backend/app/Http/Requests/Enrolment/UpdateTermPlanRequest.php) | Saving one term's plan |
 
-Tests: [sandbox.test.js](../../../frontend/src/lib/sandbox.test.js),
+Tests: [TargetGradeSandbox.test.jsx](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx),
+[sandbox.test.js](../../../frontend/src/lib/sandbox.test.js),
 [targets.test.js](../../../frontend/src/lib/targets.test.js),
-[TargetGradeSandbox.test.jsx](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx).
+[ScoresTest.php](../../../backend/tests/Feature/Api/ScoresTest.php) (the term plan requests).
 
-## 3. Trace: the student sets a target of 80
+## 3. Trace: the student types a draft score
 
-Seed record, after a 45/100 on TLA-1 (see [grade-maths.md](grade-maths.md#3-trace-how-one-grade-is-computed)).
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant T as TargetGradeSandbox.jsx
+    participant L as lib/sandbox.js
+    participant Q as useTermPlanSaver.js
+    participant A as Laravel
+    S->>T: types 80 as a draft for TLA 1
+    T->>T: validateScore (0 to max)
+    T->>T: setDraftScore on the page's copy, so the plan updates at once
+    T->>L: withDraftScores() then getSandboxPlan()
+    L-->>T: status, required %, best, worst
+    T->>Q: queue(term, draftScores)
+    Note over Q: waits 600 ms after the last change, merging changes
+    Q->>A: PATCH /api/enrolments/{id}/terms/prelim
+    A->>A: merge the criteria and draft scores into the saved plan
+    A-->>Q: 200 the plan
+```
 
-1. The page reads `?term=` so it stays on the same term as Subject Detail
-   ([TargetGradeSandboxPage.jsx:16-18](../../../frontend/src/pages/student/TargetGradeSandboxPage.jsx#L16-L18)).
-2. The component builds a **sandbox record**: the real record with draft scores swapped in. It is
-   never saved ([TargetGradeSandbox.jsx:220-222](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L220-L222),
-   [sandbox.js:189-218](../../../frontend/src/lib/sandbox.js#L189-L218)).
-3. Step 1: the student types 80; on blur `commitTarget` checks 0–100 and saves
-   `sandboxDesiredFinalGrade` for this term ([TargetGradeSandbox.jsx:262-273](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L262-L273)).
-4. `saveRecord` re-reads the database, replaces this student's record, saves, and shows any error
-   ([TargetGradeSandbox.jsx:238-249](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L238-L249)).
-5. On the next render the target is 80 ([targets.js:21-32](../../../frontend/src/lib/targets.js#L21-L32)) and
-   `getSandboxPlan` solves it ([TargetGradeSandbox.jsx:223-224](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L223-L224)):
-   - A = 0.49 × 90 + 0.21 × 45 = 53.55 (AT and TLA are scored)
-   - B = 0.30 (only EX-1 is open)
-   - R = (80 − 53.55) / 0.30 = 88.1666… → rounded up to **88.17%**
-6. The result card shows "88.17%, needed on each remaining task" and the projected grade
-   ([TargetGradeSandbox.jsx:105-191](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L105-L191)).
-7. Step 3 shows the raw score as a placeholder: 88.17 out of 100
-   ([TargetGradeSandbox.jsx:643-651](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L643-L651),
-   [sandbox.js:153-158](../../../frontend/src/lib/sandbox.js#L153-L158)).
+1. [TargetGradeSandbox.jsx:267-278](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L267-L278)
+   `saveDraftScore`: checks the score, changes the page's copy, then queues the save.
+2. [TargetGradeSandbox.jsx:226-241](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L226-L241):
+   the plan is computed on a record with the drafts in place
+   ([sandbox.js:257-286](../../../frontend/src/lib/sandbox.js#L257-L286)); the official grade uses the
+   real record (line 231).
+3. [useTermPlanSaver.js:71-79](../../../frontend/src/features/sandbox/hooks/useTermPlanSaver.js#L71-L79)
+   merges the change into what is waiting and restarts a 600 ms timer;
+   [useTermPlanSaver.js:40-69](../../../frontend/src/features/sandbox/hooks/useTermPlanSaver.js#L40-L69)
+   sends one `PATCH` per term and keeps a failed batch for "Try again".
+4. [TermPlanController.php:19-50](../../../backend/app/Http/Controllers/TermPlanController.php#L19-L50):
+   only the fields sent change; criteria merge per leaf; a draft sent as `null` is removed.
+5. Leaving the page sends what is still waiting
+   ([useTermPlanSaver.js:81-87](../../../frontend/src/features/sandbox/hooks/useTermPlanSaver.js#L81-L87)).
 
 ## 4. Decisions and why
 
-- **Drafts are stored apart from real scores** (`draftScores`, [sandbox.js:220-237](../../../frontend/src/lib/sandbox.js#L220-L237)).
-  - Why: planning must never change the grade a student reports; "Official records stay untouched".
-- **The official gauge uses the real record; the expected gauge uses the sandbox record**
-  ([TargetGradeSandbox.jsx:225-226](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L225-L226)).
-- **Official scores beat drafts** ([sandbox.js:200-206](../../../frontend/src/lib/sandbox.js#L200-L206)).
-- **One shared required value R for every remaining task**, unless the student gave that
-  criterion an expected % ([sandbox.js:12-14](../../../frontend/src/lib/sandbox.js#L12-L14)).
-  - Why: one clear number to aim for, solved exactly because the grade is linear in R.
-- **Round up, never to nearest** ([sandbox.js:35-38](../../../frontend/src/lib/sandbox.js#L35-L38)).
-  - Why: rounding down could tell a student a score that falls just short.
-- **A criterion with no tasks yet starts with one upcoming task** ([sandbox.js:60-62](../../../frontend/src/lib/sandbox.js#L60-L62)).
-  - Why: the term exam usually isn't added yet but must be planned for.
-- **Upcoming is capped at 20 and can't be empty** ([sandbox.js:33](../../../frontend/src/lib/sandbox.js#L33),
-  [sandbox.js:239-243](../../../frontend/src/lib/sandbox.js#L239-L243)).
-- **Older saved settings still work** (`upcomingAT`, `upcomingTLA`, `expectedExamScore`)
-  ([sandbox.js:48-58](../../../frontend/src/lib/sandbox.js#L48-L58)).
-- **The layout follows the space beside the sidebar** (a container query), and the answer comes
-  first on phones ([TargetGradeSandbox.jsx:293-299](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L293-L299)).
+- **Wait 600 ms and send changes together** ([useTermPlanSaver.js:1-6](../../../frontend/src/features/sandbox/hooks/useTermPlanSaver.js#L1-L6)).
+  - Why: the sandbox changes on every keystroke; one request each would pass 60 a minute.
+- **Send only what changed, and let the API merge** ([TermPlanController.php:10-16](../../../backend/app/Http/Controllers/TermPlanController.php#L10-L16)).
+  - Why: smaller requests, and two quick changes to different rows can't undo each other.
+- **Draft scores live apart from real scores** (`term_plans.draft_scores`).
+  - Why: "what if" must never change the grade the professor or a parent sees.
+- **Rounded up to 2 decimals** ([sandbox.js:36-39](../../../frontend/src/lib/sandbox.js#L36-L39)).
+  - Why: scoring exactly the shown value always reaches the target.
+- **A criterion with no tasks starts with one upcoming task**
+  ([sandbox.js:61-63](../../../frontend/src/lib/sandbox.js#L61-L63)).
+  - Why: the term exam usually isn't posted yet, but it will count.
 
 ## 5. Likely questions
 
-**"Explain the formula."**
-- Term grade = A + B × R; A = what's already fixed, B = the weight still open
-- R = (target − A) / B ([sandbox.js:129-142](../../../frontend/src/lib/sandbox.js#L129-L142))
-- Each criterion: fixed part = (scored sum + expected × slots) / total tasks; required part = slots / total
-  ([sandbox.js:114-118](../../../frontend/src/lib/sandbox.js#L114-L118))
+<details>
+<summary><b>"How does the sandbox find the required score?"</b></summary>
 
-**"When does it say 'Out of reach'?"**
-- R > 100: even 100% everywhere stays below the target ([sandbox.js:143-145](../../../frontend/src/lib/sandbox.js#L143-L145))
-- The card then shows the best possible grade ([TargetGradeSandbox.jsx:114-117](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L114-L117))
+- The term grade is a straight line in R, the one % every open task needs: A + B × R
+- R = (target − A) / B; above 100 is impossible, 0 or below is already reached
+- Worked through with the seed data in [grade-maths.md](grade-maths.md) §3
+</details>
 
-**"Does the sandbox change my real grade?"**
-- No. Settings and drafts go under `targetGradeSandbox`; `studentReportedScore` is untouched
-  ([TargetGradeSandbox.jsx:275-288](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L275-L288))
+<details>
+<summary><b>"Do draft scores change my grade?"</b></summary>
 
-**"Is the sandbox target the same as the Subject Detail target?"**
-- Not necessarily: the sandbox keeps its own if set, otherwise uses the subject's, otherwise 90
-  ([targets.js:21-32](../../../frontend/src/lib/targets.js#L21-L32))
+- No. `withDraftScores` makes a copy used only on this screen
+  ([sandbox.js:257-262](../../../frontend/src/lib/sandbox.js#L257-L262)); the saved scores and the
+  official grade never see them
+</details>
 
-**"Why do the upcoming and expected boxes save on every change, but the target on blur?"**
-- They are what the code does today: upcoming and expected call `saveCriterion` in `onChange`
-  ([TargetGradeSandbox.jsx:496-511](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L496-L511),
-  [TargetGradeSandbox.jsx:524-556](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L524-L556));
-  the target uses `onBlur` ([TargetGradeSandbox.jsx:336](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L336))
-- Upcoming and expected are clamped into range as you type, so every value is valid
+<details>
+<summary><b>"Why not save on every change?"</b></summary>
+
+- The API allows 60 requests a minute; typing "85" in a few boxes would use many
+- Changes are merged and sent once, 600 ms after the last one
+</details>
+
+<details>
+<summary><b>"What if the save fails?"</b></summary>
+
+- The screen keeps the change; "Saving…" becomes an error with "Try again"
+- A failed batch is kept and sent again, unless the API said the values are wrong
+  ([useTermPlanSaver.js:60-66](../../../frontend/src/features/sandbox/hooks/useTermPlanSaver.js#L60-L66))
+</details>
 
 ## 6. Security and QA notes
 
-- **Input checks:** the target must be 0–100 ([TargetGradeSandbox.jsx:264-269](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L264-L269));
-  drafts use the same `validateScore` as Current Term Records ([TargetGradeSandbox.jsx:277-282](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L277-L282)).
-- **Floating-point tolerance:** `1e-9` in the round-up keeps float noise such as 90.00000000000001
-  from rounding up to 90.01, and in the comparison keeps 100.0000000001 from counting as
-  "out of reach" ([sandbox.js:37](../../../frontend/src/lib/sandbox.js#L37), [sandbox.js:143](../../../frontend/src/lib/sandbox.js#L143)).
-- **The result is announced** to screen readers when it changes (`aria-live="polite"`,
-  [TargetGradeSandbox.jsx:135](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L135)).
-- **A missing rule or record** shows a message instead of a crash
-  ([TargetGradeSandbox.jsx:205-218](../../../frontend/src/features/sandbox/components/TargetGradeSandbox.jsx#L205-L218)).
-- **Copy:** the conversational predictions in `SPEC.md` §7 are `[PARTIAL]`; board task T-6.
+- **Only the enrolment's own student** can save a plan (the `update` policy, through the Form Request).
+- **The term is one of three** (`whereIn('term', Task::TERMS)`, [api.php:109-110](../../../backend/routes/api.php#L109-L110)).
+- **Inputs are range-checked on both sides**: targets 0 to 100, upcoming 0 to 20, drafts 0 to max.
+- **Tests:** `sandbox.test.js` covers every status and the settings; `TargetGradeSandbox.test.jsx`
+  the screen and its saving.
 
 ## 7. AI provenance
 
-| File | Commits (`--follow`) | With a Claude trailer | People (commits without a trailer) |
+| File | Commits | With a Claude trailer | First commit |
 | --- | --- | --- | --- |
-| `features/sandbox/components/TargetGradeSandbox.jsx` | 36 | 28 | Lian Dumangas (first commit, 2026-10-25) 3, Jun Mari Manla 5 |
-| `pages/student/TargetGradeSandboxPage.jsx` | 25 | 17 | Lian Dumangas (first commit) 4, Jun Mari Manla 4 |
-| `components/SandboxSubjectPicker.jsx` | 14 | 11 | Jun Mari Manla 2, Lian Dumangas 1 |
-| `lib/sandbox.js` | 10 | 9 | Jun Mari Manla 1 |
-| `lib/targets.js` | 3 | 3 | Extracted 2026-11-11 |
-
-Method and limits: [ai-log.md](../ai-log.md).
+| `features/sandbox/components/TargetGradeSandbox.jsx` | 44 | 36 | Lian Dumangas, 2026-10-25 (then Jun Mari Manla, 41) |
+| `pages/student/TargetGradeSandboxPage.jsx` | 27 | 19 | Lian Dumangas, 2026-10-25 (then Jun Mari Manla, 23) |
+| `features/sandbox/hooks/useTermPlanSaver.js` | 1 | 1 | Jun Mari Manla, 2026-11-30 |
+| `backend/.../TermPlanController.php` | 1 | 1 | Jun Mari Manla, 2026-11-30 |
 
 ## 8. Self-check
 
-- [ ] Solve the seed example with target 80 on paper (88.17%).
-- [ ] Explain what a "slot" is and where upcoming tasks come from.
-- [ ] Explain why the answer is rounded up.
-- [ ] Say where drafts are stored and prove they don't change the official grade.
-- [ ] Name the five statuses and the card each one shows.
-- [ ] Explain the difference between `getTermTarget` and `getSandboxTarget`.
+- [ ] Explain A + B × R and solve it for the seed record (answer: 90% on each remaining task).
+- [ ] Say why draft scores can't change the official grade.
+- [ ] Explain why saves wait 600 ms and are merged.
+- [ ] Say what the API does with a draft score sent as `null`.
+- [ ] Name the five statuses and when each happens.
