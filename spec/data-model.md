@@ -44,7 +44,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `must_change_password` | boolean, default false | Set by a temporary password (`spec/roles/admin.md` §4) |
 | `privacy_accepted_at` | timestamp, null | When the person accepted the Privacy Notice and the Terms and Conditions (owner decision, 2026-11-29). Set by registration once T-JM-48 adds them; null for accounts made before |
 | `privacy_notice_version` | string(20), null | The version of the Privacy Notice they accepted |
-| `qa_tester_id` | foreign key to `qa_testers`, null, set null on delete | Test site only (`SPEC.md` §2): the QA tester the account belongs to. Set when the account is made, if its email is `<lastname>.<role>@qa.test` for a tester who tests that role. Always null with `APP_ENV=production` |
+| `qa_tester_id` | foreign key to `qa_testers`, null, set null on delete | Test site only (`SPEC.md` §2): the QA tester the account belongs to. Set when the account is made, if its email is `<lastname>.<role>@qa.test` for a tester who tests that role, or one of the tester's roster students made by `qa:roster` (`<lastname>.s01@qa.test` …). Always null with `APP_ENV=production` |
 | `remember_token` | string, null | Laravel's |
 | timestamps | | |
 
@@ -401,11 +401,47 @@ new numeric ids and hashed passwords:
 - a parent account (`parent@compugrade.edu`, `password123`) with an `approved` link to Ysa, and
   Ysa's guardian details matching it, to try the portal
 
+**The demo roster** (T-JM-89, owner decision, 2026-12-02): to try the class record with a full
+class, `php artisan app:demo-roster` adds to Prof. Maria Santos's account:
+
+- the class `CS301 Systems Analysis and Design`, section `BSCS-3A`, first semester 2026-2027,
+  3 units, `verified`, with a join code, using `Prof. Santos's College CO Rule`, her copy of the
+  template "College, outcomes-based (CO1–CO3)"; course outcomes CO1 to CO3 on its three outcome
+  criteria (passing mark 75, target 70%); attendance on, with the default counts
+- 40 made-up students from `backend/database/seeders/data/demo-roster.json` (some with two-word
+  surnames, such as Dela Cruz, to try pasting by name), `student01@demo.test` to
+  `student40@demo.test`, student numbers `DEMO-01` to `DEMO-40`, BS Computer Science, 3rd Year,
+  `BSCS-3A`. Each has a random password that is never shown or kept anywhere, so nobody can sign
+  in as them
+- **Prelim**, laid out like the undergraduate sheet: TLA.1 to TLA.3 and AT.1 to AT.2 under CO1,
+  TLA.4 to TLA.6 and AT.3 to AT.4 under CO2, TLA.7 to TLA.9 and AT.5 to AT.6 under CO3 (10 items
+  each), and Prelim Exam (50 items), **with made-up official scores** for every student, the
+  same on every run: about a quarter of the class below passing, and one or two students with
+  no score on each task; and six sessions with a few lates and absences, so both Active and
+  Consult show
+- **Midterm**: the same tasks (Midterm Exam for the exam) with no scores, to type into
+- **Finals**: no tasks, to try adding them
+
+It only adds what is missing: the class if Maria has none with that code and section, the
+students not yet in it, and their Prelim scores and marks when it adds them. Students it added
+before keep their scores, so what someone typed stays. It does nothing without Maria's account.
+`docker/start.sh` runs it on every start, after the seed data, in production and on the test
+site. `--fresh` deletes the demo class and the `@demo.test` accounts, then makes them again.
+`DatabaseSeeder` never calls it, so `migrate:fresh --seed`, the tests and the end-to-end tests
+keep today's data.
+
 On the test site only, `php artisan db:seed --class=QaSeeder` adds the QA testers
 (`qa_testers`) and, for each tester who tests the `admin` role, their administrator account
 `<lastname>.admin@qa.test`, with the password `QA_PASSWORD` from `.env`. It only adds what is
 missing, so running it again changes nothing, and it refuses to run with `APP_ENV=production`.
 `DatabaseSeeder` never calls it.
+
+On the test site only, `php artisan qa:roster <tester>` adds the same 40 made-up students to the
+tester's first professor class, as `<lastname>.s01@qa.test` to `<lastname>.s40@qa.test`,
+belonging to the tester and unable to sign in, and fills the class's Prelim tasks with made-up
+official scores, as the demo roster does. They aren't part of any checkpoint: `qa:reset` deletes
+them, and the command is run again when a task needs them. Without a professor class:
+"&lt;tester&gt; has no professor class yet."
 
 #### What stays in the browser
 
