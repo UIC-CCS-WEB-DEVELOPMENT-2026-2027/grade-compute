@@ -1926,3 +1926,26 @@ After the student screens' table ("Which endpoints each student screen uses"), a
 
 **Reason:** the portal is built. (T-JM-80 merges this with the professor's and administrator's
 lines if their drafts change the same list.)
+
+## T-JM-78 · QA for every role
+
+### T-JM-78/1 · `SPEC.md` §2: every role on the test site
+
+**Before**
+
+```md
+`php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
+from. QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
+```
+
+**After**
+
+```md
+`php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
+from. Every role is tested there (`QA_ROLES=student,professor,admin,parent`), and every
+checkpoint can be restored, the professor's, administrator's and parent's included (T-JM-78).
+QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
+```
+
+**Reason:** T-JM-78's Done when: `qa:reset` restores the professor-class checkpoint and every role
+checkpoint, and the test site adds `professor,admin,parent` to `QA_ROLES`.
