@@ -8,6 +8,7 @@ use App\Support\Qa\QaProgress;
 use App\Support\Qa\QaSite;
 use App\Support\Qa\TaskList;
 use App\Support\Qa\TaskLoader;
+use Database\Seeders\DemoRosterSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,15 @@ Artisan::command('app:seed-if-empty', function () {
     }
     $this->call('db:seed', ['--force' => true]);
 })->purpose('Load the seed data into a database with no accounts');
+
+// The demo roster (spec/data-model.md §5, T-JM-89): Prof. Maria Santos's CS301
+// BSCS-3A with 40 made-up students, to try the class record with a full class.
+// It only adds what is missing; --fresh makes it again. Run by docker/start.sh
+// on every start, after the seed data; DatabaseSeeder never calls it.
+Artisan::command('app:demo-roster {--fresh : Delete the demo class and the @demo.test accounts, then make them again}', function () {
+    (new DemoRosterSeeder)->setContainer(app())->setCommand($this)
+        ->__invoke(['fresh' => (bool) $this->option('fresh')]);
+})->purpose("Add the demo roster to Prof. Maria Santos's account");
 
 // Deletes activity log entries and deactivated student and parent accounts
 // two years on (spec/data-model.md §5, SPEC.md §6). Where Laravel's scheduler
