@@ -568,7 +568,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-89 · Demo roster: 40 students with Prelim scores, in production and on the test site
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-demo-roster
 - Areas: backend-data (`DemoRosterSeeder`, `seeders/data/demo-roster.json`; LOCK-data); backend-api (`routes/console.php`: `app:demo-roster`, `qa:roster`; `app/Support/Qa/`); backend-config (`backend/docker/start.sh`); qa (`docs/qa/SETUP.md`); SPEC.md, spec/ (LOCK-spec, applying its approved text)
 - Spec: `spec/data-model.md` §5 (Seed data, `users.qa_tester_id`) and `SPEC.md` §2, as approved on 2026-12-02 in `docs/proposals/demo-roster-spec.md` (applied in this task's PR). Before T-JM-86, whose e2e test pastes 40 rows
 - Done when:
