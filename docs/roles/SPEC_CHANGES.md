@@ -1554,3 +1554,91 @@ the student typed, and the date.
 ```
 
 **Reason:** the fields and messages as built (T-JM-74).
+
+## T-JM-75 · Administrator: parent links and the activity log
+
+### T-JM-75/1 · `spec/roles/admin.md` §8: the parent link pages are built
+
+**Before**
+
+```md
+## 8. Parent links (`/admin/parent-links`)
+```
+
+**After**
+
+```md
+## 8. Parent links (`/admin/parent-links`) — `[BUILT]` (T-JM-75)
+```
+
+and, after the section's last bullet ("…The student and the parent each see that it's gone."), add:
+
+```md
+- **The page:** "Parent links" ("Check each request against the school's guardian record before
+  you approve it."), with **Show** ("All, waiting ones first", Waiting for approval, Approved,
+  Rejected; `?status=` and `?page=`). Each request: "&lt;parent&gt;, &lt;relationship&gt;", the
+  parent's email, "asked &lt;date&gt; with a link code / the guardian details / the student's name
+  and number", and "For &lt;student&gt; · &lt;number&gt; · &lt;section&gt;" (the student opens their
+  account). A waiting one has **Approve** ("&lt;parent&gt; can now follow &lt;student&gt;'s
+  official grades.") and **Reject**, which opens "Reject &lt;parent&gt;'s request?" with **Note for
+  the parent** (required, "Write a note for the parent."; up to 200 characters). A decided one
+  shows the note and who decided it when. With none, "No parent link requests" ("A request shows
+  here once the student has agreed to it."). A request already decided: "This request was already
+  decided."
+- **Remove** is on each link of an account's page (§4): "Remove the link with &lt;name&gt;?" ("The
+  parent no longer sees the student's grades, and each of them sees that the link is gone."),
+  **Keep it** or **Remove link**.
+```
+
+**Reason:** T-JM-75's Done when, with the wording it was built with.
+
+### T-JM-75/2 · `spec/roles/admin.md` §9: the activity log page is built
+
+**Before**
+
+```md
+## 9. Activity log (`/admin/activity`)
+```
+
+**After**
+
+```md
+## 9. Activity log (`/admin/activity`) — `[BUILT]` (T-JM-75)
+```
+
+and, after the bullet T-JM-73/3 adds, add:
+
+```md
+- The parent link entries: `parent_link.approved`, `parent_link.rejected` and
+  `parent_link.removed` ("… &lt;parent&gt; (&lt;email&gt;) as &lt;relationship&gt; of &lt;student&gt;
+  (&lt;email&gt;)"), and `subject.updated` for a subject edit (§7).
+- **The page:** "Activity", each entry's summary over its action's name, the administrator ("A
+  removed administrator" if the account is gone) and its Manila date and time. Filters:
+  **Administrator**, **Action** (each action by name), **From** and **To** (Manila days, "The end
+  date must be on or after the start date."), all in the address (`?userId=`, `?action=`,
+  `?from=`, `?to=`, `?page=`). With none, "No activity".
+```
+
+**Reason:** the log's page as built (T-JM-75).
+
+### T-JM-75/3 · `spec/api.md` §5.8: the parent links' and log's fields
+
+**Before**
+
+```md
+| `POST /api/admin/parent-links/{id}/approve` | — | the link, now `approved` | 409 if it's already decided |
+| `POST /api/admin/parent-links/{id}/reject` | `note` (up to 200 characters) | the link, now `rejected` | 409 |
+| `DELETE /api/admin/parent-links/{id}` | — | 204 | 404 |
+| `GET /api/admin/audit-logs` | `userId`, `action`, `from`, `to`, `page` | the activity log, newest first | — |
+```
+
+**After**
+
+```md
+| `POST /api/admin/parent-links/{id}/approve` | — | the link, now `approved`: `id`, `status`, `method`, `relationship`, `parent` (`id`, `name`, `email`), `student` (`id`, `name`, `email`, `studentNumber`, `programSection`), `requestedAt`, `note`, `decidedBy`, `decidedAt`; the list's items have the same fields | 409: "This request was already decided." (also for one still waiting for the student) |
+| `POST /api/admin/parent-links/{id}/reject` | `note` (required, up to 200 characters) | the link, now `rejected` | 409 as above; 422: "Write a note for the parent." or "Keep the note to 200 characters or fewer." |
+| `DELETE /api/admin/parent-links/{id}` | — | 204. Any link or request, with its `parent_link.removed` entry | 404 |
+| `GET /api/admin/audit-logs` | `userId`, `action`, `from`, `to` (Manila days, `Y-m-d`), `page` | the activity log, newest first: `id`, `at`, `adminId`, `adminName`, `action`, `subjectType`, `subjectId`, `summary` | 422: "The end date must be on or after the start date." |
+```
+
+**Reason:** the fields and messages as built (T-JM-75).
