@@ -85,6 +85,8 @@ The seed data (`php artisan migrate:fresh --seed`) makes these accounts, all wit
 | Administrator | `admin@compugrade.edu` | Sign in; the workspace is coming soon |
 | Parent | `parent@compugrade.edu` | Sign in; the portal is coming soon. Linked to Ysa |
 
+`php artisan app:demo-roster` adds a demo class to Maria's account: CS301 BSCS-3A with 40 made-up students and Prelim scores, to try the class record with a full class (production and the test site run it on every start).
+
 You can also register a new account from the sign-in page. Each student only sees their own subjects and scores.
 
 ---

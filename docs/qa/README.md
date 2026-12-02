@@ -50,6 +50,11 @@ tester the term as far as they got. Account settings that no later task
 depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
 and stay as they are.
 
+The class-record tasks that need a full class (marked "needs qa:roster" in `COVERAGE.md`) use 40
+made-up students the owner adds to the tester's first professor class with
+`php artisan qa:roster <lastname> --env=qa` (`SETUP.md` §8). They aren't part of any checkpoint:
+`qa:reset` deletes them, so run `qa:roster` again after a reset when a task needs them.
+
 The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 
 | Checkpoint | Made by | What it adds |
