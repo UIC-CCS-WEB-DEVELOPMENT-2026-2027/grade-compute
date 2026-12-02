@@ -529,6 +529,43 @@ spec, and adds React screens and the API endpoints behind them.
   - matching ignores capitals and extra spaces in the name, and spaces and hyphens in the number
   - a migration makes `parent_links.student_id` optional and adds the typed name, the typed number and the reason, with the seeders and factories updated; Pest and Vitest cover each case, including that a matched and an unmatched request look the same to the parent
 
+### T-JM-86 · Professor: the class record, one sheet per term
+
+- State: todo
+- Areas: professor (features, pages); backend-api (`PUT /api/classes/{id}/record`); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`, the professor's flows); docs/qa/ (its QA tasks); SPEC.md, spec/ (LOCK-spec, applying its approved text)
+- Spec: `spec/roles/professor.md` §5, §9, §11, §13 and `spec/api.md` §5.6, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR, after the build); the owner's college and Master's sheets (kept outside the repository). Replaces the Scores tab of T-JM-67
+- Done when:
+  - the Class record tab shows a sheet per grading period and a Summary sheet; a term's sheet has the group row, the task row and the Number of items row (above or below, kept in this browser), the raw scores, the computed columns and the footer rows, as spec §5 says
+  - the computed columns and footer rows come from `frontend/src/lib/`; tests check a student's row against the undergraduate sheet's computed columns (as T-JM-64's example does), and against the Master's sheet once its template exists
+  - tasks are added by typing a title and its number of items, changed in place, and edited or deleted from their menu
+  - one Save stores new and changed tasks and scores in one transaction through `PUT /api/classes/{id}/record`, keeping today's checks, history, reason, 409 and "students see it at once"
+  - the Class summary and attainment cards are replaced by the footer rows; the student's screens don't change
+  - Pest and Vitest cover each; the e2e professor flows and screenshots are updated; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; the common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-87 · Professor: attendance on the term sheets
+
+- State: todo
+- Areas: professor (features, pages); backend-data (`class_sessions.term`, a migration, seeders and factories; LOCK-data); backend-api (sessions, attendance, the record's save); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
+- Spec: `spec/roles/professor.md` §5, §10, `spec/api.md` §5.6 and `spec/data-model.md` §5, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-86. Replaces the Attendance tab of T-JM-69
+- Done when:
+  - with attendance on, each term's sheet has its sessions' dates, Absences and Status for the term, and the Summary sheet the whole course's
+  - a migration adds `class_sessions.term`, putting existing sessions on the class's first term; seeders and factories match
+  - a date typed into the empty date column adds a session on that term; cells take P, L, A and the class's counts; the record's one Save also stores new sessions and marks, in the same transaction
+  - the Attendance tab is gone and `?tab=attendance` opens the class record; the student's attendance card doesn't change
+  - Pest and Vitest cover each; the e2e attendance flow is updated; its QA tasks are added; the common checks pass
+
+### T-JM-88 · Professor: working faster in the class record
+
+- State: todo
+- Areas: professor (features, pages); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
+- Spec: `spec/roles/professor.md` §5, §10, §11, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-87. The owner's 12 enhancements (2026-12-02)
+- Done when:
+  - selecting a block, Ctrl+C, Delete, paste, paste by name (with the "Not pasted" list), Ctrl+D and Ctrl+R, undo and redo work as spec §11 says, on scores and marks
+  - "Fill empty cells with 0", "+ add next", "+ Today" and "+ Next meeting" work as spec §11 says, with their naming and date rules covered by tests in `frontend/src/features/professor/lib/`
+  - a new date column starts with everyone present; groups and the computed columns collapse; rows sort; below-passing grades and Consult or Drop are highlighted with words, not colour alone; closing or reloading with unsaved changes asks first
+  - every shortcut has a visible or announced equivalent for touch and screen-reader users
+  - Vitest covers each; the e2e flows include a paste by name; its QA tasks are added; the common checks pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
