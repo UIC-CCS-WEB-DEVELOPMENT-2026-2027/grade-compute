@@ -1,0 +1,10 @@
+flowchart LR
+    A["Scored tasks fixed; open + upcoming tasks are slots"] --> B["term grade = A + B × R"]
+    B --> C{"B ≤ 0?"}
+    C -- yes --> D["complete"]
+    C -- no --> E["R = (needed − A) / B"]
+    E --> F{"R > 100?"}
+    F -- yes --> G["impossible"]
+    F -- no --> H{"R ≤ 0?"}
+    H -- yes --> I["reached"]
+    H -- no --> J["required: R rounded up"]

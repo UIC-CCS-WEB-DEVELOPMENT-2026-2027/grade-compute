@@ -2,7 +2,7 @@
 name: defense-update
 description: Updates the Code Defense Guide in docs/defense/ against the code on main. Trigger A ("feature"), after a major feature is merged, updates the chapters whose Covers paths changed since their "Last checked against" commit and adds chapters for new feature folders. Trigger B ("defense prelim|midterm|final"), 1-2 weeks before a defense, re-checks every chapter and refreshes the matching rehearsal file. Use when someone asks to update, refresh or check the defense guide, or a defense is coming up.
 argument-hint: feature | defense <prelim|midterm|final>
-allowed-tools: Bash(git fetch *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git status *), Bash(node .claude/skills/defense-update/scripts/check-links.mjs *), Bash(npx -y @mermaid-js/mermaid-cli *)
+allowed-tools: Bash(git fetch *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git status *), Bash(node .claude/skills/defense-update/scripts/check-links.mjs *), Bash(npx -y @mermaid-js/mermaid-cli *), Bash(python .claude/skills/defense-update/scripts/build-study-pack.py *), Bash(python .claude/skills/defense-update/scripts/make-decks.py *)
 ---
 
 # defense-update
@@ -105,11 +105,24 @@ Arguments: `$ARGUMENTS`
    - the question drill: add questions for features merged since the last defense, each pointing
      to a chapter section
    - the date line, if the owner gives it
-3. **Per-member study list.** For each owner in the README's "Who owns what" (skip empty cells):
+3. **Make the study outputs fresh** (T-JM-92, owner decision 2026-12-03), from the guide you just
+   checked; never edit either by hand:
+   - **The PDF study pack:** `python .claude/skills/defense-update/scripts/build-study-pack.py <defense>`.
+     It needs Python with `markdown` (`pip install --user markdown`), Node, `frontend/`'s packages
+     (`npm ci`, for Playwright's Chromium) and `npx` (Mermaid rendered on this machine). It writes
+     `docs/defense/export/<defense>.pdf`; commit it with the refresh.
+   - **The slide deck:** its address is at the top of `scripts/make-decks.py`. Change the slides'
+     words in that script to match every chapter you changed; re-render any diagram that changed
+     (a chapter's Mermaid block, a draw.io picture exported as PNG, or `deck-diagrams/*.mmd`) and
+     upload it to the deck, then put its new id in `IMAGES`. Run the script into a folder inside the
+     working folder (the upload and publish tools take files only from there), publish that
+     defense's deck as the Slides type's instructions say (`deck.json`, `deck.css` and the cover
+     first, then the slides), and delete the folder. Commit the script with the refresh.
+4. **Per-member study list.** For each owner in the README's "Who owns what" (skip empty cells):
    their chapters, plus the files their commits touched since the last defense
    (`git log --author="<name>" --since=<date> --name-only --format="" origin/main | sort -u`).
    Put the lists in your summary, not in the guide.
-4. **Check.** Go to step "Check and finish".
+5. **Check.** Go to step "Check and finish".
 
 ## Check and finish
 

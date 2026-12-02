@@ -1,0 +1,15 @@
+erDiagram
+    direction LR
+    users ||--o{ enrolments : "student_id"
+    users |o--o{ school_classes : "professor_id"
+    computation_rules ||--o{ school_classes : "grades"
+    subjects ||--o{ school_classes : "taught as"
+    school_classes ||--o{ enrolments : "has"
+    school_classes ||--o{ tasks : "class tasks"
+    enrolments |o--o{ tasks : "custom tasks"
+    enrolments ||--o{ term_plans : "one per term"
+    tasks ||--o{ scores : "scored as"
+    enrolments ||--o{ scores : "holds"
+    scores ||--o{ score_changes : "official history"
+    users ||--o{ parent_links : "parent, student"
+    users |o--o{ audit_logs : "acted"
