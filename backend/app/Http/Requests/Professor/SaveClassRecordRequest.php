@@ -2,13 +2,16 @@
 
 namespace App\Http\Requests\Professor;
 
+use App\Http\Controllers\Professor\AttendanceController;
 use App\Http\Requests\Enrolment\StoreCustomTaskRequest;
+use App\Models\AttendanceMark;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Support\ScoreText;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -17,9 +20,12 @@ use Illuminate\Validation\Validator;
  * PUT /api/classes/{class}/record (spec/api.md §5.6, spec/roles/professor.md §5,
  * T-JM-86): one save for the whole class record. `tasks` are the new and changed
  * tasks (a new one has no id and a key the browser made); `scores` are up to 500
- * cells, whose `taskId` may be a new task's key. Every error is under its path
- * (`tasks.2.maxScore`, `scores.3.officialScore`) in the words of the task form
- * and the score check.
+ * cells, whose `taskId` may be a new task's key. With attendance on (T-JM-87),
+ * `sessions` are new sessions, each with a key, a term and a date, and `marks`
+ * up to 500 of each student's mark, whose `sessionId` may be a new session's
+ * key. Every error is under its path (`tasks.2.maxScore`,
+ * `scores.3.officialScore`, `sessions.0.heldOn`, `marks.4.status`) in the words
+ * of the task form, the score check and the attendance routes.
  */
 class SaveClassRecordRequest extends FormRequest
 {
@@ -28,6 +34,10 @@ class SaveClassRecordRequest extends FormRequest
     public const NOT_IN_CLASS = 'This score is not in this class.';
 
     public const TASK_NOT_IN_CLASS = 'This task is not in this class.';
+
+    public const MAX_SESSIONS = 100;
+
+    public const MAX_MARKS = 500;
 
     public function authorize(): bool
     {
@@ -59,6 +69,14 @@ class SaveClassRecordRequest extends FormRequest
             'scores.*.officialScore' => ['present', 'nullable', 'string'],
             'scores.*.updatedAt' => ['present', 'nullable', 'string'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'sessions' => ['sometimes', 'array', 'max:'.self::MAX_SESSIONS],
+            'sessions.*.key' => ['required', 'string', 'max:60'],
+            'sessions.*.term' => ['required', Rule::in($class->terms())],
+            'sessions.*.heldOn' => ['required', 'date_format:Y-m-d'],
+            'marks' => ['sometimes', 'array', 'max:'.self::MAX_MARKS],
+            'marks.*.sessionId' => ['required'],
+            'marks.*.enrolmentId' => ['required', 'integer'],
+            'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
         ];
     }
 
@@ -82,6 +100,12 @@ class SaveClassRecordRequest extends FormRequest
             'tasks.*.maxScore.max' => $max,
             'scores.max' => 'Save at most '.SaveOfficialScoresRequest::MAX_ENTRIES.' scores at a time.',
             'reason.max' => 'Use 200 characters or fewer.',
+            'sessions.*.term.required' => AttendanceController::NO_TERM,
+            'sessions.*.term.in' => AttendanceController::NO_TERM,
+            'sessions.*.heldOn.required' => AttendanceController::NO_DATE,
+            'sessions.*.heldOn.date_format' => AttendanceController::NO_DATE,
+            'marks.max' => 'Save at most '.self::MAX_MARKS.' marks at a time.',
+            'marks.*.status.in' => 'Choose present, late or absent.',
         ];
     }
 
@@ -151,7 +175,52 @@ class SaveClassRecordRequest extends FormRequest
                     $validator->errors()->add("tasks.$index.maxScore", UpdateClassTaskRequest::BELOW_SCORES);
                 }
             }
+
+            $this->checkAttendance($validator, $class, $enrolments);
         }];
+    }
+
+    /**
+     * New sessions (T-JM-87) have a key of their own and a date the class
+     * doesn't have yet; each mark is a session of the class or of the save,
+     * and a student of the class. Attendance must be on.
+     *
+     * @param  Collection<int, int>  $enrolments
+     */
+    private function checkAttendance(Validator $validator, SchoolClass $class, Collection $enrolments): void
+    {
+        $sessions = $this->input('sessions', []);
+        $marks = $this->input('marks', []);
+        if ($sessions === [] && $marks === []) {
+            return;
+        }
+        if ($class->attendance === null) {
+            $validator->errors()->add($sessions === [] ? 'marks' : 'sessions', AttendanceController::OFF);
+
+            return;
+        }
+        $dates = $class->sessions()->get()->map(fn ($session) => $session->held_on->toDateString())->all();
+        $keys = [];
+        foreach ($sessions as $index => $session) {
+            if (ctype_digit($session['key']) || isset($keys[$session['key']])) {
+                $validator->errors()->add("sessions.$index.key", 'Give each new session its own key.');
+            }
+            $keys[$session['key']] = true;
+            if (in_array($session['heldOn'], $dates, true)) {
+                $validator->errors()->add("sessions.$index.heldOn", AttendanceController::TAKEN);
+            }
+            $dates[] = $session['heldOn'];
+        }
+        $stored = $class->sessions()->pluck('id')->flip();
+        foreach ($marks as $index => $mark) {
+            $sessionId = $mark['sessionId'];
+            if (! (is_int($sessionId) ? $stored->has($sessionId) : isset($keys[$sessionId]))) {
+                $validator->errors()->add("marks.$index.sessionId", 'This session is not in this class.');
+            }
+            if (! $enrolments->has($mark['enrolmentId'])) {
+                $validator->errors()->add("marks.$index.enrolmentId", 'This student is not in this class.');
+            }
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Professor;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Professor\SaveClassRecordRequest;
 use App\Http\Resources\ClassTaskResource;
+use App\Models\AttendanceMark;
 use App\Models\SchoolClass;
 use App\Models\Task;
 use App\Support\OfficialScores;
@@ -13,13 +14,48 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The class record's one save (spec/api.md §5.6, spec/roles/professor.md §5,
- * T-JM-86): new and changed tasks and official scores, all in one transaction
- * or none. A task or score saved elsewhere since the record loaded stops the
+ * T-JM-86): new and changed tasks and official scores, and with attendance on
+ * new sessions and marks (T-JM-87), all in one transaction or none. A task or score saved elsewhere since the record loaded stops the
  * save (409, with each as it is now); each change to a saved score is recorded
  * with the professor's reason. Students see a saved score at once, locked.
  */
 class ClassRecordController extends Controller
 {
+    /**
+     * The new sessions, each on its term (T-JM-87), then the marks, whose
+     * session may be a new one's key; a null status clears a mark.
+     *
+     * @param  list<array{key: string, term: string, heldOn: string}>  $sessions
+     * @param  list<array{sessionId: int|string, enrolmentId: int, status: string|null}>  $marks
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
+     */
+    private static function attendance(SchoolClass $class, array $sessions, array $marks): array
+    {
+        $saved = [];
+        $ids = [];
+        foreach ($sessions as $session) {
+            $created = $class->sessions()->create(['held_on' => $session['heldOn'], 'term' => $session['term']]);
+            $ids[$session['key']] = $created->id;
+            $saved[] = [...AttendanceController::session($created->load('marks')), 'key' => $session['key']];
+        }
+        $answered = [];
+        foreach ($marks as $mark) {
+            $sessionId = is_int($mark['sessionId']) ? $mark['sessionId'] : $ids[$mark['sessionId']];
+            $query = AttendanceMark::where('class_session_id', $sessionId)->where('enrolment_id', $mark['enrolmentId']);
+            if ($mark['status'] === null) {
+                $query->delete();
+            } else {
+                AttendanceMark::updateOrCreate(
+                    ['class_session_id' => $sessionId, 'enrolment_id' => $mark['enrolmentId']],
+                    ['status' => $mark['status']],
+                );
+            }
+            $answered[] = ['sessionId' => $sessionId, 'enrolmentId' => $mark['enrolmentId'], 'status' => $mark['status']];
+        }
+
+        return [$saved, $answered];
+    }
+
     /** PUT /api/classes/{class}/record */
     public function update(SaveClassRecordRequest $request, SchoolClass $class): JsonResponse
     {
@@ -87,7 +123,9 @@ class ClassRecordController extends Controller
                 $scores[] = OfficialScores::write($taskId, $entry['enrolmentId'], $score, $entry['officialScore'], $professor, $reason);
             }
 
-            return response()->json(['data' => ['tasks' => $saved, 'scores' => $scores]]);
+            [$sessions, $marks] = self::attendance($class, $request->validated('sessions', []), $request->validated('marks', []));
+
+            return response()->json(['data' => ['tasks' => $saved, 'scores' => $scores, 'sessions' => $sessions, 'marks' => $marks]]);
         });
     }
 }
