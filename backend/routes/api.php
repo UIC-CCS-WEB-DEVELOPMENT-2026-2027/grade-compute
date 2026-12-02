@@ -93,6 +93,7 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::middleware(EnsureQaTester::class)->prefix('qa/task')->name('qa.task.')->group(function () {
         Route::get('/', [QaTaskController::class, 'show'])->name('show');
         Route::post('/next', [QaTaskController::class, 'next'])->name('next');
+        Route::post('/part', [QaTaskController::class, 'part'])->name('part');
         Route::post('/steps', [QaTaskController::class, 'steps'])->name('steps');
         Route::post('/done', [QaTaskController::class, 'done'])->name('done');
         Route::post('/skip', [QaTaskController::class, 'skip'])->name('skip');

@@ -22,8 +22,10 @@ class QaTask extends Model
         'title',
         'goal',
         'steps',
+        'parts',
         'roles',
         'checkpoint',
+        'opens_next_day',
         'expected',
     ];
 
@@ -37,6 +39,8 @@ class QaTask extends Model
         return [
             'position' => 'integer',
             'steps' => 'array',
+            'parts' => 'array',
+            'opens_next_day' => 'boolean',
             'roles' => 'array',
         ];
     }

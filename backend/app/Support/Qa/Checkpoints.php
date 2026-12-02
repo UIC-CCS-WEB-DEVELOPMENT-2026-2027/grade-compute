@@ -5,6 +5,7 @@ namespace App\Support\Qa;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\QaTester;
+use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\StudentSubjects;
 use Database\Seeders\ComputationRuleSeeder;
@@ -13,10 +14,16 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * The QA checkpoints (T-JM-45): a tester's data as each task of the term starts
- * (docs/qa/TASKS.md). `php artisan qa:reset <tester> --from=<QA-n>` restores the
- * one that task starts from. Each checkpoint holds what the tasks before it made,
- * with the data their goals give; they build on each other in this order.
+ * The QA checkpoints (T-JM-45, T-JM-58): a tester's data as each task of the
+ * term starts (docs/qa/TASKS.md). `php artisan qa:reset <tester> --from=<QA-n>`
+ * restores the one that task starts from. Each checkpoint is named after the
+ * last change it holds, and holds every change before it, in this order.
+ *
+ * A change made by a task that uses other roles than the student's (a role
+ * stage, ROLE_STAGES) is part of the chain only for testers who test all of
+ * those roles: the others never got that task. A task names the last
+ * checkpoint before it, role stage or not, so restoring it gives every tester
+ * the term as far as they got.
  */
 class Checkpoints
 {
@@ -27,18 +34,40 @@ class Checkpoints
         'profile',
         'rule',
         'subjects',
+        'quiz-1',
+        'lab-day',
+        'rule-weights',
+        'art-rule',
+        'art-subject',
+        'week-1-work',
         'prelims',
-        'midterm-plan',
-        'midterms',
-        'finals',
+        'prelims-fixed',
         'professor-class',
+        'midterm-plan',
+        'midterm-work',
+        'score-corrected',
+        'art-rule-gone',
+        'dropped',
+        'midterms',
+        'guardian',
+        'parent-link',
+        'finals-work',
+        'drafts',
+        'finals',
+    ];
+
+    /** The changes made by tasks with other roles: the roles each needs. */
+    public const ROLE_STAGES = [
+        'professor-class' => ['student', 'professor', 'admin'],
+        'score-corrected' => ['student', 'professor'],
+        'parent-link' => ['student', 'parent', 'admin'],
     ];
 
     /**
-     * Checkpoints with a professor's class, which need the professor's workspace
-     * (T-JM-9). A task that starts from one can't be reset to yet.
+     * Role stages whose workspace isn't built yet, so they can't be restored
+     * (the professor's, T-JM-9).
      */
-    public const NEEDS_PROFESSOR = ['professor-class'];
+    public const NOT_BUILT = ['professor-class', 'score-corrected'];
 
     /** The accounts testers register themselves (QaSeeder makes the administrators). */
     public const REGISTERED_ROLES = ['student', 'professor', 'parent'];
@@ -52,12 +81,18 @@ class Checkpoints
 
     public const RULE_NAME = 'My Lecture Rule';
 
-    /** The rule's criteria: id, name and share of the grade. */
+    /** The rule's criteria: id, name and share of the grade, as QA-3 makes them. */
     public const RULE_CRITERIA = [
         ['quizzes', 'Quizzes', 0.3],
         ['activities', 'Activities', 0.3],
         ['exam', 'Exam', 0.4],
     ];
+
+    /** The shares after QA-8 (the syllabus's real weights). */
+    public const RULE_WEIGHTS = ['quizzes' => 0.25, 'activities' => 0.35, 'exam' => 0.4];
+
+    /** QA-9's copy of the template. */
+    public const ART_RULE_NAME = 'Art Rule';
 
     /** The subjects, by code: name, professor, and the rule (null: the template). */
     public const SUBJECTS = [
@@ -65,53 +100,64 @@ class Checkpoints
         'QA202' => ['name' => 'Technical Writing', 'professor' => 'Prof. Ben Cruz', 'rule' => null],
     ];
 
+    /** The subject QA-11 adds and QA-21 drops. */
+    public const FORGOTTEN_SUBJECT = ['code' => 'QA204', 'name' => 'Art Appreciation', 'professor' => 'Prof. Carla Diaz'];
+
     public const MIDTERM_TARGET = 88;
 
     /** What the student expects on QA201's Midterm quizzes and activities (the sandbox). */
     public const MIDTERM_EXPECTED = 90;
 
+    /** QA-15: Quiz 2's score, corrected. */
+    public const QUIZ_2_FIXED = 18;
+
+    /** QA-24: the guardian details, for the tester's own parent account. */
+    public const GUARDIAN = ['name' => 'Rosa Villanueva', 'relationship' => 'Mother'];
+
+    /** QA-29: the draft score tried for QA201's Quiz 5. */
+    public const DRAFT_QUIZ_5 = '20';
+
     /**
-     * Each term's tasks and self-reported scores, by subject: criterion, title,
-     * maximum and score.
+     * Each day's tasks and self-reported scores: subject, term, criterion,
+     * title, maximum and score.
      */
     public const SCORES = [
-        'prelim' => [
-            'QA201' => [
-                ['quizzes', 'Quiz 1', 20, 18],
-                ['quizzes', 'Quiz 2', 20, 16],
-                ['activities', 'Activity 1', 50, 45],
-                ['exam', 'Prelim Exam', 100, 76],
-            ],
-            'QA202' => [
-                ['AT', 'Essay 1', 50, 40],
-                ['TLA', 'Workshop 1', 10, 9],
-                ['Exam', 'Prelim Exam', 100, 70],
-            ],
+        'quiz-1' => [
+            ['QA201', 'prelim', 'quizzes', 'Quiz 1', 20, 18],
         ],
-        'midterm' => [
-            'QA201' => [
-                ['quizzes', 'Quiz 3', 20, 19],
-                ['quizzes', 'Quiz 4', 20, 17],
-                ['activities', 'Activity 2', 50, 46],
-                ['exam', 'Midterm Exam', 100, 84],
-            ],
-            'QA202' => [
-                ['AT', 'Essay 2', 50, 43],
-                ['TLA', 'Workshop 2', 10, 8],
-                ['Exam', 'Midterm Exam', 100, 75],
-            ],
+        'lab-day' => [
+            ['QA202', 'prelim', 'TLA', 'Workshop 1', 10, 9],
+            ['QA201', 'prelim', 'quizzes', 'Quiz 2', 20, 16],
+        ],
+        'week-1-work' => [
+            ['QA202', 'prelim', 'AT', 'Essay 1', 50, 40],
+            ['QA201', 'prelim', 'activities', 'Activity 1', 50, 45],
+            ['QA204', 'prelim', 'AT', 'Reading Quiz 1', 25, 12],
+        ],
+        'prelims' => [
+            ['QA201', 'prelim', 'exam', 'Prelim Exam', 100, 76],
+            ['QA202', 'prelim', 'Exam', 'Prelim Exam', 100, 70],
+        ],
+        'midterm-work' => [
+            ['QA201', 'midterm', 'quizzes', 'Quiz 3', 20, 19],
+            ['QA201', 'midterm', 'quizzes', 'Quiz 4', 20, 17],
+            ['QA201', 'midterm', 'activities', 'Activity 2', 50, 46],
+            ['QA202', 'midterm', 'AT', 'Essay 2', 50, 43],
+            ['QA202', 'midterm', 'TLA', 'Workshop 2', 10, 8],
+        ],
+        'midterms' => [
+            ['QA201', 'midterm', 'exam', 'Midterm Exam', 100, 84],
+            ['QA202', 'midterm', 'Exam', 'Midterm Exam', 100, 75],
+        ],
+        'finals-work' => [
+            ['QA201', 'finals', 'quizzes', 'Quiz 5', 20, 16],
+            ['QA201', 'finals', 'activities', 'Activity 3', 50, 40],
+            ['QA202', 'finals', 'AT', 'Essay 3', 50, 45],
+            ['QA202', 'finals', 'TLA', 'Workshop 3', 10, 10],
         ],
         'finals' => [
-            'QA201' => [
-                ['quizzes', 'Quiz 5', 20, 16],
-                ['activities', 'Activity 3', 50, 40],
-                ['exam', 'Final Exam', 100, 78],
-            ],
-            'QA202' => [
-                ['AT', 'Essay 3', 50, 45],
-                ['TLA', 'Workshop 3', 10, 10],
-                ['Exam', 'Final Exam', 100, 68],
-            ],
+            ['QA201', 'finals', 'exam', 'Final Exam', 100, 78],
+            ['QA202', 'finals', 'Exam', 'Final Exam', 100, 68],
         ],
     ];
 
@@ -123,15 +169,22 @@ class Checkpoints
     public static function restore(QaTester $tester, string $name): void
     {
         QaSite::ensureEnabled();
-        if (! in_array($name, self::NAMES, true)) {
+        $until = array_search($name, self::NAMES, true);
+        if ($until === false) {
             throw new InvalidArgumentException("\"$name\" isn't a checkpoint.");
         }
-        if (in_array($name, self::NEEDS_PROFESSOR, true)) {
-            throw new InvalidArgumentException("\"$name\" needs the professor's workspace (T-JM-9), which isn't built yet.");
+        $stages = array_values(array_filter(
+            array_slice(self::NAMES, 0, $until + 1),
+            fn (string $stage) => self::appliesTo($stage, $tester),
+        ));
+        foreach ($stages as $stage) {
+            if (in_array($stage, self::NOT_BUILT, true)) {
+                throw new InvalidArgumentException("\"$stage\" needs the professor's workspace (T-JM-9), which isn't built yet.");
+            }
         }
 
-        DB::transaction(function () use ($tester, $name) {
-            if ($name === 'start') {
+        DB::transaction(function () use ($tester, $stages) {
+            if ($stages === ['start']) {
                 self::deleteRegisteredAccounts($tester);
 
                 return;
@@ -140,26 +193,44 @@ class Checkpoints
             $student = $tester->account('student')
                 ?? throw new InvalidArgumentException("{$tester->lastname} has no student account yet: they register it in the first task.");
             self::clear($student);
-
-            $stages = [
-                'profile' => fn () => $student->ensureProfile()->update(self::PROFILE),
-                'rule' => fn () => self::rule($student),
-                'subjects' => fn () => self::subjects($student),
-                'prelims' => fn () => self::scores($student, 'prelim'),
-                'midterm-plan' => fn () => self::midtermPlan($student),
-                'midterms' => fn () => self::scores($student, 'midterm'),
-                'finals' => fn () => self::scores($student, 'finals'),
-            ];
-            $until = array_search($name, self::NAMES, true);
-            foreach ($stages as $stage => $build) {
-                // A checkpoint is named after the last stage it holds: `rule` has the
-                // profile and the rule, and no subjects yet.
-                if (array_search($stage, self::NAMES, true) > $until) {
-                    break;
-                }
-                $build();
+            foreach ($stages as $stage) {
+                self::build($stage, $tester, $student);
             }
         });
+    }
+
+    /** Whether a stage is part of this tester's term: role stages need all their roles. */
+    public static function appliesTo(string $stage, QaTester $tester): bool
+    {
+        return array_diff(self::ROLE_STAGES[$stage] ?? [], $tester->roles) === [];
+    }
+
+    private static function build(string $stage, QaTester $tester, User $student): void
+    {
+        if (array_key_exists($stage, self::SCORES)) {
+            self::scores($student, $stage);
+
+            return;
+        }
+        match ($stage) {
+            'profile' => $student->ensureProfile()->update(self::PROFILE),
+            'rule' => self::rule($student),
+            'subjects' => self::subjects($student),
+            'rule-weights' => self::ruleWeights($student),
+            'art-rule' => self::artRule($student),
+            'art-subject' => self::addSubject($student, self::FORGOTTEN_SUBJECT['code'], self::FORGOTTEN_SUBJECT['name'], self::FORGOTTEN_SUBJECT['professor'], self::rule($student, self::ART_RULE_NAME)),
+            'prelims-fixed' => self::fixQuiz2($student),
+            'midterm-plan' => self::midtermPlan($student),
+            'art-rule-gone' => self::artRuleGone($student),
+            'dropped' => self::enrolment($student, self::FORGOTTEN_SUBJECT['code'])->schoolClass->delete(),
+            'guardian' => $student->guardians()->create([
+                ...self::GUARDIAN,
+                'email' => QaSite::email($tester->lastname, 'parent'),
+            ]),
+            'parent-link' => self::parentLink($tester, $student),
+            'drafts' => self::drafts($student),
+            default => null, // start and signed-up: the student as just registered
+        };
     }
 
     /** The accounts the tester registered, with what they own; not their administrator. */
@@ -193,10 +264,16 @@ class Checkpoints
         ]);
     }
 
-    private static function rule(User $student): void
+    /** The student's rule with this name; My Lecture Rule is made the first time. */
+    private static function rule(User $student, string $name = self::RULE_NAME): ComputationRule
     {
+        $rule = $student->computationRules()->where('rule_name', $name)->first();
+        if ($rule !== null || $name !== self::RULE_NAME) {
+            return $rule ?? throw new InvalidArgumentException("The checkpoint has no rule \"$name\".");
+        }
         $criteria = self::RULE_CRITERIA;
-        $student->computationRules()->create([
+
+        return $student->computationRules()->create([
             'rule_name' => self::RULE_NAME,
             'tags' => ['Undergraduate'],
             'schools' => ['University of the Immaculate Conception'],
@@ -208,45 +285,112 @@ class Checkpoints
         ]);
     }
 
+    private static function ruleWeights(User $student): void
+    {
+        $rule = self::rule($student);
+        $rule->update([
+            'criteria' => array_map(
+                fn (array $leaf) => [...$leaf, 'weight' => self::RULE_WEIGHTS[$leaf['id']]],
+                $rule->criteria,
+            ),
+            'effective_multipliers' => self::RULE_WEIGHTS,
+        ]);
+    }
+
+    private static function template(): ComputationRule
+    {
+        return ComputationRule::whereNull('user_id')->where('rule_name', ComputationRuleSeeder::TEMPLATE_NAME)->firstOrFail();
+    }
+
+    /** QA-9: the template's copy, renamed, reweighted and with Art Project split. */
+    private static function artRule(User $student): void
+    {
+        $student->computationRules()->create([
+            'rule_name' => self::ART_RULE_NAME,
+            'tags' => ['Undergraduate'],
+            'schools' => ['University of the Immaculate Conception'],
+            'criteria' => [
+                [
+                    'id' => 'classwork',
+                    'name' => 'Classwork',
+                    'weight' => 0.6,
+                    'children' => [
+                        ['id' => 'AT', 'name' => 'AT', 'weight' => 0.7, 'children' => []],
+                        ['id' => 'TLA', 'name' => 'TLA', 'weight' => 0.3, 'children' => []],
+                    ],
+                ],
+                [
+                    'id' => 'art-project',
+                    'name' => 'Art Project',
+                    'weight' => 0.4,
+                    'children' => [
+                        // Splitting keeps the old id on the first new criterion (spec/grading-rules.md §4).
+                        ['id' => 'Exam', 'name' => 'Sketchbook', 'weight' => 0.5, 'children' => []],
+                        ['id' => 'final-piece', 'name' => 'Final Piece', 'weight' => 0.5, 'children' => []],
+                    ],
+                ],
+            ],
+            'effective_multipliers' => ['AT' => 0.42, 'TLA' => 0.18, 'Exam' => 0.2, 'final-piece' => 0.2],
+            'copied_from_rule_id' => self::template()->id,
+        ]);
+    }
+
+    /** QA-20: Art Rule deleted, its subject moved to the template. */
+    private static function artRuleGone(User $student): void
+    {
+        $art = self::rule($student, self::ART_RULE_NAME);
+        SchoolClass::where('computation_rule_id', $art->id)->update(['computation_rule_id' => self::template()->id]);
+        $art->delete();
+    }
+
     private static function subjects(User $student): void
     {
         foreach (self::SUBJECTS as $code => $subject) {
-            $rule = $subject['rule'] === null
-                ? ComputationRule::whereNull('user_id')->where('rule_name', ComputationRuleSeeder::TEMPLATE_NAME)->firstOrFail()
-                : $student->computationRules()->where('rule_name', $subject['rule'])->firstOrFail();
-            StudentSubjects::add($student, [
-                'subjectCode' => $code,
-                'subjectName' => $subject['name'],
-                'professorName' => $subject['professor'],
-                'programSection' => self::PROFILE['program_section'],
-                'computationRuleId' => $rule->id,
+            $rule = $subject['rule'] === null ? self::template() : self::rule($student, $subject['rule']);
+            self::addSubject($student, $code, $subject['name'], $subject['professor'], $rule);
+        }
+    }
+
+    private static function addSubject(User $student, string $code, string $name, string $professor, ComputationRule $rule): void
+    {
+        StudentSubjects::add($student, [
+            'subjectCode' => $code,
+            'subjectName' => $name,
+            'professorName' => $professor,
+            'programSection' => self::PROFILE['program_section'],
+            'computationRuleId' => $rule->id,
+        ]);
+    }
+
+    /** One day's tasks and scores, a minute apart so the history keeps their order. */
+    private static function scores(User $student, string $stage): void
+    {
+        $day = array_search($stage, self::NAMES, true);
+        $at = Carbon::now()->subDays(count(self::NAMES) - $day);
+        foreach (self::SCORES[$stage] as [$code, $term, $criterion, $title, $max, $score]) {
+            $at = $at->copy()->addMinute();
+            $enrolment = self::enrolment($student, $code);
+            $task = $enrolment->customTasks()->create([
+                'school_class_id' => $enrolment->school_class_id,
+                'term' => $term,
+                'criterion_key' => $criterion,
+                'title' => $title,
+                'max_score' => $max,
+                'created_by' => $student->id,
+            ]);
+            $task->scores()->create([
+                'enrolment_id' => $enrolment->id,
+                'student_reported_score' => $score,
+                'student_scored_at' => $at,
             ]);
         }
     }
 
-    /** One term's tasks and scores, a minute apart so the history keeps their order. */
-    private static function scores(User $student, string $term): void
+    /** QA-15: Quiz 2 corrected; its first score time is kept. */
+    private static function fixQuiz2(User $student): void
     {
-        $at = Carbon::now()->subDay();
-        foreach (self::SCORES[$term] as $code => $tasks) {
-            $enrolment = self::enrolment($student, $code);
-            foreach ($tasks as [$criterion, $title, $max, $score]) {
-                $at = $at->copy()->addMinute();
-                $task = $enrolment->customTasks()->create([
-                    'school_class_id' => $enrolment->school_class_id,
-                    'term' => $term,
-                    'criterion_key' => $criterion,
-                    'title' => $title,
-                    'max_score' => $max,
-                    'created_by' => $student->id,
-                ]);
-                $task->scores()->create([
-                    'enrolment_id' => $enrolment->id,
-                    'student_reported_score' => $score,
-                    'student_scored_at' => $at,
-                ]);
-            }
-        }
+        self::enrolment($student, 'QA201')->customTasks()->where('title', 'Quiz 2')->sole()
+            ->scores()->sole()->update(['student_reported_score' => self::QUIZ_2_FIXED]);
     }
 
     private static function midtermPlan(User $student): void
@@ -261,10 +405,38 @@ class Checkpoints
         ]);
     }
 
+    /** QA-29: a draft score for Quiz 5 in QA201's Finals sandbox. */
+    private static function drafts(User $student): void
+    {
+        $enrolment = self::enrolment($student, 'QA201');
+        $quiz5 = $enrolment->customTasks()->where('title', 'Quiz 5')->sole();
+        $enrolment->termPlans()->updateOrCreate(['term' => 'finals'], [
+            'draft_scores' => [(string) $quiz5->id => self::DRAFT_QUIZ_5],
+        ]);
+    }
+
+    /** QA-25: the tester's parent linked as Mother, approved by their administrator. */
+    private static function parentLink(QaTester $tester, User $student): void
+    {
+        $parent = $tester->account('parent')
+            ?? throw new InvalidArgumentException("{$tester->lastname} has no parent account yet: they register it in the parent link task.");
+        $admin = $tester->account('admin')
+            ?? throw new InvalidArgumentException("{$tester->lastname} has no administrator account: run QaSeeder.");
+        $student->linksAsStudent()->create([
+            'parent_id' => $parent->id,
+            'relationship' => self::GUARDIAN['relationship'],
+            'method' => $parent->profile?->parent_link_variant ?? 'code',
+            'status' => 'approved',
+            'decided_by' => $admin->id,
+            'decided_at' => now(),
+        ]);
+    }
+
     private static function enrolment(User $student, string $code): Enrolment
     {
         return $student->enrolments()
             ->whereHas('schoolClass.subject', fn ($subject) => $subject->where('subject_code', $code))
+            ->with('schoolClass')
             ->firstOrFail();
     }
 }

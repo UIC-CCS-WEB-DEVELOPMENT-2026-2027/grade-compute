@@ -1,14 +1,16 @@
 # QA: testing CompUGrade the way it will be used
 
 QA happens on a test site set up like production (M18, changed by the owner on 2026-11-30;
-`SPEC.md` §2). Testers work through a real term, one task at a time, and each task builds on the
-data the earlier ones made. No tester ever waits on another: each one has their own account for
-every role they test.
+`SPEC.md` §2). Testers work through a real term, day by day, one task at a time, and each task
+builds on the data the earlier ones made. No tester ever waits on another: each one has their own
+account for every role they test.
 
 | File | What it is |
 | --- | --- |
 | [`SETUP.md`](SETUP.md) | How the owner sets up the test site, adds testers and checks it works |
-| [`TASKS.md`](TASKS.md) | The task list, `QA-1`, `QA-2`, … in the order of a real term (T-JM-46) |
+| [`TASKS.md`](TASKS.md) | The task list, `QA-1`, `QA-2`, … in the order of a real term (T-JM-46, T-JM-58) |
+| [`WRITING_TASKS.md`](WRITING_TASKS.md) | How to write a task: the template and the rules (T-JM-58) |
+| [`COVERAGE.md`](COVERAGE.md) | Every feature, workflow and control, and the tasks that use it (reviewer only) |
 | `render.qa.yaml` (repository root) | The test site's API on Render |
 | `qa-site/` (repository root) | The test site's front end on Vercel |
 
@@ -24,7 +26,9 @@ every role they test.
   in.
 - Today only the student role has a workspace, so `QA_ROLES` is `student`. When the professor,
   administrator and parent workspaces are built (T-JM-9 to T-JM-11), add their roles to
-  `QA_ROLES` and run `QaSeeder` again: the tasks that use them then become available.
+  `QA_ROLES` and run `QaSeeder` again: the tasks that use them then become available. A tester who
+  tests the professor needs the administrator too, because an administrator approves a new
+  professor.
 
 ## Resetting a tester
 
@@ -38,20 +42,43 @@ It restores the checkpoint task `QA-n` starts from, for that tester only: their 
 by what the tasks before `QA-n` would have made, with the data those tasks' goals give. It asks
 first; `--force` skips the question. It refuses to run when `APP_ENV=production`.
 
+Each checkpoint is named after the last change it holds, and holds every change before it. A
+change made by a task with other roles (marked "role" below) is part of the term only for testers
+who test all of that task's roles: the others never got the task, so their checkpoints leave it
+out. A task names the last checkpoint before it, a role one included, so restoring it gives every
+tester the term as far as they got. Account settings that no later task
+depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
+and stay as they are.
+
 The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 
-| Checkpoint | What the tester has |
-| --- | --- |
-| `start` | No accounts of their own, except the administrator account `QaSeeder` made |
-| `signed-up` | A new student account, with nothing in it |
-| `profile` | The student details filled in (`2026-99999`, BS Information Technology, 2nd Year, BSIT-2A) |
-| `rule` | Their own rule, "My Lecture Rule": Quizzes 30%, Activities 30%, Exam 40% |
-| `subjects` | QA201 Data Structures (Prof. Ana Lim, their rule) and QA202 Technical Writing (Prof. Ben Cruz, the template "Standard IT Rule (70/30)"), both BSIT-2A |
-| `prelims` | Both subjects' Prelim tasks and scores |
-| `midterm-plan` | A Midterm target of 88 for QA201, expecting 90% on its quizzes and activities |
-| `midterms` | Both subjects' Midterm tasks and scores |
-| `finals` | Both subjects' Finals tasks and scores |
-| `professor-class` | A professor's class: needs the professor's workspace (T-JM-9), so it can't be restored yet |
+| Checkpoint | Made by | What it adds |
+| --- | --- | --- |
+| `start` | | No accounts of their own, except the administrator account `QaSeeder` made |
+| `signed-up` | QA-1 | A new student account, with nothing in it |
+| `profile` | QA-2 | The student details filled in (`2026-99999`, BS Information Technology, 2nd Year, BSIT-2A) |
+| `rule` | QA-3 | Their own rule, "My Lecture Rule": Quizzes 30%, Activities 30%, Exam 40% |
+| `subjects` | QA-4 | QA201 Data Structures (Prof. Ana Lim, their rule) and QA202 Technical Writing (Prof. Ben Cruz, the template "Standard IT Rule (70/30)"), both BSIT-2A |
+| `quiz-1` | QA-5 | QA201's Quiz 1, 18/20 |
+| `lab-day` | QA-7 | QA202's Workshop 1, 9/10, and QA201's Quiz 2, 16/20 |
+| `rule-weights` | QA-8 | My Lecture Rule at Quizzes 25%, Activities 35%, Exam 40% |
+| `art-rule` | QA-9 | "Art Rule", their copy of the template: Classwork 60% (AT, TLA), Art Project 40% split into Sketchbook and Final Piece |
+| `art-subject` | QA-11 | QA204 Art Appreciation (Prof. Carla Diaz, Art Rule) |
+| `week-1-work` | QA-12 | QA202's Essay 1, QA201's Activity 1, QA204's Reading Quiz 1 |
+| `prelims` | QA-14 | Both Prelim Exams |
+| `prelims-fixed` | QA-15 | QA201's Quiz 2 corrected to 18 |
+| `professor-class` | QA-16 (role) | Their professor's class QA203 with its rule, tasks and official scores, the student in it: needs the professor's workspace (T-JM-9), so it can't be restored yet |
+| `midterm-plan` | QA-17 | A Midterm target of 88 for QA201, expecting 90% on its quizzes and activities |
+| `midterm-work` | QA-18 | The Midterm quizzes, activities, essays and workshops |
+| `score-corrected` | QA-19 (role) | QA203's Lab 1 corrected from 42 to 45: needs the professor's workspace, so it can't be restored yet |
+| `art-rule-gone` | QA-20 | Art Rule deleted; QA204 on the template |
+| `dropped` | QA-21 | QA204 removed |
+| `midterms` | QA-22 | Both Midterm Exams |
+| `guardian` | QA-24 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
+| `parent-link` | QA-25 (role) | Their parent account linked as Mother, approved by their administrator |
+| `finals-work` | QA-28 | The Finals quizzes, activities, essays and workshops |
+| `drafts` | QA-29 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
+| `finals` | QA-30 | Both Final Exams |
 
 ## The task list's format
 
@@ -59,10 +86,11 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 it follows this format exactly. Each task is one section:
 
 ```md
-## QA-5 · Record your Prelim scores
+## QA-5 · Your first quiz
 
 - Roles: student
 - Starts from: subjects
+- Opens: the next day
 
 ### Goal
 
@@ -78,9 +106,26 @@ What to reach, with which data. It names no screen, button or menu.
 What the reviewer should find. Testers never see it.
 ```
 
+A task that uses several of the tester's accounts also has its parts, after the goal, each saying
+which account to continue with:
+
+```md
+### Parts
+
+1. As your professor: correct your student's Lab 1 score.
+2. As your student: find the record of the change.
+```
+
 - Tasks are numbered `QA-1`, `QA-2`, … in the file's order, which is the order testers get them.
 - **Roles** lists the roles the task uses, all of them the tester's own accounts. A task is given
-  only to testers who test every role it lists.
-- **Starts from** names one checkpoint from the table above.
-- The goal, steps and expected result are plain text: no links, no formatting. Lines inside a
-  paragraph are joined.
+  only to testers who test every role it lists. A task with more than one role has **Parts**, and
+  every role it lists has at least one part. The panel shows the part the tester is on and the
+  account it needs, and moves to the next part when the tester says so.
+- **Starts from** names one checkpoint from the table above, never one before the previous
+  task's.
+- **Opens: the next day** (optional) makes the task wait until the day after the tester finished
+  the one before it, in Manila time; the panel says when it opens.
+- The goal, parts, steps and expected result are plain text: no links, no formatting. Lines inside
+  a paragraph are joined.
+- `backend/tests/Feature/Qa/TaskListTest.php` fails when `TASKS.md` breaks the rules a test can
+  check (`WRITING_TASKS.md`).

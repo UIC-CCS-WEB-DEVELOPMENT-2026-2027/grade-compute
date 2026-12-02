@@ -1,12 +1,22 @@
 // The QA task panel (F25), on the test site only: the Header renders it only in
 // a build with VITE_QA_PANEL=true, and it shows nothing for an account that
 // isn't a QA tester's (the API answers 404). It gives the tester's current
-// task, the steps only when asked, and no help with the interface itself.
+// task, the steps only when asked, and no help with the interface itself. A
+// task in parts says which of the tester's accounts each part needs (T-JM-58);
+// a task that waits for the next day says when it opens.
 import { useId, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
-import { askNextQaTask, fetchQaTask, finishQaTask, showQaSteps, skipQaTask } from "@/services/qa";
+import { useSession } from "@/hooks/useSession";
+import {
+    askNextQaPart,
+    askNextQaTask,
+    fetchQaTask,
+    finishQaTask,
+    showQaSteps,
+    skipQaTask,
+} from "@/services/qa";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -39,6 +49,29 @@ const FINISH = {
         send: skipQaTask,
     },
 };
+
+// How a part names the tester's account: "As your administrator".
+const ACCOUNT_NAMES = {
+    student: "student",
+    professor: "professor",
+    admin: "administrator",
+    parent: "parent",
+};
+
+// "Thursday, 3 December", in Manila time, as the API words it.
+function formatOpensOn(iso) {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Manila",
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+        })
+            .formatToParts(new Date(iso))
+            .map((part) => [part.type, part.value]),
+    );
+    return `${parts.weekday}, ${parts.day} ${parts.month}`;
+}
 
 function Paragraphs({ text }) {
     return text.split("\n\n").map((paragraph, index) => (
@@ -124,6 +157,69 @@ function FinishForm({ kind, onSent, onCancel }) {
     );
 }
 
+// A task done in parts: every part with its account, the current one marked,
+// a note when another account is signed in, and Next part.
+function TaskParts({ parts, part, onState, onConflict }) {
+    const session = useSession();
+    const next = useApiAction(askNextQaPart);
+    const current = parts[part - 1];
+    const signedInAs = session.user?.role;
+
+    async function moveOn() {
+        const result = await next.run();
+        if (result.ok) onState(result.data);
+        else if (result.error?.status === 409) onConflict();
+    }
+
+    return (
+        <section className="flex flex-col gap-2" aria-label="Parts">
+            <h4 className="m-0 type-small font-semibold text-foreground">
+                Part {part} of {parts.length}
+            </h4>
+            <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 type-body text-foreground">
+                {parts.map((item, index) => (
+                    <li
+                        key={index}
+                        aria-current={index === part - 1 ? "step" : undefined}
+                        className={index < part - 1 ? "text-muted-foreground" : undefined}
+                    >
+                        <span className="font-semibold">
+                            As your {ACCOUNT_NAMES[item.role]}
+                            {index < part - 1 ? " (done)" : ""}:
+                        </span>{" "}
+                        {item.text}
+                    </li>
+                ))}
+            </ol>
+            {signedInAs && signedInAs !== current.role && (
+                <p className="m-0 type-small text-muted-foreground">
+                    This part needs your {ACCOUNT_NAMES[current.role]} account. You're signed in as
+                    your {ACCOUNT_NAMES[signedInAs]}.
+                </p>
+            )}
+            {part < parts.length && (
+                <div className="flex flex-col gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="self-start"
+                        onClick={moveOn}
+                        disabled={next.pending}
+                    >
+                        <PendingLabel pending={next.pending} idle="Next part" busy="Moving on…" />
+                    </Button>
+                    <ServerStartingNotice show={next.isSlow} className="m-0" />
+                    {next.error && next.error.status !== 409 && (
+                        <p role="alert" className="m-0 type-small text-destructive">
+                            {next.error.message}
+                        </p>
+                    )}
+                </div>
+            )}
+        </section>
+    );
+}
+
 function OpenTask({ task, onState, onConflict }) {
     // null, "done" or "skip": the form being filled in.
     const [finishing, setFinishing] = useState(null);
@@ -150,6 +246,14 @@ function OpenTask({ task, onState, onConflict }) {
             <p className="m-0 type-small text-muted-foreground">
                 Use your accounts: {task.roles.join(", ")}
             </p>
+            {task.parts && (
+                <TaskParts
+                    parts={task.parts}
+                    part={task.part}
+                    onState={onState}
+                    onConflict={onConflict}
+                />
+            )}
 
             {task.stepsShown ? (
                 <section className="flex flex-col gap-2" aria-label="Steps">
@@ -204,12 +308,20 @@ function OpenTask({ task, onState, onConflict }) {
     );
 }
 
-function NoTask({ remaining, onState, onConflict }) {
+function NoTask({ remaining, opensAt, onState, onConflict }) {
     const next = useApiAction(askNextQaTask);
 
     if (remaining === 0) {
         return (
             <p className="m-0 type-body text-foreground">You've finished every task. Thank you!</p>
+        );
+    }
+    if (opensAt) {
+        return (
+            <p className="m-0 type-body text-foreground">
+                Your next task opens on {formatOpensOn(opensAt)}, the day after your last one, as in
+                a real term.
+            </p>
         );
     }
 
@@ -260,7 +372,12 @@ export function QaTaskPanel() {
         );
     } else {
         body = (
-            <NoTask remaining={state.remaining} onState={read.setData} onConflict={read.reload} />
+            <NoTask
+                remaining={state.remaining}
+                opensAt={state.opensAt}
+                onState={read.setData}
+                onConflict={read.reload}
+            />
         );
     }
 

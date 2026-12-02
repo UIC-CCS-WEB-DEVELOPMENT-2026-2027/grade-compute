@@ -140,6 +140,58 @@ describe("QaTaskPanel", () => {
         });
     });
 
+    it("shows a task's parts with the account each needs, and moves to the next part", async () => {
+        const parts = [
+            { role: "parent", text: "Ask to be linked as Mother." },
+            { role: "admin", text: "Approve the request." },
+        ];
+        let state = { task: { ...TASK, parts, part: 1 }, remaining: 3, opensAt: null };
+        const server = fakeApi({
+            "GET /user": () => ({ data: { id: 7, name: "Ana Reyes", role: "student" } }),
+            "GET /qa/task": () => ({ data: state }),
+            "POST /qa/task/part": () => {
+                state = { ...state, task: { ...state.task, part: 2 } };
+                return { data: state };
+            },
+        });
+        render(<QaTaskPanel />);
+        await openPanel();
+
+        expect(screen.getByRole("heading", { name: "Part 1 of 2" })).toBeTruthy();
+        const items = screen.getAllByRole("listitem");
+        expect(items[0].textContent).toBe("As your parent: Ask to be linked as Mother.");
+        expect(items[0].getAttribute("aria-current")).toBe("step");
+        expect(
+            await screen.findByText(
+                "This part needs your parent account. You're signed in as your student.",
+            ),
+        ).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Next part" }));
+
+        expect(await screen.findByRole("heading", { name: "Part 2 of 2" })).toBeTruthy();
+        expect(screen.getAllByRole("listitem")[0].textContent).toBe(
+            "As your parent (done): Ask to be linked as Mother.",
+        );
+        expect(screen.getByText(/needs your administrator account/)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Next part" })).toBeNull();
+        expect(server.callsTo("POST", "/qa/task/part")).toHaveLength(1);
+    });
+
+    it("says when a task that waits for the next day opens, with no Next task", async () => {
+        // 16:00 UTC is midnight in Manila.
+        serve({ task: null, remaining: 5, opensAt: "2026-11-11T16:00:00.000000Z" });
+        render(<QaTaskPanel />);
+        await openPanel();
+
+        expect(
+            screen.getByText(
+                "Your next task opens on Thursday, 12 November, the day after your last one, as in a real term.",
+            ),
+        ).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Next task" })).toBeNull();
+    });
+
     it("says when the task couldn't be loaded, with Try again", async () => {
         fakeApi({ "GET /qa/task": () => ({ status: 500, data: { message: "Server Error" } }) });
         render(<QaTaskPanel />);

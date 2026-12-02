@@ -1,18 +1,24 @@
 # QA tasks
 
-The QA task list (T-JM-46; M18, changed by the owner on 2026-11-30). Testers get these one at a
-time, in this order, on the QA task panel of the test site (T-JM-51). The tasks follow a real
-term, so each one builds on the data the earlier ones made. The format is in
-[`README.md`](README.md); `qa:reset` and the panel read this file, so keep to it.
+The QA task list (T-JM-46, T-JM-58; M18, changed by the owner on 2026-11-30). Testers get these
+one at a time, in this order, on the QA task panel of the test site (T-JM-51). The tasks follow a
+real term of about four weeks, day by day, so each one builds on the data the earlier ones made.
+The format is in [`README.md`](README.md), and how to write a task in
+[`WRITING_TASKS.md`](WRITING_TASKS.md); `qa:reset` and the panel read this file, so keep to them.
+[`COVERAGE.md`](COVERAGE.md) maps every feature to the tasks that use it.
 
 - **Goals** say what to reach, with which data, and never name a screen, button or menu.
 - **Steps** are for a tester who is stuck. They say what to do, in order, never where to click.
+- **Parts** split a task between the tester's accounts: each part says which one to continue
+  with.
 - **Roles** are the tester's own accounts, `<lastname>.<role>@qa.test`. Working with another
   tester is optional and never needed.
 - **Starts from** is the checkpoint `qa:reset` restores for that task (`README.md`).
+- **Opens: the next day** means the task waits until the day after the tester finished the one
+  before it, in Manila time, as a real term would.
 - **Expected result** is for the reviewer only. The panel never shows it.
-- A tester may skip any task. A task whose roles a tester doesn't test yet (today: anything but
-  student) is passed over until those roles are added.
+- A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
+  those roles are added.
 
 ## QA-1 · Create your student account
 
@@ -94,35 +100,251 @@ This semester you are taking two subjects, both in section BSIT-2A: QA201 Data S
 
 Two subjects in the current semester, each with status "No grades yet" and a verification request waiting for the school. QA201 uses My Lecture Rule; QA202 uses the template Standard IT Rule (70/30). Their default target is 90.
 
-## QA-5 · Record your Prelim scores
+## QA-5 · Your first quiz
 
 - Roles: student
 - Starts from: subjects
+- Opens: the next day
 
 ### Goal
 
-Your Prelim scores are recorded. QA201: Quiz 1 18/20 and Quiz 2 16/20 (Quizzes), Activity 1 45/50 (Activities), Prelim Exam 76/100 (Exam). QA202: Essay 1 40/50 (AT), Workshop 1 9/10 (TLA), Prelim Exam 70/100 (Exam). Then find each subject's Prelim grade.
+Today you took QA201's first quiz: Quiz 1, under Quizzes, out of 20, and you scored 18. It is recorded, and you know QA201's grade so far.
 
 ### Steps
 
 1. Sign in as your student.
 2. Open QA201 and its Prelim term.
-3. Add each task with its name, criterion and maximum score, and enter your score for it.
-4. Do the same for QA202.
-5. Read the Prelim grade of each subject.
+3. Add the quiz under Quizzes with its maximum score, and enter your score.
+4. Read QA201's grade so far.
 
 ### Expected result (reviewer only)
 
-QA201's Prelim grade is 82.9 (Quizzes 85%, Activities 90%, Exam 76%, weighted 30/30/40). QA202's is 79.1 (AT 80%, TLA 90%, Exam 70%, weighted 49/21/30). Both are self-reported (no official scores), and the list of subjects shows them as Passing with 82.9 and 79.1. A score above its maximum is refused with "Enter a score between 0 and <max>."
+QA201 has one Prelim task, Quiz 1 (Quizzes, 18/20), self-reported. Its Prelim grade is 90: only Quizzes has a score, so the grade so far is the quizzes' 90%. The list of subjects shows QA201 at 90, Passing; QA202 still has no grades.
 
-## QA-6 · Join your professor's class
+## QA-6 · Put a face to your account
+
+- Roles: student
+- Starts from: quiz-1
+
+### Goal
+
+Your student account has a profile photo and a short bio, "Second-year IT student. Coffee first.". Use any picture that isn't of a real person, such as a drawing or a landscape.
+
+### Steps
+
+1. Sign in as your student.
+2. Find where your own account details are kept.
+3. Choose a picture for your photo and save it.
+4. Write the bio and save it.
+5. Leave and come back to check that both were kept.
+
+### Expected result (reviewer only)
+
+The profile has a photo (a 256 by 256 JPEG made from the chosen picture's centred square) and the bio. Settings' profile shows the photo instead of the initials. A file that isn't a picture says "That image couldn't be read. Try another file."
+
+## QA-7 · Lab day
+
+- Roles: student
+- Starts from: quiz-1
+- Opens: the next day
+
+### Goal
+
+Today you had two graded pieces of work, and both are recorded. QA202: Workshop 1, under TLA, 9 out of 10. QA201: Quiz 2, under Quizzes, 16 out of 20. You know each subject's grade so far.
+
+### Steps
+
+1. Sign in as your student.
+2. Open QA202's Prelim term, add Workshop 1 under TLA with its maximum score, and enter your score.
+3. Open QA201's Prelim term, add Quiz 2 under Quizzes, and enter your score.
+4. Read each subject's grade so far.
+
+### Expected result (reviewer only)
+
+QA201's Prelim grade is 85 (Quizzes 90% and 80%, averaged). QA202's Prelim grade is 90 (only TLA is scored). Both are self-reported.
+
+## QA-8 · The syllabus's real weights
+
+- Roles: student
+- Starts from: lab-day
+
+### Goal
+
+QA201's syllabus came out, and its weights differ from your guess: Quizzes 25%, Activities 35% and Exam 40%. My Lecture Rule now has these weights, and you know which of your subjects the change affects.
+
+### Steps
+
+1. Sign in as your student.
+2. Open My Lecture Rule and change the shares to 25%, 35% and 40%.
+3. Before you save, read which subjects the change affects.
+4. Save it, then check QA201's grade so far.
+
+### Expected result (reviewer only)
+
+My Lecture Rule's leaves are Quizzes 0.25, Activities 0.35 and Exam 0.4. Before saving, the impact warning lists QA201 (the only subject using it). QA201's Prelim grade stays 85, because only quizzes are scored so far and the grade is renormalised over the criteria that have scores.
+
+## QA-9 · A rule for Art Appreciation
+
+- Roles: student
+- Starts from: rule-weights
+- Opens: the next day
+
+### Goal
+
+You have a rule named "Art Rule", made from your own copy of the template "Standard IT Rule (70/30)": Classwork 60% (still split into AT 70% and TLA 30%) and Art Project 40% (what was the Exam), with Art Project split in two equal halves, Sketchbook and Final Piece.
+
+### Steps
+
+1. Sign in as your student.
+2. Find the template Standard IT Rule (70/30) and make your own copy of it.
+3. Rename the copy to Art Rule.
+4. Rename the Exam criterion to Art Project, and set Classwork to 60% and Art Project to 40%.
+5. Split Art Project into two criteria, Sketchbook and Final Piece, at 50% each.
+6. Save it, and check that the template itself didn't change.
+
+### Expected result (reviewer only)
+
+A rule "Art Rule" owned by the student, copied from the template, with leaves AT 0.42, TLA 0.18, Sketchbook 0.2 and Final Piece 0.2. The template Standard IT Rule (70/30) still has AT 0.49, TLA 0.21 and Exam 0.3, and offers only duplication. Names longer than 30 characters or repeated in one level are refused.
+
+## QA-10 · Compare your rules
+
+- Roles: student
+- Starts from: art-rule
+
+### Goal
+
+You know which of your three rules (My Lecture Rule, Art Rule and the template Standard IT Rule (70/30)) gives a single deepest criterion the biggest share of the grade, and how big that share is.
+
+### Steps
+
+1. Sign in as your student.
+2. Look at all the rules you can use, side by side.
+3. Look at each rule's breakdown as a pie and as a table, and its formula.
+4. Find the biggest single share among the deepest criteria.
+
+### Expected result (reviewer only)
+
+The template's AT has the biggest share, 49%. My Lecture Rule's biggest is Exam at 40%; Art Rule's is AT at 42%. The way the rules list draws its cards (bar, pie or table) is remembered after leaving and coming back. Nothing is changed.
+
+## QA-11 · The subject you forgot
+
+- Roles: student
+- Starts from: art-rule
+
+### Goal
+
+You remembered a third subject this semester: QA204 Art Appreciation with Prof. Carla Diaz, section BSIT-2A, graded by Art Rule. It is listed with your other subjects. You also made sure CompUGrade won't let you add QA201 a second time this semester.
+
+### Steps
+
+1. Sign in as your student.
+2. Add the subject QA204 Art Appreciation, professor Prof. Carla Diaz, section BSIT-2A, with Art Rule.
+3. Try to add QA201 again, with any name, and read what CompUGrade says.
+4. Check that you now have three subjects this semester.
+
+### Expected result (reviewer only)
+
+QA204 is a student-made subject in the current semester, using Art Rule, with status "No grades yet" and a waiting verification request. Adding QA201 again is refused with "You already have a subject with that code this semester."
+
+## QA-12 · A busy day
+
+- Roles: student
+- Starts from: art-subject
+- Opens: the next day
+
+### Goal
+
+Today three pieces of work came back, and all are recorded. QA202: Essay 1, under AT, 40 out of 50. QA201: Activity 1, under Activities, 45 out of 50. QA204: Reading Quiz 1, under AT, 12 out of 25. You know each subject's grade so far.
+
+### Steps
+
+1. Sign in as your student.
+2. For each subject, open its Prelim term, add the task under its criterion with its maximum score, and enter your score.
+3. Read each subject's grade so far.
+
+### Expected result (reviewer only)
+
+QA201's Prelim grade is 87.92 (87.9 in the list of subjects: Quizzes 85%, Activities 90%, weighted 25/35). QA202's is 83 (AT 80%, TLA 90%, weighted 49/21). QA204's is 48 (only AT is scored), Below passing.
+
+## QA-13 · What needs attention
+
+- Roles: student
+- Starts from: week-1-work
+
+### Goal
+
+You know which of your subjects are below the passing grade right now, whether the school has verified any of your subjects yet, and whether your professors have posted anything.
+
+### Steps
+
+1. Sign in as your student.
+2. Look at the subjects that need your attention.
+3. Find out where your subjects stand with the school.
+4. Look for news from your professors.
+
+### Expected result (reviewer only)
+
+Only QA204 needs attention (48, Below passing; the passing grade is 75). All three subjects are waiting for the school: "Waiting for the school to match it with your professor's class. You can use it meanwhile." Recent Updates says "No updates yet". Nothing is changed.
+
+## QA-14 · Prelim exam week
+
+- Roles: student
+- Starts from: week-1-work
+- Opens: the next day
+
+### Goal
+
+You took two Prelim exams, and both are recorded: QA201's Prelim Exam, under Exam, 76 out of 100, and QA202's Prelim Exam, under Exam, 70 out of 100. You know each subject's Prelim grade.
+
+### Steps
+
+1. Sign in as your student.
+2. Open QA201's Prelim term, add the Prelim Exam under Exam with its maximum score, and enter your score.
+3. Do the same for QA202.
+4. Read each subject's Prelim grade.
+
+### Expected result (reviewer only)
+
+QA201's Prelim grade is 83.15 (83.2 in the list of subjects: Quizzes 85%, Activities 90%, Exam 76%, weighted 25/35/40). QA202's is 79.1 (AT 80%, TLA 90%, Exam 70%, weighted 49/21/30). QA204 stays at 48. A score above its maximum is refused with "Enter a score between 0 and <max>."
+
+## QA-15 · A mistyped score
+
+- Roles: student
+- Starts from: prelims
+- Opens: the next day
+
+### Goal
+
+Looking at your QA201 Quiz 2 paper again, you got 18 out of 20, not 16. Your record says 18, and you know QA201's corrected Prelim grade.
+
+### Steps
+
+1. Sign in as your student.
+2. Open QA201's Prelim term and find Quiz 2.
+3. Change your score to 18.
+4. Read QA201's Prelim grade again.
+
+### Expected result (reviewer only)
+
+Quiz 2 is 18/20. QA201's Prelim grade is 84.4 (Quizzes 90%, Activities 90%, Exam 76%). The history keeps Quiz 2 in its first place, because a score's first time is kept when it changes.
+
+## QA-16 · Join your professor's class
 
 - Roles: student, professor, admin
-- Starts from: prelims
+- Starts from: prelims-fixed
 
 ### Goal
 
 Your professor account teaches QA203 Web Development, section BSIT-2A, graded by its own rule "Web Lab Rule" (Labs 60%, Exam 40%), with two Prelim tasks: Lab 1 out of 50 and Prelim Exam out of 100. Your student account is in that class, and it shows the official Prelim scores your professor gave it: Lab 1 42 and Prelim Exam 81.
+
+### Parts
+
+1. As your professor: register your professor account with your QA professor email.
+2. As your admin: approve your professor account.
+3. As your professor: set up the rule, the class and its two Prelim tasks, and find the class's code.
+4. As your student: join the class with its code.
+5. As your professor: enter your student's official scores for both tasks.
+6. As your student: find those official scores and the class's Prelim grade.
 
 ### Steps
 
@@ -138,10 +360,11 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, graded by
 
 The professor account is active after the administrator's approval (an activity log entry records it). The student's QA203 is a professor's class, verified, using Web Lab Rule, which the student can only duplicate. Both scores are official and locked for the student. The official Prelim grade is 82.8 (Labs 84%, Exam 81%).
 
-## QA-7 · Plan for the Midterm
+## QA-17 · Plan for the Midterm
 
 - Roles: student
-- Starts from: prelims
+- Starts from: professor-class
+- Opens: the next day
 
 ### Goal
 
@@ -156,36 +379,42 @@ QA201's target grade for the Midterm is 88. You also know the percentage you nee
 
 ### Expected result (reviewer only)
 
-QA201's Midterm target is saved as 88 (Prelim and Finals keep 90). With 90% expected on Quizzes and Activities, the sandbox says 85% is needed on the Exam. The real scores don't change: the Prelim grade is still 82.9.
+QA201's Midterm target is saved as 88 (Prelim and Finals keep 90). With 90% expected on Quizzes and Activities, the sandbox says 85% is needed on the Exam (25% × 90 + 35% × 90 + 40% × 85 = 88). The real scores don't change: the Prelim grade is still 84.4. A target outside 0 to 100 shows "Enter a target grade from 0 to 100." and goes back to the saved one.
 
-## QA-8 · Record your Midterm scores
+## QA-18 · Midterm quizzes and activities
 
 - Roles: student
 - Starts from: midterm-plan
+- Opens: the next day
 
 ### Goal
 
-Your Midterm scores are recorded. QA201: Quiz 3 19/20 and Quiz 4 17/20 (Quizzes), Activity 2 46/50 (Activities), Midterm Exam 84/100 (Exam). QA202: Essay 2 43/50 (AT), Workshop 2 8/10 (TLA), Midterm Exam 75/100 (Exam). Then find out whether QA201 reached its Midterm target.
+This week's Midterm work is recorded. QA201: Quiz 3 19/20 and Quiz 4 17/20 (Quizzes), Activity 2 46/50 (Activities). QA202: Essay 2 43/50 (AT) and Workshop 2 8/10 (TLA). You know each subject's Midterm grade so far.
 
 ### Steps
 
 1. Sign in as your student.
-2. Open QA201 and its Midterm term, add each task with its criterion and maximum score, and enter your score.
+2. Open QA201's Midterm term, add each task under its criterion with its maximum score, and enter your score.
 3. Do the same for QA202.
-4. Compare QA201's Midterm grade with its target.
+4. Read each subject's Midterm grade so far.
 
 ### Expected result (reviewer only)
 
-QA201's Midterm grade is 88.2 (Quizzes 90%, Activities 92%, Exam 84%), at or above the target of 88, so the target counts as reached; if the subject was open when the last score went in, the celebration shows. QA202's Midterm grade is 81.44. The final grades so far are 85.55 (QA201) and 80.27 (QA202), both Passing.
+QA201's Midterm grade so far is 91.17 (Quizzes 90%, Activities 92%, weighted 25/35). QA202's is 84.2 (AT 86%, TLA 80%). The final grades so far are 87.78 (87.8 in the list) and 81.65 (81.7 in the list).
 
-## QA-9 · A corrected official score
+## QA-19 · A corrected official score
 
 - Roles: student, professor
-- Starts from: professor-class
+- Starts from: midterm-work
 
 ### Goal
 
 Your professor corrected your Lab 1 score in QA203 from 42 to 45, with the reason "Rechecked against the rubric", and your student account can see that change: the old score, the new one, who changed it, when, and why.
+
+### Parts
+
+1. As your professor: correct your student's Lab 1 score in QA203 to 45, with the reason.
+2. As your student: find the record of the change and QA203's Prelim grade.
 
 ### Steps
 
@@ -197,18 +426,127 @@ Your professor corrected your Lab 1 score in QA203 from 42 to 45, with the reaso
 
 The student sees one change: Lab 1, 42 to 45, by the professor, with the time and the reason "Rechecked against the rubric". QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
 
-## QA-10 · Let a parent follow your grades
+## QA-20 · Art Appreciation follows the standard rule
 
-- Roles: student, parent, admin
+- Roles: student
+- Starts from: score-corrected
+- Opens: the next day
+
+### Goal
+
+Prof. Diaz says QA204 follows the school's standard rule after all. Art Rule is gone, and QA204 is now graded by the template Standard IT Rule (70/30).
+
+### Steps
+
+1. Sign in as your student.
+2. Find Art Rule and remove it.
+3. When asked what its subject should use next, choose Standard IT Rule (70/30).
+4. Check QA204's rule and grade.
+
+### Expected result (reviewer only)
+
+Art Rule no longer exists. QA204 uses Standard IT Rule (70/30), and its Prelim grade is still 48 (only AT is scored).
+
+## QA-21 · Drop a subject
+
+- Roles: student
+- Starts from: art-rule-gone
+
+### Goal
+
+You dropped QA204 Art Appreciation, so it is no longer one of your subjects. QA201 and QA202 stay as they were.
+
+### Steps
+
+1. Sign in as your student.
+2. Remove QA204 from your subjects, confirming when asked.
+3. Check your list of subjects and the subjects needing attention.
+
+### Expected result (reviewer only)
+
+QA204 is gone, with its class and its verification request; it no longer appears among the subjects needing attention, which is now empty ("Nothing needs attention"). QA201 and QA202 keep all their scores.
+
+## QA-22 · Midterm exams
+
+- Roles: student
+- Starts from: dropped
+- Opens: the next day
+
+### Goal
+
+Your Midterm exams are recorded: QA201's Midterm Exam 84/100 and QA202's Midterm Exam 75/100, both under Exam. You know whether QA201 reached its Midterm target.
+
+### Steps
+
+1. Sign in as your student.
+2. Open QA201's Midterm term, add the Midterm Exam under Exam with its maximum score, and enter your score.
+3. Do the same for QA202.
+4. Compare QA201's Midterm grade with its target.
+
+### Expected result (reviewer only)
+
+QA201's Midterm grade is 88.3 (Quizzes 90%, Activities 92%, Exam 84%), at or above the target of 88, so the target counts as reached; if the subject was open when the last score went in, the celebration shows. QA202's Midterm grade is 81.44. The final grades so far are 86.35 (QA201, 86.3 in the list) and 80.27 (QA202, 80.3 in the list), both Passing.
+
+## QA-23 · Easier reading, on your phone
+
+- Roles: student
 - Starts from: midterms
 
 ### Goal
 
-Your parent account is linked to your student account as Mother: your student agreed to it, and your administrator approved it. Each of your accounts shows the link.
+CompUGrade's text is set to be easier to read on every device you use, and on your phone you can read QA202's Midterm grade and move between your subjects.
 
 ### Steps
 
-1. Register your parent account with your QA parent email.
+1. Sign in as your student.
+2. Find the reading preferences and turn on easier reading.
+3. Open CompUGrade on your phone, or make the browser window as narrow as a phone.
+4. Go to QA202, read its Midterm grade, then go to QA201.
+
+### Expected result (reviewer only)
+
+The profile's display preferences have reading "easier": more space between letters, words and lines, and headings in the body font, on every screen, without a reload. On a phone-sized window nothing scrolls sideways and the navigation opens as a phone menu. QA202's Midterm grade is 81.44 (81 on the gauge).
+
+## QA-24 · Your parent's details
+
+- Roles: student
+- Starts from: midterms
+- Opens: the next day
+
+### Goal
+
+Your student account keeps the details of your parent: Rosa Villanueva, Mother, with your QA parent email (yourlastname.parent@qa.test). These are made-up details for your own parent account.
+
+### Steps
+
+1. Sign in as your student.
+2. Find where your parents and guardians are kept.
+3. Add Rosa Villanueva as your Mother, with your QA parent email.
+4. Check that the details were kept.
+
+### Expected result (reviewer only)
+
+One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lowercase. An empty name says "Full name is required."; a wrong email says "Enter a valid email address."
+
+## QA-25 · Let a parent follow your grades
+
+- Roles: student, parent, admin
+- Starts from: guardian
+
+### Goal
+
+Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother: your student agreed to it, and your administrator approved it. Each of your accounts shows the link.
+
+### Parts
+
+1. As your parent: register as Rosa Villanueva with your QA parent email, and ask to be linked to your student as Mother.
+2. As your student: allow the request if you're asked, and check where it stands.
+3. As your admin: check the request and approve it.
+4. As your parent: find your linked student.
+
+### Steps
+
+1. Register your parent account as Rosa Villanueva with your QA parent email.
 2. As your parent, ask to be linked to your student as Mother. The site asks for one of three things: a link code from the student, the guardian details the student gave, or the student's name and number. Get whatever it asks for from your student account.
 3. If your student is asked to allow the request, allow it.
 4. As your administrator, check the request and approve it.
@@ -218,19 +556,102 @@ Your parent account is linked to your student account as Mother: your student ag
 
 One parent link, method code, details or name_number (the parent's variant), status approved, approved by the tester's administrator, with an activity log entry. A details or name_number request waited for the student's Allow first; a code request did not. The student sees the parent as "Linked"; the parent sees the student. The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
 
-## QA-11 · Record your Finals scores
+## QA-26 · Keep your account safe
 
 - Roles: student
-- Starts from: midterms
+- Starts from: parent-link
+- Opens: the next day
 
 ### Goal
 
-Your Finals scores are recorded. QA201: Quiz 5 16/20 (Quizzes), Activity 3 40/50 (Activities), Final Exam 78/100 (Exam). QA202: Essay 3 45/50 (AT), Workshop 3 10/10 (TLA), Final Exam 68/100 (Exam).
+Your student account has a new password of your choosing, and it is signed in only where you are now: every other place it was signed in is signed out.
+
+### Steps
+
+1. Sign in as your student in two different browsers, or in a normal and a private window.
+2. In one of them, change your password.
+3. Check the other one.
+4. See where your account is signed in, and sign out anywhere else.
+
+### Expected result (reviewer only)
+
+The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
+
+## QA-27 · Choose what CompUGrade tells you
+
+- Roles: student
+- Starts from: parent-link
+
+### Goal
+
+Your student account sends you no email notifications, but still tells you about new grades.
 
 ### Steps
 
 1. Sign in as your student.
-2. Open QA201 and its Finals term, add each task with its criterion and maximum score, and enter your score.
+2. Find your notification choices.
+3. Turn email notifications off and keep grade notifications on.
+4. Leave and come back to check that they were kept.
+
+### Expected result (reviewer only)
+
+The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
+
+## QA-28 · Finals quizzes and activities
+
+- Roles: student
+- Starts from: parent-link
+- Opens: the next day
+
+### Goal
+
+This week's Finals work is recorded. QA201: Quiz 5 16/20 (Quizzes) and Activity 3 40/50 (Activities). QA202: Essay 3 45/50 (AT) and Workshop 3 10/10 (TLA). You know each subject's Finals grade so far.
+
+### Steps
+
+1. Sign in as your student.
+2. Open QA201's Finals term, add each task under its criterion with its maximum score, and enter your score.
+3. Do the same for QA202.
+4. Read each subject's Finals grade so far.
+
+### Expected result (reviewer only)
+
+QA201's Finals grade so far is 80 (Quizzes 80%, Activities 80%). QA202's is 93 (AT 90%, TLA 100%).
+
+## QA-29 · What if
+
+- Roles: student
+- Starts from: finals-work
+
+### Goal
+
+Before QA201's Final Exam you know two things: whether a Finals grade of 90 is still possible with the scores you have, and what you would need on the exam if your Quiz 5 had been 20 out of 20. Your real Quiz 5 score stays 16.
+
+### Steps
+
+1. Sign in as your student.
+2. Plan QA201's Finals with a target of 90, and read whether it can be reached.
+3. Without changing your real scores, try a draft score of 20 for Quiz 5.
+4. Read the percentage you would need on the exam, then check that your real Quiz 5 is still 16.
+
+### Expected result (reviewer only)
+
+With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80.
+
+## QA-30 · Final exams
+
+- Roles: student
+- Starts from: drafts
+- Opens: the next day
+
+### Goal
+
+Your Final Exams are recorded: QA201's Final Exam 78/100 and QA202's Final Exam 68/100, both under Exam. You know each subject's Finals grade.
+
+### Steps
+
+1. Sign in as your student.
+2. Open QA201's Finals term, add the Final Exam under Exam with its maximum score, and enter your score.
 3. Do the same for QA202.
 4. Read each subject's Finals grade.
 
@@ -238,7 +659,7 @@ Your Finals scores are recorded. QA201: Quiz 5 16/20 (Quizzes), Activity 3 40/50
 
 QA201's Finals grade is 79.2 (Quizzes 80%, Activities 80%, Exam 78%). QA202's is 85.5 (AT 90%, TLA 100%, Exam 68%).
 
-## QA-12 · Close the term
+## QA-31 · Close the term
 
 - Roles: student
 - Starts from: finals
@@ -255,23 +676,84 @@ You know each subject's final grade for the term and whether you passed it.
 
 ### Expected result (reviewer only)
 
-QA201's final grade is 83.43 (shown as 83.4 in the list of subjects), the mean of 82.9, 88.2 and 79.2. QA202's is 82.01 (shown as 82), the mean of 79.1, 81.44 and 85.5. Both are Passing (75 or more).
+QA201's final grade is 83.97 (shown as 84 in the list of subjects), the mean of 84.4, 88.3 and 79.2. QA202's is 82.01 (shown as 82), the mean of 79.1, 81.44 and 85.5. Both are Passing (75 or more).
 
-## QA-13 · Look back at your term
+## QA-32 · Look back at your term
+
+- Roles: student
+- Starts from: finals
+- Opens: the next day
+
+### Goal
+
+You know in which term QA201's grade was highest, in which terms it reached its target, and which of your two subjects ended the Finals higher. You can also open any one of QA201's Finals tasks straight from its grade history.
+
+### Steps
+
+1. Sign in as your student.
+2. Find how QA201's grade changed over the term, and compare each term's grade with that term's target.
+3. Compare your subjects' Finals grades over the term.
+4. Open one of QA201's Finals tasks from its point in the history.
+
+### Expected result (reviewer only)
+
+QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
+
+## QA-33 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
 
 ### Goal
 
-You know in which term QA201's grade was highest, and in which terms it reached its target.
+You have a file on your computer with everything your student account holds in CompUGrade.
 
 ### Steps
 
 1. Sign in as your student.
-2. Find how QA201's grade changed over the term.
-3. Compare each term's grade with that term's target.
+2. Find where your account's data can be downloaded, and download it.
+3. Open the file and look for QA201 and My Lecture Rule in it.
 
 ### Expected result (reviewer only)
 
-QA201's history shows Prelim 82.9, Midterm 88.2 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it.
+A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
+
+## QA-34 · Links that go nowhere
+
+- Roles: student
+- Starts from: finals
+
+### Goal
+
+A classmate sent you two links on the test site. You know what CompUGrade shows for each, and you can get back to your own subjects from both. The first is the test site's address followed by /student/subject/1, a subject that isn't yours. The second is the test site's address followed by /student/grades.
+
+### Steps
+
+1. Sign in as your student.
+2. Open the first link and read what it says.
+3. Find your way back to your subjects.
+4. Open the second link, read what it says, and find your way back again.
+
+### Expected result (reviewer only)
+
+The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
+
+## QA-35 · Try leaving with a spare account
+
+- Roles: student
+- Starts from: finals
+
+### Goal
+
+You made a spare student account with a made-up email that isn't one of your QA emails (for example yourlastname.spare@example.com), deleted it yourself, and checked that it can no longer sign in. Your QA student account is untouched.
+
+### Steps
+
+1. Sign out, and register a spare student account with a made-up email.
+2. As the spare account, delete the account, confirming with its password.
+3. Try to sign in with the spare account again.
+4. Sign in as your student and check that your subjects are still there.
+
+### Expected result (reviewer only)
+
+The spare account and everything it owned are deleted; signing in with it says "The email or password is incorrect." A wrong password when deleting says "The current password is incorrect." The tester's QA accounts and data are unchanged. The spare account never belonged to the tester, so it had no QA task panel.

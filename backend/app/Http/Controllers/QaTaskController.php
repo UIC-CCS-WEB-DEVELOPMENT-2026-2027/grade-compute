@@ -29,6 +29,15 @@ class QaTaskController extends Controller
         return $this->state($tester);
     }
 
+    /** POST /api/qa/task/part: the open task's next part */
+    public function part(Request $request): JsonResponse
+    {
+        $tester = $this->tester($request);
+        QaProgress::nextPart($tester);
+
+        return $this->state($tester);
+    }
+
     /** POST /api/qa/task/steps */
     public function steps(Request $request): JsonResponse
     {

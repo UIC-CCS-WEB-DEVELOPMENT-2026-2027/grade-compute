@@ -22,6 +22,7 @@ class QaAssignment extends Model
         'qa_tester_id',
         'qa_task_id',
         'status',
+        'part',
         'steps_shown_at',
         'feedback',
         'finished_at',
@@ -35,6 +36,7 @@ class QaAssignment extends Model
     protected function casts(): array
     {
         return [
+            'part' => 'integer',
             'steps_shown_at' => 'datetime',
             'finished_at' => 'datetime',
         ];

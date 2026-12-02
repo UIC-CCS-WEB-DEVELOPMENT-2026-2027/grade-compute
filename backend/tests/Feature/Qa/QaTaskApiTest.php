@@ -15,9 +15,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function qaTaskRow(int $position, array $roles = ['student']): QaTask
+function qaTaskRow(int $position, array $roles = ['student'], array $extra = []): QaTask
 {
-    return QaTask::create([
+    return QaTask::create([...$extra,
         'key' => "QA-$position",
         'position' => $position,
         'title' => "Task $position",
@@ -41,7 +41,7 @@ beforeEach(function () {
 it('starts with no task open and counts the tasks the tester can do', function () {
     $this->actingAs($this->student)->getJson('/api/qa/task')
         ->assertOk()
-        ->assertExactJson(['data' => ['task' => null, 'remaining' => 2]]);
+        ->assertExactJson(['data' => ['task' => null, 'remaining' => 2, 'opensAt' => null]]);
 });
 
 it('opens the next task in order, passing over roles the tester does not test', function () {
@@ -50,6 +50,7 @@ it('opens the next task in order, passing over roles the tester does not test', 
         ->assertExactJson(['data' => [
             'task' => ['key' => 'QA-1', 'title' => 'Task 1', 'goal' => 'Reach goal 1.', 'roles' => ['student'], 'stepsShown' => false],
             'remaining' => 2,
+            'opensAt' => null,
         ]]);
 
     $this->postJson('/api/qa/task/done', ['feedback' => 'Fine.'])->assertOk();
@@ -92,7 +93,7 @@ it('needs typed feedback to finish a task', function () {
 
     $this->postJson('/api/qa/task/done', ['feedback' => '  The target was hard to find.  '])
         ->assertOk()
-        ->assertExactJson(['data' => ['task' => null, 'remaining' => 1]]);
+        ->assertExactJson(['data' => ['task' => null, 'remaining' => 1, 'opensAt' => null]]);
 
     $assignment = QaAssignment::sole();
     expect($assignment->status)->toBe('done')
@@ -118,6 +119,7 @@ it('answers 409 to steps, done and skip with no task open', function (string $pa
         ->assertStatus(409)
         ->assertJsonPath('message', 'Ask for a task first.');
 })->with([
+    'part' => ['/api/qa/task/part', []],
     'steps' => ['/api/qa/task/steps', []],
     'done' => ['/api/qa/task/done', ['feedback' => 'x']],
     'skip' => ['/api/qa/task/skip', ['reason' => 'x']],
@@ -134,6 +136,49 @@ it("shows the same task to every one of the tester's accounts", function () {
         ->assertJsonPath('data.task.stepsShown', true);
 });
 
+it('moves a task in parts from part to part, for every account of the tester', function () {
+    QaTask::where('key', 'QA-1')->sole()->update(['roles' => ['student', 'parent'], 'parts' => [
+        ['role' => 'parent', 'text' => 'Ask to be linked.'],
+        ['role' => 'student', 'text' => 'Allow it.'],
+    ]]);
+    $this->actingAs($this->student)->postJson('/api/qa/task/next')
+        ->assertJsonPath('data.task.part', 1)
+        ->assertJsonPath('data.task.parts.0', ['role' => 'parent', 'text' => 'Ask to be linked.']);
+
+    $this->postJson('/api/qa/task/part')->assertOk()->assertJsonPath('data.task.part', 2);
+    $parent = User::factory()->create(['email' => QaSite::email('reyes', 'parent'), 'role' => 'parent']);
+    $this->actingAs($parent)->getJson('/api/qa/task')->assertJsonPath('data.task.part', 2);
+
+    $this->postJson('/api/qa/task/part')
+        ->assertStatus(409)
+        ->assertJsonPath('message', "This is the task's last part.");
+    expect(QaAssignment::sole()->part)->toBe(2);
+});
+
+it('has no parts for a task with one account, and no next part', function () {
+    $this->actingAs($this->student)->postJson('/api/qa/task/next')->assertJsonMissingPath('data.task.parts');
+
+    $this->postJson('/api/qa/task/part')->assertStatus(409);
+});
+
+it('opens a next-day task only on the day after the last one was finished, in Manila time', function () {
+    QaTask::where('key', 'QA-3')->sole()->update(['opens_next_day' => true]);
+    // 2026-12-02 22:30 in Manila is 14:30 UTC.
+    $this->travelTo('2026-12-02 14:30:00');
+    $this->actingAs($this->student);
+    $this->postJson('/api/qa/task/next')->assertJsonPath('data.task.key', 'QA-1');
+    $this->postJson('/api/qa/task/done', ['feedback' => 'ok']);
+
+    $this->getJson('/api/qa/task')->assertJsonPath('data.opensAt', '2026-12-02T16:00:00.000000Z');
+    $this->postJson('/api/qa/task/next')
+        ->assertStatus(409)
+        ->assertJsonPath('message', 'Your next task opens on Thursday, 3 December.');
+
+    $this->travelTo('2026-12-02 16:00:00');
+    $this->getJson('/api/qa/task')->assertJsonPath('data.opensAt', null);
+    $this->postJson('/api/qa/task/next')->assertOk()->assertJsonPath('data.task.key', 'QA-3');
+});
+
 it('says when every task is done', function () {
     $this->actingAs($this->student);
     foreach ([1, 3] as $ignored) {
@@ -143,7 +188,7 @@ it('says when every task is done', function () {
 
     $this->postJson('/api/qa/task/next')
         ->assertOk()
-        ->assertExactJson(['data' => ['task' => null, 'remaining' => 0]]);
+        ->assertExactJson(['data' => ['task' => null, 'remaining' => 0, 'opensAt' => null]]);
 });
 
 it('never sends the expected result', function () {
@@ -159,6 +204,7 @@ it('answers 404 to an account that is not a tester\'s', function (string $method
 })->with([
     ['GET', '/api/qa/task'],
     ['POST', '/api/qa/task/next'],
+    ['POST', '/api/qa/task/part'],
     ['POST', '/api/qa/task/steps'],
     ['POST', '/api/qa/task/done'],
     ['POST', '/api/qa/task/skip'],
@@ -175,6 +221,7 @@ it('answers 404 to every QA route in production, even for a tester', function (s
 })->with([
     ['GET', '/api/qa/task'],
     ['POST', '/api/qa/task/next'],
+    ['POST', '/api/qa/task/part'],
     ['POST', '/api/qa/task/steps'],
     ['POST', '/api/qa/task/done'],
     ['POST', '/api/qa/task/skip'],
