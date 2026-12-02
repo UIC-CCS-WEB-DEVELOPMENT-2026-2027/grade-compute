@@ -1949,3 +1949,10 @@ QA exists only on the test site and locally: with `APP_ENV=production` the seede
 
 **Reason:** T-JM-78's Done when: `qa:reset` restores the professor-class checkpoint and every role
 checkpoint, and the test site adds `professor,admin,parent` to `QA_ROLES`.
+
+## T-JM-79 · End-to-end tests and screenshots for every role
+
+No spec edit. The end-to-end tests, the screenshots and the Behaviour Checklist describe the app;
+the spec doesn't list them. The two bugs the tests found ("Changes saved." lost after saving a
+class's grading or attendance) were fixed to match T-JM-68/1 and T-JM-69/1 as drafted, so those
+drafts stay as they are.
