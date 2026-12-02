@@ -544,7 +544,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-87 · Professor: attendance on the term sheets
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-record-attendance
 - Areas: professor (features, pages); backend-data (`class_sessions.term`, a migration, seeders and factories; LOCK-data); backend-api (sessions, attendance, the record's save); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
 - Spec: `spec/roles/professor.md` §5, §10, `spec/api.md` §5.6 and `spec/data-model.md` §5, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-86. Replaces the Attendance tab of T-JM-69
 - Done when:
