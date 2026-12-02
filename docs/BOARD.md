@@ -469,7 +469,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-78 · QA for every role
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-qa-roles
 - Areas: docs/qa/; backend-api (`backend/app/Support/Qa/`, `routes/console.php`); backend-data (QaSeeder, LOCK-data)
 - Spec: M18; `docs/qa/README.md`; T-JM-45, T-JM-51, T-JM-58. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: the gated QA tasks (joining a professor's class, a corrected official score, a parent link) are rewritten against the built screens; `qa:reset` restores the professor-class checkpoint and every new role checkpoint; `docs/qa/SETUP.md` says to add `professor,admin,parent` to `QA_ROLES` on the test site; `TASKS.md` still passes its rule-checking test; Pest covers each checkpoint; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
