@@ -128,9 +128,9 @@ loaded" with Try again.
 
 ## 5. The class record (`/professor/classes/:classId`, Class record tab) — `[BUILT]` (T-JM-67, T-JM-86)
 
-The **Class record** tab (`?tab=scores`) is laid out like the professor's own class record sheet
-(owner decision, 2026-12-02; the college and Master's sheets). It has a **sheet tab** per grading
-period of the class (§8; `?term=`) and a **Summary** sheet (`?term=summary`). With no `?term=`,
+The **Class record** tab (`?tab=scores`; `?tab=attendance` opens it too) is laid out like the
+professor's own class record sheet (owner decision, 2026-12-02; the college and Master's sheets).
+It has a **sheet tab** per grading period of the class (§8; `?term=`) and a **Summary** sheet (`?term=summary`). With no `?term=`,
 it opens on the latest term that has a task, or the first term when none has one (owner
 decision, 2026-12-03). With no student: "Students show here once they join the class."
 
@@ -163,6 +163,7 @@ its attainment (§9). "Official grades only." is said once above them.
 **The Summary sheet**, read only: each student's term grades and final grade (1 decimal, with the
 grade-scale value and descriptor beside them when the rule has them), with the footer rows for each
 term and the final grade, and each outcome's attainment for the course (§9).
+With attendance on, it also shows each student's absences and status for the whole course (§10).
 
 **Tasks.** A class's tasks belong to the class, so every enrolled student has them.
 
@@ -183,7 +184,8 @@ term and the final grade, and each outcome's attainment for the course (§9).
 in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no score.
 
 - **Save** ("Save &lt;n&gt; changes"; disabled with none) saves every unsaved change on every
-  sheet of the record together: new and changed tasks and scores. All are saved, or none
+  sheet of the record together: new and changed tasks and scores, and with attendance on, new
+  sessions and marks (§10). All are saved, or none
   ("Saved."). Switching sheets keeps the unsaved cells. **Discard changes** asks "Discard
   &lt;n&gt; unsaved changes?" and puts every cell back.
 - If a cell is refused, nothing is saved: each refused cell shows its message ("Enter a score
@@ -288,24 +290,31 @@ Mark criteria as course outcomes in Class settings."
   at or above its passing mark, the number below, the rate, and "Attained" when the rate reaches
   the target. Students don't see it.
 
-## 10. Attendance — `[BUILT]` (T-JM-69; can be turned off per class)
+## 10. Attendance — `[BUILT]` (T-JM-69, T-JM-87; can be turned off per class)
 
 - **Class settings, Attendance:** **Take attendance** ("Sessions and each student's present, late
-  or absent, with an Attendance tab. It never changes a grade."), and while it's on, "An absence
-  counts" (1), "A late counts" (0.5), "Consult after (absences)" (3) and "Drop after (absences)"
-  (6), then **Save attendance**. The checks use the API's words: "Enter how much an absence
-  counts, from 0 to 10.", "Enter how much a late counts, from 0 to 10.", "Enter the absences after
-  which a student is asked to consult, from 0 to 100.", "Enter the absences after which a student
-  is dropped, from 0 to 100." and "Drop must come after Consult."
-- **The Attendance tab** (only while attendance is on): **Session date** (today in Manila by
-  default) and **Add session** ("This class already has a session on that date."); a **Session**
-  picker (the latest first chosen), each student with **Present**, **Late** and **Absent**, **Save
-  marks** ("Marks saved."; pressing the chosen mark again clears it), and **Delete session** ("Delete
-  the session on &lt;date&gt;? Its marks are deleted too."). Under it, **Absences**: each student's
-  "&lt;n&gt; absences (&lt;n&gt; absent, &lt;n&gt; late)" and status. With no session: "No sessions
-  yet" ("Add the date of each class meeting to take its attendance.").
+  or absent, on each term's sheet of the class record. It never changes a grade."), and while it's
+  on, "An absence counts" (1), "A late counts" (0.5), "Consult after (absences)" (3) and "Drop
+  after (absences)" (6), then **Save attendance**. The checks use the API's words: "Enter how much
+  an absence counts, from 0 to 10.", "Enter how much a late counts, from 0 to 10.", "Enter the
+  absences after which a student is asked to consult, from 0 to 100.", "Enter the absences after
+  which a student is dropped, from 0 to 100." and "Drop must come after Consult."
+- **On the class record** (only while attendance is on), each term's sheet has an **Attendance**
+  block to the right of the computed columns, as the sheets do: a column per session of that term
+  (its date, "Dec 2"), then **Absences** and **Status** for the term. Each session belongs to one
+  term: the sheet it was added on.
+- **Adding a session:** typing a date into the empty date column at the end ("This class already
+  has a session on that date."); it's created when the record is saved (§5).
+- **Marks:** a cell takes P (present), L (late) or A (absent), or the counts the sheets use: 0
+  for present, the class's late count (0.5) and its absence count (1). Numbers are taken only while
+  the late and absence counts differ. A cell shows the count (present in muted text), and an empty
+  cell is not marked; clearing a cell clears its mark. Anything else is marked: "Type P, L or A
+  (or 0, &lt;late count&gt; or &lt;absence count&gt;)." Marks are saved with the record (§5).
+- **Deleting a session:** the date's menu, **Delete session** ("Delete the session on
+  &lt;date&gt;? Its marks are deleted too."), deletes it at once.
 - **Status:** Consult when the absences are more than the first threshold, Drop when more than the
-  second, otherwise Active.
+  second, otherwise Active. A term's sheet counts that term's sessions; the Summary sheet and the
+  student's card count the whole course's.
 - **The student's card** on Subject Detail, under Official score changes, only while the class
   takes attendance: "Attendance" ("Your professor's record. It doesn't change your grade."), the
   absences and status, a line for the status ("You're within the class's allowed absences.",
@@ -314,7 +323,8 @@ Mark criteria as course outcomes in Class settings."
   session's date and mark ("Not marked" when none). With no session: "No sessions yet. Your
   professor's attendance shows here."
 
-- The professor adds class sessions (a date) and marks each student present, late or absent.
+- The professor adds class sessions (a date) on each term's sheet and marks each student present,
+  late or absent.
 - A student's **absences** count 1 for each absence and 0.5 for each late (both changeable per
   class). Their **status** is Active, Consult (more than 3) or Drop (more than 6), with the
   thresholds set per class.
@@ -328,7 +338,7 @@ professor who used the Excel sheets).
 
 - **Moving:** the arrow keys move between cells (left and right at the start or end of a cell's
   text), Tab and Shift+Tab along a row, Enter down and Shift+Enter up, across the title and
-  Number of items rows and the scores; computed columns are skipped.
+  Number of items rows, the scores and the attendance marks; computed columns are skipped.
 - **Narrow screens:** the sheet scrolls sideways inside its own area, with the name column and the
   header rows kept in view; the page doesn't scroll sideways.
 - **Pasting:** a block copied from Excel or Google Sheets fills the cells from the selected one. A
@@ -356,7 +366,7 @@ recommended one, read on the server).
 | Route | Screen |
 | --- | --- |
 | `/professor/classes` | Classes list, with a semester picker and "New class" |
-| `/professor/classes/:classId` | One class: Students, Scores and Class settings tabs (`?tab=students`, `scores`, `settings`) |
+| `/professor/classes/:classId` | One class: Students, Class record and Class settings tabs (`?tab=students`, `scores`, `settings`; `?tab=attendance` opens the class record) |
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | The rule pages (F10) |
 | `/settings` | Settings (F14) |
 
