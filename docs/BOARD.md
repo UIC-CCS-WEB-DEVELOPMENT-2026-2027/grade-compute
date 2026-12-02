@@ -531,7 +531,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-86 · Professor: the class record, one sheet per term
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-class-record
 - Areas: professor (features, pages); backend-api (`PUT /api/classes/{id}/record`); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`, the professor's flows); docs/qa/ (its QA tasks); SPEC.md, spec/ (LOCK-spec, applying its approved text)
 - Spec: `spec/roles/professor.md` §5, §9, §11, §13 and `spec/api.md` §5.6, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR, after the build); the owner's college and Master's sheets (kept outside the repository). Replaces the Scores tab of T-JM-67
 - Done when:
