@@ -579,6 +579,17 @@ spec, and adds React screens and the API endpoints behind them.
   - `qa:roster <tester>` adds the tester's 40 students and Prelim scores, refuses with `APP_ENV=production` and without a professor class, and `qa:reset` removes them; `docs/qa/SETUP.md` explains it
   - `DatabaseSeeder` and the e2e tests' data don't change; the common checks pass (`docs/roles/WORKFLOW.md` §5)
 
+### T-JM-90 · Docs and archive after the class-record run
+
+- State: todo
+- Areas: docs/ (outside `docs/defense/` and the contents of `docs/archive/`); `AGENTS.md` §4–§5; `README.md`; `docs/BOARD.md` (the Spec lines that name moved files)
+- Spec: none, and no behaviour change. Owner request, 2026-12-02. The last task of `docs/class-record/WORKFLOW.md` (§7), after T-JM-88's spec edits. Takes over T-JM-85's `AGENTS.md` §4 test counts
+- Done when:
+  - in a move-only commit, the run's finished documents go to `docs/archive/`: `docs/class-record/WORKFLOW.md` (as `CLASS_RECORD_WORKFLOW.md`), `docs/roles/WORKFLOW.md` (as `ROLES_WORKFLOW.md`), and `docs/proposals/class-record-spec.md` and `demo-roster-spec.md` (into `docs/archive/proposals/`); folders left empty go
+  - in a separate commit, every link to a moved file outside `docs/archive/` points to its new place, and `docs/proposals/README.md` says each proposal was applied and by which task
+  - in a separate commit, the docs that describe what the run changed say what the app does now: `AGENTS.md` §4 (test counts from a run, with the date, and the `docs/` folders), `docs/BEHAVIOUR_CHECKLIST.md`'s professor section, `docs/qa/` where `qa:roster` is missing, and any guide a search finds naming the Scores or Attendance tab, the per-criterion grid, the Class summary card or the seed data; passages whose change is unclear are listed, not guessed
+  - `SPEC.md`, `spec/`, `docs/defense/` and the contents of `docs/archive/` don't change; lint, format check and tests pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
