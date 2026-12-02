@@ -5,9 +5,8 @@
 // its conversion table or rounding (those turn a term grade into a report
 // grade). The class attains an outcome when the share of graded students at or
 // above its passing mark reaches its target. Pure functions.
-import { calculateOfficialGrade } from "@/lib/grades";
-import { getRuleSettings } from "@/lib/ruleSettings";
-import { findCriterion, getLeaves, ruleToTree } from "@/lib/rules";
+import { calculateOfficialCriterionGrade } from "@/lib/grades";
+import { ruleToTree } from "@/lib/rules";
 import { TERM_KEYS } from "@/lib/terms";
 
 // Every criterion of the rule, at any level, in order, named with its path
@@ -24,33 +23,12 @@ export function getCriterionChoices(rule) {
     return choices;
 }
 
-// The rule reduced to one criterion's leaves.
-function ruleFor(rule, criterionId) {
-    const node = findCriterion(ruleToTree(rule), criterionId);
-    if (!node) return null;
-    const leafIds = getLeaves(node).map((leaf) => leaf.id);
-    const settings = getRuleSettings(rule);
-    return {
-        ...rule,
-        effectiveMultipliers: Object.fromEntries(
-            leafIds.map((id) => [id, rule.effectiveMultipliers?.[id] ?? 0]),
-        ),
-        settings: {
-            ...settings,
-            conversion: settings.conversion === "table" ? "none" : settings.conversion,
-            rounding: "none",
-        },
-    };
-}
-
 // A student's grade on an outcome in a term, or for the course ("course":
 // the mean of the terms that have one), or null.
 export function getOutcomeGrade(entry, rule, criterionId, term, termKeys = TERM_KEYS) {
-    const reduced = ruleFor(rule, criterionId);
-    if (!reduced) return null;
-    if (term !== "course") return calculateOfficialGrade(entry, term, reduced);
+    if (term !== "course") return calculateOfficialCriterionGrade(entry, term, rule, criterionId);
     const grades = termKeys
-        .map((key) => calculateOfficialGrade(entry, key, reduced))
+        .map((key) => calculateOfficialCriterionGrade(entry, key, rule, criterionId))
         .filter((grade) => grade !== null);
     return grades.length ? grades.reduce((sum, grade) => sum + grade, 0) / grades.length : null;
 }
