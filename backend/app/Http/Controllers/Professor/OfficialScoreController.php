@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Professor;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Professor\SaveOfficialScoresRequest;
 use App\Models\SchoolClass;
-use App\Models\Score;
 use App\Models\ScoreChange;
+use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +20,6 @@ use Illuminate\Support\Facades\Gate;
  */
 class OfficialScoreController extends Controller
 {
-    public const CHANGED = 'This was changed since you opened it.';
-
     /** PUT /api/classes/{class}/official-scores */
     public function update(SaveOfficialScoresRequest $request, SchoolClass $class): JsonResponse
     {
@@ -32,44 +30,20 @@ class OfficialScoreController extends Controller
             $scores = [];
             $conflicts = [];
             foreach ($entries as $entry) {
-                $score = Score::where('task_id', $entry['taskId'])
-                    ->where('enrolment_id', $entry['enrolmentId'])
-                    ->lockForUpdate()
-                    ->first();
-                if ($score?->updated_at?->toJSON() !== ($entry['updatedAt'] ?? null)) {
-                    $conflicts[] = self::cell($entry['taskId'], $entry['enrolmentId'], $score);
+                $score = OfficialScores::lock($entry['taskId'], $entry['enrolmentId']);
+                if (OfficialScores::isStale($score, $entry['updatedAt'] ?? null)) {
+                    $conflicts[] = OfficialScores::cell($entry['taskId'], $entry['enrolmentId'], $score);
                 }
                 $scores[] = [$entry, $score];
             }
             if ($conflicts !== []) {
                 // Nothing has been written: the grid shows each newer score.
-                return response()->json(['message' => self::CHANGED, 'current' => $conflicts], 409);
+                return response()->json(['message' => OfficialScores::CHANGED, 'current' => $conflicts], 409);
             }
 
             $saved = [];
             foreach ($scores as [$entry, $score]) {
-                $text = trim((string) ($entry['officialScore'] ?? ''));
-                $new = $text === '' ? null : (int) $text;
-                $score ??= new Score(['task_id' => $entry['taskId'], 'enrolment_id' => $entry['enrolmentId']]);
-                $old = $score->official_score;
-                if ($old !== $new) {
-                    $score->fill([
-                        'official_score' => $new,
-                        'official_scored_at' => $new === null ? null : ($old === null ? now() : $score->official_scored_at),
-                        'official_scored_by' => $new === null ? null : $professor->id,
-                    ])->save();
-                    // Entering a first score isn't a change (spec/data-model.md §5).
-                    if ($old !== null) {
-                        ScoreChange::create([
-                            'score_id' => $score->id,
-                            'old_score' => $old,
-                            'new_score' => $new,
-                            'changed_by' => $professor->id,
-                            'reason' => self::reason($entry['reason'] ?? null),
-                        ]);
-                    }
-                }
-                $saved[] = self::cell($entry['taskId'], $entry['enrolmentId'], $score->exists ? $score : null);
+                $saved[] = OfficialScores::write($entry['taskId'], $entry['enrolmentId'], $score, $entry['officialScore'] ?? null, $professor, $entry['reason'] ?? null);
             }
 
             return response()->json(['data' => $saved]);
@@ -100,25 +74,5 @@ class OfficialScoreController extends Controller
             'changedAt' => $change->created_at?->toJSON(),
             'reason' => $change->reason,
         ])->values()]);
-    }
-
-    /**
-     * @return array{taskId: int, enrolmentId: int, officialScore: int|null, updatedAt: string|null}
-     */
-    private static function cell(int $taskId, int $enrolmentId, ?Score $score): array
-    {
-        return [
-            'taskId' => $taskId,
-            'enrolmentId' => $enrolmentId,
-            'officialScore' => $score?->official_score,
-            'updatedAt' => $score?->updated_at?->toJSON(),
-        ];
-    }
-
-    private static function reason(?string $reason): ?string
-    {
-        $reason = trim((string) $reason);
-
-        return $reason === '' ? null : $reason;
     }
 }
