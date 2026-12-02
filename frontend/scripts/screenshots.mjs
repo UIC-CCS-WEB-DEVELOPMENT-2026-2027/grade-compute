@@ -1,4 +1,5 @@
-// Takes a full-page screenshot of every screen at 375, 768, 1024 and 1440px.
+// Takes a full-page screenshot of every screen at 375, 768, 1024 and 1440px,
+// for every role (T-JM-79).
 //
 // Run from frontend/. The folder is relative to the repository root:
 //   npm run screenshots                  -> docs/screenshots/ (git-ignored)
@@ -9,8 +10,13 @@
 // server forwards /api and /sanctum to it. Every shot runs on the same state,
 // so "before" and "after" shots can be compared:
 // - the browser clock is frozen at the date the tests use (src/test/fixedDate.js)
-// - the seed student (ysa@student.edu) is signed in through the login page,
-//   once per width; the subject and rule shown are the first ones listed
+// - each seed account signs in through the login page, once per width: the
+//   student (ysa@student.edu), the professor (maria@faculty.edu), the
+//   administrator (admin@compugrade.edu) and the parent (parent@compugrade.edu).
+//   The class, account, rule, student and subject shown are the first ones
+//   listed. The script only reads: the seed data stays as it is. The
+//   professor's Attendance tab isn't shot, because the seed class doesn't take
+//   attendance (its Class settings tab shows the setting)
 // - compugrade-sidebar-minimized is set explicitly to the state a new user
 //   gets at that width: "1" (minimized) at 768 and 1024, "0" otherwise.
 //   (useSidebarState starts minimized at 1100px or less; phones use the
@@ -31,10 +37,65 @@ const WIDTHS = [375, 768, 1024, 1440];
 const HEIGHT = 900;
 const SIDEBAR_MINIMIZED = { 375: "0", 768: "1", 1024: "0", 1440: "0" };
 
-// name: file name prefix. signedIn: false for the login page.
-// action: optional, run after the page loads (for example, open a section).
+// The first link on the current page whose address starts with `prefix`.
+function firstLink(page, prefix) {
+    return page.locator(`main a[href^="${prefix}"]`).first().getAttribute("href");
+}
+
+// Each seed account: where it lands after signing in, and the addresses its
+// screens need ({name} in a screen's url), found once it has signed in.
+const ACCOUNTS = {
+    student: {
+        email: "ysa@student.edu",
+        landing: "/student/dashboard",
+        async links(page, baseUrl) {
+            const subject = await page
+                .getByRole("link", { name: /^Open / })
+                .first()
+                .getAttribute("href");
+            await page.goto(`${baseUrl}/student/rules`, { waitUntil: "networkidle" });
+            return { subject, rule: await firstLink(page, "/student/rules/") };
+        },
+    },
+    professor: {
+        email: "maria@faculty.edu",
+        landing: "/professor/classes",
+        async links(page) {
+            return { class: await firstLink(page, "/professor/classes/") };
+        },
+    },
+    admin: {
+        email: "admin@compugrade.edu",
+        landing: "/admin",
+        async links(page, baseUrl) {
+            await page.goto(`${baseUrl}/admin/classes`, { waitUntil: "networkidle" });
+            const adminClass = await firstLink(page, "/admin/classes/");
+            await page.goto(`${baseUrl}/admin/accounts?role=student`, {
+                waitUntil: "networkidle",
+            });
+            return { adminClass, account: await firstLink(page, "/admin/accounts/") };
+        },
+    },
+    parent: {
+        email: "parent@compugrade.edu",
+        landing: "/parent",
+        async links(page, baseUrl) {
+            const student = await firstLink(page, "/parent/students/");
+            await page.goto(baseUrl + student, { waitUntil: "networkidle" });
+            const subject = await page
+                .getByRole("link", { name: /^View grades for / })
+                .first()
+                .getAttribute("href");
+            return { student, subject };
+        },
+    },
+};
+
+// name: file name prefix. account: whose screen (default: the student's);
+// false for the login page. action: optional, run after the page loads (for
+// example, open a section).
 const SCREENS = [
-    { name: "login", url: "/", signedIn: false },
+    { name: "login", url: "/", account: false },
     { name: "dashboard", url: "/student/dashboard" },
     { name: "subjects", url: "/student/subject" },
     { name: "subject-detail-prelim", url: "{subject}?term=prelim" },
@@ -48,6 +109,28 @@ const SCREENS = [
         url: "/settings",
         action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
     })),
+    { name: "professor-classes", url: "/professor/classes", account: "professor" },
+    ...["students", "scores", "settings"].map((tab) => ({
+        name: `professor-class-${tab}`,
+        url: `{class}?tab=${tab}`,
+        account: "professor",
+    })),
+    { name: "professor-rules", url: "/professor/rules", account: "professor" },
+    { name: "admin-overview", url: "/admin", account: "admin" },
+    ...[
+        "professors",
+        "requests",
+        "classes",
+        "parent-links",
+        "accounts",
+        "subjects",
+        "activity",
+    ].map((list) => ({ name: `admin-${list}`, url: `/admin/${list}`, account: "admin" })),
+    { name: "admin-class", url: "{adminClass}", account: "admin" },
+    { name: "admin-account", url: "{account}", account: "admin" },
+    { name: "parent-students", url: "/parent", account: "parent" },
+    { name: "parent-student", url: "{student}", account: "parent" },
+    { name: "parent-subject", url: "{subject}", account: "parent" },
 ];
 
 const server = await createServer({
@@ -61,63 +144,58 @@ const baseUrl = "http://localhost:5199";
 const browser = await chromium.launch();
 await mkdir(outDir, { recursive: true });
 
-// Signs in the seed student and finds the first subject and rule listed.
-async function signIn(page) {
+// Signs in a seed account and finds the addresses its screens need.
+async function signIn(page, account) {
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
-    await page.getByLabel("Email", { exact: true }).fill("ysa@student.edu");
+    await page.getByLabel("Email", { exact: true }).fill(account.email);
     await page.getByLabel("Password", { exact: true }).fill("password123");
     await page.getByRole("button", { name: "Log In" }).click();
-    await page.waitForURL("**/student/dashboard");
-    const subject = await page
-        .getByRole("link", { name: /^Open / })
-        .first()
-        .getAttribute("href");
-    await page.goto(`${baseUrl}/student/rules`, { waitUntil: "networkidle" });
-    const rule = await page.locator('a[href^="/student/rules/"]').first().getAttribute("href");
-    return { subject, rule };
+    await page.waitForURL(`**${account.landing}`);
+    await page.waitForLoadState("networkidle");
+    return account.links(page, baseUrl);
+}
+
+async function shoot(page, screen, width) {
+    await page.evaluate(() => document.fonts.ready);
+    if (screen.action) await screen.action(page);
+    await page.waitForTimeout(300);
+    const file = path.join(outDir, `${screen.name}-${width}.png`);
+    await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+    console.log(path.relative(repoRoot, file));
 }
 
 try {
     for (const width of WIDTHS) {
-        const context = await browser.newContext({
-            viewport: { width, height: HEIGHT },
-            locale: "en-US",
-            timezoneId: "Asia/Manila",
-            reducedMotion: "reduce",
-        });
-        await context.addInitScript((minimized) => {
-            localStorage.setItem("compugrade-sidebar-minimized", minimized);
-        }, SIDEBAR_MINIMIZED[width]);
-        const page = await context.newPage();
-        const links = await signIn(page);
-        // Frozen after signing in: the sign-in needs real timers and cookies.
-        await page.clock.setFixedTime(FIXED_NOW);
-
-        for (const screen of SCREENS) {
-            if (screen.signedIn === false) {
-                // The login page, in a context of its own with no session.
-                const guest = await browser.newPage({ viewport: { width, height: HEIGHT } });
-                await guest.goto(baseUrl + screen.url, { waitUntil: "networkidle" });
-                await guest.evaluate(() => document.fonts.ready);
-                const file = path.join(outDir, `${screen.name}-${width}.png`);
-                await guest.screenshot({ path: file, fullPage: true, animations: "disabled" });
-                console.log(path.relative(repoRoot, file));
-                await guest.close();
-                continue;
-            }
-            const url = screen.url
-                .replace("{subject}", links.subject)
-                .replace("{rule}", links.rule);
-            await page.goto(baseUrl + url, { waitUntil: "networkidle" });
-            await page.evaluate(() => document.fonts.ready);
-            if (screen.action) await screen.action(page);
-            await page.waitForTimeout(300);
-
-            const file = path.join(outDir, `${screen.name}-${width}.png`);
-            await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
-            console.log(path.relative(repoRoot, file));
+        // The login page, in a context of its own with no session.
+        for (const screen of SCREENS.filter((item) => item.account === false)) {
+            const guest = await browser.newPage({ viewport: { width, height: HEIGHT } });
+            await guest.goto(baseUrl + screen.url, { waitUntil: "networkidle" });
+            await shoot(guest, screen, width);
+            await guest.close();
         }
-        await context.close();
+
+        for (const [role, account] of Object.entries(ACCOUNTS)) {
+            const context = await browser.newContext({
+                viewport: { width, height: HEIGHT },
+                locale: "en-US",
+                timezoneId: "Asia/Manila",
+                reducedMotion: "reduce",
+            });
+            await context.addInitScript((minimized) => {
+                localStorage.setItem("compugrade-sidebar-minimized", minimized);
+            }, SIDEBAR_MINIMIZED[width]);
+            const page = await context.newPage();
+            const links = await signIn(page, account);
+            // Frozen after signing in: the sign-in needs real timers and cookies.
+            await page.clock.setFixedTime(FIXED_NOW);
+
+            for (const screen of SCREENS.filter((item) => (item.account ?? "student") === role)) {
+                const url = screen.url.replace(/\{(\w+)\}/g, (_, name) => links[name]);
+                await page.goto(baseUrl + url, { waitUntil: "networkidle" });
+                await shoot(page, screen, width);
+            }
+            await context.close();
+        }
     }
 } finally {
     await browser.close();
