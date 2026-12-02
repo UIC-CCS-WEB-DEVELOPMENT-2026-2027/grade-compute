@@ -75,7 +75,7 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `section-fixed` | QA-21 (role) | QA203 BSIT-2B at 2 units, with a new join code |
 | `professor-midterm` | QA-23 (role) | QA203 BSIT-2A's Midterm tasks Lab 2 (50) and Midterm Exam (100), with the student's official 47 and 88 |
 | `class-outcomes` | QA-26 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3 |
-| `attendance` | QA-27 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, yesterday and today in Manila, the student present then late |
+| `attendance` | QA-27 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two Midterm sessions, yesterday and today in Manila, the student present then late |
 | `lab-rule-copy` | QA-28 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule |
 | `art-not-verified` | QA-29 (role) | QA204's request rejected by the tester's administrator with the note, its class `rejected` (Not verified) |
 | `art-rule-gone` | QA-31 | Art Rule deleted; QA204 on the template |
