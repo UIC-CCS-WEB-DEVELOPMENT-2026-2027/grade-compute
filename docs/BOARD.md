@@ -529,6 +529,67 @@ spec, and adds React screens and the API endpoints behind them.
   - matching ignores capitals and extra spaces in the name, and spaces and hyphens in the number
   - a migration makes `parent_links.student_id` optional and adds the typed name, the typed number and the reason, with the seeders and factories updated; Pest and Vitest cover each case, including that a matched and an unmatched request look the same to the parent
 
+### T-JM-86 · Professor: the class record, one sheet per term
+
+- State: todo
+- Areas: professor (features, pages); backend-api (`PUT /api/classes/{id}/record`); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`, the professor's flows); docs/qa/ (its QA tasks); SPEC.md, spec/ (LOCK-spec, applying its approved text)
+- Spec: `spec/roles/professor.md` §5, §9, §11, §13 and `spec/api.md` §5.6, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR, after the build); the owner's college and Master's sheets (kept outside the repository). Replaces the Scores tab of T-JM-67
+- Done when:
+  - the Class record tab shows a sheet per grading period and a Summary sheet; a term's sheet has the group row, the task row and the Number of items row (above or below, kept in this browser), the raw scores, the computed columns and the footer rows, as spec §5 says
+  - the computed columns and footer rows come from `frontend/src/lib/`; tests check a student's row against the undergraduate sheet's computed columns (as T-JM-64's example does), and against the Master's sheet once its template exists
+  - tasks are added by typing a title and its number of items, changed in place, and edited or deleted from their menu
+  - one Save stores new and changed tasks and scores in one transaction through `PUT /api/classes/{id}/record`, keeping today's checks, history, reason, 409 and "students see it at once"
+  - the Class summary and attainment cards are replaced by the footer rows; the student's screens don't change
+  - Pest and Vitest cover each; the e2e professor flows and screenshots are updated; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; the common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-87 · Professor: attendance on the term sheets
+
+- State: todo
+- Areas: professor (features, pages); backend-data (`class_sessions.term`, a migration, seeders and factories; LOCK-data); backend-api (sessions, attendance, the record's save); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
+- Spec: `spec/roles/professor.md` §5, §10, `spec/api.md` §5.6 and `spec/data-model.md` §5, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-86. Replaces the Attendance tab of T-JM-69
+- Done when:
+  - with attendance on, each term's sheet has its sessions' dates, Absences and Status for the term, and the Summary sheet the whole course's
+  - a migration adds `class_sessions.term`, putting existing sessions on the class's first term; seeders and factories match
+  - a date typed into the empty date column adds a session on that term; cells take P, L, A and the class's counts; the record's one Save also stores new sessions and marks, in the same transaction
+  - the Attendance tab is gone and `?tab=attendance` opens the class record; the student's attendance card doesn't change
+  - Pest and Vitest cover each; the e2e attendance flow is updated; its QA tasks are added; the common checks pass
+
+### T-JM-88 · Professor: working faster in the class record
+
+- State: todo
+- Areas: professor (features, pages); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
+- Spec: `spec/roles/professor.md` §5, §10, §11, as approved on 2026-12-02 in `docs/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-87. The owner's 12 enhancements (2026-12-02)
+- Done when:
+  - selecting a block, Ctrl+C, Delete, paste, paste by name (with the "Not pasted" list), Ctrl+D and Ctrl+R, undo and redo work as spec §11 says, on scores and marks
+  - "Fill empty cells with 0", "+ add next", "+ Today" and "+ Next meeting" work as spec §11 says, with their naming and date rules covered by tests in `frontend/src/features/professor/lib/`
+  - a new date column starts with everyone present; groups and the computed columns collapse; rows sort; below-passing grades and Consult or Drop are highlighted with words, not colour alone; closing or reloading with unsaved changes asks first
+  - every shortcut has a visible or announced equivalent for touch and screen-reader users
+  - Vitest covers each; the e2e flows include a paste by name; its QA tasks are added; the common checks pass
+
+### T-JM-89 · Demo roster: 40 students with Prelim scores, in production and on the test site
+
+- State: todo
+- Areas: backend-data (`DemoRosterSeeder`, `seeders/data/demo-roster.json`; LOCK-data); backend-api (`routes/console.php`: `app:demo-roster`, `qa:roster`; `app/Support/Qa/`); backend-config (`backend/docker/start.sh`); qa (`docs/qa/SETUP.md`); SPEC.md, spec/ (LOCK-spec, applying its approved text)
+- Spec: `spec/data-model.md` §5 (Seed data, `users.qa_tester_id`) and `SPEC.md` §2, as approved on 2026-12-02 in `docs/proposals/demo-roster-spec.md` (applied in this task's PR). Before T-JM-86, whose e2e test pastes 40 rows
+- Done when:
+  - `app:demo-roster` makes the CS301 BSCS-3A class, its rule copy, outcomes, attendance, 40 students, Prelim tasks with scores and sessions, Midterm tasks without scores, and no Finals tasks, as spec §5 says; a second run changes nothing; `--fresh` rebuilds it; nothing happens without Maria's account
+  - the roster students can't sign in: a Pest test tries each with a guessed password and the password it was made with
+  - the Prelim scores are the same on every run, about a quarter of the class is below passing, and each task has one or two missing scores; a Pest test checks the class's Prelim grades against the college template's computation
+  - `docker/start.sh` runs it after `app:seed-if-empty`; a Pest test checks it after an empty seed and after a full one
+  - `qa:roster <tester>` adds the tester's 40 students and Prelim scores, refuses with `APP_ENV=production` and without a professor class, and `qa:reset` removes them; `docs/qa/SETUP.md` explains it
+  - `DatabaseSeeder` and the e2e tests' data don't change; the common checks pass (`docs/roles/WORKFLOW.md` §5)
+
+### T-JM-90 · Docs and archive after the class-record run
+
+- State: todo
+- Areas: docs/ (outside `docs/defense/` and the contents of `docs/archive/`); `AGENTS.md` §4–§5; `README.md`; `docs/BOARD.md` (the Spec lines that name moved files)
+- Spec: none, and no behaviour change. Owner request, 2026-12-02. The last task of `docs/class-record/WORKFLOW.md` (§7), after T-JM-88's spec edits. Takes over T-JM-85's `AGENTS.md` §4 test counts
+- Done when:
+  - in a move-only commit, the run's finished documents go to `docs/archive/`: `docs/class-record/WORKFLOW.md` (as `CLASS_RECORD_WORKFLOW.md`), `docs/roles/WORKFLOW.md` (as `ROLES_WORKFLOW.md`), and `docs/proposals/class-record-spec.md` and `demo-roster-spec.md` (into `docs/archive/proposals/`); folders left empty go
+  - in a separate commit, every link to a moved file outside `docs/archive/` points to its new place, and `docs/proposals/README.md` says each proposal was applied and by which task
+  - in a separate commit, the docs that describe what the run changed say what the app does now: `AGENTS.md` §4 (test counts from a run, with the date, and the `docs/` folders), `docs/BEHAVIOUR_CHECKLIST.md`'s professor section, `docs/qa/` where `qa:roster` is missing, and any guide a search finds naming the Scores or Attendance tab, the per-criterion grid, the Class summary card or the seed data; passages whose change is unclear are listed, not guessed
+  - `SPEC.md`, `spec/`, `docs/defense/` and the contents of `docs/archive/` don't change; lint, format check and tests pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
