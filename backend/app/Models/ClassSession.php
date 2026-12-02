@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One session of a class, on one date (spec/roles/professor.md §10).
+ * One session of a class, on one date and one term's sheet of the class record
+ * (spec/roles/professor.md §10, T-JM-87).
  */
 class ClassSession extends Model
 {
@@ -18,6 +19,7 @@ class ClassSession extends Model
      */
     protected $fillable = [
         'school_class_id',
+        'term',
         'held_on',
     ];
 

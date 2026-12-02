@@ -210,6 +210,7 @@ isn't a change. Rows are never edited.
 | --- | --- | --- |
 | `id` | id | |
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `term` | enum: `prelim`, `midterm`, `finals`, default `prelim` | The term's sheet the session is on (T-JM-87). Sessions made before it are on the class's first term, `prelim`, through the default |
 | `held_on` | date | Unique per class |
 | timestamps | | |
 

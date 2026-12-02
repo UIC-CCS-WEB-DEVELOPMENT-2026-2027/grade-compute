@@ -583,23 +583,23 @@ QA203 BSIT-2A has school level college and two outcomes: CO1 on labs (75, 70%) a
 
 ### Goal
 
-QA203 BSIT-2A takes attendance, with the usual counts: an absence counts 1 and a late 0.5, a student is asked to consult after 3 absences and dropped after 6. It has two sessions, yesterday and today: your student was present yesterday and late today. Your student can see their own attendance and status.
+QA203 BSIT-2A takes attendance, with the usual counts: an absence counts 1 and a late 0.5, a student is asked to consult after 3 absences and dropped after 6. It has two Midterm sessions, yesterday and today, on the Midterm of its class record: your student was present yesterday and late today. Your student can see their own attendance and status.
 
 ### Parts
 
-1. As your professor: turn attendance on for QA203 BSIT-2A, add the two sessions and mark your student.
+1. As your professor: turn attendance on for QA203 BSIT-2A, add the two sessions to its Midterm and mark your student, in one save.
 2. As your student: find your attendance in QA203 and your status.
 
 ### Steps
 
 1. As your professor, open QA203 BSIT-2A's class settings and turn attendance on, keeping the usual counts.
-2. Add a session for yesterday's date and one for today's.
-3. Mark your student present for yesterday and late for today, saving each session's marks.
+2. In the Midterm of its class record, add a session for yesterday's date and one for today's by typing each date.
+3. Type your student's marks, P for yesterday and L for today, and save everything at once.
 4. As your student, open QA203 and find your attendance.
 
 ### Expected result (reviewer only)
 
-QA203 BSIT-2A's attendance settings are absentWeight 1, lateWeight 0.5, consultAfter 3, dropAfter 6; two class_sessions on yesterday's and today's dates (Manila); the student's marks present and late. The professor's absences list shows the student with 0.5 absences (0 absent, 1 late), Active. The student's Subject Detail for QA203 shows "0.5 absences", Active, "You're within the class's allowed absences.", and both sessions with Present and Late. QA203's official grades don't change. A second session on the same date says "This class already has a session on that date."
+QA203 BSIT-2A's attendance settings are absentWeight 1, lateWeight 0.5, consultAfter 3, dropAfter 6, and the class has no Attendance tab: "Take attendance" says the sessions are on each term's sheet of the class record. Two class_sessions on yesterday's and today's dates (Manila), term midterm; the student's marks present and late, saved with the record's one save ("Save 4 changes": two sessions, two marks; then "Saved."). The Midterm sheet shows an Attendance block after the computed columns: a column per session headed by its date ("Dec 1"), the student's marks as 0 (in muted text) and 0.5, then Absences 0.5 and Status Active; the Prelim sheet has only its empty date column. The Summary sheet shows 0.5 and Active for the whole course. With the 40 made-up students in the class, their marks are empty (not marked), 0 absences, Active. Typing anything but P, L, A, 0, 0.5 or 1 in a mark says "Type P, L or A (or 0, 0.5 or 1)." and nothing is saved until it's fixed. The student's Subject Detail for QA203 shows "0.5 absences", Active, "You're within the class's allowed absences.", and both sessions with Present and Late. QA203's official grades don't change. A second session on the same date says "This class already has a session on that date."
 
 ## QA-28 · A rule for next term
 

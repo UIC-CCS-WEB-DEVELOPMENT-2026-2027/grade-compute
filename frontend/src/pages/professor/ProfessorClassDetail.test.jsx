@@ -145,7 +145,7 @@ describe("ProfessorClassDetail", () => {
         });
     });
 
-    it("says attendance was turned on, and adds its tab", async () => {
+    it("says attendance was turned on; it has no tab of its own", async () => {
         let current = { ...CLASS, gradingPeriods: "prelim-midterm-finals", attendance: null };
         await renderPage(
             {
@@ -165,7 +165,21 @@ describe("ProfessorClassDetail", () => {
 
         expect(await screen.findByText("Changes saved.")).toBeTruthy();
         expect(screen.getByLabelText("An absence counts").value).toBe("1");
-        expect(screen.getByRole("tab", { name: "Attendance" })).toBeTruthy();
+        expect(screen.queryByRole("tab", { name: "Attendance" })).toBeNull();
+    });
+
+    it("opens the class record at the old Attendance address", async () => {
+        await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: { ...CLASS, tasks: [] } }),
+                "GET /classes/:id/students": () => ({ data: [] }),
+                "GET /classes/:id/score-changes": () => ({ data: [] }),
+            },
+            "?tab=attendance",
+        );
+
+        const tab = await screen.findByRole("tab", { name: "Class record" });
+        expect(tab.getAttribute("aria-selected")).toBe("true");
     });
 
     it("shows the newer class when someone changed it meanwhile (409)", async () => {

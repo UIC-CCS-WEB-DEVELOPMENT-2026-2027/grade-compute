@@ -1,8 +1,9 @@
-// The class record's Summary sheet (spec/roles/professor.md §5, §9, T-JM-86),
-// read only: each student's term grades and final grade (1 decimal, with the
-// grade-scale value and descriptor when the rule has them) and each course
-// outcome's grade for the course, with who passed each and each outcome's
-// attainment for the course in the footer rows.
+// The class record's Summary sheet (spec/roles/professor.md §5, §9, §10,
+// T-JM-86, T-JM-87), read only: each student's term grades and final grade (1
+// decimal, with the grade-scale value and descriptor when the rule has them),
+// each course outcome's grade for the course, and with attendance on their
+// absences and status for the whole course; with who passed each and each
+// outcome's attainment for the course in the footer rows.
 import { formatSheetNumber } from "@/features/professor/lib/record";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { cn } from "@/lib/utils";
@@ -10,10 +11,11 @@ import { cn } from "@/lib/utils";
 const NAME_CELL = "sticky left-0 z-10 w-40 min-w-40 border-r border-border px-3 py-2 text-left";
 const CELL = "border-l border-border px-2 py-2";
 
-// terms: the class's terms ({ key, label }). rows: [{ entry, summary }]
-// (getSummaryRow). footers: { pass: { term or "final": summary }, outcomes:
-// [attainment] }. outcomes: the class's course outcomes.
-export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
+// terms: the class's terms ({ key, label }). rows: [{ entry, summary
+// (getSummaryRow), attendance ({ absences, status } for the course, or null) }].
+// footers: { pass: { term or "final": summary }, outcomes: [attainment] }.
+// outcomes: the class's course outcomes. withAttendance: the class takes it.
+export function SummarySheet({ rule, terms, rows, footers, outcomes, withAttendance = false }) {
     const settings = getRuleSettings(rule);
     const parts = [
         ["grade", "Grade"],
@@ -25,7 +27,7 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
         ["final", "Final grade"],
     ];
     const pick = (summary, key) => (key === "final" ? summary.final : summary.terms[key]);
-    const width = 1 + groups.length * parts.length + outcomes.length;
+    const width = 1 + groups.length * parts.length + outcomes.length + (withAttendance ? 2 : 0);
 
     const passText = (row, summary) => {
         if (row === "passed") return String(summary.passed);
@@ -78,6 +80,15 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
                                 Course outcomes, for the course
                             </th>
                         )}
+                        {withAttendance && (
+                            <th
+                                scope="colgroup"
+                                colSpan={2}
+                                className={cn(CELL, "border-b font-semibold")}
+                            >
+                                Attendance, for the course
+                            </th>
+                        )}
                     </tr>
                     <tr>
                         {parts.length > 1 &&
@@ -101,6 +112,12 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
                                 {outcome.label}
                             </th>
                         ))}
+                        {withAttendance &&
+                            ["Absences", "Status"].map((label) => (
+                                <th key={label} scope="col" className={cn(CELL, "font-semibold")}>
+                                    {label}
+                                </th>
+                            ))}
                     </tr>
                 </thead>
                 <tbody>
@@ -111,7 +128,7 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
                             </td>
                         </tr>
                     )}
-                    {rows.map(({ entry, summary }) => (
+                    {rows.map(({ entry, summary, attendance }) => (
                         <tr key={entry.id}>
                             <th
                                 scope="row"
@@ -140,6 +157,14 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
                                     {formatSheetNumber(grade)}
                                 </td>
                             ))}
+                            {withAttendance && (
+                                <>
+                                    <td className={cn(CELL, "border-t text-right tabular-nums")}>
+                                        {formatSheetNumber(attendance.absences)}
+                                    </td>
+                                    <td className={cn(CELL, "border-t")}>{attendance.status}</td>
+                                </>
+                            )}
                         </tr>
                     ))}
                 </tbody>
@@ -184,6 +209,7 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes }) {
                                         {outcomeText(row, item)}
                                     </td>
                                 ))}
+                                {withAttendance && <td colSpan={2} />}
                             </tr>
                         ))}
                     </tfoot>

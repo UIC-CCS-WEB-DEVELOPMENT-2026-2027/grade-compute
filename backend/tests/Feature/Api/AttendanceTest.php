@@ -32,7 +32,7 @@ function turnAttendanceOn(?array $settings = ATTENDANCE_ON)
 }
 
 it('is off until the professor turns it on, with its weights and thresholds', function () {
-    $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10'])
+    $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'prelim'])
         ->assertUnprocessable()->assertJsonValidationErrors(['heldOn' => 'Turn attendance on in Class settings first.']);
 
     turnAttendanceOn()->assertOk()->assertJsonPath('data.attendance', ATTENDANCE_ON);
@@ -47,9 +47,9 @@ it('refuses thresholds out of order', function () {
 
 it('adds sessions on dates, once each, marks students and clears a mark', function () {
     turnAttendanceOn();
-    $session = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10'])
+    $session = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'prelim'])
         ->assertCreated()->assertJsonPath('data.heldOn', '2026-11-10')->json('data');
-    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10'])
+    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'prelim'])
         ->assertJsonValidationErrors(['heldOn' => 'This class already has a session on that date.']);
 
     $this->putJson("/api/class-sessions/{$session['id']}/marks", ['marks' => [['enrolmentId' => $this->enrolment->id, 'status' => 'late']]])
@@ -63,7 +63,7 @@ it('adds sessions on dates, once each, marks students and clears a mark', functi
 
 it("refuses a student who isn't in the class, and other professors", function () {
     turnAttendanceOn();
-    $session = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10'])->json('data');
+    $session = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'prelim'])->json('data');
     $other = Enrolment::factory()->create();
 
     $this->putJson("/api/class-sessions/{$session['id']}/marks", ['marks' => [['enrolmentId' => $other->id, 'status' => 'absent']]])
@@ -77,8 +77,8 @@ it('shows the student their own attendance and the settings, and nothing when it
         ->assertOk()->assertExactJson(['data' => ['settings' => null, 'sessions' => []]]);
 
     turnAttendanceOn();
-    $first = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10'])->json('data');
-    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-12']);
+    $first = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'prelim'])->json('data');
+    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-12', 'term' => 'midterm']);
     $this->putJson("/api/class-sessions/{$first['id']}/marks", ['marks' => [['enrolmentId' => $this->enrolment->id, 'status' => 'absent']]]);
 
     $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}/attendance")
@@ -86,4 +86,25 @@ it('shows the student their own attendance and the settings, and nothing when it
         ->assertJsonPath('data.settings', ATTENDANCE_ON)
         ->assertJsonPath('data.sessions', [['heldOn' => '2026-11-10', 'status' => 'absent'], ['heldOn' => '2026-11-12', 'status' => null]]);
     $this->actingAs(User::factory()->create())->getJson("/api/enrolments/{$this->enrolment->id}/attendance")->assertNotFound();
+});
+
+it("puts each session on one of the class's terms, and lists it with its term (T-JM-87)", function () {
+    turnAttendanceOn();
+
+    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10'])
+        ->assertJsonValidationErrors(['term' => "Choose one of the class's terms."]);
+    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'finals'])
+        ->assertCreated()->assertJsonPath('data.term', 'finals');
+    $this->getJson("/api/classes/{$this->class->id}/attendance")->assertJsonPath('data.0.term', 'finals');
+
+    // One period for the whole course has only its first term.
+    $this->class->update(['grading_periods' => 'whole-course']);
+    $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-11', 'term' => 'midterm'])
+        ->assertJsonValidationErrors(['term' => "Choose one of the class's terms."]);
+});
+
+it("puts a session made without a term on the class's first term, as the migration did the older ones", function () {
+    $session = $this->class->sessions()->create(['held_on' => '2026-08-18']);
+
+    expect($session->fresh()->term)->toBe('prelim');
 });

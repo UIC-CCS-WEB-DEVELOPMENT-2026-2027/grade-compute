@@ -106,16 +106,9 @@ export async function fetchClassScoreChanges(classId, { signal } = {}) {
 }
 
 // GET /api/classes/{id}/attendance: the sessions, oldest first, each { id,
-// heldOn, marks: { enrolmentId: "present" | "late" | "absent" } }.
+// term, heldOn, marks: { enrolmentId: "present" | "late" | "absent" } }.
 export async function fetchAttendance(classId, { signal } = {}) {
     const response = await api.get(`/classes/${classId}/attendance`, { signal });
-    return response.data.data;
-}
-
-// POST /api/classes/{id}/sessions: a session on a date ("2026-11-10").
-export async function addSession(classId, heldOn) {
-    const response = await api.post(`/classes/${classId}/sessions`, { heldOn });
-    notifyDataChanged();
     return response.data.data;
 }
 
@@ -123,12 +116,4 @@ export async function addSession(classId, heldOn) {
 export async function deleteSession(sessionId) {
     await api.delete(`/class-sessions/${sessionId}`);
     notifyDataChanged();
-}
-
-// PUT /api/class-sessions/{id}/marks: [{ enrolmentId, status }], a null status
-// clears the mark.
-export async function saveMarks(sessionId, marks) {
-    const response = await api.put(`/class-sessions/${sessionId}/marks`, { marks });
-    notifyDataChanged();
-    return response.data.data;
 }

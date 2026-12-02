@@ -178,7 +178,7 @@ class DemoRosterSeeder extends Seeder
             }
         }
         foreach ($roster['sessions'] as $heldOn) {
-            $class->sessions()->create(['held_on' => $heldOn]);
+            $class->sessions()->create(['held_on' => $heldOn, 'term' => 'prelim']);
         }
 
         return $class;

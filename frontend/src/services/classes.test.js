@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import {
-    addSession,
     addStudent,
     createClass,
     deleteClass,
@@ -16,7 +15,6 @@ import {
     fetchRoster,
     makeJoinCode,
     removeStudent,
-    saveMarks,
     saveRecord,
     turnOffJoinCode,
     updateClass,
@@ -109,20 +107,13 @@ describe("classes service", () => {
         expect(await fetchClassScoreChanges(4)).toEqual([{ id: 1 }]);
     });
 
-    it("reads attendance, adds and deletes a session and saves its marks (T-JM-69)", async () => {
+    it("reads attendance and deletes a session (T-JM-69, T-JM-87)", async () => {
         const server = fakeApi({
             "GET /classes/:id/attendance": () => ({ data: [] }),
-            "POST /classes/:id/sessions": ({ body }) => ({
-                status: 201,
-                data: { data: { id: 3, ...body } },
-            }),
             "DELETE /class-sessions/:id": () => ({ status: 204 }),
-            "PUT /class-sessions/:id/marks": ({ body }) => ({ data: { id: 3, marks: body.marks } }),
         });
 
         expect(await fetchAttendance(4)).toEqual([]);
-        expect((await addSession(4, "2026-11-10")).heldOn).toBe("2026-11-10");
-        await saveMarks(3, [{ enrolmentId: 1, status: "late" }]);
         await deleteSession(3);
         expect(server.callsTo("DELETE", "/class-sessions/3")).toHaveLength(1);
     });

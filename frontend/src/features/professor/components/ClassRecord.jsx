@@ -1,9 +1,12 @@
-// A class's Class record tab (spec/roles/professor.md §5, §9, §11, T-JM-86),
-// laid out like the professor's own grading sheets: a sheet per grading period
-// (?term=) and a Summary sheet (?term=summary). Tasks are added by typing a
-// title and its number of items into a criterion's empty column, changed in
-// place, and edited or deleted from their menu. One Save stores every unsaved
-// change on every sheet, all or none; switching sheets keeps them.
+// A class's Class record tab (spec/roles/professor.md §5, §9, §10, §11,
+// T-JM-86, T-JM-87), laid out like the professor's own grading sheets: a sheet
+// per grading period (?term=) and a Summary sheet (?term=summary). Tasks are
+// added by typing a title and its number of items into a criterion's empty
+// column, changed in place, and edited or deleted from their menu. With
+// attendance on, each term's sheet also has its sessions: a date typed into
+// the empty date column adds one, and each student's mark is typed under it.
+// One Save stores every unsaved change on every sheet, all or none; switching
+// sheets keeps them.
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
@@ -63,11 +66,30 @@ import {
     parsePaste,
 } from "@/features/professor/lib/record";
 import { getAttainment } from "@/features/professor/lib/outcomes";
+import {
+    addNewSession,
+    countAttendanceErrorsByTerm,
+    dropSessionEdits,
+    editMark,
+    editSessionDate,
+    formatSessionDate,
+    getAttendanceErrors,
+    getAttendancePayload,
+    getMarkStatus,
+    getMarkText,
+    getRecordSessions,
+    getSavedMarks,
+    getStudentAttendance,
+    mapAttendanceErrors,
+    sessionPlaceholderRef,
+} from "@/features/professor/lib/recordAttendance";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { getClassTerms } from "@/lib/terms";
 import {
+    deleteSession,
     deleteTask,
+    fetchAttendance,
     fetchClassScoreChanges,
     fetchRoster,
     saveRecord,
@@ -79,7 +101,8 @@ const FIX = "Fix the marked cells, then save again. Nothing was saved.";
 const CHANGED_ELSEWHERE =
     "Some scores were changed elsewhere. Nothing was saved; check them and save again.";
 const CHANGED_CELL = "This was changed since you opened it";
-const NO_ERRORS = { tasks: {}, cells: {} };
+const NO_ERRORS = { tasks: {}, cells: {}, sessions: {}, marks: {} };
+const NO_ATTENDANCE_ERRORS = { sessions: {}, marks: {} };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -91,12 +114,17 @@ function formatWhen(iso) {
     }).format(new Date(iso));
 }
 
-// The class's tasks with the ones a save answered, until the class is read again.
-function mergeTasks(tasks, answered) {
-    const byId = new Map(tasks.map((task) => [task.id, task]));
-    answered.forEach((task) => byId.set(task.id, { ...byId.get(task.id), ...task }));
+// The class's tasks (or sessions) with the ones a save answered, until they're read again.
+function mergeById(records, answered) {
+    const byId = new Map(records.map((record) => [record.id, record]));
+    answered.forEach((record) => byId.set(record.id, { ...byId.get(record.id), ...record }));
     return [...byId.values()];
 }
+
+const marksFrom = (marks) =>
+    Object.fromEntries(
+        marks.map((mark) => [cellKey(mark.enrolmentId, mark.sessionId), mark.status]),
+    );
 
 const cellsFrom = (scores) =>
     Object.fromEntries(
@@ -124,14 +152,21 @@ export function ClassRecord({ schoolClass }) {
     const changesRead = useApiData(["score-changes", schoolClass.id], (signal) =>
         fetchClassScoreChanges(schoolClass.id, { signal }),
     );
+    const settings = schoolClass.attendance;
+    const attendanceRead = useApiData(settings ? ["attendance", schoolClass.id] : null, (signal) =>
+        fetchAttendance(schoolClass.id, { signal }),
+    );
     const [edits, setEdits] = useState(EMPTY_EDITS);
     const [reason, setReason] = useState("");
     // What the last save (or 409) answered, kept until the class and roster are read again.
     const [answered, setAnswered] = useState({
         tasksOf: null,
         rosterOf: null,
+        attendanceOf: null,
         tasks: [],
         cells: {},
+        sessions: [],
+        marks: {},
     });
     const [apiErrors, setApiErrors] = useState(NO_ERRORS);
     const [attempted, setAttempted] = useState(false);
@@ -139,29 +174,35 @@ export function ClassRecord({ schoolClass }) {
     const [discarding, setDiscarding] = useState(false);
     const [editing, setEditing] = useState(null);
     const [deleting, setDeleting] = useState(null);
+    const [deletingSession, setDeletingSession] = useState(null);
     const [historyFor, setHistoryFor] = useState(null);
     const [itemsRow, setItemsRow] = useStoredChoice(ITEMS_ROW_KEY, ["above", "below"]);
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
     const update = useApiAction((fields) => updateTask(editing.id, fields, editing.updatedAt));
     const remove = useApiAction((task) => deleteTask(task.id));
+    const removeSession = useApiAction((session) => deleteSession(session.id));
 
     const roster = rosterRead.data;
-    if (rosterRead.error && !roster) {
+    const sessions = attendanceRead.data;
+    if ((rosterRead.error && !roster) || (settings && attendanceRead.error && !sessions)) {
         return (
             <LoadError
                 what="The class record"
-                error={rosterRead.error}
-                onRetry={rosterRead.reload}
+                error={rosterRead.error ?? attendanceRead.error}
+                onRetry={() => {
+                    rosterRead.reload();
+                    if (settings) attendanceRead.reload();
+                }}
             />
         );
     }
-    if (!roster) {
+    if (!roster || (settings && !sessions)) {
         return (
             <div className="flex flex-col gap-4" aria-busy="true">
                 <span role="status" className="sr-only">
                     Loading the class record…
                 </span>
-                <ServerStartingNotice show={rosterRead.isSlow} />
+                <ServerStartingNotice show={rosterRead.isSlow || attendanceRead.isSlow} />
                 <Skeleton className="h-64 w-full" />
             </div>
         );
@@ -171,7 +212,7 @@ export function ClassRecord({ schoolClass }) {
     const outcomes = schoolClass.courseOutcomes ?? [];
     const classTasks =
         answered.tasksOf === schoolClass.tasks
-            ? mergeTasks(schoolClass.tasks, answered.tasks)
+            ? mergeById(schoolClass.tasks, answered.tasks)
             : schoolClass.tasks;
     const savedCells = {
         ...getSavedCells(roster),
@@ -194,8 +235,27 @@ export function ClassRecord({ schoolClass }) {
         ),
         cells: { ...browserErrors.cells, ...apiErrors.cells },
     };
+    // Attendance (T-JM-87): the sessions and marks, saved and typed.
+    const fromAnswer = answered.attendanceOf === sessions;
+    const savedSessions = settings ? mergeById(sessions, fromAnswer ? answered.sessions : []) : [];
+    const savedMarks = { ...getSavedMarks(savedSessions), ...(fromAnswer ? answered.marks : {}) };
+    const recordSessions = settings ? getRecordSessions(savedSessions, edits) : [];
+    const browserAttendance = settings
+        ? getAttendanceErrors(recordSessions, edits, settings)
+        : NO_ATTENDANCE_ERRORS;
+    errors.sessions = {
+        ...(attempted ? browserAttendance.sessions : {}),
+        ...apiErrors.sessions,
+    };
+    errors.marks = { ...browserAttendance.marks, ...apiErrors.marks };
     const errorCounts = countErrorsByTerm(errors, recordTasks);
-    const payload = getRecordPayload(recordTasks, edits, savedCells, reason);
+    Object.entries(countAttendanceErrorsByTerm(errors, recordSessions)).forEach(([term, n]) => {
+        errorCounts[term] = (errorCounts[term] ?? 0) + n;
+    });
+    const payload = {
+        ...getRecordPayload(recordTasks, edits, savedCells, reason),
+        ...(settings ? getAttendancePayload(recordSessions, edits, savedMarks, settings) : {}),
+    };
     const changeCount = countChanges(payload);
     const entries = roster.map((entry) => buildRecordEntry(entry, recordTasks, edits, savedCells));
     const changesFor = (key) =>
@@ -203,14 +263,17 @@ export function ClassRecord({ schoolClass }) {
             (change) => cellKey(change.enrolmentId, change.taskId) === key,
         );
 
-    function clearMessages(ref, key) {
+    // Clears the save's message and an edited cell's API error: { tasks: ref,
+    // cells: key, sessions: ref, marks: key }.
+    function clearMessages(which) {
         setStatus("");
         setApiErrors((current) => {
-            const tasks = { ...current.tasks };
-            const cells = { ...current.cells };
-            if (ref !== undefined) delete tasks[ref];
-            if (key !== undefined) delete cells[key];
-            return { tasks, cells };
+            const next = { ...current };
+            Object.entries(which).forEach(([group, id]) => {
+                next[group] = { ...current[group] };
+                delete next[group][id];
+            });
+            return next;
         });
     }
 
@@ -223,7 +286,7 @@ export function ClassRecord({ schoolClass }) {
             ({ edits: next, key: ref } = addNewTask(edits, sheet, column.leafId));
         }
         setEdits(editTask(next, ref, field, value));
-        clearMessages(ref);
+        clearMessages({ tasks: ref });
     }
 
     function changeScore(enrolmentId, column, value) {
@@ -235,7 +298,31 @@ export function ClassRecord({ schoolClass }) {
         }
         const key = cellKey(enrolmentId, ref);
         setEdits(editScore(next, key, value));
-        clearMessages(undefined, key);
+        clearMessages({ cells: key });
+    }
+
+    // A date; in a term's empty date column it makes a new session there.
+    function changeSessionDate(column, value) {
+        let next = edits;
+        let ref = column.ref;
+        if (column.placeholder) {
+            if (!value) return;
+            ({ edits: next, key: ref } = addNewSession(edits, sheet));
+        }
+        setEdits(editSessionDate(next, ref, value));
+        clearMessages({ sessions: ref });
+    }
+
+    function changeMark(enrolmentId, column, value) {
+        let next = edits;
+        let ref = column.ref;
+        if (column.placeholder) {
+            if (!value.trim()) return;
+            ({ edits: next, key: ref } = addNewSession(edits, sheet));
+        }
+        const key = cellKey(enrolmentId, ref);
+        setEdits(editMark(next, key, value));
+        clearMessages({ marks: key });
     }
 
     function handlePaste(event, rowIndex, column, refs) {
@@ -267,7 +354,14 @@ export function ClassRecord({ schoolClass }) {
     async function handleSave() {
         setStatus("");
         setAttempted(true);
-        if (Object.keys(browserErrors.tasks).length || Object.keys(browserErrors.cells).length) {
+        if (
+            [
+                browserErrors.tasks,
+                browserErrors.cells,
+                browserAttendance.sessions,
+                browserAttendance.marks,
+            ].some((found) => Object.keys(found).length)
+        ) {
             setStatus(FIX);
             return;
         }
@@ -276,8 +370,11 @@ export function ClassRecord({ schoolClass }) {
             setAnswered({
                 tasksOf: schoolClass.tasks,
                 rosterOf: roster,
+                attendanceOf: sessions,
                 tasks: result.data.tasks,
                 cells: cellsFrom(result.data.scores),
+                sessions: result.data.sessions ?? [],
+                marks: marksFrom(result.data.marks ?? []),
             });
             setEdits(EMPTY_EDITS);
             setApiErrors(NO_ERRORS);
@@ -292,6 +389,7 @@ export function ClassRecord({ schoolClass }) {
             const newerCells = cellsFrom(result.error.current.scores ?? []);
             const same = answered.tasksOf === schoolClass.tasks && answered.rosterOf === roster;
             setAnswered({
+                ...answered,
                 tasksOf: schoolClass.tasks,
                 rosterOf: roster,
                 tasks: [...(same ? answered.tasks : []), ...newerTasks],
@@ -307,6 +405,7 @@ export function ClassRecord({ schoolClass }) {
                 return { ...next, scores };
             });
             setApiErrors({
+                ...NO_ERRORS,
                 tasks: Object.fromEntries(
                     newerTasks.map((task) => [task.id, { title: CHANGED_CELL }]),
                 ),
@@ -318,9 +417,11 @@ export function ClassRecord({ schoolClass }) {
             return;
         }
         const mapped = mapRecordErrors(payload, result.error.fieldErrors);
-        setApiErrors({ tasks: mapped.tasks, cells: mapped.cells });
+        const mappedAttendance = mapAttendanceErrors(payload, result.error.fieldErrors);
+        const found = { tasks: mapped.tasks, cells: mapped.cells, ...mappedAttendance };
+        setApiErrors(found);
         setStatus(
-            Object.keys(mapped.tasks).length || Object.keys(mapped.cells).length
+            Object.values(found).some((group) => Object.keys(group).length)
                 ? FIX
                 : (mapped.other[0] ?? result.error.message),
         );
@@ -331,6 +432,7 @@ export function ClassRecord({ schoolClass }) {
         const refs = columns.raw
             .filter((column) => !column.placeholder)
             .map((column) => column.ref);
+        const termSessions = recordSessions.filter((item) => item.term === term);
         return (
             <RecordSheet
                 termLabel={terms.find((item) => item.key === term).label}
@@ -338,6 +440,9 @@ export function ClassRecord({ schoolClass }) {
                 rows={roster.map((entry, index) => ({
                     entry,
                     values: getComputedValues(entries[index], rule, term, columns.computed),
+                    attendance: settings
+                        ? getStudentAttendance(entry.id, termSessions, edits, savedMarks, settings)
+                        : null,
                 }))}
                 cellText={(enrolmentId, column) =>
                     column.placeholder
@@ -359,6 +464,41 @@ export function ClassRecord({ schoolClass }) {
                 onDeleteTask={setDeleting}
                 onShowChanges={(key, column, entry) =>
                     setHistoryFor({ key, title: column.recordTask.title, name: entry.name })
+                }
+                attendance={
+                    settings && {
+                        columns: [
+                            ...termSessions,
+                            {
+                                ref: sessionPlaceholderRef(term),
+                                heldOn: "",
+                                session: null,
+                                placeholder: true,
+                            },
+                        ],
+                        markText: (enrolmentId, column) =>
+                            column.placeholder
+                                ? ""
+                                : getMarkText(
+                                      edits,
+                                      savedMarks,
+                                      cellKey(enrolmentId, column.ref),
+                                      settings,
+                                  ),
+                        isPresent: (enrolmentId, column) =>
+                            !column.placeholder &&
+                            getMarkStatus(
+                                edits,
+                                savedMarks,
+                                cellKey(enrolmentId, column.ref),
+                                settings,
+                            ) === "present",
+                        markErrors: errors.marks,
+                        sessionErrors: errors.sessions,
+                        onDateChange: changeSessionDate,
+                        onMarkChange: changeMark,
+                        onDeleteSession: setDeletingSession,
+                    }
                 }
             />
         );
@@ -455,12 +595,22 @@ export function ClassRecord({ schoolClass }) {
                 ))}
                 <TabsContent value="summary">
                     <SummarySheet
+                        withAttendance={Boolean(settings)}
                         rule={rule}
                         terms={terms}
                         outcomes={outcomes}
                         rows={roster.map((entry, index) => ({
                             entry,
                             summary: getSummaryRow(entries[index], rule, termKeys, outcomes),
+                            attendance: settings
+                                ? getStudentAttendance(
+                                      entry.id,
+                                      recordSessions,
+                                      edits,
+                                      savedMarks,
+                                      settings,
+                                  )
+                                : null,
                         }))}
                         footers={{
                             pass: Object.fromEntries(
@@ -576,6 +726,53 @@ export function ClassRecord({ schoolClass }) {
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
                             {remove.pending ? "Deleting…" : "Delete task"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog
+                open={deletingSession !== null}
+                onOpenChange={(open) => {
+                    if (open || removeSession.pending) return;
+                    setDeletingSession(null);
+                    removeSession.clearError();
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Delete the session on{" "}
+                            {deletingSession ? formatSessionDate(deletingSession.heldOn) : ""}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>Its marks are deleted too.</AlertDialogDescription>
+                        {removeSession.error && (
+                            <p role="alert" className="m-0 type-small text-destructive">
+                                {removeSession.error.message}
+                            </p>
+                        )}
+                        <ServerStartingNotice show={removeSession.isSlow} className="m-0" />
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={removeSession.pending}>
+                            Keep it
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            disabled={removeSession.pending}
+                            onClick={async () => {
+                                const result = await removeSession.run(deletingSession);
+                                if (!result.ok) return;
+                                setEdits((current) =>
+                                    dropSessionEdits(current, deletingSession.id),
+                                );
+                                setDeletingSession(null);
+                            }}
+                        >
+                            {removeSession.pending && (
+                                <Spinner data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            Delete session
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -25,6 +25,12 @@ class AttendanceController extends Controller
 {
     public const OFF = 'Turn attendance on in Class settings first.';
 
+    public const TAKEN = 'This class already has a session on that date.';
+
+    public const NO_DATE = 'Choose the date of the session.';
+
+    public const NO_TERM = "Choose one of the class's terms.";
+
     /** GET /api/classes/{class}/attendance: the sessions, oldest first, with their marks. */
     public function index(SchoolClass $class): JsonResponse
     {
@@ -33,23 +39,26 @@ class AttendanceController extends Controller
         return response()->json(['data' => $class->sessions()->with('marks')->get()->map(fn (ClassSession $session) => self::session($session))->values()]);
     }
 
-    /** POST /api/classes/{class}/sessions: a session on a date not used yet. */
+    /** POST /api/classes/{class}/sessions: a session on a date not used yet, on one of the class's terms. */
     public function storeSession(Request $request, SchoolClass $class): JsonResponse
     {
         Gate::authorize('update', $class);
         $data = $request->validate([
             'heldOn' => ['required', 'date_format:Y-m-d'],
+            'term' => ['required', Rule::in($class->terms())],
         ], [
-            'heldOn.required' => 'Choose the date of the session.',
-            'heldOn.date_format' => 'Choose the date of the session.',
+            'heldOn.required' => self::NO_DATE,
+            'heldOn.date_format' => self::NO_DATE,
+            'term.required' => self::NO_TERM,
+            'term.in' => self::NO_TERM,
         ]);
         if ($class->attendance === null) {
             throw ValidationException::withMessages(['heldOn' => self::OFF]);
         }
         if ($class->sessions()->whereDate('held_on', $data['heldOn'])->exists()) {
-            throw ValidationException::withMessages(['heldOn' => 'This class already has a session on that date.']);
+            throw ValidationException::withMessages(['heldOn' => self::TAKEN]);
         }
-        $session = $class->sessions()->create(['held_on' => $data['heldOn']]);
+        $session = $class->sessions()->create(['held_on' => $data['heldOn'], 'term' => $data['term']]);
 
         return response()->json(['data' => self::session($session->load('marks'))], 201);
     }
@@ -113,12 +122,13 @@ class AttendanceController extends Controller
     }
 
     /**
-     * @return array{id: int, heldOn: string, marks: array<int, string>}
+     * @return array{id: int, term: string, heldOn: string, marks: array<int, string>}
      */
-    private static function session(ClassSession $session): array
+    public static function session(ClassSession $session): array
     {
         return [
             'id' => $session->id,
+            'term' => $session->term,
             'heldOn' => $session->held_on->toDateString(),
             'marks' => (object) $session->marks->pluck('status', 'enrolment_id')->all(),
         ];

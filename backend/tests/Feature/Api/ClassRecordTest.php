@@ -7,6 +7,8 @@
 // sees.
 
 use App\Http\Requests\Professor\SaveClassRecordRequest;
+use App\Models\AttendanceMark;
+use App\Models\ClassSession;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
@@ -241,4 +243,97 @@ it('shows the student a saved score at once, locked as official', function () {
     $task = $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")
         ->assertOk()->json('data.grades.prelim.labs');
     expect(collect($task)->firstWhere('title', 'Lab 2'))->toMatchArray(['officialScore' => 18, 'maxScore' => 20]);
+});
+
+describe('attendance in the same save (T-JM-87)', function () {
+    beforeEach(fn () => $this->class->update(['attendance' => ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6]]));
+
+    it('adds sessions on their terms and saves marks, a new session by its key', function () {
+        $old = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+
+        $response = saveRecord([
+            'sessions' => [['key' => 's-1', 'term' => 'midterm', 'heldOn' => '2026-10-06']],
+            'marks' => [
+                ['sessionId' => 's-1', 'enrolmentId' => $this->enrolment->id, 'status' => 'late'],
+                ['sessionId' => $old->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'absent'],
+            ],
+        ])->assertOk();
+
+        $new = $this->class->sessions()->whereDate('held_on', '2026-10-06')->sole();
+        expect($new->term)->toBe('midterm')
+            ->and($response->json('data.sessions.0'))->toMatchArray(['id' => $new->id, 'key' => 's-1', 'term' => 'midterm', 'heldOn' => '2026-10-06'])
+            ->and($response->json('data.marks'))->toBe([
+                ['sessionId' => $new->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'late'],
+                ['sessionId' => $old->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'absent'],
+            ])
+            ->and(AttendanceMark::orderBy('class_session_id')->pluck('status')->all())->toBe(['absent', 'late']);
+
+        saveRecord(['marks' => [['sessionId' => $old->id, 'enrolmentId' => $this->enrolment->id, 'status' => null]]])->assertOk();
+        expect(AttendanceMark::sole()->status)->toBe('late');
+    });
+
+    it('saves tasks, scores, sessions and marks together, or none of them', function () {
+        saveRecord([
+            'tasks' => [newRecordTask('new-1')],
+            'scores' => [recordCell('new-1', '18')],
+            'sessions' => [['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-20']],
+            'marks' => [['sessionId' => 's-1', 'enrolmentId' => $this->enrolment->id, 'status' => 'tardy']],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['marks.0.status' => 'Choose present, late or absent.']);
+
+        expect(Task::count())->toBe(1)->and(ClassSession::count())->toBe(0)->and(Score::count())->toBe(0);
+    });
+
+    it('refuses a date the class already has, a term it doesn\'t use, and marks outside it', function () {
+        $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+        $this->class->update(['grading_periods' => 'whole-course']);
+        $outsider = Enrolment::factory()->create();
+
+        saveRecord([
+            'sessions' => [
+                ['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-18'],
+                ['key' => 's-2', 'term' => 'prelim', 'heldOn' => '2026-08-20'],
+                ['key' => 's-3', 'term' => 'prelim', 'heldOn' => '2026-08-20'],
+            ],
+            'marks' => [
+                ['sessionId' => 'nope', 'enrolmentId' => $this->enrolment->id, 'status' => 'present'],
+                ['sessionId' => 's-2', 'enrolmentId' => $outsider->id, 'status' => 'present'],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors([
+            'sessions.0.heldOn' => 'This class already has a session on that date.',
+            'sessions.2.heldOn' => 'This class already has a session on that date.',
+            'marks.0.sessionId' => 'This session is not in this class.',
+            'marks.1.enrolmentId' => 'This student is not in this class.',
+        ]);
+
+        saveRecord(['sessions' => [['key' => 's-1', 'term' => 'finals', 'heldOn' => '2026-12-01']]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sessions.0.term' => "Choose one of the class's terms."]);
+    });
+
+    it('takes up to one mark per student and session, with no fixed limit', function () {
+        // One student and one new session: one mark at most.
+        $mark = ['sessionId' => 's-1', 'enrolmentId' => $this->enrolment->id, 'status' => 'present'];
+        saveRecord([
+            'sessions' => [['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-18']],
+            'marks' => [$mark, $mark],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['marks' => SaveClassRecordRequest::TOO_MANY_MARKS]);
+
+        // 40 students and 20 sessions: 800 marks in one save.
+        $enrolments = Enrolment::factory()->count(39)->create(['school_class_id' => $this->class->id])
+            ->push($this->enrolment);
+        $sessions = collect(range(1, 20))->map(fn ($n) => ['key' => "s-$n", 'term' => 'prelim', 'heldOn' => sprintf('2026-08-%02d', $n)]);
+        $marks = $sessions->flatMap(fn ($session) => $enrolments->map(fn ($enrolment) => [
+            'sessionId' => $session['key'], 'enrolmentId' => $enrolment->id, 'status' => 'late',
+        ]));
+        saveRecord(['sessions' => $sessions->all(), 'marks' => $marks->all()])->assertOk();
+        expect(AttendanceMark::count())->toBe(800);
+    });
+
+    it('takes no sessions or marks while attendance is off', function () {
+        $this->class->update(['attendance' => null]);
+
+        saveRecord(['sessions' => [['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-18']]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sessions' => 'Turn attendance on in Class settings first.']);
+    });
 });
