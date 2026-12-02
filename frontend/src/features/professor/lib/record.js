@@ -186,22 +186,6 @@ export function parsePaste(text) {
     return lines.map((line) => line.split("\t").map((cell) => cell.trim()));
 }
 
-// The edits after pasting `block` with its top-left cell at (rowIndex,
-// columnIndex) of the score cells: rows are enrolment ids, columns task refs.
-// What falls outside them is left out.
-export function applyPaste(edits, rowIds, columnRefs, rowIndex, columnIndex, block) {
-    const scores = { ...edits.scores };
-    block.forEach((values, rowOffset) => {
-        const enrolmentId = rowIds[rowIndex + rowOffset];
-        if (enrolmentId === undefined) return;
-        values.forEach((value, columnOffset) => {
-            const ref = columnRefs[columnIndex + columnOffset];
-            if (ref !== undefined) scores[cellKey(enrolmentId, ref)] = value;
-        });
-    });
-    return pruneNewTasks({ ...edits, scores });
-}
-
 // ---------------------------------------------------------------------------
 // A term's sheet: columns and header rows
 // ---------------------------------------------------------------------------
@@ -227,20 +211,45 @@ const leavesOf = (node) => (node.children.length ? node.children.flatMap(leavesO
 //   colSpan, rowSpan, leaf } over its leaves' raw columns (a leaf above the
 //   deepest level reaches down to it)
 // - raw: the raw columns, leaf by leaf: { ref, leafId, leafName, recordTask }
-//   for each task, then { ref, leafId, leafName, placeholder: true }
+//   for each task, then { ref, leafId, leafName, placeholder: true }; a
+//   collapsed criterion (collapsed: a Set of criterion ids, T-JM-88) is one
+//   { ref, foldedId, leafName, folded: true } column instead
+// - computedCollapsed: "computed" is in collapsed
 // - computed: { kind: "task", ref, label } for each task's percentage, then
 //   { kind: "criterion", id, label, share } for each criterion (a parent after
 //   its children), then { kind: "term" }, and "scale" and "descriptor" when
 //   the rule has a grade scale or descriptors
-export function getSheetColumns(rule, recordTasks, term) {
+export function getSheetColumns(rule, recordTasks, term, collapsed = new Set()) {
     const tree = criteriaTree(rule);
     const depth = Math.max(1, ...tree.flatMap(leavesOf).map((leaf) => leaf.depth));
+    // Each leaf with the outermost collapsed criterion it's under (T-JM-88), if any.
+    const leaves = [];
+    const walk = (node, folded) => {
+        const into = folded ?? (collapsed.has(node.id) ? node : null);
+        if (node.children.length) node.children.forEach((child) => walk(child, into));
+        else leaves.push({ leaf: node, folded: into });
+    };
+    tree.forEach((node) => walk(node, null));
     const raw = [];
+    const tasks = [];
     const width = {};
-    for (const leaf of tree.flatMap(leavesOf)) {
+    for (const { leaf, folded } of leaves) {
         const own = recordTasks.filter(
             (item) => item.term === term && item.criterionKey === leaf.id,
         );
+        own.forEach((recordTask) => tasks.push({ ref: recordTask.ref, recordTask }));
+        if (folded) {
+            // A collapsed criterion shows as one narrow column.
+            if (!raw.some((column) => column.foldedId === folded.id)) {
+                raw.push({
+                    ref: `~${folded.id}`,
+                    foldedId: folded.id,
+                    leafName: folded.name,
+                    folded: true,
+                });
+            }
+            continue;
+        }
         own.forEach((recordTask) =>
             raw.push({ ref: recordTask.ref, leafId: leaf.id, leafName: leaf.name, recordTask }),
         );
@@ -253,21 +262,25 @@ export function getSheetColumns(rule, recordTasks, term) {
         width[leaf.id] = own.length + 1;
     }
     const span = (node) =>
-        node.children.length
-            ? node.children.reduce((sum, child) => sum + span(child), 0)
-            : width[node.id];
+        collapsed.has(node.id)
+            ? 1
+            : node.children.length
+              ? node.children.reduce((sum, child) => sum + span(child), 0)
+              : width[node.id];
 
     const groupRows = Array.from({ length: depth }, () => []);
     const visit = (node) => {
         const leaf = node.children.length === 0;
+        const folded = collapsed.has(node.id);
         groupRows[node.depth - 1].push({
             id: node.id,
             name: node.name,
             colSpan: span(node),
-            rowSpan: leaf ? depth - node.depth + 1 : 1,
+            rowSpan: leaf || folded ? depth - node.depth + 1 : 1,
             leaf,
+            collapsed: folded,
         });
-        node.children.forEach(visit);
+        if (!folded) node.children.forEach(visit);
     };
     tree.forEach(visit);
 
@@ -286,19 +299,17 @@ export function getSheetColumns(rule, recordTasks, term) {
     };
     tree.forEach((node) => postOrder(node, []));
     const computed = [
-        ...raw
-            .filter((column) => !column.placeholder)
-            .map((column) => ({
-                kind: "task",
-                ref: column.ref,
-                label: `${column.recordTask.title || "New task"} %`,
-            })),
+        ...tasks.map((column) => ({
+            kind: "task",
+            ref: column.ref,
+            label: `${column.recordTask.title || "New task"} %`,
+        })),
         ...criteria,
         { kind: "term" },
         ...(settings.gradeScale.length ? [{ kind: "scale" }] : []),
         ...(settings.descriptors.length ? [{ kind: "descriptor" }] : []),
     ];
-    return { depth, groupRows, raw, computed };
+    return { depth, groupRows, raw, computed, computedCollapsed: collapsed.has("computed") };
 }
 
 // ---------------------------------------------------------------------------

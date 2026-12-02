@@ -390,12 +390,19 @@ describe("ClassRecord", () => {
                     .slice(-2)
                     .map((c) => c.textContent),
             ).toEqual(["1.5", "Active"]);
-            expect(saveButton().textContent).toBe("Save 2 changes");
+            // A new date starts with every student present (T-JM-88): Ben is marked too.
+            expect(screen.getByLabelText("Date of the new session for Ben Dela Cruz").value).toBe(
+                "0",
+            );
+            expect(saveButton().textContent).toBe("Save 3 changes");
             await act(async () => fireEvent.click(saveButton()));
 
             expect(server.callsTo("PUT", "/classes/4/record")[0].body).toMatchObject({
                 sessions: [{ key: "session-1", term: "prelim", heldOn: "2026-08-20" }],
-                marks: [{ sessionId: "session-1", enrolmentId: 10, status: "late" }],
+                marks: [
+                    { sessionId: "session-1", enrolmentId: 10, status: "late" },
+                    { sessionId: "session-1", enrolmentId: 11, status: "present" },
+                ],
             });
             expect(screen.getByText("Saved.")).toBeTruthy();
         });
@@ -444,5 +451,151 @@ describe("ClassRecord", () => {
 
             expect(server.callsTo("DELETE", "/class-sessions/7")).toHaveLength(1);
         });
+    });
+});
+
+// Working faster (spec/roles/professor.md §11, T-JM-88).
+describe("ClassRecord shortcuts", () => {
+    const ROSTER3 = [
+        student(10, "Ana Cruz", 45),
+        student(11, "Ben Dela Cruz", null),
+        student(12, "Cara Lim", 10),
+    ];
+    const cell = (name) => screen.getByLabelText(`Lab 1 for ${name}`);
+    const press = (target, key, extra = {}) => fireEvent.keyDown(target, { key, ...extra });
+
+    it("selects a block with Shift and an arrow, fills it down, and undoes and redoes", async () => {
+        renderRecord({ roster: ROSTER3 });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        cell("Ana Cruz").focus();
+        fireEvent.focusIn(cell("Ana Cruz"));
+        press(cell("Ana Cruz"), "ArrowDown", { shiftKey: true });
+        press(cell("Ben Dela Cruz"), "ArrowDown", { shiftKey: true });
+        expect(screen.getByText(/3 cells selected/)).toBeTruthy();
+        press(cell("Cara Lim"), "d", { ctrlKey: true });
+
+        expect(cell("Ben Dela Cruz").value).toBe("45");
+        expect(cell("Cara Lim").value).toBe("45");
+        expect(saveButton().textContent).toBe("Save 2 changes");
+
+        press(cell("Cara Lim"), "z", { ctrlKey: true });
+        expect(cell("Ben Dela Cruz").value).toBe("");
+        expect(cell("Cara Lim").value).toBe("10");
+        fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+        expect(cell("Cara Lim").value).toBe("45");
+        fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+        expect(cell("Cara Lim").value).toBe("10");
+    });
+
+    it("copies the block as rows and tabs, and clears it with Delete", async () => {
+        renderRecord({ roster: ROSTER3 });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+        cell("Ana Cruz").focus();
+        fireEvent.focusIn(cell("Ana Cruz"));
+        press(cell("Ana Cruz"), "ArrowDown", { shiftKey: true });
+
+        let copied = "";
+        fireEvent.copy(cell("Ben Dela Cruz"), {
+            clipboardData: { setData: (type, text) => (copied = text) },
+        });
+        expect(copied).toBe("45\n");
+
+        press(cell("Ben Dela Cruz"), "Delete");
+        expect(cell("Ana Cruz").value).toBe("");
+    });
+
+    it("pastes rows by name, whatever their order, and lists the names it couldn't place", async () => {
+        renderRecord({ roster: ROSTER3 });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        fireEvent.paste(screen.getByRole("rowheader", { name: "Cara Lim" }), {
+            clipboardData: { getData: () => "lim, cara\t30\nDela Cruz Ben\t40\nNo One\t9\n" },
+        });
+
+        expect(cell("Cara Lim").value).toBe("30");
+        expect(cell("Ben Dela Cruz").value).toBe("40");
+        expect(screen.getByText("Not pasted, no single student matches: No One.")).toBeTruthy();
+    });
+
+    it("fills a task's empty cells with 0 from its menu", async () => {
+        renderRecord({ roster: ROSTER3 });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Fill empty cells with 0" }));
+
+        expect(cell("Ben Dela Cruz").value).toBe("0");
+        expect(cell("Ana Cruz").value).toBe("45");
+    });
+
+    it("adds the group's next task in one press, with its last number of items", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        fireEvent.click(screen.getByRole("button", { name: "+ Lab 2" }));
+
+        expect(screen.getByLabelText("Task name of Lab 2").value).toBe("Lab 2");
+        expect(screen.getByLabelText("Number of items of Lab 2").value).toBe("50");
+        expect(screen.getByRole("button", { name: "+ Lab 3" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "+ Exam 1" })).toBeTruthy();
+    });
+
+    it("adds today's session with everyone present", async () => {
+        renderRecord({
+            schoolClass: {
+                ...CLASS,
+                attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+            },
+            routes: { "GET /classes/:id/attendance": () => ({ data: [] }) },
+        });
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        fireEvent.click(screen.getByRole("button", { name: "+ Today (Nov 11)" }));
+
+        expect(screen.getByLabelText("Date of the new session").value).toBe("2026-11-11");
+        expect(screen.getByLabelText("Date of the new session for Ana Cruz").value).toBe("0");
+        expect(screen.getByLabelText("Date of the new session for Ben Dela Cruz").value).toBe("0");
+        expect(screen.getByRole("button", { name: "+ Next meeting (Nov 18)" })).toBeTruthy();
+    });
+
+    it("collapses a group's columns and keeps the choice in this browser", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+
+        fireEvent.click(screen.getByRole("button", { name: "Hide the Labs columns" }));
+
+        expect(screen.queryByLabelText("Lab 1 for Ana Cruz")).toBeNull();
+        expect(screen.getByRole("button", { name: "Show the Labs columns" })).toBeTruthy();
+        expect(JSON.parse(localStorage.getItem("compugrade-record-collapsed"))).toEqual(["labs"]);
+    });
+
+    it("sorts the rows by the term grade, and marks a grade below passing in words", async () => {
+        renderRecord({ roster: ROSTER3 });
+        const sheet = await screen.findByRole("region", { name: "Prelim sheet" });
+        const names = () =>
+            within(sheet)
+                .getAllByRole("rowheader")
+                .map((cell) => cell.textContent)
+                .filter((name) => ["Ana Cruz", "Ben Dela Cruz", "Cara Lim"].includes(name));
+
+        fireEvent.click(within(sheet).getByRole("button", { name: /^Prelim grade/ }));
+        expect(names()).toEqual(["Cara Lim", "Ana Cruz", "Ben Dela Cruz"]);
+        // Cara: 10/50 = 20, below 75.
+        const cara = within(sheet).getByRole("rowheader", { name: "Cara Lim" }).closest("tr");
+        expect(within(cara).getByText("Below passing")).toBeTruthy();
+    });
+
+    it("asks before the tab closes with unsaved changes", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+        const quiet = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(quiet);
+        expect(quiet.defaultPrevented).toBe(false);
+
+        type("Lab 1 for Ben Dela Cruz", "30");
+        const asked = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(asked);
+        expect(asked.defaultPrevented).toBe(true);
     });
 });

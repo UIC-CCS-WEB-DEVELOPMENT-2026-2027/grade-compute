@@ -6,8 +6,12 @@
 // attendance on, each term's sheet also has its sessions: a date typed into
 // the empty date column adds one, and each student's mark is typed under it.
 // One Save stores every unsaved change on every sheet, all or none; switching
-// sheets keeps them.
-import { useState } from "react";
+// sheets keeps them. Working faster (T-JM-88): a selected block is copied,
+// cleared or filled, by key or from the toolbar; pasting into a name pastes by
+// name; undo and redo step through the unsaved changes; "+ add next" and
+// "+ Today" add a column in one press; columns collapse and rows sort; and
+// closing the tab with unsaved changes asks first.
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -40,10 +44,10 @@ import { RecordSheet } from "@/features/professor/components/RecordSheet";
 import { SummarySheet } from "@/features/professor/components/SummarySheet";
 import { TaskForm } from "@/features/professor/components/TaskForm";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
+import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
 import {
     EMPTY_EDITS,
     addNewTask,
-    applyPaste,
     buildRecordEntry,
     cellKey,
     countChanges,
@@ -65,6 +69,16 @@ import {
     parsePaste,
 } from "@/features/professor/lib/record";
 import { getAttainment } from "@/features/professor/lib/outcomes";
+import {
+    blockCells,
+    fillBlock,
+    matchRowsByName,
+    nextMeeting,
+    nextTaskTitle,
+    sortRows,
+    toTsv,
+} from "@/features/professor/lib/recordShortcuts";
+import { getRuleSettings } from "@/lib/ruleSettings";
 import {
     addNewSession,
     countAttendanceErrorsByTerm,
@@ -96,6 +110,13 @@ import {
 } from "@/services/classes";
 
 const ITEMS_ROW_KEY = "compugrade-record-items-row";
+const COLLAPSED_KEY = "compugrade-record-collapsed";
+const ZERO_NOTE = "This rule already counts empty tasks as 0.";
+
+// Today in Manila, as "2026-12-02".
+function manilaToday() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+}
 const FIX = "Fix the marked cells, then save again. Nothing was saved.";
 const CHANGED_ELSEWHERE =
     "Some scores were changed elsewhere. Nothing was saved; check them and save again.";
@@ -173,6 +194,31 @@ export function ClassRecord({ schoolClass }) {
     const [deletingSession, setDeletingSession] = useState(null);
     const [historyFor, setHistoryFor] = useState(null);
     const [itemsRow, setItemsRow] = useStoredChoice(ITEMS_ROW_KEY, ["above", "below"]);
+    const [collapsed, toggleCollapsed] = useStoredSet(COLLAPSED_KEY);
+    // Undo and redo (T-JM-88): the edits before each change, and those undone.
+    const [past, setPast] = useState([]);
+    const [future, setFuture] = useState([]);
+    const [selection, setSelection] = useState(null);
+    const [extendNext, setExtendNext] = useState(false);
+    const [sort, setSort] = useState({ by: "name", descending: false });
+    const [announcement, setAnnouncement] = useState("");
+    // Closing or reloading the tab with unsaved changes asks first (the browser's question).
+    const dirty =
+        Object.keys(edits.tasks).length +
+            edits.newTasks.length +
+            Object.keys(edits.scores).length +
+            edits.newSessions.length +
+            Object.keys(edits.marks).length >
+        0;
+    useEffect(() => {
+        if (!dirty) return undefined;
+        const warn = (event) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [dirty]);
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
     const update = useApiAction((fields) => updateTask(editing.id, fields, editing.updatedAt));
     const remove = useApiAction((task) => deleteTask(task.id));
@@ -261,6 +307,33 @@ export function ClassRecord({ schoolClass }) {
 
     // Clears the save's message and an edited cell's API error: { tasks: ref,
     // cells: key, sessions: ref, marks: key }.
+    function commit(next) {
+        setPast((current) => [...current, edits].slice(-200));
+        setFuture([]);
+        setEdits(next);
+    }
+
+    function forgetHistory() {
+        setPast([]);
+        setFuture([]);
+    }
+
+    function undo() {
+        if (!past.length) return;
+        setFuture((current) => [edits, ...current]);
+        setEdits(past.at(-1));
+        setPast((current) => current.slice(0, -1));
+        setAnnouncement("Undone.");
+    }
+
+    function redo() {
+        if (!future.length) return;
+        setPast((current) => [...current, edits]);
+        setEdits(future[0]);
+        setFuture((current) => current.slice(1));
+        setAnnouncement("Redone.");
+    }
+
     function clearMessages(which) {
         setStatus("");
         setApiErrors((current) => {
@@ -281,7 +354,7 @@ export function ClassRecord({ schoolClass }) {
             if (!value.trim()) return;
             ({ edits: next, key: ref } = addNewTask(edits, sheet, column.leafId));
         }
-        setEdits(editTask(next, ref, field, value));
+        commit(editTask(next, ref, field, value));
         clearMessages({ tasks: ref });
     }
 
@@ -293,20 +366,18 @@ export function ClassRecord({ schoolClass }) {
             ({ edits: next, key: ref } = addNewTask(edits, sheet, column.leafId));
         }
         const key = cellKey(enrolmentId, ref);
-        setEdits(editScore(next, key, value));
+        commit(editScore(next, key, value));
         clearMessages({ cells: key });
     }
 
     // A date; in a term's empty date column it makes a new session there.
     function changeSessionDate(column, value) {
-        let next = edits;
-        let ref = column.ref;
         if (column.placeholder) {
-            if (!value) return;
-            ({ edits: next, key: ref } = addNewSession(edits, sheet));
+            if (value) addSessionOn(value);
+            return;
         }
-        setEdits(editSessionDate(next, ref, value));
-        clearMessages({ sessions: ref });
+        commit(editSessionDate(edits, column.ref, value));
+        clearMessages({ sessions: column.ref });
     }
 
     function changeMark(enrolmentId, column, value) {
@@ -317,29 +388,24 @@ export function ClassRecord({ schoolClass }) {
             ({ edits: next, key: ref } = addNewSession(edits, sheet));
         }
         const key = cellKey(enrolmentId, ref);
-        setEdits(editMark(next, key, value));
+        commit(editMark(next, key, value));
         clearMessages({ marks: key });
     }
 
-    function handlePaste(event, rowIndex, column, refs) {
-        const text = event.clipboardData?.getData("text/plain") ?? "";
-        if (column.placeholder || !/[\t\n]/.test(text.trim())) return;
-        event.preventDefault();
-        setEdits(
-            applyPaste(
-                edits,
-                enrolmentIds,
-                refs,
-                rowIndex,
-                refs.indexOf(column.ref),
-                parsePaste(text),
-            ),
-        );
+    // A new session on a date, with every student present (spec §11).
+    function addSessionOn(date) {
+        let { edits: next, key } = addNewSession(edits, sheet);
+        next = editSessionDate(next, key, date);
+        roster.forEach((entry) => {
+            next = editMark(next, cellKey(entry.id, key), "P");
+        });
+        commit(next);
         setStatus("");
     }
 
     function discard() {
         setEdits(EMPTY_EDITS);
+        forgetHistory();
         setApiErrors(NO_ERRORS);
         setAttempted(false);
         setReason("");
@@ -373,6 +439,7 @@ export function ClassRecord({ schoolClass }) {
                 marks: marksFrom(result.data.marks ?? []),
             });
             setEdits(EMPTY_EDITS);
+            forgetHistory();
             setApiErrors(NO_ERRORS);
             setAttempted(false);
             setReason("");
@@ -423,23 +490,225 @@ export function ClassRecord({ schoolClass }) {
         );
     }
 
-    const termSheet = (term) => {
-        const columns = getSheetColumns(rule, recordTasks, term);
-        const refs = columns.raw
-            .filter((column) => !column.placeholder)
-            .map((column) => column.ref);
+    const settingsOfRule = getRuleSettings(rule);
+    const meeting = settings
+        ? nextMeeting(recordSessions.map((item) => item.heldOn).filter(Boolean), manilaToday())
+        : null;
+
+    // A term's sheet: its columns, its rows in the order shown, and each
+    // student cell's kind (a score or a mark) by data-row and data-column.
+    const buildSheet = (term) => {
+        const columns = getSheetColumns(rule, recordTasks, term, collapsed);
         const termSessions = recordSessions.filter((item) => item.term === term);
+        const sessionColumns = settings
+            ? [
+                  ...termSessions,
+                  {
+                      ref: sessionPlaceholderRef(term),
+                      heldOn: "",
+                      session: null,
+                      placeholder: true,
+                  },
+              ]
+            : [];
+        const termIndex = columns.computed.findIndex((column) => column.kind === "term");
+        const rows = sortRows(
+            roster.map((entry, index) => {
+                const values = getComputedValues(entries[index], rule, term, columns.computed);
+                const summary = settings
+                    ? getStudentAttendance(entry.id, termSessions, edits, savedMarks, settings)
+                    : null;
+                return {
+                    entry,
+                    values,
+                    attendance: summary,
+                    name: entry.name,
+                    grade: values[termIndex],
+                    absences: summary?.absences ?? null,
+                };
+            }),
+            sort,
+        );
+        const cellAt = (row, column) => {
+            const shown = rows[row - 2];
+            if (!shown) return null;
+            if (column < columns.raw.length) {
+                const raw = columns.raw[column];
+                if (!raw || raw.placeholder || raw.folded) return null;
+                return { kind: "score", key: cellKey(shown.entry.id, raw.ref) };
+            }
+            const session = sessionColumns[column - columns.raw.length];
+            if (!session || session.placeholder) return null;
+            return { kind: "mark", key: cellKey(shown.entry.id, session.ref) };
+        };
+        const read = (row, column) => {
+            const cell = cellAt(row, column);
+            if (!cell) return "";
+            return cell.kind === "score"
+                ? getCellText(edits, savedCells, cell.key)
+                : getMarkText(edits, savedMarks, cell.key, settings);
+        };
+        return { columns, termSessions, sessionColumns, rows, cellAt, read };
+    };
+    const active = sheet === "summary" ? null : buildSheet(sheet);
+
+    // Typed into many cells at once: [{ row, column, value }]; cells that
+    // aren't a student's score or mark are left out.
+    function writeCells(changes) {
+        if (!active) return;
+        let next = edits;
+        for (const { row, column, value } of changes) {
+            const cell = active.cellAt(row, column);
+            if (!cell) continue;
+            next =
+                cell.kind === "score"
+                    ? editScore(next, cell.key, value)
+                    : editMark(next, cell.key, value);
+        }
+        commit(next);
+        setStatus("");
+    }
+
+    function handlePaste(event, row, column) {
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        if (!/[\t\n]/.test(text.trim())) return;
+        event.preventDefault();
+        writeCells(
+            parsePaste(text).flatMap((values, down) =>
+                values.map((value, across) => ({
+                    row: row + down,
+                    column: column + across,
+                    value,
+                })),
+            ),
+        );
+    }
+
+    // A block whose first column holds names, pasted into the name column,
+    // goes to the student each name matches (spec §11).
+    function pasteByName(event) {
+        if (!active) return;
+        event.preventDefault();
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        const { matched, unmatched } = matchRowsByName(parsePaste(text), roster);
+        writeCells(
+            matched.flatMap(({ id, values }) => {
+                const row = active.rows.findIndex((item) => item.entry.id === id) + 2;
+                return values.map((value, column) => ({ row, column, value }));
+            }),
+        );
+        if (unmatched.length) {
+            setStatus(`Not pasted, no single student matches: ${unmatched.join(", ")}.`);
+        }
+    }
+
+    const cellCount = selection ? blockCells(selection).flat().length : 0;
+
+    function selectCell(next) {
+        // "Select to here" on the toolbar: the next cell chosen ends the block.
+        if (
+            extendNext &&
+            selection &&
+            next.anchor.row === next.focus.row &&
+            next.anchor.column === next.focus.column
+        ) {
+            setSelection({ anchor: selection.anchor, focus: next.focus });
+            setExtendNext(false);
+            return;
+        }
+        setSelection(next);
+    }
+
+    function handleCopy(event) {
+        if (!active || !selection) return;
+        const target = event.target;
+        if (cellCount === 1 && target.selectionStart !== target.selectionEnd) return;
+        event.preventDefault();
+        event.clipboardData.setData("text/plain", toTsv(selection, active.read));
+        setAnnouncement(`Copied ${plural(cellCount, "cell")}.`);
+    }
+
+    async function copyButton() {
+        if (!active || !selection) return;
+        try {
+            await navigator.clipboard.writeText(toTsv(selection, active.read));
+            setAnnouncement(`Copied ${plural(cellCount, "cell")}.`);
+        } catch {
+            setAnnouncement("This browser didn't let CompUGrade copy. Use Ctrl+C instead.");
+        }
+    }
+
+    function clearSelection() {
+        if (!selection) return;
+        writeCells(
+            blockCells(selection)
+                .flat()
+                .map(([row, column]) => ({ row, column, value: "" })),
+        );
+        setAnnouncement(`Cleared ${plural(cellCount, "cell")}.`);
+    }
+
+    function fill(direction) {
+        if (!active || !selection) return;
+        writeCells(fillBlock(selection, direction, active.read));
+        setAnnouncement(direction === "down" ? "Filled down." : "Filled right.");
+    }
+
+    // "Fill empty cells with 0", from a task's menu: as unsaved changes.
+    function fillZero(column) {
+        let next = edits;
+        roster.forEach((entry) => {
+            const key = cellKey(entry.id, column.ref);
+            if (!getCellText(edits, savedCells, key).trim()) next = editScore(next, key, "0");
+        });
+        commit(next);
+        setStatus("");
+    }
+
+    // "+ add next": the group's next task, with its last number of items.
+    const groupTasks = (column) =>
+        recordTasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
+    const addNextLabel = (column) =>
+        nextTaskTitle(
+            groupTasks(column).map((item) => item.title),
+            column.leafName,
+        );
+
+    function addNext(column) {
+        const last = groupTasks(column).at(-1);
+        let { edits: next, key } = addNewTask(edits, sheet, column.leafId);
+        next = editTask(next, key, "title", addNextLabel(column));
+        if (last?.maxText) next = editTask(next, key, "maxScore", String(last.maxText));
+        commit(next);
+        setStatus("");
+    }
+
+    function changeSort(by) {
+        setSort((current) =>
+            current.by === by ? { by, descending: !current.descending } : { by, descending: false },
+        );
+    }
+
+    function handleShortcutKeys(event) {
+        if (!(event.ctrlKey || event.metaKey)) return;
+        const key = event.key.toLowerCase();
+        if (key === "z" && !event.shiftKey) {
+            event.preventDefault();
+            undo();
+        } else if (key === "y" || (key === "z" && event.shiftKey)) {
+            event.preventDefault();
+            redo();
+        }
+    }
+
+    const termSheet = (term) => {
+        const built = term === sheet && active ? active : buildSheet(term);
+        const { columns, sessionColumns, rows } = built;
         return (
             <RecordSheet
                 termLabel={terms.find((item) => item.key === term).label}
                 columns={columns}
-                rows={roster.map((entry, index) => ({
-                    entry,
-                    values: getComputedValues(entries[index], rule, term, columns.computed),
-                    attendance: settings
-                        ? getStudentAttendance(entry.id, termSessions, edits, savedMarks, settings)
-                        : null,
-                }))}
+                rows={rows}
                 cellText={(enrolmentId, column) =>
                     column.placeholder
                         ? ""
@@ -452,10 +721,24 @@ export function ClassRecord({ schoolClass }) {
                     outcomes: getOutcomeFooters(entries, rule, outcomes, term, termKeys),
                 }}
                 itemsBelow={itemsRow === "below"}
+                passingGrade={settingsOfRule.passingGrade}
                 changesFor={changesFor}
+                selection={selection}
+                sort={sort}
+                zeroNote={settingsOfRule.emptyTasks === "zero" ? ZERO_NOTE : null}
+                addNextLabel={addNextLabel}
+                onSelect={selectCell}
+                onSort={changeSort}
+                onToggleCollapse={toggleCollapsed}
                 onTaskChange={changeTask}
                 onScoreChange={changeScore}
-                onPaste={(event, rowIndex, column) => handlePaste(event, rowIndex, column, refs)}
+                onPaste={handlePaste}
+                onPasteByName={pasteByName}
+                onCopy={handleCopy}
+                onClear={clearSelection}
+                onFill={fill}
+                onAddNext={addNext}
+                onFillZero={fillZero}
                 onEditTask={setEditing}
                 onDeleteTask={setDeleting}
                 onShowChanges={(key, column, entry) =>
@@ -463,15 +746,7 @@ export function ClassRecord({ schoolClass }) {
                 }
                 attendance={
                     settings && {
-                        columns: [
-                            ...termSessions,
-                            {
-                                ref: sessionPlaceholderRef(term),
-                                heldOn: "",
-                                session: null,
-                                placeholder: true,
-                            },
-                        ],
+                        columns: sessionColumns,
                         markText: (enrolmentId, column) =>
                             column.placeholder
                                 ? ""
@@ -491,9 +766,11 @@ export function ClassRecord({ schoolClass }) {
                             ) === "present",
                         markErrors: errors.marks,
                         sessionErrors: errors.sessions,
+                        meetingLabel: `+ ${meeting.kind === "today" ? "Today" : "Next meeting"} (${formatSessionDate(meeting.date)})`,
                         onDateChange: changeSessionDate,
                         onMarkChange: changeMark,
                         onDeleteSession: setDeletingSession,
+                        onAddMeeting: () => addSessionOn(meeting.date),
                     }
                 }
             />
@@ -501,7 +778,7 @@ export function ClassRecord({ schoolClass }) {
     };
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5" onKeyDown={handleShortcutKeys}>
             <div className="flex flex-wrap items-center gap-3">
                 <Button
                     type="button"
@@ -538,6 +815,92 @@ export function ClassRecord({ schoolClass }) {
                     Your students see it with each change to a score they already had.
                 </FieldDescription>
             </Field>
+
+            {sheet !== "summary" && (
+                <div className="flex flex-col gap-2">
+                    <div
+                        role="toolbar"
+                        aria-label="Working with cells"
+                        className="flex flex-wrap items-center gap-2"
+                    >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={undo}
+                            disabled={!past.length}
+                        >
+                            Undo
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={redo}
+                            disabled={!future.length}
+                        >
+                            Redo
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-pressed={extendNext}
+                            disabled={!selection}
+                            onClick={() => setExtendNext((current) => !current)}
+                        >
+                            Select to here
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={copyButton}
+                            disabled={!selection}
+                        >
+                            Copy
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={clearSelection}
+                            disabled={!selection}
+                        >
+                            Clear
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => fill("down")}
+                            disabled={cellCount < 2}
+                        >
+                            Fill down
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => fill("right")}
+                            disabled={cellCount < 2}
+                        >
+                            Fill right
+                        </Button>
+                    </div>
+                    <p className="m-0 type-small text-muted-foreground">
+                        Shift with the arrow keys, or dragging, selects a block (or choose a cell,
+                        then Select to here and the last cell). Ctrl+C copies it, Delete clears it,
+                        Ctrl+D fills it down and Ctrl+R right; Ctrl+Z undoes and Ctrl+Y redoes.
+                        Paste a block whose first column holds names into a student's name to paste
+                        by name.
+                    </p>
+                    <p aria-live="polite" className="sr-only">
+                        {cellCount > 1 ? `${plural(cellCount, "cell")} selected. ` : ""}
+                        {announcement}
+                    </p>
+                </div>
+            )}
 
             <Tabs
                 value={sheet}
@@ -668,6 +1031,7 @@ export function ClassRecord({ schoolClass }) {
                                     setEdits((current) =>
                                         dropTaskEdits(current, editing.id, { fieldsOnly: true }),
                                     );
+                                    forgetHistory();
                                     setEditing(null);
                                 }
                                 return result;
@@ -715,6 +1079,7 @@ export function ClassRecord({ schoolClass }) {
                                 const result = await remove.run(deleting);
                                 if (!result.ok) return;
                                 setEdits((current) => dropTaskEdits(current, deleting.id));
+                                forgetHistory();
                                 setDeleting(null);
                             }}
                         >
@@ -762,6 +1127,7 @@ export function ClassRecord({ schoolClass }) {
                                 setEdits((current) =>
                                     dropSessionEdits(current, deletingSession.id),
                                 );
+                                forgetHistory();
                                 setDeletingSession(null);
                             }}
                         >

@@ -8,7 +8,6 @@ import {
     EMPTY_EDITS,
     MAX_MESSAGE,
     addNewTask,
-    applyPaste,
     buildRecordEntry,
     cellKey,
     countChanges,
@@ -143,6 +142,25 @@ describe("a term's sheet", () => {
     });
 });
 
+describe("collapsing (T-JM-88)", () => {
+    it("shows a collapsed criterion as one narrow column, and keeps its tasks' computed columns", () => {
+        const tasks = getRecordTasks(TASKS, EMPTY_EDITS);
+        const columns = getSheetColumns(COLLEGE, tasks, "prelim", new Set(["co1", "computed"]));
+        expect(columns.raw[0]).toMatchObject({ ref: "~co1", foldedId: "co1", folded: true });
+        expect(columns.raw[1].recordTask.title).toBe("TLA.4");
+        expect(columns.groupRows[0][0]).toMatchObject({ name: "Course outcomes", colSpan: 15 });
+        expect(columns.groupRows[1][0]).toMatchObject({
+            name: "CO1",
+            colSpan: 1,
+            rowSpan: 2,
+            collapsed: true,
+        });
+        expect(columns.groupRows[2].map((cell) => cell.name)).toEqual(["TLA", "AT", "TLA", "AT"]);
+        expect(columns.computed[0].label).toBe("TLA.1 %");
+        expect(columns.computedCollapsed).toBe(true);
+    });
+});
+
 describe("the computed columns, against the undergraduate sheet", () => {
     const recordTasks = getRecordTasks(TASKS, EMPTY_EDITS);
     const { computed } = getSheetColumns(COLLEGE, recordTasks, "prelim");
@@ -230,14 +248,11 @@ describe("editing", () => {
         });
     });
 
-    it("pastes a block from a spreadsheet from the chosen cell, leaving out what falls outside", () => {
-        const block = parsePaste("7\t8\t9\r\n6\t5\t4\n");
-        expect(block).toEqual([
+    it("reads a block copied from a spreadsheet: rows by line, cells by tab", () => {
+        expect(parsePaste("7\t8\t9\r\n6\t5\t4\n")).toEqual([
             ["7", "8", "9"],
             ["6", "5", "4"],
         ]);
-        const edits = applyPaste(EMPTY_EDITS, [101, 102], [1, 2], 1, 0, block);
-        expect(edits.scores).toEqual({ "102:1": "7", "102:2": "8" });
     });
 });
 
