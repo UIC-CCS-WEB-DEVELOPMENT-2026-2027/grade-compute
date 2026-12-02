@@ -951,7 +951,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-91 · Code Defense Guide: refresh with diagrams and study aids
 
-- State: proposed
+- State: claimed by June-05 on 2026-12-03, branch Manla_docs-defense-refresh
 - Areas: docs/defense/, .claude/skills/defense-update/
 - Spec: owner decisions, 2026-12-03 (visual aids for the guide: Mermaid for most diagrams, draw.io for the showpieces; the Markdown stays the source). Takes over the `docs/defense/` refresh that T-JM-60 left for after T-JM-9 to T-JM-11, now that the role workflow is done. No spec change, no new dependency
 - Done when:
@@ -965,7 +965,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-92 · Code Defense study deck and PDF study pack
 
-- State: proposed
+- State: claimed by June-05 on 2026-12-03, branch Manla_docs-defense-study-pack
 - Areas: docs/defense/ (`README.md`, `export/`), .claude/skills/defense-update/
 - Spec: owner decisions, 2026-12-03 (both a deck and a PDF, made from the guide; the PDF is committed so teammates can download it). No spec change. After T-JM-91
 - Done when:
