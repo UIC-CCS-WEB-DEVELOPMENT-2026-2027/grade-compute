@@ -110,12 +110,12 @@ test("an administrator deactivates, reactivates and sets a temporary password", 
     await page.getByRole("link", { name: new RegExp(name) }).click();
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 
-    await page.getByRole("button", { name: "Deactivate" }).click();
+    await page.getByRole("button", { name: "Deactivate", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Deactivate account" }).click();
-    await expect(page.getByRole("button", { name: "Reactivate" })).toBeVisible();
-    await page.getByRole("button", { name: "Reactivate" }).click();
+    await expect(page.getByRole("button", { name: "Reactivate", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Reactivate", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Reactivate account" }).click();
-    await expect(page.getByRole("button", { name: "Deactivate" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Deactivate", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Temporary password" }).click();
     const dialog = page.getByRole("dialog");
