@@ -52,6 +52,7 @@ class Checkpoints
         'class-outcomes',
         'attendance',
         'lab-rule-copy',
+        'art-not-verified',
         'art-rule-gone',
         'dropped',
         'midterms',
@@ -72,6 +73,7 @@ class Checkpoints
         'class-outcomes' => ['professor'],
         'attendance' => ['student', 'professor'],
         'lab-rule-copy' => ['professor'],
+        'art-not-verified' => ['student', 'admin'],
         'parent-link' => ['student', 'parent', 'admin'],
     ];
 
@@ -114,6 +116,9 @@ class Checkpoints
 
     /** The subject QA-11 adds and QA-21 drops. */
     public const FORGOTTEN_SUBJECT = ['code' => 'QA204', 'name' => 'Art Appreciation', 'professor' => 'Prof. Carla Diaz'];
+
+    /** QA-27: the administrator's note on QA204's request. */
+    public const ART_NOTE = "Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject.";
 
     public const MIDTERM_TARGET = 88;
 
@@ -233,6 +238,7 @@ class Checkpoints
             'art-subject' => self::addSubject($student, self::FORGOTTEN_SUBJECT['code'], self::FORGOTTEN_SUBJECT['name'], self::FORGOTTEN_SUBJECT['professor'], self::rule($student, self::ART_RULE_NAME)),
             'prelims-fixed' => self::fixQuiz2($student),
             'midterm-plan' => self::midtermPlan($student),
+            'art-not-verified' => self::artNotVerified($tester, $student),
             'art-rule-gone' => self::artRuleGone($student),
             'dropped' => self::enrolment($student, self::FORGOTTEN_SUBJECT['code'])->schoolClass->delete(),
             'guardian' => $student->guardians()->create([
@@ -442,6 +448,21 @@ class Checkpoints
             'decided_by' => $admin->id,
             'decided_at' => now(),
         ]);
+    }
+
+    /** QA-27: QA204's request rejected with the note by the tester's administrator. */
+    private static function artNotVerified(QaTester $tester, User $student): void
+    {
+        $admin = $tester->account('admin')
+            ?? throw new InvalidArgumentException("{$tester->lastname} has no administrator account: run QaSeeder.");
+        $class = self::enrolment($student, self::FORGOTTEN_SUBJECT['code'])->schoolClass;
+        $class->verificationRequest->update([
+            'status' => 'rejected',
+            'note' => self::ART_NOTE,
+            'decided_by' => $admin->id,
+            'decided_at' => now(),
+        ]);
+        $class->update(['status' => 'rejected']);
     }
 
     private static function enrolment(User $student, string $code): Enrolment

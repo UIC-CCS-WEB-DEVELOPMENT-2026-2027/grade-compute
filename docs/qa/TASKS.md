@@ -577,10 +577,35 @@ You're planning a 50/50 version of Web Lab Rule for next term: Labs 50% and Exam
 
 Saving the change to Web Lab Rule asks "Update this rule for every class?" and lists QA203 Web Development (BSIT-2A) with 1 student and QA203 Web Development (BSIT-2B) with 0 students. "Save as new rule" makes a rule owned by the professor, copied from Web Lab Rule, with Labs 0.5 and Exam 0.5, named "Web Lab Rule (50/50)" after the rename (or "Web Lab Rule (Copy)" first). Web Lab Rule keeps 0.6 and 0.4, and QA203's grades don't change. The rule pages are at the professor's own addresses, and the templates can only be duplicated.
 
-## QA-27 · Art Appreciation follows the standard rule
+## QA-27 · Art Appreciation isn't in CompUGrade
+
+- Roles: student, admin
+- Starts from: lab-rule-copy
+
+### Goal
+
+Prof. Carla Diaz doesn't use CompUGrade, so the school can't match your QA204 Art Appreciation with her class. Your administrator told your student account so, with the note "Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject." Your student account still has QA204 with all its scores, now marked as not verified, and it can read the note.
+
+### Parts
+
+1. As your admin: look for Prof. Diaz's class, and answer your student's request for QA204 with the note.
+2. As your student: read what the school says about QA204.
+
+### Steps
+
+1. As your administrator, find your student's request for QA204 Art Appreciation.
+2. Look for a class of Prof. Diaz's to link it to. There is none.
+3. Reject the request with the note: Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject.
+4. As your student, find what the school says about QA204, and check that its Prelim grade is still there.
+
+### Expected result (reviewer only)
+
+Searching the professors' classes for QA204 or Diaz finds none ("No professor's class matches …"). The request is rejected with the note, decided by the tester's administrator, with an activity log entry `verification_request.rejected`. QA204's class is `rejected`: still usable, shown as "Not verified" with the school's note, and its Prelim grade is still 48. QA201 and QA202 are still waiting for the school.
+
+## QA-28 · Art Appreciation follows the standard rule
 
 - Roles: student
-- Starts from: lab-rule-copy
+- Starts from: art-not-verified
 - Opens: the next day
 
 ### Goal
@@ -598,7 +623,7 @@ Prof. Diaz says QA204 follows the school's standard rule after all. Art Rule is 
 
 Art Rule no longer exists. QA204 uses Standard IT Rule (70/30), and its Prelim grade is still 48 (only AT is scored).
 
-## QA-28 · Drop a subject
+## QA-29 · Drop a subject
 
 - Roles: student
 - Starts from: art-rule-gone
@@ -617,7 +642,7 @@ You dropped QA204 Art Appreciation, so it is no longer one of your subjects. QA2
 
 QA204 is gone, with its class and its verification request; it no longer appears among the subjects needing attention, which is now empty ("Nothing needs attention"). QA201 and QA202 keep all their scores.
 
-## QA-29 · Midterm exams
+## QA-30 · Midterm exams
 
 - Roles: student
 - Starts from: dropped
@@ -638,7 +663,7 @@ Your Midterm exams are recorded: QA201's Midterm Exam 84/100 and QA202's Midterm
 
 QA201's Midterm grade is 88.3 (Quizzes 90%, Activities 92%, Exam 84%), at or above the target of 88, so the target counts as reached; if the subject was open when the last score went in, the celebration shows. QA202's Midterm grade is 81.44. The final grades so far are 86.35 (QA201, 86.3 in the list) and 80.27 (QA202, 80.3 in the list), both Passing.
 
-## QA-30 · Easier reading, on your phone
+## QA-31 · Easier reading, on your phone
 
 - Roles: student
 - Starts from: midterms
@@ -658,7 +683,7 @@ CompUGrade's text is set to be easier to read on every device you use, and on yo
 
 The profile's display preferences have reading "easier": more space between letters, words and lines, and headings in the body font, on every screen, without a reload. On a phone-sized window nothing scrolls sideways and the navigation opens as a phone menu. QA202's Midterm grade is 81.44 (81 on the gauge).
 
-## QA-31 · Your parent's details
+## QA-32 · Your parent's details
 
 - Roles: student
 - Starts from: midterms
@@ -679,7 +704,7 @@ Your student account keeps the details of your parent: Rosa Villanueva, Mother, 
 
 One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lowercase. An empty name says "Full name is required."; a wrong email says "Enter a valid email address."
 
-## QA-32 · Let a parent follow your grades
+## QA-33 · Let a parent follow your grades
 
 - Roles: student, parent, admin
 - Starts from: guardian
@@ -707,7 +732,7 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 
 One parent link, method code, details or name_number (the parent's variant), status approved, approved by the tester's administrator, with an activity log entry. A details or name_number request waited for the student's Allow first; a code request did not. The student sees the parent as "Linked"; the parent sees the student. The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
 
-## QA-33 · Keep your account safe
+## QA-34 · Keep your account safe
 
 - Roles: student
 - Starts from: parent-link
@@ -728,7 +753,7 @@ Your student account has a new password of your choosing, and it is signed in on
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
 
-## QA-34 · Choose what CompUGrade tells you
+## QA-35 · Choose what CompUGrade tells you
 
 - Roles: student
 - Starts from: parent-link
@@ -748,7 +773,7 @@ Your student account sends you no email notifications, but still tells you about
 
 The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
-## QA-35 · Finals quizzes and activities
+## QA-36 · Finals quizzes and activities
 
 - Roles: student
 - Starts from: parent-link
@@ -769,7 +794,7 @@ This week's Finals work is recorded. QA201: Quiz 5 16/20 (Quizzes) and Activity 
 
 QA201's Finals grade so far is 80 (Quizzes 80%, Activities 80%). QA202's is 93 (AT 90%, TLA 100%).
 
-## QA-36 · What if
+## QA-37 · What if
 
 - Roles: student
 - Starts from: finals-work
@@ -789,7 +814,7 @@ Before QA201's Final Exam you know two things: whether a Finals grade of 90 is s
 
 With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80.
 
-## QA-37 · Final exams
+## QA-38 · Final exams
 
 - Roles: student
 - Starts from: drafts
@@ -810,7 +835,7 @@ Your Final Exams are recorded: QA201's Final Exam 78/100 and QA202's Final Exam 
 
 QA201's Finals grade is 79.2 (Quizzes 80%, Activities 80%, Exam 78%). QA202's is 85.5 (AT 90%, TLA 100%, Exam 68%).
 
-## QA-38 · Close the term
+## QA-39 · Close the term
 
 - Roles: student
 - Starts from: finals
@@ -829,7 +854,7 @@ You know each subject's final grade for the term and whether you passed it.
 
 QA201's final grade is 83.97 (shown as 84 in the list of subjects), the mean of 84.4, 88.3 and 79.2. QA202's is 82.01 (shown as 82), the mean of 79.1, 81.44 and 85.5. Both are Passing (75 or more).
 
-## QA-39 · Look back at your term
+## QA-40 · Look back at your term
 
 - Roles: student
 - Starts from: finals
@@ -850,7 +875,7 @@ You know in which term QA201's grade was highest, in which terms it reached its 
 
 QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
 
-## QA-40 · Keep a copy of your records
+## QA-41 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
@@ -869,7 +894,7 @@ You have a file on your computer with everything your student account holds in C
 
 A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
 
-## QA-41 · Links that go nowhere
+## QA-42 · Links that go nowhere
 
 - Roles: student
 - Starts from: finals
@@ -889,7 +914,7 @@ A classmate sent you two links on the test site. You know what CompUGrade shows 
 
 The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
 
-## QA-42 · Try leaving with a spare account
+## QA-43 · Try leaving with a spare account
 
 - Roles: student
 - Starts from: finals
