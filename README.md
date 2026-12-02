@@ -81,9 +81,9 @@ The seed data (`php artisan migrate:fresh --seed`) makes these accounts, all wit
 | Role | Email | What they can do today |
 |---|---|---|
 | Student | `ysa@student.edu` | Everything below |
-| Professor | `maria@faculty.edu` | Sign in; the workspace is coming soon |
-| Administrator | `admin@compugrade.edu` | Sign in; the workspace is coming soon |
-| Parent | `parent@compugrade.edu` | Sign in; the portal is coming soon. Linked to Ysa |
+| Professor | `maria@faculty.edu` | Their classes and join codes, each class's students, the class record (scores and attendance on one sheet per term), class settings and their own rules. Teaches IT101 BSIT-2A, with Ysa enrolled |
+| Administrator | `admin@compugrade.edu` | Approving professors, verification requests, parent links, accounts, every class and the subject catalogue, and the activity log |
+| Parent | `parent@compugrade.edu` | Their linked students' official subjects and grades, read only. Linked to Ysa |
 
 `php artisan app:demo-roster` adds a demo class to Maria's account: CS301 BSCS-3A with 40 made-up students and Prelim scores, to try the class record with a full class (production and the test site run it on every start).
 
