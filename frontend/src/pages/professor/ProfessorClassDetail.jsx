@@ -118,7 +118,6 @@ export function ProfessorClassDetail() {
                                     onSaved={classRead.setData}
                                 />
                                 <AttendanceSettingsCard
-                                    key={`attendance-${schoolClass.updatedAt}`}
                                     schoolClass={schoolClass}
                                     onSaved={classRead.setData}
                                 />
