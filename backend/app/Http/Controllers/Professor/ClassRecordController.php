@@ -42,9 +42,10 @@ class ClassRecordController extends Controller
                 $existing[] = [$task, $stored];
             }
             $cells = [];
+            // A new task's cells have no score yet, so nothing to lock or compare.
+            $locked = OfficialScores::lockAll(array_values(array_filter($entries, fn ($entry) => is_int($entry['taskId']))));
             foreach ($entries as $entry) {
-                // A new task's cells have no score yet, so nothing to lock or compare.
-                $score = is_int($entry['taskId']) ? OfficialScores::lock($entry['taskId'], $entry['enrolmentId']) : null;
+                $score = is_int($entry['taskId']) ? $locked->get($entry['taskId'].':'.$entry['enrolmentId']) : null;
                 if (is_int($entry['taskId']) && OfficialScores::isStale($score, $entry['updatedAt'])) {
                     $conflicts['scores'][] = OfficialScores::cell($entry['taskId'], $entry['enrolmentId'], $score);
                 }

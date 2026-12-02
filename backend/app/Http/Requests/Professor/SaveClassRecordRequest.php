@@ -16,10 +16,10 @@ use Illuminate\Validation\Validator;
 /**
  * PUT /api/classes/{class}/record (spec/api.md §5.6, spec/roles/professor.md §5,
  * T-JM-86): one save for the whole class record. `tasks` are the new and changed
- * tasks (a new one has no id and a key the browser made); `scores` are up to 500
- * cells, whose `taskId` may be a new task's key. Every error is under its path
- * (`tasks.2.maxScore`, `scores.3.officialScore`) in the words of the task form
- * and the score check.
+ * tasks (a new one has no id and a key the browser made); `scores` are up to one
+ * per student and task of the class, whose `taskId` may be a new task's key.
+ * Every error is under its path (`tasks.2.maxScore`, `scores.3.officialScore`)
+ * in the words of the task form and the score check.
  */
 class SaveClassRecordRequest extends FormRequest
 {
@@ -28,6 +28,8 @@ class SaveClassRecordRequest extends FormRequest
     public const NOT_IN_CLASS = 'This score is not in this class.';
 
     public const TASK_NOT_IN_CLASS = 'This task is not in this class.';
+
+    public const TOO_MANY_SCORES = "There are more scores than this class's sheet holds.";
 
     public function authorize(): bool
     {
@@ -53,7 +55,7 @@ class SaveClassRecordRequest extends FormRequest
             'tasks.*.title' => ['required', 'string', 'max:100'],
             'tasks.*.maxScore' => ['required', 'integer', 'min:1', 'max:'.StoreCustomTaskRequest::MAX_SCORE_LIMIT],
             'tasks.*.updatedAt' => ['present', 'nullable', 'string'],
-            'scores' => ['present', 'array', 'max:'.SaveOfficialScoresRequest::MAX_ENTRIES],
+            'scores' => ['present', 'array', 'max:'.$this->sheetCells($class)],
             'scores.*.taskId' => ['required'],
             'scores.*.enrolmentId' => ['required', 'integer'],
             'scores.*.officialScore' => ['present', 'nullable', 'string'],
@@ -80,9 +82,22 @@ class SaveClassRecordRequest extends FormRequest
             'tasks.*.maxScore.integer' => $max,
             'tasks.*.maxScore.min' => $max,
             'tasks.*.maxScore.max' => $max,
-            'scores.max' => 'Save at most '.SaveOfficialScoresRequest::MAX_ENTRIES.' scores at a time.',
+            'scores.max' => self::TOO_MANY_SCORES,
             'reason.max' => 'Use 200 characters or fewer.',
         ];
+    }
+
+    /**
+     * The most cells one save can hold: each student of the class on each of its
+     * tasks, the save's new tasks included. There is no fixed limit (owner
+     * decision, 2026-12-03): a whole sheet always saves at once, all or nothing.
+     */
+    private function sheetCells(SchoolClass $class): int
+    {
+        $tasks = is_array($this->input('tasks')) ? $this->input('tasks') : [];
+        $newTasks = count(array_filter($tasks, fn ($task) => is_array($task) && ($task['id'] ?? null) === null));
+
+        return $class->enrolments()->count() * ($class->tasks()->whereNull('enrolment_id')->count() + $newTasks);
     }
 
     protected function prepareForValidation(): void
