@@ -21,6 +21,7 @@ Added later:
 | --- | --- | --- |
 | [`privacy-review.md`](privacy-review.md) (T-JM-27) | The changes in its §11, each through the protocol; the notice and the Terms in `SPEC.md` (T-JM-48) | What the Data Privacy Act asks of CompUGrade: the lawful basis, each role's access, parent links, the A/B test, how long data is kept, breaches; a draft privacy notice and an outline of the Terms |
 | [`class-record-spec.md`](class-record-spec.md) (2026-12-02) | `spec/roles/professor.md` §5, §9–§11, §13, `spec/api.md` §5.6 and `spec/data-model.md` §5, applied by T-JM-86 to T-JM-88 | The class record laid out like the owner's grading sheets: a sheet per term, attendance on it, and the spreadsheet shortcuts; approved by the owner |
+| [`demo-roster-spec.md`](demo-roster-spec.md) (2026-12-02) | `spec/data-model.md` §5 and `SPEC.md` §2, applied by T-JM-89 | 40 made-up students with Prelim scores in a demo class laid out like the college sheet, in production and on the test site, and `qa:roster`; approved by the owner |
 
 Each draft starts with its open questions. The draft's text follows the recommended answers, so
 a different answer changes the text with it.
