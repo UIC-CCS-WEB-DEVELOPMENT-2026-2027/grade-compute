@@ -118,10 +118,10 @@ class Checkpoints
         'QA202' => ['name' => 'Technical Writing', 'professor' => 'Prof. Ben Cruz', 'rule' => null],
     ];
 
-    /** The subject QA-11 adds and QA-21 drops. */
+    /** The subject QA-11 adds and QA-33 drops. */
     public const FORGOTTEN_SUBJECT = ['code' => 'QA204', 'name' => 'Art Appreciation', 'professor' => 'Prof. Carla Diaz'];
 
-    /** QA-27: the administrator's note on QA204's request. */
+    /** QA-30: the administrator's note on QA204's request. */
     public const ART_NOTE = "Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject.";
 
     public const MIDTERM_TARGET = 88;
@@ -132,10 +132,10 @@ class Checkpoints
     /** QA-15: Quiz 2's score, corrected. */
     public const QUIZ_2_FIXED = 18;
 
-    /** QA-24: the guardian details, for the tester's own parent account. */
+    /** QA-36: the guardian details, for the tester's own parent account. */
     public const GUARDIAN = ['name' => 'Rosa Villanueva', 'relationship' => 'Mother'];
 
-    /** QA-29: the draft score tried for QA201's Quiz 5. */
+    /** QA-42: the draft score tried for QA201's Quiz 5. */
     public const DRAFT_QUIZ_5 = '20';
 
     /** QA-16: the professor's class, its subject and its rule. */
@@ -172,16 +172,16 @@ class Checkpoints
 
     public const CORRECTION_REASON = 'Rechecked against the rubric';
 
-    /** QA-26: BSIT-2A's course outcomes. */
+    /** QA-27: BSIT-2A's course outcomes. */
     public const COURSE_OUTCOMES = [
         ['criterionKey' => 'labs', 'label' => 'CO1', 'passingMark' => 75, 'target' => 70],
         ['criterionKey' => 'exam', 'label' => 'CO2', 'passingMark' => 85, 'target' => 60],
     ];
 
-    /** QA-27: BSIT-2A's attendance settings, the usual counts. */
+    /** QA-28: BSIT-2A's attendance settings, the usual counts. */
     public const ATTENDANCE = ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6];
 
-    /** QA-28: the professor's 50/50 copy of Web Lab Rule. */
+    /** QA-29: the professor's 50/50 copy of Web Lab Rule. */
     public const PROFESSOR_RULE_COPY = ['name' => 'Web Lab Rule (50/50)', 'weights' => ['labs' => 0.5, 'exam' => 0.5]];
 
     /**
@@ -430,7 +430,7 @@ class Checkpoints
         ]);
     }
 
-    /** QA-20: Art Rule deleted, its subject moved to the template. */
+    /** QA-32: Art Rule deleted, its subject moved to the template. */
     private static function artRuleGone(User $student): void
     {
         $art = self::rule($student, self::ART_RULE_NAME);
@@ -500,7 +500,7 @@ class Checkpoints
         ]);
     }
 
-    /** QA-29: a draft score for Quiz 5 in QA201's Finals sandbox. */
+    /** QA-42: a draft score for Quiz 5 in QA201's Finals sandbox. */
     private static function drafts(User $student): void
     {
         $enrolment = self::enrolment($student, 'QA201');
@@ -527,7 +527,7 @@ class Checkpoints
         ]);
     }
 
-    /** QA-27: QA204's request rejected with the note by the tester's administrator. */
+    /** QA-28: QA204's request rejected with the note by the tester's administrator. */
     private static function artNotVerified(QaTester $tester, User $student): void
     {
         $admin = $tester->account('admin')
@@ -648,7 +648,7 @@ class Checkpoints
     }
 
     /**
-     * QA-27: BSIT-2A takes attendance; the student present yesterday and late
+     * QA-28: BSIT-2A takes attendance; the student present yesterday and late
      * today (Manila), on the Midterm's sheet, where the term is (T-JM-87).
      */
     private static function attendance(QaTester $tester): void
@@ -663,7 +663,7 @@ class Checkpoints
         }
     }
 
-    /** QA-26: the professor's copy of Web Lab Rule at 50/50, saved as a new rule. */
+    /** QA-27: the professor's copy of Web Lab Rule at 50/50, saved as a new rule. */
     private static function labRuleCopy(QaTester $tester): void
     {
         $rule = self::webLabRule($tester);
