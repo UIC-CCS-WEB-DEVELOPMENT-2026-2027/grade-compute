@@ -1,14 +1,17 @@
-// One term's sheet of the class record (spec/roles/professor.md §5, §9, §11,
-// T-JM-86), laid out like the professor's own grading sheet: a row per
-// student; the group rows, the Number of items row and the task row; the raw
-// scores, then the computed columns (read only); and the footer rows. The
-// sheet scrolls inside its own area, keeping the names and the header rows in
-// view. Arrow keys, Tab, Enter and Shift+Enter move between cells.
+// One term's sheet of the class record (spec/roles/professor.md §5, §9, §10,
+// §11, T-JM-86, T-JM-87), laid out like the professor's own grading sheet: a
+// row per student; the group rows, the Number of items row and the task row;
+// the raw scores, then the computed columns (read only), then with attendance
+// on a column per session of the term with Absences and Status; and the
+// footer rows. The sheet scrolls inside its own area, keeping the names and
+// the header rows in view. Arrow keys, Tab, Enter and Shift+Enter move between
+// cells, skipping the computed columns.
 import { EllipsisVerticalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cellKey, formatSheetNumber } from "@/features/professor/lib/record";
+import { formatSessionDate } from "@/features/professor/lib/recordAttendance";
 import { cn } from "@/lib/utils";
 
 const NAME_CELL = "sticky left-0 z-10 w-40 min-w-40 border-r border-border px-3 py-2 text-left";
@@ -21,9 +24,15 @@ const FOOTER_ROWS = [
     ["attained", "Attainment"],
 ];
 
-// Moves focus to the cell at (row, column) of this sheet, if there is one.
-function focusCell(table, row, column) {
-    table?.querySelector(`[data-row="${row}"][data-column="${column}"]`)?.focus();
+// Moves focus a step from (row, column) of this sheet, past rows that have no
+// cell there (the Number of items row has none under a session's date).
+function focusCell(table, row, column, [rowStep, columnStep]) {
+    for (let step = 1; step <= 3; step += 1) {
+        const cell = table?.querySelector(
+            `[data-row="${row + rowStep * step}"][data-column="${column + columnStep * step}"]`,
+        );
+        if (cell) return cell.focus();
+    }
 }
 
 // What a footer row shows under a computed column: who passed, under the term
@@ -45,34 +54,28 @@ function footerText(row, column, footers) {
     return `${outcome.label}: ${outcome.attained ? "Attained" : "Not attained"}`;
 }
 
-// A saved task's menu, on its title: Edit details and Delete task.
-function TaskMenu({ title, onEdit, onDelete }) {
+// A saved task's or session's menu, on its title or date. items: [[label,
+// onClick, destructive]].
+function ColumnMenu({ label, items }) {
     return (
         <Popover>
             <PopoverTrigger
-                render={
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Menu for ${title}`}
-                    />
-                }
+                render={<Button type="button" variant="ghost" size="icon-sm" aria-label={label} />}
             >
                 <EllipsisVerticalIcon aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent align="start" className="flex w-auto flex-col gap-1 p-1">
-                <Button type="button" variant="ghost" className="justify-start" onClick={onEdit}>
-                    Edit details
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    className="justify-start text-destructive"
-                    onClick={onDelete}
-                >
-                    Delete task
-                </Button>
+                {items.map(([text, onClick, destructive]) => (
+                    <Button
+                        key={text}
+                        type="button"
+                        variant="ghost"
+                        className={cn("justify-start", destructive && "text-destructive")}
+                        onClick={onClick}
+                    >
+                        {text}
+                    </Button>
+                ))}
             </PopoverContent>
         </Popover>
     );
@@ -87,10 +90,15 @@ function CellMessage({ children }) {
 }
 
 // columns: getSheetColumns. rows: [{ entry (the roster's), values (the
-// computed columns') }]. edits and savedCells: the record's. cellErrors: {
-// key: message }. taskErrors: { ref: { title, maxScore } }. footers: { pass,
-// outcomes }. itemsBelow: the Number of items row under the task row.
-// changesFor(key): a cell's score changes. Each on… reports an edit.
+// computed columns'), attendance (the term's { absences, status }) }].
+// cellText(enrolmentId, column). cellErrors: { key: message }. taskErrors: {
+// ref: { title, maxScore } }. footers: { pass, outcomes }. itemsBelow: the
+// Number of items row under the task row. changesFor(key): a cell's score
+// changes. attendance: null while the class doesn't take it, else { columns
+// (the term's sessions, then the empty one: { ref, heldOn, session,
+// placeholder }), markText(enrolmentId, column), isPresent(enrolmentId,
+// column), markErrors, sessionErrors, onDateChange, onMarkChange,
+// onDeleteSession }. Each on… reports an edit.
 export function RecordSheet({
     termLabel,
     columns,
@@ -107,9 +115,20 @@ export function RecordSheet({
     onEditTask,
     onDeleteTask,
     onShowChanges,
+    attendance = null,
 }) {
     const { depth, groupRows, raw, computed } = columns;
-    const width = 1 + raw.length + computed.length;
+    const sessions = attendance?.columns ?? [];
+    const attendanceWidth = attendance ? sessions.length + 2 : 0;
+    const width = 1 + raw.length + computed.length + attendanceWidth;
+    // Session cells continue the raw columns' numbers, so the keys skip the computed ones.
+    const sessionColumn = (index) => raw.length + index;
+    const dateLabel = (column) =>
+        column.placeholder
+            ? "Date of a new session"
+            : column.session
+              ? formatSessionDate(column.heldOn)
+              : "Date of the new session";
     const titleRow = itemsBelow ? 0 : 1;
     const itemsRow = itemsBelow ? 1 : 0;
     const labelOf = (column) =>
@@ -134,7 +153,7 @@ export function RecordSheet({
         const move = moves[event.key];
         if (!move) return;
         event.preventDefault();
-        focusCell(event.currentTarget, ...move);
+        focusCell(event.currentTarget, row, column, [move[0] - row, move[1] - column]);
     }
 
     const titleCells = raw.map((column, index) => {
@@ -158,10 +177,12 @@ export function RecordSheet({
                         onChange={(event) => onTaskChange(column, "title", event.target.value)}
                     />
                     {item?.task && (
-                        <TaskMenu
-                            title={item.task.title}
-                            onEdit={() => onEditTask(item.task)}
-                            onDelete={() => onDeleteTask(item.task)}
+                        <ColumnMenu
+                            label={`Menu for ${item.task.title}`}
+                            items={[
+                                ["Edit details", () => onEditTask(item.task)],
+                                ["Delete task", () => onDeleteTask(item.task), true],
+                            ]}
                         />
                     )}
                 </div>
@@ -213,6 +234,59 @@ export function RecordSheet({
                                 : column.label}
                     </th>
                 ))}
+                {sessions.map((column, index) => (
+                    <th
+                        key={`session-${index}`}
+                        scope="col"
+                        className={cn(
+                            HEAD,
+                            "align-top font-normal",
+                            column.placeholder && "bg-secondary",
+                        )}
+                    >
+                        {column.session ? (
+                            <div className="flex items-center justify-center gap-1 font-semibold whitespace-nowrap">
+                                {formatSessionDate(column.heldOn)}
+                                <ColumnMenu
+                                    label={`Menu for the session on ${formatSessionDate(column.heldOn)}`}
+                                    items={[
+                                        [
+                                            "Delete session",
+                                            () => attendance.onDeleteSession(column.session),
+                                            true,
+                                        ],
+                                    ]}
+                                />
+                            </div>
+                        ) : (
+                            <Input
+                                type="date"
+                                className="h-control w-40 px-2"
+                                aria-label={dateLabel(column)}
+                                data-row={titleRow}
+                                data-column={sessionColumn(index)}
+                                value={column.heldOn ?? ""}
+                                aria-invalid={Boolean(attendance.sessionErrors[column.ref])}
+                                onChange={(event) =>
+                                    attendance.onDateChange(column, event.target.value)
+                                }
+                            />
+                        )}
+                        {attendance.sessionErrors[column.ref] && (
+                            <CellMessage>{attendance.sessionErrors[column.ref]}</CellMessage>
+                        )}
+                    </th>
+                ))}
+                {attendance && (
+                    <>
+                        <th scope="col" className={cn(HEAD, "align-bottom")}>
+                            Absences
+                        </th>
+                        <th scope="col" className={cn(HEAD, "align-bottom")}>
+                            Status
+                        </th>
+                    </>
+                )}
             </tr>
         ),
         items: (
@@ -229,6 +303,7 @@ export function RecordSheet({
                         {column.kind === "criterion" ? `${column.share / 100}%` : ""}
                     </td>
                 ))}
+                {attendance && <td colSpan={attendanceWidth} className="border-l border-border" />}
             </tr>
         ),
     };
@@ -277,6 +352,16 @@ export function RecordSheet({
                                     Computed
                                 </th>
                             )}
+                            {level === 0 && attendance && (
+                                <th
+                                    scope="colgroup"
+                                    rowSpan={depth}
+                                    colSpan={attendanceWidth}
+                                    className={HEAD}
+                                >
+                                    Attendance
+                                </th>
+                            )}
                         </tr>
                     ))}
                     {itemsBelow ? [header.title, header.items] : [header.items, header.title]}
@@ -289,7 +374,7 @@ export function RecordSheet({
                             </td>
                         </tr>
                     )}
-                    {rows.map(({ entry, values }, rowIndex) => (
+                    {rows.map(({ entry, values, attendance: summary }, rowIndex) => (
                         <tr key={entry.id}>
                             <th
                                 scope="row"
@@ -348,6 +433,50 @@ export function RecordSheet({
                                     {formatSheetNumber(value)}
                                 </td>
                             ))}
+                            {sessions.map((column, index) => {
+                                const key = cellKey(entry.id, column.ref);
+                                const error = attendance.markErrors[key];
+                                return (
+                                    <td
+                                        key={`session-${index}`}
+                                        className={cn(
+                                            "border-t border-l border-border px-2 py-2 align-top",
+                                            column.placeholder && "bg-secondary",
+                                        )}
+                                    >
+                                        <Input
+                                            className={cn(
+                                                SCORE_INPUT,
+                                                attendance.isPresent(entry.id, column) &&
+                                                    "text-muted-foreground",
+                                            )}
+                                            aria-label={`${dateLabel(column)} for ${entry.name}`}
+                                            data-row={rowIndex + 2}
+                                            data-column={sessionColumn(index)}
+                                            value={attendance.markText(entry.id, column)}
+                                            aria-invalid={Boolean(error)}
+                                            onChange={(event) =>
+                                                attendance.onMarkChange(
+                                                    entry.id,
+                                                    column,
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        {error && <CellMessage>{error}</CellMessage>}
+                                    </td>
+                                );
+                            })}
+                            {attendance && (
+                                <>
+                                    <td className="border-t border-l border-border px-2 py-2 text-right tabular-nums">
+                                        {formatSheetNumber(summary.absences)}
+                                    </td>
+                                    <td className="border-t border-l border-border px-2 py-2">
+                                        {summary.status}
+                                    </td>
+                                </>
+                            )}
                         </tr>
                     ))}
                 </tbody>
@@ -376,6 +505,7 @@ export function RecordSheet({
                                         {footerText(row, column, footers)}
                                     </td>
                                 ))}
+                                {attendance && <td colSpan={attendanceWidth} />}
                             </tr>
                         ))}
                     </tfoot>

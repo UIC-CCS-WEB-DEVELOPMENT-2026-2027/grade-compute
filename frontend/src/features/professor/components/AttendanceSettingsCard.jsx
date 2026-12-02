@@ -127,8 +127,8 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
                         <FieldContent>
                             <FieldLabel htmlFor={`${id}-on`}>Take attendance</FieldLabel>
                             <FieldDescription>
-                                Sessions and each student's present, late or absent, with an
-                                Attendance tab. It never changes a grade.
+                                Sessions and each student's present, late or absent, on each term's
+                                sheet of the class record. It never changes a grade.
                             </FieldDescription>
                         </FieldContent>
                     </Field>

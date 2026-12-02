@@ -61,6 +61,7 @@ function renderRecord({
     routes = {},
     roster = ROSTER,
     entry = "/professor/classes/4?tab=scores",
+    schoolClass = CLASS,
 } = {}) {
     const server = fakeApi({
         "GET /classes/:id/students": () => ({ data: roster }),
@@ -69,7 +70,7 @@ function renderRecord({
     });
     render(
         <MemoryRouter initialEntries={[entry]}>
-            <ClassRecord schoolClass={CLASS} />
+            <ClassRecord schoolClass={schoolClass} />
         </MemoryRouter>,
     );
     return server;
@@ -320,5 +321,128 @@ describe("ClassRecord", () => {
         expect(document.activeElement).toBe(screen.getByLabelText("Lab 1 for Ben Dela Cruz"));
         fireEvent.keyDown(document.activeElement, { key: "Enter", shiftKey: true });
         expect(document.activeElement).toBe(screen.getByLabelText("Lab 1 for Ana Cruz"));
+    });
+
+    describe("attendance on the term sheets (T-JM-87)", () => {
+        const WITH_ATTENDANCE = {
+            ...CLASS,
+            attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+        };
+        const SESSIONS = [
+            { id: 7, term: "prelim", heldOn: "2026-08-18", marks: { 10: "absent", 11: "present" } },
+            { id: 8, term: "midterm", heldOn: "2026-10-06", marks: { 10: "late" } },
+        ];
+        const withSessions = (routes = {}, entry) =>
+            renderRecord({
+                schoolClass: WITH_ATTENDANCE,
+                entry,
+                routes: { "GET /classes/:id/attendance": () => ({ data: SESSIONS }), ...routes },
+            });
+        const rowOf = (name) => screen.getByRole("rowheader", { name }).closest("tr");
+
+        it("shows the term's sessions, each mark as its count, and the term's absences and status", async () => {
+            withSessions();
+            const sheet = await screen.findByRole("region", { name: "Prelim sheet" });
+
+            expect(within(sheet).getByRole("columnheader", { name: /Aug 18/ })).toBeTruthy();
+            expect(within(sheet).queryByRole("columnheader", { name: /Oct 6/ })).toBeNull();
+            expect(within(sheet).getByLabelText("Aug 18 for Ana Cruz").value).toBe("1");
+            expect(within(sheet).getByLabelText("Aug 18 for Ben Dela Cruz").value).toBe("0");
+            expect(within(sheet).getByLabelText("Aug 18 for Ben Dela Cruz").className).toContain(
+                "text-muted-foreground",
+            );
+            // Ana: 1 absence on the Prelim; the Midterm's late isn't counted here.
+            expect(
+                within(rowOf("Ana Cruz"))
+                    .getAllByRole("cell")
+                    .slice(-2)
+                    .map((c) => c.textContent),
+            ).toEqual(["1", "Active"]);
+        });
+
+        it("adds a session typed into the empty date column, and saves it with its marks in the one save", async () => {
+            const server = withSessions({
+                "PUT /classes/:id/record": ({ body }) => ({
+                    data: {
+                        tasks: [],
+                        scores: [],
+                        sessions: [
+                            {
+                                id: 9,
+                                key: body.sessions[0].key,
+                                term: "prelim",
+                                heldOn: "2026-08-20",
+                                marks: {},
+                            },
+                        ],
+                        marks: [{ sessionId: 9, enrolmentId: 10, status: "late" }],
+                    },
+                }),
+            });
+            await screen.findByRole("region", { name: "Prelim sheet" });
+
+            type("Date of a new session", "2026-08-20");
+            type("Date of the new session for Ana Cruz", "l");
+            expect(screen.getByLabelText("Date of the new session for Ana Cruz").value).toBe("0.5");
+            expect(
+                within(rowOf("Ana Cruz"))
+                    .getAllByRole("cell")
+                    .slice(-2)
+                    .map((c) => c.textContent),
+            ).toEqual(["1.5", "Active"]);
+            expect(saveButton().textContent).toBe("Save 2 changes");
+            await act(async () => fireEvent.click(saveButton()));
+
+            expect(server.callsTo("PUT", "/classes/4/record")[0].body).toMatchObject({
+                sessions: [{ key: "session-1", term: "prelim", heldOn: "2026-08-20" }],
+                marks: [{ sessionId: "session-1", enrolmentId: 10, status: "late" }],
+            });
+            expect(screen.getByText("Saved.")).toBeTruthy();
+        });
+
+        it("refuses a mark that isn't one, and a date the class already has", async () => {
+            const server = withSessions();
+            await screen.findByRole("region", { name: "Prelim sheet" });
+
+            type("Aug 18 for Ana Cruz", "x");
+            expect(screen.getByText("Type P, L or A (or 0, 0.5 or 1).")).toBeTruthy();
+            type("Date of a new session", "2026-08-18");
+            await act(async () => fireEvent.click(saveButton()));
+
+            expect(screen.getByText("This class already has a session on that date.")).toBeTruthy();
+            expect(
+                screen.getByText("Fix the marked cells, then save again. Nothing was saved."),
+            ).toBeTruthy();
+            expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        });
+
+        it("counts the whole course's absences on the Summary sheet", async () => {
+            withSessions({}, "/professor/classes/4?tab=scores&term=summary");
+            const summary = await screen.findByRole("region", { name: "Summary sheet" });
+
+            const ana = within(summary).getByRole("rowheader", { name: "Ana Cruz" }).closest("tr");
+            expect(
+                within(ana)
+                    .getAllByRole("cell")
+                    .slice(-2)
+                    .map((c) => c.textContent),
+            ).toEqual(["1.5", "Active"]);
+        });
+
+        it("deletes a session from its date's menu after asking", async () => {
+            const server = withSessions({ "DELETE /class-sessions/:id": () => ({ status: 204 }) });
+            await screen.findByRole("region", { name: "Prelim sheet" });
+
+            fireEvent.click(screen.getByRole("button", { name: "Menu for the session on Aug 18" }));
+            fireEvent.click(await screen.findByRole("button", { name: "Delete session" }));
+            const dialog = await screen.findByRole("alertdialog");
+            expect(within(dialog).getByText("Delete the session on Aug 18?")).toBeTruthy();
+            expect(within(dialog).getByText("Its marks are deleted too.")).toBeTruthy();
+            await act(async () =>
+                fireEvent.click(within(dialog).getByRole("button", { name: "Delete session" })),
+            );
+
+            expect(server.callsTo("DELETE", "/class-sessions/7")).toHaveLength(1);
+        });
     });
 });

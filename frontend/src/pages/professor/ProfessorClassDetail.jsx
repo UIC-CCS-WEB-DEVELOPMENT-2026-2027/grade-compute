@@ -2,7 +2,8 @@
 // (spec/roles/professor.md §2, §3, §13, T-JM-65, T-JM-86): its subject and
 // details, with a tab per part (?tab=): Students (the class code, the roster
 // and missing tasks), Class record (?tab=scores: the sheets of tasks, official
-// scores and grades) and Class settings.
+// scores, grades and attendance; ?tab=attendance opens it too, T-JM-87) and
+// Class settings.
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -16,7 +17,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassRecord } from "@/features/professor/components/ClassRecord";
 import { ClassStudents } from "@/features/professor/components/ClassStudents";
 import { AttendanceSettingsCard } from "@/features/professor/components/AttendanceSettingsCard";
-import { ClassAttendance } from "@/features/professor/components/ClassAttendance";
 import { ClassGradingSettings } from "@/features/professor/components/ClassGradingSettings";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
@@ -29,7 +29,6 @@ import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 const TABS = [
     ["students", "Students"],
     ["scores", "Class record"],
-    ["attendance", "Attendance"],
     ["settings", "Class settings"],
 ];
 
@@ -39,11 +38,9 @@ export function ProfessorClassDetail() {
     const classRead = useApiData(["class", classId], (signal) => fetchClass(classId, { signal }));
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
     const schoolClass = classRead.data;
-    // Attendance has a tab only while the class takes it (T-JM-69).
-    const tabs = TABS.filter(([key]) => key !== "attendance" || schoolClass?.attendance);
-    const tab = tabs.some(([key]) => key === searchParams.get("tab"))
-        ? searchParams.get("tab")
-        : "students";
+    // Attendance is on the class record's sheets (T-JM-87): its old address opens them.
+    const asked = searchParams.get("tab") === "attendance" ? "scores" : searchParams.get("tab");
+    const tab = TABS.some(([key]) => key === asked) ? asked : "students";
 
     let body;
     if (classRead.error?.response?.status === 404) {
@@ -91,7 +88,7 @@ export function ProfessorClassDetail() {
                         aria-label="Parts of this class"
                         className="h-auto flex-wrap group-data-horizontal/tabs:h-auto"
                     >
-                        {tabs.map(([key, label]) => (
+                        {TABS.map(([key, label]) => (
                             <TabsTrigger key={key} value={key} className="tap:min-h-11">
                                 {label}
                             </TabsTrigger>
@@ -104,11 +101,6 @@ export function ProfessorClassDetail() {
                     <TabsContent value="scores">
                         <ClassRecord schoolClass={schoolClass} />
                     </TabsContent>
-                    {schoolClass.attendance && (
-                        <TabsContent value="attendance">
-                            <ClassAttendance schoolClass={schoolClass} />
-                        </TabsContent>
-                    )}
                     <TabsContent value="settings">
                         {rulesRead.data ? (
                             <div className="flex flex-col gap-6">

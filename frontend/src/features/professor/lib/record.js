@@ -20,7 +20,15 @@ import { validateScore } from "@/lib/scores";
 import { TERM_KEYS } from "@/lib/terms";
 import { getAttainment, getOutcomeGrade } from "@/features/professor/lib/outcomes";
 
-export const EMPTY_EDITS = { tasks: {}, newTasks: [], scores: {}, nextKey: 1 };
+// newSessions and marks: the attendance block's (recordAttendance.js, T-JM-87).
+export const EMPTY_EDITS = {
+    tasks: {},
+    newTasks: [],
+    scores: {},
+    newSessions: [],
+    marks: {},
+    nextKey: 1,
+};
 
 export const MAX_MESSAGE = "Please enter a whole-number maximum score greater than zero.";
 
@@ -494,10 +502,15 @@ export function getRecordPayload(recordTasks, edits, savedCells, reason = "") {
     return { tasks, scores, ...(why ? { reason: why } : {}) };
 }
 
-// How many unsaved changes the record has: each new or changed task, and each
-// changed score.
+// How many unsaved changes the record has: each new or changed task, each
+// changed score, and with attendance each new session and changed mark.
 export function countChanges(payload) {
-    return payload.tasks.length + payload.scores.length;
+    return (
+        payload.tasks.length +
+        payload.scores.length +
+        (payload.sessions?.length ?? 0) +
+        (payload.marks?.length ?? 0)
+    );
 }
 
 // The API's 422 errors by path, on the record's tasks and cells: { tasks,
@@ -517,7 +530,7 @@ export function mapRecordErrors(payload, fieldErrors) {
         } else if (score && payload.scores[Number(score[1])]) {
             const sent = payload.scores[Number(score[1])];
             cells[cellKey(sent.enrolmentId, sent.taskId)] = message;
-        } else {
+        } else if (!/^(sessions|marks)\.\d+\./.test(path)) {
             other.push(message);
         }
     }
