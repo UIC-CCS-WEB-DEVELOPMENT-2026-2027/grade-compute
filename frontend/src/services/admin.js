@@ -93,3 +93,22 @@ export async function setTemporaryPassword(id, password) {
     await api.put(`/admin/users/${id}/temporary-password`, { password });
     notifyDataChanged();
 }
+
+// GET /api/admin/classes/{id}: one class, with its ruleName and roster.
+export async function fetchAdminClass(id, { signal } = {}) {
+    const response = await api.get(`/admin/classes/${id}`, { signal });
+    return response.data.data;
+}
+
+// GET /api/admin/subjects: params { search, page }.
+export async function fetchAdminSubjects(params = {}, { signal } = {}) {
+    const response = await api.get("/admin/subjects", { params, signal });
+    return toPage(response.data);
+}
+
+// PATCH /api/admin/subjects/{id}: { subjectCode, subjectName }.
+export async function updateSubject(id, fields) {
+    const response = await api.patch(`/admin/subjects/${id}`, fields);
+    notifyDataChanged();
+    return response.data.data;
+}

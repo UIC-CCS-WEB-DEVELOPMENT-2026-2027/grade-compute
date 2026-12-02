@@ -31,6 +31,14 @@ class AdminClassResource extends JsonResource
             'kind' => $this->professor_id === null ? 'student' : 'professor',
             'status' => $this->status,
             'studentCount' => (int) ($this->enrolments_count ?? $this->enrolments()->count()),
+            // One class's page (T-JM-74): its rule and roster, never a score.
+            'ruleName' => $this->whenLoaded('computationRule', fn () => $this->computationRule?->rule_name),
+            'roster' => $this->whenLoaded('students', fn () => $this->students->map(fn ($student) => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+                'programSection' => $student->profile?->program_section,
+            ])->all()),
         ];
     }
 }

@@ -77,6 +77,15 @@ const AdminAccounts = lazy(() =>
 const AdminAccount = lazy(() =>
     import("@/pages/admin/AdminAccount").then((m) => ({ default: m.AdminAccount })),
 );
+const AdminClasses = lazy(() =>
+    import("@/pages/admin/AdminClasses").then((m) => ({ default: m.AdminClasses })),
+);
+const AdminClass = lazy(() =>
+    import("@/pages/admin/AdminClass").then((m) => ({ default: m.AdminClass })),
+);
+const AdminSubjects = lazy(() =>
+    import("@/pages/admin/AdminSubjects").then((m) => ({ default: m.AdminSubjects })),
+);
 
 // Parent Portal (spec/roles/parent.md)
 const ParentStudents = lazy(() =>
@@ -252,6 +261,30 @@ export function App() {
                         element={
                             <RequireRole roles={ADMIN}>
                                 <AdminAccount />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/admin/classes"
+                        element={
+                            <RequireRole roles={ADMIN}>
+                                <AdminClasses />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/admin/classes/:classId"
+                        element={
+                            <RequireRole roles={ADMIN}>
+                                <AdminClass />
+                            </RequireRole>
+                        }
+                    />
+                    <Route
+                        path="/admin/subjects"
+                        element={
+                            <RequireRole roles={ADMIN}>
+                                <AdminSubjects />
                             </RequireRole>
                         }
                     />

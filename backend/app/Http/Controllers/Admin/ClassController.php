@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListClassesRequest;
 use App\Http\Resources\AdminClassResource;
 use App\Models\SchoolClass;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Classes, for administrators (spec/roles/admin.md §6, spec/api.md §5.8): every
  * class with its student count, searched by subject code or name, section or
- * professor. Verification requests pick a professor's class from it.
+ * professor, and one class with its roster. Verification requests pick a
+ * professor's class from the list.
  */
 class ClassController extends Controller
 {
@@ -42,5 +44,17 @@ class ClassController extends Controller
             ->paginate(25);
 
         return AdminClassResource::collection($classes);
+    }
+
+    /**
+     * GET /api/admin/classes/{class}: the class, its rule and its roster (each
+     * student's name, email and section). No scores or grades.
+     */
+    public function show(SchoolClass $class): JsonResponse
+    {
+        $class->load(['subject', 'professor', 'computationRule', 'students' => fn ($students) => $students->with('profile')->orderBy('name')])
+            ->loadCount('enrolments');
+
+        return (new AdminClassResource($class))->response();
     }
 }

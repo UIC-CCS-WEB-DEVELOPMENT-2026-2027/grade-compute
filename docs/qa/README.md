@@ -78,14 +78,14 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `attendance` | QA-25 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two sessions, the student present then late: needs the professor's workspace to be restored (T-JM-78) |
 | `lab-rule-copy` | QA-26 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule: needs the professor's workspace to be restored (T-JM-78) |
 | `art-not-verified` | QA-27 (role) | QA204's request rejected by the tester's administrator with the note, its class `rejected` (Not verified) |
-| `art-rule-gone` | QA-28 | Art Rule deleted; QA204 on the template |
-| `dropped` | QA-29 | QA204 removed |
-| `midterms` | QA-30 | Both Midterm Exams |
-| `guardian` | QA-32 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
-| `parent-link` | QA-33 (role) | Their parent account linked as Mother, approved by their administrator |
-| `finals-work` | QA-37 | The Finals quizzes, activities, essays and workshops |
-| `drafts` | QA-38 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
-| `finals` | QA-39 | Both Final Exams |
+| `art-rule-gone` | QA-29 | Art Rule deleted; QA204 on the template |
+| `dropped` | QA-30 | QA204 removed |
+| `midterms` | QA-31 | Both Midterm Exams |
+| `guardian` | QA-33 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
+| `parent-link` | QA-34 (role) | Their parent account linked as Mother, approved by their administrator |
+| `finals-work` | QA-38 | The Finals quizzes, activities, essays and workshops |
+| `drafts` | QA-39 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
+| `finals` | QA-40 | Both Final Exams |
 
 ## The task list's format
 

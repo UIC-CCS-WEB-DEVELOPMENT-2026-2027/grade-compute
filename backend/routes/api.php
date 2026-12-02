@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\ClassController as AdminClassController;
+use App\Http\Controllers\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Admin\SummaryController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VerificationRequestController as AdminVerificationRequestController;
@@ -148,6 +149,9 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/verification-requests/{verificationRequest}/reject', [AdminVerificationRequestController::class, 'reject'])
             ->whereNumber('verificationRequest');
         Route::get('/classes', [AdminClassController::class, 'index']);
+        Route::get('/classes/{class}', [AdminClassController::class, 'show'])->whereNumber('class');
+        Route::get('/subjects', [AdminSubjectController::class, 'index']);
+        Route::patch('/subjects/{subject}', [AdminSubjectController::class, 'update'])->whereNumber('subject');
     });
 
     // Rules (§5.5)
