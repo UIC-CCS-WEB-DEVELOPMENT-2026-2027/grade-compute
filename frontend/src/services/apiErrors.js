@@ -46,6 +46,8 @@ function messageFor(status, body) {
 //   message      one sentence for the screen
 //   fieldErrors  { field: message } for a 422 (empty otherwise)
 //   current      the newer record a 409 sends, or null
+//   apiMessage   the API's own message, for a form whose 404 or 409 can mean
+//                more than one thing (T-JM-66), or null
 //   canRetry     whether "Try again" makes sense
 export function describeApiError(error) {
     if (!error || axios.isCancel(error)) return null;
@@ -58,6 +60,7 @@ export function describeApiError(error) {
             message: offline ? MESSAGES.offline : MESSAGES.unreachable,
             fieldErrors: {},
             current: null,
+            apiMessage: null,
             canRetry: true,
         };
     }
@@ -70,6 +73,7 @@ export function describeApiError(error) {
             message: Object.values(fieldErrors)[0] ?? data?.message ?? MESSAGES.invalid,
             fieldErrors,
             current: null,
+            apiMessage: data?.message ?? null,
             canRetry: false,
         };
     }
@@ -79,6 +83,7 @@ export function describeApiError(error) {
         message: messageFor(status, data),
         fieldErrors: {},
         current: status === 409 ? (data?.current ?? null) : null,
+        apiMessage: status < 500 ? (data?.message ?? null) : null,
         canRetry: status >= 500 || status === 429,
     };
 }

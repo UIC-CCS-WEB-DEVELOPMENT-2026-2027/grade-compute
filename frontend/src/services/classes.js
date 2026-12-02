@@ -50,3 +50,26 @@ export async function turnOffJoinCode(id) {
     await api.delete(`/classes/${id}/join-code`);
     notifyDataChanged();
 }
+
+// GET /api/classes/{id}/students: the roster, each { id (the enrolment),
+// studentId, name, email, programSection, grades } with official scores only.
+export async function fetchRoster(classId, { signal } = {}) {
+    const response = await api.get(`/classes/${classId}/students`, { signal });
+    return response.data.data;
+}
+
+// POST /api/classes/{id}/students: a registered student, by email. 404 when
+// no student has it; 409 when they're in the class or made the subject
+// themselves. Returns their roster entry.
+export async function addStudent(classId, email) {
+    const response = await api.post(`/classes/${classId}/students`, { email });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// DELETE /api/classes/{id}/students/{studentId}: their enrolment and
+// everything in it.
+export async function removeStudent(classId, studentId) {
+    await api.delete(`/classes/${classId}/students/${studentId}`);
+    notifyDataChanged();
+}

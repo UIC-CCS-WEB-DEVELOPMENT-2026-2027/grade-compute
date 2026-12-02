@@ -1,6 +1,7 @@
 // One of the professor's classes, /professor/classes/:classId
 // (spec/roles/professor.md §2, §3, §13, T-JM-65): its subject and details,
-// with a tab per part (?tab=): Students (the class code) and Class settings.
+// with a tab per part (?tab=): Students (the class code, the roster and
+// missing tasks) and Class settings.
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,6 +12,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClassStudents } from "@/features/professor/components/ClassStudents";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
 import { useApiData } from "@/hooks/useApiData";
@@ -84,12 +86,7 @@ export function ProfessorClassDetail() {
                     </TabsList>
                     <TabsContent value="students" className="flex flex-col gap-6">
                         <JoinCodeCard schoolClass={schoolClass} onChanged={classRead.setData} />
-                        {schoolClass.studentCount === 0 && (
-                            <EmptyState
-                                title="No students yet"
-                                description="Students show here once they join with the class code."
-                            />
-                        )}
+                        <ClassStudents schoolClass={schoolClass} />
                     </TabsContent>
                     <TabsContent value="settings">
                         {rulesRead.data ? (

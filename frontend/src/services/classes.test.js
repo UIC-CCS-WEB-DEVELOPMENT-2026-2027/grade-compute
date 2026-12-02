@@ -3,11 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import {
+    addStudent,
     createClass,
     deleteClass,
     fetchClass,
     fetchClasses,
+    fetchRoster,
     makeJoinCode,
+    removeStudent,
     turnOffJoinCode,
     updateClass,
 } from "./classes.js";
@@ -56,5 +59,21 @@ describe("classes service", () => {
 
         expect((await makeJoinCode(4)).joinCode).toBe("WXYZ6789");
         await expect(turnOffJoinCode(4)).resolves.toBeUndefined();
+    });
+
+    it("reads the roster, adds a student by email and removes one (T-JM-66)", async () => {
+        const server = fakeApi({
+            "GET /classes/:id/students": () => ({ data: [{ id: 1, name: "Ana" }] }),
+            "POST /classes/:id/students": ({ body }) => ({
+                status: 201,
+                data: { data: { id: 2, email: body.email } },
+            }),
+            "DELETE /classes/:id/students/:studentId": () => ({ status: 204 }),
+        });
+
+        expect(await fetchRoster(4)).toEqual([{ id: 1, name: "Ana" }]);
+        expect((await addStudent(4, "ben@student.edu")).email).toBe("ben@student.edu");
+        await removeStudent(4, 101);
+        expect(server.callsTo("DELETE", "/classes/4/students/101")).toHaveLength(1);
     });
 });
