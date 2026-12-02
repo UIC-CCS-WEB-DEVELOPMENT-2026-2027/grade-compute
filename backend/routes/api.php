@@ -75,6 +75,8 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow']);
         Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline']);
     });
+    Route::post('/parent-links', [ParentLinkController::class, 'store'])
+        ->middleware(['role:parent', 'throttle:parent-link']);
     Route::middleware('role:student,parent')->group(function () {
         Route::get('/parent-links', [ParentLinkController::class, 'index']);
         Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy']);

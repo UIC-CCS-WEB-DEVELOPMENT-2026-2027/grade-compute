@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Profile;
 use App\Models\User;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
@@ -41,9 +42,12 @@ class AuthController extends Controller
                 'role' => $data['role'],
                 'status' => $data['role'] === 'professor' ? 'pending' : 'active',
             ]);
-            $user->profile()->create(
-                $data['role'] === 'student' ? ['program_section' => self::NEW_STUDENT_SECTION] : []
-            );
+            $user->profile()->create(match ($data['role']) {
+                'student' => ['program_section' => self::NEW_STUDENT_SECTION],
+                // The A/B test: every parent gets a variant at random (spec/roles/parent.md §2).
+                'parent' => ['parent_link_variant' => Profile::randomLinkVariant()],
+                default => [],
+            });
 
             return $user;
         });

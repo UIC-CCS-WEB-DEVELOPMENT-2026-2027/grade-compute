@@ -1642,3 +1642,114 @@ and, after the bullet T-JM-73/3 adds, add:
 ```
 
 **Reason:** the fields and messages as built (T-JM-75).
+
+## T-JM-76 · Parent: the link variant and linking a student
+
+### T-JM-76/1 · `spec/roles/parent.md` §2: the parent's side is built
+
+**Before**
+
+```md
+## 2. Linking (owner decision, CP3, 2026-11-29)
+```
+
+**After**
+
+```md
+## 2. Linking (owner decision, CP3, 2026-11-29) — `[BUILT]` (T-JM-55, T-JM-76)
+```
+
+and **Before**
+
+```md
+Each parent is given one variant at random when they register, and keeps it.
+```
+
+**After**
+
+```md
+Each parent is given one variant at random when they register, and keeps it. A parent account
+made before the variants existed gets one the first time it signs in (T-JM-76).
+```
+
+and, after the paragraph that ends "…so the form can't be used to find out who is a student.", add:
+
+```md
+**"Link a student" as built (T-JM-76).** On `/parent`, a "Link a student" card with the
+variant's line and fields, all required, checked in the browser with the API's own messages:
+
+| Variant | Line | Fields |
+| --- | --- | --- |
+| A | "Ask the student to create a link code in their CompUGrade settings and give it to you." | **Relationship**, **Link code** |
+| B | "Use the student's student number, and your name and email exactly as the student entered them in their guardian details." | **Relationship**, **Student number**, **Your full name**, **Your email** |
+| C | "Give the student's full name and student number. The student and the school check every request." | **Relationship**, **Student's full name**, **Student number** |
+
+- **Relationship** suggests "e.g. Mother, Guardian". Empty fields: "Relationship is required.",
+  "Enter the link code.", "Student number is required.", "Full name is required.", "Email is
+  required."; a wrong email: "Enter a valid email address."; anything too long: "Use
+  &lt;n&gt; characters or fewer."
+- **Send request** sends it. Once sent, the form empties and says "Request sent. The school will
+  check it." (A) or "Request sent. The student and the school will check it." (B and C). A's and
+  B's refusals show under the form, word for word as above, and so do "You're already linked to
+  this student, or waiting for the school to confirm." and the five-a-minute limit's "Too many
+  attempts. Try again in a minute."
+- **Requests** lists the parent's requests that aren't approved, newest first: the student's
+  name, "as &lt;relationship&gt;", and "Waiting for the student to confirm",
+  "Waiting for the school to confirm" or "Not approved" with "This request wasn't approved." and,
+  when the school wrote one, "The school's note: &lt;note&gt;". The list shows only when there is
+  a request.
+```
+
+**Reason:** T-JM-76's Done when: the variant at registration, the variant's fields and answers,
+and each request's status, with the wording they were built with.
+
+### T-JM-76/2 · `spec/api.md` §5.1: the user carries the parent's variant
+
+**Before**
+
+```md
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto` | — |
+```
+
+**After**
+
+```md
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto`, and `linkVariant`: a parent's A/B variant (`code`, `details` or `name_number`; given then if the account had none), null for other roles | — |
+```
+
+and in `POST /api/register`'s row, **Before** "201, the user, signed in" **After** "201, the user,
+signed in. A parent is given a variant at random (`spec/roles/parent.md` §2)".
+
+**Reason:** the parent's screen asks only for its variant's fields, so it needs to know it.
+
+### T-JM-76/3 · `spec/api.md` §5.7: linking a student, as built
+
+**Before**
+
+```md
+| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A: 201, the request, `pending`. B: 201, the request, `waiting_for_student`. C: 202, with no body, whether or not a student matches | 403 if the fields don't belong to the parent's variant; A, 422: "This code isn't valid. Ask the student for a new one."; B, 422: "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for the school to confirm." |
+```
+
+**After**
+
+```md
+| `POST /api/parent-links` | parent | `relationship`, and by the parent's variant (`spec/roles/parent.md` §2): A `code`; B `studentNumber`, `name`, `email`; C `studentName`, `studentNumber` | A: 201, the request, `pending`; the code stops working. B: 201, the request, `waiting_for_student`. C: 202, with no body, whether or not a student matches; a match makes a `waiting_for_student` request. A student is matched among active students by their student number, then B by a guardian detail with the same name (ignoring case) and email, C by the same full name (ignoring case). A rejected request between the same parent and student is replaced by the new one | 403: "This way of linking isn't available for your account." if a field belongs to another variant; 422: the field messages of `spec/roles/parent.md` §2; A, 422 (`code`): "This code isn't valid. Ask the student for a new one." (wrong, expired or used); B, 422 (`details`): "These details don't match a student's guardian details. Ask the student to check their Settings."; A and B, 409: "You're already linked to this student, or waiting for the school to confirm." (C answers 202 instead); 429 after five a minute |
+```
+
+**Reason:** the matching, the replaced rejected request and the messages as built (T-JM-76).
+
+### T-JM-76/4 · `spec/data-model.md` §5: `profiles.parent_link_variant`
+
+**Before**
+
+```md
+| `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register (`spec/roles/parent.md` §2) |
+```
+
+**After**
+
+```md
+| `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register, or the first time an older parent account signs in (`spec/roles/parent.md` §2) |
+```
+
+**Reason:** as T-JM-76/1.

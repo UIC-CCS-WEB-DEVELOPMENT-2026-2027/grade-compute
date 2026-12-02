@@ -6,6 +6,7 @@ use Database\Factories\ProfileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 
 class Profile extends Model
 {
@@ -63,5 +64,11 @@ class Profile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** One of the parent-link variants, at random (spec/roles/parent.md §2, the A/B test). */
+    public static function randomLinkVariant(): string
+    {
+        return Arr::random(ParentLink::METHODS);
     }
 }

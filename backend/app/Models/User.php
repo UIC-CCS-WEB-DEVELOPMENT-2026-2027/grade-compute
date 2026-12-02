@@ -147,6 +147,24 @@ class User extends Authenticatable
         return $profile;
     }
 
+    /**
+     * A parent's A/B variant for linking a student (spec/roles/parent.md §2): given
+     * at random when they register, or now if the account was made before the
+     * variants existed. Null for every other role.
+     */
+    public function parentLinkVariant(): ?string
+    {
+        if ($this->role !== 'parent') {
+            return null;
+        }
+        $profile = $this->ensureProfile();
+        if ($profile->parent_link_variant === null) {
+            $profile->update(['parent_link_variant' => Profile::randomLinkVariant()]);
+        }
+
+        return $profile->parent_link_variant;
+    }
+
     public function computationRules(): HasMany
     {
         return $this->hasMany(ComputationRule::class);
