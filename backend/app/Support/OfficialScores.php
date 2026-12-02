@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Writing official scores (spec/roles/professor.md §5): the saves of
@@ -21,6 +22,25 @@ class OfficialScores
     public static function lock(int $taskId, int $enrolmentId): ?Score
     {
         return Score::where('task_id', $taskId)->where('enrolment_id', $enrolmentId)->lockForUpdate()->first();
+    }
+
+    /**
+     * The score rows of many cells at once, locked until the save's transaction
+     * ends, by "taskId:enrolmentId": one query however large the save.
+     *
+     * @param  array<int, array{taskId: int|string, enrolmentId: int}>  $entries  cells of saved tasks
+     * @return Collection<string, Score>
+     */
+    public static function lockAll(array $entries): Collection
+    {
+        if ($entries === []) {
+            return new Collection;
+        }
+
+        return Score::whereIn('task_id', array_unique(array_column($entries, 'taskId')))
+            ->whereIn('enrolment_id', array_unique(array_column($entries, 'enrolmentId')))
+            ->lockForUpdate()->get()
+            ->keyBy(fn (Score $score) => $score->task_id.':'.$score->enrolment_id);
     }
 
     /** Whether the score changed since it was loaded with `updatedAt` (null: it had none). */

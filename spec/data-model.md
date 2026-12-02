@@ -210,6 +210,7 @@ isn't a change. Rows are never edited.
 | --- | --- | --- |
 | `id` | id | |
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `term` | enum: `prelim`, `midterm`, `finals`, default `prelim` | The term's sheet the session is on (T-JM-87). Sessions made before it are on the class's first term, `prelim`, through the default |
 | `held_on` | date | Unique per class |
 | timestamps | | |
 
@@ -450,6 +451,7 @@ Only display choices for one browser, in `localStorage`:
 - `compugrade-sidebar-minimized` (`"1"` or `"0"`)
 - `compugrade_rule_thumbnail`
 - `compugrade-display`: a copy of the signed-in account's `display_preferences`, so the first screen draws with them (F21). It's replaced when another account signs in and removed by Delete my account
+- `compugrade-record-items-row` (`"above"` or `"below"`): where the class record's Number of items row is (`spec/roles/professor.md` §5, T-JM-86)
 
 `compugrade_db`, `activeUserId`, `compugrade-account` and the legacy keys are no longer written,
 and the app deletes them when it finds them (T-JM-6).

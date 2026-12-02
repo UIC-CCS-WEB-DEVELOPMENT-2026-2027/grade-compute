@@ -18,6 +18,7 @@ import {
     formatSheetNumber,
     getCellText,
     getComputedValues,
+    getOpeningTerm,
     getOutcomeFooters,
     getPassSummary,
     getRecordErrors,
@@ -73,6 +74,21 @@ describe("the saved data", () => {
         expect(SAVED[cellKey(101, 16)]).toEqual({ saved: null, updatedAt: null });
         expect(getCellText(EMPTY_EDITS, SAVED, cellKey(101, 1))).toBe("5");
         expect(getCellText(EMPTY_EDITS, SAVED, cellKey(101, 16))).toBe("");
+    });
+});
+
+describe("the sheet it opens on", () => {
+    const terms = [{ key: "prelim" }, { key: "midterm" }, { key: "finals" }];
+    const task = (term) => ({ ...TASKS[0], term });
+
+    it("opens on the latest term that has tasks", () => {
+        expect(getOpeningTerm(terms, [task("prelim"), task("midterm")])).toBe("midterm");
+        expect(getOpeningTerm(terms, [task("finals"), task("prelim")])).toBe("finals");
+    });
+
+    it("opens on the first term when no term has tasks, or only a term the class doesn't use", () => {
+        expect(getOpeningTerm(terms, [])).toBe("prelim");
+        expect(getOpeningTerm(terms.slice(0, 2), [task("finals")])).toBe("prelim");
     });
 });
 

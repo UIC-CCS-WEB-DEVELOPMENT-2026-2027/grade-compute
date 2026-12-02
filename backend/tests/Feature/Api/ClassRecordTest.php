@@ -6,6 +6,7 @@
 // saved elsewhere, each change to a saved score recorded, and what the student
 // sees.
 
+use App\Http\Requests\Professor\SaveClassRecordRequest;
 use App\Models\AttendanceMark;
 use App\Models\ClassSession;
 use App\Models\ComputationRule;
@@ -197,14 +198,34 @@ it("refuses cells and tasks that aren't the class's, and new tasks without a key
     ]);
 });
 
-it('refuses a criterion the rule does not have, and more than 500 scores', function () {
+it('refuses a criterion the rule does not have, and more cells than the sheet holds', function () {
     saveRecord(['tasks' => [newRecordTask('new-1', ['criterionKey' => 'quizzes'])]])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['tasks.0.criterionKey' => "Choose one of this class's criteria."]);
 
-    saveRecord(['scores' => array_fill(0, 501, recordCell($this->lab->id, '1'))])
+    // One student and Lab 1, plus one new task: two cells at most.
+    saveRecord([
+        'tasks' => [newRecordTask('new-1')],
+        'scores' => [recordCell($this->lab->id, '1'), recordCell('new-1', '1'), recordCell($this->lab->id, '2')],
+    ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['scores' => 'Save at most 500 scores at a time.']);
+        ->assertJsonValidationErrors(['scores' => SaveClassRecordRequest::TOO_MANY_SCORES]);
+});
+
+it('saves a whole sheet of 40 students and 50 tasks in one save, with no fixed limit', function () {
+    $enrolments = Enrolment::factory()->count(39)->create(['school_class_id' => $this->class->id])
+        ->push($this->enrolment);
+    $tasks = collect(range(1, 50))->map(fn ($n) => newRecordTask("new-$n", ['title' => 'Lab '.($n + 1), 'maxScore' => 10]));
+    $scores = $tasks->flatMap(fn ($task) => $enrolments->map(fn ($enrolment) => [
+        'taskId' => $task['key'], 'enrolmentId' => $enrolment->id, 'officialScore' => '7', 'updatedAt' => null,
+    ]));
+
+    $started = microtime(true);
+    saveRecord(['tasks' => $tasks->all(), 'scores' => $scores->all()])->assertOk();
+    $seconds = microtime(true) - $started;
+
+    expect(Score::whereNotNull('official_score')->count())->toBe(2000);
+    expect($seconds)->toBeLessThan(10);
 });
 
 it("is only for the class's professor", function () {
@@ -287,6 +308,25 @@ describe('attendance in the same save (T-JM-87)', function () {
         saveRecord(['sessions' => [['key' => 's-1', 'term' => 'finals', 'heldOn' => '2026-12-01']]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['sessions.0.term' => "Choose one of the class's terms."]);
+    });
+
+    it('takes up to one mark per student and session, with no fixed limit', function () {
+        // One student and one new session: one mark at most.
+        $mark = ['sessionId' => 's-1', 'enrolmentId' => $this->enrolment->id, 'status' => 'present'];
+        saveRecord([
+            'sessions' => [['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-18']],
+            'marks' => [$mark, $mark],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['marks' => SaveClassRecordRequest::TOO_MANY_MARKS]);
+
+        // 40 students and 20 sessions: 800 marks in one save.
+        $enrolments = Enrolment::factory()->count(39)->create(['school_class_id' => $this->class->id])
+            ->push($this->enrolment);
+        $sessions = collect(range(1, 20))->map(fn ($n) => ['key' => "s-$n", 'term' => 'prelim', 'heldOn' => sprintf('2026-08-%02d', $n)]);
+        $marks = $sessions->flatMap(fn ($session) => $enrolments->map(fn ($enrolment) => [
+            'sessionId' => $session['key'], 'enrolmentId' => $enrolment->id, 'status' => 'late',
+        ]));
+        saveRecord(['sessions' => $sessions->all(), 'marks' => $marks->all()])->assertOk();
+        expect(AttendanceMark::count())->toBe(800);
     });
 
     it('takes no sessions or marks while attendance is off', function () {
