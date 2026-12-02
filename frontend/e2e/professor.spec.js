@@ -195,20 +195,22 @@ test("class settings change the terms and outcomes, and attendance is taken", as
     await page.getByRole("switch", { name: "Take attendance" }).click();
     await expect(page.getByLabel("An absence counts")).toHaveValue("1");
     await page.getByRole("button", { name: "Save attendance" }).click();
-    await expect(page.getByRole("tab", { name: "Attendance" })).toBeVisible();
+    await expect(page.getByText("Changes saved.").first()).toBeVisible();
+    // Attendance has no tab of its own: it's on each term's sheet (T-JM-87).
+    await expect(page.getByRole("tab", { name: "Attendance" })).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Class record" }).click();
     await expect(page.getByRole("tab", { name: "Term 1" })).toBeVisible();
     await expect(page.getByText("No course outcomes yet")).toHaveCount(0);
 
-    await page.getByRole("tab", { name: "Attendance" }).click();
-    await expect(page.getByText("No sessions yet")).toBeVisible();
-    await page.getByRole("button", { name: "Add session" }).click();
-    await page
-        .getByRole("group", { name: "Cara Attend's mark" })
-        .getByRole("button", { name: "Late" })
-        .click();
-    await page.getByRole("button", { name: "Save marks" }).click();
-    await expect(page.getByText("Marks saved.")).toBeVisible();
-    await expect(page.getByText("0.5 absences (0 absent, 1 late)")).toBeVisible();
+    const sheet = page.getByRole("region", { name: "Term 1 sheet" });
+    await sheet.getByLabel("Date of a new session", { exact: true }).fill("2026-11-10");
+    await sheet.getByLabel("Date of the new session for Cara Attend").fill("L");
+    await expect(sheet.getByLabel("Date of the new session for Cara Attend")).toHaveValue("0.5");
+    await page.getByRole("button", { name: "Save 2 changes" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(sheet.getByLabel("Nov 10 for Cara Attend")).toHaveValue("0.5");
+    const cara = sheet.getByRole("row", { name: /Cara Attend/ });
+    await expect(cara.getByRole("cell").nth(-2)).toHaveText("0.5");
+    await expect(cara.getByRole("cell").last()).toHaveText("Active");
 });
