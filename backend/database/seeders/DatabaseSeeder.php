@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class,
             ComputationRuleSeeder::class,
+            LevelTemplateSeeder::class,
             SubjectSeeder::class,
             SchoolClassSeeder::class,
             VerificationRequestSeeder::class,
