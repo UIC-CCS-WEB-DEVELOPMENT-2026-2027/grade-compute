@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ClassController as AdminClassController;
+use App\Http\Controllers\Admin\ParentLinkController as AdminParentLinkController;
 use App\Http\Controllers\Admin\SubjectController as AdminSubjectController;
 use App\Http\Controllers\Admin\SummaryController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -152,6 +154,11 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::get('/classes/{class}', [AdminClassController::class, 'show'])->whereNumber('class');
         Route::get('/subjects', [AdminSubjectController::class, 'index']);
         Route::patch('/subjects/{subject}', [AdminSubjectController::class, 'update'])->whereNumber('subject');
+        Route::get('/parent-links', [AdminParentLinkController::class, 'index']);
+        Route::post('/parent-links/{parentLink}/approve', [AdminParentLinkController::class, 'approve'])->whereNumber('parentLink');
+        Route::post('/parent-links/{parentLink}/reject', [AdminParentLinkController::class, 'reject'])->whereNumber('parentLink');
+        Route::delete('/parent-links/{parentLink}', [AdminParentLinkController::class, 'destroy'])->whereNumber('parentLink');
+        Route::get('/audit-logs', [AuditLogController::class, 'index']);
     });
 
     // Rules (§5.5)
