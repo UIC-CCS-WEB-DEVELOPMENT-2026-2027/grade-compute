@@ -10,6 +10,7 @@ use App\Models\ParentLink;
 use App\Models\QaTester;
 use App\Models\SchoolClass;
 use App\Models\Score;
+use App\Models\ScoreChange;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\VerificationRequest;
@@ -174,11 +175,193 @@ it("leaves out a role stage the tester doesn't test, even the one named", functi
         ->and($this->student->linksAsStudent()->count())->toBe(0);
 });
 
-it("can't build the professor's stages before the professor's workspace", function () {
-    $this->tester->update(['roles' => ['student', 'professor', 'admin']]);
+/** A tester who tests the professor (and the student and admin), with their accounts. */
+function qaProfessorTester(object $test): User
+{
+    $test->tester->update(['roles' => ['student', 'professor', 'admin']]);
+    qaAccount('reyes', 'admin');
+    $professor = qaAccount('reyes', 'professor');
+    $professor->update(['status' => 'pending']);
 
-    qaReset('reyes', 'midterm-plan')->expectsOutputToContain("needs the professor's workspace")->assertFailed();
+    return $professor;
+}
+
+/** The professor's QA203 class for a section. */
+function qaProfessorClass(User $professor, string $section): SchoolClass
+{
+    return SchoolClass::where('professor_id', $professor->id)->where('program_section', $section)
+        ->with(['subject', 'computationRule'])->sole();
+}
+
+/** A class's professor's tasks in a term: title => [maximum, the student's official score]. */
+function qaOfficialScores(SchoolClass $class, string $term): array
+{
+    return $class->tasks()->whereNull('enrolment_id')->where('term', $term)->with('scores')->orderBy('id')->get()
+        ->mapWithKeys(fn (Task $task) => [$task->title => [$task->max_score, $task->scores->sole()->official_score]])
+        ->all();
+}
+
+it('can restore every role checkpoint', function () {
+    expect(Checkpoints::NOT_BUILT)->toBe([]);
+});
+
+it("builds the professor's class: the professor approved, Web Lab Rule, the student with official Prelim scores", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'professor-class')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect($professor->refresh()->status)->toBe('active')
+        ->and($class->subject->only('subject_code', 'subject_name'))->toBe(['subject_code' => 'QA203', 'subject_name' => 'Web Development'])
+        ->and($class->only('status', 'units', 'created_by', 'grading_periods', 'attendance'))
+        ->toBe(['status' => 'verified', 'units' => 3, 'created_by' => $professor->id, 'grading_periods' => 'prelim-midterm-finals', 'attendance' => null])
+        ->and($class->join_code)->toMatch('/^['.SchoolClass::JOIN_CODE_CHARACTERS.']{8}$/')
+        ->and($class->computationRule->only('rule_name', 'user_id', 'effective_multipliers'))
+        ->toBe(['rule_name' => 'Web Lab Rule', 'user_id' => $professor->id, 'effective_multipliers' => ['labs' => 0.6, 'exam' => 0.4]])
+        ->and($class->computationRule->settings['passingGrade'])->toBe(75)
+        ->and($class->enrolments()->sole()->student_id)->toBe($this->student->id)
+        ->and(qaOfficialScores($class, 'prelim'))->toBe(['Lab 1' => [50, 42], 'Prelim Exam' => [100, 81]])
+        ->and(Score::whereNotNull('official_score')->where('official_scored_by', $professor->id)->whereNotNull('official_scored_at')->count())->toBe(2)
+        ->and(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA203', 'QA204']);
+});
+
+it("needs the professor's account for the professor's class", function () {
+    $this->tester->update(['roles' => ['student', 'professor', 'admin']]);
+    qaAccount('reyes', 'admin');
+
+    qaReset('reyes', 'professor-class')->expectsOutputToContain('has no professor account yet')->assertFailed();
+});
+
+it('builds the second section with joining off', function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'second-section')->assertSuccessful();
+
+    $second = qaProfessorClass($professor, 'BSIT-2B');
+    expect($second->only('units', 'join_code', 'status'))->toBe(['units' => 3, 'join_code' => null, 'status' => 'verified'])
+        ->and($second->computationRule->rule_name)->toBe('Web Lab Rule')
+        ->and($second->subject_id)->toBe(qaProfessorClass($professor, 'BSIT-2A')->subject_id)
+        ->and($second->enrolments()->count())->toBe(0);
+});
+
+it("corrects Lab 1 with a recorded change, keeping the first score's time", function () {
+    $professor = qaProfessorTester($this);
+    qaReset('reyes', 'midterm-work')->assertSuccessful();
+    $firstScored = Score::where('official_score', 42)->sole()->official_scored_at;
+
+    qaReset('reyes', 'score-corrected')->assertSuccessful();
+
+    $lab1 = Score::whereHas('task', fn ($task) => $task->where('title', 'Lab 1'))->sole();
+    expect($lab1->official_score)->toBe(45)
+        ->and($lab1->official_scored_at->toDateString())->toBe($firstScored->toDateString())
+        ->and(ScoreChange::where('score_id', $lab1->id)->sole()->only('old_score', 'new_score', 'changed_by', 'reason'))
+        ->toBe(['old_score' => 42, 'new_score' => 45, 'changed_by' => $professor->id, 'reason' => 'Rechecked against the rubric']);
+});
+
+it("fixes the second section's units and gives it a code again", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'section-fixed')->assertSuccessful();
+
+    $second = qaProfessorClass($professor, 'BSIT-2B');
+    expect($second->units)->toBe(2)
+        ->and($second->join_code)->toMatch('/^['.SchoolClass::JOIN_CODE_CHARACTERS.']{8}$/')
+        ->and(qaProfessorClass($professor, 'BSIT-2A')->units)->toBe(3);
+});
+
+it("adds the professor's Midterm tasks and the student's official scores", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'professor-midterm')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect(qaOfficialScores($class, 'midterm'))->toBe(['Lab 2' => [50, 47], 'Midterm Exam' => [100, 88]])
+        ->and(qaOfficialScores($class, 'prelim'))->toBe(['Lab 1' => [50, 45], 'Prelim Exam' => [100, 81]])
+        ->and($class->tasks()->where('term', 'midterm')->pluck('sequence_number')->all())->toBe([1, 1]);
+});
+
+it("sets BSIT-2A's level and course outcomes, and BSIT-2B's three terms", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'class-outcomes')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect($class->school_level)->toBe('college')
+        ->and($class->course_outcomes)->toBe(Checkpoints::COURSE_OUTCOMES)
+        ->and($class->grading_periods)->toBe('prelim-midterm-finals')
+        ->and(qaProfessorClass($professor, 'BSIT-2B')->grading_periods)->toBe('three-terms');
+});
+
+it('takes attendance: the student present yesterday and late today, in Manila', function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'attendance')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    $today = now('Asia/Manila');
+    expect($class->attendance)->toBe(Checkpoints::ATTENDANCE)
+        ->and($class->sessions()->with('marks')->get()
+            ->map(fn ($session) => [$session->held_on->toDateString(), $session->marks->sole()->status])->all())
+        ->toBe([[$today->copy()->subDay()->toDateString(), 'present'], [$today->toDateString(), 'late']]);
+});
+
+it('copies Web Lab Rule at 50/50 and keeps the original', function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'lab-rule-copy')->assertSuccessful();
+
+    $rules = $professor->computationRules()->get()->keyBy('rule_name');
+    expect($rules->keys()->sort()->values()->all())->toBe(['Web Lab Rule', 'Web Lab Rule (50/50)'])
+        ->and($rules['Web Lab Rule (50/50)']->effective_multipliers)->toBe(['labs' => 0.5, 'exam' => 0.5])
+        ->and($rules['Web Lab Rule (50/50)']->copied_from_rule_id)->toBe($rules['Web Lab Rule']->id)
+        ->and($rules['Web Lab Rule']->effective_multipliers)->toBe(['labs' => 0.6, 'exam' => 0.4]);
+});
+
+it("takes the professor back to no classes or rules before the professor's class, and keeps the account", function () {
+    $professor = qaProfessorTester($this);
+    qaReset('reyes', 'finals')->assertSuccessful();
+    expect(SchoolClass::where('professor_id', $professor->id)->count())->toBe(2);
+
     qaReset('reyes', 'prelims-fixed')->assertSuccessful();
+
+    expect(SchoolClass::where('professor_id', $professor->id)->count())->toBe(0)
+        ->and($professor->computationRules()->count())->toBe(0)
+        ->and(User::whereKey($professor->id)->exists())->toBeTrue()
+        ->and(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA204']);
+});
+
+it("leaves out the professor's stages for a tester who doesn't test the professor", function () {
+    $this->tester->update(['roles' => ['student', 'admin']]);
+    qaAccount('reyes', 'admin');
+
+    qaReset('reyes', 'lab-rule-copy')->assertSuccessful();
+
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA204'])
+        ->and(SchoolClass::whereHas('subject', fn ($subject) => $subject->where('subject_code', 'QA203'))->count())->toBe(0);
+});
+
+it("explains that a professor's stage needs QA203 when the tester didn't make it", function () {
+    // A tester with the professor but not the admin never got the task that makes QA203.
+    $this->tester->update(['roles' => ['student', 'professor']]);
+    qaAccount('reyes', 'professor');
+
+    qaReset('reyes', 'second-section')->expectsOutputToContain('has no Web Lab Rule')->assertFailed();
+});
+
+it('builds the whole term for a tester who tests every role', function () {
+    $this->tester->update(['roles' => ['student', 'professor', 'admin', 'parent']]);
+    $admin = qaAccount('reyes', 'admin');
+    $professor = qaAccount('reyes', 'professor');
+    $parent = qaAccount('reyes', 'parent');
+
+    qaReset('reyes', 'finals')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA203'])
+        ->and($class->tasks()->whereNull('enrolment_id')->count())->toBe(4)
+        ->and($class->sessions()->count())->toBe(2)
+        ->and($this->student->linksAsStudent()->sole()->only('parent_id', 'decided_by'))
+        ->toBe(['parent_id' => $parent->id, 'decided_by' => $admin->id]);
 });
 
 it('takes the student back to a new account at signed-up, links and guardians included', function () {
