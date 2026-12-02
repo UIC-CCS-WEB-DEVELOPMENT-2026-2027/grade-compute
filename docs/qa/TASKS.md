@@ -942,7 +942,32 @@ You know everything your administrator account did this term, newest first, with
 
 The activity log, newest first, filtered to the tester's administrator, lists what they did in this term's tasks: `user.temporary_password` for the student (QA-36), `parent_link.approved` for Rosa Villanueva as Mother (QA-34), `verification_request.rejected` for QA204 with the note (QA-27) and `professor.approved` (QA-16), each with its Manila date and time. Only actions done in the app are there: restoring a checkpoint writes no entries. No entry shows a password, and nothing on the screen changes or deletes an entry.
 
-## QA-44 · Keep a copy of your records
+## QA-44 · What your parent sees
+
+- Roles: professor, parent
+- Starts from: finals
+
+### Goal
+
+Your parent account, linked to your student as Mother, sees the same official QA203 grades your professor account gave your student, term by term, and nothing your student entered themselves: no QA201 or QA202, no self-reported scores, no targets.
+
+### Parts
+
+1. As your professor: read your student's official Prelim and Midterm grades in QA203 BSIT-2A.
+2. As your parent: find your student's official subjects and QA203's grades, term by term, and check that they match.
+
+### Steps
+
+1. Sign in as your professor and find your student's official grades in QA203 BSIT-2A.
+2. Sign in as your parent and find your linked student.
+3. Find QA203 among your student's subjects this semester, and open its grades.
+4. Look at the Prelim, the Midterm and the Finals, and compare them with what your professor gave.
+
+### Expected result (reviewer only)
+
+The parent sees one card for the student (their section, "your mother") with this semester's official subjects: only QA203 Web Development, final grade 89% (the mean of 86.4 and 91.6), Passing. QA201 and QA202 are the student's own subjects and don't appear. The student's subjects list says the same, with "Prof. <professor's name> · BSIT-2A". QA203's grades, read-only: Prelim grade 86.4% (Labs 90%: Lab 1 45 / 50; Exam 81%: Prelim Exam 81 / 100), Midterm grade 91.6% (Lab 2 47 / 50, Midterm Exam 88 / 100), Finals "—" with "No grades yet" and "No tasks yet." under Labs 60% and Exam 40%; Final grade 89%. Nothing can be typed or changed, and no self-reported score, custom task, target or plan shows. The professor's roster shows the same 86.4 and 91.6.
+
+## QA-45 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
@@ -961,7 +986,7 @@ You have a file on your computer with everything your student account holds in C
 
 A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
 
-## QA-45 · Links that go nowhere
+## QA-46 · Links that go nowhere
 
 - Roles: student
 - Starts from: finals
@@ -981,7 +1006,7 @@ A classmate sent you two links on the test site. You know what CompUGrade shows 
 
 The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
 
-## QA-46 · Try leaving with a spare account
+## QA-47 · Try leaving with a spare account
 
 - Roles: student
 - Starts from: finals
