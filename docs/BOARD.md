@@ -956,6 +956,8 @@ owner makes its decisions during implementation.
 - Spec: owner decisions, 2026-12-03 (visual aids for the guide: Mermaid for most diagrams, draw.io for the showpieces; the Markdown stays the source). Takes over the `docs/defense/` refresh that T-JM-60 left for after T-JM-9 to T-JM-11, now that the role workflow is done. No spec change, no new dependency
 - Done when:
   - every chapter matches the code on `main` (the Laravel API, the role workspaces, class records), with its "Last checked against" updated; a feature folder without a chapter gets one
+  - the back end is split as the owner chose (2026-12-03): a new `backend.md` for what every request shares (routes, Sanctum, middleware, Form Requests, policies, Resources, migrations); each feature chapter's trace runs from React to MySQL; new `professor.md`, `admin.md`, `parent.md` and `qa.md`
+  - the three rehearsal files match the code on `main` (owner, 2026-12-03); their date lines stay empty
   - each chapter's trace has a Mermaid sequence diagram; `architecture.md` has a Mermaid diagram of the database tables, taken from the migrations; the grade maths has flowcharts for the 3-state score pick and the sandbox solver, and a worked example from one rule and set of scores to the final grade
   - the architecture overview and the role-and-route map are draw.io diagrams, saved as `.drawio.svg` in `docs/defense/diagrams/`
   - each chapter's likely questions are collapsible `<details>` blocks, for self-quizzing
@@ -967,8 +969,9 @@ owner makes its decisions during implementation.
 - Areas: docs/defense/ (`README.md`, `export/`), .claude/skills/defense-update/
 - Spec: owner decisions, 2026-12-03 (both a deck and a PDF, made from the guide; the PDF is committed so teammates can download it). No spec change. After T-JM-91
 - Done when:
-  - a slide deck made from the guide with the account's Slides artifact type (the diagrams, the traces, the worked grade maths, question slides), downloadable as `.pptx`; `docs/defense/README.md` links to it
-  - a PDF study pack made from the guide's Markdown and the exported diagrams (contents page, chapters, diagrams, worked examples, self-quiz), committed as `docs/defense/export/<prelim|midterm|final>.pdf`
+  - one deck and one PDF per defense (prelim, midterm, final; owner, 2026-12-03): each covers the whole guide plus that defense's rehearsal file
+  - each deck is made from the guide with the account's Slides artifact type (the diagrams, the traces, the worked grade maths, question slides), downloadable as `.pptx`; `docs/defense/README.md` links to them
+  - each PDF study pack is made from the guide's Markdown and the exported diagrams (contents page, chapters, diagrams, worked examples, self-quiz), committed as `docs/defense/export/<prelim|midterm|final>.pdf`
   - the script that builds the PDF lives in `.claude/skills/defense-update/` and runs on Python and the draw.io desktop app's command-line export; any Python package or `npx @mermaid-js/mermaid-cli` (if draw.io can't export Mermaid from its command line) is named and approved by the owner first; no diagram is sent to an online rendering service
   - neither output is edited by hand: the skill's Trigger B makes both fresh before each defense, and its instructions say how
 
