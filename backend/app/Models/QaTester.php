@@ -57,10 +57,14 @@ class QaTester extends Model
         return $this->hasMany(QaAssignment::class);
     }
 
-    /** The tester's account for one role, if it exists. */
+    /**
+     * The tester's account for one role, if it exists: `<lastname>.<role>@qa.test`,
+     * not one of their qa:roster students.
+     */
     public function account(string $role): ?User
     {
-        return $this->users()->where('role', $role)->first();
+        return $this->users()->where('role', $role)
+            ->where('email', QaSite::email($this->lastname, $role))->first();
     }
 
     /**

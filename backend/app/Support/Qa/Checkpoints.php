@@ -251,6 +251,8 @@ class Checkpoints
         }
 
         DB::transaction(function () use ($tester, $stages) {
+            // qa:roster's students aren't part of any checkpoint.
+            QaRoster::delete($tester);
             if ($stages === ['start']) {
                 self::deleteRegisteredAccounts($tester);
 
