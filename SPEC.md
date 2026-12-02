@@ -82,6 +82,9 @@ up from task to task and is reset only by the owner, with
 `php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
 from. Every role is tested there (`QA_ROLES=student,professor,admin,parent`), and every
 checkpoint can be restored, the professor's, administrator's and parent's included (T-JM-78).
+For a full class, `php artisan qa:roster <tester>` adds 40 made-up students with Prelim scores to
+the tester's professor class (`spec/data-model.md` §5); production has its own demo class with
+the same roster (T-JM-89).
 QA exists only on the test site and locally: with `APP_ENV=production` the seeder and every
 `qa:` command refuse to run, and no account belongs to a tester. Testers ask for their tasks and
 give feedback on the QA task panel (F25), which production leaves out.
@@ -404,3 +407,4 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-02:** `spec/roles/professor.md` and `spec/roles/admin.md`: `[BUILT]`, without the "not built yet" and "writes the wording" lines; Excel stays `[PLANNED]` (T-JM-80, owner approved, 2026-12-02).
 - **2026-12-02:** `spec/api.md`: the professor, parent and administrator endpoints are built (T-JM-80, owner approved, 2026-12-02).
 - **2026-12-02:** §5 (`spec/data-model.md`): the role workspaces use their tables, and the emptied "Planned for the professor workspace's settings" list is removed (T-JM-80, owner approved, 2026-12-02).
+- **2026-12-03:** §2 and §5 (`spec/data-model.md`): the demo roster (40 made-up students with Prelim scores in a class laid out like the college sheet) and `qa:roster` (T-JM-89, owner approved, 2026-12-02).
