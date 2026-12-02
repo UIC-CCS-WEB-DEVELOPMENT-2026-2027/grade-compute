@@ -64,6 +64,14 @@ const savedText = (savedCells, key) => {
     return saved === null || saved === undefined ? "" : String(saved);
 };
 
+// The term whose sheet opens when the link names none: the latest of the
+// class's terms with a saved task, so a finished Prelim doesn't come first
+// (owner decision, 2026-12-03); the first term when none has one.
+export function getOpeningTerm(terms, tasks) {
+    const used = new Set(tasks.map((task) => task.term));
+    return terms.findLast((term) => used.has(term.key))?.key ?? terms[0].key;
+}
+
 // ---------------------------------------------------------------------------
 // Tasks, saved and new, with what was typed over them
 // ---------------------------------------------------------------------------
