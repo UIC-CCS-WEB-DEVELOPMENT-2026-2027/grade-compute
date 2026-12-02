@@ -16,11 +16,11 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pager } from "@/features/admin/components/Pager";
 import { ProposeLinkDialog } from "@/features/admin/components/ProposeLinkDialog";
-import { RejectRequestDialog } from "@/features/admin/components/RejectRequestDialog";
+import { RejectWithNoteDialog } from "@/features/admin/components/RejectWithNoteDialog";
 import { formatDay } from "@/features/admin/lib/dates";
 import { describeClass, REQUEST_STATUSES, requestStatusLabel } from "@/features/admin/lib/requests";
 import { useApiData } from "@/hooks/useApiData";
-import { fetchVerificationRequests } from "@/services/admin";
+import { fetchVerificationRequests, rejectVerificationRequest } from "@/services/admin";
 
 export function AdminRequests() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -166,8 +166,12 @@ export function AdminRequests() {
                     setToLink(null);
                 }}
             />
-            <RejectRequestDialog
-                request={toReject}
+            <RejectWithNoteDialog
+                open={toReject !== null}
+                title={`Reject ${toReject?.subjectCode}?`}
+                description={`${toReject?.student.name}'s subject stays usable, marked "Not verified". They see your note.`}
+                reader="student"
+                reject={(note) => rejectVerificationRequest(toReject.id, note)}
                 onClose={() => setToReject(null)}
                 onRejected={(request) => {
                     setStatus(`${request.student.name}'s ${request.subjectCode} was rejected.`);

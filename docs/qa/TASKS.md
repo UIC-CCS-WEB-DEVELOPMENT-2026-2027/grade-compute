@@ -920,7 +920,27 @@ You know in which term QA201's grade was highest, in which terms it reached its 
 
 QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
 
-## QA-43 · Keep a copy of your records
+## QA-43 · What your administrator did
+
+- Roles: admin
+- Starts from: finals
+
+### Goal
+
+You know everything your administrator account did this term, newest first, with when each happened, and you know that nobody can change or delete that record.
+
+### Steps
+
+1. Sign in as your administrator.
+2. Find the record of what administrators did.
+3. Show only what your administrator did.
+4. Find when your administrator approved your professor account and your parent's link.
+
+### Expected result (reviewer only)
+
+The activity log, newest first, filtered to the tester's administrator, lists what they did in this term's tasks: `user.temporary_password` for the student (QA-36), `parent_link.approved` for Rosa Villanueva as Mother (QA-34), `verification_request.rejected` for QA204 with the note (QA-27) and `professor.approved` (QA-16), each with its Manila date and time. Only actions done in the app are there: restoring a checkpoint writes no entries. No entry shows a password, and nothing on the screen changes or deletes an entry.
+
+## QA-44 · Keep a copy of your records
 
 - Roles: student
 - Starts from: finals
@@ -939,7 +959,7 @@ You have a file on your computer with everything your student account holds in C
 
 A JSON file of everything the account owns: the profile, the rules (My Lecture Rule), the enrolments with their tasks, scores and term plans, the guardian details. Its records keep their database column names. No password or other account's data is in it.
 
-## QA-44 · Links that go nowhere
+## QA-45 · Links that go nowhere
 
 - Roles: student
 - Starts from: finals
@@ -959,7 +979,7 @@ A classmate sent you two links on the test site. You know what CompUGrade shows 
 
 The first shows "This subject isn't available" ("It may have been removed, or it belongs to another account.") with "Back to My Subjects", and no data of another account. The second shows "This page doesn't exist" ("The link may be wrong, or the page has moved.") with "Go to the Dashboard".
 
-## QA-45 · Try leaving with a spare account
+## QA-46 · Try leaving with a spare account
 
 - Roles: student
 - Starts from: finals

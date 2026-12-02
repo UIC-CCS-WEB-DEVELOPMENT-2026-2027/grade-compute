@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import {
+    approveParentLink,
     approveProfessor,
     createAdministrator,
     fetchAdminClass,
@@ -10,11 +11,15 @@ import {
     fetchAdminSubjects,
     fetchAdminSummary,
     fetchAdminUser,
+    fetchAuditLogs,
+    fetchParentLinkRequests,
     fetchAdminUsers,
     fetchVerificationRequests,
     proposeLink,
+    rejectParentLink,
     rejectProfessor,
     rejectVerificationRequest,
+    removeParentLink,
     setAccountStatus,
     setTemporaryPassword,
     updateSubject,
@@ -117,5 +122,29 @@ describe("admin service (T-JM-71)", () => {
         expect((await fetchAdminSubjects({ search: "IT" })).items).toEqual([{ id: 5 }]);
         expect((await updateSubject(5, { subjectName: "Web" })).subjectName).toBe("Web");
         expect(server.callsTo("GET", "/admin/subjects")[0].query).toEqual({ search: "IT" });
+    });
+
+    it("decides and removes parent links, and reads the activity log (T-JM-75)", async () => {
+        const page = { data: [{ id: 4 }], meta: { current_page: 1, last_page: 1, total: 1 } };
+        const server = fakeApi({
+            "GET /admin/parent-links": () => page,
+            "GET /admin/audit-logs": () => page,
+            "POST /admin/parent-links/:id/approve": () => ({ data: { id: 4, status: "approved" } }),
+            "POST /admin/parent-links/:id/reject": () => ({ data: { id: 4, status: "rejected" } }),
+            "DELETE /admin/parent-links/:id": () => ({ status: 204 }),
+        });
+
+        expect((await fetchParentLinkRequests({ status: "pending" })).items).toEqual([{ id: 4 }]);
+        expect((await approveParentLink(4)).status).toBe("approved");
+        expect((await rejectParentLink(4, "No.")).status).toBe("rejected");
+        await removeParentLink(4);
+        expect((await fetchAuditLogs({ action: "user.created" })).total).toBe(1);
+        expect(server.callsTo("POST", "/admin/parent-links/4/reject")[0].body).toEqual({
+            note: "No.",
+        });
+        expect(server.callsTo("DELETE", "/admin/parent-links/4")).toHaveLength(1);
+        expect(server.callsTo("GET", "/admin/audit-logs")[0].query).toEqual({
+            action: "user.created",
+        });
     });
 });

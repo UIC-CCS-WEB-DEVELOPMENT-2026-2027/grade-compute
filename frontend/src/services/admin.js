@@ -112,3 +112,36 @@ export async function updateSubject(id, fields) {
     notifyDataChanged();
     return response.data.data;
 }
+
+// GET /api/admin/parent-links: params { status, page }; waiting ones first,
+// never one still waiting for the student.
+export async function fetchParentLinkRequests(params = {}, { signal } = {}) {
+    const response = await api.get("/admin/parent-links", { params, signal });
+    return toPage(response.data);
+}
+
+// POST /api/admin/parent-links/{id}/approve: the parent sees the student.
+export async function approveParentLink(id) {
+    const response = await api.post(`/admin/parent-links/${id}/approve`);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/admin/parent-links/{id}/reject: { note } for the parent.
+export async function rejectParentLink(id, note) {
+    const response = await api.post(`/admin/parent-links/${id}/reject`, { note });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// DELETE /api/admin/parent-links/{id}: 204.
+export async function removeParentLink(id) {
+    await api.delete(`/admin/parent-links/${id}`);
+    notifyDataChanged();
+}
+
+// GET /api/admin/audit-logs: params { userId, action, from, to, page } (days, Y-m-d).
+export async function fetchAuditLogs(params = {}, { signal } = {}) {
+    const response = await api.get("/admin/audit-logs", { params, signal });
+    return toPage(response.data);
+}
