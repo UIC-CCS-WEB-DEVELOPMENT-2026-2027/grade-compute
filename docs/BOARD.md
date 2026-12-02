@@ -455,7 +455,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-76 · Parent: the link variant and linking a student
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-parent-link
 - Areas: new folders `frontend/src/features/parent/`, `frontend/src/pages/parent/`; auth (registration); backend-api (`POST /api/parent-links`, registration); backend-data only if a column is missing (LOCK-data)
 - Spec: `spec/roles/parent.md` §1, §2 (the A/B test: a random variant for every parent on every site, owner decision, 2026-12-01); `spec/api.md` §5.7. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: registering as a parent stores a variant chosen at random; "Link a student" asks only for the parent's variant's fields and answers as §2 describes for A, B and C (C always "Request sent…"), with 403 for another variant's fields and the 5-a-minute limit; the parent sees each request's status; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
