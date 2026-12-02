@@ -581,7 +581,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-90 · Docs and archive after the class-record run
 
-- State: todo
+- State: claimed by June-05 on 2026-12-03, branch Manla_docs-record-cleanup
 - Areas: docs/ (outside `docs/defense/` and the contents of `docs/archive/`); `AGENTS.md` §4–§5; `README.md`; `docs/BOARD.md` (the Spec lines that name moved files)
 - Spec: none, and no behaviour change. Owner request, 2026-12-02. The last task of `docs/class-record/WORKFLOW.md` (§7), after T-JM-88's spec edits. Takes over T-JM-85's `AGENTS.md` §4 test counts
 - Done when:
