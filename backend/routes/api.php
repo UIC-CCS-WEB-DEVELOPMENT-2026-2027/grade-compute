@@ -13,6 +13,7 @@ use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\JoinController;
+use App\Http\Controllers\Parent\StudentEnrolmentController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
@@ -81,6 +82,10 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::get('/parent-links', [ParentLinkController::class, 'index']);
         Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy']);
     });
+
+    // The parent portal (§5.7)
+    Route::get('/parent/students/{studentId}/enrolments', [StudentEnrolmentController::class, 'index'])
+        ->middleware('role:parent')->whereNumber('studentId');
 
     // Subjects and enrolments (§5.1, §5.3)
     Route::get('/semesters/current', [SemesterController::class, 'current']);
