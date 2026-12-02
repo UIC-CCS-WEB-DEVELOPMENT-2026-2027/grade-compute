@@ -48,7 +48,7 @@ export function SummarySheet({ rule, terms, rows, footers, outcomes, withAttenda
             role="region"
             aria-label="Summary sheet"
             tabIndex={-1}
-            className="max-h-record-sheet overflow-auto rounded-lg border border-border"
+            className="relative max-h-record-sheet overflow-auto rounded-lg border border-border"
         >
             <table className="border-separate border-spacing-0 type-small">
                 <thead className="sticky top-0 z-20 bg-muted">

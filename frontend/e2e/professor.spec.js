@@ -164,9 +164,20 @@ test("the demo roster's class takes 40 pasted scores in one save, and sums up it
     await expect(page.getByText("Saved.")).toBeVisible();
 
     await page.reload();
+    const again = page.getByRole("region", { name: "Midterm sheet" });
+    await expect(again.getByLabel(`TLA.1 for ${names[39]}`)).toHaveValue(scores[39]);
+
+    // Pasting by name (T-JM-88): rows in any order and name form, into the name column.
+    await paste(
+        again.getByRole("rowheader", { name: names[5] }),
+        "Dela Cruz, Juan\t9\nno one here\t5\n",
+    );
+    await expect(again.getByLabel("TLA.1 for Juan Dela Cruz")).toHaveValue("9");
     await expect(
-        page.getByRole("region", { name: "Midterm sheet" }).getByLabel(`TLA.1 for ${names[39]}`),
-    ).toHaveValue(scores[39]);
+        page.getByText("Not pasted, no single student matches: no one here."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Save 1 change" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
 });
 
 test("class settings change the terms and outcomes, and attendance is taken", async ({ page }) => {
