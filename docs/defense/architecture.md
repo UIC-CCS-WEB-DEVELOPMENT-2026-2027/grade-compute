@@ -71,6 +71,11 @@ Where it runs:
 Because the browser always calls its **own** site (`/api/...`), the Sanctum cookie is a
 same-site cookie, which Sanctum's SPA sign-in needs.
 
+Who opens what ([App.jsx](../../frontend/src/app/App.jsx)), and which API routes each role may call
+([api.php](../../backend/routes/api.php)):
+
+![Roles and routes](diagrams/roles-routes.drawio.svg)
+
 The tables (from the migrations; QA's tables are in [features/qa.md](features/qa.md)):
 
 ```mermaid
