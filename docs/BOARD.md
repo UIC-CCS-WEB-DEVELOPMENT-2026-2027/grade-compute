@@ -476,7 +476,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-79 · End-to-end tests and screenshots for every role
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_test-e2e-roles
 - Areas: tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`); `docs/BEHAVIOUR_CHECKLIST.md`
 - Spec: every task of the role workflow (T-JM-62 to T-JM-78). Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: Playwright tests against the local API cover each role's main flows (a professor's class, roster, grid with a paste, settings, attendance; an administrator's approvals, requests, accounts, parent links; a parent's link and read-only view), with test data made without changing the seeders' demo data; `npm run screenshots` adds each role's screens; the Behaviour Checklist gains a section per role; any bug found is fixed in its area and listed; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
