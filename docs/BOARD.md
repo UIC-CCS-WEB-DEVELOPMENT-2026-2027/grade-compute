@@ -531,7 +531,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-86 · Professor: the class record, one sheet per term
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-class-record
 - Areas: professor (features, pages); backend-api (`PUT /api/classes/{id}/record`); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`, the professor's flows); docs/qa/ (its QA tasks); SPEC.md, spec/ (LOCK-spec, applying its approved text)
 - Spec: `spec/roles/professor.md` §5, §9, §11, §13 and `spec/api.md` §5.6, as approved on 2026-12-02 in `docs/archive/proposals/class-record-spec.md` (applied in this task's PR, after the build); the owner's college and Master's sheets (kept outside the repository). Replaces the Scores tab of T-JM-67
 - Done when:
@@ -544,7 +544,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-87 · Professor: attendance on the term sheets
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-record-attendance
 - Areas: professor (features, pages); backend-data (`class_sessions.term`, a migration, seeders and factories; LOCK-data); backend-api (sessions, attendance, the record's save); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
 - Spec: `spec/roles/professor.md` §5, §10, `spec/api.md` §5.6 and `spec/data-model.md` §5, as approved on 2026-12-02 in `docs/archive/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-86. Replaces the Attendance tab of T-JM-69
 - Done when:
@@ -556,7 +556,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-88 · Professor: working faster in the class record
 
-- State: todo
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-record-shortcuts
 - Areas: professor (features, pages); tooling (`frontend/e2e/`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
 - Spec: `spec/roles/professor.md` §5, §10, §11, as approved on 2026-12-02 in `docs/archive/proposals/class-record-spec.md` (applied in this task's PR). After T-JM-87. The owner's 12 enhancements (2026-12-02)
 - Done when:
@@ -581,7 +581,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-90 · Docs and archive after the class-record run
 
-- State: todo
+- State: claimed by June-05 on 2026-12-03, branch Manla_docs-record-cleanup
 - Areas: docs/ (outside `docs/defense/` and the contents of `docs/archive/`); `AGENTS.md` §4–§5; `README.md`; `docs/BOARD.md` (the Spec lines that name moved files)
 - Spec: none, and no behaviour change. Owner request, 2026-12-02. The last task of `docs/archive/CLASS_RECORD_WORKFLOW.md` (§7), after T-JM-88's spec edits. Takes over T-JM-85's `AGENTS.md` §4 test counts
 - Done when:
