@@ -292,7 +292,7 @@ it("sets BSIT-2A's level and course outcomes, and BSIT-2B's three terms", functi
         ->and(qaProfessorClass($professor, 'BSIT-2B')->grading_periods)->toBe('three-terms');
 });
 
-it('takes attendance: the student present yesterday and late today, in Manila', function () {
+it('takes attendance: the student present yesterday and late today, in Manila, on the Midterm', function () {
     $professor = qaProfessorTester($this);
 
     qaReset('reyes', 'attendance')->assertSuccessful();
@@ -301,8 +301,8 @@ it('takes attendance: the student present yesterday and late today, in Manila', 
     $today = now('Asia/Manila');
     expect($class->attendance)->toBe(Checkpoints::ATTENDANCE)
         ->and($class->sessions()->with('marks')->get()
-            ->map(fn ($session) => [$session->held_on->toDateString(), $session->marks->sole()->status])->all())
-        ->toBe([[$today->copy()->subDay()->toDateString(), 'present'], [$today->toDateString(), 'late']]);
+            ->map(fn ($session) => [$session->held_on->toDateString(), $session->term, $session->marks->sole()->status])->all())
+        ->toBe([[$today->copy()->subDay()->toDateString(), 'midterm', 'present'], [$today->toDateString(), 'midterm', 'late']]);
 });
 
 it('copies Web Lab Rule at 50/50 and keeps the original', function () {

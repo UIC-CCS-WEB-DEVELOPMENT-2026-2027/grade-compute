@@ -172,16 +172,16 @@ class Checkpoints
 
     public const CORRECTION_REASON = 'Rechecked against the rubric';
 
-    /** QA-24: BSIT-2A's course outcomes. */
+    /** QA-26: BSIT-2A's course outcomes. */
     public const COURSE_OUTCOMES = [
         ['criterionKey' => 'labs', 'label' => 'CO1', 'passingMark' => 75, 'target' => 70],
         ['criterionKey' => 'exam', 'label' => 'CO2', 'passingMark' => 85, 'target' => 60],
     ];
 
-    /** QA-25: BSIT-2A's attendance settings, the usual counts. */
+    /** QA-27: BSIT-2A's attendance settings, the usual counts. */
     public const ATTENDANCE = ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6];
 
-    /** QA-26: the professor's 50/50 copy of Web Lab Rule. */
+    /** QA-28: the professor's 50/50 copy of Web Lab Rule. */
     public const PROFESSOR_RULE_COPY = ['name' => 'Web Lab Rule (50/50)', 'weights' => ['labs' => 0.5, 'exam' => 0.5]];
 
     /**
@@ -647,7 +647,10 @@ class Checkpoints
         self::professorClassOf($tester, self::SECOND_SECTION)->update(['grading_periods' => 'three-terms']);
     }
 
-    /** QA-25: BSIT-2A takes attendance; the student present yesterday and late today (Manila). */
+    /**
+     * QA-27: BSIT-2A takes attendance; the student present yesterday and late
+     * today (Manila), on the Midterm's sheet, where the term is (T-JM-87).
+     */
     private static function attendance(QaTester $tester): void
     {
         $class = self::professorClassOf($tester, self::PROFILE['program_section']);
@@ -655,7 +658,7 @@ class Checkpoints
         $enrolment = $class->enrolments()->sole();
         $today = Carbon::now(Semesters::TIMEZONE)->startOfDay();
         foreach ([[$today->copy()->subDay(), 'present'], [$today, 'late']] as [$day, $status]) {
-            $class->sessions()->create(['held_on' => $day->toDateString()])
+            $class->sessions()->create(['held_on' => $day->toDateString(), 'term' => 'midterm'])
                 ->marks()->create(['enrolment_id' => $enrolment->id, 'status' => $status]);
         }
     }

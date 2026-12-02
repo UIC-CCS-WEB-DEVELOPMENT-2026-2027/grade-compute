@@ -33,6 +33,16 @@ class SchoolClass extends Model
     /** A class's grading periods (spec/roles/professor.md §8): the terms it uses. */
     public const GRADING_PERIODS = ['prelim-midterm-finals', 'whole-course', 'three-terms'];
 
+    /**
+     * The terms each grading period uses (spec/roles/professor.md §8): the keys
+     * stay the same, so one period for the whole course is its first term.
+     */
+    public const PERIOD_TERMS = [
+        'prelim-midterm-finals' => ['prelim', 'midterm', 'finals'],
+        'whole-course' => ['prelim'],
+        'three-terms' => ['prelim', 'midterm', 'finals'],
+    ];
+
     /** The school levels a class can be for; a level only suggests templates. */
     public const SCHOOL_LEVELS = ['college', 'senior-high', 'junior-high', 'elementary'];
 
@@ -101,6 +111,16 @@ class SchoolClass extends Model
         } while (static::where('join_code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * The terms of the class's grading periods, in order.
+     *
+     * @return list<string>
+     */
+    public function terms(): array
+    {
+        return self::PERIOD_TERMS[$this->grading_periods ?? 'prelim-midterm-finals'] ?? self::PERIOD_TERMS['prelim-midterm-finals'];
     }
 
     public function subject(): BelongsTo

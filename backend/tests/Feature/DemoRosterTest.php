@@ -141,6 +141,7 @@ describe('with the seed data', function () {
 
         expect($class->sessions()->get()->map(fn ($session) => $session->held_on->toDateString())->all())
             ->toBe(['2026-08-18', '2026-08-20', '2026-08-25', '2026-08-27', '2026-09-01', '2026-09-03']);
+        expect($class->sessions()->pluck('term')->unique()->values()->all())->toBe(['prelim']);
         $marks = AttendanceMark::whereIn('class_session_id', $class->sessions()->pluck('id'))->get()->groupBy('enrolment_id');
         $absences = $marks->map(fn ($own) => $own->sum(fn ($mark) => ['present' => 0, 'late' => 0.5, 'absent' => 1][$mark->status]));
         expect($marks)->toHaveCount(40)
