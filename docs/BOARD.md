@@ -516,6 +516,19 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: T-JM-27; M14 (CP3, 2026-11-29; `docs/proposals/README.md`); the Week 1 meeting (`docs/proposals/meeting-week1.md`). Split from T-JM-27 (owner decision, 2026-11-29)
 - Done when: the privacy notice's wording and the Terms and Conditions are in `SPEC.md` through its protocol (`AGENTS.md` §2), and the app shows them where T-JM-27's review says
 
+### T-JM-81 · Parent links: a blind list for name-and-number requests
+
+- State: proposed (owner decision, 2026-12-02: backlog, not scheduled)
+- Areas: backend-data (LOCK-data), backend-api, parent (features, pages), admin (the parent links page), settings (unchanged), SPEC with LOCK-spec
+- Spec: `spec/roles/parent.md` §2, `spec/roles/admin.md` §8, `spec/data-model.md` §5 (`parent_links`), `spec/api.md` §5.7 and §5.8, all through the protocol first. After T-JM-76 and T-JM-77. Found in T-JM-76: a variant C (name and number) request answers the same whether or not a student matches, but a match then shows in the parent's requests list with the student's name, so the list tells the parent the details belonged to a real student
+- Done when:
+  - every variant C request is kept, matched or not, with the name and number the parent typed; the parent's list shows the typed name and "Waiting for the student to confirm" in both cases, with the hint "If it's taking long, ask the student to check their CompUGrade settings. Your request shows there if the details were right."
+  - a request the student hasn't allowed after 7 days (matched or not) shows the parent "This request wasn't approved. Check the student's full name and student number with them and send a new request, or contact the school."; the parent can remove a request and send a new one
+  - the student still sees a matched request at once, with Allow and Decline
+  - administrators can list requests that matched no student ("Not matched"), find one by the parent's email, and see why: no student has the number, the name doesn't match that number's student, two students match, or the student is deactivated
+  - matching ignores capitals and extra spaces in the name, and spaces and hyphens in the number
+  - a migration makes `parent_links.student_id` optional and adds the typed name, the typed number and the reason, with the seeders and factories updated; Pest and Vitest cover each case, including that a matched and an unmatched request look the same to the parent
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
