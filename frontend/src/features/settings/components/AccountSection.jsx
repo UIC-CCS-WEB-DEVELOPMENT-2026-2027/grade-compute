@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 
 const FIELDS = [
     { name: "fullName", label: "Full name", type: "text", autoComplete: "name" },
-    { name: "studentId", label: "Student ID", type: "text" },
-    { name: "program", label: "Program / Course", type: "text" },
-    { name: "yearLevel", label: "Year level", type: "text" },
+    { name: "studentId", label: "Student ID", type: "text", studentOnly: true },
+    { name: "program", label: "Program / Course", type: "text", studentOnly: true },
+    { name: "yearLevel", label: "Year level", type: "text", studentOnly: true },
     { name: "bio", label: "Short bio", multiline: true },
     // The email is the sign-in name; Settings can't change it (spec/api.md §5.2).
     {
@@ -33,8 +33,10 @@ const PHONE_FULL = "max-sm:w-full";
 // profile, initials: the account and its initials. selectedImage: a chosen
 // photo not saved yet. isEditing: the fields can be changed.
 // onFieldChange(event), onImageSelect(event), onSavePhoto(), onSave(),
-// onEditAgain(): the GlobalSettings handlers.
+// onEditAgain(): the GlobalSettings handlers. role: the signed-in user's role; the
+// student ID, program and year level are a student's only (T-JM-62).
 export function AccountSection({
+    role = "student",
     profile,
     initials,
     selectedImage,
@@ -96,28 +98,33 @@ export function AccountSection({
                 </div>
 
                 <FieldGroup className="grid gap-4.5 lg:grid-cols-2">
-                    {FIELDS.map(({ name, label, type, multiline, autoComplete, readOnly }) => {
-                        const id = `account-${name}`;
-                        const Control = multiline ? Textarea : Input;
-                        return (
-                            <Field key={name} className={cn("gap-2", multiline && "lg:col-span-2")}>
-                                <FieldLabel htmlFor={id} className="text-foreground">
-                                    {label}
-                                </FieldLabel>
-                                <Control
-                                    id={id}
-                                    name={name}
-                                    {...(multiline ? { rows: 4 } : { type })}
-                                    autoComplete={autoComplete}
-                                    value={profile[name]}
-                                    onChange={onFieldChange}
-                                    disabled={!isEditing}
-                                    readOnly={readOnly}
-                                    className={cn("bg-card", multiline && "min-h-26")}
-                                />
-                            </Field>
-                        );
-                    })}
+                    {FIELDS.filter((field) => role === "student" || !field.studentOnly).map(
+                        ({ name, label, type, multiline, autoComplete, readOnly }) => {
+                            const id = `account-${name}`;
+                            const Control = multiline ? Textarea : Input;
+                            return (
+                                <Field
+                                    key={name}
+                                    className={cn("gap-2", multiline && "lg:col-span-2")}
+                                >
+                                    <FieldLabel htmlFor={id} className="text-foreground">
+                                        {label}
+                                    </FieldLabel>
+                                    <Control
+                                        id={id}
+                                        name={name}
+                                        {...(multiline ? { rows: 4 } : { type })}
+                                        autoComplete={autoComplete}
+                                        value={profile[name]}
+                                        onChange={onFieldChange}
+                                        disabled={!isEditing}
+                                        readOnly={readOnly}
+                                        className={cn("bg-card", multiline && "min-h-26")}
+                                    />
+                                </Field>
+                            );
+                        },
+                    )}
                 </FieldGroup>
 
                 <div className="mt-6 flex justify-end max-lg:mt-5 max-lg:justify-start">

@@ -1,13 +1,15 @@
 // The sign-in and registration form: its fields, errors and messages, the
 // switch between Log In and Create Account, and the submit, which checks
-// the fields, then signs a student in (or registers them) through the API
-// and opens their page, or the page they were sent away from, with its
-// query (spec/api.md §4). Professor, parent and admin sign-ins are verified
-// and stopped (SPEC.md §6). The submit can't be sent twice.
+// the fields, then signs the user in (or registers them) through the API and
+// opens their role's landing page, or the page of theirs they were sent away
+// from, with its query (spec/api.md §4, T-JM-62). A pending professor then
+// sees only that they're waiting for approval (RequireRole). The submit can't
+// be sent twice.
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { canOpen, homeFor } from "@/app/roles";
 import { useApiAction } from "@/hooks/useApiAction";
-import { register, signIn, signOut } from "@/services/auth";
+import { register, signIn } from "@/services/auth";
 import { validateAuthFields } from "@/features/auth/lib/accounts";
 
 // The API's field names (spec/api.md §5.1) and the form's.
@@ -39,7 +41,6 @@ export function useAuthForm() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
-    const [infoMessage, setInfoMessage] = useState("");
     const [fieldErrors, setFieldErrors] = useState({});
     const [showPasswordHints, setShowPasswordHints] = useState(false);
     const isRegister = activeTab === "register";
@@ -57,7 +58,6 @@ export function useAuthForm() {
         setFieldErrors({});
         setShowPasswordHints(false);
         setErrorMessage("");
-        setInfoMessage("");
     };
 
     const clearFieldError = (field) => {
@@ -67,48 +67,23 @@ export function useAuthForm() {
             return next;
         });
         setErrorMessage("");
-        setInfoMessage("");
     };
 
     const focusFirstError = (form, errors) => {
         form.elements.namedItem(Object.keys(errors)[0])?.focus?.();
     };
 
-    // A role without a workspace yet signs in, sees why it stops here, and is
-    // signed out again (SPEC.md §6, locked roles).
-    const stopLockedRole = async (user, message) => {
-        await signOut();
-        setInfoMessage(message);
-        return user;
-    };
-
     const submit = useApiAction(async (fields) => {
         if (isRegister) {
-            const user = await register({
+            return register({
                 name: fields.fullName.trim().replace(/\s+/g, " "),
                 email: fields.identifier.trim(),
                 password: fields.password,
                 passwordConfirmation: fields.confirmPassword,
                 role: fields.role,
             });
-            if (user.role === "student") return user;
-            changeAuthMode("login");
-            setIdentifier(user.email);
-            return stopLockedRole(
-                user,
-                user.role === "professor"
-                    ? "Professor account created. Your workspace is coming soon."
-                    : "Parent account created. This workspace is not available yet.",
-            );
         }
-        const user = await signIn({ email: fields.identifier.trim(), password: fields.password });
-        if (user.role === "student") return user;
-        return stopLockedRole(
-            user,
-            user.role === "professor"
-                ? "Login verified. The Professor Workspace is coming soon."
-                : "Login verified. This workspace is not available yet.",
-        );
+        return signIn({ email: fields.identifier.trim(), password: fields.password });
     });
 
     const handleSubmit = async (event) => {
@@ -116,7 +91,6 @@ export function useAuthForm() {
         if (submit.pending) return;
         const form = event.currentTarget;
         setErrorMessage("");
-        setInfoMessage("");
         const fields = { fullName, role: registrationRole, identifier, password, confirmPassword };
         const invalidFields = validateAuthFields({ ...fields, mode: activeTab });
         setFieldErrors(invalidFields);
@@ -139,17 +113,11 @@ export function useAuthForm() {
             }
             return;
         }
-        if (result.data.role !== "student") return;
 
+        const user = result.data;
         const requestedPath = location.state?.from;
         const destination =
-            !isRegister &&
-            typeof requestedPath === "string" &&
-            (requestedPath === "/settings" ||
-                requestedPath.startsWith("/settings?") ||
-                requestedPath.startsWith("/student/"))
-                ? requestedPath
-                : "/student/dashboard";
+            !isRegister && canOpen(user.role, requestedPath) ? requestedPath : homeFor(user);
         navigate(destination, { replace: true });
     };
 
@@ -171,8 +139,6 @@ export function useAuthForm() {
         setShowConfirmPassword,
         errorMessage,
         setErrorMessage,
-        infoMessage,
-        setInfoMessage,
         fieldErrors,
         showPasswordHints,
         isRegister,

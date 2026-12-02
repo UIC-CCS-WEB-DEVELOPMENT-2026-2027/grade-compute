@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The "Not found" page (F24, T-JM-21): an unknown address shows it instead of
-// the login page, with one way back that depends on whether a student is
-// signed in.
+// the login page, with one way back: the signed-in user's landing page
+// (T-JM-62), or the login page.
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "@/app/App";
-import { signOut } from "@/services/auth";
+import { loadSession, signOut } from "@/services/auth";
+import { TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { NotFound } from "./NotFound";
 
@@ -31,6 +32,18 @@ describe("NotFound", () => {
         expect(screen.getByRole("link", { name: "Go to the Dashboard" }).getAttribute("href")).toBe(
             "/student/dashboard",
         );
+    });
+
+    it.each([
+        ["professor", "Go to Classes", "/professor/classes"],
+        ["admin", "Go to the Overview", "/admin"],
+        ["parent", "Go to Students", "/parent"],
+    ])("sends a signed-in %s back to their own landing page", async (role, label, href) => {
+        fakeApi({ "GET /user": () => ({ data: { ...TEST_STUDENT, role } }) });
+        await loadSession({ force: true });
+        renderPage();
+
+        expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     });
 
     it("sends a visitor who isn't signed in to the login page", async () => {

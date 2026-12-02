@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 // The Sidebar's subject list through the API (F5, F13): the current
 // semester's subjects, their loading, couldn't-load and empty states, and
-// Remove subject, which can't be sent twice.
+// Remove subject, which can't be sent twice; and each other role's menu
+// (T-JM-62).
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { NETWORK_ERROR, fakeApi } from "@/test/api";
+import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
 import { makeApiEnrolments } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
+import { RequireRole } from "@/app/RequireRole";
 import { RequireStudent } from "@/app/RequireStudent";
+import { loadSession } from "@/services/auth";
 import { Sidebar } from "./Sidebar";
 
 setupBrowserTests();
@@ -143,5 +146,72 @@ describe("removing a subject (F5)", () => {
         expect(button.disabled).toBe(true);
         fireEvent.click(button);
         expect(server.callsTo("DELETE", "/enrolments/101")).toHaveLength(1);
+    });
+});
+
+describe("each role's menu", () => {
+    async function renderAs(role, path) {
+        const server = fakeApi({ "GET /user": () => ({ data: { ...TEST_STUDENT, role } }) });
+        await loadSession({ force: true });
+        render(
+            <MemoryRouter initialEntries={[path]}>
+                <RequireRole roles={[role]}>
+                    <Sidebar />
+                </RequireRole>
+            </MemoryRouter>,
+        );
+        return server;
+    }
+
+    const links = () =>
+        screen
+            .getAllByRole("link")
+            .map((link) => [link.textContent, link.getAttribute("href")])
+            .filter(([text]) => text !== "Logout");
+
+    it("gives a professor Classes, Grade Rules and Settings, with no student data", async () => {
+        const server = await renderAs("professor", "/professor/classes");
+        expect(links()).toEqual([
+            ["Classes", "/professor/classes"],
+            ["Grade Rules", "/professor/rules"],
+            ["Settings", "/settings"],
+        ]);
+        expect(screen.getByRole("link", { name: "Classes" }).hasAttribute("data-active")).toBe(
+            true,
+        );
+        expect(screen.queryByRole("button", { name: "Help & Resources" })).toBeNull();
+        expect(server.callsTo("GET", "/enrolments")).toHaveLength(0);
+    });
+
+    it("gives an administrator every part of the administration", async () => {
+        await renderAs("admin", "/admin/requests");
+        expect(links().map(([text]) => text)).toEqual([
+            "Overview",
+            "Professors",
+            "Requests",
+            "Classes",
+            "Parent links",
+            "Accounts",
+            "Subjects",
+            "Activity",
+            "Settings",
+        ]);
+        expect(screen.getByRole("link", { name: "Requests" }).hasAttribute("data-active")).toBe(
+            true,
+        );
+        expect(screen.getByRole("link", { name: "Overview" }).hasAttribute("data-active")).toBe(
+            false,
+        );
+    });
+
+    it("gives a parent Students and Settings", async () => {
+        await renderAs("parent", "/parent/students/9");
+        expect(links()).toEqual([
+            ["Students", "/parent"],
+            ["Settings", "/settings"],
+        ]);
+        expect(screen.getByRole("link", { name: "Students" }).hasAttribute("data-active")).toBe(
+            true,
+        );
     });
 });

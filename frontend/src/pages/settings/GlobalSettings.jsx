@@ -16,6 +16,7 @@ import { GuardiansSection } from "@/features/settings/components/GuardiansSectio
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { useSession } from "@/hooks/useSession";
+import { homeFor } from "@/app/roles";
 
 const sidebarItems = [
     { label: "Profile", icon: "profile" },
@@ -83,11 +84,18 @@ export function GlobalSettings() {
         }
         switch (activeSection) {
             case "Profile":
-                return <ProfileSection profile={profile} initials={profileInitials} />;
+                return (
+                    <ProfileSection
+                        profile={profile}
+                        initials={profileInitials}
+                        role={user?.role}
+                    />
+                );
             case "Account":
                 return (
                     <>
                         <AccountSection
+                            role={user?.role}
                             profile={profile}
                             initials={profileInitials}
                             selectedImage={selectedImage}
@@ -120,6 +128,7 @@ export function GlobalSettings() {
             case "Account Actions":
                 return (
                     <AccountActionsSection
+                        canDelete={["student", "parent"].includes(user?.role)}
                         showLogoutConfirm={showLogoutConfirm}
                         onLogout={() => setShowLogoutConfirm(true)}
                         onCancelLogout={() => setShowLogoutConfirm(false)}
@@ -144,7 +153,7 @@ export function GlobalSettings() {
         <PageShell>
             <div className="flex flex-col gap-6">
                 <div>
-                    <BackLink to="/student/dashboard">Back</BackLink>
+                    <BackLink to={homeFor(user)}>Back</BackLink>
                 </div>
 
                 <header>

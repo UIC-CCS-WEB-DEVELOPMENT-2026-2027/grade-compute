@@ -51,13 +51,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useSession } from "@/hooks/useSession";
 import { useSidebarState } from "@/hooks/useSidebarState";
-
-// Every menu entry: a 44px row with a 20px icon. Minimized, it becomes an
-// icon-only row of the same height; the label stays for screen readers and
-// shows as a tooltip.
-const MENU_LINK =
-    "h-auto gap-3 rounded-xl p-3 type-small font-semibold text-sidebar-foreground no-underline hover:bg-sidebar-accent hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:text-sidebar-primary [&_svg]:size-5 group-data-[collapsible=icon]:h-11! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-3!";
+import { MENU_LINK } from "./menuLink";
+import { RoleMenu } from "./RoleMenu";
 
 function MenuIcon({ children }) {
     return (
@@ -113,11 +110,17 @@ function SubjectsEmptyLine({ className }) {
     );
 }
 
+// The app's sidebar. A student's menu is below; a professor, an administrator
+// or a parent gets their own (RoleMenu, T-JM-62). Settings and Logout are
+// everyone's; Help is the student's.
 export function Sidebar() {
     const location = useLocation();
     const navigate = useNavigate();
+    const { user } = useSession();
+    const role = user?.role ?? "student";
+    const isStudent = role === "student";
     // The current semester's subjects, read again after any write in the app.
-    const enrolmentsRead = useApiData(["enrolments", "current"], (signal) =>
+    const enrolmentsRead = useApiData(isStudent ? ["enrolments", "current"] : null, (signal) =>
         fetchEnrolments({}, { signal }),
     );
     const removal = useApiAction(removeEnrolment);
@@ -316,249 +319,258 @@ export function Sidebar() {
                     onClick={closeMenuOnLink}
                 >
                     <nav aria-label="Sidebar navigation">
-                        <SidebarGroup className="gap-4 p-0">
-                            <SidebarGroupLabel className="mt-1 h-auto px-1 font-bold tracking-widest text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
-                                YOUR ACADEMIC SPACE
-                            </SidebarGroupLabel>
-                            <SidebarMenu className="gap-4">
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton
-                                        render={<Link to="/student/dashboard" />}
-                                        isActive={dashboardActive}
-                                        tooltip="Dashboard"
-                                        className={MENU_LINK}
-                                    >
-                                        <MenuIcon>
-                                            <rect
-                                                x="3.5"
-                                                y="3.5"
-                                                width="7"
-                                                height="7"
-                                                rx="1.2"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                            <rect
-                                                x="13.5"
-                                                y="3.5"
-                                                width="7"
-                                                height="4.5"
-                                                rx="1.2"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                            <rect
-                                                x="13.5"
-                                                y="11.5"
-                                                width="7"
-                                                height="9"
-                                                rx="1.2"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                            <rect
-                                                x="3.5"
-                                                y="13.5"
-                                                width="7"
-                                                height="7"
-                                                rx="1.2"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                        </MenuIcon>
-                                        <span>Dashboard</span>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-
-                                <SidebarMenuItem className="flex flex-col gap-1">
-                                    <div className="flex items-center gap-2 group-data-[collapsible=icon]:gap-0">
-                                        {usePopout ? (
-                                            <Popover
-                                                open={isPopoutOpen}
-                                                onOpenChange={setIsPopoutOpen}
-                                            >
-                                                <PopoverTrigger
-                                                    render={subjectsButton}
-                                                    nativeButton={false}
+                        {isStudent ? (
+                            <SidebarGroup className="gap-4 p-0">
+                                <SidebarGroupLabel className="mt-1 h-auto px-1 font-bold tracking-widest text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
+                                    YOUR ACADEMIC SPACE
+                                </SidebarGroupLabel>
+                                <SidebarMenu className="gap-4">
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link to="/student/dashboard" />}
+                                            isActive={dashboardActive}
+                                            tooltip="Dashboard"
+                                            className={MENU_LINK}
+                                        >
+                                            <MenuIcon>
+                                                <rect
+                                                    x="3.5"
+                                                    y="3.5"
+                                                    width="7"
+                                                    height="7"
+                                                    rx="1.2"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
                                                 />
-                                                <PopoverContent
-                                                    side="right"
-                                                    align="start"
-                                                    sideOffset={10}
-                                                    aria-label="Your subjects"
-                                                    className="max-h-105 w-65 gap-0 overflow-y-auto p-2"
-                                                    onClick={(event) => {
-                                                        if (event.target.closest?.("a")) {
-                                                            setIsPopoutOpen(false);
-                                                        }
-                                                    }}
+                                                <rect
+                                                    x="13.5"
+                                                    y="3.5"
+                                                    width="7"
+                                                    height="4.5"
+                                                    rx="1.2"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                />
+                                                <rect
+                                                    x="13.5"
+                                                    y="11.5"
+                                                    width="7"
+                                                    height="9"
+                                                    rx="1.2"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                />
+                                                <rect
+                                                    x="3.5"
+                                                    y="13.5"
+                                                    width="7"
+                                                    height="7"
+                                                    rx="1.2"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                />
+                                            </MenuIcon>
+                                            <span>Dashboard</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+
+                                    <SidebarMenuItem className="flex flex-col gap-1">
+                                        <div className="flex items-center gap-2 group-data-[collapsible=icon]:gap-0">
+                                            {usePopout ? (
+                                                <Popover
+                                                    open={isPopoutOpen}
+                                                    onOpenChange={setIsPopoutOpen}
                                                 >
-                                                    {subjectsPopoutList}
-                                                </PopoverContent>
-                                            </Popover>
-                                        ) : (
-                                            subjectsButton
-                                        )}
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="w-6 text-sidebar-foreground hover:bg-sidebar-accent aria-expanded:bg-transparent aria-expanded:text-sidebar-foreground aria-expanded:hover:bg-sidebar-accent group-data-[collapsible=icon]:hidden tap:size-11"
-                                            onClick={() => setIsSubjectsOpen((isOpen) => !isOpen)}
-                                            aria-label={
-                                                isSubjectsOpen
-                                                    ? "Collapse subject list"
-                                                    : "Expand subject list"
-                                            }
-                                            aria-expanded={isSubjectsOpen}
-                                            aria-controls="sidebar-subject-list"
-                                        >
-                                            <ChevronRightIcon
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    "transition-transform",
-                                                    isSubjectsOpen && "rotate-90",
-                                                )}
-                                            />
-                                        </Button>
-                                    </div>
-
-                                    {isSubjectsOpen && (
-                                        <SidebarMenuSub
-                                            id="sidebar-subject-list"
-                                            className="mx-0 ml-5 gap-0.5 border-sidebar-border px-0 py-1 pl-2"
-                                        >
-                                            {enrolledSubjects.length > 0 ? (
-                                                enrolledSubjects.map((sub) => {
-                                                    const linkPath = `/student/subject/${sub.enrolmentId}`;
-                                                    return (
-                                                        <SidebarMenuSubItem
-                                                            key={sub.enrolmentId}
-                                                            className="flex min-w-0"
-                                                        >
-                                                            <SidebarMenuSubButton
-                                                                render={<Link to={linkPath} />}
-                                                                isActive={
-                                                                    location.pathname === linkPath
-                                                                }
-                                                                className="h-auto min-h-8 flex-1 items-start py-1.5 pr-8 no-underline tap:min-h-11 tap:items-center tap:pr-12 hover:bg-sidebar-accent data-active:bg-sidebar-accent data-active:text-sidebar-primary"
-                                                            >
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    className="text-sidebar-primary"
-                                                                >
-                                                                    ↳
-                                                                </span>
-                                                                <span className="min-w-0 whitespace-normal! wrap-anywhere">
-                                                                    {sub.subjectCode} -{" "}
-                                                                    {sub.subjectName}
-                                                                </span>
-                                                            </SidebarMenuSubButton>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon-xs"
-                                                                className="pointer-events-none absolute top-1/2 right-0.5 -translate-y-1/2 bg-sidebar text-destructive opacity-0 group-focus-within/menu-sub-item:pointer-events-auto group-focus-within/menu-sub-item:opacity-100 group-hover/menu-sub-item:pointer-events-auto group-hover/menu-sub-item:opacity-100 hover:bg-destructive/10 hover:text-destructive tap:pointer-events-auto tap:size-11 tap:opacity-100 tap:[&_svg]:size-4"
-                                                                aria-label={`Remove ${sub.subjectCode} - ${sub.subjectName} from your subjects`}
-                                                                title="Remove subject"
-                                                                onClick={(event) => {
-                                                                    event.preventDefault();
-                                                                    event.stopPropagation();
-                                                                    setOpenMobile(false);
-                                                                    setSubjectToRemove(sub);
-                                                                    setIsRemoveOpen(true);
-                                                                }}
-                                                            >
-                                                                <svg
-                                                                    viewBox="0 0 16 16"
-                                                                    fill="none"
-                                                                    aria-hidden="true"
-                                                                >
-                                                                    <path
-                                                                        d="M3 4.5h10M6 4.5V3h4v1.5m1.5 0-.5 8H5l-.5-8M6.5 7v3.5M9.5 7v3.5"
-                                                                        stroke="currentColor"
-                                                                        strokeWidth="1.2"
-                                                                        strokeLinecap="round"
-                                                                        strokeLinejoin="round"
-                                                                    />
-                                                                </svg>
-                                                            </Button>
-                                                        </SidebarMenuSubItem>
-                                                    );
-                                                })
+                                                    <PopoverTrigger
+                                                        render={subjectsButton}
+                                                        nativeButton={false}
+                                                    />
+                                                    <PopoverContent
+                                                        side="right"
+                                                        align="start"
+                                                        sideOffset={10}
+                                                        aria-label="Your subjects"
+                                                        className="max-h-105 w-65 gap-0 overflow-y-auto p-2"
+                                                        onClick={(event) => {
+                                                            if (event.target.closest?.("a")) {
+                                                                setIsPopoutOpen(false);
+                                                            }
+                                                        }}
+                                                    >
+                                                        {subjectsPopoutList}
+                                                    </PopoverContent>
+                                                </Popover>
                                             ) : (
-                                                <li>{subjectsFallback("px-2 pt-2")}</li>
+                                                subjectsButton
                                             )}
-                                        </SidebarMenuSub>
-                                    )}
-                                </SidebarMenuItem>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="w-6 text-sidebar-foreground hover:bg-sidebar-accent aria-expanded:bg-transparent aria-expanded:text-sidebar-foreground aria-expanded:hover:bg-sidebar-accent group-data-[collapsible=icon]:hidden tap:size-11"
+                                                onClick={() =>
+                                                    setIsSubjectsOpen((isOpen) => !isOpen)
+                                                }
+                                                aria-label={
+                                                    isSubjectsOpen
+                                                        ? "Collapse subject list"
+                                                        : "Expand subject list"
+                                                }
+                                                aria-expanded={isSubjectsOpen}
+                                                aria-controls="sidebar-subject-list"
+                                            >
+                                                <ChevronRightIcon
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        "transition-transform",
+                                                        isSubjectsOpen && "rotate-90",
+                                                    )}
+                                                />
+                                            </Button>
+                                        </div>
 
-                                {/* Asks which subject to plan, then opens that subject's sandbox. */}
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton
-                                        isActive={location.pathname.endsWith("/sandbox")}
-                                        tooltip="Target Grade Sandbox"
-                                        className={MENU_LINK}
-                                        onClick={() => {
-                                            setOpenMobile(false);
-                                            setIsSandboxPickerOpen(true);
-                                        }}
-                                        aria-haspopup="dialog"
-                                    >
-                                        <MenuIcon>
-                                            <circle
-                                                cx="12"
-                                                cy="12"
-                                                r="8.5"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                            <circle
-                                                cx="12"
-                                                cy="12"
-                                                r="4.5"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                            <circle cx="12" cy="12" r="1" fill="currentColor" />
-                                        </MenuIcon>
-                                        <span>Target Grade Sandbox</span>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
+                                        {isSubjectsOpen && (
+                                            <SidebarMenuSub
+                                                id="sidebar-subject-list"
+                                                className="mx-0 ml-5 gap-0.5 border-sidebar-border px-0 py-1 pl-2"
+                                            >
+                                                {enrolledSubjects.length > 0 ? (
+                                                    enrolledSubjects.map((sub) => {
+                                                        const linkPath = `/student/subject/${sub.enrolmentId}`;
+                                                        return (
+                                                            <SidebarMenuSubItem
+                                                                key={sub.enrolmentId}
+                                                                className="flex min-w-0"
+                                                            >
+                                                                <SidebarMenuSubButton
+                                                                    render={<Link to={linkPath} />}
+                                                                    isActive={
+                                                                        location.pathname ===
+                                                                        linkPath
+                                                                    }
+                                                                    className="h-auto min-h-8 flex-1 items-start py-1.5 pr-8 no-underline tap:min-h-11 tap:items-center tap:pr-12 hover:bg-sidebar-accent data-active:bg-sidebar-accent data-active:text-sidebar-primary"
+                                                                >
+                                                                    <span
+                                                                        aria-hidden="true"
+                                                                        className="text-sidebar-primary"
+                                                                    >
+                                                                        ↳
+                                                                    </span>
+                                                                    <span className="min-w-0 whitespace-normal! wrap-anywhere">
+                                                                        {sub.subjectCode} -{" "}
+                                                                        {sub.subjectName}
+                                                                    </span>
+                                                                </SidebarMenuSubButton>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon-xs"
+                                                                    className="pointer-events-none absolute top-1/2 right-0.5 -translate-y-1/2 bg-sidebar text-destructive opacity-0 group-focus-within/menu-sub-item:pointer-events-auto group-focus-within/menu-sub-item:opacity-100 group-hover/menu-sub-item:pointer-events-auto group-hover/menu-sub-item:opacity-100 hover:bg-destructive/10 hover:text-destructive tap:pointer-events-auto tap:size-11 tap:opacity-100 tap:[&_svg]:size-4"
+                                                                    aria-label={`Remove ${sub.subjectCode} - ${sub.subjectName} from your subjects`}
+                                                                    title="Remove subject"
+                                                                    onClick={(event) => {
+                                                                        event.preventDefault();
+                                                                        event.stopPropagation();
+                                                                        setOpenMobile(false);
+                                                                        setSubjectToRemove(sub);
+                                                                        setIsRemoveOpen(true);
+                                                                    }}
+                                                                >
+                                                                    <svg
+                                                                        viewBox="0 0 16 16"
+                                                                        fill="none"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <path
+                                                                            d="M3 4.5h10M6 4.5V3h4v1.5m1.5 0-.5 8H5l-.5-8M6.5 7v3.5M9.5 7v3.5"
+                                                                            stroke="currentColor"
+                                                                            strokeWidth="1.2"
+                                                                            strokeLinecap="round"
+                                                                            strokeLinejoin="round"
+                                                                        />
+                                                                    </svg>
+                                                                </Button>
+                                                            </SidebarMenuSubItem>
+                                                        );
+                                                    })
+                                                ) : (
+                                                    <li>{subjectsFallback("px-2 pt-2")}</li>
+                                                )}
+                                            </SidebarMenuSub>
+                                        )}
+                                    </SidebarMenuItem>
 
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton
-                                        render={<Link to="/student/rules" />}
-                                        isActive={location.pathname.startsWith("/student/rules")}
-                                        tooltip="Grade Rules"
-                                        className={MENU_LINK}
-                                    >
-                                        <MenuIcon>
-                                            <circle
-                                                cx="12"
-                                                cy="12"
-                                                r="8.5"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                            />
-                                            <circle
-                                                cx="12"
-                                                cy="12"
-                                                r="3.7"
-                                                stroke="currentColor"
-                                                strokeWidth="1.3"
-                                            />
-                                            <path
-                                                d="M9 12.3L11.1 14.2L15.5 9.5"
-                                                stroke="currentColor"
-                                                strokeWidth="1.5"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            />
-                                        </MenuIcon>
-                                        <span>Grade Rules</span>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            </SidebarMenu>
-                        </SidebarGroup>
+                                    {/* Asks which subject to plan, then opens that subject's sandbox. */}
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            isActive={location.pathname.endsWith("/sandbox")}
+                                            tooltip="Target Grade Sandbox"
+                                            className={MENU_LINK}
+                                            onClick={() => {
+                                                setOpenMobile(false);
+                                                setIsSandboxPickerOpen(true);
+                                            }}
+                                            aria-haspopup="dialog"
+                                        >
+                                            <MenuIcon>
+                                                <circle
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="8.5"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                />
+                                                <circle
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="4.5"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                />
+                                                <circle cx="12" cy="12" r="1" fill="currentColor" />
+                                            </MenuIcon>
+                                            <span>Target Grade Sandbox</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link to="/student/rules" />}
+                                            isActive={location.pathname.startsWith(
+                                                "/student/rules",
+                                            )}
+                                            tooltip="Grade Rules"
+                                            className={MENU_LINK}
+                                        >
+                                            <MenuIcon>
+                                                <circle
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="8.5"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                />
+                                                <circle
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="3.7"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.3"
+                                                />
+                                                <path
+                                                    d="M9 12.3L11.1 14.2L15.5 9.5"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                />
+                                            </MenuIcon>
+                                            <span>Grade Rules</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                </SidebarMenu>
+                            </SidebarGroup>
+                        ) : (
+                            <RoleMenu role={role} />
+                        )}
                     </nav>
                 </SidebarContent>
 
@@ -596,34 +608,36 @@ export function Sidebar() {
                             </SidebarMenuButton>
                         </SidebarMenuItem>
 
-                        <SidebarMenuItem>
-                            <SidebarMenuButton
-                                tooltip="Help & Resources"
-                                className={MENU_LINK}
-                                onClick={() => {
-                                    setOpenMobile(false);
-                                    setIsHelpOpen(true);
-                                }}
-                            >
-                                <MenuIcon>
-                                    <circle
-                                        cx="12"
-                                        cy="12"
-                                        r="8.5"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                    />
-                                    <path
-                                        d="M9.7 9.4C9.7 8.1 10.7 7.3 12 7.3C13.5 7.3 14.4 8.1 14.4 9.2C14.4 10.1 13.9 10.7 12.7 11.3C11.9 11.7 11.4 12.2 11.4 13V13.2"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                    />
-                                    <circle cx="12" cy="16.3" r="0.7" fill="currentColor" />
-                                </MenuIcon>
-                                <span>Help &amp; Resources</span>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
+                        {isStudent && (
+                            <SidebarMenuItem>
+                                <SidebarMenuButton
+                                    tooltip="Help & Resources"
+                                    className={MENU_LINK}
+                                    onClick={() => {
+                                        setOpenMobile(false);
+                                        setIsHelpOpen(true);
+                                    }}
+                                >
+                                    <MenuIcon>
+                                        <circle
+                                            cx="12"
+                                            cy="12"
+                                            r="8.5"
+                                            stroke="currentColor"
+                                            strokeWidth="1.5"
+                                        />
+                                        <path
+                                            d="M9.7 9.4C9.7 8.1 10.7 7.3 12 7.3C13.5 7.3 14.4 8.1 14.4 9.2C14.4 10.1 13.9 10.7 12.7 11.3C11.9 11.7 11.4 12.2 11.4 13V13.2"
+                                            stroke="currentColor"
+                                            strokeWidth="1.5"
+                                            strokeLinecap="round"
+                                        />
+                                        <circle cx="12" cy="16.3" r="0.7" fill="currentColor" />
+                                    </MenuIcon>
+                                    <span>Help &amp; Resources</span>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        )}
 
                         <SidebarMenuItem>
                             <SidebarMenuButton

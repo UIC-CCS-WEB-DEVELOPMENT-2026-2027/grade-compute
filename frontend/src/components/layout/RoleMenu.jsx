@@ -1,0 +1,90 @@
+// The sidebar menu of a professor, an administrator or a parent (the role
+// specs' Screens sections, T-JM-62). The student's menu stays in Sidebar.
+import { Link, useLocation } from "react-router-dom";
+import {
+    BookOpen,
+    History,
+    Inbox,
+    LayoutDashboard,
+    Link2,
+    Ruler,
+    School,
+    UserCheck,
+    Users,
+} from "lucide-react";
+import {
+    SidebarGroup,
+    SidebarGroupLabel,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+} from "@/components/ui/sidebar";
+import { MENU_LINK } from "./menuLink";
+
+// Each role's label and entries: where an entry goes, and the addresses that
+// mark it as the current one (the entry's own, and those under it).
+const MENUS = {
+    professor: {
+        label: "YOUR TEACHING",
+        items: [
+            { to: "/professor/classes", label: "Classes", icon: School },
+            { to: "/professor/rules", label: "Grade Rules", icon: Ruler },
+        ],
+    },
+    admin: {
+        label: "ADMINISTRATION",
+        items: [
+            { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+            { to: "/admin/professors", label: "Professors", icon: UserCheck },
+            { to: "/admin/requests", label: "Requests", icon: Inbox },
+            { to: "/admin/classes", label: "Classes", icon: School },
+            { to: "/admin/parent-links", label: "Parent links", icon: Link2 },
+            { to: "/admin/accounts", label: "Accounts", icon: Users },
+            { to: "/admin/subjects", label: "Subjects", icon: BookOpen },
+            { to: "/admin/activity", label: "Activity", icon: History },
+        ],
+    },
+    parent: {
+        label: "YOUR STUDENTS",
+        items: [{ to: "/parent", label: "Students", icon: Users, also: "/parent/students" }],
+    },
+};
+
+function isCurrent(pathname, { to, exact, also }) {
+    if (pathname === to) return true;
+    if (exact) return false;
+    return [to, also].some((path) => path && pathname.startsWith(`${path}/`));
+}
+
+// role: the signed-in user's role (not the student's).
+export function RoleMenu({ role }) {
+    const { pathname } = useLocation();
+    const menu = MENUS[role];
+    if (!menu) return null;
+
+    return (
+        <SidebarGroup className="gap-4 p-0">
+            <SidebarGroupLabel className="mt-1 h-auto px-1 font-bold tracking-widest text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
+                {menu.label}
+            </SidebarGroupLabel>
+            <SidebarMenu className="gap-2">
+                {menu.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                        <SidebarMenuItem key={item.to}>
+                            <SidebarMenuButton
+                                render={<Link to={item.to} />}
+                                isActive={isCurrent(pathname, item)}
+                                tooltip={item.label}
+                                className={MENU_LINK}
+                            >
+                                <Icon aria-hidden="true" />
+                                <span>{item.label}</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    );
+                })}
+            </SidebarMenu>
+        </SidebarGroup>
+    );
+}

@@ -92,10 +92,10 @@ frontend/         The React app. Run npm and npx commands here
   scripts/        Node scripts (screenshots, the bundle-size check)
   e2e/            End-to-end tests (Playwright Test)
   src/
-    app/            App shell, router, providers (App.jsx, main.jsx, RequireStudent,
-                    RouteChangeFocus)
-    pages/          Page components, grouped by area: auth/, student/, settings/
-                    Pages only compose
+    app/            App shell, router, providers (App.jsx, main.jsx, RequireRole,
+                    RequireStudent, roles.js, RouteChangeFocus)
+    pages/          Page components, grouped by area: auth/, student/, settings/,
+                    professor/, admin/, parent/. Pages only compose
     features/       Code that belongs to one feature:
       auth/           login and register (useAuthForm, the login preview)
       subjects/       enrolled-subjects table, add subject, Subject Detail's
@@ -167,7 +167,7 @@ docs/             The board, workflow, guides and reviews; docs/qa/ (the QA task
 - Named exports. Default exports only where a tool requires them.
 - Grade computation is pure functions in `lib/`: no React, no storage, no network. Components call them; components never redo the maths.
 - Extract when the same markup or logic, serving the same purpose, appears in two or more places. Do not merge things that only look alike but mean different things.
-- No commented-out code, no unused files, no unused exports. Exception: keep the commented-out Phase 2 professor and admin imports and routes in `App.jsx` exactly as they are, and keep all other non-student code (owner decision, Gate 0). Second exception: a function in `frontend/src/lib/` may be exported only so its tests can call it; it is part of the tested API (owner decision, 2026-11-13, FU5).
+- No commented-out code, no unused files, no unused exports. Exception: keep all non-student code (owner decision, Gate 0); the commented-out Phase 2 routes in `App.jsx` were replaced by the role workspaces' routes (T-JM-62). Second exception: a function in `frontend/src/lib/` may be exported only so its tests can call it; it is part of the tested API (owner decision, 2026-11-13, FU5).
 - **Code style is Prettier's, with the project config in `frontend/.prettierrc.json`** (owner decision, Gate 2):
   - 4-space indentation
   - double quotes
