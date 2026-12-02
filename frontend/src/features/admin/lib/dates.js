@@ -8,3 +8,13 @@ export function formatDay(iso) {
         dateStyle: "medium",
     }).format(new Date(iso));
 }
+
+// "Nov 11, 2026, 9:30 AM" for an ISO time, or "—".
+export function formatMoment(iso) {
+    if (!iso) return "—";
+    return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        dateStyle: "medium",
+        timeStyle: "short",
+    }).format(new Date(iso));
+}

@@ -1,7 +1,8 @@
 // One account, /admin/accounts/:userId (spec/roles/admin.md §4, T-JM-73): its
 // name, email, role, status, registration date and (for a student) section, its
 // parent links, and the administrator's actions: Deactivate or Reactivate after
-// a confirmation, and a temporary password. Nothing else of the account's data.
+// a confirmation, a temporary password, and removing a parent link after a
+// confirmation (T-JM-75). Nothing else of the account's data.
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
@@ -31,7 +32,7 @@ import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
-import { fetchAdminUser, setAccountStatus } from "@/services/admin";
+import { fetchAdminUser, removeParentLink, setAccountStatus } from "@/services/admin";
 
 export function AdminAccount() {
     const { userId } = useParams();
@@ -43,6 +44,8 @@ export function AdminAccount() {
     const [confirming, setConfirming] = useState(false);
     const [settingPassword, setSettingPassword] = useState(false);
     const [status, setStatus] = useState("");
+    const [toRemove, setToRemove] = useState(null);
+    const remove = useApiAction((link) => removeParentLink(link.id));
     const change = useApiAction((next) => setAccountStatus(account.id, next));
     const deactivating = account?.status === "active";
 
@@ -152,9 +155,21 @@ export function AdminAccount() {
                                                     {formatDay(link.createdAt)}
                                                 </span>
                                             </span>
-                                            <Badge variant="outline" className="h-auto px-3 py-1">
-                                                {linkStatusLabel(link.status)}
-                                            </Badge>
+                                            <span className="flex items-center gap-2">
+                                                <Badge
+                                                    variant="outline"
+                                                    className="h-auto px-3 py-1"
+                                                >
+                                                    {linkStatusLabel(link.status)}
+                                                </Badge>
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => setToRemove(link)}
+                                                    aria-label={`Remove the link with ${link.otherName}`}
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </span>
                                         </li>
                                     ))}
                                 </ul>
@@ -231,6 +246,49 @@ export function AdminAccount() {
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
                             {deactivating ? "Deactivate account" : "Reactivate account"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            <AlertDialog
+                open={toRemove !== null}
+                onOpenChange={(open) => {
+                    if (open || remove.pending) return;
+                    setToRemove(null);
+                    remove.clearError();
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Remove the link with {toRemove?.otherName}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            The parent no longer sees the student&apos;s grades, and each of them
+                            sees that the link is gone.
+                        </AlertDialogDescription>
+                        {remove.error && (
+                            <p role="alert" className="m-0 type-small text-destructive">
+                                {remove.error.message}
+                            </p>
+                        )}
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={remove.pending}>Keep it</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            disabled={remove.pending}
+                            onClick={async () => {
+                                const result = await remove.run(toRemove);
+                                if (!result.ok) return;
+                                setStatus(`The link with ${toRemove.otherName} was removed.`);
+                                setToRemove(null);
+                            }}
+                        >
+                            {remove.pending && (
+                                <Spinner data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            Remove link
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
