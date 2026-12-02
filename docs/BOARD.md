@@ -441,7 +441,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-74 · Administrator: classes and subjects
 
-- State: todo (the role workflow, `docs/roles/WORKFLOW.md`)
+- State: claimed by June-05 on 2026-12-02, branch Manla_feat-admin-classes
 - Areas: admin (features, pages); backend-api (admin classes, subjects)
 - Spec: `spec/roles/admin.md` §6, §7; `spec/api.md` §5.8. Part of the role workflow (`docs/roles/WORKFLOW.md`)
 - Done when: every class with search and filters, and one class's roster with no scores or grades; the subject catalogue with search, and editing a code or name with the duplicate check; Pest and Vitest cover each; its QA tasks are added to `docs/qa/TASKS.md` as `docs/qa/WRITING_TASKS.md` describes; its spec text is drafted in `docs/roles/SPEC_CHANGES.md` and applied by T-JM-80; the workflow's common checks pass (`docs/roles/WORKFLOW.md` §5)
