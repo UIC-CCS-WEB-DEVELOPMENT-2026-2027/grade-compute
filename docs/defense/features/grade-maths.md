@@ -62,7 +62,7 @@ Tests sit next to each file in [lib/](../../../frontend/src/lib/) (`grades.test.
 
 ## 3. Trace: how one grade is computed (worked example)
 
-The seed student in CS301, Prelim, with the seed rule
+The seed student (`ysa@student.edu`) in IT101 (BSIT-2A, first semester 2026-2027), Prelim, with the seed rule
 ([SchoolClassSeeder.php:43-100](../../../backend/database/seeders/SchoolClassSeeder.php#L43-L100)):
 
 | Task | Criterion | Max | Official | Self-reported | Custom? |
