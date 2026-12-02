@@ -2,7 +2,7 @@
 // The parent's calls (spec/api.md §5.7, T-JM-76).
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { requestParentLink } from "./parent.js";
+import { fetchStudentSubjects, requestParentLink } from "./parent.js";
 
 describe("parent service (T-JM-76)", () => {
     it("sends a request and returns it", async () => {
@@ -23,5 +23,19 @@ describe("parent service (T-JM-76)", () => {
         fakeApi({ "POST /parent-links": () => ({ status: 202, data: "" }) });
 
         expect(await requestParentLink({ relationship: "Father" })).toBeNull();
+    });
+
+    it("reads a linked student's subjects for a semester", async () => {
+        const server = fakeApi({
+            "GET /parent/students/:id/enrolments": () => ({ data: [{ id: 7 }] }),
+        });
+
+        expect(
+            await fetchStudentSubjects(3, { semester: "first", academicYear: "2026-2027" }),
+        ).toEqual([{ id: 7 }]);
+        expect(server.callsTo("GET", "/parent/students/3/enrolments")[0].query).toEqual({
+            semester: "first",
+            academicYear: "2026-2027",
+        });
     });
 });

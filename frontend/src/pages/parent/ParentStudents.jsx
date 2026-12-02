@@ -1,7 +1,8 @@
-// The parent's landing page, /parent (spec/roles/parent.md §2, §3, §6): the
-// linked students, the requests that aren't approved, and "Link a student"
-// with the parent's own variant (T-JM-76).
-import { Badge } from "@/components/ui/badge";
+// The parent's landing page, /parent (spec/roles/parent.md §2, §3, §6): a
+// card for each linked student with their official subjects this semester
+// (T-JM-77), the requests that aren't approved, and "Link a student" with the
+// parent's own variant (T-JM-76).
+import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
@@ -9,15 +10,20 @@ import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { LinkStudentForm } from "@/features/parent/components/LinkStudentForm";
+import { LinkedStudentCard } from "@/features/parent/components/LinkedStudentCard";
 import { ParentRequests } from "@/features/parent/components/ParentRequests";
+import { RemoveLinkDialog } from "@/features/parent/components/RemoveLinkDialog";
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
 import { fetchParentLinks } from "@/services/profile";
+import { fetchCurrentSemester } from "@/services/semesters";
 
 export function ParentStudents() {
     const { user } = useSession();
     const read = useApiData(["parent-links"], (signal) => fetchParentLinks({ signal }));
     const links = read.data;
+    const semester = useApiData(["semester"], (signal) => fetchCurrentSemester({ signal })).data;
+    const [toRemove, setToRemove] = useState(null);
 
     let students;
     if (read.error && !links) {
@@ -41,23 +47,14 @@ export function ParentStudents() {
                     description="A student shows here once the school approves your link."
                 />
             ) : (
-                <ul className="m-0 grid list-none gap-4 p-0 lg:grid-cols-2">
+                <ul className="m-0 grid list-none gap-4 p-0 xl:grid-cols-2">
                     {linked.map((link) => (
-                        <li
-                            key={link.id}
-                            className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-4"
-                        >
-                            <div className="flex min-w-0 flex-col">
-                                <span className="type-body font-semibold wrap-anywhere text-foreground">
-                                    {link.student.name}
-                                </span>
-                                <span className="type-small text-muted-foreground">
-                                    {link.student.programSection ?? "No section yet"}
-                                </span>
-                            </div>
-                            <Badge variant="secondary" className="h-auto px-3 py-1">
-                                {link.relationship}
-                            </Badge>
+                        <li key={link.id} className="min-w-0">
+                            <LinkedStudentCard
+                                link={link}
+                                semester={semester ?? null}
+                                onRemove={setToRemove}
+                            />
                         </li>
                     ))}
                 </ul>
@@ -75,6 +72,7 @@ export function ParentStudents() {
                 </section>
                 {requests.length > 0 && <ParentRequests requests={requests} />}
                 {user?.linkVariant && <LinkStudentForm variant={user.linkVariant} />}
+                <RemoveLinkDialog link={toRemove} onClose={() => setToRemove(null)} />
             </div>
         </PageShell>
     );

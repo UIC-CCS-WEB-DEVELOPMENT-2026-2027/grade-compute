@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchAdminSummary } from "@/services/admin";
 import { MENU_LINK } from "./menuLink";
+import { ParentStudentList } from "./ParentStudentList";
 import { ProfessorClassList } from "./ProfessorClassList";
 
 // Each role's label and entries: where an entry goes, and the addresses that
@@ -61,7 +62,15 @@ const MENUS = {
     },
     parent: {
         label: "YOUR STUDENTS",
-        items: [{ to: "/parent", label: "Students", icon: Users, also: "/parent/students" }],
+        items: [
+            {
+                to: "/parent",
+                label: "Students",
+                icon: Users,
+                also: "/parent/students",
+                List: ParentStudentList,
+            },
+        ],
     },
 };
 

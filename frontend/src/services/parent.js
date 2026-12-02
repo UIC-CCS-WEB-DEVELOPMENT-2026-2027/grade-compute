@@ -12,3 +12,15 @@ export async function requestParentLink(values) {
     notifyDataChanged();
     return response.status === 202 ? null : response.data.data;
 }
+
+// GET /api/parent/students/{studentId}/enrolments: a linked student's official
+// subjects in one semester (the current one when none is given), with their
+// rule and the class's tasks with official scores only. 404 when the parent
+// isn't linked to the student.
+export async function fetchStudentSubjects(studentId, semester = {}, { signal } = {}) {
+    const response = await api.get(`/parent/students/${studentId}/enrolments`, {
+        params: semester,
+        signal,
+    });
+    return response.data.data;
+}
