@@ -415,7 +415,7 @@ export function RecordSheet({
                                             <Button
                                                 type="button"
                                                 variant="link"
-                                                className="h-auto p-0 type-small"
+                                                className="h-auto p-0 type-small tap:min-h-11 tap:min-w-11"
                                                 onClick={() => onShowChanges(key, column, entry)}
                                                 aria-label={`Changes to ${labelOf(column)} for ${entry.name}`}
                                             >
