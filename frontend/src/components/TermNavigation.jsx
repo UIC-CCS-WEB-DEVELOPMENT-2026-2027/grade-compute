@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 // onTermChange(termKey): called when a term button is pressed.
 // note: optional text after the term buttons.
 // className: the layout where it sits (the sandbox stacks the note under the
-// buttons).
-export function TermNavigation({ termKey, onTermChange, note = null, className }) {
+// buttons). terms: the class's terms (getClassTerms; Prelim, Midterm and
+// Finals by default).
+export function TermNavigation({ termKey, onTermChange, note = null, className, terms = TERMS }) {
     return (
         <div className={cn("mb-6 flex flex-wrap items-center gap-3", className)}>
             <ToggleGroup
@@ -21,7 +22,7 @@ export function TermNavigation({ termKey, onTermChange, note = null, className }
                 }}
                 spacing={1.5}
             >
-                {TERMS.map((term) => (
+                {terms.map((term) => (
                     <ToggleGroupItem
                         key={term.key}
                         value={term.key}

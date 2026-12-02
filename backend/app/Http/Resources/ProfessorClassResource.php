@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\SchoolClass;
+use App\Models\Score;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,12 @@ class ProfessorClassResource extends JsonResource
             'semester' => $this->semester,
             'academicYear' => $this->academic_year,
             'units' => $this->units,
+            'gradingPeriods' => $this->grading_periods,
+            'schoolLevel' => $this->school_level,
+            'courseOutcomes' => $this->course_outcomes ?? [],
+            'officialScoreCount' => Score::whereNotNull('official_score')
+                ->whereHas('task', fn ($tasks) => $tasks->where('school_class_id', $this->id)->whereNull('enrolment_id'))
+                ->count(),
             'status' => $this->status,
             'joinCode' => $this->join_code,
             'studentCount' => (int) ($this->enrolments_count ?? $this->enrolments()->count()),

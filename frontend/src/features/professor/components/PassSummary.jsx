@@ -3,12 +3,12 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getPassSummary } from "@/features/professor/lib/grid";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getTermLabel } from "@/lib/terms";
 
-// roster: GET /api/classes/{id}/students. rule: the class's rule. term.
-export function PassSummary({ roster, rule, term }) {
+// roster: GET /api/classes/{id}/students. rule: the class's rule. term, and
+// its name in the class's grading periods.
+export function PassSummary({ roster, rule, term, termLabel }) {
     const rows = [
-        [`${getTermLabel(term)} grade`, getPassSummary(roster, rule, term)],
+        [`${termLabel} grade`, getPassSummary(roster, rule, term)],
         ["Final grade so far", getPassSummary(roster, rule, "final")],
     ];
 

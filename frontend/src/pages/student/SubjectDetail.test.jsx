@@ -399,3 +399,38 @@ describe("SubjectDetail official score changes", () => {
         expect(await screen.findByText("The score changes couldn't be loaded")).toBeTruthy();
     });
 });
+
+describe("a class's grading periods (T-JM-68)", () => {
+    it("shows the class's own terms, and keeps the address on one it uses", async () => {
+        const [enrolment] = makeApiEnrolments();
+        renderPage(
+            { ...enrolment, class: { ...enrolment.class, gradingPeriods: "three-terms" } },
+            "/student/subject/101?term=finals",
+        );
+
+        const terms = await screen.findByRole("group", { name: "Term" });
+        expect(
+            within(terms)
+                .getAllByRole("button")
+                .map((button) => button.textContent),
+        ).toEqual(["Term 1", "Term 2", "Term 3"]);
+        expect(
+            within(terms).getByRole("button", { name: "Term 3" }).getAttribute("aria-pressed"),
+        ).toBe("true");
+    });
+
+    it("has one period for a whole-course class", async () => {
+        const [enrolment] = makeApiEnrolments();
+        renderPage(
+            { ...enrolment, class: { ...enrolment.class, gradingPeriods: "whole-course" } },
+            "/student/subject/101?term=midterm",
+        );
+
+        const terms = await screen.findByRole("group", { name: "Term" });
+        expect(
+            within(terms)
+                .getAllByRole("button")
+                .map((button) => button.textContent),
+        ).toEqual(["Whole course"]);
+    });
+});

@@ -20,13 +20,11 @@ import {
     getOfficialAssessments,
 } from "@/lib/grades";
 import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/targets";
-import { getTermLabel, toTermKey } from "@/lib/terms";
+import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
 export function useSubjectDetail(subjectId) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const termKey = toTermKey(searchParams.get("term"));
-    const term = getTermLabel(termKey);
     const focusTaskId = searchParams.get("task");
     const [celebration, setCelebration] = useState("");
     const [targetGradeError, setTargetGradeError] = useState("");
@@ -36,6 +34,10 @@ export function useSubjectDetail(subjectId) {
         fetchEnrolment(enrolmentId, { signal }),
     );
     const enrolment = enrolmentRead.data;
+    // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
+    const terms = getClassTerms(enrolment?.class?.gradingPeriods);
+    const termKey = toTermKey(searchParams.get("term"), terms);
+    const term = getTermLabel(termKey, terms);
     const targetSave = useApiAction((termKey, desiredFinalGrade) =>
         updateTermPlan(enrolmentId, termKey, { desiredFinalGrade }),
     );
@@ -145,6 +147,7 @@ export function useSubjectDetail(subjectId) {
     }
 
     return {
+        terms,
         status,
         found,
         loadError: enrolmentRead.error,

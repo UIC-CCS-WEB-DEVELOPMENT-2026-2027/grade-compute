@@ -906,3 +906,129 @@ answers 409 with `current`. A student's own task is a 404 to these routes.
 ```
 
 **Reason:** the professor's grid is built.
+
+## T-JM-68 · Professor: class settings and course outcomes
+
+### T-JM-68/1 · `spec/roles/professor.md` §8: class settings are built
+
+**Before**
+
+```md
+## 8. Class settings — `[PLANNED]`
+```
+
+**After**
+
+```md
+## 8. Class settings — `[BUILT]` (T-JM-68)
+
+On the Class settings tab, under Class details, a **Grading** card: **Grading periods** ("Prelim,
+Midterm and Finals", "One period for the whole course" or "Term 1 to Term 3"; "The terms your
+students see on their subject and plan.") and **School level** ("Not set", College, Senior high,
+Junior high, Elementary), whose line suggests templates ("Suggested: the College template rules on
+Grade Rules." for college, "Suggested: the DepEd template rules on Grade Rules." for the others),
+and **Save grading** ("Changes saved."). The periods keep the three terms' keys, so saved tasks
+and plans stay where they are: one period shows only the first term, named "Whole course"; Term 1
+to Term 3 renames the three. Subject Detail, the sandbox, the professor's roster and Scores tab
+show the class's terms, and an address with a term the class doesn't use opens its first term.
+The final grade is still the mean of the terms that have a grade. Once the class has official
+scores, saving its grading or its outcomes first asks "Change how this class is graded?" ("It
+already has &lt;n&gt; official scores. Your students see the change at once; their scores stay
+saved under the same terms and criteria.", **Keep it as it is** or **Change it**).
+```
+
+**Reason:** T-JM-68's Done when, with its wording drafted before it was built.
+
+### T-JM-68/2 · `spec/roles/professor.md` §9: course outcomes are built
+
+**Before**
+
+```md
+## 9. Course outcomes — `[PLANNED]`
+```
+
+**After**
+
+```md
+## 9. Course outcomes — `[BUILT]` (T-JM-68)
+
+Outcomes belong to the class (two classes sharing a rule can have different ones), in a **Course
+outcomes** card on Class settings: each row a **Name** (CO1, … up to 10 characters, each its
+own), a **Criterion** (any criterion of the rule, at any level, each once), a **Passing mark**
+(75 by default) and a **Target (% of students)** (70 by default); **Add an outcome**, a remove
+button per row, and **Save outcomes**. The browser's checks use the API's words: "Give each
+outcome a short name, such as CO1.", "Use 10 characters or fewer.", "Give each outcome its own
+name.", "Choose one of the rule's criteria, each once.", "Enter a passing mark from 0 to 100." and
+"Enter a target from 0 to 100%." With none: "No course outcomes yet."
+
+The **attainment report** is on the Scores tab, under the class summary: for the term shown and
+for the course, each outcome's "&lt;n&gt; at or above, &lt;n&gt; below · &lt;rate&gt;% ·
+Attained" (or "Not attained"; "no grades yet" before any). A student's grade on an outcome is the
+official grade of its criterion's leaves, weighed as the rule weighs them, with the rule's linear
+base but without its conversion table or rounding; for the course, the mean of the terms that
+have one. Only graded students count toward the rate. With no outcome: "No course outcomes yet.
+Mark criteria as course outcomes in Class settings."
+```
+
+**Reason:** as built.
+
+### T-JM-68/3 · `spec/data-model.md` §5: the class's settings
+
+**Before**
+
+```md
+| `units` | unsignedTinyInteger, default 3 | 1 to 10 |
+```
+
+**After**
+
+```md
+| `units` | unsignedTinyInteger, default 3 | 1 to 10 |
+| `grading_periods` | string(30), default `prelim-midterm-finals` | `prelim-midterm-finals`, `whole-course` or `three-terms` (`spec/roles/professor.md` §8, T-JM-68) |
+| `school_level` | string(20), null | `college`, `senior-high`, `junior-high` or `elementary`; only suggests templates |
+| `course_outcomes` | json, null | The class's course outcomes, each `{criterionKey, label, passingMark, target}` (`spec/roles/professor.md` §9); null for none |
+```
+
+**Before**
+
+```md
+- `computation_rules.criteria`: a leaf may carry `isOutcome`, its passing mark and its target
+- `school_classes.grading_periods` and `school_classes.school_level`; the attendance settings
+```
+
+**After**
+
+```md
+- the attendance settings
+```
+
+**Reason:** T-JM-68's migration; outcomes are stored on the class, not the rule, so classes that
+share a rule can have their own.
+
+### T-JM-68/4 · `spec/api.md` §5.6 and §5.3: the class's settings
+
+**Before**
+
+```md
+| `POST /api/classes` | professor | `subjectCode`, `subjectName`, `programSection`, `semester`, `academicYear`, `units`, `computationRuleId` | 201, the class with its join code | 422: a rule that isn't the professor's; `units` 1–10 |
+```
+
+**After**
+
+```md
+| `POST /api/classes` | professor | `subjectCode`, `subjectName`, `programSection`, `semester`, `academicYear`, `units`, `computationRuleId`, and optionally `gradingPeriods`, `schoolLevel`, `courseOutcomes` | 201, the class with its join code, `gradingPeriods`, `schoolLevel`, `courseOutcomes` and `officialScoreCount` | 422: a rule that isn't the professor's; `units` 1–10; `spec/roles/professor.md` §8–§9's messages |
+```
+
+`spec/api.md` §5.3, **Before**
+
+```md
+| `GET /api/enrolments` | student | `semester`, `academicYear` (default: the current ones) | the student's enrolments, each as a full record in the shape `frontend/src/lib/` reads today (`grades.{term}.{criterionKey}` holds the task list, each task with its `officialScore` and `studentReportedScore`; `targetGradeSandbox` holds the targets and term plans) with its class (subject code and name, professor, section, semester, units, status), rule and verification request | — |
+```
+
+**After**
+
+```md
+| `GET /api/enrolments` | student | `semester`, `academicYear` (default: the current ones) | the student's enrolments, each as a full record in the shape `frontend/src/lib/` reads today (`grades.{term}.{criterionKey}` holds the task list, each task with its `officialScore` and `studentReportedScore`; `targetGradeSandbox` holds the targets and term plans) with its class (subject code and name, professor, section, semester, units, grading periods, status), rule and verification request | — |
+```
+
+**Reason:** what the API takes and answers.
