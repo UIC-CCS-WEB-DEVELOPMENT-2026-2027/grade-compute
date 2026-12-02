@@ -1,0 +1,5 @@
+{
+    "theme": "default",
+    "flowchart": { "htmlLabels": false },
+    "themeVariables": { "fontFamily": "Arial, sans-serif" }
+}
