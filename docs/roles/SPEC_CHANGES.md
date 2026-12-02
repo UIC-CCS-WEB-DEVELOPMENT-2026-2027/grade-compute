@@ -1153,3 +1153,71 @@ Unique on (`class_session_id`, `enrolment_id`). Attendance never changes a grade
 
 **Reason:** what the built endpoints take and answer. The session routes are `/api/class-sessions`
 because `/api/sessions` is Settings' sign-in sessions.
+
+## T-JM-70 · Professor: rule pages and the impact warning
+
+### T-JM-70/1 · `spec/roles/professor.md` §4: the professor's rule pages are built
+
+**Before**
+
+```md
+## 4. Rules
+```
+
+**After**
+
+```md
+## 4. Rules — `[BUILT]` (T-JM-70)
+```
+
+**Before**
+
+```md
+- The impact warning lists the professor's classes that use the rule and the number of students
+  in each.
+```
+
+**After**
+
+```md
+- The impact warning lists the professor's classes that use the rule and the number of students
+  in each: "Update this rule for every class?" ("This rule is used by &lt;n&gt; of your classes.
+  Updating it recalculates their students' grades using the new rule:"), each class with "&lt;n&gt;
+  students", then **Save as new rule** or **Update anyway**. The same pages serve students and
+  professors; a professor's links, new rules and copies stay under `/professor/rules`, and the
+  pages read no student data for a professor.
+```
+
+**Reason:** T-JM-70's Done when, with its wording drafted before it was built.
+
+### T-JM-70/2 · `spec/api.md` §5.5: a rule's usage counts each class's students
+
+**Before**
+
+```md
+| `GET /api/rules` | student, professor | — | the rules the user can use: their own, the templates, and (for a student) their classes' rules. Each has `isTemplate`, `canEdit` and its usage (the user's classes that use it) | — |
+```
+
+**After**
+
+```md
+| `GET /api/rules` | student, professor | — | the rules the user can use: their own, the templates, and (for a student) their classes' rules. Each has `isTemplate`, `canEdit` and its usage (the user's classes that use it, each `{classId, subjectCode, subjectName, programSection, studentCount}`) | — |
+```
+
+**Reason:** the professor's impact warning names each class's students.
+
+### T-JM-70/3 · `spec/features.md` F10: the rule pages for professors
+
+**Before**
+
+```md
+- **Who writes rules:** the student creates and edits them. The effective multipliers are applied automatically (§4).
+```
+
+**After**
+
+```md
+- **Who writes rules:** the student creates and edits them, and so does a professor, on the same pages at `/professor/rules` (`spec/roles/professor.md` §4, T-JM-70). The effective multipliers are applied automatically (§4).
+```
+
+**Reason:** the pages are shared.

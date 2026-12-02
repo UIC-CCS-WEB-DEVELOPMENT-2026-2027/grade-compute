@@ -1,7 +1,8 @@
 // The subjects that use a rule, as shown in the rule dialogs: code, then
 // name and section. The list scrolls when it is long.
-// classes: [{ classId, subjectCode, subjectName, programSection }].
-export function RuleSubjectList({ classes }) {
+// classes: [{ classId, subjectCode, subjectName, programSection, studentCount }].
+// showStudents: each class's number of students (a professor's classes, T-JM-70).
+export function RuleSubjectList({ classes, showStudents = false }) {
     return (
         <ul className="m-0 grid max-h-rule-dialog-list list-none gap-2.5 overflow-y-auto p-0">
             {classes.map((item) => (
@@ -16,6 +17,11 @@ export function RuleSubjectList({ classes }) {
                         {item.subjectName}
                         {item.programSection && ` (${item.programSection})`}
                     </span>
+                    {showStudents && item.studentCount !== null && (
+                        <span className="type-small text-muted-foreground">
+                            {item.studentCount} {item.studentCount === 1 ? "student" : "students"}
+                        </span>
+                    )}
                 </li>
             ))}
         </ul>

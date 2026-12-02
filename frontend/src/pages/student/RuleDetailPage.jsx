@@ -1,5 +1,6 @@
 // View/edit page for one grade computation rule, and the "New rule" page.
-// Routes: /student/rules/new and /student/rules/:ruleId.
+// Routes: /student/rules/new and /student/rules/:ruleId, and the same under
+// /professor/rules for a professor (T-JM-70).
 import { Link, useParams } from "react-router-dom";
 import { XIcon } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
@@ -40,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { useApiData } from "@/hooks/useApiData";
 import { useRuleEditor } from "@/features/grade-rules/hooks/useRuleEditor";
 import { fetchEnrolments } from "@/services/enrolments";
+import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
 import { fetchRules } from "@/services/rules";
 
 // The page's three sections (Details, Criteria, Breakdown) inside one card.
@@ -58,8 +60,11 @@ const READONLY_VALUE =
 export function RuleDetailPage({ isNew = false }) {
     const { ruleId } = useParams();
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
-    const { data: enrolments } = useApiData(["enrolments", "current"], (signal) =>
-        fetchEnrolments({}, { signal }),
+    const rulesPath = useRulesPath();
+    const isStudent = rulesPath === "/student/rules";
+    const { data: enrolments } = useApiData(
+        isStudent ? ["enrolments", "current"] : null,
+        (signal) => fetchEnrolments({}, { signal }),
     );
     const rules = rulesRead.data;
 
@@ -99,7 +104,7 @@ export function RuleDetailPage({ isNew = false }) {
                     }
                     description="It may have been deleted."
                     actions={
-                        <Link className={cn(buttonVariants(), "no-underline")} to="/student/rules">
+                        <Link className={cn(buttonVariants(), "no-underline")} to={rulesPath}>
                             All rules
                         </Link>
                     }
@@ -119,6 +124,8 @@ export function RuleDetailPage({ isNew = false }) {
 }
 
 function RuleDetail({ rule: loadedRule, rules, enrolments }) {
+    const rulesPath = useRulesPath();
+    const isProfessor = rulesPath === "/professor/rules";
     const {
         navigate,
         isNew,
@@ -165,7 +172,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
         <PageShell showFooter={false}>
             <div className="flex flex-col gap-7">
                 <div>
-                    <BackLink to="/student/rules">All rules</BackLink>
+                    <BackLink to={rulesPath}>All rules</BackLink>
                 </div>
 
                 <header className="flex flex-wrap items-end justify-between gap-4">
@@ -500,7 +507,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                     eyebrow={pendingImpact.classes.length > 0 ? "Rule update" : "Copied rule"}
                     title={
                         pendingImpact.classes.length > 0
-                            ? "Update this rule for every subject?"
+                            ? `Update this rule for every ${isProfessor ? "class" : "subject"}?`
                             : "Save changes to this copy?"
                     }
                     onClose={() => setPendingImpact(null)}
@@ -536,11 +543,14 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                     {pendingImpact.classes.length > 0 ? (
                         <>
                             <p className="m-0 type-small text-muted-foreground">
-                                This rule is used by {pendingImpact.classes.length} subject
-                                {pendingImpact.classes.length === 1 ? "" : "s"}. Updating it
-                                recalculates their grades using the new rule:
+                                {isProfessor
+                                    ? `This rule is used by ${pendingImpact.classes.length} of your classes. Updating it recalculates their students' grades using the new rule:`
+                                    : `This rule is used by ${pendingImpact.classes.length} subject${pendingImpact.classes.length === 1 ? "" : "s"}. Updating it recalculates their grades using the new rule:`}
                             </p>
-                            <RuleSubjectList classes={pendingImpact.classes} />
+                            <RuleSubjectList
+                                classes={pendingImpact.classes}
+                                showStudents={isProfessor}
+                            />
                         </>
                     ) : (
                         <p className="m-0 type-small text-muted-foreground">
@@ -575,7 +585,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                     onClose={() => setShowDelete(false)}
                     onDeleted={() => {
                         setShowDelete(false);
-                        navigate("/student/rules");
+                        navigate(rulesPath);
                     }}
                 />
             )}

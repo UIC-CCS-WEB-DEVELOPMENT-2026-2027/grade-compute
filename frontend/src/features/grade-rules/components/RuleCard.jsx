@@ -11,6 +11,7 @@ import { RuleHierarchyTable } from "./RuleHierarchyTable";
 import { RulePieChart } from "./RulePieChart";
 import { ruleToTree } from "@/lib/rules";
 import { cn } from "@/lib/utils";
+import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
 
 const ACTION = "bg-card";
 
@@ -18,6 +19,7 @@ const ACTION = "bg-card";
 // professor's class rule), which can only be duplicated.
 // duplicating: a copy is being made, so Duplicate waits.
 export function RuleCard({ rule, subjectCount, thumbnail, onDuplicate, onDelete, duplicating }) {
+    const rulesPath = useRulesPath();
     const tree = ruleToTree(rule);
     const tags = rule.tags ?? [];
     const schools = rule.schools ?? [];
@@ -41,7 +43,7 @@ export function RuleCard({ rule, subjectCount, thumbnail, onDuplicate, onDelete,
                         {/* The link covers the whole card, so clicking anywhere opens the rule. */}
                         <Link
                             className="text-foreground no-underline transition-colors group-hover/rule:text-primary after:absolute after:inset-0 focus-visible:outline-none motion-reduce:transition-none"
-                            to={`/student/rules/${rule.id}`}
+                            to={`${rulesPath}/${rule.id}`}
                         >
                             {rule.ruleName}
                         </Link>

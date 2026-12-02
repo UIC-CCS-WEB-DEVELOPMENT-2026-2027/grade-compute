@@ -11,6 +11,7 @@
 // since (409), the editor shows the newer rule instead.
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
 import { useApiAction } from "@/hooks/useApiAction";
 import {
     buildRuleFields,
@@ -56,6 +57,7 @@ function toEditorErrors(fieldErrors) {
 }
 
 export function useRuleEditor({ rule, rules, enrolments }) {
+    const rulesPath = useRulesPath();
     const navigate = useNavigate();
     const location = useLocation();
     const isNew = rule === null;
@@ -115,7 +117,7 @@ export function useRuleEditor({ rule, rules, enrolments }) {
             showFailure(result.error);
             return;
         }
-        navigate(`/student/rules/${result.data.id}`, {
+        navigate(`${rulesPath}/${result.data.id}`, {
             replace: isNew,
             state: successNotice ? { notice: successNotice } : null,
         });
@@ -190,7 +192,7 @@ export function useRuleEditor({ rule, rules, enrolments }) {
             showFailure(result.error);
             return;
         }
-        navigate(`/student/rules/${result.data.id}`);
+        navigate(`${rulesPath}/${result.data.id}`);
     }
 
     function handleDiscard() {

@@ -29,6 +29,8 @@ class RuleResource extends ComputationRuleResource
                 'subjectCode' => $class->subject->subject_code,
                 'subjectName' => $class->subject->subject_name,
                 'programSection' => $class->program_section,
+                // A professor's impact warning names each class's students (T-JM-70).
+                'studentCount' => (int) ($class->enrolments_count ?? 0),
             ])->values(),
         ];
     }

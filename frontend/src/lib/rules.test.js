@@ -1020,11 +1020,18 @@ describe("usage and search", () => {
                     subjectCode: "IT101",
                     subjectName: "Computer Systems Servicing",
                     programSection: "",
+                    studentCount: null,
                 },
             ],
             isUsed: true,
         });
         expect(getRuleUsage(toApiRule(makeStandardRule()))).toEqual({ classes: [], isUsed: false });
+        // A professor's classes come with their number of students (T-JM-70).
+        expect(
+            getRuleUsage(
+                toApiRule(makeStandardRule(), { usage: [{ classId: 6, studentCount: 2 }] }),
+            ).classes[0].studentCount,
+        ).toBe(2);
         expect(getRuleUsage(null).isUsed).toBe(false);
     });
 

@@ -137,6 +137,7 @@ class RuleController extends Controller
                     ->where('professor_id', $user->id)
                     ->orWhereHas('enrolments', fn ($enrolments) => $enrolments->where('student_id', $user->id)))
                 ->with('subject')
+                ->withCount('enrolments')
                 ->orderBy('id'),
         ];
     }

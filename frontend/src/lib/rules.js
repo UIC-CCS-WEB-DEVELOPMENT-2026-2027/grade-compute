@@ -843,13 +843,15 @@ export function getPieRings(tree) {
 
 // A rule's usage as the screens list it: the user's classes that use it,
 // which GET /api/rules sends with each rule. "Used by N subjects" =
-// classes.length.
+// classes.length. studentCount: the class's students (a professor's
+// warning names them, T-JM-70), or null.
 export function getRuleUsage(rule) {
     const classes = (rule?.usage ?? []).map((item) => ({
         classId: item.classId,
         subjectCode: item.subjectCode,
         subjectName: item.subjectName,
         programSection: item.programSection ?? "",
+        studentCount: item.studentCount ?? null,
     }));
     return { classes, isUsed: classes.length > 0 };
 }
