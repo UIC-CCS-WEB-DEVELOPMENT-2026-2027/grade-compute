@@ -21,6 +21,9 @@ const LoginRegister = lazy(() =>
     import("@/pages/auth/LoginRegister").then((m) => ({ default: m.LoginRegister })),
 );
 
+// What's new, open to everyone (T-JM-93)
+const Changelog = lazy(() => import("@/pages/Changelog").then((m) => ({ default: m.Changelog })));
+
 // Global Settings
 const GlobalSettings = lazy(() =>
     import("@/pages/settings/GlobalSettings").then((m) => ({ default: m.GlobalSettings })),
@@ -121,6 +124,7 @@ export function App() {
                 <Routes>
                     {/* Public / Authentication */}
                     <Route path="/" element={<LoginRegister />} />
+                    <Route path="/changelog" element={<Changelog />} />
 
                     {/* Every role */}
                     <Route

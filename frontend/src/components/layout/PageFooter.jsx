@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 export function PageFooter({ className }) {
@@ -13,6 +14,10 @@ export function PageFooter({ className }) {
                 <span>CompUGrade</span>
                 <span aria-hidden="true">·</span>
                 <span>Built for your potential.</span>
+                <span aria-hidden="true">·</span>
+                <Link to="/changelog" className="inline-flex items-center tap:min-h-11">
+                    What's new
+                </Link>
             </span>
         </footer>
     );

@@ -1,130 +1,266 @@
 # Changelog
 
-## The back end, deployment and new screens (2026-11-14 to 2026-12-01)
+Every notable change to CompUGrade, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com), and the versions follow
+[Semantic Versioning](https://semver.org). Versions up to 1.2.0 were numbered after the fact
+(T-JM-93): 0.0.x is the first build of the front end, 0.1.x the clean-up, and 1.0.0 the day the
+app went live with its back end. Items with no `(#n)` were committed straight to `main`. `(#n)` is the pull request;
+spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
+[`/changelog`](https://grade-compute.vercel.app/changelog).
 
-The app moved from a browser-only prototype to a Laravel API with a database, and went live.
-Each item names its task on `docs/BOARD.md`; the spec changes are logged in `SPEC.md` §11.
+## [1.2.0] – 2026-12-03
+**Summary:** Professors keep their grades in a class record that works like their grading spreadsheet.
 
-### Added
+#### Added
+- The class record: one sheet per term and a Summary sheet, laid out like the school's grading
+  sheets, with the computed columns and the passed, failed and pass-rate rows worked out by the
+  grading engine (#264)
+- Attendance on each term's sheet: type a date to add a meeting, then mark P, L or A; absences
+  and the Active, Consult or Drop status per term and for the course (#265)
+- Spreadsheet shortcuts: select a block, copy, delete, paste (also by student name, with a
+  "Not pasted" list), Ctrl+D and Ctrl+R, undo and redo, "Fill empty cells with 0",
+  "+ add next", "+ Today" and "+ Next meeting", each with a button for touch and screen-reader
+  users (#266)
+- Collapsible groups and computed columns, sortable rows, and a question before leaving with
+  unsaved changes (#266)
+- A demo class (CS301 BSCS-3A) of 40 students with Prelim scores, in production and on the QA
+  test site (`app:demo-roster`, `qa:roster`) (#263)
 
+#### Changed
+- One Save stores a term's new tasks, scores, meetings and marks together (#264, #265)
+- The class record replaces the Scores and Attendance tabs and the class summary and attainment
+  cards; students' screens don't change (#264, #265)
+- Grades below passing and Consult or Drop are marked with words, not colour alone (#266)
+- The docs and the archive brought up to date after the class record (#267)
+
+<details>
+<summary><b>[1.1.0] – 2026-12-02</b> — Professor, administrator and parent workspaces</summary>
+
+**Summary:** Professors, administrators and parents each get their own workspace.
+
+#### Added
+- Each role signs in to its own landing page and sidebar; a new professor waits for an
+  administrator's approval, and a temporary password must be changed first (#239)
+- Rule settings in the grading engine: conversion (linear or table), component totals, empty
+  tasks, rounding, passing grade, grade scale and descriptors (#240)
+- Read-only template rules for college (outcomes-based) and DepEd subject groups, with DepEd's
+  transmutation table (#241)
+- **Professor:** classes with join codes (#242); a roster with missing tasks (#243); tasks and
+  official scores in a spreadsheet-like grid that takes a block pasted from Excel or Google
+  Sheets (#244); grading periods, school level and course outcomes with an attainment report
+  (#245); attendance (#246); their own rules, with a warning listing the classes a change
+  affects (#247)
+- **Administrator:** an overview and professor approvals (#248); verification requests (#249);
+  accounts, with deactivate, reactivate and temporary passwords (#250); classes and the subject
+  catalogue (#251); parent-link approvals and the activity log (#252)
+- **Parent:** linking a student (#253), and a read-only view of a linked student's official
+  subjects and grades (#254)
+- QA tasks day by day with a writing guide (#238), and QA checkpoints for every role (#255)
+- End-to-end tests and screenshots for every role (#256)
+
+#### Changed
+- Students see their class's own grading periods on Subject Detail and in the sandbox, and their
+  attendance and status (#245, #246)
+- The spec describes the three workspaces as built (#257)
+
+#### Fixed
+- The end-to-end test of an account's Deactivate and Reactivate buttons no longer matches the
+  confirmation dialog's button (#261)
+
+</details>
+
+<details>
+<summary><b>[1.0.0] – 2026-12-01</b> — The back end, going live and new student screens</summary>
+
+**Summary:** The app moved from a browser-only prototype to a Laravel API with a database, and
+went live.
+
+#### Added
 - **The back end:** a Laravel 12 API with Sanctum's cookie sign-in and a MySQL database (TiDB
   Cloud when hosted): accounts with roles and statuses, every student endpoint, policies for who
-  may see what, rate limits and one error format (T-JM-1, T-JM-3 to T-JM-5, T-JM-17).
+  may see what, rate limits and one error format (#142, #155, #165, #192, #194–#200)
 - **Deployment:** the React app on Vercel and the API on Render in Docker, with the database on
-  TiDB Cloud; a database backup plan (T-JM-8, T-JM-26).
-- **Joining a professor's class with its code,** linking a subject you added yourself (T-JM-52).
-- **Requests awaiting verification** on My Subjects, with Link it or Decline for a proposed link
-  (T-JM-53).
-- **Official score changes** on Subject Detail: what changed, who, when and why (T-JM-54).
-- **Parents and guardians** in Settings: link codes, guardian details, and Allow, Decline or
-  Remove for a parent's request (T-JM-55).
-- **Easier reading** in Settings › Display, saved on the account (T-JM-13).
-- **Empty states** on every screen, a "Not found" page and an app-wide error screen (T-JM-20,
-  T-JM-21, T-25).
-- **The QA test site:** testers' accounts, a task list through a real term, and an in-app QA task
-  panel with feedback, on the test site only (T-JM-45, T-JM-46, T-JM-51).
-- **Tests:** API tests (Pest), end-to-end tests (Playwright) and a performance budget in CI
-  (T-JM-23, T-JM-24, T-JM-57).
-- **Docs:** the back-end spec (`spec/api.md`, the data model, the three role specs), a data privacy
-  review, an accessibility audit, a load-performance report and a Code Defense Guide (T-JM-1,
-  T-JM-12, T-JM-15, T-JM-25, T-JM-27).
+  TiDB Cloud; a database backup plan (#177, #215)
+- Joining a professor's class with its code, and linking a subject you added yourself (#220)
+- Requests awaiting verification on My Subjects, with Link it or Decline for a proposed link
+  (#221)
+- Official score changes on Subject Detail: what changed, who, when and why (#222)
+- Parents and guardians in Settings: link codes, guardian details, and Allow, Decline or Remove
+  for a parent's request (#223)
+- Easier reading in Settings › Display, saved on the account (#219)
+- Empty states on every screen, a "Not found" page and an app-wide error screen (#162,
+  #178–#189, #190)
+- The QA test site: testers' accounts, a task list through a real term, and an in-app QA task
+  panel with feedback, on the test site only (#227, #228, #229)
+- API tests (Pest), end-to-end tests (Playwright) and a performance budget in CI (#211, #212,
+  #213, #226)
+- The back-end spec, a data privacy review, an accessibility audit, a load-performance report
+  and a Code Defense Guide (#135, #144, #155, #160, #176)
 
-### Changed
-
+#### Changed
 - Every screen reads and writes through the API, with loading, "couldn't load" and "Starting the
-  server…" states (T-JM-6).
-- Sign-in is by email only, with one message for a wrong email or password (T-JM-4).
-- Rules belong to the person who makes them; templates are duplicated, not edited (T-JM-5).
-- A code you already have is refused only within the same semester, so a retake is allowed.
-- Subject Detail shows the class's own semester (T-4).
+  server…" states (#202–#209)
+- Sign-in is by email only, with one message for a wrong email or password (#192)
+- Rules belong to the person who makes them; templates are duplicated, not edited (#194–#200)
+- A code you already have is refused only within the same semester, so a retake is allowed
+- Subject Detail shows the class's own semester (#209)
 - Settings is saved on the server: profile and photo, password, sessions, notifications, a data
-  download and account deletion (T-JM-6, T-26, T-JM-28).
+  download and account deletion (#159, #166, #202–#209)
 - Accessibility: a visible focus ring everywhere, focus and scroll after changing page, form
-  purposes, reflow and touch-target fixes, headings and text sizes (T-JM-30 to T-JM-34).
-- Faster first load: pages and the history chart load separately, and fonts are smaller
-  (T-JM-18, T-JM-19, T-JM-50).
-- The React app moved into `frontend/` (T-JM-14).
+  purposes, reflow and touch-target fixes, headings and text sizes (#167–#172, #174)
+- Faster first load: pages and the history chart load separately, and fonts are smaller (#173,
+  #175, #180)
+- The React app moved into `frontend/` (#134)
 
-### Fixed
-
-- Log Out in Settings signs out (AUDIT B1, T-8).
-- A damaged record no longer crashes a screen (T-27); the rule pages save and show fresh data
-  (T-23, T-32).
-- An out-of-range target says why it wasn't saved (T-30).
-- A class's other students no longer see one student's verification request (T-JM-56).
-- Development tools updated for two npm security advisories (T-JM-59).
-
-### Removed
-
+#### Removed
 - The browser database (`localStorage`), its seed file and its upgrade code: data lives on the
-  server now.
-- The made-up "Recent Updates" on the Dashboard (until T-1 builds a real feed).
-- Settings' simulated two-factor sign-in and verification code.
+  server now
+- The made-up "Recent Updates" on the Dashboard (until T-1 builds a real feed)
+- Settings' simulated two-factor sign-in and verification code
 
-## Clean-up — `refactor/cleanup` (2026-11-11 to 2026-11-13)
+#### Fixed
+- Log Out in Settings signs out (#209)
+- A damaged record no longer crashes a screen (#138); the rule pages save and show fresh data
+  (#139, #141)
+- An out-of-range target says why it wasn't saved (#164)
+- A class's other students no longer see one student's verification request (#225)
 
-A codebase and UI clean-up. Grades, saved data and navigation behave as before. Details: `docs/archive/REFACTOR_REPORT.md`.
+#### Security
+- Development tools updated for two npm security advisories (#232)
 
-### Added
+</details>
 
-- Tailwind CSS v4 and shadcn/ui on Base UI.
-- Design tokens and text roles in one stylesheet.
-- Prettier formatting; lint now passes.
-- 369 unit and characterization tests (Vitest).
-- Screenshot script for four screen widths.
-- Behaviour checklist covering every student flow.
-- `SPEC.md`: what the app is and does.
-- `@/` import alias for imports across folders.
+<details>
+<summary><b>[0.1.1] – 2026-11-13</b> — Clean-up follow-ups</summary>
 
-### Changed
+**Summary:** The open items from the clean-up's final check (`docs/archive/TASKS.md` §9);
+behaviour unchanged (#119).
 
-- Files grouped into app, pages, features, lib, services.
-- Grade logic moved out of components into `lib/`.
-- Every screen rebuilt on shadcn components.
-- Sidebar rebuilt on shadcn Sidebar, same look.
-- Phone menu up to 767px; tablets minimised to 1023px.
-- Settings uses the shared page layout and tabs.
-- Every screen fits 375, 768, 1024 and 1440 wide.
-- 44px touch targets below 1024px or on touchscreens.
-- Darker muted and error text for readable contrast.
-- Rule delete confirmation uses an in-app dialog.
-- Repeated markup merged into shared components.
-- Named exports in every file.
+#### Changed
+- Page logic moved into feature hooks
+- Remove-subject logic and the remaining grade maths moved into `lib/`, with tests
+- Shared chart kit moved to `src/components/history-chart/`
+- One card padding for Settings and Subject Detail
+- Login bars and confetti use classes, not inline styles
+- Control outlines darkened to 3:1 contrast
 
-### Fixed
+#### Removed
+- The last one-off text sizes
+- `DraftInput`'s unused plain input
 
-- Sandbox draft scores no longer change real scores.
-- Lint errors.
+</details>
 
-### Removed
+<details>
+<summary><b>[0.1.0] – 2026-11-13</b> — Codebase and UI clean-up</summary>
 
-- 19 per-screen stylesheets.
-- Unused Settings prototype, files, assets and exports.
-- Unreachable dark theme.
-- "Workspace: Student" label in Settings.
-- Unused `@types/react` packages.
+**Summary:** A codebase and UI clean-up; grades, saved data, navigation and branding behave as
+before, and the known bugs are listed in `docs/archive/REFACTOR_REPORT.md` (#118).
 
-### Kept as they were
+#### Added
+- Tailwind CSS v4 and shadcn/ui on Base UI
+- Design tokens and text roles in one stylesheet
+- Prettier formatting; lint now passes
+- 369 unit and characterization tests (Vitest)
+- Screenshot script for four screen widths
+- Behaviour checklist covering every student flow
+- `SPEC.md`: what the app is and does
+- `@/` import alias for imports across folders
 
-- Grade maths, rounding and saved data.
-- Logo, product name, favicon and page title.
-- Known bugs, listed in the refactor report.
+#### Changed
+- Files grouped into app, pages, features, lib, services
+- Grade logic moved out of components into `lib/`
+- Every screen rebuilt on shadcn components
+- Sidebar rebuilt on shadcn Sidebar, same look
+- Phone menu up to 767px; tablets minimised to 1023px
+- Settings uses the shared page layout and tabs
+- Every screen fits 375, 768, 1024 and 1440 wide
+- 44px touch targets below 1024px or on touchscreens
+- Darker muted and error text for readable contrast
+- Rule delete confirmation uses an in-app dialog
+- Repeated markup merged into shared components
+- Named exports in every file
 
-## Follow-ups — `refactor/follow-ups` (2026-11-13)
+#### Removed
+- 19 per-screen stylesheets
+- Unused Settings prototype, files, assets and exports
+- Unreachable dark theme
+- "Workspace: Student" label in Settings
+- Unused `@types/react` packages
 
-The open items from the clean-up's final check (`docs/archive/TASKS.md` §9). Behaviour unchanged.
+#### Fixed
+- Sandbox draft scores no longer change real scores
+- Lint errors
 
-### Changed
+</details>
 
-- Page logic moved into feature hooks.
-- Remove-subject logic moved into `lib/`.
-- Remaining grade maths moved into `lib/`, with tests.
-- Shared chart kit moved to `src/components/history-chart/`.
-- One card padding for Settings and Subject Detail.
-- Login bars and confetti use classes, not inline styles.
-- Control outlines darkened to 3:1 contrast.
+<details>
+<summary><b>[0.0.3] – 2026-10-27</b> — The first working app</summary>
 
-### Removed
+**Summary:** Grades are computed from the syllabus rules, and the dashboard, Subject Detail,
+Grade Rules and the Target Grade Sandbox work on the browser's mock database.
 
-- Last one-off text sizes.
-- `DraftInput`'s unused plain input.
+#### Added
+- The grading engine with effective multipliers, and the Grade Rules creator with criteria
+  colours and the rule slider (#73)
+- The Student Dashboard connected to the mock database, with a target line on the focus
+  subject (#74)
+- Subject Detail: locked official scores, custom tasks, pending verification requests, and the
+  target-reached message (#75)
+- The Target Grade Sandbox as its own page (#75, #97)
+- Grade history charts on the dashboard, Subject Detail and the sandbox (Recharts) (#71)
+- A shared subject table and add-subject form that uses a grade rule
+- A minimisable sidebar and the phone layout (#102)
+- The Help & Resources popup (#94)
+- The app's own browser-tab icon (#96)
+
+#### Changed
+- The login page redesigned, with an animation, and the password limit fixed (#94, #103)
+- The dashboard, Subject Detail, sandbox and Grade Rules redesigned, with a success message
+  when a rule is saved (#97)
+- The settings page updated (#108)
+- Switch Workspace replaced by a Log Out button
+
+#### Fixed
+- Scores and the target are saved when you leave the box, so the target celebration no longer
+  shows by mistake
+- The signed-in student is used instead of a hard-coded one
+- The mock database is set up again when the browser's storage is empty
+- History charts: padding above 100%, the sandbox chart always shown, only the hovered point
+  in tooltips
+- Sign-in bugs and the password visibility icon (#103)
+
+</details>
+
+<details>
+<summary><b>[0.0.2] – 2026-10-20</b> — The screens take shape</summary>
+
+**Summary:** The main student screens, the header and the phone layout of the login page.
+
+#### Added
+- The Student Dashboard's layout: overview banner, subject table and a placeholder "Recent
+  Updates" list (#54)
+- Subject Detail and Current Term Records, and a subject management page (#41)
+- A header on every page (#55)
+- Professor sign-up, the phone layout and error messages on the login page (#51)
+- Global styles and the first settings page (#52)
+
+#### Fixed
+- Routing, and utility files that had been deleted
+- Duplicate files and changes outside a page's own styles (#52)
+
+</details>
+
+<details>
+<summary><b>[0.0.1] – 2026-10-07</b> — Project start</summary>
+
+**Summary:** The React app is set up, with a mock database in the browser and the first
+screens.
+
+#### Added
+- The Vite + React app, its folder structure and a static JSON database with an import and
+  export helper
+- The sidebar with the student's subjects, and the My Subjects page for adding subjects (#26)
+- The first login and registration screen
+- The first drafts of the Student Dashboard and the settings page
+
+</details>
