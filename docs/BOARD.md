@@ -53,6 +53,13 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: "Export your gradebook anytime as a CSV" exists, or the owner changes the Help text instead
 
+### T-JM-93 · Versioned changelog in the README and a public "What's new" page
+
+- State: claimed by June-05 on 2026-12-03, branch Manla_feat-changelog
+- Areas: README.md, CHANGELOG.md; layout (`frontend/src/components/layout/PageFooter.jsx`); auth (`frontend/src/pages/auth/LoginRegister.jsx`, a link only); a new `frontend/src/features/changelog/` and `frontend/src/pages/Changelog.jsx`; one route in `frontend/src/app/App.jsx`; `spec/features.md` (LOCK-spec, through the protocol)
+- Spec: owner request, 2026-12-03, following the owner's changelog format guide (Keep a Changelog with a summary line per version, Semantic Versioning, older versions collapsed). Versions numbered after the fact: 0.0.1 to 0.0.3 the first build of the front end (2026-10-05 to 2026-10-27, owner request), 0.1.0 the clean-up (PR #118), 0.1.1 its follow-ups (PR #119), 1.0.0 the back end and going live, 1.1.0 the role workspaces, 1.2.0 the class record. One task for the repo changelog and the page (owner decision). Needs a new F entry in `spec/features.md`
+- Done when: `CHANGELOG.md` lists every version newest first, each with its date, a **Summary:** line, the fixed categories (Added, Changed, Deprecated, Removed, Fixed, Security, only those used) and PR links, with every version but the newest in `<details>`; `README.md` has a Changelog section with the latest version and a link to `CHANGELOG.md`; a public `/changelog` page, open without signing in and without the sidebar, lists the same versions in words for users (no PR numbers or task codes), the newest open and the older ones collapsed, with a way back to the signed-in user's landing page or the login page; the page footer and the login page link to it; Vitest covers the page and its links; the page is checked at 375, 768, 1024 and 1440; `spec/features.md` describes it, through the protocol
+
 ## subjects
 
 ### T-4 · Semesters: real semester on Subject Detail, no dependence on today's date
