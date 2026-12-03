@@ -453,6 +453,7 @@ Only display choices for one browser, in `localStorage`:
 - `compugrade-display`: a copy of the signed-in account's `display_preferences`, so the first screen draws with them (F21). It's replaced when another account signs in and removed by Delete my account
 - `compugrade-record-items-row` (`"above"` or `"below"`): where the class record's Number of items row is (`spec/roles/professor.md` §5, T-JM-86)
 - `compugrade-record-collapsed`: the class record's collapsed column groups (`spec/roles/professor.md` §11, T-JM-88)
+- `compugrade-record-full-screen` (`"on"` or `"off"`; on until the professor leaves full screen): whether the class record opens in full screen (`spec/roles/professor.md` §11, T-JM-96)
 
 `compugrade_db`, `activeUserId`, `compugrade-account` and the legacy keys are no longer written,
 and the app deletes them when it finds them (T-JM-6).

@@ -126,7 +126,7 @@ loaded" with Try again.
   students (`spec/grading-rules.md` §4).
 - Students in the class can read the rule and duplicate it, but not change it (`SPEC.md` §6).
 
-## 5. The class record (`/professor/classes/:classId`, Class record tab) — `[BUILT]` (T-JM-67, T-JM-86)
+## 5. The class record (`/professor/classes/:classId`, Class record tab) — `[BUILT]` (T-JM-67, T-JM-86, T-JM-96)
 
 The **Class record** tab (`?tab=scores`; `?tab=attendance` opens it too) is laid out like the
 professor's own class record sheet (owner decision, 2026-12-02; the college and Master's sheets).
@@ -139,10 +139,11 @@ none has one (owner decision, 2026-12-03). With no student: "Students show here 
 - the **group row**: each criterion that has criteria under it (CO1, CO2, Exam, …) over its
   leaves' columns, as the rule nests them;
 - the **task row**: each task's title, under its leaf criterion, in the rule's order and then by
-  sequence number. A leaf criterion with no task shows only its empty column (§11);
+  sequence number. Each leaf criterion's group ends with a narrow **+** column that adds its next
+  task (§11); a leaf criterion with no task shows only that column;
 - the **Number of items** row: each task's maximum score, directly above the task row (default)
-  or below it, as the professor chooses ("Number of items: Above the task names / Below the task
-  names", kept in this browser).
+  or below it, as the professor chooses in the record's **View** menu ("Number of items: Above the
+  task names / Below the task names", kept in this browser).
 
 The **raw scores** come first, then the **computed columns**, read only and worked out by the
 same functions as the students' official grades (`spec/grading-rules.md` §4), in the rule's order:
@@ -152,30 +153,42 @@ same functions as the students' official grades (`spec/grading-rules.md` §4), i
 - the "&lt;term&gt; grade", and, when the rule has them, its grade-scale value and descriptor
   (the Master's "Transmuted Grade" and "Passed" / "No Credit").
 
-Typed cells count in the computed columns at once, before they're saved. A student with no grade
-yet shows "—".
+A cell counts in the computed columns as soon as it's entered (§11), before it's saved; a deleted
+task doesn't count. A student with no grade yet shows "—".
 
 **Footer rows**, under the students, as the sheets' last rows: under the term grade, "Passed",
 "Failed" and "Pass rate" (passed is at or above the rule's passing grade; the rate, 1 decimal, of
 the students who have a grade; "no grades yet" before any); under each course outcome's column,
-its attainment (§9). "Official grades only." is said once above them.
+its attainment (§9). "Official grades only." is said once above them. The Attainment row shows
+only when the class has course outcomes; without any, the footer says "No course outcomes yet.
+Mark criteria as course outcomes in Class settings." in its place.
 
 **The Summary sheet**, read only: each student's term grades and final grade (1 decimal, with the
 grade-scale value and descriptor beside them when the rule has them), with the footer rows for each
 term and the final grade, and each outcome's attainment for the course (§9).
 With attendance on, it also shows each student's absences and status for the whole course (§10).
+It sorts and highlights as a term's sheet does (§11): by name, any term grade, the final grade or
+absences, with grades below the rule's passing grade and a status of Consult or Drop highlighted
+beside their words.
 
 **Tasks.** A class's tasks belong to the class, so every enrolled student has them.
 
-- **Adding:** typing a title into the empty column at the end of a leaf criterion's group, with
-  its maximum in the Number of items cell, adds a task there, numbered next in its criterion. It's
-  created when the record is saved. **+ add next** does the same in one press (§11).
+- **Adding:** the **+** column at the end of a leaf criterion's group adds the group's next task
+  there, numbered next in its criterion (§11); its title and number of items are typed in its
+  header cells. It's created when the record is saved.
 - **Changing:** typing over a title or a number of items changes it. A maximum lower than a score
   already entered is refused: "Some scores are higher than this maximum."
-- **A task's menu** (on its title): **Edit details** (the task form: Task name, Description
-  (optional), Maximum score), **Fill empty cells with 0** (§11), and **Delete task**, which asks
-  "Delete &lt;title&gt;?" ("Its &lt;n&gt; official scores in &lt;code&gt; &lt;section&gt; will be
-  deleted too.", **Keep it** or **Delete task**) and deletes it at once.
+- **A task's menu** (the ▾ on its title, or right-clicking or long-pressing it; §11): **Edit
+  details** (the task form: Task name, Description (optional), Maximum score; **Done** puts them in
+  the record as unsaved changes), **Fill empty cells with 0** (§11), **Select column**, and
+  **Delete task**, which asks "Delete &lt;title&gt;?" ("Its &lt;n&gt; official scores in
+  &lt;code&gt; &lt;section&gt; will be deleted too when you save.", **Keep it** or **Delete
+  task**).
+- **A deleted task** stays on its sheet until the record is saved: struck through, "Deleted when
+  you save", its cells read only and left out of the computed columns. **Restore task** in its menu,
+  Undo or Discard changes brings it back. A task that was never saved is removed at once.
+- **Every change waits for Save**: new and changed tasks, their details, and deleted tasks, as the
+  cells do; Undo and Redo step through them (§11).
 - The checks use the API's words: "Please enter a task name.", "Use 100 characters or fewer.",
   "Use 255 characters or fewer." and "Please enter a whole-number maximum score greater than
   zero." (also under a new title with no number of items).
@@ -183,17 +196,19 @@ With attendance on, it also shows each student's absences and status for the who
 **Official scores.** Each cell takes a whole-number score from 0 to the task's maximum, checked as
 in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no score.
 
-- **Save** ("Save &lt;n&gt; changes"; disabled with none) saves every unsaved change on every
-  sheet of the record together: new and changed tasks and scores, and with attendance on, new
-  sessions and marks (§10). All are saved, or none
-  ("Saved."). Switching sheets keeps the unsaved cells. **Discard changes** asks "Discard
-  &lt;n&gt; unsaved changes?" and puts every cell back.
-- If a cell is refused, nothing is saved: each refused cell shows its message ("Enter a score
-  between 0 and &lt;max&gt;.", checked in the browser first), the rest keep what was typed, each
-  sheet tab with refused cells shows how many, and the record says "Fix the marked cells, then
-  save again. Nothing was saved." A changed maximum the API refuses ("Some scores are higher than
-  this maximum.", which also counts the students' own scores the professor can't see) is refused
-  the same way.
+- **Save** ("Save &lt;n&gt; changes"; disabled with none; also Ctrl+S) saves every unsaved change
+  on every sheet of the record together: new, changed and deleted tasks with their details, and
+  scores, and with attendance on, new and deleted sessions and marks (§10). A deleted task or
+  session counts as one change. All are saved, or none ("Saved."). Switching sheets keeps the
+  unsaved changes. **Discard changes** asks "Discard &lt;n&gt; unsaved changes?" and puts every
+  cell, task and session back.
+- If a cell is refused, nothing is saved: each refused cell is marked in the destructive colour,
+  with its message ("Enter a score between 0 and &lt;max&gt;.", checked in the browser first) in a
+  tooltip and, while it's chosen, in the status bar; the rest keep what was typed, each sheet tab
+  with refused cells shows how many, and the record says "Fix the marked cells, then save again.
+  Nothing was saved." A changed maximum the API refuses ("Some scores are higher than this
+  maximum.", which also counts the students' own scores the professor can't see) is refused the
+  same way.
 - **Students see a saved score at once**, locked (F6, F8): it replaces their self-reported score
   in both grades, and their entry becomes the history's ghost point (F11).
 - **Times:** a score's `officialScoredAt` is set when it's first entered, kept when it changes, and
@@ -202,14 +217,17 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
   recorded with the old and new score, who made it, when, and the reason if the professor gives
   one (optional, up to 200 characters, in "Reason for changing saved scores (optional)" beside
   Save, which applies to every changed cell of that save: "Your students see it with each change
-  to a score they already had."). A cell with changes shows a small "Changed" mark; pressing it
-  lists the changes ("Changes to &lt;task&gt; for &lt;student&gt;", newest first: "&lt;old&gt; →
-  &lt;new or no score&gt;, by &lt;who&gt; on &lt;when&gt;: &lt;reason&gt;"). The student sees the
-  same list for their own scores on Subject Detail. Entering a first score isn't a change.
+  to a score they already had."). A cell with changes has a small mark in its corner, and
+  **Changes** in its menu and in the cell bar lists them ("Changes to &lt;task&gt; for
+  &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no score&gt;, by &lt;who&gt; on
+  &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for their own scores on Subject
+  Detail. Entering a first score isn't a change.
 - **Someone else changed it:** if a task or score was saved elsewhere after the record loaded
-  (another tab), nothing is saved, and that cell shows "This was changed since you opened it" with
-  the newer value, while the other cells keep what was typed; the record says "Some scores were
-  changed elsewhere. Nothing was saved; check them and save again." (`spec/api.md`, 409).
+  (another tab), nothing is saved, and that cell is marked, with "This was changed since you opened
+  it" in its tooltip and the status bar, and shows the newer value, while the other cells keep what
+  was typed; a task deleted here but changed elsewhere is no longer deleted. The record says "Some
+  scores were changed elsewhere. Nothing was saved; check them and save again." (`spec/api.md`,
+  409).
 
 ## 6. Linking a student-made subject to a professor's class
 
@@ -304,17 +322,18 @@ Mark criteria as course outcomes in Class settings."
   block to the right of the computed columns, as the sheets do: a column per session of that term
   (its date, "Dec 2"), then **Absences** and **Status** for the term. Each session belongs to one
   term: the sheet it was added on.
-- **Adding a session:** typing a date into the empty date column at the end ("This class already
-  has a session on that date."); it's created when the record is saved (§5). **+ Today** and
-  **+ Next meeting** do it in one press, and a new date column starts with every student present
-  (§11).
+- **Adding a session:** the **+** column at the end of a term's dates adds a session on the date
+  **+ Today** or **+ Next meeting** offers (§11); its date can be changed in its header before
+  saving ("This class already has a session on that date."). It's created when the record is saved
+  (§5), and a new date column starts with every student present (§11).
 - **Marks:** a cell takes P (present), L (late) or A (absent), or the counts the sheets use: 0
   for present, the class's late count (0.5) and its absence count (1). Numbers are taken only while
   the late and absence counts differ. A cell shows the count (present in muted text), and an empty
   cell is not marked; clearing a cell clears its mark. Anything else is marked: "Type P, L or A
   (or 0, &lt;late count&gt; or &lt;absence count&gt;)." Marks are saved with the record (§5).
 - **Deleting a session:** the date's menu, **Delete session** ("Delete the session on
-  &lt;date&gt;? Its marks are deleted too."), deletes it at once.
+  &lt;date&gt;? Its marks are deleted too when you save."), marks it as a deleted task is marked
+  (§5) until the record is saved; **Restore session**, Undo or Discard changes brings it back.
 - **Status:** Consult when the absences are more than the first threshold, Drop when more than the
   second, otherwise Active. A term's sheet counts that term's sessions; the Summary sheet and the
   student's card count the whole course's.
@@ -334,59 +353,118 @@ Mark criteria as course outcomes in Class settings."
 - The student sees their own attendance and status on Subject Detail. Attendance doesn't change
   the grade.
 
-## 11. Working in the class record — `[BUILT]` (T-JM-67, T-JM-86, T-JM-88)
+## 11. Working in the class record — `[BUILT]` (T-JM-67, T-JM-86, T-JM-88, T-JM-96)
 
 The record works like a spreadsheet (owner decision, 2026-12-02: faster, but still familiar to a
-professor who used the Excel sheets).
+professor who used the Excel sheets; redesigned with the owner's decisions of 2026-12-03, T-JM-96).
 
-- **Moving:** the arrow keys move between cells (left and right at the start or end of a cell's
-  text), Tab and Shift+Tab along a row, Enter down and Shift+Enter up, across the title and
-  Number of items rows, the scores and the attendance marks; computed columns are skipped.
-- **Narrow screens:** the sheet scrolls sideways inside its own area, with the name column and the
-  header rows kept in view; the page doesn't scroll sideways.
-- **Selecting and copying:** Shift with the arrow keys, or dragging, selects a block. Ctrl+C (⌘C
-  on a Mac) copies it as rows and tabs for Excel or Google Sheets; Delete or Backspace clears it.
-- **Pasting:** a block copied from Excel or Google Sheets fills the cells from the selected one. A
-  pasted value that isn't valid is marked, and nothing is saved until it's fixed.
-- **Pasting by name:** a block whose first column holds students' names, pasted into the name
+- **Full screen:** the Class record tab opens in full screen: the sidebar, the app's header and
+  footer, the back link, the class's heading and its tabs are hidden, and the toolbar starts with a
+  menu named by the class's code and section that opens the class's Students, Class record and
+  Class settings (unsaved changes are kept, as with the tabs). **Full screen** in the toolbar, or
+  Esc when nothing else is open
+  (below), leaves it; the choice is kept in this browser. Out of full screen the record fills the
+  window below the class's tabs, without the footer.
+- **The layout:** from top to bottom, the toolbar, the cell bar, the sheet, and the status bar with
+  the sheet tabs. Only the sheet scrolls, with the header rows and the name column kept in view; the
+  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line, and
+  messages never show inside a cell.
+- **Choosing and editing:** a cell is either chosen or being edited, and only the cell being
+  edited is a text box. Clicking a cell chooses it; typing replaces what it holds; Enter, F2 or a
+  double-click edits what it holds; Esc stops editing without changing it. Enter (down), Shift+Enter
+  (up), Tab (right), Shift+Tab (left), an arrow key after typing, or clicking another cell keeps
+  what was typed.
+- **Moving:** the arrow keys always move between cells, the computed columns and footer rows
+  included, so their values can be read; they can't be changed ("This column is worked out from
+  the scores."). Tab and Shift+Tab move along a row and Enter and Shift+Enter down and up a column,
+  skipping the computed columns, across the task row, the Number of items row, the scores and the
+  attendance marks. Home and End go to the row's first and last cell, Ctrl+Home and Ctrl+End to
+  the sheet's, Page Up and Page Down a screen up or down, and F6 between the toolbar, the cell bar,
+  the sheet and the status bar.
+- **The cell bar**, above the sheet, says where the chosen cell is ("Ana Cruz · Quiz 2 · out of
+  20", "Quiz 2 · Number of items", "Ana Cruz · Dec 2 · P, L or A") and edits its value, and has
+  **Changes** for a score with a history (§5).
+- **The status bar**, below the sheet, has the sheet tabs (each with its count of cells to fix),
+  the chosen cell's message or the record's last one, and with more than one score selected their
+  **Count**, **Sum** and **Average** (1 decimal), counting only scores entered.
+- **Selecting:** Shift with the arrow keys, Shift-clicking or dragging selects a block. Clicking a
+  task's title selects its column, and clicking a student's name selects their row (also Ctrl+Space
+  and Shift+Space); Ctrl+A selects every score and mark on the sheet. The chosen cell has a thick
+  border and its row and column are tinted. Each sheet keeps its own selection, by student and
+  task: sorting keeps the chosen cell, and collapsing keeps only what still shows.
+- **Copying:** Ctrl+C (⌘C on a Mac) copies the selection as rows and tabs for Excel or Google
+  Sheets; Delete or Backspace clears its scores and marks.
+- **Pasting:** a block copied from Excel or Google Sheets fills the scores (or the marks) from the
+  chosen cell, one value per task (or session); the **+** columns aren't counted. A block that would
+  reach a collapsed group's columns isn't pasted, because a block from a spreadsheet has a value for
+  every task and those values would otherwise land in the wrong tasks or out of sight: "This block
+  reaches the hidden &lt;group&gt; columns. Show them first, then paste again, so each value lands on
+  its own task." Values past the last task or the last student aren't pasted: "&lt;n&gt; values
+  weren't pasted: the block runs past the last task or the last student." A pasted value that isn't
+  valid is marked, and nothing is saved until it's fixed.
+- **Pasting by name:** a block whose first column holds students' names, pasted onto the name
   column, goes to the student each name matches, whatever the order; each row's values fill the
-  row from the first score column. Names match ignoring capitals, extra spaces, commas and word
-  order ("Dela Cruz, Juan" matches "Juan Dela Cruz"). Rows that match no student, or more than
-  one, aren't pasted: "Not pasted, no single student matches: &lt;names&gt;."
-- **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right
-  from its left cell.
-- **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes
-  (typing, pastes and fills alike). Saving or discarding clears them. In a field outside the sheet
-  (the reason, the task form), the keys undo that field's own typing only.
-- **The toolbar** ("Working with cells") does the same without keys, for touch screens: **Undo**,
-  **Redo**, **Select to here** (choose a cell, press it, then choose the block's last cell),
-  **Copy**, **Clear**, **Fill down** and **Fill right**. A line under it lists the keys.
+  row from the first task, as pasting does. Names match ignoring capitals, extra spaces, commas
+  and word order ("Dela Cruz, Juan" matches "Juan Dela Cruz"). Rows that match no student, or more
+  than one, aren't pasted: "Not pasted, no single student matches: &lt;names&gt;."
+- **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right from
+  its left cell, as pasting does across the **+** and collapsed columns.
+- **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes, one
+  entered cell, paste, fill, new or deleted task or session, or task's details at a time. Saving or
+  discarding clears them. In a field outside the sheet (the reason, the task form), the keys undo
+  that field's own typing only.
+- **The toolbar**, one row: **Save** with the reason beside it (on narrow screens, on a line of
+  its own while a saved score is changed), **Discard changes**, **Undo**, **Redo**, the cell tools
+  (**Copy**, **Clear**, **Fill down**, **Fill right**, and **Select to here**: choose a cell, press
+  it, then choose the block's last cell; on narrow screens one **Cell tools** menu), **Keyboard
+  shortcuts** (also Ctrl+/, listing every key in this section), **View** (Number of items above or
+  below the task names, §5) and **Full screen**. The buttons after Save are icons, each with its
+  name as a tooltip.
+- **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10
+  or the Menu key from the keyboard) opens its menu: a task's (§5), a session's (§10), a group's
+  and the computed columns' (collapsing, below), and the name's, the term grade's and Absences'
+  (sorting, below). A cell's menu has **Copy**, **Paste**, **Clear**, **Fill down**, **Fill right**
+  and, for a score with a history, **Changes**.
+- **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the cell
+  bar's field, or the chosen cell again, edits it in the cell bar, and **Done** or the keyboard's
+  Enter keeps it and moves down. For a mark the cell bar has **P**, **L**, **A** and **Clear**.
+  One finger scrolls the sheet; **Select to here** selects a block.
 - **Fill empty cells with 0** (a task's menu) puts 0 in that task's empty cells, as unsaved
   changes. When the rule already counts empty tasks as zero, the menu says so: "This rule already
   counts empty tasks as 0."
-- **+ add next**, at the end of each leaf criterion's group, labelled with the task it adds
-  ("+ TLA.4"): the title continues the number at the end of the group's last task (TLA.3 → TLA.4,
-  Quiz 2 → Quiz 3), a title with no number gets " 2", and the first task of an empty group is
-  "&lt;criterion&gt; 1". Its Number of items cell is chosen, holding the group's last maximum
-  (empty for the first task); Enter then moves to the first student's score.
-- **+ Today (&lt;date&gt;)**, at the end of a term's attendance dates, while the class has no
-  session today (in Manila); otherwise **+ Next meeting (&lt;date&gt;)**: the first date after the
-  latest session that falls on a weekday the past sessions used (from two sessions or more), or a
-  week after the latest session. A date the class already has is skipped. The new date shows in
-  its header and can be changed before saving.
+- **The + column** at the end of each leaf criterion's group adds the group's next task, named in
+  its tooltip ("Add TLA.4"): the title continues the number at the end of the group's last task
+  (TLA.3 → TLA.4, Quiz 2 → Quiz 3), a title with no number gets " 2", and the first task of an
+  empty group is "&lt;criterion&gt; 1". Its Number of items cell is chosen, holding the group's
+  last maximum (empty for the first task); Enter then moves to the first student's score.
+- **The + column** at the end of a term's attendance dates adds today's session ("Add today,
+  &lt;date&gt;") while the class has none today (in Manila); otherwise the next meeting's ("Add the
+  next meeting, &lt;date&gt;"): the first date after the latest session that falls on a weekday the
+  past sessions used (from two sessions or more), or a week after the latest session. A date the
+  class already has is skipped. The new date shows in its header and can be changed before saving.
 - **A new date column** starts with every student present, so only lates and absences are typed.
-- **Collapsing:** each group-row heading and the computed columns' heading collapse their columns
-  to one narrow column and back; kept in this browser.
-- **Sorting:** the name, term grade and Absences headings sort the rows (by name by default). It
-  changes only the order shown.
-- **Highlighting:** a term grade below the rule's passing grade shows on the warning colour's tint
-  with "Below passing" in its name for screen readers; a status of Consult or Drop shows on that
-  tint (Drop in the destructive colour), beside its word.
+- **Collapsing:** a group's menu and the computed columns' menu collapse their columns to one
+  narrow column and back; kept in this browser.
+- **Sorting:** the menus of the name, term grade and Absences headings (on the Summary sheet, the
+  name, each term grade, the final grade and Absences) sort the rows once, A to Z or Z to A, lowest
+  or highest first. The rows keep that order while scores change, until the professor sorts again
+  or the record is opened again (by name at first); a new student goes last. Each sheet has its own
+  order. It changes only the order shown.
+- **Colours:** each criterion's group heading is tinted in its rule colour, with a bar in that
+  colour over its tasks' headings; student rows are banded; the computed columns are on a grey
+  tint and the attendance block on a green one. An unsaved cell has a mark in its corner, a refused
+  one is on the warning tint with a mark in the destructive colour, and a deleted task or session is
+  struck through. Colour is never the only sign: each has its words for screen readers.
+- **Highlighting:** a term grade or final grade below the rule's passing grade shows on the warning
+  colour's tint with "Below passing" in its name for screen readers; Consult shows on that tint and
+  Drop on the destructive colour, beside their words.
 - **Unsaved changes:** they're kept while the professor switches to the class's Students or Class
   settings tab and back. Leaving the class's page inside CompUGrade (a link, the sidebar or the
   browser's Back button) with unsaved changes asks first: "Leave without saving?" ("Your &lt;n&gt;
   unsaved changes in this class record will be lost.", **Stay** or **Leave**). Closing or
   reloading the tab asks too (the browser's own question).
+- **Esc** closes an open menu; otherwise stops editing; otherwise shrinks a block to its chosen
+  cell; otherwise leaves full screen.
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 
