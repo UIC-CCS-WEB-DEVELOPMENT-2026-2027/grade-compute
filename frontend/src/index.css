@@ -135,7 +135,7 @@
     --success: #36754a;
     /* The class record's sheet (spec/roles/professor.md §11, T-JM-96). Every
        text pair on them is at least 4.5:1, the overlays included
-       (docs/proposals/class-record-redesign.md §4). */
+       (docs/archive/proposals/class-record-redesign.md §4). */
     --record-band: #4060930a; /* every second student row: primary at 4%, over the cell's own tint */
     --record-attendance: #ebf5ee; /* the attendance block's tint */
     --record-muted-foreground: #526075; /* muted text on every sheet tint (4.74:1 at the least) */
