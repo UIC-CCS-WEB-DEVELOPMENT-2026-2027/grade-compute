@@ -71,6 +71,12 @@ function recordCell(int|string $taskId, ?string $score, ?Enrolment $enrolment = 
     return ['taskId' => $taskId, 'enrolmentId' => $enrolment->id, 'officialScore' => $score, 'updatedAt' => $row?->updated_at?->toJSON()];
 }
 
+/** A saved task to delete (T-JM-96), with the updatedAt it was loaded with. */
+function deletedRecordTask(Task $task): array
+{
+    return ['id' => $task->id, 'updatedAt' => $task->updated_at->toJSON()];
+}
+
 it('adds new tasks numbered next in their criterion, with the scores typed under them', function () {
     $response = saveRecord([
         'tasks' => [newRecordTask('new-1'), newRecordTask('new-2', ['criterionKey' => 'exam', 'title' => 'Prelim Exam', 'maxScore' => 100])],
@@ -243,6 +249,135 @@ it('shows the student a saved score at once, locked as official', function () {
     $task = $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")
         ->assertOk()->json('data.grades.prelim.labs');
     expect(collect($task)->firstWhere('title', 'Lab 2'))->toMatchArray(['officialScore' => 18, 'maxScore' => 20]);
+});
+
+describe('task details and deletions in the same save (T-JM-96)', function () {
+    it("saves a task's description, clears it, and refuses one too long", function () {
+        saveRecord(['tasks' => [
+            changedRecordTask($this->lab, ['description' => '  Bring a laptop  ']),
+            newRecordTask('new-1', ['description' => 'Pairs']),
+        ]])->assertOk()->assertJsonPath('data.tasks.0.description', 'Pairs');
+        expect($this->lab->fresh()->description)->toBe('Bring a laptop')
+            ->and(Task::where('title', 'Lab 2')->sole()->description)->toBe('Pairs');
+
+        saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['description' => ' '])]])->assertOk();
+        expect($this->lab->fresh()->description)->toBeNull();
+
+        // A change without a description keeps the one it has.
+        $this->lab->update(['description' => 'Kept']);
+        saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['title' => 'Lab one'])]])->assertOk();
+        expect($this->lab->fresh()->description)->toBe('Kept');
+
+        saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['description' => str_repeat('a', 256)])]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tasks.0.description' => 'Use 255 characters or fewer.']);
+    });
+
+    it('deletes a task with its scores and their history, with the other changes of the save', function () {
+        saveRecord(['scores' => [recordCell($this->lab->id, '40')]])->assertOk();
+        saveRecord(['scores' => [recordCell($this->lab->id, '42')]])->assertOk();
+        expect(ScoreChange::count())->toBe(1);
+
+        saveRecord([
+            'deletedTasks' => [deletedRecordTask($this->lab->fresh())],
+            'tasks' => [newRecordTask('new-1')],
+            'scores' => [recordCell('new-1', '18')],
+        ])->assertOk()
+            ->assertJsonPath('data.deletedTasks', [$this->lab->id])
+            ->assertJsonPath('data.deletedSessions', []);
+
+        expect(Task::find($this->lab->id))->toBeNull()
+            ->and(Score::where('task_id', $this->lab->id)->count())->toBe(0)
+            ->and(ScoreChange::count())->toBe(0)
+            ->and(Task::sole()->title)->toBe('Lab 2')
+            ->and(Score::sole()->official_score)->toBe(18);
+    });
+
+    it('answers 409 for a deleted task changed elsewhere, and deletes nothing', function () {
+        $loaded = deletedRecordTask($this->lab);
+        $this->travel(1)->minutes();
+        saveRecord(['tasks' => [changedRecordTask($this->lab, ['title' => 'Lab 1A'])]])->assertOk();
+
+        saveRecord(['deletedTasks' => [$loaded], 'tasks' => [newRecordTask('new-1')]])
+            ->assertConflict()
+            ->assertJsonPath('current.tasks.0.title', 'Lab 1A');
+        expect(Task::count())->toBe(1)->and($this->lab->fresh()->title)->toBe('Lab 1A');
+    });
+
+    it('refuses a task that is both changed and deleted, and a score for a deleted task', function () {
+        $loaded = deletedRecordTask($this->lab);
+        saveRecord([
+            'deletedTasks' => [$loaded],
+            'tasks' => [changedRecordTask($this->lab, ['title' => 'Lab one'])],
+            'scores' => [recordCell($this->lab->id, '40')],
+        ])->assertUnprocessable()->assertJsonValidationErrors([
+            'tasks.0.id' => SaveClassRecordRequest::TASK_DELETED,
+            'scores.0.taskId' => SaveClassRecordRequest::TASK_DELETED,
+        ]);
+        expect(Task::count())->toBe(1);
+    });
+
+    it("skips ids that aren't the class's, so another class's task is never deleted", function () {
+        $other = SchoolClass::factory()->create();
+        $otherTask = Task::create(['school_class_id' => $other->id, 'term' => 'prelim', 'criterion_key' => 'labs', 'sequence_number' => 1, 'title' => 'X', 'max_score' => 10, 'created_by' => $other->created_by]);
+        $custom = Task::create(['school_class_id' => $this->class->id, 'enrolment_id' => $this->enrolment->id, 'term' => 'prelim', 'criterion_key' => 'labs', 'title' => 'Mine', 'max_score' => 10, 'created_by' => $this->student->id]);
+
+        // One at a time: the class has one task of its own, so one deletion at most.
+        foreach ([$otherTask, $custom] as $task) {
+            saveRecord(['deletedTasks' => [deletedRecordTask($task)]])
+                ->assertOk()
+                ->assertJsonPath('data.deletedTasks', []);
+        }
+        expect(Task::find($otherTask->id))->not->toBeNull()->and(Task::find($custom->id))->not->toBeNull();
+    });
+
+    it('saves nothing at all when one cell is refused, the deletions included', function () {
+        saveRecord([
+            'deletedTasks' => [deletedRecordTask($this->lab)],
+            'tasks' => [newRecordTask('new-1')],
+            'scores' => [recordCell('new-1', '21')],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['scores.0.officialScore' => 'Enter a score between 0 and 20.']);
+        expect(Task::sole()->id)->toBe($this->lab->id);
+    });
+
+    it('refuses more deletions than the class has tasks or sessions', function () {
+        saveRecord(['deletedTasks' => [deletedRecordTask($this->lab), deletedRecordTask($this->lab)]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['deletedTasks' => SaveClassRecordRequest::TOO_MANY_DELETED_TASKS]);
+        saveRecord(['deletedSessions' => [['id' => 1]]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['deletedSessions' => SaveClassRecordRequest::TOO_MANY_DELETED_SESSIONS]);
+    });
+
+    it('deletes a session with its marks, refuses a mark for it, and frees its date', function () {
+        $this->class->update(['attendance' => ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6]]);
+        $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+        AttendanceMark::create(['class_session_id' => $session->id, 'enrolment_id' => $this->enrolment->id, 'status' => 'late']);
+
+        saveRecord([
+            'deletedSessions' => [['id' => $session->id]],
+            'marks' => [['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'absent']],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['marks.0.sessionId' => SaveClassRecordRequest::SESSION_DELETED]);
+
+        saveRecord([
+            'deletedSessions' => [['id' => $session->id]],
+            'sessions' => [['key' => 's-1', 'term' => 'midterm', 'heldOn' => '2026-08-18']],
+            'marks' => [['sessionId' => 's-1', 'enrolmentId' => $this->enrolment->id, 'status' => 'present']],
+        ])->assertOk()->assertJsonPath('data.deletedSessions', [$session->id]);
+
+        expect(ClassSession::find($session->id))->toBeNull()
+            ->and(ClassSession::sole()->term)->toBe('midterm')
+            ->and(AttendanceMark::sole()->status)->toBe('present');
+    });
+
+    it('refuses deleting a session while attendance is off', function () {
+        $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+
+        saveRecord(['deletedSessions' => [['id' => $session->id]]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['deletedSessions' => 'Turn attendance on in Class settings first.']);
+        expect(ClassSession::count())->toBe(1);
+    });
 });
 
 describe('attendance in the same save (T-JM-87)', function () {
