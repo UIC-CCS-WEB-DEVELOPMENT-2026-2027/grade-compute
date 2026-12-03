@@ -1,9 +1,12 @@
 # The class record redesign (T-JM-96)
 
-Proposal, 2026-12-03. **None of this is the spec.** It changes no code, no spec file and no
-board line until the owner approves it. The spec text in §5 goes through `AGENTS.md` §2 one change
-at a time (or bundled, if the owner says so), and the board blocks in §6 are added only when the
-owner asks.
+Proposal, 2026-12-03. **None of this is the spec yet.** It changes no code, no spec file and no
+board line by itself. The board blocks in §6 are added only when the owner asks.
+
+**Approved by the owner on 2026-12-03**, with the answers in §8. The spec text S1–S12 (§5) was
+approved as one bundle and confirmed for `spec/roles/professor.md`, `spec/api.md`,
+`spec/data-model.md` and `SPEC.md` (`AGENTS.md` §2, both approvals). It's written word for word in
+T-JM-96's own PR after the build, with the changelog dated the day it's written.
 
 Read against `main` at `8829431` (PR #276, T-JM-95, merged). Code read: `RecordSheet.jsx`,
 `ClassRecord.jsx`, `SummarySheet.jsx`, `TaskForm.jsx`, `lib/record.js`, `lib/recordShortcuts.js`,
