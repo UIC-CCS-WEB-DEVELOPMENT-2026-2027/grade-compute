@@ -1002,5 +1002,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for T-12 since 2026-12-03
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
