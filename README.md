@@ -97,7 +97,8 @@ You can also register a new account from the sign-in page. Each student only see
 **Grading engine**
 * **Flexible grade computation rules:** grades are calculated from nested criteria (for example 70% Classwork / 30% Exams, with Classwork split into 70% Assessment Tasks and 30% Teaching Learning Activities). Weights only count criteria that already have scores, so missing work doesn't drag the grade to zero. Rules belong to the person who makes them; templates can be duplicated.
 * **3-state grading:** *Empty* tasks aren't counted, *Self-reported* scores give an instant expected grade, and *Official* scores from the professor always override them.
-* **Term and final grades:** Prelim, Midterm and Finals, with the final grade computed from all three.
+* **Term and final grades:** Prelim, Midterm and Finals by default (a professor can set one period or Term 1–3 for a class), with the final grade computed from the terms.
+* **Rule settings and templates:** a rule can convert grades (linear or a table), round them, and set a passing grade, a grade scale and descriptors. Read-only templates for college and for DepEd's subject groups can be duplicated.
 
 **Student pages**
 * **Dashboard:** semester overview, an all-subjects grade history chart and the enrolled subjects table.
@@ -110,10 +111,14 @@ You can also register a new account from the sign-in page. Each student only see
 **Everywhere**
 * A collapsible sidebar, phone and tablet layouts with 44px touch targets, keyboard support, empty states that say what to do next, "Starting the server…" while the free host wakes up, and an error screen and a "Not found" page.
 
-### Planned
-* **Professor workspace:** classes, a roster with missing tasks, tasks, and official scores with their change history ([`spec/roles/professor.md`](spec/roles/professor.md)).
-* **Administrator workspace:** professor approvals, verifying students' subjects, accounts, parent links and an activity log ([`spec/roles/admin.md`](spec/roles/admin.md)).
-* **Parent portal:** a read-only view of a linked student's official grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
+### Built: professors, administrators and parents
+Each role signs in to its own landing page and sidebar.
+* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, grading periods and course outcomes, and their own grade rules. A new professor account waits for an administrator's approval ([`spec/roles/professor.md`](spec/roles/professor.md)).
+* **Administrator workspace:** an overview, professor approvals, verifying students' subjects, accounts (deactivate, reactivate, temporary passwords), every class and the subject catalogue, parent-link approvals and the activity log ([`spec/roles/admin.md`](spec/roles/admin.md)).
+* **Parent portal:** link a student, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
+
+**Public**
+* **What's new** (`/changelog`): every version of the app, in words for users, linked from the page footer and the login page.
 
 ---
 
@@ -154,10 +159,11 @@ frontend/                  # The React app (run npm commands here)
 ├── e2e/                   # End-to-end tests (Playwright Test)
 ├── scripts/               # Screenshots and the bundle-size check
 └── src/
-    ├── app/               # App.jsx (routes), main.jsx, the route guard
-    ├── pages/             # One page per route: auth/, student/, settings/
-    ├── features/          # auth, subjects, term-records, grade-rules, sandbox,
-    │                      # history, settings, qa
+    ├── app/               # App.jsx (routes), main.jsx, the route guards, roles.js
+    ├── pages/             # One page per route: auth/, student/, professor/, admin/,
+    │                      # parent/, settings/, plus Changelog and NotFound
+    ├── features/          # auth, subjects, term-records, grade-rules, sandbox, history,
+    │                      # settings, professor, admin, parent, changelog, qa
     ├── components/        # ui/ (shadcn), layout/, history-chart/, shared parts
     ├── hooks/             # useApiData, useApiAction, useSession, useSidebarState, ...
     ├── lib/               # Grade computation and other plain logic (no React)
@@ -176,15 +182,24 @@ docs/                      # The board, guides, reviews and QA
 | URL | Page |
 |---|---|
 | `/` | Sign in / Register |
+| `/changelog` | What's new (open to everyone) |
 | `/student/dashboard` | Dashboard |
 | `/student/subject` | My Subjects |
 | `/student/subject/:subjectId` | Subject Detail (`?term=prelim\|midterm\|finals`) |
 | `/student/subject/:subjectId/sandbox` | Target Grade Sandbox |
 | `/student/rules` | Grade Rules |
 | `/student/rules/new`, `/student/rules/:ruleId` | Create / view / edit a rule |
-| `/settings` | Account Settings |
+| `/settings` | Account Settings (every role) |
+| `/professor/classes`, `/professor/classes/:classId` | A professor's classes and one class |
+| `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | A professor's grade rules |
+| `/admin` | Administrator overview |
+| `/admin/professors`, `/admin/requests`, `/admin/parent-links` | Professor approvals, verification requests, parent links |
+| `/admin/accounts`, `/admin/accounts/:userId` | Accounts and one account |
+| `/admin/classes`, `/admin/classes/:classId`, `/admin/subjects` | Classes, one class, the subject catalogue |
+| `/admin/activity` | Activity log |
+| `/parent`, `/parent/students/:studentId` | A parent's linked students and one student |
 
-Every route except `/` needs a signed-in student; anyone else is sent to the sign-in page. An unknown address shows the "Not found" page.
+Every route except `/` and `/changelog` needs a signed-in account of its role: someone not signed in is sent to the sign-in page, and another role to its own landing page. An unknown address shows the "Not found" page.
 
 ---
 
