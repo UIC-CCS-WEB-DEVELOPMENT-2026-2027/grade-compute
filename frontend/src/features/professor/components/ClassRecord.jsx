@@ -703,8 +703,12 @@ export function ClassRecord({ schoolClass }) {
         );
     }
 
+    // Ctrl+Z and Ctrl+Y step through the record's changes, except in a field
+    // outside the sheet (the reason, the task form), which undoes its own typing.
     function handleShortcutKeys(event) {
         if (!(event.ctrlKey || event.metaKey)) return;
+        const field = event.target.closest?.("input, textarea, select, [contenteditable]");
+        if (field && !field.dataset.row) return;
         const key = event.key.toLowerCase();
         if (key === "z" && !event.shiftKey) {
             event.preventDefault();
