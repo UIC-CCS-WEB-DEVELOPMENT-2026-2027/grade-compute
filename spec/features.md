@@ -34,6 +34,21 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
   temporary password.", F1's password rules, "Please confirm your password.", "Passwords do not
   match."); the API's "The current password is incorrect." shows under the temporary password.
   Once saved (`PUT /api/user/password`), the account opens as usual.
+- **Try-it hero** (T-12): from 768 pixels wide, the sign-in page's hero is a card visitors can
+  use without an account, with a **Student / Professor** switch (Student first). Each side keeps
+  what was typed while the page is open; nothing is saved or sent to the API.
+  - **Student:** three example criteria (Quizzes 30% · 88, Activities 20% · 92, Major exam
+    50% · blank) and a target of 90, all editable. A blank score is a criterion still to come. It
+    shows the grade so far (§4's weighted term grade over the criteria with a score) and the
+    average needed on the blank ones to reach the target, rounded up to two decimals, or "Target
+    already reached" or "Out of reach (needs over 100%)".
+  - **Professor:** a small class record like `spec/roles/professor.md` §5: Student A, B and C;
+    Quiz 1 and Quiz 2 (20 items each) under Quizzes 40%, and Exam (50 items) under Exam 60%; the
+    Number of items row above the task names. Every score can be edited, and each student's term
+    grade (worked out as in §4, "—" with no score) and "Passed" or "Failed" (passing grade 75)
+    update as it's typed, with "Passed", "Failed" and "Pass rate" footer rows.
+  - **Files:** `frontend/src/features/auth/components/{TryItHero,StudentTryIt,ProfessorTryIt}.jsx`,
+    `frontend/src/features/auth/lib/tryIt.js`
 - **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/{PendingApproval,ChooseNewPassword}.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
