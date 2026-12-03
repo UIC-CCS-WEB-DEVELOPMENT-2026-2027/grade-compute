@@ -97,7 +97,7 @@ export function placeBlock(block, rowIds, columns) {
 
 // The message for a paste (or a fill: action "fill") that went in only partly,
 // or not at all: why, and what to do (owner's answer to Q1,
-// docs/proposals/class-record-redesign.md §2.9).
+// docs/archive/proposals/class-record-redesign.md §2.9).
 export function pasteMessage({ hiddenGroup, leftOver }, action = "paste") {
     if (hiddenGroup) {
         return `This block reaches the hidden ${hiddenGroup} columns. Show them first, then ${action} again, so each value lands on its own task.`;

@@ -14,11 +14,13 @@
 //   student (ysa@student.edu), the professor (maria@faculty.edu), the
 //   administrator (admin@compugrade.edu) and the parent (parent@compugrade.edu).
 //   The class, account, rule, student and subject shown are the first ones
-//   listed. The script only reads: the seed data stays as it is. The
-//   professor's Attendance tab isn't shot, because the seed class doesn't take
-//   attendance (its Class settings tab shows the setting). After
+//   listed. The script only reads: the seed data stays as it is. After
 //   `php artisan app:demo-roster`, the first class listed is the demo
 //   roster's CS301 BSCS-3A, so the class record shows its 40 students
+// - compugrade-record-full-screen is set to "on" before every page, the state
+//   a new professor gets, so the class record is shot in full screen;
+//   professor-class-record-windowed presses Full screen to shoot it out of it
+//   (T-JM-96)
 // - compugrade-sidebar-minimized is set explicitly to the state a new user
 //   gets at that width: "1" (minimized) at 768 and 1024, "0" otherwise.
 //   (useSidebarState starts minimized at 1100px or less; phones use the
@@ -122,6 +124,12 @@ const SCREENS = [
         url: `{class}?tab=${tab}`,
         account: "professor",
     })),
+    {
+        name: "professor-class-record-windowed",
+        url: "{class}?tab=scores",
+        account: "professor",
+        action: (page) => page.getByRole("button", { name: "Full screen" }).click(),
+    },
     { name: "professor-rules", url: "/professor/rules", account: "professor" },
     { name: "admin-overview", url: "/admin", account: "admin" },
     ...[
@@ -190,6 +198,7 @@ try {
             });
             await context.addInitScript((minimized) => {
                 localStorage.setItem("compugrade-sidebar-minimized", minimized);
+                localStorage.setItem("compugrade-record-full-screen", "on");
             }, SIDEBAR_MINIMIZED[width]);
             const page = await context.newPage();
             const links = await signIn(page, account);

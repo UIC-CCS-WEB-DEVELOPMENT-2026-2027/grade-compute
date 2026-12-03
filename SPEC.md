@@ -68,7 +68,7 @@ React app (`frontend/`) calls it through `frontend/src/services/`. Grades are st
 the browser by `frontend/src/lib/` (§4). The API stores rules and scores, checks every input, and
 decides who may read and write each record (§6). `spec/api.md` lists every endpoint, and
 `spec/data-model.md` §5 every table. Only per-browser display choices stay in
-`localStorage`: the sidebar's minimised state and the rule-card thumbnail.
+`localStorage` (`spec/data-model.md` §5).
 
 **The test site (QA, M18).** A second copy of the app runs as a test site: the same Docker image,
 hosts and deploy steps as production (T-JM-8), with its own TiDB database, `APP_ENV=staging`, and
@@ -412,3 +412,7 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-03:** F26 and F13 (spec/features.md), "Where things are": the public What's new page and its footer and login links (T-JM-93, owner approved).
 - **2026-12-03:** F1 and §9: the try-it hero on the sign-in page, with student and professor modes (T-12, owner approved).
 - **2026-12-03:** `spec/roles/professor.md` §11: unsaved changes in the class record are kept across the class's tabs and leaving the class's page asks first; undo keys in a field outside the sheet undo that field only (T-JM-95, owner approved).
+- **2026-12-03:** `spec/roles/professor.md` §5, §10, §11: the class record redesigned as a spreadsheet: full screen by default, select first then type, a cell bar, a status bar with the sheet tabs at the bottom, header menus, colours with meaning, one-off sorting (the Summary sheet too), paste that skips the + columns and refuses hidden ones, and Edit details and deleted tasks and sessions waiting for Save (T-JM-96, owner approved).
+- **2026-12-03:** `spec/api.md` §5.6: the record's save takes task descriptions, `deletedTasks` and `deletedSessions` (T-JM-96, owner approved).
+- **2026-12-03:** §5 (`spec/data-model.md`): `compugrade-record-full-screen` in what stays in the browser (T-JM-96, owner approved).
+- **2026-12-03:** §2: the browser's display choices point to their list in `spec/data-model.md` §5 instead of naming two of them (T-JM-96, owner approved).

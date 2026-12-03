@@ -385,6 +385,32 @@ describe("ClassRecord", () => {
         expect(within(summary).getByText("Attained")).toBeTruthy();
     });
 
+    it("sorts the Summary sheet once and highlights a grade below passing in words (T-JM-96)", async () => {
+        renderRecord({
+            entry: "/professor/classes/4?tab=scores&term=summary",
+            roster: [...ROSTER, student(12, "Cara Lim", 10)],
+        });
+        const summary = await screen.findByRole("region", { name: "Summary sheet" });
+        const names = () =>
+            within(summary)
+                .getAllByRole("rowheader")
+                .map((cell) => cell.textContent)
+                .filter((name) => ["Ana Cruz", "Ben Dela Cruz", "Cara Lim"].includes(name));
+        expect(names()).toEqual(["Ana Cruz", "Ben Dela Cruz", "Cara Lim"]);
+
+        fireEvent.click(within(summary).getByRole("button", { name: "Menu for Final grade" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Sort highest first" }));
+        // Ana 90, Cara 20; Ben has no grade, so last either way.
+        expect(names()).toEqual(["Ana Cruz", "Cara Lim", "Ben Dela Cruz"]);
+        const cara = within(summary).getByRole("rowheader", { name: "Cara Lim" }).closest("tr");
+        expect(within(cara).getAllByText("Below passing")).toHaveLength(2);
+        expect(
+            within(summary)
+                .getByRole("columnheader", { name: /^Final grade/ })
+                .getAttribute("aria-sort"),
+        ).toBe("descending");
+    });
+
     it("edits a task's details from its menu, as one unsaved change undo takes back (T-JM-96)", async () => {
         const server = renderRecord({
             routes: { "PUT /classes/:id/record": () => ({ data: { tasks: [], scores: [] } }) },

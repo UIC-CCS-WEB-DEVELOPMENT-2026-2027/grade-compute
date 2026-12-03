@@ -271,6 +271,97 @@ test("the demo roster's class takes 40 pasted scores in one save, and sums up it
     await expect(page.getByText("Saved.")).toBeVisible();
 });
 
+test("Edit details and a deleted task wait for Save, and undo takes them back", async ({
+    page,
+}) => {
+    // T-JM-96: nothing is saved from a task's menu until the record's Save.
+    const professor = createAccount("professor", "Prof. Tidy Keeper");
+    const ana = createStudent("Ana Tidy");
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E305",
+        name: "Tidy Subject",
+        students: [ana],
+        tasks: [
+            { term: "prelim", criterionKey: "labs", title: "Lab 1", maxScore: 50 },
+            { term: "prelim", criterionKey: "labs", title: "Lab 2", maxScore: 50 },
+        ],
+    });
+    await signInTo(page, professor, "/professor/classes");
+    await page.goto(`/professor/classes/${classId}?tab=scores`);
+    const sheet = gridOf(page);
+    const save = (n) => page.getByRole("button", { name: `Save ${n} change${n === 1 ? "" : "s"}` });
+
+    await page.getByRole("button", { name: "Menu for Lab 2", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete task…" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete task" }).click();
+    await expect(save(1)).toBeVisible();
+    await expect(await cellIn(sheet, "title", "Lab 2")).toContainText("(deleted when you save)");
+
+    // Undo and redo take the deletion back and forth, from the sheet.
+    await (await cellIn(sheet, "Ana Tidy", "Lab 1")).click();
+    await page.keyboard.press("Control+Z");
+    await expect(save(0)).toBeDisabled();
+    await page.keyboard.press("Control+Y");
+    await expect(save(1)).toBeVisible();
+
+    await page.getByRole("button", { name: "Menu for Lab 1", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Edit details…" }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Task name").fill("Lab 1 · Forms");
+    await form.getByLabel("Description (optional)").fill("Pairs");
+    await form.getByRole("button", { name: "Done" }).click();
+    await save(2).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    await page.reload();
+    const again = gridOf(page);
+    await expect(again.locator('[data-cell^="title|"]:has([title="Lab 1 · Forms"])')).toHaveCount(
+        1,
+    );
+    await expect(again.locator('[data-cell^="title|"]:has([title="Lab 2"])')).toHaveCount(0);
+});
+
+test.describe("on a phone", () => {
+    test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+
+    test("the class record opens in full screen, and a second tap edits a cell in the cell bar", async ({
+        page,
+    }) => {
+        const professor = createAccount("professor", "Prof. Phone Keeper");
+        const ana = createStudent("Ana Phone");
+        const { classId } = createTeachingClass(professor, {
+            code: "E2E306",
+            name: "Phone Subject",
+            students: [ana],
+            tasks: [{ term: "prelim", criterionKey: "labs", title: "Lab 1", maxScore: 50 }],
+        });
+        await signInTo(page, professor, "/professor/classes");
+        await page.goto(`/professor/classes/${classId}?tab=scores`);
+        const sheet = gridOf(page);
+        await expect(page.getByRole("button", { name: "Full screen" })).toHaveAttribute(
+            "aria-pressed",
+            "true",
+        );
+        expect(await page.evaluate(() => document.scrollingElement.scrollWidth > innerWidth)).toBe(
+            false,
+        );
+
+        // A tap chooses the cell without a text box (no keyboard); a second tap
+        // edits it in the cell bar.
+        const cell = await cellIn(sheet, "Ana Phone", "Lab 1");
+        await cell.tap();
+        await expect(cell.locator("input")).toHaveCount(0);
+        await cell.tap();
+        const bar = page.getByLabel("Ana Phone · Lab 1 · out of 50");
+        await expect(bar).toBeFocused();
+        await bar.fill("44");
+        await page.getByRole("button", { name: "Done" }).tap();
+        await expect.poll(() => shown(cell)).toBe("44");
+        await page.getByRole("button", { name: "Save 1 change" }).tap();
+        await expect(page.getByText("Saved.")).toBeVisible();
+    });
+});
+
 test("class settings change the terms and outcomes, and attendance is taken", async ({ page }) => {
     const professor = createAccount("professor", "Prof. Settings Keeper");
     const student = createStudent("Cara Attend");

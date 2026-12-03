@@ -30,6 +30,7 @@ import {
     isEditable,
     moveFrom,
 } from "@/features/professor/lib/recordGrid";
+import { STATUS_STYLES } from "@/features/professor/lib/recordStyles";
 import { cn } from "@/lib/utils";
 
 const CELL = "h-record-row border-b border-l border-border px-2 whitespace-nowrap";
@@ -39,11 +40,6 @@ const FOOTER_LABELS = {
     failed: "Failed",
     rate: "Pass rate",
     attained: "Attainment",
-};
-// The Status column's colours, beside its word (spec §11).
-const STATUS_STYLES = {
-    Consult: "bg-warning-soft font-semibold",
-    Drop: "bg-destructive font-semibold text-primary-foreground",
 };
 // A criterion's colour (lib/rules.js getCriterionColors, as on its rule's
 // pages), written out so Tailwind sees each class: its group heading's tint
@@ -510,6 +506,9 @@ export function RecordGrid({
                 sameCell(focus, cell) &&
                 isEditable(layout, cell)
             ) {
+                // No emulated mouse events after the tap, which would take the
+                // focus back from the cell bar.
+                event.preventDefault();
                 onAction("editInBar", cell);
                 return;
             }
