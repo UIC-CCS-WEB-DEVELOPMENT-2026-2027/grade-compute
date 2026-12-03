@@ -8,13 +8,13 @@ This file and the files in `spec/` record what CompUGrade is and does. They chan
 
 ## Where things are
 
-Section and feature numbers (§1–§11, F1–F25) are the same in every file, so a reference
+Section and feature numbers (§1–§11, F1–F26) are the same in every file, so a reference
 such as "SPEC.md §4" or "F9" still points to one place.
 
 | Section | File | Read it when the task |
 | --- | --- | --- |
 | §1, §2, §6–§11 | this file | always |
-| §3 Features (F1–F25) | `spec/features.md` | touches a screen or feature. Read only its F entries |
+| §3 Features (F1–F26) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[BUILT]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
@@ -412,3 +412,4 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-03:** `spec/roles/professor.md` §5, §10, §11, §13, `spec/api.md` §5.6 and §5 (`spec/data-model.md`): attendance on each term's sheet, sessions with a term, and the class page's tabs; marks save with no fixed limit, as scores do (T-JM-87, owner approved, 2026-12-02).
 - **2026-12-03:** `spec/roles/professor.md` §5, §10, §11 and §5 (`spec/data-model.md`): working faster in the class record (T-JM-88, owner approved, 2026-12-02).
 - **2026-12-03:** `spec/roles/professor.md` §5, §8, §11 and `spec/features.md`: the class record's toolbar, the term an unused address opens, and the role workflow's archived path (T-JM-90, owner approved, 2026-12-03).
+- **2026-12-03:** F26 and F13 (spec/features.md), "Where things are": the public What's new page and its footer and login links (T-JM-93, owner approved).

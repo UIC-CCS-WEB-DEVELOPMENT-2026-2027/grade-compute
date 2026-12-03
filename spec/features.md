@@ -213,7 +213,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   Students ("YOUR STUDENTS"). Settings and Logout are everyone's; Help is the student's.
 - **Header:** user initials.
 - **Known issues (AUDIT B13):** the Help text promises a CSV export that doesn't exist. The header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
-- **Footer:** not shown on the Grade Rules pages.
+- **Footer:** not shown on the Grade Rules pages. Links to What's new (F26).
 - **Files:** `frontend/src/components/layout/{Sidebar,Header,PageFooter}.jsx`, `frontend/src/hooks/useSidebarState.js`, `frontend/src/components/layout/AppSidebarProvider.jsx`, `frontend/src/components/ui/sidebar.jsx`
 
 ### F14. Account settings (`/settings`) — [PARTIAL]
@@ -371,3 +371,10 @@ For QA testers on the test site (`SPEC.md` §2; M18, changed by the owner on 202
 - States: couldn't load ("Your QA task couldn't be loaded", with "Try again"), and each action's
   button shows that it's working and can't be pressed twice (`spec/api.md` §6). If another of
   the tester's accounts changed the task meanwhile (409), the panel reads the task again.
+
+### F26. What's new (`/changelog`) — [BUILT]
+
+- A public page, open signed in or not and without the sidebar, that lists every version of CompUGrade newest first: its number, date and a one-line summary, with its changes grouped as Added, Changed, Removed or Fixed in words for users. The newest version's changes are open and the others folded under **What changed**; the newest is marked **Latest**. `CHANGELOG.md` lists the same versions for developers, with pull-request links.
+- One way back: **Back to CompUGrade** (the signed-in user's landing page) or **Go to the login page**.
+- The page footer and the login page link to it as **What's new**.
+- **Files:** `frontend/src/pages/Changelog.jsx`, `frontend/src/features/changelog/`, the `/changelog` route in `frontend/src/app/App.jsx`.
