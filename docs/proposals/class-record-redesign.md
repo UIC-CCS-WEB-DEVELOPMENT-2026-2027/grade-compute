@@ -1125,9 +1125,8 @@ now and the tasks after them renumbered (owner's answer to Q12).
 
 **The owner's answers (2026-12-03):** the new browser key (S10) stays in; Q1 yes, with the refusal
 explained (§2.9); Q2 the class's parts may show in full screen while relevant and compact (the
-class menu, §2.1); Q3 yes; Q4 yes; Q10 yes; Q12 insert now. The text above follows them. Q5–Q9,
-Q11 and Q13–Q15 are still open; the text follows my recommendations for them until you say
-otherwise.
+class menu, §2.1); Q3 yes; Q4 yes; Q10 yes; Q12 insert now; Q5–Q9, Q11 and Q13–Q15 as recommended. The text
+above follows them, and no question is open.
 
 | # | Question | Recommendation | Owner |
 | --- | --- | --- | --- |
@@ -1135,17 +1134,17 @@ otherwise.
 | Q2 | Should full screen also hide the class's tabs (Students, Class record, Class settings)? They aren't in your list | Hide the row; the class's code and section start the toolbar | The parts may show while relevant and compact: a menu named by the class's code and section, no row of its own |
 | Q3 | Esc's order: close a menu → stop editing → shrink a block → leave full screen? | **Yes.** Pressing Esc twice after typing can leave full screen; nothing is lost (it's only the layout) and the button brings it back. The alternative (only the button leaves) contradicts your decision | Yes |
 | Q4 | Keep "Delete &lt;title&gt;?" now that deleting can be undone? | **Keep it**, with "when you save" added. It deletes official scores that students see; one question is cheap | Yes |
-| Q5 | Should the arrow keys stop on computed columns and footer rows (today they're skipped)? | **Yes** for arrows (a screen reader user can't read the grades otherwise, and Excel does the same); Tab and Enter still skip them | Open |
-| Q6 | Add Ctrl+S to save? Not in your list | **Yes**: Sheets and Excel professors press it by habit, and today it opens the browser's "Save page" | Open |
-| Q7 | Hide the app footer on the Class record tab out of full screen too? | **Yes**: the page doesn't scroll there, so the footer would be cut off anyway | Open |
-| Q8 | "Save, Discard, Undo and Redo as icons": Save too? | **Save keeps its words** ("Save 3 changes", an icon before them; on phones the icon and the number), because the count is how the professor knows what will be saved; Discard, Undo and Redo are icons | Open |
-| Q9 | One-off sorting: per sheet, and forgotten when the record is opened again? | **Yes to both**: Excel's sheets sort independently, and a stored order would surprise a professor next week | Open |
+| Q5 | Should the arrow keys stop on computed columns and footer rows (today they're skipped)? | **Yes** for arrows (a screen reader user can't read the grades otherwise, and Excel does the same); Tab and Enter still skip them | Yes |
+| Q6 | Add Ctrl+S to save? Not in your list | **Yes**: Sheets and Excel professors press it by habit, and today it opens the browser's "Save page" | Yes |
+| Q7 | Hide the app footer on the Class record tab out of full screen too? | **Yes**: the page doesn't scroll there, so the footer would be cut off anyway | Yes |
+| Q8 | "Save, Discard, Undo and Redo as icons": Save too? | **Save keeps its words** ("Save 3 changes", an icon before them; on phones the icon and the number), because the count is how the professor knows what will be saved; Discard, Undo and Redo are icons | Yes |
+| Q9 | One-off sorting: per sheet, and forgotten when the record is opened again? | **Yes to both**: Excel's sheets sort independently, and a stored order would surprise a professor next week | Yes |
 | Q10 | One PR, or stacked PRs merged together (as T-JM-6)? | **Stacked**, one task: (a) back end and `lib/`; (b) the grid, toolbar, cell bar and status bar; (c) colours, full screen and touch; (d) Summary, e2e, screenshots, QA, checklist and the spec. Each is reviewable; together they're one change | Yes |
-| Q11 | `PATCH /api/tasks/{id}`, `DELETE /api/tasks/{id}` and `DELETE /api/class-sessions/{id}` won't be used by the app any more. Remove them? | **Keep them** for now (the spec lists them and nothing breaks); removing routes is its own small task if you want it | Open |
+| Q11 | `PATCH /api/tasks/{id}`, `DELETE /api/tasks/{id}` and `DELETE /api/class-sessions/{id}` won't be used by the app any more. Remove them? | **Keep them** for now (the spec lists them and nothing breaks); removing routes is its own small task if you want it | Yes |
 | Q12 | Two new QA tasks renumber QA-27 to QA-50. Insert them now, or at the end of the term after QA-50? | **Insert now** if no tester is past QA-26 on the test site; otherwise add them at the end until the term restarts. I couldn't check the test site's progress from here; `qa_assignments` points at `qa_task_id`, but I'm not sure how `qa:tasks-load` matches renumbered tasks, so this needs a look before loading | Insert now |
-| Q13 | Values count in the computed columns when entered (Enter, Tab, an arrow, Done), not on each keystroke | **On entry**: grades don't flicker mid-number, and it's what spreadsheets do. Spec S3 says "as soon as it's entered" | Open |
-| Q14 | `SPEC.md` §2's list of browser keys (S12) | **Fix it** in the same spec PR; optional | Open |
-| Q15 | F3 (`criteria-3` text in the rule pill editor, 3.40:1) and F6 (the checklist's "coming soon") | **Separate small tasks**; outside T-JM-96's Areas | Open |
+| Q13 | Values count in the computed columns when entered (Enter, Tab, an arrow, Done), not on each keystroke | **On entry**: grades don't flicker mid-number, and it's what spreadsheets do. Spec S3 says "as soon as it's entered" | Yes |
+| Q14 | `SPEC.md` §2's list of browser keys (S12) | **Fix it** in the same spec PR; optional | Yes |
+| Q15 | F3 (`criteria-3` text in the rule pill editor, 3.40:1) and F6 (the checklist's "coming soon") | **Separate small tasks**; outside T-JM-96's Areas | Yes |
 
 ### Risks
 
