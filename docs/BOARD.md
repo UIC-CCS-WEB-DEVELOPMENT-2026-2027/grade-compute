@@ -213,8 +213,8 @@ ones in TEAM_WORKFLOW.md §4.
 
 - State: claimed by June-05 on 2026-12-03, branch Manla_feat-homepage-hero
 - Areas: auth
-- Spec: SPEC.md §9 backlog (owner suggestion, 2026-11-11). The professor grade inputter part waits for the professor workspace (F20), which is out of scope
-- Done when: to be specified in SPEC.md
+- Spec: F1's try-it hero in `spec/features.md` (owner approved, 2026-12-03, through the protocol, LOCK-spec); SPEC.md §9 backlog (owner suggestion, 2026-11-11). Student and professor modes behind one switch (owner decision, 2026-12-03); the professor workspace (F20) is built, so the professor mode no longer waits for it
+- Done when: from 768 pixels wide the sign-in page's hero is the try-it card F1 describes, with a Student / Professor switch: the student calculator (grade so far and the average needed on the blank criteria) and the professor's small class record (term grades, Passed / Failed, footer rows), computed by pure tested functions and nothing saved or sent to the API; `AcademicPreview` is removed; Vitest covers the logic and both modes; the page is checked at 375, 768, 1024 and 1440
 
 ### T-13 · Hash the login passwords
 
