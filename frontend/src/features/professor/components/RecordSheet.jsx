@@ -12,7 +12,7 @@
 // Ctrl+C copies it (the copy event). Pasting into a name pastes by name. Each
 // group heading and the computed columns' heading collapse; the name, term
 // grade and Absences headings sort the rows.
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon, EllipsisVerticalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,10 +71,11 @@ function footerText(row, column, footers) {
 }
 
 // A saved task's or session's menu, on its title or date. items: [[label,
-// onClick, destructive]]; note: a line under them.
+// onClick, destructive]]; note: a line under them. Choosing an item closes it.
 function ColumnMenu({ label, items, note = null }) {
+    const [open, setOpen] = useState(false);
     return (
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={<Button type="button" variant="ghost" size="icon-sm" aria-label={label} />}
             >
@@ -87,7 +88,10 @@ function ColumnMenu({ label, items, note = null }) {
                         type="button"
                         variant="ghost"
                         className={cn("justify-start", destructive && "text-destructive")}
-                        onClick={onClick}
+                        onClick={() => {
+                            setOpen(false);
+                            onClick();
+                        }}
                     >
                         {text}
                     </Button>
@@ -157,8 +161,9 @@ function CellMessage({ children }) {
 // 0. addNextLabel(column): what "+ add next" adds. attendance: null while the
 // class doesn't take it, else { columns (the term's sessions, then the empty
 // one), markText, isPresent, markErrors, sessionErrors, meetingLabel,
-// onDateChange, onMarkChange, onDeleteSession, onAddMeeting }. Each on…
-// reports what the professor did.
+// onDateChange, onMarkChange, onDeleteSession, onRestoreSession, onAddMeeting
+// }. Each on… reports what the professor did. A task or session deleted in the
+// record (T-JM-96) is struck through and read only until it's restored.
 export function RecordSheet({
     termLabel,
     columns,
@@ -188,6 +193,7 @@ export function RecordSheet({
     onFillZero,
     onEditTask,
     onDeleteTask,
+    onRestoreTask,
     onShowChanges,
     attendance = null,
 }) {
@@ -322,24 +328,32 @@ export function RecordSheet({
             >
                 <div className="flex items-center gap-1">
                     <Input
-                        className="h-control w-24 px-2"
-                        aria-label={`Task name of ${labelOf(column)}`}
+                        className={cn(
+                            "h-control w-24 px-2",
+                            item?.deleted && "text-muted-foreground line-through",
+                        )}
+                        aria-label={`Task name of ${labelOf(column)}${item?.deleted ? " (deleted when you save)" : ""}`}
                         placeholder={column.placeholder ? "New task" : undefined}
                         data-row={titleRow}
                         data-column={index}
                         value={item?.title ?? ""}
+                        readOnly={item?.deleted}
                         aria-invalid={Boolean(errors.title)}
                         onChange={(event) => onTaskChange(column, "title", event.target.value)}
                     />
                     {item?.task && (
                         <ColumnMenu
                             label={`Menu for ${item.task.title}`}
-                            note={zeroNote}
-                            items={[
-                                ["Edit details", () => onEditTask(item.task)],
-                                ["Fill empty cells with 0", () => onFillZero(column)],
-                                ["Delete task", () => onDeleteTask(item.task), true],
-                            ]}
+                            note={item.deleted ? null : zeroNote}
+                            items={
+                                item.deleted
+                                    ? [["Restore task", () => onRestoreTask(item.task)]]
+                                    : [
+                                          ["Edit details", () => onEditTask(item)],
+                                          ["Fill empty cells with 0", () => onFillZero(column)],
+                                          ["Delete task", () => onDeleteTask(item.task), true],
+                                      ]
+                            }
                         />
                     )}
                 </div>
@@ -428,16 +442,29 @@ export function RecordSheet({
                         )}
                     >
                         {column.session ? (
-                            <div className="flex items-center justify-center gap-1 font-semibold whitespace-nowrap">
+                            <div
+                                className={cn(
+                                    "flex items-center justify-center gap-1 font-semibold whitespace-nowrap",
+                                    column.deleted && "text-muted-foreground line-through",
+                                )}
+                            >
                                 {formatSessionDate(column.heldOn)}
+                                {column.deleted && (
+                                    <span className="sr-only"> (deleted when you save)</span>
+                                )}
                                 <ColumnMenu
                                     label={`Menu for the session on ${formatSessionDate(column.heldOn)}`}
                                     items={[
-                                        [
-                                            "Delete session",
-                                            () => attendance.onDeleteSession(column.session),
-                                            true,
-                                        ],
+                                        column.deleted
+                                            ? [
+                                                  "Restore session",
+                                                  () => attendance.onRestoreSession(column.session),
+                                              ]
+                                            : [
+                                                  "Delete session",
+                                                  () => attendance.onDeleteSession(column.session),
+                                                  true,
+                                              ],
                                     ]}
                                 />
                             </div>
@@ -647,6 +674,7 @@ export function RecordSheet({
                                                 data-row={row}
                                                 data-column={index}
                                                 value={cellText(entry.id, column)}
+                                                readOnly={column.recordTask?.deleted}
                                                 aria-invalid={Boolean(error)}
                                                 onChange={(event) =>
                                                     onScoreChange(
@@ -718,6 +746,7 @@ export function RecordSheet({
                                                 data-row={row}
                                                 data-column={at}
                                                 value={attendance.markText(entry.id, column)}
+                                                readOnly={column.deleted}
                                                 aria-invalid={Boolean(error)}
                                                 onChange={(event) =>
                                                     attendance.onMarkChange(

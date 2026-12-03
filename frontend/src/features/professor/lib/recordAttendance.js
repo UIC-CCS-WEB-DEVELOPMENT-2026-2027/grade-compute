@@ -6,7 +6,9 @@
 //
 // A session is referred to by its id once saved, or by its key while new
 // ("session-4"). The record's edits add newSessions: [{ key, term, heldOn }]
-// and marks: { cellKey(enrolmentId, sessionRef): text }.
+// and marks: { cellKey(enrolmentId, sessionRef): text }, and deletedSessions:
+// { sessionId: true }, the saved sessions deleted when the record is saved
+// (T-JM-96).
 import { cellKey } from "@/features/professor/lib/record";
 import { getAttendanceSummary } from "@/lib/attendance";
 
@@ -33,7 +35,7 @@ export function getSavedMarks(sessions) {
 }
 
 // Every session of the record, saved (oldest first) then new: { ref, term,
-// heldOn, session (the saved one, or null) }.
+// heldOn, session (the saved one, or null), deleted }.
 export function getRecordSessions(sessions, edits) {
     return [
         ...[...sessions]
@@ -43,12 +45,14 @@ export function getRecordSessions(sessions, edits) {
                 term: session.term,
                 heldOn: session.heldOn,
                 session,
+                deleted: Boolean(edits.deletedSessions?.[session.id]),
             })),
         ...(edits.newSessions ?? []).map((item) => ({
             ref: item.key,
             term: item.term,
             heldOn: item.heldOn,
             session: null,
+            deleted: false,
         })),
     ];
 }
@@ -151,7 +155,23 @@ export function editMark(edits, key, text) {
     return pruneNewSessions({ ...edits, marks: { ...(edits.marks ?? {}), [key]: text } });
 }
 
-// The edits without a session's (after it's deleted).
+// Deleting a session from its date's menu (T-JM-96): a saved session is
+// marked, and goes when the record is saved; a new one is removed at once.
+export function deleteSession(edits, ref) {
+    if ((edits.newSessions ?? []).some((item) => item.key === ref)) {
+        return dropSessionEdits(edits, ref);
+    }
+    return { ...edits, deletedSessions: { ...edits.deletedSessions, [ref]: true } };
+}
+
+// Restore session: a saved session marked deleted stays.
+export function restoreSession(edits, ref) {
+    const deletedSessions = { ...edits.deletedSessions };
+    delete deletedSessions[ref];
+    return { ...edits, deletedSessions };
+}
+
+// The edits without a new session's.
 export function dropSessionEdits(edits, ref) {
     return {
         ...edits,
@@ -167,12 +187,15 @@ export function dropSessionEdits(edits, ref) {
 // ---------------------------------------------------------------------------
 
 // One student's absences and status over some sessions (a term's, or all of
-// them for the Summary sheet), counting what was typed: getAttendanceSummary.
+// them for the Summary sheet), counting what was typed and leaving out the
+// sessions deleted in the record: getAttendanceSummary.
 export function getStudentAttendance(enrolmentId, recordSessions, edits, savedMarks, settings) {
     return getAttendanceSummary(
-        recordSessions.map((item) =>
-            getMarkStatus(edits, savedMarks, cellKey(enrolmentId, item.ref), settings),
-        ),
+        recordSessions
+            .filter((item) => !item.deleted)
+            .map((item) =>
+                getMarkStatus(edits, savedMarks, cellKey(enrolmentId, item.ref), settings),
+            ),
         settings,
     );
 }
@@ -192,7 +215,9 @@ export function getAttendanceErrors(recordSessions, edits, settings) {
         dates.push(item.heldOn);
     }
     const marks = {};
+    const deleted = new Set(Object.keys(edits.deletedSessions ?? {}));
     for (const [key, text] of Object.entries(edits.marks ?? {})) {
+        if (deleted.has(key.slice(key.indexOf(":") + 1))) continue;
         if (!parseMark(text, settings)) marks[key] = getMarkMessage(settings);
     }
     return { sessions, marks };
@@ -211,13 +236,17 @@ export function countAttendanceErrorsByTerm(errors, recordSessions) {
     return counts;
 }
 
-// What the record's save sends for attendance: { sessions, marks }, the new
-// sessions and the marks that differ from the saved ones.
+// What the record's save sends for attendance: { sessions, deletedSessions,
+// marks }, the new sessions, the deleted ones, and the marks that differ from
+// the saved ones (none of a deleted session's).
 export function getAttendancePayload(recordSessions, edits, savedMarks, settings) {
     const sessions = recordSessions
         .filter((item) => !item.session && item.heldOn)
         .map((item) => ({ key: item.ref, term: item.term, heldOn: item.heldOn }));
+    const deleted = recordSessions.filter((item) => item.deleted);
+    const deletedRefs = new Set(deleted.map((item) => String(item.ref)));
     const marks = Object.entries(edits.marks ?? {}).flatMap(([key, text]) => {
+        if (deletedRefs.has(key.slice(key.indexOf(":") + 1))) return [];
         const parsed = parseMark(text, settings);
         if (!parsed || parsed.status === (savedMarks[key] ?? null)) return [];
         const split = key.indexOf(":");
@@ -230,7 +259,7 @@ export function getAttendancePayload(recordSessions, edits, savedMarks, settings
             },
         ];
     });
-    return { sessions, marks };
+    return { sessions, deletedSessions: deleted.map((item) => ({ id: item.ref })), marks };
 }
 
 // The API's 422 errors on sessions and marks: { sessions: { ref: message },

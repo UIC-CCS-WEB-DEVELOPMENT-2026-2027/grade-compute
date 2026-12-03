@@ -6,8 +6,10 @@
 // rows.
 //
 // A task is referred to by its id once saved, or by the key the browser gave
-// it while it's new ("new-3"). edits = { tasks: { ref: { title, maxScore } },
-// newTasks: [{ key, term, criterionKey }], scores: { cellKey: text }, nextKey }.
+// it while it's new ("new-3"). edits = { tasks: { ref: { title, description,
+// maxScore } }, newTasks: [{ key, term, criterionKey }], scores: { cellKey: text },
+// deletedTasks: { taskId: true }, nextKey }. Every change waits for Save, so
+// undo and redo, which step through edits, cover them all (T-JM-96).
 import {
     calculateOfficialCriterionGrade,
     calculateOfficialFinalGrade,
@@ -27,6 +29,8 @@ export const EMPTY_EDITS = {
     scores: {},
     newSessions: [],
     marks: {},
+    deletedTasks: {},
+    deletedSessions: {},
     nextKey: 1,
 };
 
@@ -85,12 +89,14 @@ export function getOpeningTerm(terms, tasks) {
 // ---------------------------------------------------------------------------
 
 // Every task of the record, saved and new: { ref, term, criterionKey, task
-// (the saved one, or null), title, maxText, maxScore (the maximum in effect:
-// the typed one when it's a whole number above 0, else the saved one) }.
+// (the saved one, or null), title, description, maxText, maxScore (the maximum
+// in effect: the typed one when it's a whole number above 0, else the saved
+// one), deleted (deleted when the record is saved, T-JM-96) }.
 export function getRecordTasks(tasks, edits) {
     const toRecordTask = (ref, term, criterionKey, task) => {
         const typed = edits.tasks[ref] ?? {};
         const title = typed.title ?? task?.title ?? "";
+        const description = typed.description ?? task?.description ?? "";
         const maxText = typed.maxScore ?? (task ? String(task.maxScore) : "");
         const typedMax = isWhole(maxText) && Number(maxText) > 0 ? Number(maxText) : null;
         return {
@@ -99,8 +105,10 @@ export function getRecordTasks(tasks, edits) {
             criterionKey,
             task,
             title,
+            description,
             maxText,
             maxScore: typedMax ?? task?.maxScore ?? null,
+            deleted: Boolean(task && edits.deletedTasks?.[ref]),
         };
     };
     return [
@@ -120,7 +128,8 @@ export function getCellText(edits, savedCells, key) {
 // Editing
 // ---------------------------------------------------------------------------
 
-// A saved or new task's title or number of items ("title" or "maxScore").
+// A saved or new task's title, description or number of items ("title",
+// "description" or "maxScore").
 export function editTask(edits, ref, field, value) {
     return pruneNewTasks({
         ...edits,
@@ -151,6 +160,7 @@ export function addNewTask(edits, term, criterionKey) {
 function pruneNewTasks(edits) {
     const isEmpty = ({ key }) =>
         !String(edits.tasks[key]?.title ?? "").trim() &&
+        !String(edits.tasks[key]?.description ?? "").trim() &&
         !String(edits.tasks[key]?.maxScore ?? "").trim() &&
         !Object.entries(edits.scores).some(
             ([cell, text]) => cell.endsWith(`:${key}`) && String(text).trim(),
@@ -187,6 +197,20 @@ export function dropTaskEdits(edits, ref, { fieldsOnly = false } = {}) {
     };
 }
 
+// Deleting a task from its menu (T-JM-96): a saved task is marked, and goes
+// when the record is saved; a new one is removed at once, with its cells.
+export function deleteTask(edits, ref) {
+    if (edits.newTasks.some((item) => item.key === ref)) return dropTaskEdits(edits, ref);
+    return { ...edits, deletedTasks: { ...edits.deletedTasks, [ref]: true } };
+}
+
+// Restore task: a saved task marked deleted stays.
+export function restoreTask(edits, ref) {
+    const deletedTasks = { ...edits.deletedTasks };
+    delete deletedTasks[ref];
+    return { ...edits, deletedTasks };
+}
+
 // A block copied from Excel or Google Sheets: rows by line, cells by tab.
 export function parsePaste(text) {
     const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
@@ -219,9 +243,10 @@ const leavesOf = (node) => (node.children.length ? node.children.flatMap(leavesO
 //   colSpan, rowSpan, leaf } over its leaves' raw columns (a leaf above the
 //   deepest level reaches down to it)
 // - raw: the raw columns, leaf by leaf: { ref, leafId, leafName, recordTask }
-//   for each task, then { ref, leafId, leafName, placeholder: true }; a
-//   collapsed criterion (collapsed: a Set of criterion ids, T-JM-88) is one
-//   { ref, foldedId, leafName, folded: true } column instead
+//   for each task, then { ref, leafId, leafName, placeholder: true } (the +
+//   column, T-JM-96); a collapsed criterion (collapsed: a Set of criterion
+//   ids, T-JM-88) is one { ref, foldedId, leafName, folded: true, hidden (its
+//   tasks' refs) } column instead
 // - computedCollapsed: "computed" is in collapsed
 // - computed: { kind: "task", ref, label } for each task's percentage, then
 //   { kind: "criterion", id, label, share } for each criterion (a parent after
@@ -247,15 +272,20 @@ export function getSheetColumns(rule, recordTasks, term, collapsed = new Set()) 
         );
         own.forEach((recordTask) => tasks.push({ ref: recordTask.ref, recordTask }));
         if (folded) {
-            // A collapsed criterion shows as one narrow column.
-            if (!raw.some((column) => column.foldedId === folded.id)) {
-                raw.push({
+            // A collapsed criterion shows as one narrow column, holding its
+            // tasks out of sight (hidden: their refs, for pasting).
+            let column = raw.find((item) => item.foldedId === folded.id);
+            if (!column) {
+                column = {
                     ref: `~${folded.id}`,
                     foldedId: folded.id,
                     leafName: folded.name,
                     folded: true,
-                });
+                    hidden: [],
+                };
+                raw.push(column);
             }
+            column.hidden.push(...own.map((recordTask) => recordTask.ref));
             continue;
         }
         own.forEach((recordTask) =>
@@ -320,17 +350,39 @@ export function getSheetColumns(rule, recordTasks, term, collapsed = new Set()) 
     return { depth, groupRows, raw, computed, computedCollapsed: collapsed.has("computed") };
 }
 
+// The columns a pasted or filled block counts across (spec §11, T-JM-96):
+// one per task, in the sheet's order, as a spreadsheet's block has them. The
+// + columns aren't counted; a collapsed group's tasks are, marked hidden with
+// the group's name, so a block that reaches them can be refused. raw:
+// getSheetColumns' raw. Returns [{ ref, index (in raw, or the folded
+// column's), hidden, group }].
+export function getDataColumns(raw) {
+    return raw.flatMap((column, index) => {
+        if (column.placeholder) return [];
+        if (column.folded) {
+            return column.hidden.map((ref) => ({
+                ref,
+                index,
+                hidden: true,
+                group: column.leafName,
+            }));
+        }
+        return [{ ref: column.ref, index, hidden: false, group: null }];
+    });
+}
+
 // ---------------------------------------------------------------------------
 // The computed columns
 // ---------------------------------------------------------------------------
 
 // A student's record as lib/grades.js reads it, with what was typed counted
 // at once: each task with the maximum in effect and the score typed (a score
-// that isn't valid counts as none).
+// that isn't valid counts as none). A task deleted in the record doesn't
+// count, so the computed columns show what the save will give.
 export function buildRecordEntry(entry, recordTasks, edits, savedCells) {
     const grades = Object.fromEntries(TERM_KEYS.map((term) => [term, {}]));
     for (const item of recordTasks) {
-        if (item.maxScore === null) continue;
+        if (item.maxScore === null || item.deleted) continue;
         const text = getCellText(edits, savedCells, cellKey(entry.id, item.ref)).trim();
         const score = text !== "" && validateScore(text, item.maxScore).ok ? Number(text) : null;
         const term = (grades[item.term] ??= {});
@@ -426,16 +478,21 @@ export function getTaskErrors(recordTask) {
     const title = recordTask.title.trim();
     if (!title) errors.title = "Please enter a task name.";
     else if (title.length > 100) errors.title = "Use 100 characters or fewer.";
+    if (String(recordTask.description ?? "").trim().length > 255) {
+        errors.description = "Use 255 characters or fewer.";
+    }
     const max = String(recordTask.maxText ?? "").trim();
     if (!isWhole(max) || Number(max) < 1 || Number(max) > 100000) errors.maxScore = MAX_MESSAGE;
     return errors;
 }
 
 const isChangedTask = (item, edits) =>
-    item.task === null ||
-    (item.ref in edits.tasks &&
-        (item.title.trim() !== item.task.title ||
-            String(item.maxText).trim() !== String(item.task.maxScore)));
+    !item.deleted &&
+    (item.task === null ||
+        (item.ref in edits.tasks &&
+            (item.title.trim() !== item.task.title ||
+                item.description.trim() !== (item.task.description ?? "") ||
+                String(item.maxText).trim() !== String(item.task.maxScore))));
 
 // What the browser refuses before saving: { tasks: { ref: { title, maxScore } },
 // cells: { key: message } }, every sheet's.
@@ -443,6 +500,7 @@ export function getRecordErrors(recordTasks, enrolmentIds, edits, savedCells) {
     const tasks = {};
     const cells = {};
     for (const item of recordTasks) {
+        if (item.deleted) continue;
         if (isChangedTask(item, edits)) {
             const found = getTaskErrors(item);
             if (Object.keys(found).length) tasks[item.ref] = found;
@@ -469,8 +527,10 @@ export function countErrorsByTerm(errors, recordTasks) {
     return counts;
 }
 
-// What PUT /api/classes/{id}/record takes: { tasks, scores, reason }, the new
-// and changed tasks and the cells whose text differs from the saved score.
+// What PUT /api/classes/{id}/record takes: { tasks, deletedTasks, scores,
+// reason }, the new and changed tasks (with their details), the deleted ones,
+// and the cells whose text differs from the saved score (none of a deleted
+// task's).
 export function getRecordPayload(recordTasks, edits, savedCells, reason = "") {
     const tasks = recordTasks
         .filter((item) => isChangedTask(item, edits))
@@ -480,14 +540,18 @@ export function getRecordPayload(recordTasks, edits, savedCells, reason = "") {
             term: item.term,
             criterionKey: item.criterionKey,
             title: item.title.trim(),
+            description: item.description.trim() || null,
             maxScore: Number(String(item.maxText).trim()),
             updatedAt: item.task ? item.task.updatedAt : null,
         }));
+    const deleted = recordTasks.filter((item) => item.deleted);
+    const deletedRefs = new Set(deleted.map((item) => String(item.ref)));
     const scores = Object.entries(edits.scores).flatMap(([key, typed]) => {
         const text = String(typed).trim();
         if (text === savedText(savedCells, key)) return [];
         const split = key.indexOf(":");
         const ref = key.slice(split + 1);
+        if (deletedRefs.has(ref)) return [];
         return [
             {
                 taskId: /^\d+$/.test(ref) ? Number(ref) : ref,
@@ -498,15 +562,23 @@ export function getRecordPayload(recordTasks, edits, savedCells, reason = "") {
         ];
     });
     const why = reason.trim();
-    return { tasks, scores, ...(why ? { reason: why } : {}) };
+    return {
+        tasks,
+        deletedTasks: deleted.map((item) => ({ id: item.task.id, updatedAt: item.task.updatedAt })),
+        scores,
+        ...(why ? { reason: why } : {}),
+    };
 }
 
-// How many unsaved changes the record has: each new or changed task, each
-// changed score, and with attendance each new session and changed mark.
+// How many unsaved changes the record has: each new, changed or deleted
+// task, each changed score, and with attendance each new or deleted session
+// and changed mark.
 export function countChanges(payload) {
     return (
         payload.tasks.length +
+        (payload.deletedTasks?.length ?? 0) +
         payload.scores.length +
+        (payload.deletedSessions?.length ?? 0) +
         (payload.sessions?.length ?? 0) +
         (payload.marks?.length ?? 0)
     );
@@ -523,7 +595,7 @@ export function mapRecordErrors(payload, fieldErrors) {
         const score = path.match(/^scores\.(\d+)\.\w+$/);
         if (task && payload.tasks[Number(task[1])]) {
             const sent = payload.tasks[Number(task[1])];
-            const field = task[2] === "title" ? "title" : "maxScore";
+            const field = ["title", "description"].includes(task[2]) ? task[2] : "maxScore";
             const ref = sent.id ?? sent.key;
             tasks[ref] = { ...tasks[ref], [field]: message };
         } else if (score && payload.scores[Number(score[1])]) {

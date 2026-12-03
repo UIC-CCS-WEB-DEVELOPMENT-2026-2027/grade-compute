@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * The class record's one save (spec/api.md §5.6, spec/roles/professor.md §5,
  * T-JM-86): new and changed tasks and official scores, and with attendance on
- * new sessions and marks (T-JM-87), all in one transaction or none. A task or score saved elsewhere since the record loaded stops the
- * save (409, with each as it is now); each change to a saved score is recorded
- * with the professor's reason. Students see a saved score at once, locked.
+ * new sessions and marks (T-JM-87), all in one transaction or none. Task
+ * details and deleted tasks and sessions wait for the same save (T-JM-96):
+ * the deletions go first, so a new session may take a deleted one's date. A
+ * task or score saved elsewhere since the record loaded stops the save (409,
+ * with each as it is now); each change to a saved score is recorded with the
+ * professor's reason. Students see a saved score at once, locked.
  */
 class ClassRecordController extends Controller
 {
@@ -63,9 +66,18 @@ class ClassRecordController extends Controller
         $tasks = $request->validated('tasks');
         $entries = $request->validated('scores');
         $reason = $request->validated('reason');
+        $deletedTasks = collect($request->validated('deletedTasks', []))->keyBy('id');
+        $deletedSessionIds = collect($request->validated('deletedSessions', []))->pluck('id')->all();
 
-        return DB::transaction(function () use ($class, $professor, $tasks, $entries, $reason, $request) {
+        return DB::transaction(function () use ($class, $professor, $tasks, $entries, $reason, $deletedTasks, $deletedSessionIds, $request) {
             $conflicts = ['tasks' => [], 'scores' => []];
+            // Deleted tasks: only the class's (others were deleted elsewhere already).
+            $doomed = $class->tasks()->whereNull('enrolment_id')->whereKey($deletedTasks->keys()->all())->lockForUpdate()->get();
+            foreach ($doomed as $stored) {
+                if ($stored->updated_at?->toJSON() !== $deletedTasks->get($stored->id)['updatedAt']) {
+                    $conflicts['tasks'][] = (new ClassTaskResource($stored))->resolve($request);
+                }
+            }
             $existing = [];
             foreach ($tasks as $task) {
                 if ($task['id'] === null) {
@@ -92,6 +104,12 @@ class ClassRecordController extends Controller
                 return response()->json(['message' => OfficialScores::CHANGED, 'current' => $conflicts], 409);
             }
 
+            // The deletions first: a task with its scores (and their history), a
+            // session with its marks.
+            $doomed->each(fn (Task $task) => $task->delete());
+            $doomedSessions = $class->sessions()->whereKey($deletedSessionIds)->get();
+            $doomedSessions->each->delete();
+
             $saved = [];
             $ids = [];
             foreach ($tasks as $task) {
@@ -106,6 +124,7 @@ class ClassRecordController extends Controller
                         ->where('term', $task['term'])->where('criterion_key', $task['criterionKey'])
                         ->max('sequence_number')) + 1,
                     'title' => $task['title'],
+                    'description' => $task['description'] ?? null,
                     'max_score' => $task['maxScore'],
                     'created_by' => $professor->id,
                 ]);
@@ -114,7 +133,8 @@ class ClassRecordController extends Controller
             }
             foreach ($existing as [$task, $stored]) {
                 /** @var Task $stored */
-                $stored->update(['title' => $task['title'], 'max_score' => $task['maxScore']]);
+                $stored->update(['title' => $task['title'], 'max_score' => $task['maxScore']]
+                    + (array_key_exists('description', $task) ? ['description' => $task['description']] : []));
                 $saved[] = [...(new ClassTaskResource($stored))->resolve($request), 'key' => null];
             }
 
@@ -126,7 +146,14 @@ class ClassRecordController extends Controller
 
             [$sessions, $marks] = self::attendance($class, $request->validated('sessions', []), $request->validated('marks', []));
 
-            return response()->json(['data' => ['tasks' => $saved, 'scores' => $scores, 'sessions' => $sessions, 'marks' => $marks]]);
+            return response()->json(['data' => [
+                'tasks' => $saved,
+                'scores' => $scores,
+                'sessions' => $sessions,
+                'marks' => $marks,
+                'deletedTasks' => $doomed->pluck('id')->values()->all(),
+                'deletedSessions' => $doomedSessions->pluck('id')->values()->all(),
+            ]]);
         });
     }
 }

@@ -135,10 +135,12 @@ describe("ClassRecord", () => {
                     term: "prelim",
                     criterionKey: "exam",
                     title: "Prelim Exam",
+                    description: null,
                     maxScore: 100,
                     updatedAt: null,
                 },
             ],
+            deletedTasks: [],
             scores: [{ taskId: "new-1", enrolmentId: 10, officialScore: "88", updatedAt: null }],
         });
         expect(screen.getByText("Saved.")).toBeTruthy();
@@ -266,21 +268,50 @@ describe("ClassRecord", () => {
         expect(within(summary).getByText("Attained")).toBeTruthy();
     });
 
-    it("deletes a task from its menu after asking, with how many official scores go with it", async () => {
-        const server = renderRecord({ routes: { "DELETE /tasks/:id": () => ({ status: 204 }) } });
+    it("deletes a task when the record is saved, after asking; until then it can be restored or undone (T-JM-96)", async () => {
+        const server = renderRecord({
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    data: { tasks: [], scores: [], deletedTasks: [1], deletedSessions: [] },
+                }),
+            },
+        });
         await screen.findByRole("region", { name: "Prelim sheet" });
+        const deleteLab = async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+            fireEvent.click(await screen.findByRole("button", { name: "Delete task" }));
+            const dialog = await screen.findByRole("alertdialog");
+            expect(
+                within(dialog).getByText(
+                    "Its 1 official scores in QA203 BSIT-2A will be deleted too when you save.",
+                ),
+            ).toBeTruthy();
+            fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
+        };
+
+        await deleteLab();
+        expect(server.callsTo("DELETE", "/tasks/1")).toHaveLength(0);
+        expect(screen.getByLabelText("Task name of Lab 1 (deleted when you save)").readOnly).toBe(
+            true,
+        );
+        expect(screen.getByLabelText("Lab 1 for Ana Cruz").readOnly).toBe(true);
+        expect(saveButton().textContent).toBe("Save 1 change");
 
         fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
-        fireEvent.click(await screen.findByRole("button", { name: "Delete task" }));
-        const dialog = await screen.findByRole("alertdialog");
-        expect(
-            within(dialog).getByText("Its 1 official scores in QA203 BSIT-2A will be deleted too."),
-        ).toBeTruthy();
-        await act(async () =>
-            fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" })),
-        );
+        fireEvent.click(await screen.findByRole("button", { name: "Restore task" }));
+        expect(saveButton().textContent).toBe("Save 0 changes");
 
-        expect(server.callsTo("DELETE", "/tasks/1")).toHaveLength(1);
+        await deleteLab();
+        fireEvent.keyDown(screen.getByLabelText("Lab 1 for Ana Cruz"), { key: "z", ctrlKey: true });
+        expect(saveButton().textContent).toBe("Save 0 changes");
+        fireEvent.keyDown(screen.getByLabelText("Lab 1 for Ana Cruz"), { key: "y", ctrlKey: true });
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(server.callsTo("PUT", "/classes/4/record")[0].body.deletedTasks).toEqual([
+            { id: 1, updatedAt: "t1" },
+        ]);
+        expect(screen.getByText("Saved.")).toBeTruthy();
+        expect(screen.queryByLabelText(/^Task name of Lab 1/)).toBeNull();
     });
 
     it("puts the Number of items row below the task names when chosen, and remembers it in this browser", async () => {
@@ -436,20 +467,41 @@ describe("ClassRecord", () => {
             ).toEqual(["1.5", "Active"]);
         });
 
-        it("deletes a session from its date's menu after asking", async () => {
-            const server = withSessions({ "DELETE /class-sessions/:id": () => ({ status: 204 }) });
+        it("deletes a session when the record is saved, after asking, and restores it (T-JM-96)", async () => {
+            const server = withSessions({
+                "PUT /classes/:id/record": () => ({
+                    data: { tasks: [], scores: [], deletedTasks: [], deletedSessions: [7] },
+                }),
+            });
             await screen.findByRole("region", { name: "Prelim sheet" });
 
             fireEvent.click(screen.getByRole("button", { name: "Menu for the session on Aug 18" }));
             fireEvent.click(await screen.findByRole("button", { name: "Delete session" }));
             const dialog = await screen.findByRole("alertdialog");
             expect(within(dialog).getByText("Delete the session on Aug 18?")).toBeTruthy();
-            expect(within(dialog).getByText("Its marks are deleted too.")).toBeTruthy();
-            await act(async () =>
-                fireEvent.click(within(dialog).getByRole("button", { name: "Delete session" })),
-            );
+            expect(
+                within(dialog).getByText("Its marks are deleted too when you save."),
+            ).toBeTruthy();
+            fireEvent.click(within(dialog).getByRole("button", { name: "Delete session" }));
 
-            expect(server.callsTo("DELETE", "/class-sessions/7")).toHaveLength(1);
+            expect(server.callsTo("DELETE", "/class-sessions/7")).toHaveLength(0);
+            // Ana's absence was on it: her Prelim absences drop to 0 before saving.
+            expect(within(rowOf("Ana Cruz")).getAllByRole("cell").at(-2).textContent).toBe("0");
+            fireEvent.click(screen.getByRole("button", { name: "Menu for the session on Aug 18" }));
+            fireEvent.click(await screen.findByRole("button", { name: "Restore session" }));
+            expect(within(rowOf("Ana Cruz")).getAllByRole("cell").at(-2).textContent).toBe("1");
+
+            fireEvent.click(screen.getByRole("button", { name: "Menu for the session on Aug 18" }));
+            fireEvent.click(await screen.findByRole("button", { name: "Delete session" }));
+            fireEvent.click(
+                within(await screen.findByRole("alertdialog")).getByRole("button", {
+                    name: "Delete session",
+                }),
+            );
+            await act(async () => fireEvent.click(saveButton()));
+            expect(server.callsTo("PUT", "/classes/4/record")[0].body.deletedSessions).toEqual([
+                { id: 7 },
+            ]);
         });
     });
 });

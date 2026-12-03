@@ -11,7 +11,9 @@
 // name; undo and redo step through the unsaved changes; "+ add next" and
 // "+ Today" add a column in one press; columns collapse and rows sort; and
 // closing the tab with unsaved changes asks first. Leaving the class's page
-// inside the app asks too (T-JM-95).
+// inside the app asks too (T-JM-95). Edit details, Delete task and Delete
+// session wait for Save like every other change, and undo covers them
+// (T-JM-96).
 import { useEffect, useState } from "react";
 import { useBlocker, useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
@@ -53,6 +55,7 @@ import {
     cellKey,
     countChanges,
     countErrorsByTerm,
+    deleteTask,
     dropTaskEdits,
     editScore,
     editTask,
@@ -68,6 +71,7 @@ import {
     getSummaryRow,
     mapRecordErrors,
     parsePaste,
+    restoreTask,
 } from "@/features/professor/lib/record";
 import { getAttainment } from "@/features/professor/lib/outcomes";
 import {
@@ -83,7 +87,7 @@ import { getRuleSettings } from "@/lib/ruleSettings";
 import {
     addNewSession,
     countAttendanceErrorsByTerm,
-    dropSessionEdits,
+    deleteSession,
     editMark,
     editSessionDate,
     formatSessionDate,
@@ -95,6 +99,7 @@ import {
     getSavedMarks,
     getStudentAttendance,
     mapAttendanceErrors,
+    restoreSession,
     sessionPlaceholderRef,
 } from "@/features/professor/lib/recordAttendance";
 import { useApiAction } from "@/hooks/useApiAction";
@@ -102,13 +107,10 @@ import { useApiData } from "@/hooks/useApiData";
 import { getPassSummary } from "@/lib/passSummary";
 import { getClassTerms } from "@/lib/terms";
 import {
-    deleteSession,
-    deleteTask,
     fetchAttendance,
     fetchClassScoreChanges,
     fetchRoster,
     saveRecord,
-    updateTask,
 } from "@/services/classes";
 
 const ITEMS_ROW_KEY = "compugrade-record-items-row";
@@ -136,10 +138,12 @@ function formatWhen(iso) {
     }).format(new Date(iso));
 }
 
-// The class's tasks (or sessions) with the ones a save answered, until they're read again.
-function mergeById(records, answered) {
+// The class's tasks (or sessions) with the ones a save answered, and without
+// the ones it deleted, until they're read again.
+function mergeById(records, answered, deleted = []) {
     const byId = new Map(records.map((record) => [record.id, record]));
     answered.forEach((record) => byId.set(record.id, { ...byId.get(record.id), ...record }));
+    deleted.forEach((id) => byId.delete(id));
     return [...byId.values()];
 }
 
@@ -189,6 +193,8 @@ export function ClassRecord({ schoolClass }) {
         cells: {},
         sessions: [],
         marks: {},
+        deletedTasks: [],
+        deletedSessions: [],
     });
     const [apiErrors, setApiErrors] = useState(NO_ERRORS);
     const [attempted, setAttempted] = useState(false);
@@ -213,7 +219,9 @@ export function ClassRecord({ schoolClass }) {
             edits.newTasks.length +
             Object.keys(edits.scores).length +
             edits.newSessions.length +
-            Object.keys(edits.marks).length >
+            Object.keys(edits.marks).length +
+            Object.keys(edits.deletedTasks).length +
+            Object.keys(edits.deletedSessions).length >
         0;
     useEffect(() => {
         if (!dirty) return undefined;
@@ -233,9 +241,6 @@ export function ClassRecord({ schoolClass }) {
             unsaved.count > 0 && currentLocation.pathname !== nextLocation.pathname,
     );
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
-    const update = useApiAction((fields) => updateTask(editing.id, fields, editing.updatedAt));
-    const remove = useApiAction((task) => deleteTask(task.id));
-    const removeSession = useApiAction((session) => deleteSession(session.id));
 
     const roster = rosterRead.data;
     const sessions = attendanceRead.data;
@@ -267,7 +272,7 @@ export function ClassRecord({ schoolClass }) {
     const outcomes = schoolClass.courseOutcomes ?? [];
     const classTasks =
         answered.tasksOf === schoolClass.tasks
-            ? mergeById(schoolClass.tasks, answered.tasks)
+            ? mergeById(schoolClass.tasks, answered.tasks, answered.deletedTasks)
             : schoolClass.tasks;
     const savedCells = {
         ...getSavedCells(roster),
@@ -292,7 +297,13 @@ export function ClassRecord({ schoolClass }) {
     };
     // Attendance (T-JM-87): the sessions and marks, saved and typed.
     const fromAnswer = answered.attendanceOf === sessions;
-    const savedSessions = settings ? mergeById(sessions, fromAnswer ? answered.sessions : []) : [];
+    const savedSessions = settings
+        ? mergeById(
+              sessions,
+              fromAnswer ? answered.sessions : [],
+              fromAnswer ? answered.deletedSessions : [],
+          )
+        : [];
     const savedMarks = { ...getSavedMarks(savedSessions), ...(fromAnswer ? answered.marks : {}) };
     const recordSessions = settings ? getRecordSessions(savedSessions, edits) : [];
     const browserAttendance = settings
@@ -451,6 +462,8 @@ export function ClassRecord({ schoolClass }) {
                 cells: cellsFrom(result.data.scores),
                 sessions: result.data.sessions ?? [],
                 marks: marksFrom(result.data.marks ?? []),
+                deletedTasks: result.data.deletedTasks ?? [],
+                deletedSessions: result.data.deletedSessions ?? [],
             });
             setEdits(EMPTY_EDITS);
             forgetHistory();
@@ -475,7 +488,8 @@ export function ClassRecord({ schoolClass }) {
             setEdits((current) => {
                 let next = current;
                 newerTasks.forEach((task) => {
-                    next = dropTaskEdits(next, task.id, { fieldsOnly: true });
+                    // A task deleted here but changed elsewhere is no longer deleted.
+                    next = restoreTask(dropTaskEdits(next, task.id, { fieldsOnly: true }), task.id);
                 });
                 const scores = { ...next.scores };
                 Object.keys(newerCells).forEach((key) => delete scores[key]);
@@ -759,6 +773,10 @@ export function ClassRecord({ schoolClass }) {
                 onFillZero={fillZero}
                 onEditTask={setEditing}
                 onDeleteTask={setDeleting}
+                onRestoreTask={(task) => {
+                    commit(restoreTask(edits, task.id));
+                    setStatus("");
+                }}
                 onShowChanges={(key, column, entry) =>
                     setHistoryFor({ key, title: column.recordTask.title, name: entry.name })
                 }
@@ -788,6 +806,10 @@ export function ClassRecord({ schoolClass }) {
                         onDateChange: changeSessionDate,
                         onMarkChange: changeMark,
                         onDeleteSession: setDeletingSession,
+                        onRestoreSession: (session) => {
+                            commit(restoreSession(edits, session.id));
+                            setStatus("");
+                        },
                         onAddMeeting: () => addSessionOn(meeting.date),
                     }
                 }
@@ -1050,33 +1072,39 @@ export function ClassRecord({ schoolClass }) {
                 </AlertDialogContent>
             </AlertDialog>
 
-            <Dialog
-                open={editing !== null}
-                onOpenChange={(open) => !open && !update.pending && setEditing(null)}
-            >
+            <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
                 <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>Edit {editing?.title}</DialogTitle>
                     </DialogHeader>
                     {editing && (
                         <TaskForm
-                            key={editing.id}
-                            initial={editing}
-                            pending={update.pending}
-                            isSlow={update.isSlow}
-                            submitLabel="Save task"
-                            busyLabel="Saving…"
+                            key={editing.ref}
+                            initial={{
+                                title: editing.title,
+                                description: editing.description,
+                                maxScore: editing.maxText,
+                            }}
+                            submitLabel="Done"
                             onCancel={() => setEditing(null)}
-                            onSave={async (fields) => {
-                                const result = await update.run(fields);
-                                if (result.ok) {
-                                    setEdits((current) =>
-                                        dropTaskEdits(current, editing.id, { fieldsOnly: true }),
-                                    );
-                                    forgetHistory();
-                                    setEditing(null);
-                                }
-                                return result;
+                            onSave={(fields) => {
+                                // The details wait for Save, as one undoable change.
+                                let next = editTask(edits, editing.ref, "title", fields.title);
+                                next = editTask(
+                                    next,
+                                    editing.ref,
+                                    "description",
+                                    fields.description ?? "",
+                                );
+                                next = editTask(
+                                    next,
+                                    editing.ref,
+                                    "maxScore",
+                                    String(fields.maxScore),
+                                );
+                                commit(next);
+                                clearMessages({ tasks: editing.ref });
+                                setEditing(null);
                             }}
                         />
                     )}
@@ -1085,11 +1113,7 @@ export function ClassRecord({ schoolClass }) {
 
             <AlertDialog
                 open={deleting !== null}
-                onOpenChange={(open) => {
-                    if (open || remove.pending) return;
-                    setDeleting(null);
-                    remove.clearError();
-                }}
+                onOpenChange={(open) => !open && setDeleting(null)}
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -1103,32 +1127,20 @@ export function ClassRecord({ schoolClass }) {
                                   ).length
                                 : 0}{" "}
                             official scores in {schoolClass.subjectCode}{" "}
-                            {schoolClass.programSection} will be deleted too.
+                            {schoolClass.programSection} will be deleted too when you save.
                         </AlertDialogDescription>
-                        {remove.error && (
-                            <p role="alert" className="m-0 type-small text-destructive">
-                                {remove.error.message}
-                            </p>
-                        )}
-                        <ServerStartingNotice show={remove.isSlow} className="m-0" />
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={remove.pending}>Keep it</AlertDialogCancel>
+                        <AlertDialogCancel>Keep it</AlertDialogCancel>
                         <AlertDialogAction
                             variant="destructive"
-                            disabled={remove.pending}
-                            onClick={async () => {
-                                const result = await remove.run(deleting);
-                                if (!result.ok) return;
-                                setEdits((current) => dropTaskEdits(current, deleting.id));
-                                forgetHistory();
+                            onClick={() => {
+                                commit(deleteTask(edits, deleting.id));
+                                setStatus("");
                                 setDeleting(null);
                             }}
                         >
-                            {remove.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            {remove.pending ? "Deleting…" : "Delete task"}
+                            Delete task
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -1136,11 +1148,7 @@ export function ClassRecord({ schoolClass }) {
 
             <AlertDialog
                 open={deletingSession !== null}
-                onOpenChange={(open) => {
-                    if (open || removeSession.pending) return;
-                    setDeletingSession(null);
-                    removeSession.clearError();
-                }}
+                onOpenChange={(open) => !open && setDeletingSession(null)}
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -1148,34 +1156,20 @@ export function ClassRecord({ schoolClass }) {
                             Delete the session on{" "}
                             {deletingSession ? formatSessionDate(deletingSession.heldOn) : ""}?
                         </AlertDialogTitle>
-                        <AlertDialogDescription>Its marks are deleted too.</AlertDialogDescription>
-                        {removeSession.error && (
-                            <p role="alert" className="m-0 type-small text-destructive">
-                                {removeSession.error.message}
-                            </p>
-                        )}
-                        <ServerStartingNotice show={removeSession.isSlow} className="m-0" />
+                        <AlertDialogDescription>
+                            Its marks are deleted too when you save.
+                        </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={removeSession.pending}>
-                            Keep it
-                        </AlertDialogCancel>
+                        <AlertDialogCancel>Keep it</AlertDialogCancel>
                         <AlertDialogAction
                             variant="destructive"
-                            disabled={removeSession.pending}
-                            onClick={async () => {
-                                const result = await removeSession.run(deletingSession);
-                                if (!result.ok) return;
-                                setEdits((current) =>
-                                    dropSessionEdits(current, deletingSession.id),
-                                );
-                                forgetHistory();
+                            onClick={() => {
+                                commit(deleteSession(edits, deletingSession.id));
+                                setStatus("");
                                 setDeletingSession(null);
                             }}
                         >
-                            {removeSession.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
                             Delete session
                         </AlertDialogAction>
                     </AlertDialogFooter>

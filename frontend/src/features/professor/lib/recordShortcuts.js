@@ -1,7 +1,8 @@
-// Working faster in the class record (spec/roles/professor.md §11, T-JM-88).
-// Pure functions: the name "+ add next" gives a task, the date "+ Next
-// meeting" offers, matching pasted rows to students by name, the selected
-// block's cells, filling it down or right, copying it, and sorting the rows.
+// Working faster in the class record (spec/roles/professor.md §11, T-JM-88,
+// T-JM-96). Pure functions: the name the + column gives a task, the date "+
+// Next meeting" offers, matching pasted rows to students by name, where a
+// pasted block goes, the selected block's cells, filling it down or right,
+// copying it, its Count, Sum and Average, and sorting the rows once.
 
 const DAY = 24 * 60 * 60 * 1000;
 const toTime = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -104,6 +105,74 @@ export function toTsv(selection, read) {
     return blockCells(selection)
         .map((line) => line.map(([row, column]) => read(row, column)).join("\t"))
         .join("\n");
+}
+
+// Where a pasted block goes (spec §11, T-JM-96). block: rows of values;
+// rowIds: the rows from the chosen one down, in the order shown; columns: the
+// data columns (getDataColumns, or the sessions) from the chosen one on.
+// Returns { cells: [{ rowId, ref, value }], hiddenGroup, leftOver }: a block
+// that would reach a hidden column isn't pasted at all (hiddenGroup names its
+// group), and leftOver counts the values past the last row or column.
+export function placeBlock(block, rowIds, columns) {
+    const cells = [];
+    let leftOver = 0;
+    for (const [down, values] of block.entries()) {
+        for (const [across, value] of values.entries()) {
+            const column = columns[across];
+            if (down >= rowIds.length || !column) {
+                leftOver += 1;
+                continue;
+            }
+            if (column.hidden) return { cells: [], hiddenGroup: column.group, leftOver: 0 };
+            cells.push({ rowId: rowIds[down], ref: column.ref, value });
+        }
+    }
+    return { cells, hiddenGroup: null, leftOver };
+}
+
+// The message for a paste that went in only partly, or not at all: why, and
+// what to do (owner's answer to Q1, docs/proposals/class-record-redesign.md
+// §2.9).
+export function pasteMessage({ hiddenGroup, leftOver }) {
+    if (hiddenGroup) {
+        return `This block reaches the hidden ${hiddenGroup} columns. Show them first, then paste again, so each value lands on its own task.`;
+    }
+    if (leftOver) {
+        return `${leftOver} ${leftOver === 1 ? "value wasn't" : "values weren't"} pasted: the block runs past the last task or the last student.`;
+    }
+    return "";
+}
+
+// Count, Sum and Average (1 decimal) of the scores in a selection (texts: the
+// cells' text), counting only the scores entered, as Google Sheets counts only
+// numbers; null with none.
+export function selectionStats(texts) {
+    const numbers = texts
+        .map((text) => String(text ?? "").trim())
+        .filter((text) => /^\d+(\.\d+)?$/.test(text))
+        .map(Number);
+    if (!numbers.length) return null;
+    const sum = numbers.reduce((total, value) => total + value, 0);
+    return {
+        count: numbers.length,
+        sum: Number(sum.toFixed(1)),
+        average: Number((sum / numbers.length).toFixed(1)),
+    };
+}
+
+// Sorting once (T-JM-96): the rows' ids in the order a sort gives now. Kept
+// as the sheet's order, so scores changing later don't move rows.
+export function sortOrder(rows, sort) {
+    return sortRows(rows, sort).map((row) => row.id);
+}
+
+// Rows in a kept order (order: ids); rows the order doesn't have (a student
+// who joined since) go last, in the order given.
+export function applyOrder(rows, order) {
+    if (!order) return rows;
+    const at = new Map(order.map((id, index) => [id, index]));
+    const known = rows.filter((row) => at.has(row.id)).sort((a, b) => at.get(a.id) - at.get(b.id));
+    return [...known, ...rows.filter((row) => !at.has(row.id))];
 }
 
 // Rows in the order shown (rows: [{ name, grade, absences }]; sort: { by:

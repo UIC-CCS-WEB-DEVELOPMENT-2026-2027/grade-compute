@@ -3,12 +3,17 @@
 // selected block, filling and copying it.
 import { describe, expect, it } from "vitest";
 import {
+    applyOrder,
     blockCells,
     fillBlock,
     matchRowsByName,
     nextMeeting,
     nextTaskTitle,
     normalizeName,
+    pasteMessage,
+    placeBlock,
+    selectionStats,
+    sortOrder,
     sortRows,
     toTsv,
 } from "./recordShortcuts.js";
@@ -166,5 +171,79 @@ describe("sortRows", () => {
             "Bea",
             "Carl",
         ]);
+    });
+});
+
+describe("where a pasted block goes (T-JM-96)", () => {
+    const columns = [
+        { ref: 1, hidden: false, group: null },
+        { ref: 2, hidden: false, group: null },
+        { ref: 3, hidden: true, group: "Quizzes" },
+    ];
+
+    it("fills from the chosen cell, and counts the values past the last row or column", () => {
+        expect(
+            placeBlock(
+                [
+                    ["1", "2"],
+                    ["3", "4"],
+                ],
+                [10, 11],
+                columns,
+            ),
+        ).toEqual({
+            cells: [
+                { rowId: 10, ref: 1, value: "1" },
+                { rowId: 10, ref: 2, value: "2" },
+                { rowId: 11, ref: 1, value: "3" },
+                { rowId: 11, ref: 2, value: "4" },
+            ],
+            hiddenGroup: null,
+            leftOver: 0,
+        });
+        const past = placeBlock([["1"], ["2"], ["3"]], [10, 11], columns.slice(0, 1));
+        expect(past.leftOver).toBe(1);
+        expect(pasteMessage(past)).toBe(
+            "1 value wasn't pasted: the block runs past the last task or the last student.",
+        );
+    });
+
+    it("pastes nothing when the block would reach a hidden column, and says why", () => {
+        const refused = placeBlock([["1", "2", "3"]], [10], columns);
+        expect(refused).toEqual({ cells: [], hiddenGroup: "Quizzes", leftOver: 0 });
+        expect(pasteMessage(refused)).toBe(
+            "This block reaches the hidden Quizzes columns. Show them first, then paste again, so each value lands on its own task.",
+        );
+        expect(pasteMessage({ hiddenGroup: null, leftOver: 0 })).toBe("");
+    });
+});
+
+describe("the status bar's Count, Sum and Average (T-JM-96)", () => {
+    it("counts only the scores entered, to 1 decimal", () => {
+        expect(selectionStats(["18", "", "17", "x", "20"])).toEqual({
+            count: 3,
+            sum: 55,
+            average: 18.3,
+        });
+        expect(selectionStats(["", "—"])).toBeNull();
+    });
+});
+
+describe("sorting once (T-JM-96)", () => {
+    const rows = [
+        { id: 1, name: "Ana", grade: 80, absences: 0 },
+        { id: 2, name: "Ben", grade: 70, absences: 1 },
+        { id: 3, name: "Cara", grade: 90, absences: null },
+    ];
+
+    it("keeps the order a sort gave while grades change, new students last", () => {
+        const order = sortOrder(rows, { by: "grade", descending: false });
+        expect(order).toEqual([2, 1, 3]);
+        const changed = rows.map((row) => (row.id === 2 ? { ...row, grade: 99 } : row));
+        expect(applyOrder(changed, order).map((row) => row.id)).toEqual([2, 1, 3]);
+        expect(applyOrder([...rows, { id: 4, name: "Dan" }], order).map((row) => row.id)).toEqual([
+            2, 1, 3, 4,
+        ]);
+        expect(applyOrder(rows, null)).toBe(rows);
     });
 });
