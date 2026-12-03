@@ -1,8 +1,9 @@
 // Working faster in the class record (spec/roles/professor.md §11, T-JM-88,
 // T-JM-96). Pure functions: the name the + column gives a task, the date "+
 // Next meeting" offers, matching pasted rows to students by name, where a
-// pasted block goes, the selected block's cells, filling it down or right,
-// copying it, its Count, Sum and Average, and sorting the rows once.
+// pasted block goes and what to say about it, a selection's Count, Sum and
+// Average, and sorting the rows once. The selected block, filling and
+// copying are lib/recordGrid.js's.
 
 const DAY = 24 * 60 * 60 * 1000;
 const toTime = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -71,42 +72,6 @@ export function matchRowsByName(block, roster) {
     return { matched, unmatched };
 }
 
-// The cells of a selection ({ anchor, focus }, each { row, column }), row by
-// row: [[[row, column], …], …].
-export function blockCells({ anchor, focus }) {
-    const rows = [Math.min(anchor.row, focus.row), Math.max(anchor.row, focus.row)];
-    const columns = [Math.min(anchor.column, focus.column), Math.max(anchor.column, focus.column)];
-    const cells = [];
-    for (let row = rows[0]; row <= rows[1]; row += 1) {
-        const line = [];
-        for (let column = columns[0]; column <= columns[1]; column += 1) line.push([row, column]);
-        cells.push(line);
-    }
-    return cells;
-}
-
-// Filling a selection "down" from its top cell (each column) or "right" from
-// its left cell (each row): the cells to change, [{ row, column, value }].
-// read(row, column): a cell's text.
-export function fillBlock(selection, direction, read) {
-    const cells = blockCells(selection);
-    if (direction === "down") {
-        return cells[0].flatMap(([top, column]) =>
-            cells.slice(1).map((line) => ({ row: line[0][0], column, value: read(top, column) })),
-        );
-    }
-    return cells.flatMap((line) =>
-        line.slice(1).map(([row, column]) => ({ row, column, value: read(row, line[0][1]) })),
-    );
-}
-
-// A selection as rows and tabs, as Excel and Google Sheets paste it.
-export function toTsv(selection, read) {
-    return blockCells(selection)
-        .map((line) => line.map(([row, column]) => read(row, column)).join("\t"))
-        .join("\n");
-}
-
 // Where a pasted block goes (spec §11, T-JM-96). block: rows of values;
 // rowIds: the rows from the chosen one down, in the order shown; columns: the
 // data columns (getDataColumns, or the sessions) from the chosen one on.
@@ -130,12 +95,12 @@ export function placeBlock(block, rowIds, columns) {
     return { cells, hiddenGroup: null, leftOver };
 }
 
-// The message for a paste that went in only partly, or not at all: why, and
-// what to do (owner's answer to Q1, docs/proposals/class-record-redesign.md
-// §2.9).
-export function pasteMessage({ hiddenGroup, leftOver }) {
+// The message for a paste (or a fill: action "fill") that went in only partly,
+// or not at all: why, and what to do (owner's answer to Q1,
+// docs/proposals/class-record-redesign.md §2.9).
+export function pasteMessage({ hiddenGroup, leftOver }, action = "paste") {
     if (hiddenGroup) {
-        return `This block reaches the hidden ${hiddenGroup} columns. Show them first, then paste again, so each value lands on its own task.`;
+        return `This block reaches the hidden ${hiddenGroup} columns. Show them first, then ${action} again, so each value lands on its own task.`;
     }
     if (leftOver) {
         return `${leftOver} ${leftOver === 1 ? "value wasn't" : "values weren't"} pasted: the block runs past the last task or the last student.`;

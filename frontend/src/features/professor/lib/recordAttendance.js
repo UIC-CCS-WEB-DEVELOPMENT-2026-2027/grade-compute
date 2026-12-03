@@ -17,11 +17,6 @@ export const TAKEN = "This class already has a session on that date.";
 
 const STATUS_LETTERS = { P: "present", L: "late", A: "absent" };
 
-// The empty date column at the end of a term's sessions.
-export function sessionPlaceholderRef(term) {
-    return `+session:${term}`;
-}
-
 // Each saved mark: { cellKey(enrolmentId, sessionId): status }, from GET
 // /api/classes/{id}/attendance.
 export function getSavedMarks(sessions) {

@@ -1,0 +1,844 @@
+// One term's sheet of the class record as a spreadsheet grid
+// (spec/roles/professor.md §5, §10, §11; T-JM-96): the W3C ARIA grid pattern
+// with a roving tabindex, where a cell is chosen first and edited second, and
+// only the cell being edited is a text box. Rows: the group rows, the Number
+// of items and task rows, a row per student, and the footer rows. Columns: the
+// names, the raw scores with a + column after each criterion's tasks, the
+// computed columns (read only), and with attendance on the term's sessions,
+// a + column, Absences and Status.
+//
+// The grid moves the chosen cell (lib/recordGrid.js) and reports everything
+// else to ClassRecord, which keeps the selection, the cell being edited and
+// the unsaved changes.
+import { useEffect, useRef } from "react";
+import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatSheetNumber } from "@/features/professor/lib/record";
+import {
+    blockOf,
+    cellKind,
+    enterFrom,
+    isEditable,
+    moveFrom,
+} from "@/features/professor/lib/recordGrid";
+import { cn } from "@/lib/utils";
+
+const CELL = "h-record-row border-b border-l border-border px-2 whitespace-nowrap";
+const NAME = "sticky left-0 z-10 w-36 max-w-36 truncate border-r text-left sm:w-52 sm:max-w-52";
+const FOOTER_LABELS = {
+    passed: "Passed",
+    failed: "Failed",
+    rate: "Pass rate",
+    attained: "Attainment",
+};
+// The Status column's colours, beside its word (spec §11).
+const STATUS_STYLES = {
+    Consult: "bg-warning-soft font-semibold",
+    Drop: "bg-destructive font-semibold text-primary-foreground",
+};
+const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const MOVE_KEYS = new Set([...ARROW_KEYS, "Home", "End", "PageUp", "PageDown", "Tab"]);
+
+const sameCell = (a, b) => Boolean(a && b) && a.row === b.row && a.column === b.column;
+const idOf = ({ row, column }) => `${row}|${column}`;
+
+// What a footer row shows under a computed column: who passed, under the term
+// grade; an outcome's attainment, under its criterion.
+function footerText(row, column, footers) {
+    if (column.kind === "term") {
+        const { passed, failed, rate } = footers.pass;
+        if (row === "passed") return String(passed);
+        if (row === "failed") return String(failed);
+        if (row === "rate") return rate === null ? "no grades yet" : `${rate}%`;
+        return "";
+    }
+    const outcome = column.kind === "criterion" ? footers.outcomes[column.id] : null;
+    if (!outcome) return "";
+    if (row === "passed") return `${outcome.passed} at or above`;
+    if (row === "failed") return `${outcome.below} below`;
+    if (row === "rate") return outcome.rate === null ? "no grades yet" : `${outcome.rate}%`;
+    if (outcome.rate === null) return "";
+    return `${outcome.label}: ${outcome.attained ? "Attained" : "Not attained"}`;
+}
+
+// A heading's ▾ menu. items: [{ label, onSelect, destructive, note }].
+function HeaderMenu({ label, items }) {
+    if (!items.length) return null;
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        tabIndex={-1}
+                        aria-label={label}
+                        className="ml-auto shrink-0"
+                        onPointerDown={(event) => event.stopPropagation()}
+                    />
+                }
+            >
+                <ChevronDownIcon aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <MenuItems items={items} />
+        </DropdownMenu>
+    );
+}
+
+function MenuItems({ items }) {
+    return (
+        <DropdownMenuContent align="start" className="w-auto">
+            <DropdownMenuGroup>
+                {items.map((item) =>
+                    item.note ? (
+                        <DropdownMenuLabel key={item.label} className="max-w-56 font-normal">
+                            {item.label}
+                        </DropdownMenuLabel>
+                    ) : (
+                        <DropdownMenuItem
+                            key={item.label}
+                            variant={item.destructive ? "destructive" : "default"}
+                            onClick={item.onSelect}
+                        >
+                            {item.label}
+                        </DropdownMenuItem>
+                    ),
+                )}
+            </DropdownMenuGroup>
+        </DropdownMenuContent>
+    );
+}
+
+// One cell of the grid, at the top level so React keeps it (and the editor in
+// it) between renders. grid: what RecordGrid knows (below); as: "td" or "th";
+// children: what the cell shows.
+function GridCell({ grid, cell, as: Tag = "td", className, children, ...props }) {
+    const { layout, focus, tabStop, selected, editing, errorOf, unsaved, historyOf, labelOf } =
+        grid;
+    const id = idOf(cell);
+    const isFocus = sameCell(focus, cell);
+    const kind = cellKind(layout, cell);
+    const error = errorOf(cell);
+    const isEditing = editing && sameCell(editing.cell, cell);
+    return (
+        <Tag
+            data-cell={id}
+            tabIndex={sameCell(tabStop, cell) ? 0 : -1}
+            aria-selected={selected.has(id) || isFocus ? true : undefined}
+            aria-readonly={kind && !isEditable(layout, cell) ? true : undefined}
+            aria-invalid={error ? true : undefined}
+            className={cn(
+                CELL,
+                "relative outline-none",
+                selected.has(id) && "shadow-record-selected",
+                isFocus && "outline-2 -outline-offset-2 outline-primary",
+                error && "bg-warning-soft",
+                className,
+            )}
+            {...grid.pointer(cell)}
+            {...props}
+        >
+            {isEditing ? (
+                <input
+                    autoFocus
+                    type={kind === "date" ? "date" : "text"}
+                    inputMode={kind === "score" || kind === "items" ? "numeric" : undefined}
+                    aria-label={labelOf(cell)}
+                    className="absolute inset-0 h-full w-full bg-card px-2 type-small outline-2 -outline-offset-2 outline-primary"
+                    value={editing.text}
+                    onChange={(event) => grid.onDraft(event.target.value)}
+                    onBlur={() => {
+                        if (!grid.committing.current) grid.commitAndMove(null);
+                    }}
+                />
+            ) : (
+                children
+            )}
+            {unsaved(cell) && (
+                <span
+                    aria-hidden="true"
+                    className="absolute top-0 right-0 border-t-6 border-l-6 border-t-highlight-text border-l-transparent"
+                />
+            )}
+            {unsaved(cell) && <span className="sr-only"> Unsaved</span>}
+            {error && (
+                <span
+                    aria-hidden="true"
+                    className="absolute top-0 left-0 border-t-6 border-r-6 border-t-destructive border-r-transparent"
+                />
+            )}
+            {historyOf(cell) > 0 && (
+                <>
+                    <span
+                        aria-hidden="true"
+                        className="absolute right-0 bottom-0 border-b-6 border-l-6 border-b-record-muted-foreground border-l-transparent"
+                    />
+                    <span className="sr-only"> Has changes</span>
+                </>
+            )}
+        </Tag>
+    );
+}
+
+// termLabel: "Prelim". columns: getSheetColumns. layout: getGridLayout.
+// rows: [{ entry, values (the computed columns'), attendance ({ absences,
+// status }) }] in the order shown. footers: { pass, outcomes }. outcomesNote:
+// said in the footer, in the Attainment row's place, without outcomes.
+// passingGrade:
+// the rule's. selection: { anchor, focus } or null. editing: { cell, text,
+// mode ("replace" when typing began it, else "edit") } or null. sortBy: the
+// sort the rows were last put in, { by, descending }, or null.
+// read(cell): a cell's text. labelOf(cell): its name ("Lab 1 for Ana Cruz").
+// errorOf(cell), unsaved(cell), historyOf(cell) (how many changes), present
+// (cell) (a present mark, shown muted). menuItems(cell): its heading's menu.
+// addLabel(column): what a + column adds ("Add Lab 2"). groupMenu(group):
+// a group heading's menu. on…: what the professor did.
+export function RecordGrid({
+    termLabel,
+    columns,
+    layout,
+    rows,
+    footers,
+    outcomesNote = null,
+    passingGrade,
+    selection,
+    editing,
+    sortBy,
+    read,
+    labelOf,
+    errorOf,
+    unsaved,
+    historyOf,
+    present,
+    menuItems,
+    addLabel,
+    groupMenu,
+    onSelect,
+    onStartEdit,
+    onDraft,
+    onCommit,
+    onCancel,
+    onAction,
+    onPaste,
+    onCopy,
+}) {
+    const tableRef = useRef(null);
+    const dragging = useRef(false);
+    const committing = useRef(false);
+    const focus = selection?.focus ?? null;
+    const block = selection ? blockOf(layout, selection).flat() : [];
+    const selected = new Set(block.length > 1 ? block.map(idOf) : []);
+    const termIndex = columns.computed.findIndex((column) => column.kind === "term");
+    const firstEditable =
+        layout.rows
+            .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
+            .find((cell) => typeof cell.row === "number" && isEditable(layout, cell)) ??
+        layout.rows
+            .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
+            .find((cell) => cellKind(layout, cell) !== null);
+    const tabStop = focus && cellKind(layout, focus) ? focus : firstEditable;
+
+    // The chosen cell takes the keyboard focus, while the sheet has it.
+    useEffect(() => {
+        const table = tableRef.current;
+        if (!table || editing || !focus) return;
+        if (!table.contains(document.activeElement) && document.activeElement !== document.body) {
+            return;
+        }
+        const cell = table.querySelector(`[data-cell="${idOf(focus)}"]`);
+        if (cell && document.activeElement !== cell) cell.focus();
+    }, [focus, editing]);
+
+    const pageSize = () => {
+        const area = tableRef.current?.parentElement;
+        const row = tableRef.current?.querySelector("tbody tr");
+        if (!area || !row) return 10;
+        return Math.max(1, Math.floor(area.clientHeight / row.offsetHeight) - 3);
+    };
+
+    function choose(cell, extend = false) {
+        onSelect(
+            extend && selection
+                ? { anchor: selection.anchor, focus: cell }
+                : { anchor: cell, focus: cell },
+        );
+    }
+
+    function commitAndMove(move) {
+        committing.current = true;
+        onCommit(move);
+        committing.current = false;
+    }
+
+    function handleKeyDown(event) {
+        const at = focus;
+        if (!at) return;
+        const ctrl = event.ctrlKey || event.metaKey;
+        if (editing) {
+            const caretMode = editing.mode === "edit";
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                committing.current = true;
+                onCancel();
+                committing.current = false;
+                return;
+            }
+            if (event.key === "Enter") {
+                event.preventDefault();
+                commitAndMove(enterFrom(layout, at, { shift: event.shiftKey }));
+                return;
+            }
+            if (event.key === "Tab") {
+                event.preventDefault();
+                const next = moveFrom(layout, at, "Tab", { shift: event.shiftKey });
+                commitAndMove(next?.out ? at : next);
+                return;
+            }
+            const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+            if (ARROW_KEYS.has(event.key) && (!caretMode || vertical)) {
+                event.preventDefault();
+                commitAndMove(moveFrom(layout, at, event.key));
+            }
+            return;
+        }
+        if (MOVE_KEYS.has(event.key) && !(ctrl && event.key === "Tab")) {
+            const next = moveFrom(layout, at, event.key, {
+                ctrl,
+                shift: event.shiftKey,
+                pageSize: pageSize(),
+            });
+            if (next?.out) return; // Tab leaves the sheet.
+            event.preventDefault();
+            if (next) choose(next, event.shiftKey && event.key !== "Tab");
+            return;
+        }
+        const kind = cellKind(layout, at);
+        if (event.key === "Enter" || event.key === "F2") {
+            event.preventDefault();
+            if (kind === "add") onAction("add", at);
+            else if (kind === "folded") onAction("unfold", at);
+            else if (isEditable(layout, at)) onStartEdit(at, read(at), "edit");
+            else if (event.key === "Enter")
+                choose(enterFrom(layout, at, { shift: event.shiftKey }));
+            return;
+        }
+        if (
+            event.key === " " &&
+            !ctrl &&
+            !event.shiftKey &&
+            (kind === "add" || kind === "folded")
+        ) {
+            event.preventDefault();
+            onAction(kind === "add" ? "add" : "unfold", at);
+            return;
+        }
+        if (event.key === "Delete" || event.key === "Backspace") {
+            event.preventDefault();
+            onAction("clear", at);
+            return;
+        }
+        if (event.key === " " && event.shiftKey) {
+            event.preventDefault();
+            onAction("selectRow", at);
+            return;
+        }
+        if (event.key === " " && ctrl) {
+            event.preventDefault();
+            onAction("selectColumn", at);
+            return;
+        }
+        if (ctrl && !event.altKey) {
+            const key = event.key.toLowerCase();
+            const actions = { a: "selectAll", d: "fillDown", r: "fillRight" };
+            if (actions[key]) {
+                event.preventDefault();
+                onAction(actions[key], at);
+            }
+            return;
+        }
+        if (event.altKey && event.key === "ArrowDown") {
+            event.preventDefault();
+            tableRef.current
+                ?.querySelector(`[data-cell="${idOf(at)}"] button[aria-haspopup]`)
+                ?.click();
+            return;
+        }
+        if (event.key.length === 1 && !event.altKey) {
+            if (isEditable(layout, at)) {
+                event.preventDefault();
+                onStartEdit(at, event.key, "replace");
+            } else onAction("readonly", at);
+        }
+    }
+
+    // Pointer: a press chooses (Shift extends), dragging selects a block, a
+    // task's title selects its column and a name its row; a double-click edits.
+    const pointer = (cell) => ({
+        onPointerDown: (event) => {
+            if (event.button !== 0) return;
+            if (editing && !sameCell(editing.cell, cell)) commitAndMove(null);
+            const kind = cellKind(layout, cell);
+            if (event.shiftKey && selection) {
+                choose(cell, true);
+                return;
+            }
+            if (kind === "add") {
+                choose(cell);
+                onAction("add", cell);
+                return;
+            }
+            if (kind === "folded") {
+                choose(cell);
+                onAction("unfold", cell);
+                return;
+            }
+            if (kind === "title" && cell.column.startsWith("task:")) onAction("selectColumn", cell);
+            else if (kind === "name") onAction("selectRow", cell);
+            else choose(cell);
+            dragging.current = event.pointerType === "mouse";
+        },
+        onPointerEnter: () => {
+            if (dragging.current && selection) choose(cell, true);
+        },
+        onPointerUp: () => {
+            dragging.current = false;
+        },
+        onDoubleClick: () => {
+            if (isEditable(layout, cell)) onStartEdit(cell, read(cell), "edit");
+        },
+        // Tabbing into the sheet chooses the cell it lands on. A click has
+        // already chosen (and may have moved the choice, as the + column does),
+        // so the browser's own focus goes back to the chosen cell.
+        onFocus: (event) => {
+            if (event.target !== event.currentTarget || sameCell(focus, cell)) return;
+            if (!focus) {
+                choose(cell);
+                return;
+            }
+            const table = event.currentTarget.closest("table");
+            requestAnimationFrame(() =>
+                table?.querySelector(`[data-cell="${idOf(focus)}"]`)?.focus(),
+            );
+        },
+    });
+
+    const grid = {
+        layout,
+        focus,
+        tabStop,
+        selected,
+        editing,
+        errorOf,
+        unsaved,
+        historyOf,
+        labelOf,
+        pointer,
+        onDraft,
+        commitAndMove,
+        committing,
+    };
+
+    // A cell's text with its message as a tooltip (refused cells).
+    const withTip = (cell, content) => {
+        const error = errorOf(cell);
+        if (!error) return content;
+        return (
+            <Tooltip>
+                <TooltipTrigger render={<span className="block truncate" />}>
+                    {content}
+                </TooltipTrigger>
+                <TooltipContent>{error}</TooltipContent>
+            </Tooltip>
+        );
+    };
+
+    const headingCell = (row, column) => {
+        const cell = { row, column: column.key };
+        const kind = cellKind(layout, cell);
+        if (!kind) return <th key={column.key} className={cn(CELL, "bg-card")} />;
+        if (column.kind === "name") {
+            return (
+                <GridCell
+                    grid={grid}
+                    key={column.key}
+                    cell={cell}
+                    as="th"
+                    scope="row"
+                    className={cn(NAME, "z-30 bg-muted font-semibold")}
+                >
+                    <span className="flex items-center gap-1">
+                        {row === "title" ? "Task" : "Number of items"}
+                        {row === "title" && (
+                            <HeaderMenu label="Sorting by name" items={menuItems(cell)} />
+                        )}
+                    </span>
+                </GridCell>
+            );
+        }
+        if (kind === "add") {
+            return (
+                <GridCell
+                    grid={grid}
+                    key={column.key}
+                    cell={cell}
+                    as="th"
+                    scope="col"
+                    aria-label={addLabel(column)}
+                    title={addLabel(column)}
+                    className="w-8 min-w-8 cursor-pointer bg-secondary px-0 text-center"
+                >
+                    <PlusIcon aria-hidden="true" className="mx-auto size-4" />
+                </GridCell>
+            );
+        }
+        if (kind === "folded") {
+            const name = column.source?.leafName ?? "computed";
+            return (
+                <GridCell
+                    grid={grid}
+                    key={column.key}
+                    cell={cell}
+                    as="th"
+                    scope="col"
+                    aria-label={`Show the ${name} columns`}
+                    className="w-10 min-w-10 cursor-pointer bg-muted px-0 text-center"
+                >
+                    <span aria-hidden="true">…</span>
+                </GridCell>
+            );
+        }
+        const text = read(cell);
+        const deleted = column.deleted && row === "title";
+        const menu = row === "title" ? menuItems(cell) : [];
+        return (
+            <GridCell
+                grid={grid}
+                key={column.key}
+                cell={cell}
+                as="th"
+                scope="col"
+                aria-sort={
+                    row === "title" &&
+                    sortBy &&
+                    column.source?.kind === "term" &&
+                    sortBy.by === "grade"
+                        ? sortBy.descending
+                            ? "descending"
+                            : "ascending"
+                        : row === "title" &&
+                            sortBy &&
+                            column.kind === "absences" &&
+                            sortBy.by === "absences"
+                          ? sortBy.descending
+                              ? "descending"
+                              : "ascending"
+                          : undefined
+                }
+                className={cn(
+                    "max-w-32 bg-card font-semibold",
+                    row === "items" && "font-normal",
+                    column.kind === "task" && "w-20 min-w-20",
+                    deleted && "text-record-muted-foreground line-through",
+                )}
+            >
+                <span className="flex items-center gap-1">
+                    <span className="truncate" title={text}>
+                        {withTip(cell, text)}
+                    </span>
+                    {deleted && <span className="sr-only"> (deleted when you save)</span>}
+                    {menu.length > 0 && <HeaderMenu label={`Menu for ${text}`} items={menu} />}
+                </span>
+            </GridCell>
+        );
+    };
+
+    const groupRows = columns.groupRows.map((cells, level) => (
+        <tr key={`group-${level}`}>
+            {level === 0 && (
+                <th
+                    scope="col"
+                    rowSpan={columns.depth}
+                    aria-sort={
+                        sortBy?.by === "name"
+                            ? sortBy.descending
+                                ? "descending"
+                                : "ascending"
+                            : undefined
+                    }
+                    className={cn(CELL, NAME, "z-30 bg-muted font-semibold")}
+                >
+                    Student
+                </th>
+            )}
+            {cells.map((group) => (
+                <th
+                    key={group.id}
+                    scope="colgroup"
+                    colSpan={group.colSpan}
+                    rowSpan={group.rowSpan}
+                    className={cn(CELL, "bg-card font-semibold", group.collapsed && "px-0")}
+                >
+                    <span className="flex items-center gap-1">
+                        <span className="truncate">{group.collapsed ? "" : group.name}</span>
+                        <HeaderMenu
+                            label={`Menu for the ${group.name} columns`}
+                            items={groupMenu(group)}
+                        />
+                    </span>
+                </th>
+            ))}
+            {level === 0 && (
+                <th
+                    scope="colgroup"
+                    rowSpan={columns.depth}
+                    colSpan={columns.computedCollapsed ? 1 : columns.computed.length}
+                    className={cn(
+                        CELL,
+                        "bg-muted font-semibold",
+                        columns.computedCollapsed && "px-0",
+                    )}
+                >
+                    <span className="flex items-center gap-1">
+                        <span className="truncate">
+                            {columns.computedCollapsed ? "" : "Computed"}
+                        </span>
+                        <HeaderMenu
+                            label="Menu for the computed columns"
+                            items={groupMenu({
+                                id: "computed",
+                                name: "computed",
+                                collapsed: columns.computedCollapsed,
+                            })}
+                        />
+                    </span>
+                </th>
+            )}
+            {level === 0 && layout.columns.some((column) => column.kind === "absences") && (
+                <th
+                    scope="colgroup"
+                    rowSpan={columns.depth}
+                    colSpan={
+                        layout.columns.filter(
+                            (column) =>
+                                ["session", "absences", "status"].includes(column.kind) ||
+                                column.key === "add-session",
+                        ).length
+                    }
+                    className={cn(CELL, "bg-card font-semibold")}
+                >
+                    Attendance
+                </th>
+            )}
+        </tr>
+    ));
+
+    const headerRows = layout.rows
+        .filter((row) => row === "items" || row === "title")
+        .map((row) => (
+            <tr key={row}>{layout.columns.map((column) => headingCell(row, column))}</tr>
+        ));
+
+    const studentRow = ({ entry, values, attendance }) => {
+        const termGrade = values[termIndex];
+        const below = termGrade !== null && termGrade !== undefined && termGrade < passingGrade;
+        return (
+            <tr key={entry.id}>
+                {layout.columns.map((column) => {
+                    const cell = { row: entry.id, column: column.key };
+                    const kind = cellKind(layout, cell);
+                    if (column.kind === "name") {
+                        return (
+                            <GridCell
+                                grid={grid}
+                                key="name"
+                                cell={cell}
+                                as="th"
+                                scope="row"
+                                title={entry.name}
+                                className={cn(NAME, "bg-card font-normal")}
+                            >
+                                {entry.name}
+                            </GridCell>
+                        );
+                    }
+                    if (!kind) {
+                        return (
+                            <td
+                                key={column.key}
+                                className={cn(
+                                    CELL,
+                                    column.kind === "add"
+                                        ? "w-8 min-w-8 bg-secondary px-0"
+                                        : "w-10 min-w-10 bg-muted px-0",
+                                )}
+                            />
+                        );
+                    }
+                    if (column.kind === "computed") {
+                        const value = values[column.index];
+                        const isBelow = column.index === termIndex && below;
+                        return (
+                            <GridCell
+                                grid={grid}
+                                key={column.key}
+                                cell={cell}
+                                className={cn(
+                                    "bg-muted text-right tabular-nums",
+                                    isBelow && "bg-warning-soft font-semibold",
+                                )}
+                            >
+                                {formatSheetNumber(value)}
+                                {isBelow && <span className="sr-only"> Below passing</span>}
+                            </GridCell>
+                        );
+                    }
+                    if (column.kind === "absences") {
+                        return (
+                            <GridCell
+                                grid={grid}
+                                key="absences"
+                                cell={cell}
+                                className="text-right tabular-nums"
+                            >
+                                {formatSheetNumber(attendance.absences)}
+                            </GridCell>
+                        );
+                    }
+                    if (column.kind === "status") {
+                        return (
+                            <GridCell
+                                grid={grid}
+                                key="status"
+                                cell={cell}
+                                className={STATUS_STYLES[attendance.status]}
+                            >
+                                {attendance.status}
+                            </GridCell>
+                        );
+                    }
+                    return (
+                        <GridCell
+                            grid={grid}
+                            key={column.key}
+                            cell={cell}
+                            className={cn(
+                                "text-center tabular-nums",
+                                (kind === "locked" || present(cell)) &&
+                                    "text-record-muted-foreground",
+                                kind === "locked" && "line-through",
+                            )}
+                        >
+                            {withTip(cell, read(cell))}
+                        </GridCell>
+                    );
+                })}
+            </tr>
+        );
+    };
+
+    const footerRows = layout.rows.filter((row) => FOOTER_LABELS[row]);
+
+    return (
+        <table
+            ref={tableRef}
+            role="grid"
+            aria-label={`${termLabel} sheet`}
+            aria-multiselectable="true"
+            className="border-separate border-spacing-0 type-small select-none"
+            onKeyDown={handleKeyDown}
+            onPaste={onPaste}
+            onCopy={onCopy}
+        >
+            <thead className="sticky top-0 z-20">
+                {groupRows}
+                {headerRows}
+            </thead>
+            <tbody>
+                {rows.length === 0 && (
+                    <tr>
+                        <td
+                            colSpan={layout.columns.length}
+                            className="px-3 py-4 text-muted-foreground"
+                        >
+                            Students show here once they join the class.
+                        </td>
+                    </tr>
+                )}
+                {rows.map(studentRow)}
+            </tbody>
+            {footerRows.length > 0 && (
+                <tfoot>
+                    <tr>
+                        <th
+                            scope="row"
+                            className={cn(CELL, NAME, "border-t-2 bg-card font-semibold")}
+                        >
+                            Official grades only.
+                        </th>
+                        <td
+                            colSpan={layout.columns.length - 1}
+                            className="border-t-2 border-border"
+                        />
+                    </tr>
+                    {footerRows.map((row) => (
+                        <tr key={row}>
+                            {layout.columns.map((column) => {
+                                const cell = { row, column: column.key };
+                                if (column.kind === "name") {
+                                    return (
+                                        <GridCell
+                                            grid={grid}
+                                            key="name"
+                                            cell={cell}
+                                            as="th"
+                                            scope="row"
+                                            className={cn(NAME, "bg-card font-semibold")}
+                                        >
+                                            {FOOTER_LABELS[row]}
+                                        </GridCell>
+                                    );
+                                }
+                                if (!cellKind(layout, cell)) {
+                                    return (
+                                        <td key={column.key} className="border-b border-border" />
+                                    );
+                                }
+                                return (
+                                    <GridCell
+                                        grid={grid}
+                                        key={column.key}
+                                        cell={cell}
+                                        className="bg-muted text-right"
+                                    >
+                                        {footerText(row, column.source, footers)}
+                                    </GridCell>
+                                );
+                            })}
+                        </tr>
+                    ))}
+                    {outcomesNote && (
+                        <tr>
+                            <td
+                                colSpan={layout.columns.length}
+                                className={cn(CELL, "text-muted-foreground")}
+                            >
+                                {outcomesNote}
+                            </td>
+                        </tr>
+                    )}
+                </tfoot>
+            )}
+        </table>
+    );
+}

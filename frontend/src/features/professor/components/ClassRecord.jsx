@@ -1,20 +1,16 @@
 // A class's Class record tab (spec/roles/professor.md §5, §9, §10, §11,
-// T-JM-86, T-JM-87), laid out like the professor's own grading sheets: a sheet
-// per grading period (?term=) and a Summary sheet (?term=summary). Tasks are
-// added by typing a title and its number of items into a criterion's empty
-// column, changed in place, and edited or deleted from their menu. With
-// attendance on, each term's sheet also has its sessions: a date typed into
-// the empty date column adds one, and each student's mark is typed under it.
-// One Save stores every unsaved change on every sheet, all or none; switching
-// sheets keeps them. Working faster (T-JM-88): a selected block is copied,
-// cleared or filled, by key or from the toolbar; pasting into a name pastes by
-// name; undo and redo step through the unsaved changes; "+ add next" and
-// "+ Today" add a column in one press; columns collapse and rows sort; and
-// closing the tab with unsaved changes asks first. Leaving the class's page
-// inside the app asks too (T-JM-95). Edit details, Delete task and Delete
-// session wait for Save like every other change, and undo covers them
-// (T-JM-96).
-import { useEffect, useState } from "react";
+// T-JM-86, T-JM-87, T-JM-96), laid out like the professor's own grading
+// sheets: a sheet per grading period (?term=) and a Summary sheet
+// (?term=summary), worked like a spreadsheet. From the top: the toolbar, the
+// cell bar (where the chosen cell is, and its value), the sheet, and the
+// status bar with the sheet tabs, the messages and the selection's Count, Sum
+// and Average. A cell is chosen first and edited second (RecordGrid); the
+// selection is kept per sheet by student and column; sorting happens once.
+// Tasks and sessions are added with their + columns, and changed, edited and
+// deleted in place, all as unsaved changes that one Save stores, all or none,
+// with undo and redo through every one of them. Leaving the class's page with
+// unsaved changes asks first (T-JM-95), and so does closing the tab.
+import { useEffect, useRef, useState } from "react";
 import { useBlocker, useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -29,7 +25,14 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuGroup,
+    ContextMenuItem,
+    ContextMenuLabel,
+    ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import {
     Dialog,
     DialogContent,
@@ -37,13 +40,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RecordSheet } from "@/features/professor/components/RecordSheet";
+import { RecordCellBar } from "@/features/professor/components/RecordCellBar";
+import { RecordGrid } from "@/features/professor/components/RecordGrid";
+import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
+import { RecordToolbar } from "@/features/professor/components/RecordToolbar";
 import { SummarySheet } from "@/features/professor/components/SummarySheet";
 import { TaskForm } from "@/features/professor/components/TaskForm";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
@@ -59,8 +61,10 @@ import {
     dropTaskEdits,
     editScore,
     editTask,
+    formatSheetNumber,
     getCellText,
     getComputedValues,
+    getDataColumns,
     getOpeningTerm,
     getOutcomeFooters,
     getRecordErrors,
@@ -75,13 +79,29 @@ import {
 } from "@/features/professor/lib/record";
 import { getAttainment } from "@/features/professor/lib/outcomes";
 import {
-    blockCells,
-    fillBlock,
+    afterSort,
+    allSelection,
+    blockOf,
+    cellKind,
+    columnSelection,
+    enterFrom,
+    fillTargets,
+    getGridLayout,
+    isEditable,
+    keepSelection,
+    rowSelection,
+    selectionTargets,
+} from "@/features/professor/lib/recordGrid";
+import {
+    applyOrder,
     matchRowsByName,
     nextMeeting,
     nextTaskTitle,
+    pasteMessage,
+    placeBlock,
+    selectionStats,
+    sortOrder,
     sortRows,
-    toTsv,
 } from "@/features/professor/lib/recordShortcuts";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import {
@@ -100,7 +120,6 @@ import {
     getStudentAttendance,
     mapAttendanceErrors,
     restoreSession,
-    sessionPlaceholderRef,
 } from "@/features/professor/lib/recordAttendance";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
@@ -116,6 +135,9 @@ import {
 const ITEMS_ROW_KEY = "compugrade-record-items-row";
 const COLLAPSED_KEY = "compugrade-record-collapsed";
 const ZERO_NOTE = "This rule already counts empty tasks as 0.";
+const READ_ONLY = "This column is worked out from the scores.";
+const NO_OUTCOMES = "No course outcomes yet. Mark criteria as course outcomes in Class settings.";
+const sameCell = (a, b) => Boolean(a && b) && a.row === b.row && a.column === b.column;
 
 // Today in Manila, as "2026-12-02".
 function manilaToday() {
@@ -200,7 +222,7 @@ export function ClassRecord({ schoolClass }) {
     const [attempted, setAttempted] = useState(false);
     const [status, setStatus] = useState("");
     const [discarding, setDiscarding] = useState(false);
-    const [editing, setEditing] = useState(null);
+    const [editingTask, setEditingTask] = useState(null);
     const [deleting, setDeleting] = useState(null);
     const [deletingSession, setDeletingSession] = useState(null);
     const [historyFor, setHistoryFor] = useState(null);
@@ -209,10 +231,21 @@ export function ClassRecord({ schoolClass }) {
     // Undo and redo (T-JM-88): the edits before each change, and those undone.
     const [past, setPast] = useState([]);
     const [future, setFuture] = useState([]);
-    const [selection, setSelection] = useState(null);
+    // The grid (T-JM-96): each sheet's selection, kept by student and column;
+    // the cell being edited ({ cell, text, mode, bar }: bar when typed in the
+    // cell bar); each sheet's one-off row order and the sort that gave it.
+    const [selections, setSelections] = useState({});
+    const [cellEdit, setCellEdit] = useState(null);
+    const [orders, setOrders] = useState({});
+    const [sorts, setSorts] = useState({});
+    const [menuCell, setMenuCell] = useState(null);
+    const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [extendNext, setExtendNext] = useState(false);
-    const [sort, setSort] = useState({ by: "name", descending: false });
     const [announcement, setAnnouncement] = useState("");
+    const toolbarRef = useRef(null);
+    const cellBarRef = useRef(null);
+    const sheetRef = useRef(null);
+    const statusRef = useRef(null);
     // Closing or reloading the tab with unsaved changes asks first (the browser's question).
     const dirty =
         Object.keys(edits.tasks).length +
@@ -371,53 +404,7 @@ export function ClassRecord({ schoolClass }) {
         });
     }
 
-    // A title or number of items; in a criterion's empty column it makes a new task.
-    function changeTask(column, field, value) {
-        let next = edits;
-        let ref = column.ref;
-        if (column.placeholder) {
-            if (!value.trim()) return;
-            ({ edits: next, key: ref } = addNewTask(edits, sheet, column.leafId));
-        }
-        commit(editTask(next, ref, field, value));
-        clearMessages({ tasks: ref });
-    }
-
-    function changeScore(enrolmentId, column, value) {
-        let next = edits;
-        let ref = column.ref;
-        if (column.placeholder) {
-            if (!value.trim()) return;
-            ({ edits: next, key: ref } = addNewTask(edits, sheet, column.leafId));
-        }
-        const key = cellKey(enrolmentId, ref);
-        commit(editScore(next, key, value));
-        clearMessages({ cells: key });
-    }
-
-    // A date; in a term's empty date column it makes a new session there.
-    function changeSessionDate(column, value) {
-        if (column.placeholder) {
-            if (value) addSessionOn(value);
-            return;
-        }
-        commit(editSessionDate(edits, column.ref, value));
-        clearMessages({ sessions: column.ref });
-    }
-
-    function changeMark(enrolmentId, column, value) {
-        let next = edits;
-        let ref = column.ref;
-        if (column.placeholder) {
-            if (!value.trim()) return;
-            ({ edits: next, key: ref } = addNewSession(edits, sheet));
-        }
-        const key = cellKey(enrolmentId, ref);
-        commit(editMark(next, key, value));
-        clearMessages({ marks: key });
-    }
-
-    // A new session on a date, with every student present (spec §11).
+    // A new session on a date, with every student present (spec §11): its key.
     function addSessionOn(date) {
         let { edits: next, key } = addNewSession(edits, sheet);
         next = editSessionDate(next, key, date);
@@ -426,6 +413,7 @@ export function ClassRecord({ schoolClass }) {
         });
         commit(next);
         setStatus("");
+        return key;
     }
 
     function discard() {
@@ -522,164 +510,467 @@ export function ClassRecord({ schoolClass }) {
     const meeting = settings
         ? nextMeeting(recordSessions.map((item) => item.heldOn).filter(Boolean), manilaToday())
         : null;
+    const zeroNote = settingsOfRule.emptyTasks === "zero" ? ZERO_NOTE : null;
 
-    // A term's sheet: its columns, its rows in the order shown, and each
-    // student cell's kind (a score or a mark) by data-row and data-column.
-    const buildSheet = (term) => {
-        const columns = getSheetColumns(rule, recordTasks, term, collapsed);
-        const termSessions = recordSessions.filter((item) => item.term === term);
-        const sessionColumns = settings
-            ? [
-                  ...termSessions,
-                  {
-                      ref: sessionPlaceholderRef(term),
-                      heldOn: "",
-                      session: null,
-                      placeholder: true,
-                  },
-              ]
-            : [];
-        const termIndex = columns.computed.findIndex((column) => column.kind === "term");
-        const rows = sortRows(
-            roster.map((entry, index) => {
-                const values = getComputedValues(entries[index], rule, term, columns.computed);
-                const summary = settings
-                    ? getStudentAttendance(entry.id, termSessions, edits, savedMarks, settings)
-                    : null;
-                return {
-                    entry,
-                    values,
-                    attendance: summary,
-                    name: entry.name,
-                    grade: values[termIndex],
-                    absences: summary?.absences ?? null,
-                };
-            }),
-            sort,
-        );
-        const cellAt = (row, column) => {
-            const shown = rows[row - 2];
-            if (!shown) return null;
-            if (column < columns.raw.length) {
-                const raw = columns.raw[column];
-                if (!raw || raw.placeholder || raw.folded) return null;
-                return { kind: "score", key: cellKey(shown.entry.id, raw.ref) };
-            }
-            const session = sessionColumns[column - columns.raw.length];
-            if (!session || session.placeholder) return null;
-            return { kind: "mark", key: cellKey(shown.entry.id, session.ref) };
-        };
-        const read = (row, column) => {
-            const cell = cellAt(row, column);
-            if (!cell) return "";
-            return cell.kind === "score"
-                ? getCellText(edits, savedCells, cell.key)
-                : getMarkText(edits, savedMarks, cell.key, settings);
-        };
-        return { columns, termSessions, sessionColumns, rows, cellAt, read };
+    // The active term's sheet: its columns, its rows in the order shown (by
+    // name, or as the last sort left them), and its grid.
+    const isTerm = sheet !== "summary";
+    const columns = isTerm ? getSheetColumns(rule, recordTasks, sheet, collapsed) : null;
+    const termSessions = isTerm ? recordSessions.filter((item) => item.term === sheet) : [];
+    const sessionColumns = settings ? [...termSessions, { placeholder: true }] : null;
+    const termIndex = columns ? columns.computed.findIndex((column) => column.kind === "term") : -1;
+    const rowsData = isTerm
+        ? sortRows(
+              roster.map((entry, index) => {
+                  const values = getComputedValues(entries[index], rule, sheet, columns.computed);
+                  const summary = settings
+                      ? getStudentAttendance(entry.id, termSessions, edits, savedMarks, settings)
+                      : null;
+                  return {
+                      id: entry.id,
+                      entry,
+                      values,
+                      attendance: summary,
+                      name: entry.name,
+                      grade: values[termIndex],
+                      absences: summary?.absences ?? null,
+                  };
+              }),
+              { by: "name", descending: false },
+          )
+        : [];
+    const rows = applyOrder(rowsData, orders[sheet]);
+    const rowById = new Map(rows.map((row) => [row.id, row]));
+    const layout = isTerm
+        ? getGridLayout({
+              columns,
+              sessions: sessionColumns,
+              rowIds: rows.map((row) => row.id),
+              itemsBelow: itemsRow === "below",
+              withOutcomes: outcomes.length > 0,
+          })
+        : null;
+    const selection = isTerm ? keepSelection(layout, selections[sheet] ?? null) : null;
+    const focus = selection?.focus ?? null;
+    const columnOf = (key) => layout.columns.find((column) => column.key === key);
+    const footers = isTerm
+        ? {
+              pass: getPassSummary(entries, rule, sheet),
+              outcomes: getOutcomeFooters(entries, rule, outcomes, sheet, termKeys),
+          }
+        : null;
+
+    const computedHeading = (column) => {
+        if (column.kind === "term")
+            return `${terms.find((item) => item.key === sheet).label} grade`;
+        if (column.kind === "scale") return "Scale";
+        if (column.kind === "descriptor") return "Descriptor";
+        return column.label;
     };
-    const active = sheet === "summary" ? null : buildSheet(sheet);
+    const keyOf = (cell) => cellKey(cell.row, columnOf(cell.column).ref);
+    const taskOf = (cell) => columnOf(cell.column).source.recordTask;
+    const sessionLabel = (session) =>
+        session.heldOn ? formatSessionDate(session.heldOn) : "the new session";
 
-    // Typed into many cells at once: [{ row, column, value }]; cells that
-    // aren't a student's score or mark are left out.
-    function writeCells(changes) {
-        if (!active) return;
+    // A cell's text, as the sheet shows it and as Copy copies it.
+    function read(cell) {
+        const column = columnOf(cell.column);
+        const kind = cellKind(layout, cell);
+        if (!column || !kind) return "";
+        if (cellEdit?.bar && sameCell(cellEdit.cell, cell)) return cellEdit.text;
+        if (kind === "name") return rowById.get(cell.row).entry.name;
+        if (kind === "label") return "";
+        if (column.kind === "task") {
+            const task = taskOf(cell);
+            if (cell.row === "title") return task.title;
+            if (cell.row === "items") return task.maxText;
+            return getCellText(edits, savedCells, keyOf(cell));
+        }
+        if (column.kind === "session") {
+            if (cell.row === "title") {
+                return kind === "date" ? column.source.heldOn : sessionLabel(column.source);
+            }
+            return getMarkText(edits, savedMarks, keyOf(cell), settings);
+        }
+        if (column.kind === "computed") {
+            if (cell.row === "title") return computedHeading(column.source);
+            if (cell.row === "items") {
+                return column.source.kind === "criterion" ? `${column.source.share / 100}%` : "";
+            }
+            if (typeof cell.row === "number") {
+                return formatSheetNumber(rowById.get(cell.row).values[column.index]);
+            }
+            return "";
+        }
+        if (column.kind === "absences") {
+            return cell.row === "title"
+                ? "Absences"
+                : formatSheetNumber(rowById.get(cell.row).attendance.absences);
+        }
+        if (column.kind === "status") {
+            return cell.row === "title" ? "Status" : rowById.get(cell.row).attendance.status;
+        }
+        return "";
+    }
+
+    // A cell's name, for its text box and the screen reader.
+    function labelOf(cell) {
+        const column = columnOf(cell.column);
+        const kind = cellKind(layout, cell);
+        const name = typeof cell.row === "number" ? rowById.get(cell.row).entry.name : "";
+        if (column.kind === "task") {
+            const title = taskOf(cell).title || "the new task";
+            if (kind === "title") return `Task name of ${title}`;
+            if (kind === "items") return `Number of items of ${title}`;
+            return `${title} for ${name}`;
+        }
+        if (column.kind === "session") {
+            if (kind === "date") return "Date of the new session";
+            return `${sessionLabel(column.source)} for ${name}`;
+        }
+        return name || read(cell);
+    }
+
+    // Where a cell is, for the cell bar's first line.
+    function placeOf(cell) {
+        if (!cell) return null;
+        const column = columnOf(cell.column);
+        const kind = cellKind(layout, cell);
+        const name = typeof cell.row === "number" ? rowById.get(cell.row).entry.name : null;
+        if (kind === "name") return name;
+        if (column.kind === "task") {
+            const task = taskOf(cell);
+            const title = task.title || "New task";
+            if (kind === "title") return `${title} · Task name`;
+            if (kind === "items") return `${title} · Number of items`;
+            const out = task.maxScore === null ? "" : ` · out of ${task.maxScore}`;
+            const deleted = task.deleted ? " · deleted when you save" : "";
+            return `${name} · ${title}${out}${deleted}`;
+        }
+        if (column.kind === "session") {
+            if (kind === "date") return "New session · Date";
+            if (kind === "computed-head") return sessionLabel(column.source);
+            return `${name} · ${sessionLabel(column.source)} · P, L or A`;
+        }
+        if (kind === "add") return addLabel(column);
+        if (kind === "folded") return `${column.source?.leafName ?? "Computed"} · hidden`;
+        const heading = read({ row: "title", column: cell.column });
+        return name ? `${name} · ${heading} · worked out from the scores` : heading;
+    }
+
+    function errorOf(cell) {
+        const kind = cellKind(layout, cell);
+        const column = columnOf(cell.column);
+        if (kind === "score") return errors.cells[keyOf(cell)] ?? "";
+        if (kind === "mark") return errors.marks[keyOf(cell)] ?? "";
+        if (kind === "title" && column.kind === "task")
+            return errors.tasks[column.ref]?.title ?? "";
+        if (kind === "items") return errors.tasks[column.ref]?.maxScore ?? "";
+        if (kind === "date") return errors.sessions[column.ref] ?? "";
+        return "";
+    }
+
+    function isUnsaved(cell) {
+        const kind = cellKind(layout, cell);
+        const column = columnOf(cell.column);
+        if (kind === "score") {
+            const key = keyOf(cell);
+            return (
+                key in edits.scores &&
+                getCellText(edits, savedCells, key) !== getCellText(EMPTY_EDITS, savedCells, key)
+            );
+        }
+        if (kind === "mark") {
+            const key = keyOf(cell);
+            return (
+                key in edits.marks &&
+                getMarkStatus(edits, savedMarks, key, settings) !== (savedMarks[key] ?? null)
+            );
+        }
+        if (kind === "title" && column.kind === "task") {
+            const task = taskOf(cell);
+            return !task.task || task.deleted || task.title !== task.task.title;
+        }
+        if (kind === "items") {
+            const task = taskOf(cell);
+            return !task.task || String(task.maxText) !== String(task.task.maxScore);
+        }
+        return kind === "date";
+    }
+
+    const historyOf = (cell) =>
+        cellKind(layout, cell) === "score" && taskOf(cell).task
+            ? changesFor(keyOf(cell)).length
+            : 0;
+    const present = (cell) =>
+        cellKind(layout, cell) === "mark" &&
+        getMarkStatus(edits, savedMarks, keyOf(cell), settings) === "present";
+
+    // A value typed into a cell, onto edits.
+    function writeCell(next, cell, value) {
+        const kind = cellKind(layout, cell);
+        const column = columnOf(cell.column);
+        if (kind === "score") return editScore(next, keyOf(cell), value);
+        if (kind === "mark") return editMark(next, keyOf(cell), value);
+        if (kind === "title") return editTask(next, column.ref, "title", value);
+        if (kind === "items") return editTask(next, column.ref, "maxScore", value);
+        if (kind === "date") return editSessionDate(next, column.ref, value);
+        return next;
+    }
+
+    // Many cells at once ([{ cell, value }]): one undo step.
+    function writeCells(changes, message = "") {
         let next = edits;
-        for (const { row, column, value } of changes) {
-            const cell = active.cellAt(row, column);
-            if (!cell) continue;
-            next =
-                cell.kind === "score"
-                    ? editScore(next, cell.key, value)
-                    : editMark(next, cell.key, value);
-        }
-        commit(next);
-        setStatus("");
+        changes.forEach(({ cell, value }) => {
+            next = writeCell(next, cell, value);
+        });
+        if (next !== edits) commit(next);
+        setStatus(message);
     }
 
-    function handlePaste(event, row, column) {
-        const text = event.clipboardData?.getData("text/plain") ?? "";
-        if (!/[\t\n]/.test(text.trim())) return;
-        event.preventDefault();
-        writeCells(
-            parsePaste(text).flatMap((values, down) =>
-                values.map((value, across) => ({
-                    row: row + down,
-                    column: column + across,
-                    value,
-                })),
-            ),
-        );
-    }
-
-    // A block whose first column holds names, pasted into the name column,
-    // goes to the student each name matches (spec §11).
-    function pasteByName(event) {
-        if (!active) return;
-        event.preventDefault();
-        const text = event.clipboardData?.getData("text/plain") ?? "";
-        const { matched, unmatched } = matchRowsByName(parsePaste(text), roster);
-        writeCells(
-            matched.flatMap(({ id, values }) => {
-                const row = active.rows.findIndex((item) => item.entry.id === id) + 2;
-                return values.map((value, column) => ({ row, column, value }));
-            }),
-        );
-        if (unmatched.length) {
-            setStatus(`Not pasted, no single student matches: ${unmatched.join(", ")}.`);
-        }
-    }
-
-    const cellCount = selection ? blockCells(selection).flat().length : 0;
-
-    function selectCell(next) {
-        // "Select to here" on the toolbar: the next cell chosen ends the block.
-        if (
-            extendNext &&
-            selection &&
-            next.anchor.row === next.focus.row &&
-            next.anchor.column === next.focus.column
-        ) {
-            setSelection({ anchor: selection.anchor, focus: next.focus });
+    function select(next) {
+        // "Select to here": the next cell chosen ends the block.
+        if (extendNext && selection && sameCell(next.anchor, next.focus)) {
+            setSelections((current) => ({
+                ...current,
+                [sheet]: { anchor: selection.anchor, focus: next.focus },
+            }));
             setExtendNext(false);
             return;
         }
-        setSelection(next);
+        setSelections((current) => ({ ...current, [sheet]: next }));
     }
 
-    function handleCopy(event) {
-        if (!active || !selection) return;
-        const target = event.target;
-        if (cellCount === 1 && target.selectionStart !== target.selectionEnd) return;
-        event.preventDefault();
-        event.clipboardData.setData("text/plain", toTsv(selection, active.read));
-        setAnnouncement(`Copied ${plural(cellCount, "cell")}.`);
+    function startEdit(cell, text, mode) {
+        setStatus("");
+        setCellEdit({ cell, text, mode, bar: false });
     }
 
-    async function copyButton() {
-        if (!active || !selection) return;
-        try {
-            await navigator.clipboard.writeText(toTsv(selection, active.read));
-            setAnnouncement(`Copied ${plural(cellCount, "cell")}.`);
-        } catch {
-            setAnnouncement("This browser didn't let CompUGrade copy. Use Ctrl+C instead.");
+    // Keeps what was typed (one undo step) and moves the chosen cell.
+    function commitEdit(move) {
+        if (cellEdit && cellEdit.text !== typedText(cellEdit.cell)) {
+            commit(writeCell(edits, cellEdit.cell, cellEdit.text));
+            setStatus("");
         }
+        setCellEdit(null);
+        if (move && !move.out) select({ anchor: move, focus: move });
+    }
+
+    // What an editable cell holds now, without a draft being typed.
+    function typedText(cell) {
+        const kind = cellKind(layout, cell);
+        const column = columnOf(cell.column);
+        if (kind === "score") return getCellText(edits, savedCells, keyOf(cell));
+        if (kind === "mark") return getMarkText(edits, savedMarks, keyOf(cell), settings);
+        if (kind === "title") return taskOf(cell).title;
+        if (kind === "items") return taskOf(cell).maxText;
+        if (kind === "date") return column.source.heldOn;
+        return "";
+    }
+
+    // "+": the group's next task, with its last number of items, whose Number
+    // of items cell is chosen (spec §11).
+    const groupTasks = (column) =>
+        recordTasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
+    const nextTitle = (column) =>
+        nextTaskTitle(
+            groupTasks(column).map((item) => item.title),
+            column.leafName,
+        );
+    function addLabel(column) {
+        if (column.key === "add-session") {
+            return meeting.kind === "today"
+                ? `Add today, ${formatSessionDate(meeting.date)}`
+                : `Add the next meeting, ${formatSessionDate(meeting.date)}`;
+        }
+        return `Add ${nextTitle(column.source)}`;
+    }
+
+    function addNext(column) {
+        if (column.key === "add-session") {
+            const key = addSessionOn(meeting.date);
+            const cell = { row: "title", column: `session:${key}` };
+            select({ anchor: cell, focus: cell });
+            return;
+        }
+        const source = column.source;
+        const last = groupTasks(source).at(-1);
+        let { edits: next, key } = addNewTask(edits, sheet, source.leafId);
+        next = editTask(next, key, "title", nextTitle(source));
+        if (last?.maxText) next = editTask(next, key, "maxScore", String(last.maxText));
+        commit(next);
+        setStatus("");
+        const cell = { row: "items", column: `task:${key}` };
+        select({ anchor: cell, focus: cell });
+    }
+
+    function fill(direction) {
+        if (!selection) return;
+        const { folded } = selectionTargets(layout, selection);
+        if (folded) {
+            setStatus(pasteMessage({ hiddenGroup: folded, leftOver: 0 }, "fill"));
+            return;
+        }
+        writeCells(fillTargets(layout, selection, direction, read));
+        setAnnouncement(direction === "down" ? "Filled down." : "Filled right.");
     }
 
     function clearSelection() {
         if (!selection) return;
-        writeCells(
-            blockCells(selection)
-                .flat()
-                .map(([row, column]) => ({ row, column, value: "" })),
-        );
-        setAnnouncement(`Cleared ${plural(cellCount, "cell")}.`);
+        const { cells } = selectionTargets(layout, selection);
+        writeCells(cells.map((cell) => ({ cell, value: "" })));
+        setAnnouncement(`Cleared ${plural(cells.length, "cell")}.`);
     }
 
-    function fill(direction) {
-        if (!active || !selection) return;
-        writeCells(fillBlock(selection, direction, active.read));
-        setAnnouncement(direction === "down" ? "Filled down." : "Filled right.");
+    function sortSheet(sort) {
+        setOrders((current) => ({ ...current, [sheet]: sortOrder(rowsData, sort) }));
+        setSorts((current) => ({ ...current, [sheet]: sort }));
+        setSelections((current) => ({ ...current, [sheet]: afterSort(selection) }));
+    }
+
+    function handleAction(action, cell) {
+        const column = columnOf(cell.column);
+        if (action === "add") addNext(column);
+        else if (action === "unfold") toggleCollapsed(column.source?.foldedId ?? "computed");
+        else if (action === "clear") clearSelection();
+        else if (action === "fillDown") fill("down");
+        else if (action === "fillRight") fill("right");
+        else if (action === "selectAll") {
+            const all = allSelection(layout);
+            if (all) select(all);
+        } else if (action === "selectRow" && typeof cell.row === "number") {
+            const row = rowSelection(layout, cell.row);
+            select(
+                row
+                    ? { anchor: row.anchor, focus: { row: cell.row, column: "name" } }
+                    : { anchor: cell, focus: cell },
+            );
+        } else if (action === "selectColumn") {
+            const whole = columnSelection(layout, cell.column);
+            select(whole ? { anchor: whole.anchor, focus: cell } : { anchor: cell, focus: cell });
+        } else if (action === "readonly") setStatus(READ_ONLY);
+    }
+
+    // A heading's menu (the ▾, right-click, Shift+F10).
+    function menuItems(cell) {
+        const column = columnOf(cell.column);
+        const kind = cellKind(layout, cell);
+        const sortItems = (by, [first, second]) => [
+            { label: first, onSelect: () => sortSheet({ by, descending: false }) },
+            { label: second, onSelect: () => sortSheet({ by, descending: true }) },
+        ];
+        if (kind === "label" && cell.row === "title") {
+            return sortItems("name", ["Sort A to Z", "Sort Z to A"]);
+        }
+        if (kind === "title" && column.kind === "task") {
+            const task = taskOf(cell);
+            if (!task.task) return [];
+            if (task.deleted) {
+                return [
+                    {
+                        label: "Restore task",
+                        onSelect: () => commit(restoreTask(edits, task.task.id)),
+                    },
+                ];
+            }
+            return [
+                { label: "Edit details…", onSelect: () => setEditingTask(task) },
+                { label: "Fill empty cells with 0", onSelect: () => fillZero(column) },
+                ...(zeroNote ? [{ label: zeroNote, note: true }] : []),
+                { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
+                {
+                    label: `Hide the ${column.source.leafName} columns`,
+                    onSelect: () => toggleCollapsed(column.source.leafId),
+                },
+                {
+                    label: "Delete task…",
+                    onSelect: () => setDeleting(task.task),
+                    destructive: true,
+                },
+            ];
+        }
+        if (column.kind === "session" && cell.row === "title" && column.source.session) {
+            const session = column.source.session;
+            return column.deleted
+                ? [
+                      {
+                          label: "Restore session",
+                          onSelect: () => commit(restoreSession(edits, session.id)),
+                      },
+                  ]
+                : [
+                      {
+                          label: "Delete session…",
+                          onSelect: () => setDeletingSession(session),
+                          destructive: true,
+                      },
+                  ];
+        }
+        if (column.kind === "computed" && cell.row === "title") {
+            const hide = {
+                label: "Hide the computed columns",
+                onSelect: () => toggleCollapsed("computed"),
+            };
+            return column.source.kind === "term"
+                ? [...sortItems("grade", ["Sort lowest first", "Sort highest first"]), hide]
+                : [hide];
+        }
+        if (column.kind === "absences" && cell.row === "title") {
+            return [
+                {
+                    label: "Sort most first",
+                    onSelect: () => sortSheet({ by: "absences", descending: true }),
+                },
+                {
+                    label: "Sort fewest first",
+                    onSelect: () => sortSheet({ by: "absences", descending: false }),
+                },
+            ];
+        }
+        if (kind === "folded") {
+            const name = column.source?.leafName ?? "computed";
+            return [
+                { label: `Show the ${name} columns`, onSelect: () => handleAction("unfold", cell) },
+            ];
+        }
+        return [];
+    }
+
+    const groupMenu = (group) => [
+        {
+            label: `${group.collapsed ? "Show" : "Hide"} the ${group.name} columns`,
+            onSelect: () => toggleCollapsed(group.id),
+        },
+    ];
+
+    // A cell's own menu (right-click, long-press, Shift+F10).
+    function cellMenuItems(cell) {
+        const kind = cellKind(layout, cell);
+        if (!["score", "mark", "locked", "computed", "name"].includes(kind)) return menuItems(cell);
+        const history = historyOf(cell);
+        return [
+            { label: "Copy", onSelect: copyButton },
+            { label: "Paste", onSelect: pasteButton },
+            { label: "Clear", onSelect: clearSelection },
+            { label: "Fill down", onSelect: () => fill("down") },
+            { label: "Fill right", onSelect: () => fill("right") },
+            ...(history
+                ? [
+                      {
+                          label: `Changes (${history})`,
+                          onSelect: () => showChanges(cell),
+                      },
+                  ]
+                : []),
+        ];
+    }
+
+    function showChanges(cell) {
+        setHistoryFor({
+            key: keyOf(cell),
+            title: taskOf(cell).title,
+            name: rowById.get(cell.row).entry.name,
+        });
     }
 
     // "Fill empty cells with 0", from a task's menu: as unsaved changes.
@@ -693,37 +984,150 @@ export function ClassRecord({ schoolClass }) {
         setStatus("");
     }
 
-    // "+ add next": the group's next task, with its last number of items.
-    const groupTasks = (column) =>
-        recordTasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
-    const addNextLabel = (column) =>
-        nextTaskTitle(
-            groupTasks(column).map((item) => item.title),
-            column.leafName,
+    // A block copied from Excel or Google Sheets, pasted from the chosen cell
+    // (spec §11): one value per task, past the + columns; never into hidden
+    // columns; what didn't fit is counted.
+    function pasteText(text) {
+        if (!focus) return;
+        const kind = cellKind(layout, focus);
+        const block = parsePaste(text);
+        if (kind === "name") {
+            pasteByName(block);
+            return;
+        }
+        if (!["score", "mark", "title", "items", "date"].includes(kind)) return;
+        if (block.length === 1 && block[0].length === 1) {
+            if (isEditable(layout, focus)) writeCells([{ cell: focus, value: block[0][0] }]);
+            return;
+        }
+        if (kind !== "score" && kind !== "mark") return;
+        const columnsFrom =
+            kind === "score"
+                ? getDataColumns(columns.raw)
+                : termSessions
+                      .filter((item) => !item.deleted)
+                      .map((item) => ({ ref: item.ref, hidden: false }));
+        const start = columnsFrom.findIndex((item) => item.ref === columnOf(focus.column).ref);
+        const rowIds = rows.map((row) => row.id);
+        const placed = placeBlock(
+            block,
+            rowIds.slice(rowIds.indexOf(focus.row)),
+            columnsFrom.slice(start),
         );
-
-    function addNext(column) {
-        const last = groupTasks(column).at(-1);
-        let { edits: next, key } = addNewTask(edits, sheet, column.leafId);
-        next = editTask(next, key, "title", addNextLabel(column));
-        if (last?.maxText) next = editTask(next, key, "maxScore", String(last.maxText));
-        commit(next);
-        setStatus("");
+        const prefix = kind === "score" ? "task" : "session";
+        writeCells(
+            placed.cells.map(({ rowId, ref, value }) => ({
+                cell: { row: rowId, column: `${prefix}:${ref}` },
+                value,
+            })),
+            pasteMessage(placed),
+        );
     }
 
-    function changeSort(by) {
-        setSort((current) =>
-            current.by === by ? { by, descending: !current.descending } : { by, descending: false },
+    // A block whose first column holds names, pasted onto a name: each row
+    // goes to the student its name matches, from the first task (spec §11).
+    function pasteByName(block) {
+        const { matched, unmatched } = matchRowsByName(block, roster);
+        const data = getDataColumns(columns.raw);
+        const placed = matched.map(({ id, values }) => placeBlock([values], [id], data));
+        const hidden = placed.find((item) => item.hiddenGroup);
+        const messages = [];
+        if (hidden) messages.push(pasteMessage(hidden));
+        else {
+            const leftOver = placed.reduce((total, item) => total + item.leftOver, 0);
+            if (leftOver) messages.push(pasteMessage({ hiddenGroup: null, leftOver }));
+        }
+        if (unmatched.length) {
+            messages.push(`Not pasted, no single student matches: ${unmatched.join(", ")}.`);
+        }
+        writeCells(
+            hidden
+                ? []
+                : placed.flatMap((item) =>
+                      item.cells.map(({ rowId, ref, value }) => ({
+                          cell: { row: rowId, column: `task:${ref}` },
+                          value,
+                      })),
+                  ),
+            messages.join(" "),
         );
     }
 
-    // Ctrl+Z and Ctrl+Y step through the record's changes, except in a field
-    // outside the sheet (the reason, the task form), which undoes its own typing.
-    function handleShortcutKeys(event) {
-        if (!(event.ctrlKey || event.metaKey)) return;
-        const field = event.target.closest?.("input, textarea, select, [contenteditable]");
-        if (field && !field.dataset.row) return;
+    function handlePaste(event) {
+        if (cellEdit) {
+            const text = event.clipboardData?.getData("text/plain") ?? "";
+            if (!/[\t\n]/.test(text.trim())) return; // into the text box
+            setCellEdit(null);
+        }
+        event.preventDefault();
+        pasteText(event.clipboardData?.getData("text/plain") ?? "");
+    }
+
+    async function pasteButton() {
+        try {
+            pasteText(await navigator.clipboard.readText());
+        } catch {
+            setStatus("This browser didn't let CompUGrade paste. Use Ctrl+V instead.");
+        }
+    }
+
+    const tsv = () =>
+        blockOf(layout, selection)
+            .map((line) => line.map((cell) => read(cell)).join("\t"))
+            .join("\n");
+    const blockSize = selection ? blockOf(layout, selection).flat().length : 0;
+
+    function handleCopy(event) {
+        if (cellEdit || !selection) return;
+        event.preventDefault();
+        event.clipboardData.setData("text/plain", tsv());
+        setAnnouncement(`Copied ${plural(blockSize, "cell")}.`);
+    }
+
+    async function copyButton() {
+        if (!selection) return;
+        try {
+            await navigator.clipboard.writeText(tsv());
+            setAnnouncement(`Copied ${plural(blockSize, "cell")}.`);
+        } catch {
+            setAnnouncement("This browser didn't let CompUGrade copy. Use Ctrl+C instead.");
+        }
+    }
+
+    // Keys for the whole record: undo and redo (except in a field outside the
+    // sheet, which undoes its own typing), Ctrl+S, Ctrl+/, Esc and F6.
+    function handleRecordKeys(event) {
+        const ctrl = event.ctrlKey || event.metaKey;
         const key = event.key.toLowerCase();
+        if (event.key === "F6") {
+            event.preventDefault();
+            moveBetweenAreas(event.shiftKey ? -1 : 1);
+            return;
+        }
+        if (event.key === "Escape" && selection && blockSize > 1 && !cellEdit) {
+            event.preventDefault();
+            select({ anchor: selection.focus, focus: selection.focus });
+            return;
+        }
+        if (!ctrl) return;
+        if (key === "s") {
+            event.preventDefault();
+            if (!cellEdit) {
+                handleSave();
+                return;
+            }
+            // Keep the cell first, then save once the record has it.
+            commitEdit(null);
+            requestAnimationFrame(() => toolbarRef.current?.querySelector("[data-save]")?.click());
+            return;
+        }
+        if (key === "/") {
+            event.preventDefault();
+            setShortcutsOpen((open) => !open);
+            return;
+        }
+        const field = event.target.closest?.("input, textarea, select, [contenteditable]");
+        if (field) return;
         if (key === "z" && !event.shiftKey) {
             event.preventDefault();
             undo();
@@ -733,301 +1137,265 @@ export function ClassRecord({ schoolClass }) {
         }
     }
 
-    const termSheet = (term) => {
-        const built = term === sheet && active ? active : buildSheet(term);
-        const { columns, sessionColumns, rows } = built;
-        return (
-            <RecordSheet
-                termLabel={terms.find((item) => item.key === term).label}
-                columns={columns}
-                rows={rows}
-                cellText={(enrolmentId, column) =>
-                    column.placeholder
-                        ? ""
-                        : getCellText(edits, savedCells, cellKey(enrolmentId, column.ref))
-                }
-                cellErrors={errors.cells}
-                taskErrors={errors.tasks}
-                footers={{
-                    pass: getPassSummary(entries, rule, term),
-                    outcomes: getOutcomeFooters(entries, rule, outcomes, term, termKeys),
-                }}
-                itemsBelow={itemsRow === "below"}
-                passingGrade={settingsOfRule.passingGrade}
-                changesFor={changesFor}
-                selection={selection}
-                sort={sort}
-                zeroNote={settingsOfRule.emptyTasks === "zero" ? ZERO_NOTE : null}
-                addNextLabel={addNextLabel}
-                onSelect={selectCell}
-                onSort={changeSort}
-                onToggleCollapse={toggleCollapsed}
-                onTaskChange={changeTask}
-                onScoreChange={changeScore}
-                onPaste={handlePaste}
-                onPasteByName={pasteByName}
-                onCopy={handleCopy}
-                onClear={clearSelection}
-                onFill={fill}
-                onAddNext={addNext}
-                onFillZero={fillZero}
-                onEditTask={setEditing}
-                onDeleteTask={setDeleting}
-                onRestoreTask={(task) => {
-                    commit(restoreTask(edits, task.id));
-                    setStatus("");
-                }}
-                onShowChanges={(key, column, entry) =>
-                    setHistoryFor({ key, title: column.recordTask.title, name: entry.name })
-                }
-                attendance={
-                    settings && {
-                        columns: sessionColumns,
-                        markText: (enrolmentId, column) =>
-                            column.placeholder
-                                ? ""
-                                : getMarkText(
-                                      edits,
-                                      savedMarks,
-                                      cellKey(enrolmentId, column.ref),
-                                      settings,
-                                  ),
-                        isPresent: (enrolmentId, column) =>
-                            !column.placeholder &&
-                            getMarkStatus(
-                                edits,
-                                savedMarks,
-                                cellKey(enrolmentId, column.ref),
-                                settings,
-                            ) === "present",
-                        markErrors: errors.marks,
-                        sessionErrors: errors.sessions,
-                        meetingLabel: `+ ${meeting.kind === "today" ? "Today" : "Next meeting"} (${formatSessionDate(meeting.date)})`,
-                        onDateChange: changeSessionDate,
-                        onMarkChange: changeMark,
-                        onDeleteSession: setDeletingSession,
-                        onRestoreSession: (session) => {
-                            commit(restoreSession(edits, session.id));
-                            setStatus("");
-                        },
-                        onAddMeeting: () => addSessionOn(meeting.date),
-                    }
-                }
-            />
-        );
-    };
+    // F6: the toolbar, the cell bar, the sheet and the status bar in turn.
+    function moveBetweenAreas(step) {
+        const areas = [toolbarRef, cellBarRef, sheetRef, statusRef]
+            .map((ref) => ref.current)
+            .filter(Boolean);
+        const at = areas.findIndex((area) => area.contains(document.activeElement));
+        const next = areas[(at + step + areas.length) % areas.length];
+        const target =
+            next === sheetRef.current
+                ? next.querySelector('[role="grid"] [tabindex="0"]')
+                : next.querySelector("button:not([disabled]), input, [tabindex='0']");
+        target?.focus();
+    }
+
+    const cellBarCell = isTerm ? focus : null;
+    const cellBarEditable = Boolean(cellBarCell) && isEditable(layout, cellBarCell);
+    // On phones the reason shows while the save changes a saved score.
+    const reasonShown = payload.scores.some(
+        (score) => (savedCells[cellKey(score.enrolmentId, score.taskId)]?.saved ?? null) !== null,
+    );
+    const stats =
+        isTerm && selection && blockSize > 1
+            ? selectionStats(
+                  blockOf(layout, selection)
+                      .flat()
+                      .filter((cell) => cellKind(layout, cell) === "score")
+                      .map((cell) => read(cell)),
+              )
+            : null;
+    // The record's last message, then the chosen cell's own.
+    const message = [status, isTerm && focus ? errorOf(focus) : ""].filter(Boolean).join(" ");
+
+    const sheetTabs = (
+        <TabsList
+            variant="line"
+            aria-label="Sheets"
+            className="h-auto group-data-horizontal/tabs:h-auto"
+        >
+            {[...terms, { key: "summary", label: "Summary" }].map((item) => (
+                <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
+                    {item.label}
+                    {errorCounts[item.key] > 0 && (
+                        <Badge variant="destructive">
+                            {errorCounts[item.key]}
+                            <span className="sr-only"> cells to fix</span>
+                        </Badge>
+                    )}
+                </TabsTrigger>
+            ))}
+        </TabsList>
+    );
 
     return (
-        <div className="flex flex-col gap-5" onKeyDown={handleShortcutKeys}>
-            <div className="flex flex-wrap items-center gap-3">
-                <Button
-                    type="button"
-                    onClick={handleSave}
-                    disabled={changeCount === 0 || save.pending}
-                >
-                    {save.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                    {save.pending ? "Saving…" : `Save ${plural(changeCount, "change")}`}
-                </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDiscarding(true)}
-                    disabled={changeCount === 0 || save.pending}
-                >
-                    Discard changes
-                </Button>
-                <p role="status" className="m-0 type-small text-muted-foreground empty:hidden">
-                    {status}
-                </p>
+        <div className="flex flex-col gap-2" onKeyDown={handleRecordKeys}>
+            <div ref={toolbarRef}>
+                <RecordToolbar
+                    changeCount={changeCount}
+                    saving={save.pending}
+                    onSave={handleSave}
+                    reason={reason}
+                    onReasonChange={setReason}
+                    reasonId={`reason-${schoolClass.id}`}
+                    reasonShown={reasonShown}
+                    onDiscard={() => setDiscarding(true)}
+                    canUndo={past.length > 0}
+                    onUndo={undo}
+                    canRedo={future.length > 0}
+                    onRedo={redo}
+                    cellTools={
+                        isTerm
+                            ? {
+                                  hasSelection: Boolean(selection),
+                                  canFill: blockSize > 1,
+                                  extendNext,
+                                  onSelectToHere: () => setExtendNext((current) => !current),
+                                  onCopy: copyButton,
+                                  onClear: clearSelection,
+                                  onFill: fill,
+                              }
+                            : null
+                    }
+                    itemsRow={itemsRow}
+                    onItemsRow={setItemsRow}
+                    shortcuts={{ open: shortcutsOpen, onOpenChange: setShortcutsOpen }}
+                />
             </div>
             <ServerStartingNotice show={save.isSlow} className="m-0" />
-            <Field className="max-w-xl">
-                <FieldLabel htmlFor={`reason-${schoolClass.id}`}>
-                    Reason for changing saved scores (optional)
-                </FieldLabel>
-                <Input
-                    id={`reason-${schoolClass.id}`}
-                    maxLength={200}
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                />
-                <FieldDescription>
-                    Your students see it with each change to a score they already had.
-                </FieldDescription>
-            </Field>
-
-            {sheet !== "summary" && (
-                <div className="flex flex-col gap-2">
-                    <div
-                        role="toolbar"
-                        aria-label="Working with cells"
-                        className="flex flex-wrap items-center gap-2"
-                    >
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={undo}
-                            disabled={!past.length}
-                        >
-                            Undo
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={redo}
-                            disabled={!future.length}
-                        >
-                            Redo
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-pressed={extendNext}
-                            disabled={!selection}
-                            onClick={() => setExtendNext((current) => !current)}
-                        >
-                            Select to here
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={copyButton}
-                            disabled={!selection}
-                        >
-                            Copy
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={clearSelection}
-                            disabled={!selection}
-                        >
-                            Clear
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => fill("down")}
-                            disabled={cellCount < 2}
-                        >
-                            Fill down
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => fill("right")}
-                            disabled={cellCount < 2}
-                        >
-                            Fill right
-                        </Button>
-                    </div>
-                    <p className="m-0 type-small text-muted-foreground">
-                        Shift with the arrow keys, or dragging, selects a block (or choose a cell,
-                        then Select to here and the last cell). Ctrl+C copies it, Delete clears it,
-                        Ctrl+D fills it down and Ctrl+R right; Ctrl+Z undoes and Ctrl+Y redoes.
-                        Paste a block whose first column holds names into a student's name to paste
-                        by name.
-                    </p>
-                    <p aria-live="polite" className="sr-only">
-                        {cellCount > 1 ? `${plural(cellCount, "cell")} selected. ` : ""}
-                        {announcement}
-                    </p>
+            {isTerm && (
+                <div ref={cellBarRef}>
+                    <RecordCellBar
+                        inputId={`cell-bar-${schoolClass.id}`}
+                        place={placeOf(cellBarCell)}
+                        value={
+                            cellEdit && sameCell(cellEdit.cell, cellBarCell)
+                                ? cellEdit.text
+                                : cellBarCell
+                                  ? read(cellBarCell)
+                                  : ""
+                        }
+                        editable={cellBarEditable}
+                        type={
+                            cellBarCell && cellKind(layout, cellBarCell) === "date"
+                                ? "date"
+                                : "text"
+                        }
+                        selectedCount={blockSize}
+                        changes={cellBarCell ? historyOf(cellBarCell) : 0}
+                        onChange={(text) =>
+                            setCellEdit({ cell: cellBarCell, text, mode: "edit", bar: true })
+                        }
+                        onEnter={(shift) => commitEdit(enterFrom(layout, cellBarCell, { shift }))}
+                        onEscape={() => setCellEdit(null)}
+                        onShowChanges={() => showChanges(cellBarCell)}
+                    />
                 </div>
             )}
-
             <Tabs
                 value={sheet}
-                onValueChange={(value) =>
-                    setSearchParams({ tab: "scores", term: value }, { replace: true })
-                }
-                className="gap-4"
+                onValueChange={(value) => {
+                    if (cellEdit) commitEdit(null);
+                    setSearchParams({ tab: "scores", term: value }, { replace: true });
+                }}
+                className="gap-2"
             >
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <TabsList
-                        variant="line"
-                        aria-label="Sheets"
-                        className="h-auto flex-wrap group-data-horizontal/tabs:h-auto"
-                    >
-                        {[...terms, { key: "summary", label: "Summary" }].map((item) => (
-                            <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
-                                {item.label}
-                                {errorCounts[item.key] > 0 && (
-                                    <Badge variant="destructive">
-                                        {errorCounts[item.key]}
-                                        <span className="sr-only"> cells to fix</span>
-                                    </Badge>
-                                )}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                    {sheet !== "summary" && (
-                        <Field className="w-auto">
-                            <FieldLabel htmlFor={`items-row-${schoolClass.id}`}>
-                                Number of items
-                            </FieldLabel>
-                            <NativeSelect
-                                id={`items-row-${schoolClass.id}`}
-                                value={itemsRow}
-                                onChange={(event) => setItemsRow(event.target.value)}
-                            >
-                                <NativeSelectOption value="above">
-                                    Above the task names
-                                </NativeSelectOption>
-                                <NativeSelectOption value="below">
-                                    Below the task names
-                                </NativeSelectOption>
-                            </NativeSelect>
-                        </Field>
-                    )}
-                </div>
-                {terms.map((term) => (
-                    <TabsContent key={term.key} value={term.key}>
-                        {termSheet(term.key)}
+                <div ref={sheetRef}>
+                    {terms.map((term) => (
+                        <TabsContent key={term.key} value={term.key}>
+                            {term.key === sheet && (
+                                <ContextMenu>
+                                    <ContextMenuTrigger
+                                        className="relative block max-h-record-sheet overflow-auto rounded-lg border border-border"
+                                        onContextMenu={(event) => {
+                                            const found = event.target.closest?.("[data-cell]");
+                                            if (!found) return;
+                                            const [row, column] = found.dataset.cell.split("|");
+                                            const cell = {
+                                                row: /^\d+$/.test(row) ? Number(row) : row,
+                                                column,
+                                            };
+                                            setMenuCell(cell);
+                                            const inBlock =
+                                                selection &&
+                                                blockOf(layout, selection)
+                                                    .flat()
+                                                    .some((item) => sameCell(item, cell));
+                                            if (!inBlock) select({ anchor: cell, focus: cell });
+                                        }}
+                                    >
+                                        <RecordGrid
+                                            termLabel={term.label}
+                                            columns={columns}
+                                            layout={layout}
+                                            rows={rows}
+                                            footers={footers}
+                                            outcomesNote={outcomes.length ? null : NO_OUTCOMES}
+                                            passingGrade={settingsOfRule.passingGrade}
+                                            selection={selection}
+                                            editing={cellEdit && !cellEdit.bar ? cellEdit : null}
+                                            sortBy={sorts[sheet] ?? null}
+                                            read={read}
+                                            labelOf={labelOf}
+                                            errorOf={errorOf}
+                                            unsaved={isUnsaved}
+                                            historyOf={historyOf}
+                                            present={present}
+                                            menuItems={menuItems}
+                                            addLabel={addLabel}
+                                            groupMenu={groupMenu}
+                                            onSelect={select}
+                                            onStartEdit={startEdit}
+                                            onDraft={(text) =>
+                                                setCellEdit(
+                                                    (current) => current && { ...current, text },
+                                                )
+                                            }
+                                            onCommit={commitEdit}
+                                            onCancel={() => setCellEdit(null)}
+                                            onAction={handleAction}
+                                            onPaste={handlePaste}
+                                            onCopy={handleCopy}
+                                        />
+                                    </ContextMenuTrigger>
+                                    {menuCell && (
+                                        <ContextMenuContent className="w-auto">
+                                            <ContextMenuGroup>
+                                                {cellMenuItems(menuCell).map((item) =>
+                                                    item.note ? (
+                                                        <ContextMenuLabel
+                                                            key={item.label}
+                                                            className="max-w-56 font-normal"
+                                                        >
+                                                            {item.label}
+                                                        </ContextMenuLabel>
+                                                    ) : (
+                                                        <ContextMenuItem
+                                                            key={item.label}
+                                                            variant={
+                                                                item.destructive
+                                                                    ? "destructive"
+                                                                    : "default"
+                                                            }
+                                                            onClick={item.onSelect}
+                                                        >
+                                                            {item.label}
+                                                        </ContextMenuItem>
+                                                    ),
+                                                )}
+                                            </ContextMenuGroup>
+                                        </ContextMenuContent>
+                                    )}
+                                </ContextMenu>
+                            )}
+                        </TabsContent>
+                    ))}
+                    <TabsContent value="summary">
+                        <SummarySheet
+                            withAttendance={Boolean(settings)}
+                            rule={rule}
+                            terms={terms}
+                            outcomes={outcomes}
+                            rows={roster.map((entry, index) => ({
+                                entry,
+                                summary: getSummaryRow(entries[index], rule, termKeys, outcomes),
+                                attendance: settings
+                                    ? getStudentAttendance(
+                                          entry.id,
+                                          recordSessions,
+                                          edits,
+                                          savedMarks,
+                                          settings,
+                                      )
+                                    : null,
+                            }))}
+                            footers={{
+                                pass: Object.fromEntries(
+                                    [...termKeys, "final"].map((key) => [
+                                        key,
+                                        getPassSummary(entries, rule, key),
+                                    ]),
+                                ),
+                                outcomes: getAttainment(
+                                    entries,
+                                    rule,
+                                    outcomes,
+                                    "course",
+                                    termKeys,
+                                ),
+                            }}
+                        />
                     </TabsContent>
-                ))}
-                <TabsContent value="summary">
-                    <SummarySheet
-                        withAttendance={Boolean(settings)}
-                        rule={rule}
-                        terms={terms}
-                        outcomes={outcomes}
-                        rows={roster.map((entry, index) => ({
-                            entry,
-                            summary: getSummaryRow(entries[index], rule, termKeys, outcomes),
-                            attendance: settings
-                                ? getStudentAttendance(
-                                      entry.id,
-                                      recordSessions,
-                                      edits,
-                                      savedMarks,
-                                      settings,
-                                  )
-                                : null,
-                        }))}
-                        footers={{
-                            pass: Object.fromEntries(
-                                [...termKeys, "final"].map((key) => [
-                                    key,
-                                    getPassSummary(entries, rule, key),
-                                ]),
-                            ),
-                            outcomes: getAttainment(entries, rule, outcomes, "course", termKeys),
-                        }}
-                    />
-                </TabsContent>
+                </div>
+                <div ref={statusRef}>
+                    <RecordStatusBar tabs={sheetTabs} message={message} stats={stats} />
+                </div>
             </Tabs>
-            {outcomes.length === 0 && (
-                <p className="m-0 type-small text-muted-foreground">
-                    No course outcomes yet. Mark criteria as course outcomes in Class settings.
-                </p>
-            )}
+            <p aria-live="polite" className="sr-only">
+                {blockSize > 1 ? `${plural(blockSize, "cell")} selected. ` : ""}
+                {announcement}
+            </p>
 
             <AlertDialog
                 open={blocker.state === "blocked"}
@@ -1072,39 +1440,42 @@ export function ClassRecord({ schoolClass }) {
                 </AlertDialogContent>
             </AlertDialog>
 
-            <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+            <Dialog
+                open={editingTask !== null}
+                onOpenChange={(open) => !open && setEditingTask(null)}
+            >
                 <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>Edit {editing?.title}</DialogTitle>
+                        <DialogTitle>Edit {editingTask?.title}</DialogTitle>
                     </DialogHeader>
-                    {editing && (
+                    {editingTask && (
                         <TaskForm
-                            key={editing.ref}
+                            key={editingTask.ref}
                             initial={{
-                                title: editing.title,
-                                description: editing.description,
-                                maxScore: editing.maxText,
+                                title: editingTask.title,
+                                description: editingTask.description,
+                                maxScore: editingTask.maxText,
                             }}
                             submitLabel="Done"
-                            onCancel={() => setEditing(null)}
+                            onCancel={() => setEditingTask(null)}
                             onSave={(fields) => {
                                 // The details wait for Save, as one undoable change.
-                                let next = editTask(edits, editing.ref, "title", fields.title);
+                                let next = editTask(edits, editingTask.ref, "title", fields.title);
                                 next = editTask(
                                     next,
-                                    editing.ref,
+                                    editingTask.ref,
                                     "description",
                                     fields.description ?? "",
                                 );
                                 next = editTask(
                                     next,
-                                    editing.ref,
+                                    editingTask.ref,
                                     "maxScore",
                                     String(fields.maxScore),
                                 );
                                 commit(next);
-                                clearMessages({ tasks: editing.ref });
-                                setEditing(null);
+                                clearMessages({ tasks: editingTask.ref });
+                                setEditingTask(null);
                             }}
                         />
                     )}
