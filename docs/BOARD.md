@@ -809,7 +809,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-94 · Share the class record's pass summary with the sign-in hero
 
-- State: todo
+- State: claimed by June-05 on 2026-12-03, branch Manla_feat-homepage-hero (in T-12's PR, owner decision, 2026-12-03)
 - Areas: shared (a new file in `frontend/src/lib/` and its test); professor (`frontend/src/features/professor/lib/record.js` and its test); auth (`frontend/src/features/auth/lib/tryIt.js` and its test)
 - Spec: owner decision, 2026-12-03 (follow-up to T-12). The try-it hero's professor side (F1) repeats `getPassSummary` from the class record (`spec/roles/professor.md` §5), because one feature can't import another (`AGENTS.md` §5). A refactor: no behaviour or spec change
 - Done when: the count of who passed and failed a term, and the pass rate, live in one function in `frontend/src/lib/` with its tests; the class record's footer rows and the try-it hero's footer rows both call it; `getProfessorFooter` is gone; the class record's and the hero's tests pass unchanged
