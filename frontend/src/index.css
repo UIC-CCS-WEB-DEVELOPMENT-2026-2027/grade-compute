@@ -305,9 +305,6 @@
        confetti-duration-* and confetti-delay-* classes set them. */
     --animate-celebration-confetti: celebration-confetti-fall var(--confetti-duration)
         var(--confetti-delay) ease-in forwards;
-
-    /* Each login bar adds its own delay with animate-delay-*. */
-    --animate-auth-bar-grow: auth-bar-grow 1100ms var(--ease-auth) both;
 }
 
 @theme {
@@ -351,9 +348,7 @@
     --animate-auth-enter: auth-enter 540ms var(--ease-auth) both;
     --animate-auth-content-enter: auth-content-enter 300ms ease-out both;
     --animate-auth-fade-in: auth-fade-in 240ms ease-out both;
-    --animate-auth-note-enter: auth-note-enter 650ms 650ms ease-out both;
     --animate-auth-sparkle: auth-sparkle 5s ease-in-out infinite;
-    --animate-auth-float: auth-float 6s 800ms ease-in-out infinite;
 
     @keyframes auth-enter {
         from {
@@ -383,24 +378,6 @@
             opacity: 1;
         }
     }
-    @keyframes auth-bar-grow {
-        from {
-            transform: scaleY(0);
-        }
-        to {
-            transform: scaleY(1);
-        }
-    }
-    @keyframes auth-note-enter {
-        from {
-            opacity: 0;
-            transform: translateY(6px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
     @keyframes auth-sparkle {
         0%,
         100% {
@@ -408,15 +385,6 @@
         }
         50% {
             transform: translateY(-4px) rotate(8deg);
-        }
-    }
-    @keyframes auth-float {
-        0%,
-        100% {
-            transform: translateY(0);
-        }
-        50% {
-            transform: translateY(-7px);
         }
     }
 
