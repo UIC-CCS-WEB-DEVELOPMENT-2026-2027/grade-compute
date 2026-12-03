@@ -235,12 +235,9 @@ The professor workspace, once listed here, is planned now (§2, `spec/roles/prof
 
 ## 9. Backlog
 
-- **Interactive homepage hero:** approved (owner decision, 2026-12-01), task T-12: the sign-in
-  page's hero becomes something visitors can try, such as a grade calculator; a professor sees a
-  grade inputter. Its spec comes first, through the protocol.
-
 Done and removed (2026-12-01): hashing passwords (the back end stores bcrypt hashes, AUDIT B15)
-and linking Settings to the signed-in account (AUDIT B4). Which other bugs in `docs/AUDIT.md` §12
+and linking Settings to the signed-in account (AUDIT B4). Done and removed (2026-12-03): the
+interactive homepage hero (F1's try-it hero, T-12). Which other bugs in `docs/AUDIT.md` §12
 to fix is decided one task at a time on `docs/BOARD.md`.
 
 ## 10. Open questions
@@ -413,3 +410,4 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-03:** `spec/roles/professor.md` §5, §10, §11 and §5 (`spec/data-model.md`): working faster in the class record (T-JM-88, owner approved, 2026-12-02).
 - **2026-12-03:** `spec/roles/professor.md` §5, §8, §11 and `spec/features.md`: the class record's toolbar, the term an unused address opens, and the role workflow's archived path (T-JM-90, owner approved, 2026-12-03).
 - **2026-12-03:** F26 and F13 (spec/features.md), "Where things are": the public What's new page and its footer and login links (T-JM-93, owner approved).
+- **2026-12-03:** F1 and §9: the try-it hero on the sign-in page, with student and professor modes (T-12, owner approved).

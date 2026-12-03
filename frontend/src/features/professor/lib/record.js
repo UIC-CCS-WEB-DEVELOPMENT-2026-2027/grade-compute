@@ -373,26 +373,6 @@ export function formatSheetNumber(value) {
 // The footer rows and the Summary sheet
 // ---------------------------------------------------------------------------
 
-// Who passed a term ("prelim", …) or the final grade ("final"), at the rule's
-// passing grade: { passed, failed, rate }, the rate in percent (1 decimal) of
-// the students who have a grade, or null when none has.
-export function getPassSummary(entries, rule, term) {
-    const settings = getRuleSettings(rule);
-    let passed = 0;
-    let failed = 0;
-    for (const entry of entries) {
-        const grade =
-            term === "final"
-                ? calculateOfficialFinalGrade(entry, rule)
-                : calculateOfficialGrade(entry, term, rule);
-        const status = getGradeStatus(settings, grade).key;
-        if (status === "passing") passed += 1;
-        else if (status === "below") failed += 1;
-    }
-    const graded = passed + failed;
-    return { passed, failed, rate: graded ? Math.round((passed / graded) * 1000) / 10 : null };
-}
-
 // Each course outcome's attainment in a term or for the course ("course"),
 // by the criterion it's on: { criterionKey: { label, passed, below, rate,
 // attained } }.

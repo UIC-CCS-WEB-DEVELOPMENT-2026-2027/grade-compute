@@ -211,10 +211,10 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-12 · Interactive homepage hero
 
-- State: claimed by June-05 on 2026-12-03, branch Manla_feat-homepage-hero
+- State: done in PR #274
 - Areas: auth
-- Spec: SPEC.md §9 backlog (owner suggestion, 2026-11-11). The professor grade inputter part waits for the professor workspace (F20), which is out of scope
-- Done when: to be specified in SPEC.md
+- Spec: F1's try-it hero in `spec/features.md` (owner approved, 2026-12-03, through the protocol, LOCK-spec); SPEC.md §9 backlog (owner suggestion, 2026-11-11). Student and professor modes behind one switch (owner decision, 2026-12-03); the professor workspace (F20) is built, so the professor mode no longer waits for it
+- Done when: from 768 pixels wide the sign-in page's hero is the try-it card F1 describes, with a Student / Professor switch: the student calculator (grade so far and the average needed on the blank criteria) and the professor's small class record (term grades, Passed / Failed, footer rows), computed by pure tested functions and nothing saved or sent to the API; `AcademicPreview` is removed; Vitest covers the logic and both modes; the page is checked at 375, 768, 1024 and 1440
 
 ### T-13 · Hash the login passwords
 
@@ -807,6 +807,13 @@ owner makes its decisions during implementation.
 - Spec: M16 (CP3, 2026-11-29; `docs/proposals/README.md`); `SPEC.md` §8 (integrations). Research only
 - Done when: a write-up in `docs/proposals/` compares Google Classroom, Blackboard, Google Chat, Microsoft Teams and the other systems schools use: what each does that CompUGrade overlaps, how their users can move to CompUGrade without trouble (familiar names and steps, importing their data), and which offer an integration (an API, import and export formats), with a recommendation for each
 
+### T-JM-94 · Share the class record's pass summary with the sign-in hero
+
+- State: done in PR #274 (with T-12, owner decision, 2026-12-03)
+- Areas: shared (a new file in `frontend/src/lib/` and its test); professor (`frontend/src/features/professor/lib/record.js` and its test); auth (`frontend/src/features/auth/lib/tryIt.js` and its test)
+- Spec: owner decision, 2026-12-03 (follow-up to T-12). The try-it hero's professor side (F1) repeats `getPassSummary` from the class record (`spec/roles/professor.md` §5), because one feature can't import another (`AGENTS.md` §5). A refactor: no behaviour or spec change
+- Done when: the count of who passed and failed a term, and the pass rate, live in one function in `frontend/src/lib/` with its tests; the class record's footer rows and the try-it hero's footer rows both call it; `getProfessorFooter` is gone; the class record's and the hero's tests pass unchanged
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1002,5 +1009,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-12 since 2026-12-03
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)

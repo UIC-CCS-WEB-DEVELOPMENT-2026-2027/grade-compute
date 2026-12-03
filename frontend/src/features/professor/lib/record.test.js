@@ -20,7 +20,6 @@ import {
     getComputedValues,
     getOpeningTerm,
     getOutcomeFooters,
-    getPassSummary,
     getRecordErrors,
     getRecordPayload,
     getRecordTasks,
@@ -31,6 +30,7 @@ import {
     parsePaste,
     placeholderRef,
 } from "./record.js";
+import { getPassSummary } from "@/lib/passSummary";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const COLLEGE = read("../../../../../backend/database/seeders/data/level-templates.json")[0];
