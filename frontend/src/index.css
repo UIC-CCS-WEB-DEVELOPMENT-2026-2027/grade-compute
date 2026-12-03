@@ -133,6 +133,12 @@
     --highlight-soft: #fff7d9;
     --highlight-strong: #e9c936;
     --success: #36754a;
+    /* The class record's sheet (spec/roles/professor.md §11, T-JM-96). Every
+       text pair on them is at least 4.5:1, the overlays included
+       (docs/proposals/class-record-redesign.md §4). */
+    --record-band: #4060930a; /* every second student row: primary at 4%, over the cell's own tint */
+    --record-attendance: #ebf5ee; /* the attendance block's tint */
+    --record-muted-foreground: #526075; /* muted text on every sheet tint (4.74:1 at the least) */
 
     /* Backgrounds & Neutrals */
     --background: #f4f7f9; /* Light grayish-blue for the app background */
@@ -285,6 +291,9 @@
     --color-official: var(--official);
     --color-self-reported: var(--self-reported);
     --color-self-reported-foreground: var(--self-reported-foreground);
+    --color-record-band: var(--record-band);
+    --color-record-attendance: var(--record-attendance);
+    --color-record-muted-foreground: var(--record-muted-foreground);
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -317,6 +326,11 @@
     /* The bar on the left of the row being edited (sandbox criteria and
        draft rows). */
     --shadow-row-active: inset 3px 0 0 var(--primary);
+    /* Overlays on a class record cell, drawn over its own background: the
+       chosen cell's row and column (highlight-strong at 14%, like Excel's
+       Focus Cell), and a selected block (primary at 10%). */
+    --shadow-record-cross: inset 0 0 0 100vmax #e9c93624;
+    --shadow-record-selected: inset 0 0 0 100vmax #4060931a;
 
     /* One size per control (docs/archive/TASKS.md 4.3): h-control, size-control,
        and the 44px touch size for phones and tablets (Phase 8). */
@@ -337,6 +351,9 @@
     /* The class record's sheet scrolls inside its own area past this height,
        so its header rows stay in view (spec/roles/professor.md §11). */
     --spacing-record-sheet: 70vh;
+    /* One height for every row of the class record's sheet: 32px, and the
+       44px touch size on phones, tablets and touch screens (below). */
+    --spacing-record-row: 2rem;
 
     /* Decorative glyphs that stand in for icons (the celebration's sparkle
        and trophy). They are not text, so they sit outside the text roles. */
@@ -466,6 +483,7 @@
         :root {
             --spacing-control: var(--spacing-control-touch);
             --spacing-control-sm: var(--spacing-control-touch);
+            --spacing-record-row: var(--spacing-control-touch);
         }
     }
 }
@@ -497,6 +515,13 @@
     @media (width < 40rem) {
         padding-left: calc(var(--pill-depth, 0) * 0.875rem);
     }
+}
+
+/* A banded row of the class record's sheet: --record-band laid over the
+   cell's own background colour (white, computed or attendance), so the band
+   shows on every tint. */
+@utility record-band {
+    background-image: linear-gradient(var(--record-band), var(--record-band));
 }
 
 /* Text roles (AGENTS.md section 7, docs/archive/TASKS.md 4.2). Each role sets its
