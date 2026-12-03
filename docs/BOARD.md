@@ -1028,6 +1028,16 @@ owner makes its decisions during implementation.
   - the script that builds the PDF lives in `.claude/skills/defense-update/` and runs on Python and the draw.io desktop app's command-line export; any Python package or `npx @mermaid-js/mermaid-cli` (if draw.io can't export Mermaid from its command line) is named and approved by the owner first; no diagram is sent to an online rendering service
   - neither output is edited by hand: the skill's Trigger B makes both fresh before each defense, and its instructions say how
 
+### T-JM-98 · End-to-end tests on a fresh database locally
+
+- State: todo
+- Areas: tooling (`frontend/playwright.config.js`, `frontend/e2e/`); `AGENTS.md` §4 (the Test row)
+- Spec: none, and no behaviour change. Owner request, 2026-12-03. Found in T-JM-96: run locally, the end-to-end tests use the developer's own database (MySQL `webdev2`), and every run leaves its students, classes and verification requests in it. After about a dozen runs there were 31 requests still waiting, more than the administrator's list shows on a page (25, waiting ones first), so the "links one request" test's linked request fell to page 2 and the test failed; each failed run then leaves one more waiting request. CI isn't affected: it starts each run on a fresh SQLite database
+- Done when:
+  - run locally, `npx playwright test` starts the API on a database of its own, made fresh with the seed data before each run, as CI does (`DB_CONNECTION=sqlite`, a separate file, `migrate:fresh --seed`), and never reads or writes the developer's database; an API already running on port 8000 isn't reused for it
+  - the administrator's "links one request" test finds its request whatever else the list holds (for example by filtering the list to its status, or searching for its student)
+  - the e2e suite passes twice in a row locally, and in CI; `AGENTS.md` §4's Test row says where the local runs keep their data
+
 ---
 
 ## Locks
