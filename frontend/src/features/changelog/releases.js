@@ -1,0 +1,197 @@
+// The versions the "What's new" page lists (T-JM-93), newest first: the same
+// versions as CHANGELOG.md, in words for the people who use the app (no pull
+// requests, task codes or file names). Add a new version at the top when one
+// is released, in CHANGELOG.md and README.md too.
+// changes: the categories of Keep a Changelog that the version uses, in order.
+export const RELEASES = [
+    {
+        version: "1.2.0",
+        date: "2026-12-03",
+        summary:
+            "Professors keep their grades in a class record that works like their grading sheet.",
+        changes: [
+            [
+                "Added",
+                [
+                    "The class record: one sheet per term and a Summary sheet, laid out like the school's grading sheets, with each student's computed grades and the class's passed, failed and pass-rate rows.",
+                    "Attendance on each term's sheet: type a date to add a meeting, then mark each student present (P), late (L) or absent (A). Absences and the Active, Consult or Drop status are counted for each term and for the course.",
+                    "Spreadsheet shortcuts: copy and paste a block of cells (also by student name), fill down and right, undo and redo, fill empty cells with 0, and quick buttons for the next task, today's meeting and the next meeting. Each one also has a button, for touch screens and screen readers.",
+                    "Groups and computed columns fold away, rows can be sorted, and leaving with unsaved changes asks first.",
+                    "A demo class of 40 students with Prelim scores, to try the class record.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "One Save stores a term's new tasks, scores, meetings and marks together.",
+                    "The class record replaces the Scores and Attendance tabs. Students' screens stay the same.",
+                    "Grades below passing and the Consult and Drop statuses are marked with words, not colour alone.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "1.1.0",
+        date: "2026-12-02",
+        summary: "Professors, administrators and parents each get their own workspace.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Professors: classes with join codes, a roster with each student's missing tasks, official scores in a grid that takes a block pasted from Excel or Google Sheets, grading periods and course outcomes, attendance, and their own grade rules.",
+                    "Administrators: an overview, professor approvals, subject verification, accounts, classes and subjects, parent links and an activity log.",
+                    "Parents: link a student, then see their official subjects and grades, read-only.",
+                    "Grade rules can convert, round and describe grades, with a passing grade and a grade scale.",
+                    "Ready-made rules for college and for DepEd's subject groups.",
+                    "Each role opens on its own page with its own menu. A new professor account waits for an administrator's approval.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "Students see the grading periods their professor set for the class, and their own attendance and status, on Subject Detail.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "1.0.0",
+        date: "2026-12-01",
+        summary: "CompUGrade went live, with your account and grades saved on a server.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Accounts, with your subjects, scores and rules saved on a server instead of in this browser.",
+                    "Join a professor's class with its code, and link a subject you added yourself.",
+                    "Requests awaiting verification on My Subjects, where you can link your subject to your professor's class or decline.",
+                    "The history of changes to your official scores: what changed, who changed it, when and why.",
+                    "Parents and guardians in Settings: link codes, guardian details, and Allow, Decline or Remove for a parent's request.",
+                    "Easier reading in Settings › Display, saved on your account.",
+                    'Empty states that say what to do next, a "Not found" page and an error screen.',
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "Sign in with your email. Settings saves your profile and photo, password, sessions and notifications, and you can download your data or delete your account.",
+                    "A subject code you already have is refused only within the same semester, so a retake is allowed.",
+                    "A visible focus ring everywhere, better keyboard and screen-reader support, and larger touch targets.",
+                    "Pages open faster.",
+                ],
+            ],
+            [
+                "Removed",
+                [
+                    'The sample "Recent Updates" on the Dashboard, until it shows real updates.',
+                    "Settings' two-factor sign-in, which didn't work yet.",
+                ],
+            ],
+            [
+                "Fixed",
+                [
+                    "Log Out in Settings signs you out.",
+                    "A damaged record no longer breaks a screen, and the rule pages save and show your latest changes.",
+                    "A target out of range says why it wasn't saved.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "0.1.1",
+        date: "2026-11-13",
+        summary: "Small finishing touches after the clean-up.",
+        changes: [
+            [
+                "Changed",
+                [
+                    "Darker outlines on buttons and boxes, so they are easier to see.",
+                    "Settings and Subject Detail use the same card spacing.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "0.1.0",
+        date: "2026-11-13",
+        summary:
+            "A cleaner, more readable app on every screen size. Your grades work exactly as before.",
+        changes: [
+            [
+                "Changed",
+                [
+                    "Every screen rebuilt with one look: the same buttons, text sizes and spacing.",
+                    "Every screen fits phones, tablets, laptops and desktops.",
+                    "Larger touch targets on phones and tablets.",
+                    "Darker grey and error text, easier to read.",
+                    "Deleting a rule asks in the app instead of a browser pop-up.",
+                ],
+            ],
+            ["Fixed", ["Sandbox scores no longer change your real scores."]],
+        ],
+    },
+    {
+        version: "0.0.3",
+        date: "2026-10-27",
+        summary: "The first working CompUGrade: grades computed from your syllabus's rules.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Grade Rules: build a rule from your syllabus's criteria and weights, and CompUGrade computes your grade with it.",
+                    "The Dashboard shows your subjects and grades, with a target line for the subject you focus on.",
+                    "Subject Detail: your tasks and scores, official scores locked, your own tasks, and a message when you reach your target.",
+                    "The Target Grade Sandbox: see what you need on the tasks left to reach your target.",
+                    "Grade history charts on the Dashboard, Subject Detail and the sandbox.",
+                    "A sidebar that folds to icons, and a layout for phones.",
+                    "Help & Resources, and CompUGrade's own icon in the browser tab.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "A new look for the login page, the Dashboard, Subject Detail, the sandbox and Grade Rules.",
+                    "A Log Out button in place of Switch Workspace.",
+                ],
+            ],
+            [
+                "Fixed",
+                [
+                    "Scores and your target are saved when you leave the box, so the target message no longer shows by mistake.",
+                    "Clearer grade history charts.",
+                    "Sign-in problems and the show-password button.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "0.0.2",
+        date: "2026-10-20",
+        summary: "The main screens take shape.",
+        changes: [
+            [
+                "Added",
+                [
+                    "First versions of the Dashboard, Subject Detail and Current Term Records.",
+                    "A header on every page.",
+                    "Professor sign-up, and the login page on phones.",
+                    "A first Settings page.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "0.0.1",
+        date: "2026-10-07",
+        summary: "CompUGrade begins.",
+        changes: [
+            [
+                "Added",
+                [
+                    "The sidebar with your subjects, and My Subjects for adding a subject.",
+                    "The first login and registration screen.",
+                ],
+            ],
+        ],
+    },
+];

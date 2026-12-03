@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -420,8 +421,12 @@ export function LoginRegister() {
                         )}
                     </TabsContent>
                 </Tabs>
-                <small className="mt-auto self-end type-small text-muted-foreground lg:pr-4">
-                    © 2026 CompUGrade
+                <small className="mt-auto flex items-center gap-2 self-end type-small text-muted-foreground lg:pr-4">
+                    <Link to="/changelog" className="inline-flex items-center tap:min-h-11">
+                        What's new
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                    <span>© 2026 CompUGrade</span>
                 </small>
             </section>
         </main>
