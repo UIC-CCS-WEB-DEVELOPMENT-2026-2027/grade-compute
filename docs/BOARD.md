@@ -211,7 +211,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-12 · Interactive homepage hero
 
-- State: todo (approved by the owner, 2026-12-01; its spec comes first, through the protocol)
+- State: claimed by June-05 on 2026-12-03, branch Manla_feat-homepage-hero
 - Areas: auth
 - Spec: SPEC.md §9 backlog (owner suggestion, 2026-11-11). The professor grade inputter part waits for the professor workspace (F20), which is out of scope
 - Done when: to be specified in SPEC.md
