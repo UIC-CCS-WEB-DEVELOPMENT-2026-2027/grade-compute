@@ -12,12 +12,14 @@ import {
     cellKey,
     countChanges,
     countErrorsByTerm,
+    deleteTask,
     dropTaskEdits,
     editScore,
     editTask,
     formatSheetNumber,
     getCellText,
     getComputedValues,
+    getDataColumns,
     getOpeningTerm,
     getOutcomeFooters,
     getRecordErrors,
@@ -29,6 +31,7 @@ import {
     mapRecordErrors,
     parsePaste,
     placeholderRef,
+    restoreTask,
 } from "./record.js";
 import { getPassSummary } from "@/lib/passSummary";
 
@@ -291,6 +294,7 @@ describe("checking and saving", () => {
                 term: "prelim",
                 criterionKey: "co1-tla",
                 title: "TLA.2 (lab)",
+                description: null,
                 maxScore: 10,
                 updatedAt: TASKS[1].updatedAt,
             },
@@ -300,6 +304,7 @@ describe("checking and saving", () => {
                 term: "prelim",
                 criterionKey: "exam",
                 title: "Quiz 1",
+                description: null,
                 maxScore: 20,
                 updatedAt: null,
             },
@@ -317,6 +322,7 @@ describe("checking and saving", () => {
         expect(countChanges(payload)).toBe(4);
         expect(getRecordPayload(getRecordTasks(TASKS, EMPTY_EDITS), EMPTY_EDITS, SAVED)).toEqual({
             tasks: [],
+            deletedTasks: [],
             scores: [],
         });
     });
@@ -415,5 +421,73 @@ describe("the footer rows and the Summary sheet", () => {
         expect(row.terms.midterm).toEqual({ grade: null, scale: null, descriptor: null });
         expect(row.final.grade).toBeCloseTo(62.82, 3);
         expect(row.outcomes[0]).toBeCloseTo(72.1, 3);
+    });
+});
+
+describe("task details and deleted tasks wait for Save (T-JM-96)", () => {
+    it("marks a saved task deleted and restores it; removes a new one at once", () => {
+        const deleted = deleteTask(EMPTY_EDITS, 2);
+        expect(getRecordTasks(TASKS, deleted)[1]).toMatchObject({ ref: 2, deleted: true });
+        expect(getRecordTasks(TASKS, restoreTask(deleted, 2))[1].deleted).toBe(false);
+
+        const { edits: withNew, key } = addNewTask(EMPTY_EDITS, "prelim", "exam");
+        const typed = editScore(editTask(withNew, key, "title", "Quiz 1"), cellKey(101, key), "8");
+        const gone = deleteTask(typed, key);
+        expect(gone.newTasks).toEqual([]);
+        expect(gone.scores).toEqual({});
+        expect(gone.deletedTasks).toEqual({});
+    });
+
+    it("sends a deleted task once, without its typed scores or fields, and leaves it out of the grades", () => {
+        let edits = editTask(EMPTY_EDITS, 1, "title", "Renamed");
+        edits = editScore(edits, cellKey(101, 1), "99"); // refused, but deleted
+        edits = deleteTask(edits, 1);
+        const recordTasks = getRecordTasks(TASKS, edits);
+        const payload = getRecordPayload(recordTasks, edits, SAVED);
+        expect(payload.deletedTasks).toEqual([{ id: 1, updatedAt: TASKS[0].updatedAt }]);
+        expect(payload.tasks).toEqual([]);
+        expect(payload.scores).toEqual([]);
+        expect(countChanges(payload)).toBe(1);
+        expect(getRecordErrors(recordTasks, [101], edits, SAVED).cells).toEqual({});
+
+        const entry = buildRecordEntry(JUAN, recordTasks, edits, SAVED);
+        expect(
+            Object.values(entry.grades.prelim)
+                .flat()
+                .map((item) => item.id),
+        ).not.toContain(1);
+    });
+
+    it("sends a changed description, and refuses one over 255 characters", () => {
+        const edits = editTask(EMPTY_EDITS, 3, "description", "  Pairs  ");
+        const [sent] = getRecordPayload(getRecordTasks(TASKS, edits), edits, SAVED).tasks;
+        expect(sent).toMatchObject({ id: 3, description: "Pairs" });
+
+        const long = editTask(EMPTY_EDITS, 3, "description", "a".repeat(256));
+        expect(getRecordErrors(getRecordTasks(TASKS, long), [], long, SAVED).tasks[3]).toEqual({
+            description: "Use 255 characters or fewer.",
+        });
+        expect(
+            mapRecordErrors({ tasks: [sent], scores: [] }, { "tasks.0.description": "Too long." })
+                .tasks,
+        ).toEqual({ 3: { description: "Too long." } });
+    });
+});
+
+describe("the columns a paste counts across (T-JM-96)", () => {
+    it("counts one per task, not the + columns, and marks a collapsed group's tasks hidden", () => {
+        const recordTasks = getRecordTasks(TASKS, EMPTY_EDITS);
+        const open = getDataColumns(getSheetColumns(COLLEGE, recordTasks, "prelim").raw);
+        expect(open).toHaveLength(TASKS.length);
+        expect(open.every((column) => !column.hidden)).toBe(true);
+
+        const folded = getDataColumns(
+            getSheetColumns(COLLEGE, recordTasks, "prelim", new Set(["co1"])).raw,
+        );
+        expect(folded).toHaveLength(TASKS.length);
+        expect(folded.slice(0, 5)).toEqual(
+            [1, 2, 3, 4, 5].map((ref) => ({ ref, index: 0, hidden: true, group: "CO1" })),
+        );
+        expect(folded[5]).toMatchObject({ ref: 6, hidden: false });
     });
 });

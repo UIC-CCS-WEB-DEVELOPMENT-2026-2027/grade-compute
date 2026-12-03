@@ -1,0 +1,344 @@
+// The class record's grid (spec/roles/professor.md §11, T-JM-96): a W3C ARIA
+// grid where a cell is chosen first and edited second. Pure functions: the
+// sheet's rows and columns, what each cell is, where every key moves, and the
+// selection, kept by student and column (not by position) so a sort, a
+// collapse or another sheet never moves it onto other cells.
+//
+// A cell is { row, column }: row is "items", "title", a student's enrolment id
+// or a footer row ("passed", "failed", "rate", "attained"); column is a
+// column's key ("name", "task:12", "add:+prelim:labs", "fold:co1",
+// "computed:3", "session:5", "add-session", "absences", "status").
+
+// The kinds of cell that are typed into.
+const EDITABLE = new Set(["title", "items", "score", "date", "mark"]);
+
+// The footer rows, in order; "attained" only when the class has outcomes.
+export const FOOTER_ROWS = ["passed", "failed", "rate", "attained"];
+
+// A term's grid. columns: getSheetColumns; sessions: the term's session
+// columns (getRecordSessions' items, then { placeholder: true }), or null
+// while the class doesn't take attendance; rowIds: the students' enrolment
+// ids in the order shown; itemsBelow: the Number of items row under the task
+// row; withOutcomes: the class has course outcomes. Returns { rows, columns }.
+export function getGridLayout({ columns, sessions, rowIds, itemsBelow, withOutcomes }) {
+    const grid = [{ key: "name", kind: "name" }];
+    for (const column of columns.raw) {
+        if (column.placeholder)
+            grid.push({ key: `add:${column.ref}`, kind: "add", source: column });
+        else if (column.folded) {
+            grid.push({ key: `fold:${column.foldedId}`, kind: "folded", source: column });
+        } else {
+            grid.push({
+                key: `task:${column.ref}`,
+                kind: "task",
+                ref: column.ref,
+                deleted: Boolean(column.recordTask?.deleted),
+                source: column,
+            });
+        }
+    }
+    if (columns.computedCollapsed) {
+        grid.push({ key: "fold:computed", kind: "folded", source: null });
+    } else {
+        columns.computed.forEach((column, index) =>
+            grid.push({ key: `computed:${index}`, kind: "computed", index, source: column }),
+        );
+    }
+    if (sessions) {
+        for (const session of sessions) {
+            if (session.placeholder)
+                grid.push({ key: "add-session", kind: "add", source: session });
+            else {
+                grid.push({
+                    key: `session:${session.ref}`,
+                    kind: "session",
+                    ref: session.ref,
+                    deleted: Boolean(session.deleted),
+                    isNew: !session.session,
+                    source: session,
+                });
+            }
+        }
+        grid.push({ key: "absences", kind: "absences" }, { key: "status", kind: "status" });
+    }
+    const header = itemsBelow ? ["title", "items"] : ["items", "title"];
+    const footers = rowIds.length
+        ? FOOTER_ROWS.filter((row) => withOutcomes || row !== "attained")
+        : [];
+    return { rows: [...header, ...rowIds, ...footers], columns: grid };
+}
+
+const isStudent = (row) => typeof row === "number";
+const isFooter = (row) => FOOTER_ROWS.includes(row);
+
+// What a cell is: "label" (the name column's headings), "name", "title",
+// "items", "score", "add", "folded", "computed-head", "computed", "date",
+// "mark", "locked" (a deleted task's or session's), "footer", or null where
+// the grid has no cell (the + columns' body, under the dates' Number of items).
+export function cellKind(layout, { row, column }) {
+    const col = layout.columns.find((item) => item.key === column);
+    if (!col || !layout.rows.includes(row)) return null;
+    const student = isStudent(row);
+    const footer = isFooter(row);
+    switch (col.kind) {
+        case "name":
+            return student ? "name" : "label";
+        case "task":
+            if (footer) return null;
+            if (row === "title") return "title";
+            if (col.deleted) return "locked";
+            return row === "items" ? "items" : "score";
+        case "add":
+            return row === "title" ? "add" : null;
+        case "folded":
+            return row === "title" ? "folded" : null;
+        case "computed":
+            if (row === "title") return "computed-head";
+            return footer || student || row === "items" ? "computed" : null;
+        case "session":
+            if (row === "title") return col.isNew && !col.deleted ? "date" : "computed-head";
+            if (row === "items" || footer) return null;
+            return col.deleted ? "locked" : "mark";
+        case "absences":
+        case "status":
+            if (row === "title") return "computed-head";
+            return student ? "computed" : null;
+        default:
+            return null;
+    }
+}
+
+export const isEditable = (layout, cell) => EDITABLE.has(cellKind(layout, cell));
+
+const position = (layout, { row, column }) => ({
+    r: layout.rows.indexOf(row),
+    c: layout.columns.findIndex((item) => item.key === column),
+});
+
+const cellAt = (layout, r, c) => ({ row: layout.rows[r], column: layout.columns[c].key });
+
+// The first cell with a kind, stepping from (r, c) by (dr, dc), or null.
+function step(layout, from, [dr, dc], test = (cell) => cellKind(layout, cell) !== null) {
+    let { r, c } = position(layout, from);
+    for (;;) {
+        r += dr;
+        c += dc;
+        if (r < 0 || c < 0 || r >= layout.rows.length || c >= layout.columns.length) return null;
+        const cell = cellAt(layout, r, c);
+        if (test(cell)) return cell;
+    }
+}
+
+// The first cell of row r that passes test, from the left (or the right).
+function scanRow(layout, r, test, fromEnd = false) {
+    const indexes = layout.columns.map((_, c) => c);
+    if (fromEnd) indexes.reverse();
+    for (const c of indexes) {
+        const cell = cellAt(layout, r, c);
+        if (test(cell)) return cell;
+    }
+    return null;
+}
+
+// The last cell with a kind, stepping from a cell by (dr, dc) to the edge.
+function farthest(layout, from, direction) {
+    let found = null;
+    let at = from;
+    for (;;) {
+        const next = step(layout, at, direction);
+        if (!next) return found;
+        found = next;
+        at = next;
+    }
+}
+
+const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+
+// Where a key moves the chosen cell (the proposal's §2.3), or null for a key
+// that doesn't move it. options: { ctrl, shift, pageSize (the rows a screen
+// holds) }. Tab past the sheet's last editable cell gives { out: true }:
+// focus leaves the sheet.
+export function moveFrom(layout, at, key, { ctrl = false, shift = false, pageSize = 10 } = {}) {
+    const hasKind = (cell) => cellKind(layout, cell) !== null;
+    const editable = (cell) => isEditable(layout, cell);
+    const { r } = position(layout, at);
+    if (ARROWS[key]) {
+        return (ctrl ? farthest(layout, at, ARROWS[key]) : step(layout, at, ARROWS[key])) ?? at;
+    }
+    if (key === "Home" && ctrl) {
+        const first = layout.rows.findIndex(isStudent);
+        return (first >= 0 && scanRow(layout, first, editable)) || at;
+    }
+    if (key === "End" && ctrl) {
+        for (let row = layout.rows.length - 1; row >= 0; row -= 1) {
+            const cell = scanRow(layout, row, hasKind, true);
+            if (cell) return cell;
+        }
+        return at;
+    }
+    if (key === "Home" || key === "End") return scanRow(layout, r, hasKind, key === "End") ?? at;
+    if (key === "PageDown" || key === "PageUp") {
+        const sign = key === "PageDown" ? 1 : -1;
+        let target = Math.min(Math.max(r + sign * pageSize, 0), layout.rows.length - 1);
+        while (target !== r) {
+            const cell = { row: layout.rows[target], column: at.column };
+            if (hasKind(cell)) return cell;
+            target -= sign;
+        }
+        return at;
+    }
+    if (key === "Tab") {
+        const direction = shift ? -1 : 1;
+        const inRow = step(layout, at, [0, direction], editable);
+        if (inRow) return inRow;
+        for (let row = r + direction; row >= 0 && row < layout.rows.length; row += direction) {
+            const cell = scanRow(layout, row, editable, shift);
+            if (cell) return cell;
+        }
+        return { out: true };
+    }
+    return null;
+}
+
+// Where Enter (or Shift+Enter) goes after a value is entered: down (up) the
+// column, and from the Number of items row above the task row on to the
+// first student, as the record always has (spec §11).
+export function enterFrom(layout, at, { shift = false } = {}) {
+    if (!shift && at.row === "items" && layout.rows[0] === "items") {
+        const first = layout.rows.find(isStudent);
+        if (first !== undefined && cellKind(layout, { row: first, column: at.column })) {
+            return { row: first, column: at.column };
+        }
+    }
+    return step(layout, at, [shift ? -1 : 1, 0]) ?? at;
+}
+
+// ---------------------------------------------------------------------------
+// The selection
+// ---------------------------------------------------------------------------
+
+// A selection is { anchor, focus }, both cells. Its block: every cell between
+// them, row by row, by where they are now.
+export function blockOf(layout, { anchor, focus }) {
+    const a = position(layout, anchor);
+    const f = position(layout, focus);
+    const cells = [];
+    for (let r = Math.min(a.r, f.r); r <= Math.max(a.r, f.r); r += 1) {
+        const line = [];
+        for (let c = Math.min(a.c, f.c); c <= Math.max(a.c, f.c); c += 1)
+            line.push(cellAt(layout, r, c));
+        cells.push(line);
+    }
+    return cells;
+}
+
+const exists = (layout, cell) => cell && cellKind(layout, cell) !== null;
+
+// A selection as it can be now: kept when both ends still show; shrunk to the
+// chosen cell (the focus) when only it does; otherwise the nearest cell that
+// shows on its row, or null.
+export function keepSelection(layout, selection) {
+    if (!selection) return null;
+    const { anchor, focus } = selection;
+    if (exists(layout, anchor) && exists(layout, focus)) return selection;
+    if (exists(layout, focus)) return { anchor: focus, focus };
+    const r = layout.rows.indexOf(focus.row);
+    if (r < 0) return null;
+    const cell = scanRow(layout, r, (item) => item.column !== "name" && exists(layout, item)) ?? {
+        row: focus.row,
+        column: "name",
+    };
+    return { anchor: cell, focus: cell };
+}
+
+// A selection after the rows were sorted: only its chosen cell.
+export const afterSort = (selection) =>
+    selection ? { anchor: selection.focus, focus: selection.focus } : null;
+
+// Selecting a whole row (a student's name) or column (a task's title): the
+// block from its first to its last student cell, the clicked cell chosen.
+export function rowSelection(layout, row) {
+    const r = layout.rows.indexOf(row);
+    const editable = (cell) => isEditable(layout, cell);
+    const first = r >= 0 && scanRow(layout, r, editable);
+    const last = r >= 0 && scanRow(layout, r, editable, true);
+    if (!first || !last) return null;
+    return { anchor: last, focus: first };
+}
+
+export function columnSelection(layout, column) {
+    const students = layout.rows.filter(isStudent);
+    if (!students.length) return null;
+    return {
+        anchor: { row: students.at(-1), column },
+        focus: { row: students[0], column },
+    };
+}
+
+// Every score and mark of the sheet (Ctrl+A).
+export function allSelection(layout) {
+    const students = layout.rows.filter(isStudent);
+    const editable = layout.columns.filter((col) =>
+        students.some((row) =>
+            ["score", "mark"].includes(cellKind(layout, { row, column: col.key })),
+        ),
+    );
+    if (!editable.length) return null;
+    return {
+        anchor: { row: students.at(-1), column: editable.at(-1).key },
+        focus: { row: students[0], column: editable[0].key },
+    };
+}
+
+// The cells a selection's Clear and Fill may change: its students' scores
+// and marks. folded: the name of a collapsed group the block crosses (Fill
+// refuses then, as pasting does), or null.
+export function selectionTargets(layout, selection) {
+    const block = blockOf(layout, selection);
+    const columns = block[0].map((cell) => layout.columns.find((col) => col.key === cell.column));
+    const fold = columns.find((col) => col.kind === "folded" && col.source);
+    return {
+        block,
+        cells: block.flat().filter((cell) => ["score", "mark"].includes(cellKind(layout, cell))),
+        folded: fold ? fold.source.leafName : null,
+    };
+}
+
+// Filling a block "down" from its top cells or "right" from its left ones:
+// [{ cell, value }] for the scores and marks below (right of) the source,
+// each from a source of its own kind. read(cell): a cell's text.
+export function fillTargets(layout, selection, direction, read) {
+    const block = blockOf(layout, selection);
+    const kind = (cell) => cellKind(layout, cell);
+    const changes = [];
+    if (direction === "down") {
+        block[0].forEach((top, index) => {
+            const source = block.find((line) => ["score", "mark"].includes(kind(line[index])))?.[
+                index
+            ];
+            if (!source) return;
+            block.forEach((line) => {
+                const cell = line[index];
+                const row = layout.rows.indexOf(cell.row);
+                if (row > layout.rows.indexOf(source.row) && kind(cell) === kind(source)) {
+                    changes.push({ cell, value: read(source) });
+                }
+            });
+        });
+        return changes;
+    }
+    block.forEach((line) => {
+        const source = line.find((cell) => ["score", "mark"].includes(kind(cell)));
+        if (!source) return;
+        line.forEach((cell) => {
+            if (
+                cell !== source &&
+                line.indexOf(cell) > line.indexOf(source) &&
+                kind(cell) === kind(source)
+            ) {
+                changes.push({ cell, value: read(source) });
+            }
+        });
+    });
+    return changes;
+}

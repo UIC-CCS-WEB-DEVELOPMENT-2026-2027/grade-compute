@@ -135,10 +135,12 @@ describe("ClassRecord", () => {
                     term: "prelim",
                     criterionKey: "exam",
                     title: "Prelim Exam",
+                    description: null,
                     maxScore: 100,
                     updatedAt: null,
                 },
             ],
+            deletedTasks: [],
             scores: [{ taskId: "new-1", enrolmentId: 10, officialScore: "88", updatedAt: null }],
         });
         expect(screen.getByText("Saved.")).toBeTruthy();

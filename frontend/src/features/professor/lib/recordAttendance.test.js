@@ -8,6 +8,7 @@ import {
     TAKEN,
     addNewSession,
     countAttendanceErrorsByTerm,
+    deleteSession,
     dropSessionEdits,
     editMark,
     editSessionDate,
@@ -22,6 +23,7 @@ import {
     getStudentAttendance,
     mapAttendanceErrors,
     parseMark,
+    restoreSession,
 } from "./recordAttendance.js";
 
 const SETTINGS = { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 };
@@ -146,6 +148,7 @@ describe("checking and saving", () => {
         );
         expect(payload).toEqual({
             sessions: [{ key, term: "midterm", heldOn: "2026-10-08" }],
+            deletedSessions: [],
             marks: [
                 { sessionId: key, enrolmentId: 10, status: "late" },
                 { sessionId: 7, enrolmentId: 11, status: null },
@@ -161,5 +164,31 @@ describe("checking and saving", () => {
             sessions: { [key]: "This class already has a session on that date." },
             marks: { [cellKey(11, 7)]: "Choose present, late or absent." },
         });
+    });
+});
+
+describe("deleted sessions wait for Save (T-JM-96)", () => {
+    it("marks a saved session deleted and restores it; removes a new one at once", () => {
+        const deleted = deleteSession(EMPTY_EDITS, 7);
+        expect(getRecordSessions(SESSIONS, deleted).find((item) => item.ref === 7).deleted).toBe(
+            true,
+        );
+        expect(restoreSession(deleted, 7).deletedSessions).toEqual({});
+        const { edits, key } = addNewSession(EMPTY_EDITS, "prelim");
+        expect(deleteSession(editSessionDate(edits, key, "2026-08-25"), key).newSessions).toEqual(
+            [],
+        );
+    });
+
+    it("sends the deletion, not its marks, and leaves it out of the absences", () => {
+        let edits = editMark(EMPTY_EDITS, cellKey(11, 7), "x"); // refused, but deleted
+        edits = deleteSession(edits, 7);
+        const sessions = getRecordSessions(SESSIONS, edits);
+        const payload = getAttendancePayload(sessions, edits, SAVED, SETTINGS);
+        expect(payload).toEqual({ sessions: [], deletedSessions: [{ id: 7 }], marks: [] });
+        expect(getAttendanceErrors(sessions, edits, SETTINGS).marks).toEqual({});
+        const prelim = sessions.filter((item) => item.term === "prelim");
+        // Ben's absence was on the deleted session.
+        expect(getStudentAttendance(11, prelim, edits, SAVED, SETTINGS).absences).toBe(0);
     });
 });
