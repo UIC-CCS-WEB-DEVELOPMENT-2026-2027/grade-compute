@@ -1214,6 +1214,40 @@ export function ClassRecord({
     // The record's last message, then the chosen cell's own.
     const message = [status, isTerm && focus ? errorOf(focus) : ""].filter(Boolean).join(" ");
 
+    // The Summary sheet's rows, by name or as its last sort left them: each
+    // term's grade, the final grade and the absences to sort by.
+    const summaryData =
+        sheet === "summary"
+            ? sortRows(
+                  roster.map((entry, index) => {
+                      const summary = getSummaryRow(entries[index], rule, termKeys, outcomes);
+                      const attendance = settings
+                          ? getStudentAttendance(
+                                entry.id,
+                                recordSessions,
+                                edits,
+                                savedMarks,
+                                settings,
+                            )
+                          : null;
+                      return {
+                          id: entry.id,
+                          entry,
+                          summary,
+                          attendance,
+                          name: entry.name,
+                          final: summary.final.grade,
+                          absences: attendance?.absences ?? null,
+                          ...Object.fromEntries(
+                              termKeys.map((term) => [term, summary.terms[term].grade]),
+                          ),
+                      };
+                  }),
+                  { by: "name", descending: false },
+              )
+            : [];
+    const summaryRows = applyOrder(summaryData, orders.summary);
+
     const sheetTabs = (
         <TabsList
             variant="line"
@@ -1466,19 +1500,15 @@ export function ClassRecord({
                             rule={rule}
                             terms={terms}
                             outcomes={outcomes}
-                            rows={roster.map((entry, index) => ({
-                                entry,
-                                summary: getSummaryRow(entries[index], rule, termKeys, outcomes),
-                                attendance: settings
-                                    ? getStudentAttendance(
-                                          entry.id,
-                                          recordSessions,
-                                          edits,
-                                          savedMarks,
-                                          settings,
-                                      )
-                                    : null,
-                            }))}
+                            rows={summaryRows}
+                            sortBy={sorts.summary ?? null}
+                            onSort={(sort) => {
+                                setOrders((current) => ({
+                                    ...current,
+                                    summary: sortOrder(summaryData, sort),
+                                }));
+                                setSorts((current) => ({ ...current, summary: sort }));
+                            }}
                             footers={{
                                 pass: Object.fromEntries(
                                     [...termKeys, "final"].map((key) => [
