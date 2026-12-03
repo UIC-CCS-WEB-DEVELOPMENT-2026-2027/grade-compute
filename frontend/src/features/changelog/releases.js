@@ -1,7 +1,8 @@
 // The versions the "What's new" page lists (T-JM-93), newest first: the same
 // versions as CHANGELOG.md, in words for the people who use the app (no pull
 // requests, task codes or file names). Add a new version at the top when one
-// is released, in CHANGELOG.md and README.md too.
+// is released, in CHANGELOG.md and README.md too, and set its number as
+// "version" in frontend/package.json (npm version <x.y.z> --no-git-tag-version).
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
