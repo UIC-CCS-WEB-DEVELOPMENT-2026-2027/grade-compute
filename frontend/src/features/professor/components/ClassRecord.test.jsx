@@ -608,6 +608,28 @@ describe("ClassRecord", () => {
             expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
         });
 
+        it("edits in the cell bar on a touch screen: a second tap, Done, and P, L or A for a mark (T-JM-96)", async () => {
+            withSessions();
+            await findGrid();
+            const tap = (cell) => fireEvent.pointerDown(cell, { button: 0, pointerType: "touch" });
+
+            const ben = cellOf("Ben Dela Cruz", "Lab 1");
+            tap(ben);
+            expect(ben.querySelector("input")).toBeNull();
+            tap(ben);
+            const bar = screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50");
+            expect(document.activeElement).toBe(bar);
+            fireEvent.change(bar, { target: { value: "33" } });
+            fireEvent.click(screen.getByRole("button", { name: "Done" }));
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+
+            tap(cellOf("Ana Cruz", "Aug 18"));
+            fireEvent.click(screen.getByRole("button", { name: "Late" }));
+            expect(textOf("Ana Cruz", "Aug 18")).toBe("0.5");
+            // On to the next student, ready for the next mark.
+            expect(screen.getByLabelText("Ben Dela Cruz · Aug 18 · P, L or A")).toBeTruthy();
+        });
+
         it("counts the whole course's absences on the Summary sheet", async () => {
             withSessions({}, "/professor/classes/4?tab=scores&term=summary");
             const summary = await screen.findByRole("region", { name: "Summary sheet" });

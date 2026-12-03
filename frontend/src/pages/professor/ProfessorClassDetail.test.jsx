@@ -362,4 +362,57 @@ describe("ProfessorClassDetail", () => {
             expect(await screen.findByText("All classes page")).toBeTruthy();
         });
     });
+
+    describe("the class record in full screen (T-JM-96)", () => {
+        const sidebar = () => screen.queryByRole("navigation", { name: "Sidebar navigation" });
+        const toggle = () => screen.getByRole("button", { name: "Full screen" });
+
+        it("opens in full screen without the sidebar, kept in this browser, and Esc or the button leaves it", async () => {
+            await renderPage(RECORD_ROUTES, "?tab=scores");
+            await screen.findByRole("grid", { name: "Prelim sheet", hidden: true });
+            expect(toggle().getAttribute("aria-pressed")).toBe("true");
+            expect(sidebar()).toBeNull();
+            expect(
+                screen.getByRole("link", { name: "All classes" }).closest("div").className,
+            ).toContain("hidden");
+
+            const cell = anaLab();
+            fireEvent.pointerDown(cell, { button: 0, pointerType: "mouse" });
+            fireEvent.keyDown(cell, { key: "Escape" });
+            expect(toggle().getAttribute("aria-pressed")).toBe("false");
+            expect(sidebar()).toBeTruthy();
+            expect(localStorage.getItem("compugrade-record-full-screen")).toBe("off");
+
+            fireEvent.click(toggle());
+            expect(toggle().getAttribute("aria-pressed")).toBe("true");
+            expect(localStorage.getItem("compugrade-record-full-screen")).toBe("on");
+        });
+
+        it("opens the class's other parts from its class menu, keeping the unsaved changes", async () => {
+            await renderPage(RECORD_ROUTES, "?tab=scores");
+            await screen.findByRole("grid", { name: "Prelim sheet", hidden: true });
+            const cell = anaLab();
+            fireEvent.pointerDown(cell, { button: 0, pointerType: "mouse" });
+            fireEvent.keyDown(cell, { key: "4" });
+            fireEvent.change(cell.querySelector("input"), { target: { value: "40" } });
+            fireEvent.keyDown(cell.querySelector("input"), { key: "Enter" });
+
+            fireEvent.click(
+                screen.getByRole("button", { name: /^QA203 BSIT-2A: the class's parts$/ }),
+            );
+            await act(async () => {
+                fireEvent.click(await screen.findByRole("menuitem", { name: "Students" }));
+            });
+            expect(sidebar()).toBeTruthy();
+            expect(
+                screen.getByRole("tab", { name: "Students" }).getAttribute("aria-selected"),
+            ).toBe("true");
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole("tab", { name: "Class record" }));
+            });
+            expect(sidebar()).toBeNull();
+            expect(anaLab().textContent.replace(" Unsaved", "")).toBe("40");
+        });
+    });
 });

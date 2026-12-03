@@ -24,7 +24,9 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -40,6 +42,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RecordCellBar } from "@/features/professor/components/RecordCellBar";
@@ -104,6 +114,7 @@ import {
     sortRows,
 } from "@/features/professor/lib/recordShortcuts";
 import { getRuleSettings } from "@/lib/ruleSettings";
+import { getCriterionColors, ruleToTree } from "@/lib/rules";
 import {
     addNewSession,
     countAttendanceErrorsByTerm,
@@ -125,6 +136,7 @@ import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { getPassSummary } from "@/lib/passSummary";
 import { getClassTerms } from "@/lib/terms";
+import { cn } from "@/lib/utils";
 import {
     fetchAttendance,
     fetchClassScoreChanges,
@@ -137,6 +149,13 @@ const COLLAPSED_KEY = "compugrade-record-collapsed";
 const ZERO_NOTE = "This rule already counts empty tasks as 0.";
 const READ_ONLY = "This column is worked out from the scores.";
 const NO_OUTCOMES = "No course outcomes yet. Mark criteria as course outcomes in Class settings.";
+// The header rows' height, so a cell scrolled to stays out from under them:
+// the group rows and the two task rows, 32px each (44px on touch screens).
+const SCROLL_PAD = {
+    1: "scroll-pt-24 tap:scroll-pt-33",
+    2: "scroll-pt-32 tap:scroll-pt-44",
+    3: "scroll-pt-40 tap:scroll-pt-55",
+};
 const sameCell = (a, b) => Boolean(a && b) && a.row === b.row && a.column === b.column;
 
 // Today in Manila, as "2026-12-02".
@@ -182,8 +201,22 @@ const cellsFrom = (scores) =>
         ]),
     );
 
+// The class's parts, for full screen's class menu.
+const PARTS = [
+    ["students", "Students"],
+    ["scores", "Class record"],
+    ["settings", "Class settings"],
+];
+
 // schoolClass: the class, with its rule, tasks and course outcomes.
-export function ClassRecord({ schoolClass }) {
+// fullScreen and onFullScreenChange(on): the record in full screen (T-JM-96).
+// onOpenPart(tab): opens another part of the class from full screen.
+export function ClassRecord({
+    schoolClass,
+    fullScreen = false,
+    onFullScreenChange = () => {},
+    onOpenPart = () => {},
+}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const termKeys = terms.map((term) => term.key);
@@ -246,6 +279,7 @@ export function ClassRecord({ schoolClass }) {
     const cellBarRef = useRef(null);
     const sheetRef = useRef(null);
     const statusRef = useRef(null);
+    const cellBarInputRef = useRef(null);
     // Closing or reloading the tab with unsaved changes asks first (the browser's question).
     const dirty =
         Object.keys(edits.tasks).length +
@@ -849,6 +883,7 @@ export function ClassRecord({ schoolClass }) {
             const whole = columnSelection(layout, cell.column);
             select(whole ? { anchor: whole.anchor, focus: cell } : { anchor: cell, focus: cell });
         } else if (action === "readonly") setStatus(READ_ONLY);
+        else if (action === "editInBar") cellBarInputRef.current?.focus();
     }
 
     // A heading's menu (the ▾, right-click, Shift+F10).
@@ -1107,9 +1142,16 @@ export function ClassRecord({ schoolClass }) {
             moveBetweenAreas(event.shiftKey ? -1 : 1);
             return;
         }
-        if (event.key === "Escape" && selection && blockSize > 1 && !cellEdit) {
+        // Esc from a menu or dialog (drawn outside the record) only closes it.
+        const inRecord = event.currentTarget.contains(event.target);
+        if (event.key === "Escape" && inRecord && selection && blockSize > 1 && !cellEdit) {
             event.preventDefault();
             select({ anchor: selection.focus, focus: selection.focus });
+            return;
+        }
+        if (event.key === "Escape" && inRecord && fullScreen && !cellEdit) {
+            event.preventDefault();
+            onFullScreenChange(false);
             return;
         }
         if (!ctrl) return;
@@ -1193,7 +1235,7 @@ export function ClassRecord({ schoolClass }) {
     );
 
     return (
-        <div className="flex flex-col gap-2" onKeyDown={handleRecordKeys}>
+        <div className="flex min-h-0 flex-1 flex-col gap-2" onKeyDown={handleRecordKeys}>
             <div ref={toolbarRef}>
                 <RecordToolbar
                     changeCount={changeCount}
@@ -1224,6 +1266,54 @@ export function ClassRecord({ schoolClass }) {
                     itemsRow={itemsRow}
                     onItemsRow={setItemsRow}
                     shortcuts={{ open: shortcutsOpen, onOpenChange: setShortcutsOpen }}
+                    lead={
+                        fullScreen && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            className="shrink-0 font-semibold"
+                                            aria-label={`${schoolClass.subjectCode} ${schoolClass.programSection}: the class's parts`}
+                                        />
+                                    }
+                                >
+                                    {schoolClass.subjectCode}
+                                    <span className="hidden lg:inline">
+                                        {" "}
+                                        · {schoolClass.programSection}
+                                    </span>
+                                    <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="start" className="w-auto">
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuLabel>
+                                            {schoolClass.subjectCode} {schoolClass.programSection}
+                                        </DropdownMenuLabel>
+                                        {PARTS.map(([part, label]) => (
+                                            <DropdownMenuItem
+                                                key={part}
+                                                onClick={() => {
+                                                    if (cellEdit) commitEdit(null);
+                                                    onOpenPart(part);
+                                                }}
+                                            >
+                                                {label}
+                                                {part === "scores" && (
+                                                    <CheckIcon
+                                                        data-icon="inline-end"
+                                                        aria-label="(this part)"
+                                                    />
+                                                )}
+                                            </DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )
+                    }
+                    fullScreen={{ on: fullScreen, onToggle: () => onFullScreenChange(!fullScreen) }}
                 />
             </div>
             <ServerStartingNotice show={save.isSlow} className="m-0" />
@@ -1246,6 +1336,7 @@ export function ClassRecord({ schoolClass }) {
                                 : "text"
                         }
                         selectedCount={blockSize}
+                        stats={stats}
                         changes={cellBarCell ? historyOf(cellBarCell) : 0}
                         onChange={(text) =>
                             setCellEdit({ cell: cellBarCell, text, mode: "edit", bar: true })
@@ -1253,6 +1344,13 @@ export function ClassRecord({ schoolClass }) {
                         onEnter={(shift) => commitEdit(enterFrom(layout, cellBarCell, { shift }))}
                         onEscape={() => setCellEdit(null)}
                         onShowChanges={() => showChanges(cellBarCell)}
+                        inputRef={cellBarInputRef}
+                        marks={Boolean(cellBarCell) && cellKind(layout, cellBarCell) === "mark"}
+                        onMark={(value) => {
+                            writeCells([{ cell: cellBarCell, value }]);
+                            const next = enterFrom(layout, cellBarCell);
+                            select({ anchor: next, focus: next });
+                        }}
                     />
                 </div>
             )}
@@ -1262,15 +1360,22 @@ export function ClassRecord({ schoolClass }) {
                     if (cellEdit) commitEdit(null);
                     setSearchParams({ tab: "scores", term: value }, { replace: true });
                 }}
-                className="gap-2"
+                className="min-h-0 flex-1 gap-2"
             >
-                <div ref={sheetRef}>
+                <div ref={sheetRef} className="flex min-h-0 flex-1 flex-col">
                     {terms.map((term) => (
-                        <TabsContent key={term.key} value={term.key}>
+                        <TabsContent
+                            key={term.key}
+                            value={term.key}
+                            className="flex min-h-0 flex-1 flex-col"
+                        >
                             {term.key === sheet && (
                                 <ContextMenu>
                                     <ContextMenuTrigger
-                                        className="relative block max-h-record-sheet overflow-auto rounded-lg border border-border"
+                                        className={cn(
+                                            "relative block min-h-0 flex-1 touch-manipulation overflow-auto rounded-lg border border-border scroll-pl-36 sm:scroll-pl-52",
+                                            SCROLL_PAD[columns.depth] ?? SCROLL_PAD[3],
+                                        )}
                                         onContextMenu={(event) => {
                                             const found = event.target.closest?.("[data-cell]");
                                             if (!found) return;
@@ -1294,6 +1399,7 @@ export function ClassRecord({ schoolClass }) {
                                             layout={layout}
                                             rows={rows}
                                             footers={footers}
+                                            colors={getCriterionColors(ruleToTree(rule))}
                                             outcomesNote={outcomes.length ? null : NO_OUTCOMES}
                                             passingGrade={settingsOfRule.passingGrade}
                                             selection={selection}
@@ -1354,7 +1460,7 @@ export function ClassRecord({ schoolClass }) {
                             )}
                         </TabsContent>
                     ))}
-                    <TabsContent value="summary">
+                    <TabsContent value="summary" className="flex min-h-0 flex-1 flex-col">
                         <SummarySheet
                             withAttendance={Boolean(settings)}
                             rule={rule}

@@ -45,6 +45,40 @@ const STATUS_STYLES = {
     Consult: "bg-warning-soft font-semibold",
     Drop: "bg-destructive font-semibold text-primary-foreground",
 };
+// A criterion's colour (lib/rules.js getCriterionColors, as on its rule's
+// pages), written out so Tailwind sees each class: its group heading's tint
+// and bar, the bar under its tasks' headings, and the line down its group.
+const GROUP_TONE = {
+    1: "bg-criteria-1/15 border-t-4 border-t-criteria-1",
+    2: "bg-criteria-2/15 border-t-4 border-t-criteria-2",
+    3: "bg-criteria-3/15 border-t-4 border-t-criteria-3",
+    4: "bg-criteria-4/15 border-t-4 border-t-criteria-4",
+    5: "bg-criteria-5/15 border-t-4 border-t-criteria-5",
+    6: "bg-criteria-6/15 border-t-4 border-t-criteria-6",
+    7: "bg-criteria-7/15 border-t-4 border-t-criteria-7",
+    8: "bg-criteria-8/15 border-t-4 border-t-criteria-8",
+};
+const TASK_BAR = {
+    1: "border-b-2 border-b-criteria-1",
+    2: "border-b-2 border-b-criteria-2",
+    3: "border-b-2 border-b-criteria-3",
+    4: "border-b-2 border-b-criteria-4",
+    5: "border-b-2 border-b-criteria-5",
+    6: "border-b-2 border-b-criteria-6",
+    7: "border-b-2 border-b-criteria-7",
+    8: "border-b-2 border-b-criteria-8",
+};
+const GROUP_LINE = {
+    1: "border-l-2 border-l-criteria-1",
+    2: "border-l-2 border-l-criteria-2",
+    3: "border-l-2 border-l-criteria-3",
+    4: "border-l-2 border-l-criteria-4",
+    5: "border-l-2 border-l-criteria-5",
+    6: "border-l-2 border-l-criteria-6",
+    7: "border-l-2 border-l-criteria-7",
+    8: "border-l-2 border-l-criteria-8",
+};
+const ATTENDANCE_KINDS = new Set(["session", "absences", "status"]);
 const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const MOVE_KEYS = new Set([...ARROW_KEYS, "Home", "End", "PageUp", "PageDown", "Tab"]);
 
@@ -122,11 +156,30 @@ function MenuItems({ items }) {
 // One cell of the grid, at the top level so React keeps it (and the editor in
 // it) between renders. grid: what RecordGrid knows (below); as: "td" or "th";
 // children: what the cell shows.
-function GridCell({ grid, cell, as: Tag = "td", className, children, ...props }) {
+// tone: the column's tint; band: a banded row; ownColour: a status colour
+// (below passing, Consult, Drop) the overlays leave alone.
+function GridCell({
+    grid,
+    cell,
+    as: Tag = "td",
+    className,
+    tone = null,
+    band = false,
+    ownColour = false,
+    children,
+    ...props
+}) {
     const { layout, focus, tabStop, selected, editing, errorOf, unsaved, historyOf, labelOf } =
         grid;
     const id = idOf(cell);
     const isFocus = sameCell(focus, cell);
+    const plain = !ownColour && !selected.has(id);
+    // Excel's Focus Cell: the chosen cell's row and column.
+    const cross =
+        plain &&
+        Boolean(focus) &&
+        !isFocus &&
+        (cell.row === focus.row || cell.column === focus.column);
     const kind = cellKind(layout, cell);
     const error = errorOf(cell);
     const isEditing = editing && sameCell(editing.cell, cell);
@@ -140,10 +193,13 @@ function GridCell({ grid, cell, as: Tag = "td", className, children, ...props })
             className={cn(
                 CELL,
                 "relative outline-none",
+                tone,
+                band && !ownColour && "record-band",
+                cross && "shadow-record-cross",
                 selected.has(id) && "shadow-record-selected",
                 isFocus && "outline-2 -outline-offset-2 outline-primary",
-                error && "bg-warning-soft",
                 className,
+                error && "bg-warning-soft",
             )}
             {...grid.pointer(cell)}
             {...props}
@@ -194,6 +250,7 @@ function GridCell({ grid, cell, as: Tag = "td", className, children, ...props })
 // rows: [{ entry, values (the computed columns'), attendance ({ absences,
 // status }) }] in the order shown. footers: { pass, outcomes }. outcomesNote:
 // said in the footer, in the Attainment row's place, without outcomes.
+// colors: each criterion's colour number (lib/rules.js getCriterionColors).
 // passingGrade:
 // the rule's. selection: { anchor, focus } or null. editing: { cell, text,
 // mode ("replace" when typing began it, else "edit") } or null. sortBy: the
@@ -209,6 +266,7 @@ export function RecordGrid({
     layout,
     rows,
     footers,
+    colors,
     outcomesNote = null,
     passingGrade,
     selection,
@@ -239,6 +297,45 @@ export function RecordGrid({
     const block = selection ? blockOf(layout, selection).flat() : [];
     const selected = new Set(block.length > 1 ? block.map(idOf) : []);
     const termIndex = columns.computed.findIndex((column) => column.kind === "term");
+    // Each column's colours: its tint, the line on its left (where a
+    // criterion's group, the computed block or the attendance block starts)
+    // and its criterion's colour number.
+    const styleOf = new Map();
+    {
+        const seenLeaves = new Set();
+        const started = new Set();
+        for (const column of layout.columns) {
+            const leafId = column.source?.leafId;
+            const colour = leafId
+                ? colors.get(leafId)
+                : column.kind === "computed" && column.source.kind === "criterion"
+                  ? colors.get(column.source.id)
+                  : null;
+            const block =
+                column.kind === "computed" || column.key === "fold:computed"
+                    ? "computed"
+                    : ATTENDANCE_KINDS.has(column.kind) || column.key === "add-session"
+                      ? "attendance"
+                      : null;
+            let line = null;
+            if (leafId && !seenLeaves.has(leafId)) {
+                seenLeaves.add(leafId);
+                line = GROUP_LINE[colour] ?? null;
+            }
+            if (block && !started.has(block)) {
+                started.add(block);
+                line = "border-l-input";
+            }
+            const tone =
+                block === "computed"
+                    ? "bg-muted"
+                    : block === "attendance"
+                      ? "bg-record-attendance"
+                      : null;
+            styleOf.set(column.key, { tone, line, colour });
+        }
+    }
+    const styled = (column) => styleOf.get(column.key);
     const firstEditable =
         layout.rows
             .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
@@ -256,7 +353,11 @@ export function RecordGrid({
             return;
         }
         const cell = table.querySelector(`[data-cell="${idOf(focus)}"]`);
-        if (cell && document.activeElement !== cell) cell.focus();
+        if (cell && document.activeElement !== cell) {
+            cell.focus({ preventScroll: true });
+            // Into view past the frozen rows and names (the scroll padding).
+            cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        }
     }, [focus, editing]);
 
     // Copy and paste reach the sheet through the document: Firefox sends them
@@ -402,6 +503,16 @@ export function RecordGrid({
     const pointer = (cell) => ({
         onPointerDown: (event) => {
             if (event.button !== 0) return;
+            // On a touch screen, tapping the chosen cell again edits it in the
+            // cell bar, above the keyboard.
+            if (
+                event.pointerType === "touch" &&
+                sameCell(focus, cell) &&
+                isEditable(layout, cell)
+            ) {
+                onAction("editInBar", cell);
+                return;
+            }
             if (editing && !sameCell(editing.cell, cell)) commitAndMove(null);
             const kind = cellKind(layout, cell);
             if (event.shiftKey && selection) {
@@ -421,10 +532,16 @@ export function RecordGrid({
             if (kind === "title" && cell.column.startsWith("task:")) onAction("selectColumn", cell);
             else if (kind === "name") onAction("selectRow", cell);
             else choose(cell);
-            dragging.current = event.pointerType === "mouse";
+            dragging.current =
+                event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY } : false;
         },
-        onPointerEnter: () => {
-            if (dragging.current && selection) choose(cell, true);
+        // Dragging selects a block, but only when the mouse itself moves: a
+        // click that scrolls its cell into view slides other cells under it.
+        onPointerEnter: (event) => {
+            const start = dragging.current;
+            if (!start || !selection) return;
+            if (event.clientX === start.x && event.clientY === start.y) return;
+            choose(cell, true);
         },
         onPointerUp: () => {
             dragging.current = false;
@@ -481,7 +598,14 @@ export function RecordGrid({
     const headingCell = (row, column) => {
         const cell = { row, column: column.key };
         const kind = cellKind(layout, cell);
-        if (!kind) return <th key={column.key} className={cn(CELL, "bg-card")} />;
+        if (!kind) {
+            return (
+                <th
+                    key={column.key}
+                    className={cn(CELL, styled(column).tone ?? "bg-card", styled(column).line)}
+                />
+            );
+        }
         if (column.kind === "name") {
             return (
                 <GridCell
@@ -511,7 +635,10 @@ export function RecordGrid({
                     scope="col"
                     aria-label={addLabel(column)}
                     title={addLabel(column)}
-                    className="w-8 min-w-8 cursor-pointer bg-secondary px-0 text-center"
+                    className={cn(
+                        "w-8 min-w-8 cursor-pointer bg-secondary px-0 text-center",
+                        styled(column).line,
+                    )}
                 >
                     <PlusIcon aria-hidden="true" className="mx-auto size-4" />
                 </GridCell>
@@ -527,7 +654,10 @@ export function RecordGrid({
                     as="th"
                     scope="col"
                     aria-label={`Show the ${name} columns`}
-                    className="w-10 min-w-10 cursor-pointer bg-muted px-0 text-center"
+                    className={cn(
+                        "w-10 min-w-10 cursor-pointer bg-muted px-0 text-center",
+                        styled(column).line,
+                    )}
                 >
                     <span aria-hidden="true">…</span>
                 </GridCell>
@@ -560,10 +690,13 @@ export function RecordGrid({
                               : "ascending"
                           : undefined
                 }
+                tone={styled(column).tone ?? "bg-card"}
                 className={cn(
-                    "max-w-32 bg-card font-semibold",
+                    "max-w-32 font-semibold",
                     row === "items" && "font-normal",
                     column.kind === "task" && "w-20 min-w-20",
+                    row === "title" && column.kind === "task" && TASK_BAR[styled(column).colour],
+                    styled(column).line,
                     deleted && "text-record-muted-foreground line-through",
                 )}
             >
@@ -602,7 +735,12 @@ export function RecordGrid({
                     scope="colgroup"
                     colSpan={group.colSpan}
                     rowSpan={group.rowSpan}
-                    className={cn(CELL, "bg-card font-semibold", group.collapsed && "px-0")}
+                    className={cn(
+                        CELL,
+                        "bg-card font-semibold",
+                        GROUP_TONE[colors.get(group.id)],
+                        group.collapsed && "px-0",
+                    )}
                 >
                     <span className="flex items-center gap-1">
                         <span className="truncate">{group.collapsed ? "" : group.name}</span>
@@ -620,7 +758,7 @@ export function RecordGrid({
                     colSpan={columns.computedCollapsed ? 1 : columns.computed.length}
                     className={cn(
                         CELL,
-                        "bg-muted font-semibold",
+                        "border-l-input bg-muted font-semibold",
                         columns.computedCollapsed && "px-0",
                     )}
                 >
@@ -650,7 +788,7 @@ export function RecordGrid({
                                 column.key === "add-session",
                         ).length
                     }
-                    className={cn(CELL, "bg-card font-semibold")}
+                    className={cn(CELL, "border-l-input bg-record-attendance font-semibold")}
                 >
                     Attendance
                 </th>
@@ -664,7 +802,8 @@ export function RecordGrid({
             <tr key={row}>{layout.columns.map((column) => headingCell(row, column))}</tr>
         ));
 
-    const studentRow = ({ entry, values, attendance }) => {
+    const studentRow = ({ entry, values, attendance }, index) => {
+        const band = index % 2 === 1;
         const termGrade = values[termIndex];
         const below = termGrade !== null && termGrade !== undefined && termGrade < passingGrade;
         return (
@@ -681,7 +820,9 @@ export function RecordGrid({
                                 as="th"
                                 scope="row"
                                 title={entry.name}
-                                className={cn(NAME, "bg-card font-normal")}
+                                tone="bg-card"
+                                band={band}
+                                className={cn(NAME, "font-normal")}
                             >
                                 {entry.name}
                             </GridCell>
@@ -696,6 +837,7 @@ export function RecordGrid({
                                     column.kind === "add"
                                         ? "w-8 min-w-8 bg-secondary px-0"
                                         : "w-10 min-w-10 bg-muted px-0",
+                                    styled(column).line,
                                 )}
                             />
                         );
@@ -708,8 +850,12 @@ export function RecordGrid({
                                 grid={grid}
                                 key={column.key}
                                 cell={cell}
+                                tone="bg-muted"
+                                band={band}
+                                ownColour={isBelow}
                                 className={cn(
-                                    "bg-muted text-right tabular-nums",
+                                    "text-right tabular-nums",
+                                    styled(column).line,
                                     isBelow && "bg-warning-soft font-semibold",
                                 )}
                             >
@@ -724,7 +870,9 @@ export function RecordGrid({
                                 grid={grid}
                                 key="absences"
                                 cell={cell}
-                                className="text-right tabular-nums"
+                                tone="bg-record-attendance"
+                                band={band}
+                                className={cn("text-right tabular-nums", styled(column).line)}
                             >
                                 {formatSheetNumber(attendance.absences)}
                             </GridCell>
@@ -736,6 +884,9 @@ export function RecordGrid({
                                 grid={grid}
                                 key="status"
                                 cell={cell}
+                                tone="bg-record-attendance"
+                                band={band}
+                                ownColour={Boolean(STATUS_STYLES[attendance.status])}
                                 className={STATUS_STYLES[attendance.status]}
                             >
                                 {attendance.status}
@@ -747,8 +898,11 @@ export function RecordGrid({
                             grid={grid}
                             key={column.key}
                             cell={cell}
+                            tone={styled(column).tone ?? "bg-card"}
+                            band={band}
                             className={cn(
                                 "text-center tabular-nums",
+                                styled(column).line,
                                 (kind === "locked" || present(cell)) &&
                                     "text-record-muted-foreground",
                                 kind === "locked" && "line-through",
@@ -832,7 +986,8 @@ export function RecordGrid({
                                         grid={grid}
                                         key={column.key}
                                         cell={cell}
-                                        className="bg-muted text-right"
+                                        tone="bg-muted"
+                                        className={cn("text-right", styled(column).line)}
                                     >
                                         {footerText(row, column.source, footers)}
                                     </GridCell>
