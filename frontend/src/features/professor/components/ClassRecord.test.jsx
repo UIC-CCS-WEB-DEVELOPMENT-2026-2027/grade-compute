@@ -4,7 +4,7 @@
 // whole record, refused cells, a 409, discarding, the Summary sheet, a task's
 // menu, and where the Number of items row goes.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -68,11 +68,11 @@ function renderRecord({
         "GET /classes/:id/score-changes": () => ({ data: [] }),
         ...routes,
     });
-    render(
-        <MemoryRouter initialEntries={[entry]}>
-            <ClassRecord schoolClass={schoolClass} />
-        </MemoryRouter>,
+    const router = createMemoryRouter(
+        [{ path: "*", element: <ClassRecord schoolClass={schoolClass} /> }],
+        { initialEntries: [entry] },
     );
+    render(<RouterProvider router={router} />);
     return server;
 }
 

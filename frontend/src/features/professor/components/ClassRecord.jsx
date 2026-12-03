@@ -10,9 +10,10 @@
 // cleared or filled, by key or from the toolbar; pasting into a name pastes by
 // name; undo and redo step through the unsaved changes; "+ add next" and
 // "+ Today" add a column in one press; columns collapse and rows sort; and
-// closing the tab with unsaved changes asks first.
+// closing the tab with unsaved changes asks first. Leaving the class's page
+// inside the app asks too (T-JM-95).
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useBlocker, useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -223,6 +224,14 @@ export function ClassRecord({ schoolClass }) {
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
     }, [dirty]);
+    // Leaving the class's page inside the app with unsaved changes asks first
+    // (T-JM-95); a new ?tab= or ?term= on the same page doesn't. The count is
+    // the Save button's, set below once the record has loaded.
+    const unsaved = { count: 0 };
+    const blocker = useBlocker(
+        ({ currentLocation, nextLocation }) =>
+            unsaved.count > 0 && currentLocation.pathname !== nextLocation.pathname,
+    );
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
     const update = useApiAction((fields) => updateTask(editing.id, fields, editing.updatedAt));
     const remove = useApiAction((task) => deleteTask(task.id));
@@ -303,6 +312,7 @@ export function ClassRecord({ schoolClass }) {
         ...(settings ? getAttendancePayload(recordSessions, edits, savedMarks, settings) : {}),
     };
     const changeCount = countChanges(payload);
+    unsaved.count = changeCount;
     const entries = roster.map((entry) => buildRecordEntry(entry, recordTasks, edits, savedCells));
     const changesFor = (key) =>
         (changesRead.data ?? []).filter(
@@ -992,6 +1002,30 @@ export function ClassRecord({ schoolClass }) {
                     No course outcomes yet. Mark criteria as course outcomes in Class settings.
                 </p>
             )}
+
+            <AlertDialog
+                open={blocker.state === "blocked"}
+                onOpenChange={(open) => !open && blocker.reset?.()}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Your {plural(changeCount, "unsaved change")} in this class record will
+                            be lost.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Stay</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            onClick={() => blocker.proceed?.()}
+                        >
+                            Leave
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <AlertDialog open={discarding} onOpenChange={(open) => !open && setDiscarding(false)}>
                 <AlertDialogContent>

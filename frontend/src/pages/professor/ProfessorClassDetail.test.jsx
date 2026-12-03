@@ -3,7 +3,7 @@
 // code (new code, turn off), editing the details (a rule change asks first;
 // 409 shows the newer class), deleting it, and a class that isn't theirs.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
 import { loadSession } from "@/services/auth";
@@ -41,23 +41,65 @@ async function renderPage(routes, tab = "") {
         ...routes,
     });
     await loadSession({ force: true });
-    render(
-        <MemoryRouter initialEntries={[`/professor/classes/4${tab}`]}>
-            <Routes>
-                <Route
-                    path="/professor/classes/:classId"
-                    element={
-                        <RequireRole roles={["professor"]}>
-                            <ProfessorClassDetail />
-                        </RequireRole>
-                    }
-                />
-                <Route path="/professor/classes" element={<p>All classes page</p>} />
-            </Routes>
-        </MemoryRouter>,
+    const router = createMemoryRouter(
+        [
+            {
+                path: "/professor/classes/:classId",
+                element: (
+                    <RequireRole roles={["professor"]}>
+                        <ProfessorClassDetail />
+                    </RequireRole>
+                ),
+            },
+            { path: "/professor/classes", element: <p>All classes page</p> },
+        ],
+        { initialEntries: [`/professor/classes/4${tab}`] },
     );
+    render(<RouterProvider router={router} />);
     return server;
 }
+
+// A class whose record has one task, for the unsaved-changes tests (T-JM-95).
+const RECORD_ROUTES = {
+    "GET /classes/:id": () => ({
+        data: {
+            ...CLASS,
+            gradingPeriods: "prelim-midterm-finals",
+            rule: {
+                ...RULES[0],
+                criteria: [{ id: "labs", name: "Labs", weight: 1, children: [] }],
+                effectiveMultipliers: { labs: 1 },
+            },
+            tasks: [
+                {
+                    id: 1,
+                    term: "prelim",
+                    criterionKey: "labs",
+                    sequenceNumber: 1,
+                    title: "Lab 1",
+                    maxScore: 50,
+                    updatedAt: "t1",
+                },
+            ],
+            courseOutcomes: [],
+        },
+    }),
+    "GET /classes/:id/students": () => ({
+        data: [
+            {
+                id: 10,
+                name: "Ana Cruz",
+                grades: {
+                    prelim: { labs: [{ id: 1, maxScore: 50, officialScore: null }] },
+                    midterm: {},
+                    finals: {},
+                },
+            },
+        ],
+    }),
+    "GET /classes/:id/score-changes": () => ({ data: [] }),
+};
+const anaLab = () => screen.getByLabelText("Lab 1 for Ana Cruz");
 
 async function press(name, within_ = screen) {
     await act(async () => {
@@ -251,5 +293,66 @@ describe("ProfessorClassDetail", () => {
         expect(screen.getByRole("link", { name: "Back to Classes" }).getAttribute("href")).toBe(
             "/professor/classes",
         );
+    });
+    describe("unsaved changes in the class record (T-JM-95)", () => {
+        async function typeScore() {
+            fireEvent.change(await screen.findByLabelText("Lab 1 for Ana Cruz"), {
+                target: { value: "40" },
+            });
+        }
+
+        async function open(name) {
+            await act(async () => {
+                fireEvent.click(
+                    screen.getByRole(name === "All classes" ? "link" : "tab", { name }),
+                );
+            });
+        }
+
+        it("keeps them while the Students and Class settings tabs show", async () => {
+            await renderPage(RECORD_ROUTES, "?tab=scores");
+            await typeScore();
+
+            await open("Students");
+            await open("Class settings");
+            await open("Class record");
+
+            expect(anaLab().value).toBe("40");
+            expect(screen.queryByRole("alertdialog")).toBeNull();
+        });
+
+        it("asks before leaving the page: Stay keeps them, Leave goes", async () => {
+            await renderPage(RECORD_ROUTES, "?tab=scores");
+            await typeScore();
+
+            await open("All classes");
+            const dialog = await screen.findByRole("alertdialog");
+            expect(within(dialog).getByText("Leave without saving?")).toBeTruthy();
+            expect(
+                within(dialog).getByText(
+                    "Your 1 unsaved change in this class record will be lost.",
+                ),
+            ).toBeTruthy();
+            await press("Stay", within(dialog));
+            expect(screen.queryByRole("alertdialog")).toBeNull();
+            expect(anaLab().value).toBe("40");
+
+            await open("All classes");
+            await press("Leave", within(await screen.findByRole("alertdialog")));
+            expect(await screen.findByText("All classes page")).toBeTruthy();
+        });
+
+        it("doesn't ask on another sheet, or with nothing unsaved", async () => {
+            await renderPage(RECORD_ROUTES, "?tab=scores");
+            await typeScore();
+            await open("Midterm");
+            expect(screen.queryByRole("alertdialog")).toBeNull();
+
+            // Typed back to what was saved: nothing to lose.
+            await open("Prelim");
+            fireEvent.change(anaLab(), { target: { value: "" } });
+            await open("All classes");
+            expect(await screen.findByText("All classes page")).toBeTruthy();
+        });
     });
 });
