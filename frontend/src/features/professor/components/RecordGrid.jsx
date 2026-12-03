@@ -506,6 +506,9 @@ export function RecordGrid({
                 sameCell(focus, cell) &&
                 isEditable(layout, cell)
             ) {
+                // No emulated mouse events after the tap, which would take the
+                // focus back from the cell bar.
+                event.preventDefault();
                 onAction("editInBar", cell);
                 return;
             }
