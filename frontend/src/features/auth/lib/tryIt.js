@@ -4,6 +4,7 @@
 // nothing is saved or sent anywhere.
 import { calculateOfficialGrade } from "@/lib/grades";
 import { toNumber } from "@/lib/number";
+import { getPassSummary } from "@/lib/passSummary";
 import { getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
 import { roundUp2 } from "@/lib/sandbox";
 
@@ -106,9 +107,9 @@ export const PROFESSOR_EXAMPLE = [
     { id: "c", name: "Student C", scores: { quiz1: "16", quiz2: "19", exam: "" } },
 ];
 
-// One student's term grade (null with no score that counts) and status:
-// "passing", "below" or "none", at the rule's passing grade (75).
-export function getProfessorRow(student) {
+// A student of the example as lib/grades.js reads them: each task with a
+// score that counts, under its criterion, in the one term.
+function toEntry(student) {
     const grades = {};
     for (const task of PROFESSOR_TASKS) {
         const score = readEntry(student.scores[task.id], 0, task.maxScore);
@@ -116,15 +117,19 @@ export function getProfessorRow(student) {
         grades[task.criterionId] =
             score === null ? list : [...list, { maxScore: task.maxScore, officialScore: score }];
     }
-    const grade = calculateOfficialGrade({ grades: { [TERM]: grades } }, TERM, PROFESSOR_RULE);
-    return { grade, status: getGradeStatus(getRuleSettings(PROFESSOR_RULE), grade).key };
+    return { grades: { [TERM]: grades } };
 }
 
-// The footer rows: { passed, failed, rate }, the rate in percent (1 decimal)
-// of the students who have a grade, or null when none has.
-export function getProfessorFooter(rows) {
-    const passed = rows.filter((row) => row.status === "passing").length;
-    const failed = rows.filter((row) => row.status === "below").length;
-    const graded = passed + failed;
-    return { passed, failed, rate: graded ? Math.round((passed / graded) * 1000) / 10 : null };
+// The class record as typed: rows, each student's term grade (null with no
+// score that counts) and status ("passing", "below" or "none", at the rule's
+// passing grade, 75), and footer, the class record's own pass summary
+// ({ passed, failed, rate }, lib/passSummary.js).
+export function getProfessorSheet(students) {
+    const settings = getRuleSettings(PROFESSOR_RULE);
+    const entries = students.map(toEntry);
+    const rows = entries.map((entry) => {
+        const grade = calculateOfficialGrade(entry, TERM, PROFESSOR_RULE);
+        return { grade, status: getGradeStatus(settings, grade).key };
+    });
+    return { rows, footer: getPassSummary(entries, PROFESSOR_RULE, TERM) };
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    getProfessorFooter,
-    getProfessorRow,
+    getProfessorSheet,
     getStudentResult,
     isEntryInvalid,
     PROFESSOR_EXAMPLE,
@@ -88,7 +87,7 @@ describe("getStudentResult", () => {
 
 describe("the professor's class record", () => {
     it("grades the example as §4 does, at a passing grade of 75", () => {
-        const rows = PROFESSOR_EXAMPLE.map(getProfessorRow);
+        const { rows, footer } = getProfessorSheet(PROFESSOR_EXAMPLE);
         // A: quizzes mean(90, 85) = 87.5, exam 88 → 0.4·87.5 + 0.6·88
         expect(rows[0].grade).toBeCloseTo(87.8, 10);
         expect(rows[0].status).toBe("passing");
@@ -98,21 +97,22 @@ describe("the professor's class record", () => {
         // C: no exam yet, so the grade so far is the quizzes'
         expect(rows[2].grade).toBeCloseTo(87.5, 10);
         expect(rows[2].status).toBe("passing");
-        expect(getProfessorFooter(rows)).toEqual({ passed: 2, failed: 1, rate: 66.7 });
+        expect(footer).toEqual({ passed: 2, failed: 1, rate: 66.7 });
     });
 
     it("shows no grade with no score, and leaves out a score above the number of items", () => {
-        const blank = getProfessorRow({ scores: { quiz1: "", quiz2: "", exam: "" } });
-        expect(blank).toEqual({ grade: null, status: "none" });
-        const over = getProfessorRow({ scores: { quiz1: "25", quiz2: "", exam: "50" } });
-        expect(over).toEqual({ grade: 100, status: "passing" });
+        const { rows } = getProfessorSheet([
+            { scores: { quiz1: "", quiz2: "", exam: "" } },
+            { scores: { quiz1: "25", quiz2: "", exam: "50" } },
+        ]);
+        expect(rows).toEqual([
+            { grade: null, status: "none" },
+            { grade: 100, status: "passing" },
+        ]);
     });
 
     it("has no pass rate before any grade", () => {
-        expect(getProfessorFooter([{ grade: null, status: "none" }])).toEqual({
-            passed: 0,
-            failed: 0,
-            rate: null,
-        });
+        const blank = { scores: { quiz1: "", quiz2: "", exam: "" } };
+        expect(getProfessorSheet([blank]).footer).toEqual({ passed: 0, failed: 0, rate: null });
     });
 });

@@ -14,8 +14,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import {
-    getProfessorFooter,
-    getProfessorRow,
+    getProfessorSheet,
     isEntryInvalid,
     PROFESSOR_GROUPS,
     PROFESSOR_TASKS,
@@ -30,8 +29,7 @@ const LEADING_COLUMNS = PROFESSOR_TASKS.length + 1;
 const STILL = "hover:bg-transparent";
 
 export function ProfessorTryIt({ students, onScoreChange }) {
-    const rows = students.map(getProfessorRow);
-    const footer = getProfessorFooter(rows);
+    const { rows, footer } = getProfessorSheet(students);
     const footerRows = [
         ["Passed", footer.passed],
         ["Failed", footer.failed],
