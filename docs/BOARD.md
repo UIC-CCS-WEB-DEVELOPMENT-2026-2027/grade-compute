@@ -597,6 +597,18 @@ spec, and adds React screens and the API endpoints behind them.
   - in a separate commit, the docs that describe what the run changed say what the app does now: `AGENTS.md` §4 (test counts from a run, with the date, and the `docs/` folders), `docs/BEHAVIOUR_CHECKLIST.md`'s professor section, `docs/qa/` where `qa:roster` is missing, and any guide a search finds naming the Scores or Attendance tab, the per-criterion grid, the Class summary card or the seed data; passages whose change is unclear are listed, not guessed
   - `SPEC.md`, `spec/`, `docs/defense/` and the contents of `docs/archive/` don't change; lint, format check and tests pass
 
+### T-JM-95 · Professor: the class record keeps unsaved changes
+
+- State: todo
+- Areas: professor (features, pages); app (`frontend/src/app/App.jsx`, `main.jsx`: the router); the tests that render the class record; `AGENTS.md` §4 (the Router row); SPEC.md, spec/ (LOCK-spec, applying its approved text)
+- Spec: `spec/roles/professor.md` §11 (Undo and redo, Unsaved changes), as approved by the owner on 2026-12-03 (applied in this task's PR). Found while planning the class record redesign. The owner chose a data router for `useBlocker` (2026-12-03). Before T-JM-96
+- Done when:
+  - switching between the class's Students, Class record and Class settings tabs keeps every unsaved change
+  - with unsaved changes, leaving the class's page inside the app (a link, the sidebar, Back) shows "Leave without saving?"; Stay keeps everything, Leave goes; changing `?tab=` or `?term=` doesn't ask
+  - the app uses a data router (`createBrowserRouter` with the existing route elements), and every route and guard behaves as before
+  - Ctrl+Z and Ctrl+Y in the reason field and the task form act on that field only and don't change the record
+  - Vitest covers each; an e2e test leaves with unsaved changes; the common checks pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
