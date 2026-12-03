@@ -807,6 +807,13 @@ owner makes its decisions during implementation.
 - Spec: M16 (CP3, 2026-11-29; `docs/proposals/README.md`); `SPEC.md` §8 (integrations). Research only
 - Done when: a write-up in `docs/proposals/` compares Google Classroom, Blackboard, Google Chat, Microsoft Teams and the other systems schools use: what each does that CompUGrade overlaps, how their users can move to CompUGrade without trouble (familiar names and steps, importing their data), and which offer an integration (an API, import and export formats), with a recommendation for each
 
+### T-JM-94 · Share the class record's pass summary with the sign-in hero
+
+- State: todo
+- Areas: shared (a new file in `frontend/src/lib/` and its test); professor (`frontend/src/features/professor/lib/record.js` and its test); auth (`frontend/src/features/auth/lib/tryIt.js` and its test)
+- Spec: owner decision, 2026-12-03 (follow-up to T-12). The try-it hero's professor side (F1) repeats `getPassSummary` from the class record (`spec/roles/professor.md` §5), because one feature can't import another (`AGENTS.md` §5). A refactor: no behaviour or spec change
+- Done when: the count of who passed and failed a term, and the pass rate, live in one function in `frontend/src/lib/` with its tests; the class record's footer rows and the try-it hero's footer rows both call it; `getProfessorFooter` is gone; the class record's and the hero's tests pass unchanged
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
