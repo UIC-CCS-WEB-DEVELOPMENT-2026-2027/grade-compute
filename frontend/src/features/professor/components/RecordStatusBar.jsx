@@ -17,7 +17,7 @@ export function RecordStatusBar({ tabs, message, stats }) {
                 {message}
             </p>
             {stats && (
-                <p className="m-0 type-small whitespace-nowrap text-muted-foreground">
+                <p className="m-0 hidden type-small whitespace-nowrap text-muted-foreground sm:block">
                     Count {stats.count} · Sum {stats.sum} · Average {stats.average}
                 </p>
             )}

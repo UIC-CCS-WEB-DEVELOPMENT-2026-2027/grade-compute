@@ -189,6 +189,7 @@ test("the class record keeps unsaved changes across the class's tabs and asks be
     page,
 }) => {
     // T-JM-95: the Students tab and back keeps them; Back and a link ask first.
+    // The record opens in full screen (T-JM-96): its class menu opens Students.
     const professor = createAccount("professor", "Prof. Leave Keeper");
     const ana = createStudent("Ana Leave");
     createTeachingClass(professor, { code: "E2E304", name: "Leave Subject", students: [ana] });
@@ -202,8 +203,14 @@ test("the class record keeps unsaved changes across the class's tabs and asks be
     const anaCell = await cellIn(sheet, "Ana Leave", "Labs 1");
     await typeInto(page, anaCell, "40");
 
-    await page.getByRole("tab", { name: "Students" }).click();
+    await page.getByRole("button", { name: /^E2E304 .*: the class's parts$/ }).click();
+    await page.getByRole("menuitem", { name: "Students" }).click();
+    await expect(page.getByRole("navigation", { name: "Sidebar navigation" })).toBeVisible();
     await page.getByRole("tab", { name: "Class record" }).click();
+    await expect(page.getByRole("button", { name: "Full screen" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
     await expect.poll(() => shown(anaCell)).toBe("40");
 
     const dialog = page.getByRole("alertdialog");
@@ -214,6 +221,9 @@ test("the class record keeps unsaved changes across the class's tabs and asks be
     await expect(dialog).toBeHidden();
     await expect.poll(() => shown(anaCell)).toBe("40");
 
+    // Esc leaves full screen; the back link shows again.
+    await anaCell.click();
+    await page.keyboard.press("Escape");
     await page.getByRole("link", { name: "All classes", exact: true }).click();
     await dialog.getByRole("button", { name: "Leave" }).click();
     await expect(page).toHaveURL(/\/professor\/classes$/);

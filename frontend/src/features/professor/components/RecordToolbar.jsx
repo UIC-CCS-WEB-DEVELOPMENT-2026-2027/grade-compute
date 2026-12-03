@@ -1,14 +1,18 @@
-// The class record's toolbar (spec/roles/professor.md §11, T-JM-96), one row:
-// Save with the reason beside it, Discard changes, Undo and Redo, the cell
-// tools (Copy, Clear, Fill down, Fill right, Select to here; one Cell tools
-// menu on narrow screens), Keyboard shortcuts and View. The buttons after
-// Save are icons, each with its name as a tooltip.
+// The class record's toolbar (spec/roles/professor.md §11, T-JM-96), one row
+// at every width: Save with the reason beside it, Discard changes, Undo and
+// Redo, the cell tools (Copy, Clear, Fill down, Fill right, Select to here),
+// Keyboard shortcuts, View and Full screen. The buttons after Save are icons,
+// each with its name as a tooltip. To stay one row, the cell tools are one
+// Cell tools menu below 1280px, which on phones also holds Discard changes
+// and View; Save shows its icon and count below 768px.
 import {
     ArrowDownToLineIcon,
     ArrowRightToLineIcon,
     CopyIcon,
     EraserIcon,
     EyeIcon,
+    Maximize2Icon,
+    Minimize2Icon,
     Redo2Icon,
     SaveIcon,
     SquareDashedMousePointerIcon,
@@ -36,7 +40,7 @@ import { cn } from "@/lib/utils";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // An icon button with its name as its tooltip. pressed: a toggle's state.
-function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed }) {
+function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed, className }) {
     return (
         <Tooltip>
             <TooltipTrigger
@@ -49,6 +53,7 @@ function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed }) {
                         aria-pressed={pressed}
                         disabled={disabled}
                         onClick={onClick}
+                        className={className}
                     />
                 }
             >
@@ -66,7 +71,7 @@ function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed }) {
 // ("above" | "below") and onItemsRow. shortcuts: { open, onOpenChange }.
 // reasonShown: on phones the reason takes its own line, only while a saved
 // score is changed. lead: what starts the row (full screen's class menu).
-// end: what ends it.
+// fullScreen: { on, onToggle }, the Full screen toggle that ends the row.
 export function RecordToolbar({
     changeCount,
     saving,
@@ -85,7 +90,7 @@ export function RecordToolbar({
     onItemsRow,
     shortcuts,
     lead = null,
-    end = null,
+    fullScreen = null,
 }) {
     const reasonField = (
         <Input
@@ -95,7 +100,7 @@ export function RecordToolbar({
             aria-label="Reason for changing saved scores (optional)"
             aria-describedby={`${reasonId}-help`}
             title="Your students see it with each change to a score they already had."
-            className="w-full transition-[width] sm:w-48 sm:focus:w-80"
+            className="w-full"
             value={reason}
             onChange={(event) => onReasonChange(event.target.value)}
         />
@@ -120,16 +125,16 @@ export function RecordToolbar({
                     ) : (
                         <SaveIcon data-icon="inline-start" aria-hidden="true" />
                     )}
-                    <span className="hidden sm:inline">
+                    <span className="hidden md:inline">
                         {saving ? "Saving…" : `Save ${plural(changeCount, "change")}`}
                     </span>
-                    <span className="sm:hidden" aria-hidden="true">
+                    <span className="md:hidden" aria-hidden="true">
                         {changeCount}
                     </span>
                 </Button>
                 <div
                     className={cn(
-                        "order-last basis-full sm:order-none sm:basis-auto",
+                        "order-last basis-full sm:order-none sm:w-40 sm:shrink-0 sm:basis-auto lg:w-48",
                         !reasonShown && "hidden sm:block",
                     )}
                 >
@@ -140,12 +145,13 @@ export function RecordToolbar({
                     icon={XIcon}
                     onClick={onDiscard}
                     disabled={changeCount === 0 || saving}
+                    className="hidden sm:inline-flex"
                 />
                 <ToolButton label="Undo" icon={Undo2Icon} onClick={onUndo} disabled={!canUndo} />
                 <ToolButton label="Redo" icon={Redo2Icon} onClick={onRedo} disabled={!canRedo} />
                 {cellTools && (
                     <>
-                        <div className="hidden items-center gap-1 lg:flex">
+                        <div className="hidden items-center gap-1 xl:flex">
                             <ToolButton
                                 label="Copy"
                                 icon={CopyIcon}
@@ -184,13 +190,13 @@ export function RecordToolbar({
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        className="lg:hidden"
+                                        className="xl:hidden"
                                         aria-label="Cell tools"
                                     />
                                 }
                             >
                                 <WrenchIcon aria-hidden="true" />
-                                <span className="hidden sm:inline">Cell tools</span>
+                                <span className="hidden lg:inline">Cell tools</span>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" className="w-auto">
                                 {[
@@ -222,22 +228,53 @@ export function RecordToolbar({
                                         {label}
                                     </DropdownMenuItem>
                                 ))}
+                                {/* On phones, what the row has no room for. */}
+                                <DropdownMenuItem
+                                    className="sm:hidden"
+                                    onClick={onDiscard}
+                                    disabled={changeCount === 0 || saving}
+                                >
+                                    Discard changes
+                                </DropdownMenuItem>
+                                <DropdownMenuGroup className="sm:hidden">
+                                    <DropdownMenuLabel>Number of items</DropdownMenuLabel>
+                                    <DropdownMenuRadioGroup
+                                        value={itemsRow}
+                                        onValueChange={onItemsRow}
+                                    >
+                                        <DropdownMenuRadioItem value="above">
+                                            Above the task names
+                                        </DropdownMenuRadioItem>
+                                        <DropdownMenuRadioItem value="below">
+                                            Below the task names
+                                        </DropdownMenuRadioItem>
+                                    </DropdownMenuRadioGroup>
+                                </DropdownMenuGroup>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </>
                 )}
-                <div className="ml-auto flex items-center gap-1">
-                    <RecordShortcutsHelp
-                        open={shortcuts.open}
-                        onOpenChange={shortcuts.onOpenChange}
-                    />
+                <div className="ml-auto flex shrink-0 items-center gap-1">
+                    <div className="hidden sm:block">
+                        <RecordShortcutsHelp
+                            open={shortcuts.open}
+                            onOpenChange={shortcuts.onOpenChange}
+                        />
+                    </div>
                     {cellTools && (
                         <DropdownMenu>
                             <DropdownMenuTrigger
-                                render={<Button type="button" variant="ghost" aria-label="View" />}
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        aria-label="View"
+                                        className="hidden sm:inline-flex"
+                                    />
+                                }
                             >
                                 <EyeIcon aria-hidden="true" />
-                                <span className="hidden sm:inline">View</span>
+                                <span className="hidden lg:inline">View</span>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-auto">
                                 <DropdownMenuGroup>
@@ -257,7 +294,14 @@ export function RecordToolbar({
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    {end}
+                    {fullScreen && (
+                        <ToolButton
+                            label="Full screen"
+                            icon={fullScreen.on ? Minimize2Icon : Maximize2Icon}
+                            onClick={fullScreen.onToggle}
+                            pressed={fullScreen.on}
+                        />
+                    )}
                 </div>
             </div>
             <p id={`${reasonId}-help`} className="sr-only">
