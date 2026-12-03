@@ -628,7 +628,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-97 · Tokens for the class record redesign
 
-- State: claimed by June-05 on 2026-12-03, branch Manla_style-record-tokens
+- State: done in PR #278
 - Areas: `frontend/src/index.css` (a rule file, `docs/TEAM_WORKFLOW.md` §5)
 - Spec: none, and no behaviour change. The tokens and utility in `docs/proposals/class-record-redesign.md` §4, approved by the owner on 2026-12-03; merged before T-JM-96
 - Done when:
