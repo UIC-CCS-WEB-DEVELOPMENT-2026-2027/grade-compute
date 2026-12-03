@@ -1080,7 +1080,10 @@ export function ClassRecord({ schoolClass }) {
     function handleCopy(event) {
         if (cellEdit || !selection) return;
         event.preventDefault();
-        event.clipboardData.setData("text/plain", tsv());
+        const text = tsv();
+        event.clipboardData.setData("text/plain", text);
+        // WebKit keeps the copy's data only through the Clipboard API (R1).
+        navigator.clipboard?.writeText(text).catch(() => {});
         setAnnouncement(`Copied ${plural(blockSize, "cell")}.`);
     }
 

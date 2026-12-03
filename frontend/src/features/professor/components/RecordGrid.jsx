@@ -259,6 +259,21 @@ export function RecordGrid({
         if (cell && document.activeElement !== cell) cell.focus();
     }, [focus, editing]);
 
+    // Copy and paste reach the sheet through the document: Firefox sends them
+    // to the page's body, not to the chosen cell (R1, checked in Chromium,
+    // Firefox and WebKit).
+    useEffect(() => {
+        const inSheet = () => tableRef.current?.contains(document.activeElement);
+        const paste = (event) => inSheet() && onPaste(event);
+        const copy = (event) => inSheet() && onCopy(event);
+        document.addEventListener("paste", paste);
+        document.addEventListener("copy", copy);
+        return () => {
+            document.removeEventListener("paste", paste);
+            document.removeEventListener("copy", copy);
+        };
+    }, [onPaste, onCopy]);
+
     const pageSize = () => {
         const area = tableRef.current?.parentElement;
         const row = tableRef.current?.querySelector("tbody tr");
@@ -757,8 +772,6 @@ export function RecordGrid({
             aria-multiselectable="true"
             className="border-separate border-spacing-0 type-small select-none"
             onKeyDown={handleKeyDown}
-            onPaste={onPaste}
-            onCopy={onCopy}
         >
             <thead className="sticky top-0 z-20">
                 {groupRows}
