@@ -599,7 +599,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-95 · Professor: the class record keeps unsaved changes
 
-- State: claimed by June-05 on 2026-12-03, branch Manla_fix-record-unsaved-changes
+- State: done in PR #276
 - Areas: professor (features, pages); app (`frontend/src/app/App.jsx`, `main.jsx`: the router); the tests that render the class record; `AGENTS.md` §4 (the Router row); SPEC.md, spec/ (LOCK-spec, applying its approved text)
 - Spec: `spec/roles/professor.md` §11 (Undo and redo, Unsaved changes), as approved by the owner on 2026-12-03 (applied in this task's PR). Found while planning the class record redesign. The owner chose a data router for `useBlocker` (2026-12-03). Before T-JM-96
 - Done when:
@@ -1021,5 +1021,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-95 since 2026-12-03
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
