@@ -87,9 +87,13 @@ From top to bottom, all inside one flex column of the window's height (`h-dvh`):
    Count, Sum and Average on the right.
 
 **Full screen (owner decision).** The Class record tab opens in full screen. Full screen hides the
-sidebar, the app header, the footer, the back link and the class heading; I also recommend hiding
-the class's tabs (Q2), with the class's code and section at the start of the toolbar so the
-professor still knows which class this is. A **Full screen** toggle button in the toolbar
+sidebar, the app header, the footer, the back link and the class heading. The class's parts
+(Students, Class record, Class settings) stay reachable without a row of their own (owner's answer
+to Q2: they may show while relevant and compact): the toolbar starts with a small menu button
+named by the class's code and section ("CS301 · BSCS-3A ▾"), which says which class this is and
+lists the three parts, Class record checked. Choosing Students or Class settings goes to that part
+in the normal layout (full screen belongs to the record only) and keeps the unsaved changes, as the
+tabs do (T-JM-95); coming back to the record returns to full screen. A **Full screen** toggle button in the toolbar
 (`aria-pressed`) and **Esc** (§2.3, when nothing else is open) leave it. The choice is kept in this
 browser (`compugrade-record-full-screen`, `"on"` by default, through the existing `useStoredChoice`).
 
@@ -122,7 +126,7 @@ cell's thick border, `·` = its row and column tint):
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ CS301 · BSCS-3A │ [✓ Save 3 changes] [Reason (optional)          ] [⨯] │ [↶] [↷] │ [⧉] [⌫] [⇣] [⇢] [⬚] │ [⌨] [View ▾] [⤡] │
+│ [CS301 · BSCS-3A ▾] │ [✓ Save 3 changes] [Reason (optional)          ] [⨯] │ [↶] [↷] │ [⧉] [⌫] [⇣] [⇢] [⬚] │ [⌨] [View ▾] [⤡] │
 ├─────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Ana Cruz · Quiz 2 · out of 20   [ 18                                       ]   Changes (1)                  │
 ├────────────────────┬▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓┬▓▓▓▓▓▓▓▓▓▓▓▓▓▓┬░░░░░░░░░░░░░░░░░░░░░░░┬▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒┤
@@ -154,7 +158,7 @@ Phone, 375 wide, full screen (touch: 44px rows and controls):
 
 ```text
 ┌─────────────────────────────────────┐
-│ [✓ 3] [↶] [↷] [Cell tools ▾]  [⤡]   │  toolbar
+│ [CS301 ▾] [✓ 3] [↶] [↷] [Tools ▾] [⤡]│  toolbar
 │ [Reason (optional)              ]   │  only while a saved score is changed
 ├─────────────────────────────────────┤
 │ Cruz, Ana · Quiz 2 · /20            │  cell bar
@@ -174,7 +178,8 @@ Phone, 375 wide, full screen (touch: 44px rows and controls):
 └─────────────────────────────────────┘
 ```
 
-On a phone the name column is `w-36` (truncated, full name in the cell bar and a tooltip), the
+On a phone the class menu shows only the code (the section is in the menu), the name column is
+`w-36` (truncated, full name in the cell bar and a tooltip), the
 selection's Count, Sum and Average move into the cell bar's first line when more than one cell is
 selected, and the cell tools are one **Cell tools** menu.
 
@@ -267,7 +272,8 @@ more than one score selected, **Count**, **Sum** and **Average** (1 decimal) of 
 
 **Toolbar** (owner's item 7), one row:
 
-- the class's code and section (full screen only)
+- the class menu (full screen only): the class's code and section, opening Students, Class record
+  and Class settings (§2.1)
 - **Save** ("Save 3 changes", disabled with none; Q8) and the **Reason** field beside it, small
   (`w-48`, growing to `w-80` while focused), with the placeholder "Reason (optional)", the label
   "Reason for changing saved scores (optional)" for screen readers, and "Your students see it with
@@ -400,6 +406,28 @@ Changes (n), for a score with a history. Paste from the menu uses `navigator.cli
 when the browser refuses: "This browser didn't let CompUGrade paste. Use Ctrl+V instead." (as Copy's
 existing message).
 
+### 2.9 Why a paste into hidden columns is refused (Q1)
+
+A block copied from Excel or Google Sheets has one value for **every** task column, because the
+professor's own sheet hides nothing. Say Prelim has Lab 1, Lab 2 (Labs), Quiz 1, Quiz 2
+(Quizzes, collapsed) and Prelim Exam, and the professor copies a row from their Excel sheet:
+`45 48 18 17 81`. On screen they see Lab 1, Lab 2, one narrow Quizzes column, Prelim Exam.
+
+- **Skipping the hidden columns** would put 45 and 48 in the labs, then 18 in Prelim Exam: the
+  quiz scores would land in the wrong task, and 17 and 81 nowhere.
+- **Writing into the hidden columns** (what Excel does) puts the right values in the right tasks,
+  but changes cells the professor can't see while pasting, so a mistake there goes unnoticed until
+  a student asks.
+- **Refusing** changes nothing and says why, so the professor shows the columns and pastes again,
+  seeing every value land.
+
+So the paste (and a fill that would cross a collapsed group) is refused, and the status bar says
+why and what to do: "This block reaches the hidden &lt;group&gt; columns. Show them first, then
+paste again, so each value lands on its own task." The Keyboard shortcuts popover's Pasting line
+says the same in short: "Show hidden columns before pasting across them." Other leftovers explain
+themselves the same way: "&lt;n&gt; values weren't pasted: the block runs past the last task or the
+last student."
+
 ---
 
 ## 3. How each problem is solved
@@ -411,7 +439,7 @@ existing message).
 | 3a | Select first, then type: only the edited cell is a text box; arrows always move; dragging selects cells (§2.3, §2.4) |
 | 3b | Headers are plain text with one ▾; collapsing, sorting and the task's actions are in that menu; "+ add next" is a thin `+` column (§2.8) |
 | 4 | Criterion colours, banding, tints for computed and attendance, a line between blocks, the focus cross, corner marks (§2.6) |
-| P3 | Paste, paste by name and fill work on **data columns**, a new pure list in `lib/record.js` (`getDataColumns`): every task column of the sheet in order, without the `+` columns. A block that would reach a collapsed group's tasks isn't pasted: "Show the &lt;group&gt; columns first, then paste again." (recommended over skipping, Q1). A block stops at the last task column (a block from scores never runs into the computed or attendance columns) and the last student; what's left over is counted: "&lt;n&gt; values didn't fit and weren't pasted." Nothing is dropped without a word |
+| P3 | Paste, paste by name and fill work on **data columns**, a new pure list in `lib/record.js` (`getDataColumns`): every task column of the sheet in order, without the `+` columns. A block that would reach a collapsed group's tasks isn't pasted, and the status bar says why (§2.9, owner's answer to Q1). A block stops at the last task column (a block from scores never runs into the computed or attendance columns) and the last student; what's left over is counted: "&lt;n&gt; values weren't pasted: the block runs past the last task or the last student." Nothing is dropped without a word |
 | P4 | Sorting is a one-off action: choosing a sort stores the sheet's row order as a list of enrolment ids; scores changing afterwards don't move rows. The header shows the order chosen and "Sort again" in its tooltip; a new student goes last. Each sheet has its own order, kept until the record loads again (Q9) |
 | P5 | The selection is stored by identity: `{ anchor, focus }`, each `{ rowId (an enrolment id, or "title"/"items"), columnRef (a task's or session's ref) }`, and turned into positions only to draw. Each sheet keeps its own. A sort keeps the chosen cell (and shrinks a block to it); collapsing keeps the selection only if all its cells still show, else shrinks it to the chosen cell, or to the next shown cell; Clear and Fill act only on cells drawn as selected. A single chosen cell always has its border |
 | P6 | Everything waits for Save, undoably (§2.7) |
@@ -800,8 +828,10 @@ The record works like a spreadsheet (owner decision, 2026-12-02: faster, but sti
 professor who used the Excel sheets; redesigned with the owner's decisions of 2026-12-03, T-JM-96).
 
 - **Full screen:** the Class record tab opens in full screen: the sidebar, the app's header and
-  footer, the back link, the class's heading and its tabs are hidden, and the toolbar starts with
-  the class's code and section. **Full screen** in the toolbar, or Esc when nothing else is open
+  footer, the back link, the class's heading and its tabs are hidden, and the toolbar starts with a
+  menu named by the class's code and section that opens the class's Students, Class record and
+  Class settings (unsaved changes are kept, as with the tabs). **Full screen** in the toolbar, or
+  Esc when nothing else is open
   (below), leaves it; the choice is kept in this browser. Out of full screen the record fills the
   window below the class's tabs, without the footer.
 - **The layout:** from top to bottom, the toolbar, the cell bar, the sheet, and the status bar with
@@ -835,10 +865,12 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   Sheets; Delete or Backspace clears its scores and marks.
 - **Pasting:** a block copied from Excel or Google Sheets fills the scores (or the marks) from the
   chosen cell, one value per task (or session); the **+** columns aren't counted. A block that would
-  reach a collapsed group's columns isn't pasted: "Show the &lt;group&gt; columns first, then paste
-  again." Values past the last task or the last student aren't pasted: "&lt;n&gt; values didn't fit
-  and weren't pasted." A pasted value that isn't valid is marked, and nothing is saved until it's
-  fixed.
+  reach a collapsed group's columns isn't pasted, because a block from a spreadsheet has a value for
+  every task and those values would otherwise land in the wrong tasks or out of sight: "This block
+  reaches the hidden &lt;group&gt; columns. Show them first, then paste again, so each value lands on
+  its own task." Values past the last task or the last student aren't pasted: "&lt;n&gt; values
+  weren't pasted: the block runs past the last task or the last student." A pasted value that isn't
+  valid is marked, and nothing is saved until it's fixed.
 - **Pasting by name:** a block whose first column holds students' names, pasted onto the name
   column, goes to the student each name matches, whatever the order; each row's values fill the
   row from the first task, as pasting does. Names match ignoring capitals, extra spaces, commas
@@ -967,7 +999,7 @@ board edits on a branch, `docs(board)`).
 - Areas: professor (features, pages); layout (`frontend/src/components/layout/PageShell.jsx`: the full-screen mode); `frontend/src/components/ui/` (dropdown-menu, context-menu and kbd, through the shadcn CLI); services (`frontend/src/services/classes.js`); backend-api (`PUT /api/classes/{id}/record`: `SaveClassRecordRequest`, `ClassRecordController` and their Pest tests); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`); docs/qa/ (`TASKS.md`, `COVERAGE.md`); `docs/BEHAVIOUR_CHECKLIST.md` (P10–P23); SPEC.md, spec/ (LOCK-spec, applying its approved text). No LOCK-data: no stored data changes
 - Spec: `spec/roles/professor.md` §5, §10, §11, `spec/api.md` §5.6 and `spec/data-model.md` §5 (What stays in the browser), as approved in `docs/proposals/class-record-redesign.md` (applied in this task's PR, after the build). The owner's decisions of 2026-12-03: one task; full screen by default, kept in this browser; sheet tabs at the bottom; no grid library; Edit details and the deletes wait for Save. After T-JM-95 and T-JM-97
 - Done when:
-  - the Class record tab opens in full screen (no sidebar, header, footer, back link, class heading or class tabs), left with its button or Esc and kept in this browser; out of it the record fills the window; only the sheet scrolls, with its header rows and names frozen
+  - the Class record tab opens in full screen (no sidebar, header, footer, back link, class heading or class tabs; the class's parts in a compact menu named by its code and section), left with its button or Esc and kept in this browser; out of it the record fills the window; only the sheet scrolls, with its header rows and names frozen
   - the toolbar is one row (Save with the reason, Discard, Undo, Redo, the cell tools, Keyboard shortcuts with Ctrl+/, View with the Number of items choice, Full screen); the cell bar names and edits the chosen cell; the status bar holds the sheet tabs, the messages and Count, Sum and Average
   - cells are chosen first and edited second, with every key in the proposal's §2.3, as a W3C grid with roving tabindex; only the edited cell is a text box; rows keep one height (32px, 44px on touch)
   - on touch screens a tap chooses a cell without the keyboard, the cell bar edits it, and marks have P, L, A and Clear
@@ -1038,7 +1070,7 @@ Whether this is one PR or stacked PRs is Q10.
 | `lib/recordGrid.test.js` (new) | Every key of §2.3 from each cell kind, skipping rules, Tab wrapping, the selection by identity across a sort, a collapse and a sheet switch |
 | `components/ClassRecord.test.jsx` | **Rewritten.** All 27 tests query `<input>`s by label (`getByLabel("Lab 1 for Ana Grid")`); they become grid cells (`getByRole("gridcell", { name })`) and typing on a chosen cell. Same behaviours kept, plus: choose-then-type, Esc cancels, Enter/F2/double-click edit, one undo step per cell, paste across `+` and refused across collapsed (P3), one-off sort (P4), selection after a switch, sort and collapse (P5), pending Edit details, Delete task and Delete session with undo and the payload (P6), no text box until editing and the cell bar on a coarse pointer (P7, `matchMedia` mocked), messages in the status bar not the cell (P8), no Attainment row without outcomes and the View menu (P10), Count/Sum/Average, Ctrl+/, Ctrl+S, Esc order. T-JM-95's undo-outside-the-sheet test is kept |
 | `components/SummarySheet.test.jsx` (new) | Sorting and highlighting (P9) |
-| `pages/professor/ProfessorClassDetail.test.jsx` | Adds full screen: on by default on the record tab, hides the sidebar, header, footer, back link, heading and tabs; the button and Esc leave it; kept in `localStorage`. T-JM-95's three tests change only where they type into a cell |
+| `pages/professor/ProfessorClassDetail.test.jsx` | Adds full screen: on by default on the record tab, hides the sidebar, header, footer, back link, heading and tabs; the class menu opens Students and Class settings with the unsaved changes kept, and the record comes back in full screen; the button and Esc leave it; kept in `localStorage`. T-JM-95's three tests change only where they type into a cell |
 | `components/layout/PageShell.test.jsx` (new; there's none today) | `bare` renders only its children, without the sidebar, header or footer |
 | `backend/tests/Feature/Api/ClassRecordTest.php` | The nine cases in §2.7 |
 | `frontend/e2e/professor.spec.js` | The grid test, the leave-without-saving test, the demo roster test (40 pasted, paste by name onto a `rowheader`) and the settings and attendance test (the `+` date column instead of typing a date) are rewritten. New: full screen opens by default and Esc leaves it; Edit details and Delete task pending, undone, redone and saved; one test at 375 × 667 (tap a cell, enter in the cell bar, P/L/A). The `paste` helper stays: it dispatches on the chosen cell |
@@ -1082,8 +1114,8 @@ The two new tasks change no data (like QA-25 and QA-26), so they need no checkpo
 from `professor-midterm`. Inserting them renumbers QA-27…QA-50 as QA-29…QA-52 (rule 7), and
 `COVERAGE.md`'s QA numbers with them; its class-record rows (lines 43, 45, 46, 105, 107) get the
 full screen, cell bar, status bar, menus, touch and pending deletes. `vendor/bin/pest
-tests/Feature/Qa` must pass; then the owner runs `qa:tasks-load` on the test site. Q12 asks about
-renumbering while testers are mid-term.
+tests/Feature/Qa` must pass; then the owner runs `qa:tasks-load` on the test site. They're inserted
+now and the tasks after them renumbered (owner's answer to Q12).
 
 ---
 
@@ -1091,23 +1123,29 @@ renumbering while testers are mid-term.
 
 ### Open questions (each with my recommendation)
 
-| # | Question | Recommendation |
-| --- | --- | --- |
-| Q1 | A pasted or filled block that would reach a collapsed group's columns: skip the hidden columns, or refuse? | **Refuse**, with "Show the &lt;group&gt; columns first, then paste again." A block from Excel has every task column, so skipping the hidden ones would shift values into the wrong tasks, and writing into hidden cells puts values where the professor can't see them. Refusing is one extra click and never wrong |
-| Q2 | Should full screen also hide the class's tabs (Students, Class record, Class settings)? They aren't in your list | **Yes**, with the class's code and section at the start of the toolbar. They're a 48px row the professor rarely needs while grading; leaving full screen brings them back |
-| Q3 | Esc's order: close a menu → stop editing → shrink a block → leave full screen? | **Yes.** Pressing Esc twice after typing can leave full screen; nothing is lost (it's only the layout) and the button brings it back. The alternative (only the button leaves) contradicts your decision |
-| Q4 | Keep "Delete &lt;title&gt;?" now that deleting can be undone? | **Keep it**, with "when you save" added. It deletes official scores that students see; one question is cheap |
-| Q5 | Should the arrow keys stop on computed columns and footer rows (today they're skipped)? | **Yes** for arrows (a screen reader user can't read the grades otherwise, and Excel does the same); Tab and Enter still skip them |
-| Q6 | Add Ctrl+S to save? Not in your list | **Yes**: Sheets and Excel professors press it by habit, and today it opens the browser's "Save page" |
-| Q7 | Hide the app footer on the Class record tab out of full screen too? | **Yes**: the page doesn't scroll there, so the footer would be cut off anyway |
-| Q8 | "Save, Discard, Undo and Redo as icons": Save too? | **Save keeps its words** ("Save 3 changes", an icon before them; on phones the icon and the number), because the count is how the professor knows what will be saved; Discard, Undo and Redo are icons |
-| Q9 | One-off sorting: per sheet, and forgotten when the record is opened again? | **Yes to both**: Excel's sheets sort independently, and a stored order would surprise a professor next week |
-| Q10 | One PR, or stacked PRs merged together (as T-JM-6)? | **Stacked**, one task: (a) back end and `lib/`; (b) the grid, toolbar, cell bar and status bar; (c) colours, full screen and touch; (d) Summary, e2e, screenshots, QA, checklist and the spec. Each is reviewable; together they're one change |
-| Q11 | `PATCH /api/tasks/{id}`, `DELETE /api/tasks/{id}` and `DELETE /api/class-sessions/{id}` won't be used by the app any more. Remove them? | **Keep them** for now (the spec lists them and nothing breaks); removing routes is its own small task if you want it |
-| Q12 | Two new QA tasks renumber QA-27 to QA-50. Insert them now, or at the end of the term after QA-50? | **Insert now** if no tester is past QA-26 on the test site; otherwise add them at the end until the term restarts. I couldn't check the test site's progress from here; `qa_assignments` points at `qa_task_id`, but I'm not sure how `qa:tasks-load` matches renumbered tasks, so this needs a look before loading |
-| Q13 | Values count in the computed columns when entered (Enter, Tab, an arrow, Done), not on each keystroke | **On entry**: grades don't flicker mid-number, and it's what spreadsheets do. Spec S3 says "as soon as it's entered" |
-| Q14 | `SPEC.md` §2's list of browser keys (S12) | **Fix it** in the same spec PR; optional |
-| Q15 | F3 (`criteria-3` text in the rule pill editor, 3.40:1) and F6 (the checklist's "coming soon") | **Separate small tasks**; outside T-JM-96's Areas |
+**The owner's answers (2026-12-03):** the new browser key (S10) stays in; Q1 yes, with the refusal
+explained (§2.9); Q2 the class's parts may show in full screen while relevant and compact (the
+class menu, §2.1); Q3 yes; Q4 yes; Q10 yes; Q12 insert now. The text above follows them. Q5–Q9,
+Q11 and Q13–Q15 are still open; the text follows my recommendations for them until you say
+otherwise.
+
+| # | Question | Recommendation | Owner |
+| --- | --- | --- | --- |
+| Q1 | A pasted or filled block that would reach a collapsed group's columns: skip the hidden columns, or refuse? | **Refuse**, explaining why. A block from Excel has every task column, so skipping the hidden ones would shift values into the wrong tasks, and writing into hidden cells puts values where the professor can't see them. Refusing is one extra click and never wrong | Yes, explained: §2.9 and the message in S8 |
+| Q2 | Should full screen also hide the class's tabs (Students, Class record, Class settings)? They aren't in your list | Hide the row; the class's code and section start the toolbar | The parts may show while relevant and compact: a menu named by the class's code and section, no row of its own |
+| Q3 | Esc's order: close a menu → stop editing → shrink a block → leave full screen? | **Yes.** Pressing Esc twice after typing can leave full screen; nothing is lost (it's only the layout) and the button brings it back. The alternative (only the button leaves) contradicts your decision | Yes |
+| Q4 | Keep "Delete &lt;title&gt;?" now that deleting can be undone? | **Keep it**, with "when you save" added. It deletes official scores that students see; one question is cheap | Yes |
+| Q5 | Should the arrow keys stop on computed columns and footer rows (today they're skipped)? | **Yes** for arrows (a screen reader user can't read the grades otherwise, and Excel does the same); Tab and Enter still skip them | Open |
+| Q6 | Add Ctrl+S to save? Not in your list | **Yes**: Sheets and Excel professors press it by habit, and today it opens the browser's "Save page" | Open |
+| Q7 | Hide the app footer on the Class record tab out of full screen too? | **Yes**: the page doesn't scroll there, so the footer would be cut off anyway | Open |
+| Q8 | "Save, Discard, Undo and Redo as icons": Save too? | **Save keeps its words** ("Save 3 changes", an icon before them; on phones the icon and the number), because the count is how the professor knows what will be saved; Discard, Undo and Redo are icons | Open |
+| Q9 | One-off sorting: per sheet, and forgotten when the record is opened again? | **Yes to both**: Excel's sheets sort independently, and a stored order would surprise a professor next week | Open |
+| Q10 | One PR, or stacked PRs merged together (as T-JM-6)? | **Stacked**, one task: (a) back end and `lib/`; (b) the grid, toolbar, cell bar and status bar; (c) colours, full screen and touch; (d) Summary, e2e, screenshots, QA, checklist and the spec. Each is reviewable; together they're one change | Yes |
+| Q11 | `PATCH /api/tasks/{id}`, `DELETE /api/tasks/{id}` and `DELETE /api/class-sessions/{id}` won't be used by the app any more. Remove them? | **Keep them** for now (the spec lists them and nothing breaks); removing routes is its own small task if you want it | Open |
+| Q12 | Two new QA tasks renumber QA-27 to QA-50. Insert them now, or at the end of the term after QA-50? | **Insert now** if no tester is past QA-26 on the test site; otherwise add them at the end until the term restarts. I couldn't check the test site's progress from here; `qa_assignments` points at `qa_task_id`, but I'm not sure how `qa:tasks-load` matches renumbered tasks, so this needs a look before loading | Insert now |
+| Q13 | Values count in the computed columns when entered (Enter, Tab, an arrow, Done), not on each keystroke | **On entry**: grades don't flicker mid-number, and it's what spreadsheets do. Spec S3 says "as soon as it's entered" | Open |
+| Q14 | `SPEC.md` §2's list of browser keys (S12) | **Fix it** in the same spec PR; optional | Open |
+| Q15 | F3 (`criteria-3` text in the rule pill editor, 3.40:1) and F6 (the checklist's "coming soon") | **Separate small tasks**; outside T-JM-96's Areas | Open |
 
 ### Risks
 
