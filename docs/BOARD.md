@@ -609,6 +609,33 @@ spec, and adds React screens and the API endpoints behind them.
   - Ctrl+Z and Ctrl+Y in the reason field and the task form act on that field only and don't change the record
   - Vitest covers each; an e2e test leaves with unsaved changes; the common checks pass
 
+### T-JM-96 · Professor: the class record redesign
+
+- State: todo
+- Areas: professor (features, pages); layout (`frontend/src/components/layout/PageShell.jsx`: the full-screen mode); `frontend/src/components/ui/` (dropdown-menu, context-menu and kbd, through the shadcn CLI); services (`frontend/src/services/classes.js`); backend-api (`PUT /api/classes/{id}/record`: `SaveClassRecordRequest`, `ClassRecordController` and their Pest tests); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`); docs/qa/ (`TASKS.md`, `COVERAGE.md`); `docs/BEHAVIOUR_CHECKLIST.md` (P10–P23); SPEC.md, spec/ (LOCK-spec, applying its approved text). No LOCK-data: no stored data changes
+- Spec: `spec/roles/professor.md` §5, §10, §11, `spec/api.md` §5.6, `spec/data-model.md` §5 (What stays in the browser) and `SPEC.md` §2 and §11, as approved and confirmed by the owner on 2026-12-03 in `docs/proposals/class-record-redesign.md` (S1–S12, one bundle; applied in this task's PR, after the build). The owner's decisions of 2026-12-03: one task in stacked PRs merged together; full screen by default, kept in this browser, with the class's parts in a compact menu; sheet tabs at the bottom; no grid library; Edit details and the deletes wait for Save; a paste into hidden columns is refused and says why. After T-JM-95 and T-JM-97
+- Done when:
+  - the Class record tab opens in full screen (no sidebar, header, footer, back link, class heading or class tabs; the class's parts in a compact menu named by its code and section), left with its button or Esc and kept in this browser; out of it the record fills the window; only the sheet scrolls, with its header rows and names frozen
+  - the toolbar is one row (Save with the reason, Discard, Undo, Redo, the cell tools, Keyboard shortcuts with Ctrl+/, View with the Number of items choice, Full screen); the cell bar names and edits the chosen cell; the status bar holds the sheet tabs, the messages and Count, Sum and Average
+  - cells are chosen first and edited second, with every key in the proposal's §2.3, as a W3C grid with roving tabindex; only the edited cell is a text box; rows keep one height (32px, 44px on touch)
+  - on touch screens a tap chooses a cell without the keyboard, the cell bar edits it, and marks have P, L, A and Clear
+  - headers are plain text with a ▾ menu and right-click; the + column adds a task or a session; colours, banding, tints, the focus cross and the corner marks follow the proposal's §2.6, every text pair at 4.5:1 or more
+  - paste, paste by name and fill skip the + columns, refuse to reach collapsed columns with the message that says why, and say what didn't fit; sorting is one-off; the selection is kept by student and column per sheet; the Summary sheet sorts and highlights; no Attainment row without outcomes
+  - Edit details, Delete task and Delete session wait for Save, show as pending, and undo and redo cover them; `PUT /api/classes/{id}/record` takes descriptions, `deletedTasks` and `deletedSessions` in its one transaction, with Pest tests; `vendor/bin/pint --test` passes
+  - one undo step per entered cell; Drop passes contrast
+  - every promise of spec §11 and T-JM-95 still holds (paste by name, Ctrl+C, Ctrl+D, Ctrl+R, Delete, undo, Fill empty cells with 0, + Today and + Next meeting, everyone present, collapsing, below passing with words, the beforeunload question, kept across tabs, "Leave without saving?", undo keys outside the sheet)
+  - Vitest covers each; the e2e professor flows are rewritten for the grid and add full screen, the pending deletes and a phone-sized run; the screenshots shoot the record in and out of full screen; QA-16, QA-20, QA-23 to QA-28 are rewritten and two tasks added after QA-26, renumbering the rest (`docs/qa/WRITING_TASKS.md`); `COVERAGE.md` and the checklist's P10–P23 match; every touched screen is checked at 375, 768, 1024 and 1440; the common checks pass
+
+### T-JM-97 · Tokens for the class record redesign
+
+- State: todo
+- Areas: `frontend/src/index.css` (a rule file, `docs/TEAM_WORKFLOW.md` §5)
+- Spec: none, and no behaviour change. The tokens and utility in `docs/proposals/class-record-redesign.md` §4, approved by the owner on 2026-12-03; merged before T-JM-96
+- Done when:
+  - `--record-band`, `--record-attendance`, `--record-muted-foreground` (with their `@theme inline` names), `--shadow-record-cross`, `--shadow-record-selected`, `--spacing-record-row` (44px under the touch condition) and the `record-band` utility are added inside their groups, with a comment each; nothing existing is reordered or reformatted
+  - the proposal's contrast table is checked again with the values as written
+  - lint, format check, build and tests pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
