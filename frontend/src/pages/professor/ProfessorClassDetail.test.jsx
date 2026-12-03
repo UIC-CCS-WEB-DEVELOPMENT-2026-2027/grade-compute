@@ -99,7 +99,8 @@ const RECORD_ROUTES = {
     }),
     "GET /classes/:id/score-changes": () => ({ data: [] }),
 };
-const anaLab = () => screen.getByLabelText("Lab 1 for Ana Cruz");
+// Ana's Lab 1 cell in the record's grid (her enrolment 10, task 1).
+const anaLab = () => document.querySelector('[data-cell="10|task:1"]');
 
 async function press(name, within_ = screen) {
     await act(async () => {
@@ -295,11 +296,17 @@ describe("ProfessorClassDetail", () => {
         );
     });
     describe("unsaved changes in the class record (T-JM-95)", () => {
-        async function typeScore() {
-            fireEvent.change(await screen.findByLabelText("Lab 1 for Ana Cruz"), {
-                target: { value: "40" },
-            });
+        // Types into Ana's Lab 1 cell as the grid takes it (T-JM-96): choose
+        // it, type, Enter.
+        async function typeScore(value = "40") {
+            await screen.findByRole("grid", { name: "Prelim sheet", hidden: true });
+            const cell = anaLab();
+            fireEvent.pointerDown(cell, { button: 0, pointerType: "mouse" });
+            fireEvent.keyDown(cell, { key: value.slice(0, 1) || "x" });
+            fireEvent.change(cell.querySelector("input"), { target: { value } });
+            fireEvent.keyDown(cell.querySelector("input"), { key: "Enter" });
         }
+        const shown = (cell) => cell.textContent.replace(" Unsaved", "");
 
         async function open(name) {
             await act(async () => {
@@ -317,7 +324,7 @@ describe("ProfessorClassDetail", () => {
             await open("Class settings");
             await open("Class record");
 
-            expect(anaLab().value).toBe("40");
+            expect(shown(anaLab())).toBe("40");
             expect(screen.queryByRole("alertdialog")).toBeNull();
         });
 
@@ -335,7 +342,7 @@ describe("ProfessorClassDetail", () => {
             ).toBeTruthy();
             await press("Stay", within(dialog));
             expect(screen.queryByRole("alertdialog")).toBeNull();
-            expect(anaLab().value).toBe("40");
+            expect(shown(anaLab())).toBe("40");
 
             await open("All classes");
             await press("Leave", within(await screen.findByRole("alertdialog")));
@@ -350,7 +357,7 @@ describe("ProfessorClassDetail", () => {
 
             // Typed back to what was saved: nothing to lose.
             await open("Prelim");
-            fireEvent.change(anaLab(), { target: { value: "" } });
+            await typeScore("");
             await open("All classes");
             expect(await screen.findByText("All classes page")).toBeTruthy();
         });

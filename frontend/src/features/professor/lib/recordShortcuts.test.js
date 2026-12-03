@@ -4,8 +4,6 @@
 import { describe, expect, it } from "vitest";
 import {
     applyOrder,
-    blockCells,
-    fillBlock,
     matchRowsByName,
     nextMeeting,
     nextTaskTitle,
@@ -15,7 +13,6 @@ import {
     selectionStats,
     sortOrder,
     sortRows,
-    toTsv,
 } from "./recordShortcuts.js";
 
 describe("nextTaskTitle", () => {
@@ -95,54 +92,6 @@ describe("pasting by name", () => {
     });
 });
 
-describe("the selected block", () => {
-    const sel = { anchor: { row: 2, column: 3 }, focus: { row: 0, column: 1 } };
-
-    it("lists its cells row by row, whichever way it was dragged", () => {
-        expect(blockCells(sel)).toEqual([
-            [
-                [0, 1],
-                [0, 2],
-                [0, 3],
-            ],
-            [
-                [1, 1],
-                [1, 2],
-                [1, 3],
-            ],
-            [
-                [2, 1],
-                [2, 2],
-                [2, 3],
-            ],
-        ]);
-    });
-
-    it("fills down from its top cell and right from its left cell", () => {
-        const values = { "0,1": "9", "0,2": "8", "1,1": "", "2,1": "4", "1,2": "x" };
-        const read = (row, column) => values[`${row},${column}`] ?? "";
-        const small = { anchor: { row: 0, column: 1 }, focus: { row: 2, column: 2 } };
-        expect(fillBlock(small, "down", read)).toEqual([
-            { row: 1, column: 1, value: "9" },
-            { row: 2, column: 1, value: "9" },
-            { row: 1, column: 2, value: "8" },
-            { row: 2, column: 2, value: "8" },
-        ]);
-        expect(fillBlock(small, "right", read)).toEqual([
-            { row: 0, column: 2, value: "9" },
-            { row: 1, column: 2, value: "" },
-            { row: 2, column: 2, value: "4" },
-        ]);
-    });
-
-    it("copies as rows and tabs for a spreadsheet", () => {
-        const read = (row, column) => `${row}${column}`;
-        expect(toTsv({ anchor: { row: 0, column: 0 }, focus: { row: 1, column: 1 } }, read)).toBe(
-            "00\t01\n10\t11",
-        );
-    });
-});
-
 describe("sortRows", () => {
     const rows = [
         { name: "Bea", grade: 80, absences: 1 },
@@ -213,6 +162,9 @@ describe("where a pasted block goes (T-JM-96)", () => {
         expect(refused).toEqual({ cells: [], hiddenGroup: "Quizzes", leftOver: 0 });
         expect(pasteMessage(refused)).toBe(
             "This block reaches the hidden Quizzes columns. Show them first, then paste again, so each value lands on its own task.",
+        );
+        expect(pasteMessage(refused, "fill")).toBe(
+            "This block reaches the hidden Quizzes columns. Show them first, then fill again, so each value lands on its own task.",
         );
         expect(pasteMessage({ hiddenGroup: null, leftOver: 0 })).toBe("");
     });
