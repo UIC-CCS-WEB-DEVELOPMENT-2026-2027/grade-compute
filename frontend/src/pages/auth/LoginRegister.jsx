@@ -23,7 +23,7 @@ import sparkle from "@/assets/decorative-sparkle.svg";
 import sparkleSmall from "@/assets/decorative-sparkle-small.svg";
 import sparkleTiny from "@/assets/decorative-sparkle-tiny.svg";
 import { cn } from "@/lib/utils";
-import { AcademicPreview } from "@/features/auth/components/AcademicPreview";
+import { TryItHero } from "@/features/auth/components/TryItHero";
 import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
 
 const ROLE_LABELS = { student: "Student", professor: "Professor", parent: "Parent" };
@@ -154,7 +154,7 @@ export function LoginRegister() {
                         </span>
                     </strong>
                 </header>
-                <div className="relative mt-10 mb-10 ml-5 max-w-140 animate-auth-enter animate-delay-80 motion-reduce:animate-auth-fade-in max-md:hidden xl:ml-22">
+                <div className="relative z-10 mt-10 mb-10 ml-5 max-w-140 animate-auth-enter animate-delay-80 motion-reduce:animate-auth-fade-in max-md:hidden xl:ml-22">
                     <p className="m-0 type-caption tracking-wider text-muted-foreground">
                         A CLEARER PATH TO HIGH POTENTIAL
                     </p>
@@ -167,7 +167,7 @@ export function LoginRegister() {
                         <span>• Simulate your targets</span>
                         <span>• Learn with confidence</span>
                     </div>
-                    <AcademicPreview />
+                    <TryItHero />
                 </div>
                 {[
                     [sparkle, "top-3/5 left-1/7"],
