@@ -636,6 +636,17 @@ spec, and adds React screens and the API endpoints behind them.
   - the proposal's contrast table is checked again with the values as written
   - lint, format check, build and tests pass
 
+### T-JM-99 · Professor: copy and paste in the class record on Safari
+
+- State: todo
+- Areas: professor (`frontend/src/features/professor/components/RecordGrid.jsx`, `ClassRecord.jsx` and their tests, only if a fix is needed); `docs/BEHAVIOUR_CHECKLIST.md` (P22)
+- Spec: none, unless the check finds a behaviour that differs from `spec/roles/professor.md` §11. Owner request, 2026-12-03. Found in T-JM-96 (risk R1): the class record's grid copies and pastes through the browser's copy and paste events while a cell, not a text box, has the focus. Checked with real keys in Chromium and Firefox; Playwright's Windows build of WebKit pastes into the grid but doesn't copy out of it, which may be that build's clipboard rather than Safari's. Needs a Mac (and, if one is at hand, an iPhone or iPad)
+- Done when:
+  - on Safari on a Mac, with the demo class (`php artisan app:demo-roster`): ⌘C on a selected block pastes into Numbers or Google Sheets as rows and columns; ⌘V of a block from a spreadsheet fills the grid; a block pasted onto a name pastes by name; Copy and Paste in a cell's menu do the same
+  - on Safari on an iPhone or iPad, if one is available: the cell bar's field takes a pasted score, and Copy from the cell tools copies a block
+  - anything that fails is fixed (keeping Chromium and Firefox working), with a test where one can catch it; the result, browser versions included, goes in the PR and in the checklist's P22
+  - lint, format check, build and tests pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
