@@ -1,7 +1,14 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useState } from "react";
+import {
+    createBrowserRouter,
+    createRoutesFromElements,
+    Outlet,
+    Route,
+    RouterProvider,
+} from "react-router-dom";
 import { RequireRole } from "./RequireRole";
 import { RequireStudent } from "./RequireStudent";
+import { RethrowRouteError } from "./RethrowRouteError";
 import { RouteChangeFocus } from "./RouteChangeFocus";
 import { ROLES } from "./roles";
 
@@ -116,230 +123,246 @@ function PageLoading() {
     );
 }
 
-export function App() {
+// Every page: focus moves to its heading after a route change, and the page
+// loading message shows while its chunk downloads.
+function AppLayout() {
     return (
-        <Router>
+        <>
             <RouteChangeFocus />
             <Suspense fallback={<PageLoading />}>
-                <Routes>
-                    {/* Public / Authentication */}
-                    <Route path="/" element={<LoginRegister />} />
-                    <Route path="/changelog" element={<Changelog />} />
-
-                    {/* Every role */}
-                    <Route
-                        path="/settings"
-                        element={
-                            <RequireRole roles={ROLES}>
-                                <GlobalSettings />
-                            </RequireRole>
-                        }
-                    />
-
-                    {/* Student Workspace (Phase 1 Focus) */}
-                    <Route
-                        path="/student/dashboard"
-                        element={
-                            <RequireStudent>
-                                <StudentDashboard />
-                            </RequireStudent>
-                        }
-                    />
-                    <Route
-                        path="/student/subject"
-                        element={
-                            <RequireStudent>
-                                <SubjectMenu />
-                            </RequireStudent>
-                        }
-                    />
-                    <Route
-                        path="/student/subject/:subjectId/sandbox"
-                        element={
-                            <RequireStudent>
-                                <TargetGradeSandboxPage />
-                            </RequireStudent>
-                        }
-                    />
-                    <Route
-                        path="/student/subject/:subjectId"
-                        element={
-                            <RequireStudent>
-                                <SubjectDetail />
-                            </RequireStudent>
-                        }
-                    />
-                    <Route
-                        path="/student/rules"
-                        element={
-                            <RequireStudent>
-                                <GradeRules />
-                            </RequireStudent>
-                        }
-                    />
-                    <Route
-                        path="/student/rules/new"
-                        element={
-                            <RequireStudent>
-                                <RuleDetailPage isNew />
-                            </RequireStudent>
-                        }
-                    />
-                    <Route
-                        path="/student/rules/:ruleId"
-                        element={
-                            <RequireStudent>
-                                <RuleDetailPage />
-                            </RequireStudent>
-                        }
-                    />
-
-                    {/* Professor Workspace */}
-                    <Route
-                        path="/professor/classes"
-                        element={
-                            <RequireRole roles={PROFESSOR}>
-                                <ProfessorClasses />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/professor/rules"
-                        element={
-                            <RequireRole roles={PROFESSOR}>
-                                <GradeRules />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/professor/rules/new"
-                        element={
-                            <RequireRole roles={PROFESSOR}>
-                                <RuleDetailPage isNew />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/professor/rules/:ruleId"
-                        element={
-                            <RequireRole roles={PROFESSOR}>
-                                <RuleDetailPage />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/professor/classes/:classId"
-                        element={
-                            <RequireRole roles={PROFESSOR}>
-                                <ProfessorClassDetail />
-                            </RequireRole>
-                        }
-                    />
-
-                    {/* Administrator Workspace */}
-                    <Route
-                        path="/admin"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminOverview />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/professors"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminProfessors />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/requests"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminRequests />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/accounts"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminAccounts />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/accounts/:userId"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminAccount />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/classes"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminClasses />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/classes/:classId"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminClass />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/subjects"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminSubjects />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/parent-links"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminParentLinks />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/admin/activity"
-                        element={
-                            <RequireRole roles={ADMIN}>
-                                <AdminActivity />
-                            </RequireRole>
-                        }
-                    />
-
-                    {/* Parent Portal */}
-                    <Route
-                        path="/parent"
-                        element={
-                            <RequireRole roles={PARENT}>
-                                <ParentStudents />
-                            </RequireRole>
-                        }
-                    />
-                    <Route
-                        path="/parent/students/:studentId"
-                        element={
-                            <RequireRole roles={PARENT}>
-                                <ParentStudent />
-                            </RequireRole>
-                        }
-                    />
-
-                    {/* Fallback route for unknown URLs */}
-                    <Route path="*" element={<NotFound />} />
-                </Routes>
+                <Outlet />
             </Suspense>
-        </Router>
+        </>
     );
+}
+
+// A page's error goes on to the app-wide error boundary, as before, rather than
+// the data router's own error screen.
+const routes = createRoutesFromElements(
+    <Route element={<AppLayout />} errorElement={<RethrowRouteError />}>
+        {/* Public / Authentication */}
+        <Route path="/" element={<LoginRegister />} />
+        <Route path="/changelog" element={<Changelog />} />
+
+        {/* Every role */}
+        <Route
+            path="/settings"
+            element={
+                <RequireRole roles={ROLES}>
+                    <GlobalSettings />
+                </RequireRole>
+            }
+        />
+
+        {/* Student Workspace (Phase 1 Focus) */}
+        <Route
+            path="/student/dashboard"
+            element={
+                <RequireStudent>
+                    <StudentDashboard />
+                </RequireStudent>
+            }
+        />
+        <Route
+            path="/student/subject"
+            element={
+                <RequireStudent>
+                    <SubjectMenu />
+                </RequireStudent>
+            }
+        />
+        <Route
+            path="/student/subject/:subjectId/sandbox"
+            element={
+                <RequireStudent>
+                    <TargetGradeSandboxPage />
+                </RequireStudent>
+            }
+        />
+        <Route
+            path="/student/subject/:subjectId"
+            element={
+                <RequireStudent>
+                    <SubjectDetail />
+                </RequireStudent>
+            }
+        />
+        <Route
+            path="/student/rules"
+            element={
+                <RequireStudent>
+                    <GradeRules />
+                </RequireStudent>
+            }
+        />
+        <Route
+            path="/student/rules/new"
+            element={
+                <RequireStudent>
+                    <RuleDetailPage isNew />
+                </RequireStudent>
+            }
+        />
+        <Route
+            path="/student/rules/:ruleId"
+            element={
+                <RequireStudent>
+                    <RuleDetailPage />
+                </RequireStudent>
+            }
+        />
+
+        {/* Professor Workspace */}
+        <Route
+            path="/professor/classes"
+            element={
+                <RequireRole roles={PROFESSOR}>
+                    <ProfessorClasses />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/professor/rules"
+            element={
+                <RequireRole roles={PROFESSOR}>
+                    <GradeRules />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/professor/rules/new"
+            element={
+                <RequireRole roles={PROFESSOR}>
+                    <RuleDetailPage isNew />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/professor/rules/:ruleId"
+            element={
+                <RequireRole roles={PROFESSOR}>
+                    <RuleDetailPage />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/professor/classes/:classId"
+            element={
+                <RequireRole roles={PROFESSOR}>
+                    <ProfessorClassDetail />
+                </RequireRole>
+            }
+        />
+
+        {/* Administrator Workspace */}
+        <Route
+            path="/admin"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminOverview />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/professors"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminProfessors />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/requests"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminRequests />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/accounts"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminAccounts />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/accounts/:userId"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminAccount />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/classes"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminClasses />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/classes/:classId"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminClass />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/subjects"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminSubjects />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/parent-links"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminParentLinks />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/admin/activity"
+            element={
+                <RequireRole roles={ADMIN}>
+                    <AdminActivity />
+                </RequireRole>
+            }
+        />
+
+        {/* Parent Portal */}
+        <Route
+            path="/parent"
+            element={
+                <RequireRole roles={PARENT}>
+                    <ParentStudents />
+                </RequireRole>
+            }
+        />
+        <Route
+            path="/parent/students/:studentId"
+            element={
+                <RequireRole roles={PARENT}>
+                    <ParentStudent />
+                </RequireRole>
+            }
+        />
+
+        {/* Fallback route for unknown URLs */}
+        <Route path="*" element={<NotFound />} />
+    </Route>,
+);
+
+// A data router, so a screen can ask before the professor leaves with unsaved
+// changes (useBlocker, T-JM-95). It's made when the app first renders, reading
+// the address then, as <BrowserRouter> did.
+export function App() {
+    const [router] = useState(() => createBrowserRouter(routes));
+    return <RouterProvider router={router} />;
 }

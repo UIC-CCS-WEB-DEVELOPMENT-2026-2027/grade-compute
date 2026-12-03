@@ -4,7 +4,7 @@
 // whole record, refused cells, a 409, discarding, the Summary sheet, a task's
 // menu, and where the Number of items row goes.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -68,11 +68,11 @@ function renderRecord({
         "GET /classes/:id/score-changes": () => ({ data: [] }),
         ...routes,
     });
-    render(
-        <MemoryRouter initialEntries={[entry]}>
-            <ClassRecord schoolClass={schoolClass} />
-        </MemoryRouter>,
+    const router = createMemoryRouter(
+        [{ path: "*", element: <ClassRecord schoolClass={schoolClass} /> }],
+        { initialEntries: [entry] },
     );
+    render(<RouterProvider router={router} />);
     return server;
 }
 
@@ -597,5 +597,33 @@ describe("ClassRecord shortcuts", () => {
         const asked = new Event("beforeunload", { cancelable: true });
         window.dispatchEvent(asked);
         expect(asked.defaultPrevented).toBe(true);
+    });
+
+    it("leaves the record alone on Ctrl+Z and Ctrl+Y in the reason and the task form (T-JM-95)", async () => {
+        renderRecord();
+        await screen.findByRole("region", { name: "Prelim sheet" });
+        type("Lab 1 for Ben Dela Cruz", "30");
+
+        const reason = screen.getByLabelText("Reason for changing saved scores (optional)");
+        const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true });
+        fireEvent(reason, undo);
+        expect(undo.defaultPrevented).toBe(false);
+        expect(cell("Ben Dela Cruz").value).toBe("30");
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        });
+        await act(async () => {
+            fireEvent.click(await screen.findByRole("button", { name: "Edit details" }));
+        });
+        const dialog = await screen.findByRole("dialog");
+        const name = within(dialog).getByLabelText("Task name");
+        press(name, "z", { ctrlKey: true });
+        press(name, "y", { ctrlKey: true });
+        expect(cell("Ben Dela Cruz").value).toBe("30");
+
+        // In the sheet itself the keys still undo.
+        press(cell("Ben Dela Cruz"), "z", { ctrlKey: true });
+        expect(cell("Ben Dela Cruz").value).toBe("");
     });
 });

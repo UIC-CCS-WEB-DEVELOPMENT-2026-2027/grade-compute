@@ -3,7 +3,9 @@
 // details, with a tab per part (?tab=): Students (the class code, the roster
 // and missing tasks), Class record (?tab=scores: the sheets of tasks, official
 // scores, grades and attendance; ?tab=attendance opens it too, T-JM-87) and
-// Class settings.
+// Class settings. Once opened, the class record stays mounted while another
+// tab shows, so its unsaved changes are kept (T-JM-95).
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -41,6 +43,8 @@ export function ProfessorClassDetail() {
     // Attendance is on the class record's sheets (T-JM-87): its old address opens them.
     const asked = searchParams.get("tab") === "attendance" ? "scores" : searchParams.get("tab");
     const tab = TABS.some(([key]) => key === asked) ? asked : "students";
+    const [recordOpened, setRecordOpened] = useState(tab === "scores");
+    if (tab === "scores" && !recordOpened) setRecordOpened(true);
 
     let body;
     if (classRead.error?.response?.status === 404) {
@@ -98,7 +102,7 @@ export function ProfessorClassDetail() {
                         <JoinCodeCard schoolClass={schoolClass} onChanged={classRead.setData} />
                         <ClassStudents schoolClass={schoolClass} />
                     </TabsContent>
-                    <TabsContent value="scores">
+                    <TabsContent value="scores" keepMounted={recordOpened}>
                         <ClassRecord schoolClass={schoolClass} />
                     </TabsContent>
                     <TabsContent value="settings">

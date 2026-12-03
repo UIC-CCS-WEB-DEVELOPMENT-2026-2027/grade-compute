@@ -411,3 +411,4 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-03:** `spec/roles/professor.md` §5, §8, §11 and `spec/features.md`: the class record's toolbar, the term an unused address opens, and the role workflow's archived path (T-JM-90, owner approved, 2026-12-03).
 - **2026-12-03:** F26 and F13 (spec/features.md), "Where things are": the public What's new page and its footer and login links (T-JM-93, owner approved).
 - **2026-12-03:** F1 and §9: the try-it hero on the sign-in page, with student and professor modes (T-12, owner approved).
+- **2026-12-03:** `spec/roles/professor.md` §11: unsaved changes in the class record are kept across the class's tabs and leaving the class's page asks first; undo keys in a field outside the sheet undo that field only (T-JM-95, owner approved).

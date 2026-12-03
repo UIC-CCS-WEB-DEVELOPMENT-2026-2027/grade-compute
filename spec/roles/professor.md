@@ -356,7 +356,8 @@ professor who used the Excel sheets).
 - **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right
   from its left cell.
 - **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes
-  (typing, pastes and fills alike). Saving or discarding clears them.
+  (typing, pastes and fills alike). Saving or discarding clears them. In a field outside the sheet
+  (the reason, the task form), the keys undo that field's own typing only.
 - **The toolbar** ("Working with cells") does the same without keys, for touch screens: **Undo**,
   **Redo**, **Select to here** (choose a cell, press it, then choose the block's last cell),
   **Copy**, **Clear**, **Fill down** and **Fill right**. A line under it lists the keys.
@@ -381,8 +382,11 @@ professor who used the Excel sheets).
 - **Highlighting:** a term grade below the rule's passing grade shows on the warning colour's tint
   with "Below passing" in its name for screen readers; a status of Consult or Drop shows on that
   tint (Drop in the destructive colour), beside its word.
-- **Unsaved changes:** closing or reloading the tab with unsaved changes asks first (the browser's
-  own question).
+- **Unsaved changes:** they're kept while the professor switches to the class's Students or Class
+  settings tab and back. Leaving the class's page inside CompUGrade (a link, the sidebar or the
+  browser's Back button) with unsaved changes asks first: "Leave without saving?" ("Your &lt;n&gt;
+  unsaved changes in this class record will be lost.", **Stay** or **Leave**). Closing or
+  reloading the tab asks too (the browser's own question).
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 
