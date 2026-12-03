@@ -6,8 +6,6 @@ import {
     addStudent,
     createClass,
     deleteClass,
-    deleteSession,
-    deleteTask,
     fetchAttendance,
     fetchClass,
     fetchClassScoreChanges,
@@ -18,7 +16,6 @@ import {
     saveRecord,
     turnOffJoinCode,
     updateClass,
-    updateTask,
 } from "./classes.js";
 
 const CLASS = { id: 4, subjectCode: "QA203", joinCode: "ABCD2345", updatedAt: "t1" };
@@ -83,23 +80,16 @@ describe("classes service", () => {
         expect(server.callsTo("DELETE", "/classes/4/students/101")).toHaveLength(1);
     });
 
-    it("edits and deletes a task, saves the class record and reads the score changes (T-JM-86)", async () => {
-        const saved = { tasks: [{ id: 9, key: "new-1" }], scores: [] };
+    it("saves the class record, deletions included, and reads the score changes (T-JM-86, T-JM-96)", async () => {
+        const saved = { tasks: [{ id: 9, key: "new-1" }], scores: [], deletedTasks: [8] };
         const server = fakeApi({
-            "PATCH /tasks/:id": ({ body }) => ({ data: { id: 9, ...body } }),
-            "DELETE /tasks/:id": () => ({ status: 204 }),
             "PUT /classes/:id/record": () => ({ data: saved }),
             "GET /classes/:id/score-changes": () => ({ data: [{ id: 1 }] }),
         });
 
-        await updateTask(9, { maxScore: 60 }, "t1");
-        expect(server.callsTo("PATCH", "/tasks/9")[0].body).toEqual({
-            maxScore: 60,
-            updatedAt: "t1",
-        });
-        await deleteTask(9);
         const payload = {
             tasks: [{ id: null, key: "new-1", title: "Lab 1" }],
+            deletedTasks: [{ id: 8, updatedAt: "t1" }],
             scores: [{ taskId: "new-1", enrolmentId: 1, officialScore: "4", updatedAt: null }],
         };
         expect(await saveRecord(4, payload)).toEqual(saved);
@@ -107,14 +97,9 @@ describe("classes service", () => {
         expect(await fetchClassScoreChanges(4)).toEqual([{ id: 1 }]);
     });
 
-    it("reads attendance and deletes a session (T-JM-69, T-JM-87)", async () => {
-        const server = fakeApi({
-            "GET /classes/:id/attendance": () => ({ data: [] }),
-            "DELETE /class-sessions/:id": () => ({ status: 204 }),
-        });
+    it("reads attendance (T-JM-69, T-JM-87)", async () => {
+        fakeApi({ "GET /classes/:id/attendance": () => ({ data: [] }) });
 
         expect(await fetchAttendance(4)).toEqual([]);
-        await deleteSession(3);
-        expect(server.callsTo("DELETE", "/class-sessions/3")).toHaveLength(1);
     });
 });

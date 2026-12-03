@@ -74,24 +74,13 @@ export async function removeStudent(classId, studentId) {
     notifyDataChanged();
 }
 
-// PATCH /api/tasks/{id}: title, description or maxScore, with the updatedAt it
-// was loaded with. 422 "Some scores are higher than this maximum."
-export async function updateTask(id, fields, updatedAt) {
-    const response = await api.patch(`/tasks/${id}`, { ...fields, updatedAt });
-    notifyDataChanged();
-    return response.data.data;
-}
-
-// DELETE /api/tasks/{id}: the task and its scores.
-export async function deleteTask(id) {
-    await api.delete(`/tasks/${id}`);
-    notifyDataChanged();
-}
-
 // PUT /api/classes/{id}/record: the class record's one save (T-JM-86), all or
-// nothing. payload: { tasks, scores, reason } (features/professor/lib/record.js
-// getRecordPayload). 422 with errors by path; 409 with { tasks, scores } as
-// they are now in `current`. Returns { tasks (each new one with its key), scores }.
+// nothing, task details and deleted tasks and sessions included (T-JM-96).
+// payload: { tasks, deletedTasks, scores, sessions, deletedSessions, marks,
+// reason } (features/professor/lib/record.js getRecordPayload and
+// recordAttendance.js getAttendancePayload). 422 with errors by path; 409 with
+// { tasks, scores } as they are now in `current`. Returns { tasks (each new one
+// with its key), scores, sessions, marks, deletedTasks, deletedSessions }.
 export async function saveRecord(classId, payload) {
     const response = await api.put(`/classes/${classId}/record`, payload);
     notifyDataChanged();
@@ -110,10 +99,4 @@ export async function fetchClassScoreChanges(classId, { signal } = {}) {
 export async function fetchAttendance(classId, { signal } = {}) {
     const response = await api.get(`/classes/${classId}/attendance`, { signal });
     return response.data.data;
-}
-
-// DELETE /api/class-sessions/{id}: the session and its marks.
-export async function deleteSession(sessionId) {
-    await api.delete(`/class-sessions/${sessionId}`);
-    notifyDataChanged();
 }
