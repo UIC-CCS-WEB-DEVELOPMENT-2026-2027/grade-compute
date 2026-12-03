@@ -117,6 +117,25 @@ You can also register a new account from the sign-in page. Each student only see
 
 ---
 
+## 📝 Changelog
+
+### [1.2.0] – 2026-12-03
+**Summary:** Professors keep their grades in a class record that works like their grading spreadsheet.
+
+#### Added
+- The class record: one sheet per term and a Summary sheet, laid out like the school's grading sheets, with computed columns and pass/fail rows (#264)
+- Attendance on each term's sheet, with absences and the Active, Consult or Drop status (#265)
+- Spreadsheet shortcuts: block copy and paste (also by student name), fill down and right, undo and redo, and quick-add buttons for tasks and meetings (#266)
+- A demo class of 40 students with Prelim scores (#263)
+
+#### Changed
+- One Save stores a term's tasks, scores, meetings and marks together; the class record replaces the Scores and Attendance tabs (#264, #265)
+- Grades below passing and Consult or Drop are marked with words, not colour alone (#266)
+
+Earlier versions (1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
+
+---
+
 ## 🛠 Tech Stack
 * **Front end:** React 19 with Vite, JavaScript; React Router; Recharts; Axios
 * **UI:** shadcn/ui on Base UI (`frontend/src/components/ui/`), lucide icons, Tailwind CSS v4; fonts Khand (headings) and General Sans (body)
