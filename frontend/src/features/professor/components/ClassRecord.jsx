@@ -59,7 +59,6 @@ import {
     getComputedValues,
     getOpeningTerm,
     getOutcomeFooters,
-    getPassSummary,
     getRecordErrors,
     getRecordPayload,
     getRecordTasks,
@@ -99,6 +98,7 @@ import {
 } from "@/features/professor/lib/recordAttendance";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { getPassSummary } from "@/lib/passSummary";
 import { getClassTerms } from "@/lib/terms";
 import {
     deleteSession,
