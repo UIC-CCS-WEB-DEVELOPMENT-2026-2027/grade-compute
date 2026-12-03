@@ -1,7 +1,8 @@
-// The professor's workspace against the real API (T-JM-79, T-JM-86;
+// The professor's workspace against the real API (T-JM-79, T-JM-86, T-JM-95;
 // spec/roles/professor.md): a class and its code, the roster, the class record
-// with a task typed in and a pasted block, the demo roster's 40 students, and the
-// class's settings with attendance. Each test makes its own professor (and
+// with a task typed in and a pasted block, its unsaved changes kept and asked
+// about before leaving, the demo roster's 40 students, and the class's settings
+// with attendance. Each test makes its own professor (and
 // students) with testData.js, so none of them goes past the API's limits or
 // changes the seed data; the demo roster's test makes the demo class again first.
 import { expect, test } from "@playwright/test";
@@ -139,6 +140,39 @@ test("the class record takes a typed task and a pasted block, refuses a bad cell
     await expect(studentPage.getByText("45 / 50").first()).toBeVisible();
     await expect(studentPage.getByText("Locked · Official").first()).toBeVisible();
     await context.close();
+});
+
+test("the class record keeps unsaved changes across the class's tabs and asks before leaving", async ({
+    page,
+}) => {
+    // T-JM-95: the Students tab and back keeps them; Back and a link ask first.
+    const professor = createAccount("professor", "Prof. Leave Keeper");
+    const ana = createStudent("Ana Leave");
+    createTeachingClass(professor, { code: "E2E304", name: "Leave Subject", students: [ana] });
+    await signInTo(page, professor, "/professor/classes");
+    await page.getByRole("link", { name: /Leave Subject/ }).click();
+    await page.getByRole("tab", { name: "Class record" }).click();
+    const sheet = page.getByRole("region", { name: "Prelim sheet" });
+    await sheet.getByLabel("Task name of a new Labs task").fill("Lab 1");
+    await sheet.getByLabel("Number of items of Lab 1").fill("50");
+    const anaCell = sheet.getByLabel("Lab 1 for Ana Leave");
+    await anaCell.fill("40");
+
+    await page.getByRole("tab", { name: "Students" }).click();
+    await page.getByRole("tab", { name: "Class record" }).click();
+    await expect(anaCell).toHaveValue("40");
+
+    const dialog = page.getByRole("alertdialog");
+    await page.goBack();
+    await expect(dialog).toContainText("Leave without saving?");
+    await expect(dialog).toContainText("Your 2 unsaved changes in this class record will be lost.");
+    await dialog.getByRole("button", { name: "Stay" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(anaCell).toHaveValue("40");
+
+    await page.getByRole("link", { name: "All classes", exact: true }).click();
+    await dialog.getByRole("button", { name: "Leave" }).click();
+    await expect(page).toHaveURL(/\/professor\/classes$/);
 });
 
 test("the demo roster's class takes 40 pasted scores in one save, and sums up its Prelim", async ({
