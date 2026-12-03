@@ -611,7 +611,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-96 · Professor: the class record redesign
 
-- State: claimed by June-05 on 2026-12-03, branch Manla_feat-record-redesign
+- State: done in PRs #279 to #282
 - Areas: professor (features, pages); layout (`frontend/src/components/layout/PageShell.jsx`: the full-screen mode); `frontend/src/components/ui/` (dropdown-menu, context-menu and kbd, through the shadcn CLI); services (`frontend/src/services/classes.js`); backend-api (`PUT /api/classes/{id}/record`: `SaveClassRecordRequest`, `ClassRecordController` and their Pest tests); tooling (`frontend/e2e/`, `frontend/scripts/screenshots.mjs`); docs/qa/ (`TASKS.md`, `COVERAGE.md`); `docs/BEHAVIOUR_CHECKLIST.md` (P10–P23); SPEC.md, spec/ (LOCK-spec, applying its approved text). No LOCK-data: no stored data changes
 - Spec: `spec/roles/professor.md` §5, §10, §11, `spec/api.md` §5.6, `spec/data-model.md` §5 (What stays in the browser) and `SPEC.md` §2 and §11, as approved and confirmed by the owner on 2026-12-03 in `docs/archive/proposals/class-record-redesign.md` (S1–S12, one bundle; applied in this task's PR, after the build). The owner's decisions of 2026-12-03: one task in stacked PRs merged together; full screen by default, kept in this browser, with the class's parts in a compact menu; sheet tabs at the bottom; no grid library; Edit details and the deletes wait for Save; a paste into hidden columns is refused and says why. After T-JM-95 and T-JM-97
 - Done when:
@@ -1048,5 +1048,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-96 since 2026-12-03
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
