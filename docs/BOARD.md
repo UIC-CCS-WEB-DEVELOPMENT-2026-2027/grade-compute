@@ -335,6 +335,26 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: spec/api.md §5.3 (each enrolment carries its own verification request); spec/roles/professor.md §6 step 5. Bug found in T-JM-53 (owner decision, 2026-12-01). No migration, no spec change
 - Done when: after a student's own subject is linked to a professor's class, the other students in that class get `verificationRequest: null` in `GET /api/enrolments` and `GET /api/enrolments/{id}`, and the linked student still gets their own request; Pest tests cover both
 
+### T-JM-100 · API collection for contract testing (Bruno)
+
+- State: proposed
+- Label: checklist
+- Areas: a new `bruno/` folder at the repository root; `AGENTS.md` §4 (the Test row) and §5 (the folder)
+- Spec: CC013.23 deliverables, BE 7 and T 1 ("verify all endpoints via Postman / Bruno contract testing"). Owner request, 2026-12-09. Bruno keeps its collection as plain-text files in git; Postman instead if the owner prefers. Bruno is a desktop tool, not a project dependency. No spec change, no behaviour change
+- Done when:
+  - the collection has a request for every endpoint in `spec/api.md` §5, grouped as §5 groups them, each with checks on its status code and the shape of its answer, including the 401, 403, 404 and 422 cases `spec/api.md` §2 and §4 list
+  - it signs in the way the React app does (the CSRF cookie, then `POST /api/login`) with the seed accounts; if the tool can't carry the session cookie, the task stops and asks the owner
+  - one environment for the local API (`http://127.0.0.1:8000`) and one for the QA test site; no password or key is saved in the collection (they come from a git-ignored local file)
+  - the whole collection passes against a fresh `php artisan migrate:fresh --seed`; how to run it is written down next to it
+
+### T-JM-101 · Read caching with Cache::remember
+
+- State: proposed
+- Label: checklist
+- Areas: backend-api (the controllers of the reads chosen), backend-data (`backend/app/Models/`, to forget the cache when a record changes); backend tests
+- Spec: CC013.23 deliverables, BE 10 ("read caching (Cache::remember)"). Owner request, 2026-12-09. The cache store is already `database` (`render.yaml`, `.env.example`). Which reads are cached is decided with the owner before work starts: reads that many users make and that rarely change (for example the level templates and the subject list), never a student's own scores. No spec change, no behaviour change
+- Done when: the chosen reads use `Cache::remember` with a key per read (and per account where the answer depends on who asks); every write that changes what they return forgets that key, so no screen ever shows stale data; Pest tests show a second read doesn't query the database and that a write makes the next read fresh; `docs/defense/backend.md` says what is cached and why
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -1048,6 +1068,86 @@ owner makes its decisions during implementation.
   - run locally, `npx playwright test` starts the API on a database of its own, made fresh with the seed data before each run, as CI does (`DB_CONNECTION=sqlite`, a separate file, `migrate:fresh --seed`), and never reads or writes the developer's database; an API already running on port 8000 isn't reused for it
   - the administrator's "links one request" test finds its request whatever else the list holds (for example by filtering the list to its status, or searching for its student)
   - the e2e suite passes twice in a row locally, and in CI; `AGENTS.md` §4's Test row says where the local runs keep their data
+
+### T-JM-102 · CI required before anything lands on main
+
+- State: proposed
+- Label: checklist
+- Areas: the repository's settings on GitHub (a ruleset; no file); `docs/TEAM_WORKFLOW.md` §3, §8 and `AGENTS.md` §8 if claiming changes
+- Spec: CC013.23 deliverables, PM 8 and T 9 ("verify active GitHub Actions CI status checks on the main branch"). Owner request, 2026-12-09. Today `main` has no branch protection and no ruleset: CI runs on every pull request but a failing one can still be merged. A required check also stops the claim and release commits that are pushed straight to `main` (`docs/TEAM_WORKFLOW.md` §3), so the owner decides first how claims keep working: the team `it2a_team-gradecompute` on the ruleset's bypass list, or claims through a pull request
+- Done when: a ruleset on `main` requires a pull request and the three CI jobs ("Lint, format, build and test", "Back end format, test and audit", "End-to-end tests") to pass before merging, and blocks force-pushes and deleting the branch; claiming works as the owner decided, and the workflow docs say so; a test pull request with a failing check can't be merged, and a screenshot of that is kept for the audit
+
+### T-JM-103 · Team Test Plan
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/TEST_PLAN.md`
+- Spec: CC013.23 deliverables, T 1 ("draft the Team Test Plan") and T 2 (defects logged as GitHub Issues). Owner request, 2026-12-09. Describes the testing that exists; no code change
+- Done when: `docs/TEST_PLAN.md` gives the scope and the test levels (Vitest, Pest, Playwright, the API collection of T-JM-100, the QA test site in `docs/qa/`, manual checks in `docs/BEHAVIOUR_CHECKLIST.md`), the environments (local, CI, QA site, production), entry and exit rules for a release, how a defect is logged (a GitHub Issue with steps, expected and actual result, severity; then a board task), who does what by role, and the course weeks each part is due
+
+### T-JM-104 · Personas and user-journey test scripts
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/PERSONAS.md`
+- Spec: CC013.23 deliverables, PM 3 ("target industrial sector user personas and core user-journey test scripts"). Owner request, 2026-12-09. Built from `SPEC.md`, `spec/roles/` and `docs/project_details.md`; no code change
+- Done when: one persona per role that exists (student, professor, parent, administrator), each with goals, frustrations and the screens they use; one numbered journey script per persona's main job (for example a student checks what they need on the final), with steps, expected results and a pass/fail column, usable for the usability session (T-JM-106) and UAT (T-JM-109)
+
+### T-JM-105 · OWASP Top 10 checklist
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/OWASP_CHECKLIST.md`
+- Spec: CC013.23 deliverables, T 4 ("OWASP Top 10 vulnerability assessment checklist and verify backend security remediation commits"). Owner request, 2026-12-09. The code already cites the 2025 list (`spec/api.md`, `docs/defense/backend.md`). Read-only: a gap found becomes a task of its own
+- Done when: each of the ten categories has what the app does about it, the evidence (file, test, PR or commit) and a status (covered, partly, not covered); each item was checked against the code on `main`, not taken from the docs; every gap is listed with a proposed task
+
+### T-JM-106 · Campus usability test: kit, session and results
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/usability/`
+- Spec: CC013.23 deliverables, PM 6, T 6 and FE 9 (task-based usability testing with 3–5 non-IT campus users, with empirical metrics, for AT2). Owner request, 2026-12-09. After T-JM-104. Testers use made-up data on the QA test site, never their real grades. Fixes found become tasks of their own
+- Done when: the kit has a plan, the tasks testers do (from T-JM-104's journeys), a consent note, and a results sheet with task success, time on task, errors and a System Usability Scale score; the session is held with 3–5 non-IT users and written up with the numbers, quotes and the problems found by severity; each problem is a GitHub Issue and a proposed board task
+
+### T-JM-107 · Midterm AT2 audit report
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/AT2_AUDIT_REPORT.md`
+- Spec: CC013.23 deliverables, PM 7 ("Midterm AT2 Audit Report (WCAG 2.2, OWASP, Query Performance, Usability Metrics)"). Owner request, 2026-12-09. After T-JM-105 and T-JM-106. Read-only: the query measurements are taken with a script that isn't committed
+- Done when: one report with four parts: WCAG 2.2 (`docs/ACCESSIBILITY_AUDIT.md` and the PRs that fixed it, what is still open), OWASP (T-JM-105), query performance (the main endpoints' query counts and times on the seed data, any N+1 found, the indexes that serve them) and usability (T-JM-106's numbers); each part ends with what is still to do
+
+### T-JM-108 · AI prompt verification log
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/AI_PROMPT_LOG.md`; `docs/defense/ai-log.md` (a link to it only)
+- Spec: CC013.23 deliverables, PM 10 ("AI Prompt Verification Log"). Owner request, 2026-12-09. `docs/defense/ai-log.md` counts AI-assisted commits but doesn't record prompts or how their output was checked. If the course gives a format, it is used instead of the one below
+- Done when: a table with one row per AI-assisted piece of work (by PR from now on, back-filled for the merged PRs by task): date, member, tool and model, what was asked, where the output went (PR or commit), how it was verified (tests, review, manual check) and what was changed after checking; how to add a row is written at the top
+
+### T-JM-109 · Production smoke test and cross-team UAT
+
+- State: proposed
+- Label: checklist
+- Areas: a new `docs/qa/SMOKE_TEST.md`; tooling (a new `.github/ISSUE_TEMPLATE/uat.yml`)
+- Spec: CC013.23 deliverables, T 10, PM 9 and FE 10 (production smoke testing, cross-team UAT through GitHub Issues, final regression). Owner request, 2026-12-09. Weeks 15–16
+- Done when: a short smoke checklist (each role signs in, its main screen loads, one save works, sign out), run on production after each deploy and dated; a UAT issue form other teams fill in (steps, expected, actual, screen width, browser); every UAT issue is answered and either fixed through a task or closed with a reason; the final regression run (CI green on `main`, the e2e suite and the smoke checklist) is recorded with its date
+
+### T-JM-110 · Final README and AT3 presentation deck
+
+- State: proposed
+- Label: checklist
+- Areas: `README.md`; a new `docs/at3/`
+- Spec: CC013.23 deliverables, PM 10 ("final technical README.md … and AT3 Presentation Deck"). Owner request, 2026-12-09. Near the end of the term, after the other checklist tasks
+- Done when: the README names each member's lead role and GitHub username (the signed role charter), links the live site, the QA site and the social media page, and covers setup, architecture, testing and CI, deployment and AI use (linking T-JM-108); the AT3 deck covers the problem, personas, a demo path, the architecture, security and accessibility work, testing and CI, deployment and lessons learned, and is saved or linked in `docs/at3/`
+
+### T-JM-111 · Social media product showcase
+
+- State: proposed
+- Label: checklist
+- Areas: none in the repository except the link in `README.md` (T-JM-110)
+- Spec: CC013.23 deliverables, PM 9 ("publish the Social Media Product Showcase (3 required posts + 60–90s functionality demo video)"). Owner request, 2026-12-09. Weeks 15–16. The demo uses the seed accounts, never real students' data
+- Done when: the team's page has three posts and a 60–90 second demo video of the main features, the page's link is on the role charter sheet and in the README
 
 ---
 
