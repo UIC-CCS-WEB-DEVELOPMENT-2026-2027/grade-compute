@@ -1,0 +1,365 @@
+/* theme.css: every colour, font size, spacing and radius in one place.
+   Standard = Make's original values. Junior = the [data-mode='junior'] block below.
+   A number in a name is its Standard size: --fs-10 is 10px in Standard. */
+
+:root {
+  /* ---- Use these on new pages ---- */
+  --type-page-title: var(--fs-31);
+  --type-section-title: var(--fs-24);
+  --type-card-title: var(--fs-18);
+  --type-number: var(--fs-22);
+  --type-body: var(--fs-12);
+  --type-small: var(--fs-11);
+  --type-label: var(--fs-10);
+  --type-caption: var(--fs-9);
+  --control-height: var(--control-40);
+  --radius-card: var(--radius-16);
+  --radius-control: var(--radius-10);
+  --space-card: var(--space-26);
+  --space-section: var(--space-28);
+
+  /* ---- Fonts ---- */
+  --font-heading: 'DM Sans', sans-serif;
+  --font-body: 'Manrope', sans-serif;
+
+  /* ---- Colours ---- */
+  --ink: #202638;
+  --muted: #65728a;
+  --blue: #3c64a1;
+  --blue-dark: #2e5188;
+  --line: #dce3ed;
+  --background: #f2f5f9;
+  --yellow: #fff49a;
+  --white: #ffffff;
+  --nav-text: #252a36;
+  --nav-active-bg: #fffbd1;
+  --sidebar-border: #e2d874;
+  --sidebar-divider: #dcd16f;
+  --sidebar-eyebrow: #655d2d;
+  --logout-bg: #ff7778;
+  --logout-text: #9e3035;
+  --alert-dot: #ef6666;
+  --coral-bg: #fbeae8;
+  --coral-text: #a45855;
+  --yellow-bg: #fff4c5;
+  --yellow-text: #8b7117;
+  --yellow-panel: #fffbea;
+  --yellow-panel-border: #ded99e;
+  --yellow-icon-bg: #f5dd73;
+  --yellow-icon: #776016;
+  --yellow-eyebrow: #88701a;
+  --yellow-panel-text: #6f684c;
+  --yellow-strong: #f5d962;
+  --yellow-on-navy: #f2d567;
+  --yellow-art-shadow: #f3dc75;
+  --yellow-ring: #f0d66e;
+  --yellow-bubble-text: #675416;
+  --green-text: #628a78;
+  --green: #6b9b87;
+  --navy: #202b43;
+  --navy-art: #24487e;
+  --navy-art-shadow: #2c528c;
+  --blue-ring: #92aad0;
+  --shadow-card: #26385208;
+  --shadow-brand: #315a9e26;
+  --shadow-tab: #3c64a127;
+  --shadow-button: #3c64a124;
+  --focus-ring: #3c64a112;
+  --backdrop: #2026387a;
+  --shadow-modal: #2026384a;
+  --shadow-toggle: #20263825;
+  --shadow-sidebar: #20263824;
+  --white-soft: #ffffff14;
+  --icon-bg: #edf2f9;
+  --active-bg: #eaf0f9;
+  --avatar-bg: #e7edf7;
+  --filter-active-bg: #e8effa;
+  --summary-icon-bg: #e9f0fa;
+  --period-number-bg: #e8eff9;
+  --help-icon-bg: #ebf1fa;
+  --art-bg: #eef3fa;
+  --info-bg: #edf3fb;
+  --info-border: #d5dfed;
+  --target-bg: #f2f6fb;
+  --surface-soft: #f8fafc;
+  --surface-softer: #f9fafc;
+  --input-disabled-bg: #f4f6f9;
+  --status-bg: #f0f3f7;
+  --step-disabled-bg: #e7ebf1;
+  --button-disabled-bg: #e6eaf0;
+  --art-shadow: #e3eaf4;
+  --art-line-1: #d9e1ed;
+  --art-line-2: #d6deea;
+  --art-line-3: #d2dae7;
+  --empty-border: #d8e1ec;
+  --toggle-off: #cbd2dc;
+  --input-border: #b7c1d0;
+  --select-border: #aebacc;
+  --rules-select-border: #aeb9ca;
+  --search-border: #abb8ca;
+  --gray-1: #9ca5b5;
+  --gray-2: #9aa3b2;
+  --gray-3: #98a1b0;
+  --gray-4: #929cad;
+  --gray-5: #8a95a7;
+  --gray-6: #7c8799;
+  --gray-7: #7a879b;
+  --gray-8: #79869a;
+  --gray-9: #788497;
+  --gray-10: #748095;
+  --gray-11: #717d90;
+  --gray-12: #4f5b6e;
+  --gray-13: #4e596d;
+
+  /* ---- Font sizes ---- */
+  --fs-7: 7px;
+  --fs-8: 8px;
+  --fs-9: 9px;
+  --fs-10: 10px;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-16: 16px;
+  --fs-17: 17px;
+  --fs-18: 18px;
+  --fs-19: 19px;
+  --fs-20: 20px;
+  --fs-22: 22px;
+  --fs-24: 24px;
+  --fs-25: 25px;
+  --fs-27: 27px;
+  --fs-31: 31px;
+
+  /* ---- Spacing ---- */
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-11: 11px;
+  --space-12: 12px;
+  --space-13: 13px;
+  --space-14: 14px;
+  --space-15: 15px;
+  --space-16: 16px;
+  --space-17: 17px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-21: 21px;
+  --space-22: 22px;
+  --space-23: 23px;
+  --space-24: 24px;
+  --space-25: 25px;
+  --space-26: 26px;
+  --space-27: 27px;
+  --space-28: 28px;
+  --space-29: 29px;
+  --space-30: 30px;
+  --space-31: 31px;
+  --space-32: 32px;
+  --space-34: 34px;
+  --space-38: 38px;
+  --space-40: 40px;
+  --space-43: 43px;
+  --space-52: 52px;
+
+  /* ---- Radius (the same in both modes) ---- */
+  --radius-7: 7px;
+  --radius-9: 9px;
+  --radius-10: 10px;
+  --radius-11: 11px;
+  --radius-12: 12px;
+  --radius-13: 13px;
+  --radius-14: 14px;
+  --radius-15: 15px;
+  --radius-16: 16px;
+  --radius-17: 17px;
+  --radius-18: 18px;
+  --radius-20: 20px;
+  --radius-22: 22px;
+
+  /* ---- Heights of buttons, inputs and menu items ---- */
+  --control-38: 38px;
+  --control-40: 40px;
+  --control-42: 42px;
+  --control-44: 44px;
+  --control-45: 45px;
+  --control-46: 46px;
+  --control-48: 48px;
+  --control-52: 52px;
+  --control-two-line: 46px;
+
+  /* ---- Layout ---- */
+  --sidebar-width: 264px;
+  --topbar-height: 86px;
+  --settings-nav-width: 210px;
+  --count-height: 20px;
+  --badge-width: 25px;
+  --badge-height: 22px;
+}
+
+[data-mode='junior'] {
+  /* Font sizes: 14px at the smallest, 16 to 18px for normal text */
+  --fs-7: 14px;
+  --fs-8: 15px;
+  --fs-9: 16px;
+  --fs-10: 16px;
+  --fs-11: 17px;
+  --fs-12: 18px;
+  --fs-13: 18px;
+  --fs-16: 20px;
+  --fs-17: 21px;
+  --fs-18: 22px;
+  --fs-19: 23px;
+  --fs-20: 24px;
+  --fs-22: 26px;
+  --fs-24: 28px;
+  --fs-25: 28px;
+  --fs-27: 32px;
+  --fs-31: 36px;
+
+  /* Spacing: about 25% more */
+  --space-4: 5px;
+  --space-5: 6px;
+  --space-6: 8px;
+  --space-7: 9px;
+  --space-8: 10px;
+  --space-9: 11px;
+  --space-10: 13px;
+  --space-11: 14px;
+  --space-12: 15px;
+  --space-13: 16px;
+  --space-14: 18px;
+  --space-15: 19px;
+  --space-16: 20px;
+  --space-17: 21px;
+  --space-18: 23px;
+  --space-20: 25px;
+  --space-21: 26px;
+  --space-22: 28px;
+  --space-23: 29px;
+  --space-24: 30px;
+  --space-25: 31px;
+  --space-26: 33px;
+  --space-27: 34px;
+  --space-28: 35px;
+  --space-29: 36px;
+  --space-30: 38px;
+  --space-31: 39px;
+  --space-32: 40px;
+  --space-34: 43px;
+  --space-38: 48px;
+  --space-40: 50px;
+  --space-43: 54px;
+  --space-52: 65px;
+
+  /* Buttons, inputs and menu items: 48px or more */
+  --control-38: 48px;
+  --control-40: 52px;
+  --control-42: 52px;
+  --control-44: 52px;
+  --control-45: 52px;
+  --control-46: 52px;
+  --control-48: 56px;
+  --control-52: 56px;
+  --control-two-line: 62px;
+
+  --sidebar-width: 320px;
+  --topbar-height: 100px;
+  --settings-nav-width: 270px;
+  --count-height: 28px;
+  --badge-width: 34px;
+  --badge-height: 30px;
+}
+
+/* Junior: anything you can tap is at least 48px each way. */
+[data-mode='junior']
+  :where(
+    button:not(.toggle),
+    a,
+    select,
+    textarea,
+    summary,
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    [role='button'],
+    [role='tab']
+  ) {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+/* Junior: a bigger on/off switch, with a 48px tap area. */
+[data-mode='junior'] .toggle {
+  width: 56px;
+  height: 32px;
+}
+
+[data-mode='junior'] .toggle::after {
+  position: absolute;
+  inset: -8px 0;
+  content: '';
+}
+
+[data-mode='junior'] .toggle i {
+  width: 26px;
+  height: 26px;
+}
+
+[data-mode='junior'] .toggle.active i {
+  transform: translateX(24px);
+}
+
+/* Junior: room around the bigger text in empty boxes. */
+[data-mode='junior'] .empty-state {
+  padding: 24px;
+}
+
+/* Junior on laptops and small tablets: one column, so the bigger text fits. */
+@media (max-width: 1200px) {
+  [data-mode='junior'] .sandbox-grid,
+  [data-mode='junior'] .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-mode='junior'] .settings-nav {
+    position: static;
+  }
+
+  [data-mode='junior'] .profile__text {
+    display: none;
+  }
+}
+
+/* The Standard / Junior switch (ModeToggle.tsx). */
+.mode-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-12);
+  background: var(--white);
+  padding: 4px;
+  box-shadow: 0 6px 20px var(--shadow-sidebar);
+}
+
+.mode-toggle button {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-10);
+  background: transparent;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-toggle button[aria-pressed='true'] {
+  color: var(--white);
+  background: var(--blue);
+}
