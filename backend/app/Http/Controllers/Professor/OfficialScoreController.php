@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Professor\SaveOfficialScoresRequest;
 use App\Models\SchoolClass;
 use App\Models\ScoreChange;
+use App\Support\GradeStatus;
 use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,8 @@ class OfficialScoreController extends Controller
         $professor = $request->user();
         $entries = $request->validated('entries');
 
-        return DB::transaction(function () use ($entries, $professor) {
+        return DB::transaction(function () use ($class, $entries, $professor) {
+            GradeStatus::ensureOpen($class);
             $scores = [];
             $conflicts = [];
             foreach ($entries as $entry) {

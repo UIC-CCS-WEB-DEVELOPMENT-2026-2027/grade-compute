@@ -14,6 +14,7 @@ use App\Http\Controllers\Professor\AttendanceController;
 use App\Http\Controllers\Professor\ClassController;
 use App\Http\Controllers\Professor\ClassRecordController;
 use App\Http\Controllers\Professor\ClassTaskController;
+use App\Http\Controllers\Professor\GradeStatusController;
 use App\Http\Controllers\Professor\OfficialScoreController;
 use App\Http\Controllers\Professor\RosterController;
 use App\Http\Controllers\ProfileController;
@@ -109,8 +110,17 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/skip', [QaTaskController::class, 'skip'])->name('skip');
     });
 
-    // Professors' classes, join codes, rosters, tasks and official scores (§5.6)
-    Route::middleware('role:professor')->group(function () {
+    // A class's final grades (§5.10): the moves themselves work on a finalized class
+    Route::middleware('role:professor')->prefix('classes/{class}/grades')->whereNumber('class')->group(function () {
+        Route::get('/', [GradeStatusController::class, 'show']);
+        Route::post('/release', [GradeStatusController::class, 'release']);
+        Route::post('/finalize', [GradeStatusController::class, 'finalize']);
+        Route::post('/reopen', [GradeStatusController::class, 'reopen']);
+    });
+
+    // Professors' classes, join codes, rosters, tasks and official scores (§5.6).
+    // Every write is refused once the class's grades are finalized (grades.open).
+    Route::middleware(['role:professor', 'grades.open'])->group(function () {
         Route::get('/classes', [ClassController::class, 'index']);
         Route::post('/classes', [ClassController::class, 'store']);
         Route::get('/classes/{class}', [ClassController::class, 'show'])->whereNumber('class');

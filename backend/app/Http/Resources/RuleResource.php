@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * A rule as the rules screens show it (spec/api.md §5.5): the rule, whether the
- * user may edit it (only their own), and its usage: the user's classes that use
+ * user may edit it (only their own), whether a finalized class locks it, and its usage: the user's classes that use
  * it. Load `schoolClasses` with RuleController::usageFor().
  *
  * @mixin ComputationRule
@@ -24,6 +24,8 @@ class RuleResource extends ComputationRuleResource
             ...parent::toArray($request),
             'copiedFromRuleId' => $this->copied_from_rule_id,
             'canEdit' => $this->user_id !== null && (int) $this->user_id === (int) $request->user()->id,
+            // A finalized class's rule can't be edited or deleted (spec/api.md §5.10).
+            'isLocked' => $this->schoolClasses->contains(fn (SchoolClass $class) => $class->isFinalized()),
             'usage' => $this->schoolClasses->map(fn (SchoolClass $class) => [
                 'classId' => $class->id,
                 'subjectCode' => $class->subject->subject_code,

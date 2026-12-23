@@ -8,6 +8,7 @@ use App\Http\Resources\ClassTaskResource;
 use App\Models\AttendanceMark;
 use App\Models\SchoolClass;
 use App\Models\Task;
+use App\Support\GradeStatus;
 use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,7 @@ class ClassRecordController extends Controller
         $deletedSessionIds = collect($request->validated('deletedSessions', []))->pluck('id')->all();
 
         return DB::transaction(function () use ($class, $professor, $tasks, $entries, $reason, $deletedTasks, $deletedSessionIds, $request) {
+            GradeStatus::ensureOpen($class);
             $conflicts = ['tasks' => [], 'scores' => []];
             // Deleted tasks: only the class's (others were deleted elsewhere already).
             $doomed = $class->tasks()->whereNull('enrolment_id')->whereKey($deletedTasks->keys()->all())->lockForUpdate()->get();

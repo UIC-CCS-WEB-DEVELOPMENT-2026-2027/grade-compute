@@ -38,6 +38,7 @@ class ProfessorClassResource extends JsonResource
                 ->whereHas('task', fn ($tasks) => $tasks->where('school_class_id', $this->id)->whereNull('enrolment_id'))
                 ->count(),
             'status' => $this->status,
+            'gradeStatus' => $this->grade_status,
             'joinCode' => $this->join_code,
             'studentCount' => (int) ($this->enrolments_count ?? $this->enrolments()->count()),
             'rule' => new ComputationRuleResource($this->computationRule),
