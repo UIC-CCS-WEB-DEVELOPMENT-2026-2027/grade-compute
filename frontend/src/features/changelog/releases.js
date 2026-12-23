@@ -26,11 +26,11 @@ export const RELEASES = [
                     "Parents are linked once the student agrees, by giving a link code or choosing Allow. Every parent can choose any of the three ways to link.",
                     'Subjects you add yourself are marked "Your own subject" instead of "Not verified".',
                     "In the class record, editing a task's details and deleting a task or session wait for Save.",
+                    "Updated packages that had security advisories.",
                 ],
             ],
             ["Removed", ["Administrator accounts and the school's verification of subjects."]],
             ["Fixed", ["The class record keeps your unsaved changes and asks before you leave."]],
-            ["Security", ["Updated packages that had security advisories."]],
         ],
     },
     {
