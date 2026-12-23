@@ -45,8 +45,8 @@ made while writing this document, for the owner to check. §12 lists every one.
 | --- | --- | --- |
 | How Simple view turns on | (a) the student chooses; (b) automatically from the class's school level; (c) a separate kind of account | (a) **[Owner]**. (b) would also contradict `SPEC.md` §2, which says a school level never changes the app's screens |
 | How Simple view is built | (a) its own page layouts over the same data, saving and grade code; (b) the Standard pages with parts hidden; (c) the Standard pages with bigger text | (a) **[Proposed]**. (c) doesn't make anything simpler. (b) puts two designs in every file, so a change to one can break the other |
-| How the redesign goes live | (a) colours and frame first, then one area at a time, each merged to `main`; (b) one long branch, switched over at the end | (a) **[Proposed]**. Every merge deploys, so between steps some screens have the new colours but their old layout. A long branch would conflict with all other work |
-| Fonts | (a) keep Khand and General Sans; (b) the Figma's Manrope and DM Sans | (a) **[Proposed]**. `AGENTS.md` §7 allows only those two, they carry the brand, and new font files would go over the 200 kB font budget |
+| How the redesign goes live | (a) one area at a time, each merged to `main`, which deploys it; (b) everything on one redesign branch, merged to `main` once at the end | (b) **[Owner]**. Users see one change, never a mix of old and new. The cost is keeping the branch up to date with `main` (§8.1) |
+| Fonts | (a) keep Khand and General Sans; (b) the Figma's Manrope and DM Sans | (a) **[Owner]**. `AGENTS.md` §7 allows only those two, they carry the brand, and new font files would go over the 200 kB font budget |
 
 ## 3. The look
 
@@ -116,11 +116,11 @@ verification" and "Waiting for the school to confirm".
 | --- | --- |
 | Help page, replacing the Help pop-up | **Build [Owner]** (§4.2) |
 | Weekly summary, default grading period, grade display setting | **Not now [Owner]** |
-| My Subjects tiles: total, on target, needs attention | **Not now [Proposed].** A target belongs to one term and these tiles describe whole subjects, so "on target" has no meaning yet. The table's status filter already finds subjects that need attention |
+| My Subjects tiles: total, on target, needs attention | **Open: the owner decides (§12).** Total and needs attention are clear. "On target" needs a definition first, because each term has its own target and a tile counts whole subjects. Recommended: leave the tiles out; the table already has a "needs attention" filter with its count. If they are built: a subject is on target when its expected grade in its latest term with a score is at or above that term's target |
 
 ### 4.2 The Help page
 
-`/help`, for a signed-in account of any role **[Proposed**; today's Help is the student's only**]**.
+`/help`, for a signed-in account of any role **[Proposed]**. Today's Help is the student's only.
 It has a search box, topic cards and questions that open. Settings' own Help button leads to it too,
 which also fixes Help opening only from Security (AUDIT B2).
 
@@ -267,7 +267,8 @@ teacher's grade?" and "How do I add my score?".
 
 ### 5.5 Rules that keep Simple view's numbers right
 
-The code showed four places where hiding a control isn't enough. All are **[Proposed]**.
+The code showed four places where hiding a control isn't enough. Rules 2 and 4 are **[Owner]**; 1 and 3
+are **[Proposed]**.
 
 1. **One goal, two stored targets.** Subject Detail and the sandbox each store a target for a term.
    My goal reads and writes Subject Detail's (`desiredFinalGrade`), and passes it to the plan. The
@@ -338,7 +339,21 @@ Each is one board task and one pull request. The board is edited only when the o
 | 13 | Simple view: My Goal and Help; then the switch appears in Settings | 5, 8, 12 |
 | 14 | Simple view when registering | 13 |
 
-The switch isn't shown until task 13 **[Proposed]**, so nobody lands in a half-finished version. Tasks 11 and 12 are checked by setting the value directly.
+Tasks 11 and 12 come before the switch exists, so they are checked by setting the value directly.
+
+### 8.1 One launch at the end [Owner]
+
+- **Task 1 goes to `main`** as usual: it is documents only, and marks the new spec text `[PLANNED]`.
+- **Tasks 2 to 14 go to a redesign branch**, `Manla_feat-ui-redesign`, made from `main` after task 1.
+  Each task still has its own branch and pull request, opened into the redesign branch instead of
+  `main`. CI runs on every pull request, whatever branch it goes into.
+- **Only `main` deploys**, on Vercel and on Render, so the live site keeps today's look until the end.
+- **`main` is merged into the redesign branch** before each task starts. Fixes for the live site still
+  go to `main`. New features on student screens wait until the launch, or they would be built twice.
+- **The launch** is one pull request from the redesign branch to `main`, once tasks 2 to 14 are done,
+  the whole of `docs/BEHAVIOUR_CHECKLIST.md` has been walked through, and the owner has tried every
+  role. It is a merge commit, so one revert brings the old look back. There is no migration to undo.
+- This is an exception to `docs/TEAM_WORKFLOW.md`'s short branches into `main`, for the redesign only.
 
 ## 9. How each task is checked
 
@@ -354,14 +369,15 @@ The switch isn't shown until task 13 **[Proposed]**, so nobody lands in a half-f
 
 ## 10. Risks
 
-- **Mixed looks while it is being built.** Between tasks 2 and 10 the colours match everywhere, but
-  some layouts are still the old ones, on the live site too.
+- **A long branch drifts from `main`.** Merging `main` in before each task and holding back other
+  student-screen work keep conflicts small (§8.1).
+- **A big launch hides problems until late.** Each task is checked on its own (§9), and the whole app
+  once more before the launch.
 - **The defense guide and QA tasks** describe today's screens. Both need an update afterwards, as
   tasks of their own.
-- **Younger children and privacy.** Simple view invites students under 18.
-  [`privacy-review.md`](privacy-review.md) covers minors for parent links, but consent to use the app
-  itself should be looked at before Simple view is promoted to elementary schools. This document
-  doesn't settle it.
+- **Younger children and privacy.** Simple view invites students under 18. Their consent to use the
+  app is a future task, T-JM-128 **[Owner]**, not part of the redesign. It should be settled before
+  Simple view is promoted to elementary schools.
 
 ## 11. Left to the builder
 
@@ -371,23 +387,19 @@ The switch isn't shown until task 13 **[Proposed]**, so nobody lands in a half-f
 
 ## 12. For the owner to check
 
-Decided in the conversation: Standard loses nothing; the student turns Simple view on; the table in
-§5.3; status from the teacher's grade; Help built; weekly summary, default grading period and grade
-display not now.
+**Decided by the owner, 2026-12-24:** Standard loses nothing; the student turns Junior on; the table in
+§5.3; status from the teacher's grade; the Help page instead of the pop-up; weekly summary, default
+grading period and grade display not now; the student picks the template for a subject added by hand;
+Simple view's plan ignores settings made in Standard; the name Simple view; the fonts stay; one launch
+at the end; consent for younger students is a future task.
 
-Calls made while writing, most important first:
+**Open:** the My Subjects tiles (§4.1).
 
-1. **Rule 4 in §5.5 refines an approved pick.** "New subjects use a template rule" becomes "the student
-   picks a template", because only one DepEd template exists and a silent choice could give a wrong
-   grade.
-2. The plan in Simple view ignores settings made in Standard, and My goal is Subject Detail's target
-   (§5.5).
-3. The fonts stay (§2).
-4. It goes live area by area (§2, §10).
-5. The user-facing name is Simple view, not Junior, because older students may want it too.
-6. The My Subjects tiles aren't built (§4.1).
-7. Help is for every role, and drops the CSV promise, which closes T-3 (§4.2).
-8. What "Your next step" picks, and Subject Detail opening on the latest term with a score (§5.4).
-9. Settings keeps its Standard wording, and API messages keep the word "professor" (§5.2, §5.4).
-10. The rule's own status words on a small line (§5.2).
-11. Simple view stays hidden until it is complete, and is tried by younger students first (§8, §9).
+**Calls made while writing that the owner hasn't commented on:**
+
+1. My goal is Subject Detail's target, and guessed tasks are named (§5.5).
+2. Help is for every role, and drops the CSV promise, which closes T-3 (§4.2).
+3. What "Your next step" picks, and Subject Detail opening on the latest term with a score (§5.4).
+4. Settings keeps its Standard wording, and API messages keep the word "professor" (§5.2, §5.4).
+5. The rule's own status words on a small line (§5.2).
+6. Simple view is tried by a few younger students before it is announced (§9).
