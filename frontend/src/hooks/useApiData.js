@@ -7,8 +7,11 @@
 // load(signal): the services/ call, passed the AbortController signal. The
 //   read is cancelled when no open screen needs it any more, so a slow
 //   answer never lands on a screen that has moved on.
-// live: read again, keeping the current data on screen, after any write in
-//   the app (notifyDataChanged).
+// live: read again, keeping the current data on screen, after a write in the
+//   app that changed it (notifyDataChanged). When writes that name what they
+//   change follow each other, it reads at once after the first, then at most
+//   every 5 seconds, and once more after the last (spec/api.md §6). A failed
+//   one keeps the data, and the page says so (StaleNotice).
 //
 // Returns { data, error, isLoading, isSlow, reload, setData }:
 //   isLoading  nothing to show yet (show a Skeleton)
@@ -19,7 +22,10 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import axios from "axios";
 import { DATA_CHANGED_EVENT, SLOW_AFTER_MS } from "@/services/api";
-import { isFresh, loadShared, peekCached } from "@/services/apiCache";
+import { isChanged, isFresh, loadShared, peekCached } from "@/services/apiCache";
+import { addStaleRead } from "@/services/staleReads";
+
+const REFRESH_EVERY_MS = 5_000;
 
 export function useApiData(key, load, { live = true } = {}) {
     const keyText = key === null ? null : JSON.stringify(key);
@@ -34,14 +40,20 @@ export function useApiData(key, load, { live = true } = {}) {
     const [slowRequest, setSlowRequest] = useState(null);
     // The request that must ask the API even if a fresh answer is cached.
     const forcedRequest = useRef(null);
+    // A read sent before a later write: its answer would undo that write on
+    // screen, and another read follows.
+    const outdatedRequest = useRef(null);
+    const currentRequest = useRef(request);
+    const hasData = useRef(false);
     const runLoad = useEffectEvent((signal) => load(signal));
 
     useEffect(() => {
         if (request === null) return undefined;
         const requestKey = request.slice(0, request.lastIndexOf("#"));
+        currentRequest.current = request;
         let active = true;
         const finish = (next) => {
-            if (!active) return;
+            if (!active || outdatedRequest.current === request) return;
             setResult((previous) => ({
                 key: requestKey,
                 request,
@@ -75,11 +87,35 @@ export function useApiData(key, load, { live = true } = {}) {
     }, [request]);
 
     useEffect(() => {
-        if (!live) return undefined;
-        const refresh = () => setVersion((value) => value + 1);
-        window.addEventListener(DATA_CHANGED_EVENT, refresh);
-        return () => window.removeEventListener(DATA_CHANGED_EVENT, refresh);
-    }, [live]);
+        if (!live || keyText === null) return undefined;
+        // While the timer runs, a refresh was made in the last 5 seconds.
+        let timer = null;
+        let isWaiting = false;
+        function refresh() {
+            clearTimeout(timer);
+            isWaiting = false;
+            timer = setTimeout(() => {
+                timer = null;
+                if (isWaiting) refresh();
+            }, REFRESH_EVERY_MS);
+            setVersion((value) => value + 1);
+        }
+        function handleChange({ detail }) {
+            if (!isChanged(keyText, detail.changed)) return;
+            // Nothing on screen yet, or a write that can't be told apart: now.
+            if (timer === null || !detail.changed || !hasData.current) {
+                refresh();
+                return;
+            }
+            isWaiting = true;
+            outdatedRequest.current = currentRequest.current;
+        }
+        window.addEventListener(DATA_CHANGED_EVENT, handleChange);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener(DATA_CHANGED_EVENT, handleChange);
+        };
+    }, [live, keyText]);
 
     const reload = useCallback(() => {
         setVersion((value) => {
@@ -100,6 +136,11 @@ export function useApiData(key, load, { live = true } = {}) {
     const data = sameKey ? result.data : keyText === null ? undefined : peekCached(keyText);
     const answered = result.request === request;
     const error = answered ? result.error : null;
+    const isStale = Boolean(error) && data !== undefined;
+    useEffect(() => {
+        hasData.current = data !== undefined;
+    });
+    useEffect(() => (isStale ? addStaleRead(reload) : undefined), [isStale, reload]);
     return {
         data,
         error,

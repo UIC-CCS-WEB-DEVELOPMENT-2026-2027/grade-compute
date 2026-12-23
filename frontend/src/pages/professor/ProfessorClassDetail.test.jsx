@@ -4,7 +4,7 @@
 // 409 shows the newer class), deleting it, and a class that isn't theirs.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
 import { loadSession } from "@/services/auth";
 import { TEST_STUDENT, fakeApi } from "@/test/api";
@@ -497,4 +497,62 @@ describe("ProfessorClassDetail", () => {
             expect(anaLab().textContent.replace(" Unsaved", "")).toBe("40");
         });
     });
+});
+
+// spec/api.md §3 and §6 (T-JM-127): 60 requests a minute.
+describe("acknowledging many questions in a row", () => {
+    it("stays inside the limit for twenty in a minute, and shows each at once", async () => {
+        let questions = Array.from({ length: 20 }, (_, index) => ({
+            id: index + 1,
+            taskId: 1,
+            enrolmentId: 10,
+            studentName: `Student ${index + 1}`,
+            details: "Item 4 is right.",
+            includedScore: null,
+            status: "sent",
+            reply: null,
+            repliedAt: null,
+            createdAt: "2026-11-10T02:00:00.000000Z",
+            files: [],
+        }));
+        const waiting = () => questions.filter(({ status }) => status === "sent").length;
+        const server = await renderPage(
+            {
+                ...RECORD_ROUTES,
+                "GET /classes/:id/questions": () => ({ data: questions }),
+                "GET /classes/:id/grades": () => ({
+                    data: {
+                        status: "entering",
+                        reviewUntil: null,
+                        releasedAt: null,
+                        finalizedAt: null,
+                        unacknowledgedQuestions: waiting(),
+                        unansweredQuestions: 20,
+                        missingScores: [],
+                        history: [],
+                    },
+                }),
+                "POST /score-questions/:id/acknowledge": ({ params }) => {
+                    questions = questions.map((item) =>
+                        item.id === Number(params.id) ? { ...item, status: "seen" } : item,
+                    );
+                    return { data: questions[Number(params.id) - 1] };
+                },
+            },
+            "?tab=grades",
+        );
+        await screen.findByText(/^20 questions to acknowledge/);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        for (let left = 19; left >= 0; left -= 1) {
+            const [button] = screen.getAllByRole("button", { name: "Acknowledge" });
+            await act(async () => fireEvent.click(button));
+            expect(screen.queryAllByRole("button", { name: "Acknowledge" })).toHaveLength(left);
+            await act(async () => vi.advanceTimersByTime(3000));
+        }
+        expect(server.calls.length).toBeLessThanOrEqual(60);
+
+        // The last one is acknowledged, so the grades can be released at once.
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Release/ })));
+        expect(screen.getByRole("alertdialog")).toBeTruthy();
+    }, 20_000);
 });

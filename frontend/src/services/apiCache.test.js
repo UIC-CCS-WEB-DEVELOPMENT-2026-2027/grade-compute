@@ -33,6 +33,31 @@ describe("apiCache", () => {
         expect(peekCached("k")).toBeUndefined();
     });
 
+    it("clears only the reads a write names", async () => {
+        const keys = [["enrolment", 1], ["enrolment", 2], ["enrolments", "current"], ["profile"]];
+        const [one, two, list, profile] = keys.map((key) => JSON.stringify(key));
+        for (const key of [one, two, list, profile]) await loadShared(key, async () => "x").promise;
+
+        clearCache([["enrolment", 1], ["enrolments"]]);
+        expect([one, two, list, profile].map((key) => isFresh(key))).toEqual([
+            false,
+            true,
+            false,
+            true,
+        ]);
+    });
+
+    it("keeps the answer to a read on its way that the write didn't change", async () => {
+        const key = JSON.stringify(["profile"]);
+        let answer;
+        const { promise } = loadShared(key, () => new Promise((done) => (answer = done)));
+        await vi.waitFor(() => expect(answer).toBeTypeOf("function"));
+        clearCache([["enrolments"]]);
+        answer("mine");
+        await promise;
+        expect(isFresh(key)).toBe(true);
+    });
+
     it("forgets everything on sign-in or sign-out", async () => {
         await loadShared("k", async () => "data").promise;
         forgetCache();

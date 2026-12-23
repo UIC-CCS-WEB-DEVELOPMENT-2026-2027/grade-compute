@@ -1,7 +1,13 @@
 // Questions about a score (F28): which ones a task has, when the student can
 // ask (again), and how many the professor hasn't acknowledged.
 import { describe, expect, it } from "vitest";
-import { canAsk, countQuestions, countUnacknowledged, questionsAbout } from "./questions";
+import {
+    canAsk,
+    countAnswer,
+    countQuestions,
+    countUnacknowledged,
+    questionsAbout,
+} from "./questions";
 
 const question = (id, taskId, status) => ({ id, taskId, status });
 
@@ -29,6 +35,18 @@ describe("canAsk", () => {
         const questions = statuses.map((status, index) => question(index, 7, status));
         expect(canAsk(questions, gradeStatus)).toBe(expected);
     });
+});
+
+it("takes an acknowledged or answered question out of the class's counts", () => {
+    const grades = { status: "entering", unacknowledgedQuestions: 2, unansweredQuestions: 3 };
+    const counts = (before, after) => {
+        const next = countAnswer(grades, before, after);
+        return [next.unacknowledgedQuestions, next.unansweredQuestions];
+    };
+    expect(counts("sent", "seen")).toEqual([1, 3]);
+    expect(counts("sent", "answered")).toEqual([1, 2]);
+    expect(counts("seen", "answered")).toEqual([2, 2]);
+    expect(countAnswer(grades, "sent", "seen").status).toBe("entering");
 });
 
 it("counts questions in words, and those not acknowledged", () => {
