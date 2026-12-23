@@ -128,20 +128,20 @@ professor makes them final.
 
 #### Added
 - Final grades: a professor releases a class's grades for review, finalizes them and can reopen
-  them with a reason; a finalized class can't be changed (T-JM-120)
+  them with a reason; a finalized class can't be changed (#302)
 - The grade review: under review, a student sees where the official final grade differs from their
-  own scores, which tasks to check and what changed since the release (T-JM-122)
+  own scores, which tasks to check and what changed since the release (#304)
 - Questions about a score: a student asks the class's professor, with their own score and up to
   three photos or PDFs; the professor acknowledges and replies, and grades can't be released or
-  finalized while a question is unread (T-JM-123)
-- My Subjects lists past semesters (T-JM-121)
+  finalized while a question is unread (#305)
+- My Subjects lists past semesters (#303)
 
 #### Changed
 - Once released, a subject shows its official final grade instead of the expected grade and target,
-  and its sandbox closes; parents see "Under review" or "Final" (T-JM-121)
-- A professor's class is read-only for its students after its semester (T-JM-121)
+  and its sandbox closes; parents see "Under review" or "Final" (#303)
+- A professor's class is read-only for its students after its semester (#303)
 - Evidence files are deleted one year after the grades are final, or two years after they were sent
-  (T-JM-123)
+  (#305)
 
 Earlier versions (1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
 
