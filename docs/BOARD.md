@@ -788,7 +788,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-124 · Tests, QA tasks and documents for the end of the semester
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_docs-semester-end
 - Areas: tooling (`frontend/e2e/`, `frontend/scripts/`); qa; docs/; `AGENTS.md` §4; `CHANGELOG.md`; docs/defense/
 - Spec: `docs/proposals/semester-end-review-plan.md`, Task 6. After T-JM-123
 - Done when:
