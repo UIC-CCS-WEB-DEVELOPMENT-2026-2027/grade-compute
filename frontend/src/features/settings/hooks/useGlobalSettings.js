@@ -13,7 +13,7 @@ import {
     clearDisplayPreferences,
     setDisplayPreferences,
     useDisplayPreferences,
-} from "@/features/settings/hooks/useDisplayPreferences";
+} from "@/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
 import { signOut } from "@/services/auth";

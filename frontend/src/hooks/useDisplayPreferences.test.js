@@ -10,7 +10,7 @@ import {
     setDisplayPreferences,
     startDisplayPreferences,
     useDisplayPreferences,
-} from "@/features/settings/hooks/useDisplayPreferences";
+} from "@/hooks/useDisplayPreferences";
 import { loadSession, signOut } from "@/services/auth";
 import { TEST_PROFILE, TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";

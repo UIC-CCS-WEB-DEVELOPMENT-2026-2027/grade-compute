@@ -12,7 +12,7 @@ import {
     DISPLAY_STORAGE_KEY,
     clearDisplayPreferences,
     setDisplayPreferences,
-} from "@/features/settings/hooks/useDisplayPreferences";
+} from "@/hooks/useDisplayPreferences";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { NETWORK_ERROR, TEST_PROFILE, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
