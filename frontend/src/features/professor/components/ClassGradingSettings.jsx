@@ -157,7 +157,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                             });
                         }}
                     >
-                        <h2 className="m-0 type-card-title text-foreground">Grading</h2>
+                        <h2 className="m-0 type-section-title text-foreground">Grading</h2>
                         <div className="grid gap-5 sm:grid-cols-2">
                             <Field>
                                 <FieldLabel htmlFor={`${id}-periods`}>Grading periods</FieldLabel>
@@ -211,7 +211,9 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                 <CardContent>
                     <form className="flex flex-col gap-5" noValidate onSubmit={saveOutcomes}>
                         <div className="flex flex-col gap-1">
-                            <h2 className="m-0 type-card-title text-foreground">Course outcomes</h2>
+                            <h2 className="m-0 type-section-title text-foreground">
+                                Course outcomes
+                            </h2>
                             <p className="m-0 type-small text-muted-foreground">
                                 Mark criteria of the class's rule as course outcomes. Their
                                 attainment shows on the Scores tab; students don't see it.
@@ -226,7 +228,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                             {rows.map((row, index) => (
                                 <li
                                     key={index}
-                                    className="grid items-start gap-3 rounded-lg border border-border p-3 sm:grid-cols-4"
+                                    className="grid items-start gap-3 rounded-lg border border-border bg-muted p-4 sm:grid-cols-2 xl:grid-cols-4"
                                 >
                                     <Field data-invalid={Boolean(errors[`${index}.label`])}>
                                         <FieldLabel htmlFor={`${id}-label-${index}`}>
@@ -363,7 +365,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                     </form>
                 </CardContent>
             </Card>
-            <ServerStartingNotice show={save.isSlow} className="m-0" />
+            <ServerStartingNotice show={save.isSlow} className="m-0 empty:-mt-6" />
 
             <AlertDialog
                 open={pending !== null}

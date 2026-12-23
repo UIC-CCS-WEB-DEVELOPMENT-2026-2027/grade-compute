@@ -13,8 +13,9 @@ import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchRoster } from "@/services/classes";
 
-// schoolClass: the class, with its rule.
-export function ClassStudents({ schoolClass }) {
+// schoolClass: the class, with its rule. joinCode: the class code's card, shown
+// beside the form.
+export function ClassStudents({ schoolClass, joinCode }) {
     const read = useApiData(["roster", schoolClass.id], (signal) =>
         fetchRoster(schoolClass.id, { signal }),
     );
@@ -56,9 +57,12 @@ export function ClassStudents({ schoolClass }) {
 
     return (
         <div className="flex flex-col gap-6">
-            {!isFinalized(schoolClass) && (
-                <AddStudentForm classId={schoolClass.id} onAdded={read.reload} />
-            )}
+            <div className="grid gap-6 xl:grid-cols-2">
+                {joinCode}
+                {!isFinalized(schoolClass) && (
+                    <AddStudentForm classId={schoolClass.id} onAdded={read.reload} />
+                )}
+            </div>
             {list}
         </div>
     );

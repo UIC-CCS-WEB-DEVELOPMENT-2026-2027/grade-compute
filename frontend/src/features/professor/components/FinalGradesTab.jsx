@@ -54,7 +54,7 @@ function MissingScores({ missingScores, schoolClass }) {
         <Card>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                    <h2 className="m-0 type-card-title text-foreground">Missing scores</h2>
+                    <h2 className="m-0 type-section-title text-foreground">Missing scores</h2>
                     <p className="m-0 type-small text-muted-foreground">{summary}</p>
                 </div>
                 {missingScores.length > 0 && (
@@ -65,7 +65,7 @@ function MissingScores({ missingScores, schoolClass }) {
                         {missingScores.map((missing) => (
                             <li
                                 key={missing.taskId}
-                                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+                                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-lg border border-border bg-muted px-4 py-3"
                             >
                                 <span className="type-body font-semibold wrap-anywhere text-foreground">
                                     {`${getTermLabel(missing.term, terms)} · ${missing.title}`}
@@ -87,7 +87,7 @@ function History({ history }) {
         <Card>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                    <h2 className="m-0 type-card-title text-foreground">History</h2>
+                    <h2 className="m-0 type-section-title text-foreground">History</h2>
                     <p className="m-0 type-small text-muted-foreground">
                         {history.length
                             ? "Every time these grades moved on or back, newest first."
@@ -97,7 +97,10 @@ function History({ history }) {
                 {history.length > 0 && (
                     <ul aria-label="History" className="m-0 flex list-none flex-col gap-3 p-0">
                         {history.map((move, index) => (
-                            <li key={index} className="flex flex-col gap-0.5">
+                            <li
+                                key={index}
+                                className="flex flex-col gap-0.5 rounded-lg border border-border bg-muted px-4 py-3"
+                            >
                                 <span className="type-body font-semibold text-foreground">
                                     {STATUS_LABELS[move.from]} → {STATUS_LABELS[move.to]}
                                 </span>
@@ -196,7 +199,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
                 <CardContent className="flex flex-col items-start gap-4">
                     <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="m-0 type-card-title text-foreground">Final grades</h2>
+                            <h2 className="m-0 type-section-title text-foreground">Final grades</h2>
                             <Badge variant={badge}>{STATUS_LABELS[grades.status]}</Badge>
                         </div>
                         <p className="m-0 type-body text-muted-foreground">{about}</p>

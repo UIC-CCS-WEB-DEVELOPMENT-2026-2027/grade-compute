@@ -29,6 +29,7 @@ import { ClassStudents } from "@/features/professor/components/ClassStudents";
 import { AttendanceSettingsCard } from "@/features/professor/components/AttendanceSettingsCard";
 import { ClassGradingSettings } from "@/features/professor/components/ClassGradingSettings";
 import { ClassSettingsSummary } from "@/features/professor/components/ClassSettingsSummary";
+import { DeleteClassCard } from "@/features/professor/components/DeleteClassCard";
 import { FinalGradesTab } from "@/features/professor/components/FinalGradesTab";
 import { FinalizedNotice } from "@/features/professor/components/FinalizedNotice";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
@@ -118,19 +119,24 @@ export function ProfessorClassDetail() {
                     className={cn("gap-6", onRecord && "min-h-0 flex-1")}
                 >
                     <TabsList
-                        variant="line"
                         aria-label="Parts of this class"
                         className={cn(
-                            "h-auto flex-wrap justify-start group-data-horizontal/tabs:h-auto",
-                            fullScreen && "hidden",
+                            "h-auto max-w-full shrink-0 flex-wrap justify-start rounded-3xl border border-border bg-card p-1 group-data-horizontal/tabs:h-auto",
+                            fullScreen ? "hidden" : "max-sm:grid max-sm:w-full max-sm:grid-cols-2",
                         )}
                     >
                         {TABS.map(([key, label]) => (
-                            <TabsTrigger key={key} value={key} className="flex-none tap:min-h-11">
+                            <TabsTrigger
+                                key={key}
+                                value={key}
+                                className="h-control flex-none rounded-full px-4 font-normal text-muted-foreground hover:bg-secondary hover:text-primary group-data-[variant=default]/tabs-list:data-active:shadow-button data-active:bg-primary data-active:text-primary-foreground data-active:hover:text-primary-foreground"
+                            >
                                 {label}
                                 {key === "grades" && waitingQuestions > 0 && (
                                     <>
-                                        <Badge aria-hidden="true">{waitingQuestions}</Badge>
+                                        <Badge aria-hidden="true" variant="secondary">
+                                            {waitingQuestions}
+                                        </Badge>
                                         <span className="sr-only">
                                             , {countQuestions(waitingQuestions)} to acknowledge
                                         </span>
@@ -141,8 +147,15 @@ export function ProfessorClassDetail() {
                     </TabsList>
                     <TabsContent value="students" className="flex flex-col gap-6">
                         {notice}
-                        <JoinCodeCard schoolClass={schoolClass} onChanged={classRead.setData} />
-                        <ClassStudents schoolClass={schoolClass} />
+                        <ClassStudents
+                            schoolClass={schoolClass}
+                            joinCode={
+                                <JoinCodeCard
+                                    schoolClass={schoolClass}
+                                    onChanged={classRead.setData}
+                                />
+                            }
+                        />
                     </TabsContent>
                     <TabsContent
                         value="scores"
@@ -173,14 +186,15 @@ export function ProfessorClassDetail() {
                                     rules={rulesRead.data.filter((rule) => rule.canEdit)}
                                     onSaved={classRead.setData}
                                 />
-                                <AttendanceSettingsCard
-                                    schoolClass={schoolClass}
-                                    onSaved={classRead.setData}
-                                />
                                 <ClassGradingSettings
                                     schoolClass={schoolClass}
                                     onSaved={classRead.setData}
                                 />
+                                <AttendanceSettingsCard
+                                    schoolClass={schoolClass}
+                                    onSaved={classRead.setData}
+                                />
+                                <DeleteClassCard schoolClass={schoolClass} />
                             </div>
                         ) : rulesRead.error ? (
                             <LoadError

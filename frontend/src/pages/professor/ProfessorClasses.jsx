@@ -77,7 +77,7 @@ export function ProfessorClasses() {
             />
         );
     } else {
-        body = <ClassList classes={classesRead.data} />;
+        body = <ClassList classes={classesRead.data} title={chosenChoice?.label} />;
     }
 
     return (
@@ -88,30 +88,35 @@ export function ProfessorClasses() {
                     title="Classes"
                     description="Your classes, with their students, tasks and official scores."
                     actions={
-                        <Button onClick={() => setIsCreating(true)} disabled={!current}>
-                            <PlusIcon data-icon="inline-start" aria-hidden="true" />
-                            New class
-                        </Button>
+                        <>
+                            {choices.length > 0 && (
+                                <Field orientation="horizontal" className="w-auto max-sm:w-full">
+                                    <FieldLabel htmlFor="class-semester">Semester</FieldLabel>
+                                    <NativeSelect
+                                        id="class-semester"
+                                        value={chosenChoice?.id ?? ""}
+                                        onChange={(event) =>
+                                            setSearchParams(
+                                                { semester: event.target.value },
+                                                { replace: true },
+                                            )
+                                        }
+                                    >
+                                        {choices.map((choice) => (
+                                            <NativeSelectOption key={choice.id} value={choice.id}>
+                                                {choice.label}
+                                            </NativeSelectOption>
+                                        ))}
+                                    </NativeSelect>
+                                </Field>
+                            )}
+                            <Button onClick={() => setIsCreating(true)} disabled={!current}>
+                                <PlusIcon data-icon="inline-start" aria-hidden="true" />
+                                New class
+                            </Button>
+                        </>
                     }
                 />
-                {choices.length > 0 && (
-                    <Field className="max-w-80">
-                        <FieldLabel htmlFor="class-semester">Semester</FieldLabel>
-                        <NativeSelect
-                            id="class-semester"
-                            value={chosenChoice?.id ?? ""}
-                            onChange={(event) =>
-                                setSearchParams({ semester: event.target.value }, { replace: true })
-                            }
-                        >
-                            {choices.map((choice) => (
-                                <NativeSelectOption key={choice.id} value={choice.id}>
-                                    {choice.label}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
-                    </Field>
-                )}
                 {body}
             </div>
 
