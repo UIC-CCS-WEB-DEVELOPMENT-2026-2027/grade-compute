@@ -11,25 +11,21 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
   only, plus a password. A failed sign-in says "The email or password is incorrect.", whether or
   not the account exists. A demo-account hint is shown. A user who is already signed in is not
   redirected away from `/`. Opening the page starts waking a sleeping host (`spec/api.md` §6).
-- **Register** as Student, Professor or Parent ("Choose Student, Professor or Parent."); a new
-  student is signed in. Passwords are hashed on the server, and a new professor waits for an
-  administrator's approval (`SPEC.md` §6). The API's messages show under the fields, and the
-  button shows that it's working while the request is on its way.
+- **Register** as Student, Professor or Parent ("Choose Student, Professor or Parent."); the new
+  account is active and signed in. Passwords are hashed on the server. The API's messages show
+  under the fields, and the button shows that it's working while the request is on its way.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/` needs a signed-in account of the route's role:
-  `/student/…` a student, `/professor/…` a professor, `/admin…` an administrator, `/parent…` a
-  parent, and `/settings` any of them. While the API is asked, the page's shape shows. Anyone not
+- **Route guards:** every route except `/` and `/changelog` needs a signed-in account of the
+  route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
+  `/settings` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
   419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
   to its own landing page.
-- **Waiting for approval:** on every address, a `pending` professor sees only "Waiting for
-  approval" and "Your professor account is waiting for an administrator's approval.", with
-  **Log Out**, and no sidebar.
 - **Choose a new password:** on every address, an account that `mustChangePassword` sees only
-  "Choose a new password" ("An administrator set a temporary password for your account. Choose a
-  new one to continue."), with **Temporary password**, **New password** and **Confirm new
+  "Choose a new password" ("A temporary password was set for your account. Choose a new one to
+  continue."), with **Temporary password**, **New password** and **Confirm new
   password**, **Save new password** and **Log Out**. The browser checks them first ("Enter your
   temporary password.", F1's password rules, "Please confirm your password.", "Passwords do not
   match."); the API's "The current password is incorrect." shows under the temporary password.
@@ -49,7 +45,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
     update as it's typed, with "Passed", "Failed" and "Pass rate" footer rows.
   - **Files:** `frontend/src/features/auth/components/{TryItHero,StudentTryIt,ProfessorTryIt}.jsx`,
     `frontend/src/features/auth/lib/tryIt.js`
-- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/{PendingApproval,ChooseNewPassword}.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
+- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/ChooseNewPassword.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
@@ -67,23 +63,11 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 - The same subjects table, with a semester picker listing the current academic year's
   semesters. Only the current semester can be selected.
 - **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
-- **Verification:** an admin-side feature (`spec/roles/admin.md` §5, T-JM-72). A pending (unverified) subject is fully usable by the student.
-- **Requests awaiting verification** (T-JM-53): above the subjects table, a card lists the
-  semester's subjects whose verification request is `link proposed` (first), waiting or
-  rejected (by an administrator's link or rejection, T-JM-72), from each enrolment's `verificationRequest` (`spec/roles/admin.md` §5); linked
-  requests aren't listed, and the card doesn't show when there are none. Each shows the subject,
-  its professor and a badge: "Link proposed", "Waiting" or "Not verified".
-  - **Link proposed:** "Your professor has this subject in CompUGrade. Link it to see official
-    scores?", with what linking changes (`spec/roles/professor.md` §6), and **Link it**
-    (`accept-link`) or **Decline** (`decline-link`, back to waiting). A link that no longer
-    waits shows the API's "This link is no longer waiting for your answer."
-  - **Waiting:** "Waiting for the school to match it with your professor's class. You can use it
-    meanwhile."
-  - **Not verified:** "The school couldn't verify this subject. You can keep using it.", with the
-    school's note if there is one.
-  - The browser-only list that could never appear (AUDIT B8) was removed with the browser
-    database.
-- **Files:** `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/features/subjects/components/VerificationRequests.jsx`, `frontend/src/lib/subjects.js` (`getVerificationRequests`), `frontend/src/services/enrolments.js`
+- **Your own subject:** a subject the student added themselves (F4) has the badge "Your own
+  subject" in the subjects table and on Subject Detail, and is fully usable. A subject in a
+  professor's class has no badge. Nobody verifies a subject: joining the professor's class with
+  its code links it (`spec/roles/professor.md` §6).
+- **Files:** `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/lib/subjects.js`, `frontend/src/services/enrolments.js`
 
 ### F4. Add subject — [BUILT]
 
@@ -94,17 +78,23 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   year ("You already have a subject with that code this semester."), so a retake in a later
   semester is allowed (owner decision, CP3, 2026-11-29). A subject whose code and name both match
   an existing one is reused. The API's messages show under the fields.
-- **What it creates:** a student-made class in the current semester, with status `pending`, 3
-  units and a target of 90, and a verification request.
-- **Join with a class code** (T-JM-52): Add subject's second tab, "Join with a class code"
+- **What it creates:** a student-made class in the current semester, with 3 units and a target of
+  90: the student's own subject (F3).
+- **Join with a class code** (T-JM-52, T-JM-113): Add subject's second tab, "Join with a class code"
   (`spec/roles/professor.md` §3). The student types the code, in any case, and presses "Find
   class" (`GET /api/classes/join/{code}`), which shows the class it opens: subject, professor,
-  section, semester and rule. If they already added a subject with the same code this semester,
-  it lists what linking changes (`spec/roles/professor.md` §6), and "Link and join" confirms the
-  link; otherwise "Join class" joins (`POST /api/enrolments/join`). An empty code shows "Please
-  enter your class code."; the API's "This code isn't valid. Ask your professor for a new one."
-  and "You're already in this class." show under the code.
-- **Files:** `frontend/src/features/subjects/components/AddSubjectForm.jsx`, `frontend/src/features/subjects/components/JoinClassForm.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`, `getLinkChangeLines`)
+  section, semester and rule. With no subject of their own that semester, "Join class" joins
+  (`POST /api/enrolments/join`). An empty code shows "Please enter your class code."; the API's
+  "This code isn't valid. Ask your professor for a new one." and "You're already in this class."
+  show under the code.
+- **Linking while joining** (T-JM-113), when the student has subjects of their own that semester:
+  - **One has the same code:** the link is needed to join, so its preview shows at once.
+  - **Otherwise** the form asks "Do you already track this class yourself?": "Yes" with the subject
+    that has the same title, if there is one (chosen to start with), "Yes, another one" to pick any
+    of their own subjects that semester, and "No, just join" (chosen when nothing is suggested).
+  - Choosing a subject shows the preview of the link (`spec/roles/professor.md` §6), and "Link and
+    join" confirms it.
+- **Files:** `frontend/src/features/subjects/components/{AddSubjectForm,JoinClassForm,LinkPreview}.jsx`, `frontend/src/features/subjects/lib/linkPreview.js`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`)
 
 ### F5. Remove subject — [BUILT]
 
@@ -188,7 +178,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 - **Built** (owner decision, 2026-11-11; T-JM-52, T-JM-65, T-JM-72):
   - A subject a professor creates uses that professor's rule.
   - A subject a student creates uses a rule the student makes.
-  - If a student-made subject is later linked to a professor-made one, it is overwritten by the professor-made subject and its rule (see §10).
+  - If a student-made subject is later linked to a professor's class, the professor's rule and task list replace its own, and the student's scores merge into them (`spec/roles/professor.md` §6).
 - **Through the API** (`spec/api.md` §5.5): rules belong to their creator, and template rules
   (with no owner) can be read and duplicated by everyone, so "At least one grade computation
   rule must exist" no longer applies. A rule's usage counts the user's classes, and deleting a
@@ -223,9 +213,8 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
 - **Widths:** the sidebar starts minimised from 768 to 1023px and expanded at 1024px and wider, and becomes a phone menu at 767px or less (owner-approved change).
 - **Contents:** for a student, enrolled subjects by semester, the sandbox button, and a Help
   popup. Each other role has its own menu (T-JM-62, `frontend/src/components/layout/RoleMenu.jsx`):
-  a professor Classes and Grade Rules ("YOUR TEACHING"); an administrator Overview, Professors,
-  Requests, Classes, Parent links, Accounts, Subjects and Activity ("ADMINISTRATION"); a parent
-  Students ("YOUR STUDENTS"). Settings and Logout are everyone's; Help is the student's.
+  a professor Classes and Grade Rules ("YOUR TEACHING"); a parent Students ("YOUR STUDENTS").
+  Settings and Logout are everyone's; Help is the student's.
 - **Header:** user initials.
 - **Known issues (AUDIT B13):** the Help text promises a CSV export that doesn't exist. The header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
 - **Footer:** not shown on the Grade Rules pages. Links to What's new (F26).
@@ -238,15 +227,16 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   - Account (edit details and photo; the email is the sign-in name and is read-only). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
     `spec/api.md` §5.2 and §5.7), in three parts, each with its loading, empty and "couldn't
-    load" states:
+    load" states. It starts with "A parent sees your official grades only after you agree.":
     - **Links and requests:** each parent's name, email, relationship and a badge: "Waiting for
-      you", "Waiting for the school", "Linked" or "Not approved" (with the school's note, if
-      any). A request waiting for the student says "*Name* asks to see your official grades as
+      you", "Linked" or "Not approved" (with its note, if there is one). A request waiting for the
+      student says "*Name* asks to see your official grades as
       your *relationship*." with **Allow** and **Decline**; one that no longer waits shows the
       API's "This request isn't waiting for your answer." Any other link or request has
       **Remove**, after a confirmation. With none: "No parents linked yet".
     - **Link code:** "Create a link code" shows the new code once, with when it stops working
-      (48 hours later); a new code replaces the old one.
+      (48 hours later) and "Anyone you give this code to can follow your official grades. Give it
+      only to your parent or guardian."; a new code replaces the old one.
     - **Guardian details:** name, relationship and email of each parent or guardian, added,
       changed or removed (after a confirmation). Empty fields and an email that isn't one are
       caught in the browser with the API's own messages ("Full name is required.", "Enter a
@@ -254,9 +244,9 @@ Behaviour is in §4. It differs from the project details (§10, D3). `frontend/s
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
   - Display: the reading preferences (F21), saved at once
-  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors and administrators; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
+  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
-  (Student, Professor, Administrator or Parent); the student ID, program and year level, in
+  (Student, Professor or Parent); the student ID, program and year level, in
   Profile and Account, are a student's only. Back goes to the role's landing page.
 - **Missing or not working:**
   - Help opens only from Security (B2)
@@ -282,12 +272,12 @@ The result messages are plain instructions, for example "Score at least {x} on e
 
 ### F19. Supportive mascot in empty states and predictions — [PLANNED]
 
-### F20. Professor, parent and administrator workspaces — [BUILT]
+### F20. Professor and parent workspaces — [BUILT]
 
 Built in the role workflow (T-JM-62 to T-JM-79, `docs/archive/ROLES_WORKFLOW.md`): each role signs in to
-its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md`,
-`spec/roles/admin.md` and `spec/roles/parent.md`. Excel import and export for a class
-(`spec/roles/professor.md` §12) stays `[PLANNED]`.
+its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` and
+`spec/roles/parent.md`. Excel import and export for a class (`spec/roles/professor.md` §12) stays
+`[PLANNED]`. The administrator workspace built with them was removed (T-JM-116, T-JM-117).
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
@@ -337,7 +327,7 @@ its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md`,
 
 ### F24. Not found page — [BUILT]
 
-- An address that matches no screen shows "This page doesn't exist" and "The link may be wrong, or the page has moved." instead of quietly opening the login page. It offers one way back, to the signed-in user's landing page: **Go to the Dashboard** (a student), **Go to Classes** (a professor), **Go to the Overview** (an administrator) or **Go to Students** (a parent); **Go to the login page** otherwise. Like the error screen (F22), it has no sidebar.
+- An address that matches no screen shows "This page doesn't exist" and "The link may be wrong, or the page has moved." instead of quietly opening the login page. It offers one way back, to the signed-in user's landing page: **Go to the Dashboard** (a student), **Go to Classes** (a professor) or **Go to Students** (a parent); **Go to the login page** otherwise. Like the error screen (F22), it has no sidebar.
 - Through the API (T-JM-6): when the API answers 404 for a record (`spec/api.md` §4), the same page says "This doesn't exist any more" and "It may have been deleted, or it belongs to another account.", with the same way back.
 - Subject Detail and the rule pages keep their own "isn't available" empty states (F23), which point back to their lists.
 - **Files:** `frontend/src/pages/NotFound.jsx`, and the `path="*"` route in `frontend/src/app/App.jsx`.

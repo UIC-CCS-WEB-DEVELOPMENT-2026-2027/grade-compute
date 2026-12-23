@@ -38,10 +38,10 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `email` | string, unique | Stored in lowercase |
 | `email_verified_at` | timestamp, null | Laravel's; unused until email is set up |
 | `password` | string | A bcrypt hash (Laravel's `hashed` cast). Never plain text |
-| `role` | enum: `student`, `professor`, `admin`, `parent` | |
-| `status` | enum: `active`, `pending`, `deactivated` | New professors start `pending` (`SPEC.md` §6) |
-| `deactivated_at` | timestamp, null | Set when an administrator deactivates the account, cleared on reactivation. The two-year deletion counts from it (`SPEC.md` §6) |
-| `must_change_password` | boolean, default false | Set by a temporary password (`spec/roles/admin.md` §4) |
+| `role` | enum: `student`, `professor`, `parent` | `admin` is no longer used (T-JM-117). The enum still lists it, because TiDB doesn't document removing a value |
+| `status` | enum: `active`, `deactivated` | Every new account is `active`. `pending` is no longer used, and stays in the enum as `admin` does |
+| `deactivated_at` | timestamp, null | Set when a server command deactivates the account, cleared on reactivation. The two-year deletion counts from it (`SPEC.md` §6) |
+| `must_change_password` | boolean, default false | Set by a temporary password (`SPEC.md` §6, Server commands) |
 | `privacy_accepted_at` | timestamp, null | When the person accepted the Privacy Notice and the Terms and Conditions (owner decision, 2026-11-29). Set by registration once T-JM-48 adds them; null for accounts made before |
 | `privacy_notice_version` | string(20), null | The version of the Privacy Notice they accepted |
 | `qa_tester_id` | foreign key to `qa_testers`, null, set null on delete | Test site only (`SPEC.md` §2): the QA tester the account belongs to. Set when the account is made, if its email is `<lastname>.<role>@qa.test` for a tester who tests that role, or one of the tester's roster students made by `qa:roster` (`<lastname>.s01@qa.test` …). Always null with `APP_ENV=production` |
@@ -66,7 +66,6 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | |
 | `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`. Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
-| `parent_link_variant` | enum: `code`, `details`, `name_number`, null | Parents only: the A/B variant given at random when they register, or the first time an older parent account signs in (`spec/roles/parent.md` §2) |
 | timestamps | | |
 
 **`computation_rules`**
@@ -117,7 +116,7 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `course_outcomes` | json, null | The class's course outcomes, each `{criterionKey, label, passingMark, target}` (`spec/roles/professor.md` §9); null for none |
 | `attendance` | json, null | The attendance settings, `{absentWeight, lateWeight, consultAfter, dropAfter}`; null when the class doesn't take attendance (`spec/roles/professor.md` §10, T-JM-69) |
 | `computation_rule_id` | foreign key to `computation_rules`, restrict on delete | A rule in use can't be deleted without a replacement (F10) |
-| `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`. A student-made one starts `pending`, and is `rejected` if an administrator rejects its request; it never becomes `verified` itself, because a link replaces it with an enrolment in the professor's class (`spec/roles/admin.md` §5) |
+| `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`, and a student-made one, the student's own subject, is `pending`; a link replaces it with an enrolment in the professor's class (`spec/roles/professor.md` §6). `rejected` is no longer used (T-JM-117) |
 | `join_code` | string(8), null, unique | Professor's classes only. Null when turned off |
 | timestamps | | |
 
@@ -226,23 +225,24 @@ isn't a change. Rows are never edited.
 
 Unique on (`class_session_id`, `enrolment_id`). Attendance never changes a grade.
 
-**`verification_requests`** (a student-made class waiting for an administrator; F3)
+**`verification_requests`** (history only: nothing reads or writes it since T-JM-117)
+
+Until 2026-12-23 a student-made class waited here for an administrator to link it to its
+professor's class. The rows are kept.
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | id | |
-| `school_class_id` | foreign key to `school_classes`, cascade on delete | The student's class. Removing the subject removes the request |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | The student's class, or the professor's once linked. Removing the subject removes the request |
 | `requested_by` | foreign key to `users`, cascade on delete | |
 | `requested_professor_name` | string(100), null | |
-| `status` | enum: `pending`, `link_proposed`, `linked`, `rejected` | `spec/roles/admin.md` §5. There is no approval without a link |
-| `proposed_class_id` | foreign key to `school_classes`, null, set null on delete | The professor's class an administrator proposed |
-| `note` | string(200), null | The administrator's note, shown to the student |
-| `decided_by` | foreign key to `users`, null, set null on delete | |
+| `status` | enum: `pending`, `link_proposed`, `linked`, `rejected` | As it was when the request was decided or closed |
+| `proposed_class_id` | foreign key to `school_classes`, null, set null on delete | The professor's class that was proposed |
+| `note` | string(200), null | |
+| `decided_by` | foreign key to `users`, null, set null on delete | Null once the administrator's account was deleted |
 | `decided_at` | timestamp, null | |
+| `closed_at` | timestamp, null | Set by T-JM-117's migration on the requests still open |
 | timestamps | | |
-
-The subject code, name, section and rule that today's `verificationQueue` copies are read through
-the class.
 
 **`parent_links`**
 
@@ -252,16 +252,16 @@ the class.
 | `parent_id` | foreign key to `users`, cascade on delete | |
 | `student_id` | foreign key to `users`, cascade on delete | |
 | `relationship` | string(30) | What the parent gave, for example `Mother` or `Guardian` |
-| `method` | enum: `code`, `details`, `name_number` | The A/B variant the request came through |
-| `status` | enum: `waiting_for_student`, `pending`, `approved`, `rejected` | A variant B or C request starts `waiting_for_student`; allowing it makes it `pending` (waiting for an administrator); declining makes it `rejected`, with `decided_by` set to the student and no note. Only `approved` links show anything (`spec/roles/parent.md` §2) |
-| `note` | string(200), null | The administrator's note on a rejection, shown to the parent |
-| `decided_by` | foreign key to `users`, null, set null on delete | |
+| `method` | enum: `code`, `details`, `name_number` | The way the parent chose |
+| `status` | enum: `waiting_for_student`, `pending`, `approved`, `rejected` | A link code makes it `approved` at once. The other two start `waiting_for_student`; allowing makes it `approved`, declining `rejected`. Only `approved` links show anything (`spec/roles/parent.md` §2). `pending` is no longer used (T-JM-117) |
+| `note` | string(200), null | On requests rejected by an administrator, or by T-JM-117's migration; the parent and the student see it. New rejections have none |
+| `decided_by` | foreign key to `users`, null, set null on delete | The student who agreed or declined |
 | `decided_at` | timestamp, null | |
 | timestamps | | |
 
-Unique on (`parent_id`, `student_id`). A variant C request that matches no student makes no row.
+Unique on (`parent_id`, `student_id`). A `name_number` request that matches no student makes no row.
 
-**`student_guardians`** (the guardian details a student enters in Settings; variant B)
+**`student_guardians`** (the guardian details a student enters in Settings; the `details` way uses them)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ Unique on (`parent_id`, `student_id`). A variant C request that matches no stude
 | `student_id` | foreign key to `users`, cascade on delete | |
 | `name` | string(100) | |
 | `relationship` | string(30) | |
-| `email` | string | Stored in lowercase. A variant B request matches on the name (ignoring case) and the email |
+| `email` | string | Stored in lowercase. A `details` request matches on the name (ignoring case) and the email |
 | timestamps | | |
 
 **`parent_link_codes`**
@@ -282,19 +282,21 @@ Unique on (`parent_id`, `student_id`). A variant C request that matches no stude
 | `expires_at` | timestamp | 48 hours after it's made |
 | timestamps | | |
 
-**`audit_logs`** (administrators' actions; `spec/roles/admin.md` §9)
+**`audit_logs`** (the activity log: server commands, and administrators' actions until 2026-12-23)
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | id | |
-| `user_id` | foreign key to `users`, null, set null on delete | The administrator |
-| `action` | string(60) | For example `professor.approved`, `parent_link.rejected`, `user.temporary_password` |
-| `subject_type` | string(60) | The kind of record, for example `user` or `verification_request` |
+| `user_id` | foreign key to `users`, null, set null on delete | The administrator who acted, for old entries; null for a server command, and once that account was deleted |
+| `source` | string(20), default `admin` | `command` for a server command, `admin` for the old entries |
+| `action` | string(60) | `user.deactivated`, `user.reactivated`, `user.temporary_password` or `subject.updated`; old entries also have others, such as `professor.approved` |
+| `subject_type` | string(60) | The kind of record, for example `user` or `subject` |
 | `subject_id` | unsignedBigInteger | The record's id |
 | `summary` | string(255) | A short summary of the change. Never a password |
 | timestamps | | `created_at` is when it happened |
 
-Rows are written by the API and never edited or deleted from the app. Each row is kept for two
+Rows are written in the same transaction as the change, and no screen shows, edits or deletes
+them. Each row is kept for two
 years from `created_at`, then deleted by a daily scheduled job (Laravel's `Prunable` models,
 `php artisan model:prune`) (owner decision, 2026-11-29).
 
@@ -362,10 +364,10 @@ signs in with cookies, not tokens).
 - An enrolment has up to three term plans, one per term.
 - A rule belongs to one user, or to nobody (a template). Rules copied by Duplicate point to their
   source.
-- A student-made class has at most one verification request.
+- A student-made class has at most one verification request (history only).
 - A parent and a student are linked through `parent_links`, which shows anything only once
   `approved`. A student has at most one link code, and any number of guardian details.
-- An audit log entry belongs to the administrator who acted, and names one record.
+- An audit log entry names one record, and the administrator who acted if it is an old one.
 - `scores` and `tasks` use the leaf criterion ids of the class's rule (`criterion_key`), as
   `grades[term][leafId]` does today.
 
@@ -388,17 +390,15 @@ signs in with cookies, not tokens).
 `php artisan migrate:fresh --seed` fills the database from the seeders in `backend/database/seeders/` (written from the old `db.json`), with
 new numeric ids and hashed passwords:
 
-- student `Ysa Ang` (`ysa@student.edu`), professor `Prof. Maria Santos` (`maria@faculty.edu`,
-  `active`) and administrator `System Admin` (`admin@compugrade.edu`), with today's demo
-  passwords. `admin` is too short for the password rules (F1), so the seeded administrator gets
-  `password123` like the others
+- student `Ysa Ang` (`ysa@student.edu`) and professor `Prof. Maria Santos` (`maria@faculty.edu`),
+  both `active`, with today's demo passwords
 - the rule `Standard IT Rule (70/30)` as a template (no owner), and a copy owned by the professor
 - the template rules for school levels (`spec/grading-rules.md` §4), from
   `backend/database/seeders/data/level-templates.json` (`LevelTemplateSeeder`, T-JM-64)
 - the subject `IT101 Computer Systems Servicing`
 - the class `C101` as the professor's class (section `BSIT-2A`, `verified`, with a join code),
   using the professor's copy of the rule, with Ysa enrolled and today's tasks and official scores
-- the request `REQ-1`, pointing to a second, student-made subject of Ysa's (owner decision, CP3, 2026-11-29)
+- a second, student-made subject of Ysa's, `GE101` (owner decision, CP3, 2026-11-29)
 - a parent account (`parent@compugrade.edu`, `password123`) with an `approved` link to Ysa, and
   Ysa's guardian details matching it, to try the portal
 
@@ -432,8 +432,7 @@ site. `--fresh` deletes the demo class and the `@demo.test` accounts, then makes
 keep today's data.
 
 On the test site only, `php artisan db:seed --class=QaSeeder` adds the QA testers
-(`qa_testers`) and, for each tester who tests the `admin` role, their administrator account
-`<lastname>.admin@qa.test`, with the password `QA_PASSWORD` from `.env`. It only adds what is
+(`qa_testers`); each tester registers their own accounts. It only adds what is
 missing, so running it again changes nothing, and it refuses to run with `APP_ENV=production`.
 `DatabaseSeeder` never calls it.
 
