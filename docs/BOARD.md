@@ -656,7 +656,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-112 · Spec text: remove the administrator role
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_docs-spec-remove-admin
+- State: done in PR #294
 - Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
 - Spec: `docs/proposals/remove-admin-role.md` (owner approved, 2026-12-23); steps in `docs/proposals/remove-admin-role-plan.md`, Task 1. The first of T-JM-112 to T-JM-118, stacked and merged in order
 - Done when:
