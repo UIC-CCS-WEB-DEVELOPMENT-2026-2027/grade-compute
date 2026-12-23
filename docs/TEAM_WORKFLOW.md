@@ -189,15 +189,16 @@ run `npm install` in `frontend/`, and commit the regenerated file.
    at 375, 768, 1024 and 1440 px.
 4. Keep PRs under about 400 changed lines where you can. Small PRs get reviewed and merged faster,
    which also means fewer conflicts for everyone else.
-5. **Squash and merge.** One commit per PR on `main`.
+5. **Merge with "Create a merge commit"**, not squash or rebase: those rewrite the commits, so a
+   branch built on top of this one would conflict with its own work.
 6. Whoever merges second brings in `main` (§6), re-runs the checks and pushes. The first PR is
    never held back for the second.
 7. **The owner reviews and merges every PR** (Jun Mari Manla), then deletes the branch.
 
 **CI checks step 1.** The GitHub Actions workflow in `.github/workflows/ci.yml` runs the same four
-checks on Node 22, and Pint and Pest on PHP 8.2, for every pull request and every push to `main`. A PR with a failing run isn't
+checks on Node 22, Pint and Pest on PHP 8.2, and the end-to-end tests (Playwright), for every pull request and every push to `main`. A PR with a failing run isn't
 merged: fix it and push again. Still run the checks locally before you open the PR, because CI
-confirms them and doesn't replace them. Playwright and the screenshots aren't part of CI, so the
+confirms them and doesn't replace them. The screenshots aren't part of CI, so the
 screen checks in step 3 stay manual.
 
 ## 8. AI tools
