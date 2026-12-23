@@ -51,6 +51,9 @@ export function useApiData(key, load, { live = true } = {}) {
         if (request === null) return undefined;
         const requestKey = request.slice(0, request.lastIndexOf("#"));
         currentRequest.current = request;
+        // This read is sent now, after every write so far. Coming back to a key
+        // starts the same request again, so an old mark would drop its answer.
+        outdatedRequest.current = null;
         let active = true;
         const finish = (next) => {
             if (!active || outdatedRequest.current === request) return;
