@@ -42,7 +42,7 @@ Goals (from the project details):
 Audience:
 
 - **Primary (Phase 1):** college and graduate students.
-- **Secondary (future phases, all `[PLANNED]`):** high-school and elementary students, parents and guardians, professors and faculty, school counsellors.
+- **Secondary:** professors and faculty, and parents and guardians (`[BUILT]`); high-school and elementary students, and school counsellors (future phases, `[PLANNED]`).
 
 ## 2. Scope by phase
 
@@ -443,3 +443,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-24:** F27 (`spec/features.md`) and §4 (`spec/grading-rules.md`): the grade review is built, so F27 and the released grades' rules are `[BUILT]` (T-JM-122, owner approved with T-JM-119's changes).
 - **2026-12-24:** §2, §6, §7, F8 and F28 (`spec/features.md`), §5 (`spec/data-model.md`), `spec/api.md` §3 and §5.10, `spec/roles/professor.md` §5, §7 and §16, and `spec/roles/parent.md` §5: questions about a score, with their evidence, are `[BUILT]`, and with them the end of the semester (T-JM-123, owner approved with T-JM-119's changes).
 - **2026-12-24:** `spec/api.md` §6: the endpoints the student's screens read and write, brought up to date with the code; §5 (`spec/data-model.md`): the account export still reads `verification_requests` (owner approved).
+- **2026-12-24:** §1 and §4 (`spec/grading-rules.md`): professors and parents are built, and tasks have their `createdAt` (owner approved).
