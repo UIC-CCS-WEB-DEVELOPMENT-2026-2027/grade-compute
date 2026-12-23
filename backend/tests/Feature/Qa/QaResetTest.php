@@ -13,7 +13,6 @@ use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\Task;
 use App\Models\User;
-use App\Models\VerificationRequest;
 use App\Support\Qa\Checkpoints;
 use App\Support\Qa\QaSite;
 use Database\Seeders\ComputationRuleSeeder;
@@ -132,38 +131,20 @@ it('keeps the mistyped score until the checkpoint that fixes it', function () {
 });
 
 it('adds a role stage only for testers who test its roles', function () {
-    $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
+    $this->tester->update(['roles' => ['student', 'parent']]);
     $parent = qaAccount('reyes', 'parent');
-    $admin = qaAccount('reyes', 'admin');
 
     qaReset('reyes', 'finals')->assertSuccessful();
 
     expect($this->student->linksAsStudent()->sole()->only('parent_id', 'status', 'relationship', 'decided_by'))
-        ->toBe(['parent_id' => $parent->id, 'status' => 'approved', 'relationship' => 'Mother', 'decided_by' => $admin->id]);
+        ->toBe(['parent_id' => $parent->id, 'status' => 'approved', 'relationship' => 'Mother', 'decided_by' => $this->student->id]);
 
     qaReset('reyes', 'guardian')->assertSuccessful();
     expect($this->student->linksAsStudent()->count())->toBe(0);
 });
 
-it("rejects QA204's request for a tester who tests the administrator", function () {
-    $this->tester->update(['roles' => ['student', 'admin']]);
-    $admin = qaAccount('reyes', 'admin');
-
-    qaReset('reyes', 'art-not-verified')->assertSuccessful();
-    $class = SchoolClass::whereHas('subject', fn ($subject) => $subject->where('subject_code', 'QA204'))
-        ->with('verificationRequest')->sole();
-    expect($class->status)->toBe('rejected')
-        ->and($class->verificationRequest->only('status', 'note', 'decided_by'))
-        ->toBe(['status' => 'rejected', 'note' => Checkpoints::ART_NOTE, 'decided_by' => $admin->id]);
-
-    $this->tester->update(['roles' => ['student']]);
-    qaReset('reyes', 'art-not-verified')->assertSuccessful();
-    expect(VerificationRequest::where('status', 'rejected')->count())->toBe(0);
-});
-
 it("needs the parent's account for the parent link", function () {
-    $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
-    qaAccount('reyes', 'admin');
+    $this->tester->update(['roles' => ['student', 'parent']]);
 
     qaReset('reyes', 'parent-link')->expectsOutputToContain('has no parent account yet')->assertFailed();
 });
@@ -175,15 +156,12 @@ it("leaves out a role stage the tester doesn't test, even the one named", functi
         ->and($this->student->linksAsStudent()->count())->toBe(0);
 });
 
-/** A tester who tests the professor (and the student and admin), with their accounts. */
+/** A tester who tests the professor (and the student), with their accounts. */
 function qaProfessorTester(object $test): User
 {
-    $test->tester->update(['roles' => ['student', 'professor', 'admin']]);
-    qaAccount('reyes', 'admin');
-    $professor = qaAccount('reyes', 'professor');
-    $professor->update(['status' => 'pending']);
+    $test->tester->update(['roles' => ['student', 'professor']]);
 
-    return $professor;
+    return qaAccount('reyes', 'professor');
 }
 
 /** The professor's QA203 class for a section. */
@@ -205,14 +183,13 @@ it('can restore every role checkpoint', function () {
     expect(Checkpoints::NOT_BUILT)->toBe([]);
 });
 
-it("builds the professor's class: the professor approved, Web Lab Rule, the student with official Prelim scores", function () {
+it("builds the professor's class: Web Lab Rule, the student with official Prelim scores", function () {
     $professor = qaProfessorTester($this);
 
     qaReset('reyes', 'professor-class')->assertSuccessful();
 
     $class = qaProfessorClass($professor, 'BSIT-2A');
-    expect($professor->refresh()->status)->toBe('active')
-        ->and($class->subject->only('subject_code', 'subject_name'))->toBe(['subject_code' => 'QA203', 'subject_name' => 'Web Development'])
+    expect($class->subject->only('subject_code', 'subject_name'))->toBe(['subject_code' => 'QA203', 'subject_name' => 'Web Development'])
         ->and($class->only('status', 'units', 'created_by', 'grading_periods', 'attendance'))
         ->toBe(['status' => 'verified', 'units' => 3, 'created_by' => $professor->id, 'grading_periods' => 'prelim-midterm-finals', 'attendance' => null])
         ->and($class->join_code)->toMatch('/^['.SchoolClass::JOIN_CODE_CHARACTERS.']{8}$/')
@@ -226,8 +203,7 @@ it("builds the professor's class: the professor approved, Web Lab Rule, the stud
 });
 
 it("needs the professor's account for the professor's class", function () {
-    $this->tester->update(['roles' => ['student', 'professor', 'admin']]);
-    qaAccount('reyes', 'admin');
+    $this->tester->update(['roles' => ['student', 'professor']]);
 
     qaReset('reyes', 'professor-class')->expectsOutputToContain('has no professor account yet')->assertFailed();
 });
@@ -331,8 +307,7 @@ it("takes the professor back to no classes or rules before the professor's class
 });
 
 it("leaves out the professor's stages for a tester who doesn't test the professor", function () {
-    $this->tester->update(['roles' => ['student', 'admin']]);
-    qaAccount('reyes', 'admin');
+    $this->tester->update(['roles' => ['student']]);
 
     qaReset('reyes', 'lab-rule-copy')->assertSuccessful();
 
@@ -341,16 +316,15 @@ it("leaves out the professor's stages for a tester who doesn't test the professo
 });
 
 it("explains that a professor's stage needs QA203 when the tester didn't make it", function () {
-    // A tester with the professor but not the admin never got the task that makes QA203.
-    $this->tester->update(['roles' => ['student', 'professor']]);
+    // A tester with the professor but not the student never got the task that makes QA203.
+    $this->tester->update(['roles' => ['professor']]);
     qaAccount('reyes', 'professor');
 
     qaReset('reyes', 'second-section')->expectsOutputToContain('has no Web Lab Rule')->assertFailed();
 });
 
 it('builds the whole term for a tester who tests every role', function () {
-    $this->tester->update(['roles' => ['student', 'professor', 'admin', 'parent']]);
-    $admin = qaAccount('reyes', 'admin');
+    $this->tester->update(['roles' => ['student', 'professor', 'parent']]);
     $professor = qaAccount('reyes', 'professor');
     $parent = qaAccount('reyes', 'parent');
 
@@ -361,13 +335,13 @@ it('builds the whole term for a tester who tests every role', function () {
         ->and($class->tasks()->whereNull('enrolment_id')->count())->toBe(4)
         ->and($class->sessions()->count())->toBe(2)
         ->and($this->student->linksAsStudent()->sole()->only('parent_id', 'decided_by'))
-        ->toBe(['parent_id' => $parent->id, 'decided_by' => $admin->id]);
+        ->toBe(['parent_id' => $parent->id, 'decided_by' => $this->student->id]);
 });
 
 it('takes the student back to a new account at signed-up, links and guardians included', function () {
     qaReset('reyes', 'finals')->assertSuccessful();
     $parent = qaAccount('reyes', 'parent');
-    $this->student->linksAsStudent()->create(['parent_id' => $parent->id, 'relationship' => 'Mother', 'method' => 'details', 'status' => 'pending']);
+    $this->student->linksAsStudent()->create(['parent_id' => $parent->id, 'relationship' => 'Mother', 'method' => 'details', 'status' => 'waiting_for_student']);
 
     qaReset('reyes', 'signed-up')->assertSuccessful();
 
@@ -381,16 +355,14 @@ it('takes the student back to a new account at signed-up, links and guardians in
         ->and(User::whereKey($parent->id)->exists())->toBeTrue();
 });
 
-it('removes the accounts the tester registered at start, and keeps their administrator', function () {
-    $this->tester->update(['roles' => ['student', 'parent', 'admin']]);
-    // QaSeeder makes the administrator before any reset.
-    $admin = qaAccount('reyes', 'admin');
+it('removes the accounts the tester registered at start', function () {
+    $this->tester->update(['roles' => ['student', 'parent']]);
     qaReset('reyes', 'guardian')->assertSuccessful();
     qaAccount('reyes', 'parent');
 
     qaReset('reyes', 'start')->assertSuccessful();
 
-    expect($this->tester->users()->pluck('id')->all())->toBe([$admin->id]);
+    expect($this->tester->users()->count())->toBe(0);
 });
 
 it('leaves other testers and the seed data alone', function () {

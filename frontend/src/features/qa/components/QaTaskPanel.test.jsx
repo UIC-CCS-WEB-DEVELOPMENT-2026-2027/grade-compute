@@ -143,7 +143,7 @@ describe("QaTaskPanel", () => {
     it("shows a task's parts with the account each needs, and moves to the next part", async () => {
         const parts = [
             { role: "parent", text: "Ask to be linked as Mother." },
-            { role: "admin", text: "Approve the request." },
+            { role: "professor", text: "Check the grades." },
         ];
         let state = { task: { ...TASK, parts, part: 1 }, remaining: 3, opensAt: null };
         const server = fakeApi({
@@ -173,7 +173,7 @@ describe("QaTaskPanel", () => {
         expect(screen.getAllByRole("listitem")[0].textContent).toBe(
             "As your parent (done): Ask to be linked as Mother.",
         );
-        expect(screen.getByText(/needs your administrator account/)).toBeTruthy();
+        expect(screen.getByText(/needs your professor account/)).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Next part" })).toBeNull();
         expect(server.callsTo("POST", "/qa/task/part")).toHaveLength(1);
     });

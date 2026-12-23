@@ -13,7 +13,7 @@ use Illuminate\Auth\Access\Response;
  * - A rule belongs to its creator, who reads and writes it.
  * - Template rules (no owner) and the rules of a user's classes are read and
  *   duplicated, not changed.
- * - Administrators read every rule. Parents don't use rules.
+ * - Parents don't use rules.
  */
 class ComputationRulePolicy
 {
@@ -31,8 +31,7 @@ class ComputationRulePolicy
         if ($user->role === 'parent') {
             return $this->hidden();
         }
-        $visible = $user->role === 'admin'
-            || $rule->user_id === null
+        $visible = $rule->user_id === null
             || $this->is($user, $rule->user_id)
             || $this->usedInTheirClass($user, $rule);
 

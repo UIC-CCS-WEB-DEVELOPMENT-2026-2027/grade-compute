@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One section of a subject in one semester. Named SchoolClass because `class` is a
@@ -23,7 +22,7 @@ class SchoolClass extends Model
     public const SEMESTERS = ['first', 'second', 'summer'];
 
     /** The values of the `status` column. */
-    public const STATUSES = ['verified', 'pending', 'rejected'];
+    public const STATUSES = ['verified', 'pending'];
 
     /** Letters and digits for join codes, without look-alikes such as 0 and O, or 1 and I. */
     public const JOIN_CODE_CHARACTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -166,22 +165,5 @@ class SchoolClass extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
-    }
-
-    /** A student-made class's request to an administrator. */
-    public function verificationRequest(): HasOne
-    {
-        return $this->hasOne(VerificationRequest::class);
-    }
-
-    /**
-     * Every verification request pointing at this class. A student-made class has
-     * at most one; a professor's class keeps one for each student whose own
-     * subject was linked to it (spec/roles/professor.md §6 step 5), so an
-     * enrolment picks its own student's (EnrolmentResource).
-     */
-    public function verificationRequests(): HasMany
-    {
-        return $this->hasMany(VerificationRequest::class);
     }
 }

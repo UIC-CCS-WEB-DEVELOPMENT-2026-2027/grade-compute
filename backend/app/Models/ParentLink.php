@@ -22,7 +22,7 @@ class ParentLink extends Model
     public const METHODS = ['code', 'details', 'name_number'];
 
     /** The values of the `status` column. */
-    public const STATUSES = ['waiting_for_student', 'pending', 'approved', 'rejected'];
+    public const STATUSES = ['waiting_for_student', 'approved', 'rejected'];
 
     /**
      * The attributes that are mass assignable.
@@ -60,11 +60,5 @@ class ParentLink extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(User::class, 'student_id');
-    }
-
-    /** The student who answered; on older links, the administrator. */
-    public function decider(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'decided_by');
     }
 }

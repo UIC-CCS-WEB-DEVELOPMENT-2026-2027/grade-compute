@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // The route guard for every role (T-JM-62): each role reaches its own pages
-// and no other's; a pending professor sees only that they're waiting; an
-// account with a temporary password sees only the form to choose a new one.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+// and no other's; an account with a temporary password sees only the form to
+// choose a new one.
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { loadSession } from "@/services/auth";
@@ -79,25 +79,6 @@ describe("RequireRole", () => {
         await loadSession({ force: true });
         renderGuard("/parent");
         expect(screen.getByText("At /, back to /parent")).toBeTruthy();
-    });
-
-    it("shows a pending professor only that they're waiting, with Log Out", async () => {
-        await signInAs({ role: "professor", status: "pending" });
-        renderGuard("/professor/classes");
-
-        expect(screen.getByRole("heading", { name: "Waiting for approval" })).toBeTruthy();
-        expect(
-            screen.getByText("Your professor account is waiting for an administrator's approval."),
-        ).toBeTruthy();
-        expect(screen.queryByText("Professor page")).toBeNull();
-        expect(screen.queryByRole("navigation")).toBeNull();
-
-        const server = fakeApi({ "POST /logout": () => ({ status: 204 }) });
-        await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Log Out" }));
-        });
-        expect(server.callsTo("POST", "/logout")).toHaveLength(1);
-        expect(await screen.findByText(/^At \/,/)).toBeTruthy();
     });
 
     it("shows only the new password form to an account with a temporary password", async () => {

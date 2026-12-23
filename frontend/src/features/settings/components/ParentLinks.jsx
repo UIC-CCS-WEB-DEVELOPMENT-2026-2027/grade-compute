@@ -24,14 +24,12 @@ import {
 
 const STATUS_LABELS = {
     waiting_for_student: "Waiting for you",
-    pending: "Waiting for the school",
     approved: "Linked",
     rejected: "Not approved",
 };
 
 const STATUS_VARIANTS = {
     waiting_for_student: "default",
-    pending: "secondary",
     approved: "secondary",
     rejected: "outline",
 };
@@ -71,11 +69,6 @@ function LinkItem({ link, onRemove }) {
                 <p className="m-0 type-small font-semibold text-foreground">
                     {link.parent.name} asks to see your official grades as your{" "}
                     {link.relationship.toLowerCase()}.
-                </p>
-            )}
-            {link.status === "pending" && (
-                <p className="m-0 type-small text-muted-foreground">
-                    The school checks it against its guardian records.
                 </p>
             )}
             {link.status === "approved" && (

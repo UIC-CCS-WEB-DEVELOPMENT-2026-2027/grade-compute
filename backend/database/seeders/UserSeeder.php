@@ -6,8 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * db.json's three users, and a parent to try the portal. Every account gets the demo
- * password `password123`: db.json's `admin` is too short for the password rules (F1).
+ * db.json's student and professor, and a parent to try the portal. Every account gets
+ * the demo password `password123`.
  * `privacy_accepted_at` stays empty, as for every account made before T-JM-48.
  */
 class UserSeeder extends Seeder
@@ -17,8 +17,6 @@ class UserSeeder extends Seeder
     public const STUDENT_EMAIL = 'ysa@student.edu';
 
     public const PROFESSOR_EMAIL = 'maria@faculty.edu';
-
-    public const ADMIN_EMAIL = 'admin@compugrade.edu';
 
     public const PARENT_EMAIL = 'parent@compugrade.edu';
 
@@ -37,11 +35,8 @@ class UserSeeder extends Seeder
         $this->account('Prof. Maria Santos', self::PROFESSOR_EMAIL, 'professor')
             ->profile()->create();
 
-        $this->account('System Admin', self::ADMIN_EMAIL, 'admin')
-            ->profile()->create();
-
         $this->account('Liza Ang', self::PARENT_EMAIL, 'parent')
-            ->profile()->create(['parent_link_variant' => 'details']);
+            ->profile()->create();
     }
 
     private function account(string $name, string $email, string $role): User

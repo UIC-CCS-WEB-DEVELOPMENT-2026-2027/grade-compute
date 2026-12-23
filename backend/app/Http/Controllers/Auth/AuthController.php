@@ -74,7 +74,7 @@ class AuthController extends Controller
         $user = Auth::guard('web')->user();
         if ($user->status === 'deactivated') {
             Auth::guard('web')->logout();
-            abort(403, "This account is deactivated. Contact your school's administrator.");
+            abort(403, 'This account is deactivated. Contact your school.');
         }
 
         $request->session()->regenerate();

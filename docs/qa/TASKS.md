@@ -19,6 +19,8 @@ The format is in [`README.md`](README.md), and how to write a task in
 - **Expected result** is for the reviewer only. The panel never shows it.
 - A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
   those roles are added.
+- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117). Their
+  numbers aren't used again.
 
 ## QA-1 · Create your student account
 
@@ -98,7 +100,7 @@ This semester you are taking two subjects, both in section BSIT-2A: QA201 Data S
 
 ### Expected result (reviewer only)
 
-Two subjects in the current semester, each with status "No grades yet" and a verification request waiting for the school. QA201 uses My Lecture Rule; QA202 uses the template Standard IT Rule (70/30). Their default target is 90.
+Two subjects in the current semester, each marked "Your own subject", with status "No grades yet". QA201 uses My Lecture Rule; QA202 uses the template Standard IT Rule (70/30). Their default target is 90.
 
 ## QA-5 · Your first quiz
 
@@ -244,7 +246,7 @@ You remembered a third subject this semester: QA204 Art Appreciation with Prof. 
 
 ### Expected result (reviewer only)
 
-QA204 is a student-made subject in the current semester, using Art Rule, with status "No grades yet" and a waiting verification request. Adding QA201 again is refused with "You already have a subject with that code this semester."
+QA204 is a student-made subject in the current semester, using Art Rule, marked "Your own subject", with status "No grades yet". Adding QA201 again is refused with "You already have a subject with that code this semester."
 
 ## QA-12 · A busy day
 
@@ -273,18 +275,18 @@ QA201's Prelim grade is 87.92 (87.9 in the list of subjects: Quizzes 85%, Activi
 
 ### Goal
 
-You know which of your subjects are below the passing grade right now, whether the school has verified any of your subjects yet, and whether your professors have posted anything.
+You know which of your subjects are below the passing grade right now, which of them you added yourself rather than joined from a professor's class, and whether your professors have posted anything.
 
 ### Steps
 
 1. Sign in as your student.
 2. Look at the subjects that need your attention.
-3. Find out where your subjects stand with the school.
+3. Find out which subjects are your own and which are a professor's class.
 4. Look for news from your professors.
 
 ### Expected result (reviewer only)
 
-Only QA204 needs attention (48, Below passing; the passing grade is 75). All three subjects are waiting for the school: "Waiting for the school to match it with your professor's class. You can use it meanwhile." Recent Updates says "No updates yet". Nothing is changed.
+Only QA204 needs attention (48, Below passing; the passing grade is 75). All three subjects are marked "Your own subject": none is a professor's class yet. Recent Updates says "No updates yet". Nothing is changed.
 
 ## QA-14 · Prelim exam week
 
@@ -330,37 +332,34 @@ Quiz 2 is 18/20. QA201's Prelim grade is 84.4 (Quizzes 90%, Activities 90%, Exam
 
 ## QA-16 · Join your professor's class
 
-- Roles: student, professor, admin
+- Roles: student, professor
 - Starts from: prelims-fixed
 
 ### Goal
 
-Your professor account, approved by your administrator, teaches QA203 Web Development, section BSIT-2A, this semester, graded by its own rule "Web Lab Rule" (Labs 60%, Exam 40%), with two Prelim tasks: Lab 1 under Labs, out of 50, and Prelim Exam under Exam, out of 100. Your student account joined that class with its code, and shows the official Prelim scores your professor gave it: Lab 1 42 and Prelim Exam 81.
+Your professor account teaches QA203 Web Development, section BSIT-2A, this semester, graded by its own rule "Web Lab Rule" (Labs 60%, Exam 40%), with two Prelim tasks: Lab 1 under Labs, out of 50, and Prelim Exam under Exam, out of 100. Your student account joined that class with its code, and shows the official Prelim scores your professor gave it: Lab 1 42 and Prelim Exam 81.
 
 ### Parts
 
-1. As your professor: register your professor account with your QA professor email, and see what it can do before it is approved.
-2. As your admin: find your professor account waiting for approval, and approve it.
-3. As your professor: make the rule, then the class with it, then its two Prelim tasks, and find the class's code.
-4. As your student: join the class with its code.
-5. As your professor: enter and save your student's official scores for both tasks.
-6. As your student: find those official scores and the class's Prelim grade.
+1. As your professor: register your professor account with your QA professor email, make the rule, then the class with it, then its two Prelim tasks, and find the class's code.
+2. As your student: join the class with its code. It isn't one of the subjects you already added.
+3. As your professor: enter and save your student's official scores for both tasks.
+4. As your student: find those official scores and the class's Prelim grade.
 
 ### Steps
 
 1. Register as a professor with your QA professor email, and sign in.
-2. As your administrator, find your professor account waiting for approval, and approve it.
-3. As your professor, make your own rule Web Lab Rule with Labs 60% and Exam 40%.
-4. Make the class QA203 Web Development for section BSIT-2A, this semester, 3 units, with Web Lab Rule.
-5. In the class's Prelim record, add its two tasks: Lab 1 under Labs with 50 items, and Prelim Exam under Exam with 100 items.
-6. Find the class's code and give it to your student.
-7. As your student, add the subject by joining with the code, after checking the class it opens.
-8. As your professor, enter your student's scores, 42 for Lab 1 and 81 for Prelim Exam, and save.
-9. As your student, open QA203 and find those official scores and its Prelim grade.
+2. Make your own rule Web Lab Rule with Labs 60% and Exam 40%.
+3. Make the class QA203 Web Development for section BSIT-2A, this semester, 3 units, with Web Lab Rule.
+4. In the class's Prelim record, add its two tasks: Lab 1 under Labs with 50 items, and Prelim Exam under Exam with 100 items.
+5. Find the class's code and give it to your student.
+6. As your student, add the subject by joining with the code, after checking the class it opens. You don't track this class yourself yet, so say so when asked.
+7. As your professor, enter your student's scores, 42 for Lab 1 and 81 for Prelim Exam, and save.
+8. As your student, open QA203 and find those official scores and its Prelim grade.
 
 ### Expected result (reviewer only)
 
-Before the approval, every address of the professor account shows only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out. The administrator's overview counted 1 professor waiting, and the sidebar's Professors entry showed the same count; Approve says "<name> can now use the professor workspace.", the account becomes active (an activity log entry, professor.approved, records it), and it leaves the list ("No professors waiting"). The professor's New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, with Join class (not Link and join: the student has no QA203 of their own). The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it.
+The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it.
 
 ## QA-17 · A second section
 
@@ -688,55 +687,10 @@ You're planning a 50/50 version of Web Lab Rule for next term: Labs 50% and Exam
 
 Saving the change to Web Lab Rule asks "Update this rule for every class?" and lists QA203 Web Development (BSIT-2A) with 1 student (41 with the 40 made-up students) and QA203 Web Development (BSIT-2B) with 0 students. "Save as new rule" makes a rule owned by the professor, copied from Web Lab Rule, with Labs 0.5 and Exam 0.5, named "Web Lab Rule (50/50)" after the rename (or "Web Lab Rule (Copy)" first). Web Lab Rule keeps 0.6 and 0.4, and QA203's grades don't change. The rule pages are at the professor's own addresses, and the templates can only be duplicated.
 
-## QA-32 · Art Appreciation isn't in CompUGrade
-
-- Roles: student, admin
-- Starts from: lab-rule-copy
-
-### Goal
-
-Prof. Carla Diaz doesn't use CompUGrade, so the school can't match your QA204 Art Appreciation with her class. Your administrator told your student account so, with the note "Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject." Your student account still has QA204 with all its scores, now marked as not verified, and it can read the note.
-
-### Parts
-
-1. As your admin: look for Prof. Diaz's class, and answer your student's request for QA204 with the note.
-2. As your student: read what the school says about QA204.
-
-### Steps
-
-1. As your administrator, find your student's request for QA204 Art Appreciation.
-2. Look for a class of Prof. Diaz's to link it to. There is none.
-3. Reject the request with the note: Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject.
-4. As your student, find what the school says about QA204, and check that its Prelim grade is still there.
-
-### Expected result (reviewer only)
-
-Searching the professors' classes for QA204 or Diaz finds none ("No professor's class matches …"). The request is rejected with the note, decided by the tester's administrator, with an activity log entry `verification_request.rejected`. QA204's class is `rejected`: still usable, shown as "Not verified" with the school's note, and its Prelim grade is still 48. QA201 and QA202 are still waiting for the school.
-
-## QA-33 · Who is in your Data Structures class
-
-- Roles: admin
-- Starts from: art-not-verified
-
-### Goal
-
-You know what the school sees of your student's QA201 Data Structures class: its section, its professor as your student typed it, its rule and who is in it, and that it shows no scores. You also know how QA201 Data Structures is listed among the school's subjects.
-
-### Steps
-
-1. Sign in as your administrator.
-2. Find your student's QA201 Data Structures class. Other testers may have one too: yours is the one with your student in it.
-3. Read its details and who is in it.
-4. Find QA201 Data Structures among the school's subjects, and check how many classes use it.
-
-### Expected result (reviewer only)
-
-The class is student-made, section BSIT-2A, professor "Prof. Ana Lim" (typed by the student), using My Lecture Rule, with one student: the tester's, with their email and section BSIT-2A. No score or grade shows anywhere. The subjects list QA201 · Data Structures with at least one class (testers' QA201 share one subject). Nothing is changed.
-
 ## QA-34 · Art Appreciation follows the standard rule
 
 - Roles: student
-- Starts from: art-not-verified
+- Starts from: lab-rule-copy
 - Opens: the next day
 
 ### Goal
@@ -771,7 +725,7 @@ You dropped QA204 Art Appreciation, so it is no longer one of your subjects. QA2
 
 ### Expected result (reviewer only)
 
-QA204 is gone, with its class and its verification request; it no longer appears among the subjects needing attention, which is now empty ("Nothing needs attention"). QA201 and QA202 keep all their scores.
+QA204 is gone, with its class; it no longer appears among the subjects needing attention, which is now empty ("Nothing needs attention"). QA201 and QA202 keep all their scores.
 
 ## QA-36 · Midterm exams
 
@@ -837,33 +791,29 @@ One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lower
 
 ## QA-39 · Let a parent follow your grades
 
-- Roles: student, parent, admin
+- Roles: student, parent
 - Starts from: guardian
 
 ### Goal
 
-Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother: your student agreed to it, and your administrator approved it. Each of your accounts shows the link.
+Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Each of your accounts shows the link.
 
 ### Parts
 
 1. As your parent: register as Rosa Villanueva with your QA parent email, and ask to be linked to your student as Mother.
-2. As your student: allow the request if you're asked, and check where it stands.
-3. As your parent: check where your request stands.
-4. As your admin: check the request and approve it.
-5. As your parent: find your linked student.
+2. As your student: allow the request if you're asked, and check who follows your grades.
+3. As your parent: find your linked student.
 
 ### Steps
 
 1. Register your parent account as Rosa Villanueva with your QA parent email.
-2. As your parent, ask to be linked to your student as Mother. The site asks for one of three things: a link code from the student, the guardian details the student gave, or the student's name and number. Get whatever it asks for from your student account.
+2. As your parent, ask to be linked to your student as Mother. There are three ways: a link code from the student, the guardian details the student gave, or the student's name and number. Choose one, and get what it asks for from your student account.
 3. If your student is asked to allow the request, allow it.
-4. As your parent, check that the request now waits for the school.
-5. As your administrator, check the request and approve it.
-6. Check the link as your student and as your parent.
+4. Check the link as your student and as your parent.
 
 ### Expected result (reviewer only)
 
-The parent account has a variant (profiles.parent_link_variant: code, details or name_number) and was asked only for that variant's fields besides Relationship: Link code (code); Student number, Your full name and Your email (details); or Student's full name and Student number (name_number). Sending says "Request sent. The school will check it." (code) or "Request sent. The student and the school will check it." (details, name_number). A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for the school to confirm." A details or name_number request first showed the parent "Waiting for the student to confirm" and waited for the student's Allow; a code request did not, and the code stopped working. After the Allow, the parent's request said "Waiting for the school to confirm". In the end: one parent link, method the parent's variant, status approved, approved by the tester's administrator, with a parent_link.approved activity log entry. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are student-made, so they don't appear to the parent.
+The parent chose one of three ways and was asked only for its fields besides Relationship: Link code; Guardian details (Student number, Your full name and Your email); or Name and student number (Student's full name and Student number). A link code links at once ("Linked. You can now follow this student's official grades.") and stops working. The other two say "Request sent. The student will check it."; with Guardian details the parent sees "Waiting for the student to confirm" until the student's Allow, which links them. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent.
 
 ## QA-40 · Keep your account safe
 
@@ -885,31 +835,6 @@ Your student account has a new password of your choosing, and it is signed in on
 ### Expected result (reviewer only)
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
-
-## QA-41 · A forgotten password
-
-- Roles: student, admin
-- Starts from: parent-link
-
-### Goal
-
-Pretend your student forgot its password. Your administrator gave your student account a temporary password, and your student account then chose a new password of its own. Only that new password signs your student in.
-
-### Parts
-
-1. As your admin: give your student account a temporary password.
-2. As your student: sign in with it and choose your own new password.
-
-### Steps
-
-1. As your administrator, find your student account and give it a temporary password that follows the password rules. Write it down.
-2. Sign in as your student with the temporary password.
-3. Choose a new password of your own when you are asked to.
-4. Sign out, and check that the temporary password no longer signs you in and the new one does.
-
-### Expected result (reviewer only)
-
-Setting the temporary password signs the student out everywhere, and the activity log has `user.temporary_password` for the student, with no password in it. The student's account page says "They must choose a new password when they next sign in." until then. Signing in with the temporary password shows "Choose a new password" first, and nothing else opens until it is changed. Afterwards the temporary password is refused with "The email or password is incorrect.", and `must_change_password` is false.
 
 ## QA-42 · Choose what CompUGrade tells you
 
@@ -1032,26 +957,6 @@ You know in which term QA201's grade was highest, in which terms it reached its 
 ### Expected result (reviewer only)
 
 QA201's history shows Prelim 84.4, Midterm 88.3 and Finals 79.2: the Midterm is highest. Only the Midterm reached its target (88); Prelim and Finals kept the default target of 90 and didn't reach it. On the all-subjects history for Finals, QA202 (85.5) ends above QA201 (79.2). Opening a point goes to that task, highlighted, on its subject's Finals term.
-
-## QA-48 · What your administrator did
-
-- Roles: admin
-- Starts from: finals
-
-### Goal
-
-You know everything your administrator account did this term, newest first, with when each happened, and you know that nobody can change or delete that record.
-
-### Steps
-
-1. Sign in as your administrator.
-2. Find the record of what administrators did.
-3. Show only what your administrator did.
-4. Find when your administrator approved your professor account and your parent's link.
-
-### Expected result (reviewer only)
-
-The activity log, newest first, filtered to the tester's administrator, lists what they did in this term's tasks: `user.temporary_password` for the student (QA-41), `parent_link.approved` for Rosa Villanueva as Mother (QA-39), `verification_request.rejected` for QA204 with the note (QA-32) and `professor.approved` (QA-16), each with its Manila date and time. Only actions done in the app are there: restoring a checkpoint writes no entries. No entry shows a password, and nothing on the screen changes or deletes an entry.
 
 ## QA-49 · What your parent sees
 

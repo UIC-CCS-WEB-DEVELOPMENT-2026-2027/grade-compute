@@ -108,6 +108,5 @@ export function checkLinkRequest(method, values) {
 // What the parent sees about each request that isn't approved.
 export const REQUEST_STATUS_LABELS = {
     waiting_for_student: "Waiting for the student to confirm",
-    pending: "Waiting for the school to confirm",
     rejected: "Not approved",
 };

@@ -96,11 +96,15 @@ class TaskList
         $problems = [];
         $words = '/\b('.implode('|', self::INTERFACE_WORDS).')\b/i';
         $lastCheckpoint = 0;
+        $lastNumber = 0;
         foreach ($tasks as $index => $task) {
             $key = $task['key'];
-            if ($key !== 'QA-'.($index + 1)) {
-                $problems[] = "$key is out of order: it should be QA-".($index + 1).'.';
+            // Gaps are fine: a removed task's number is never used again.
+            $number = (int) substr($key, strlen('QA-'));
+            if ($number <= $lastNumber) {
+                $problems[] = "$key is out of order: it comes after QA-$lastNumber.";
             }
+            $lastNumber = $number;
             $checkpoint = (int) array_search($task['checkpoint'], Checkpoints::NAMES, true);
             if ($checkpoint < $lastCheckpoint) {
                 $problems[] = "$key starts from \"{$task['checkpoint']}\", a checkpoint before the previous task's.";
@@ -146,7 +150,7 @@ class TaskList
         $roles = QaSite::list(self::line($key, $body, 'Roles'));
         $unknown = array_diff($roles, User::ROLES);
         if ($roles === [] || $unknown !== []) {
-            throw new InvalidArgumentException("$key: \"Roles\" must list student, professor, admin or parent.");
+            throw new InvalidArgumentException("$key: \"Roles\" must list student, professor or parent.");
         }
         $checkpoint = self::line($key, $body, 'Starts from');
         if (! in_array($checkpoint, Checkpoints::NAMES, true)) {

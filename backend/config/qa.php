@@ -12,13 +12,8 @@ return [
     // emails are <lastname>.<role>@qa.test.
     'testers' => env('QA_TESTERS', ''),
 
-    // The roles every tester tests, comma-separated. Only roles whose
-    // workspace exists belong here (T-JM-45): today, `student`.
+    // The roles every tester tests, comma-separated: student, professor, parent.
     'roles' => env('QA_ROLES', 'student'),
-
-    // The password QaSeeder gives the accounts it makes (the administrators).
-    // Never in the repository.
-    'password' => env('QA_PASSWORD'),
 
     // The QA task list (T-JM-46), read by `qa:reset` and `qa:tasks-load`.
     'tasks_file' => env('QA_TASKS_FILE', base_path('../docs/qa/TASKS.md')),

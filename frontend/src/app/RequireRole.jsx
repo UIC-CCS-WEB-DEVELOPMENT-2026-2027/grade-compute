@@ -13,7 +13,6 @@ import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChooseNewPassword } from "@/features/auth/components/ChooseNewPassword";
-import { PendingApproval } from "@/features/auth/components/PendingApproval";
 import { useSession } from "@/hooks/useSession";
 import { loadSession } from "@/services/auth";
 import { homeFor } from "./roles";
@@ -57,7 +56,6 @@ export function RequireRole({ roles, children }) {
             <Navigate to="/" replace state={{ from: `${location.pathname}${location.search}` }} />
         );
     }
-    if (user.status === "pending") return <PendingApproval />;
     if (user.mustChangePassword) return <ChooseNewPassword />;
     if (!roles.includes(user.role)) return <Navigate to={homeFor(user)} replace />;
     return <AppSidebarProvider>{children}</AppSidebarProvider>;

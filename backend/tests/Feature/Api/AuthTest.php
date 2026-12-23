@@ -146,25 +146,11 @@ describe('login', function () {
 
         $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
             ->assertForbidden()
-            ->assertJsonPath('message', "This account is deactivated. Contact your school's administrator.");
+            ->assertJsonPath('message', 'This account is deactivated. Contact your school.');
         $this->assertGuest();
 
         $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Wrong#123'])
             ->assertUnprocessable();
-    });
-
-    it('lets a pending professor sign in', function () {
-        $professor = User::factory()->create([
-            'email' => 'new@faculty.edu',
-            'password' => 'Secret#123',
-            'role' => 'professor',
-            'status' => 'pending',
-        ]);
-
-        $this->postJson('/api/login', ['email' => 'new@faculty.edu', 'password' => 'Secret#123'])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'pending');
-        $this->assertAuthenticatedAs($professor);
     });
 
     it('allows 5 tries a minute for one email from one address', function () {

@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * One enrolment as its student sees it (spec/api.md §5.3): the class, its rule, the
- * verification request, and the record in the shape frontend/src/lib/ reads today,
+ * One enrolment as its student sees it (spec/api.md §5.3): the class, its rule,
+ * and the record in the shape frontend/src/lib/ reads today,
  * so the grade maths in the browser works on it unchanged:
  *
  * - `grades.{term}.{criterionKey}` is the task list: the class's tasks and the
@@ -31,10 +31,6 @@ class EnrolmentResource extends JsonResource
     public function toArray(Request $request): array
     {
         $class = $this->schoolClass;
-        // Only this enrolment's student's request: a professor's class keeps the
-        // requests of every student linked to it.
-        $verification = $class->verificationRequests
-            ->firstWhere('requested_by', $this->student_id);
 
         return [
             'id' => $this->id,
@@ -52,12 +48,6 @@ class EnrolmentResource extends JsonResource
                 'status' => $class->status,
             ],
             'rule' => new ComputationRuleResource($class->computationRule),
-            'verificationRequest' => $verification === null ? null : [
-                'id' => $verification->id,
-                'status' => $verification->status,
-                'note' => $verification->note,
-                'proposedClassId' => $verification->proposed_class_id,
-            ],
             'targetGradeSandbox' => $this->targetGradeSandbox(),
             'grades' => $this->grades(),
         ];

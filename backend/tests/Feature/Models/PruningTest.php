@@ -40,14 +40,12 @@ test('students and parents deactivated two years ago or more are deleted', funct
         ->and(User::find($parent->id))->toBeNull();
 });
 
-test('professors, administrators and recent or active accounts are kept', function () {
+test('professors, and recent or active accounts are kept', function () {
     $longAgo = now()->subYears(3);
     $kept = new Collection([
         User::factory()->professor()->deactivated($longAgo)->create(),
-        User::factory()->admin()->deactivated($longAgo)->create(),
         User::factory()->deactivated(now()->subYears(2)->addSecond())->create(),
         User::factory()->parent()->create(),
-        User::factory()->create(['status' => 'pending']),
     ]);
 
     pruneUsers();
@@ -137,7 +135,7 @@ test('a pruned student is deleted with everything they own', function () {
 
 test('a pruned parent is deleted with their links and profile', function () {
     $parent = User::factory()->parent()->deactivated(now()->subYears(2))->create();
-    $profile = Profile::factory()->for($parent)->create(['parent_link_variant' => 'code']);
+    $profile = Profile::factory()->for($parent)->create();
     $link = ParentLink::factory()->approved()->create(['parent_id' => $parent->id]);
 
     pruneUsers();

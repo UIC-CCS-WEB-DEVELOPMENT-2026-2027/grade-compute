@@ -81,8 +81,8 @@ class Enrolment extends Model
     }
 
     /**
-     * What EnrolmentResource reads: the class with its subject, professor, rule,
-     * verification request and its own tasks (not other students' custom tasks),
+     * What EnrolmentResource reads: the class with its subject, professor, rule
+     * and its own tasks (not other students' custom tasks),
      * and this enrolment's custom tasks, scores and term plans.
      *
      * @return array<int|string, mixed>
@@ -93,7 +93,6 @@ class Enrolment extends Model
             'schoolClass.subject',
             'schoolClass.professor',
             'schoolClass.computationRule',
-            'schoolClass.verificationRequests',
             'schoolClass.tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id'),
             'customTasks',
             'scores',

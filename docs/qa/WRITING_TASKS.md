@@ -1,7 +1,7 @@
 # Writing a QA task
 
 How to add or change a task in [`TASKS.md`](TASKS.md) (T-JM-58). A task is something a tester
-does on the test site, as a real student, professor, administrator or parent would on one day of
+does on the test site, as a real student, professor or parent would on one day of
 a real term. The panel gives it to them one at a time, in order (F25). The format is in
 [`README.md`](README.md); this file says how to write each part well.
 
@@ -61,7 +61,9 @@ A test (`backend/tests/Feature/Qa/TaskListTest.php`) fails when `TASKS.md` break
    reached ("Quizzes 90%, Activities 92%, Exam 84%"). Include the messages a mistake shows, word
    for word.
 7. **In the order of a real term. (checked)** Tasks are numbered `QA-1`, `QA-2`, … in the file's
-   order, with no gaps. When you insert a task, renumber the ones after it. A term runs about four
+   order. When you remove a task, leave a gap: its number is never given to another task, because
+   a tester's progress is kept by it. When you insert a task before any tester has started,
+   renumber the ones after it; later, ask the owner first, because renumbering moves progress. A term runs about four
    weeks: the account and subjects on day one, then the Prelim, Midterm and Finals each about a
    week apart, with the everyday chores between them (correcting a score, changing a target,
    editing a rule a subject uses, adding a forgotten subject, dropping one, checking what needs
@@ -82,13 +84,13 @@ A test (`backend/tests/Feature/Qa/TaskListTest.php`) fails when `TASKS.md` break
    `README.md`'s table. A test in `backend/tests/Feature/Qa/QaResetTest.php` should restore it.
 10. **Several accounts mean parts. (checked)** A task whose Roles list more than one role has a
     `### Parts` section: a numbered list, each item starting `As your <role>:` (student,
-    professor, admin or parent), in the order the tester switches accounts. Every role in Roles
+    professor or parent), in the order the tester switches accounts. Every role in Roles
     has a part, and there are at least two. The panel shows which account the current part needs,
     and the tester moves to the next part themselves; the task stays open whichever account is
     signed in. The steps may repeat the same switches in more detail.
 11. **Roles a tester may not test.** A tester gets a task only if they test every role it lists,
-    so a task for the student alone must never need data that only a professor's, administrator's
-    or parent's task makes. Such data is a role stage: add its checkpoint to
+    so a task for the student alone must never need data that only a professor's or parent's
+    task makes. Such data is a role stage: add its checkpoint to
     `Checkpoints::ROLE_STAGES` with the roles of the task that makes it, so testers without those
     roles keep a term without it.
 12. **Goal, not a script.** The goal says what is true at the end ("Your record says 18, and you

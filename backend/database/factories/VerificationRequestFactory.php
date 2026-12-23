@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class VerificationRequestFactory extends Factory
 {
     /**
-     * Define the model's default state: a pending request from the class's student.
+     * Define the model's default state: a request from the class's student.
      *
      * @return array<string, mixed>
      */

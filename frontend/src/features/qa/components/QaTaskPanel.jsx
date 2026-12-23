@@ -50,14 +50,6 @@ const FINISH = {
     },
 };
 
-// How a part names the tester's account: "As your administrator".
-const ACCOUNT_NAMES = {
-    student: "student",
-    professor: "professor",
-    admin: "administrator",
-    parent: "parent",
-};
-
 // "Thursday, 3 December", in Manila time, as the API words it.
 function formatOpensOn(iso) {
     const parts = Object.fromEntries(
@@ -184,7 +176,7 @@ function TaskParts({ parts, part, onState, onConflict }) {
                         className={index < part - 1 ? "text-muted-foreground" : undefined}
                     >
                         <span className="font-semibold">
-                            As your {ACCOUNT_NAMES[item.role]}
+                            As your {item.role}
                             {index < part - 1 ? " (done)" : ""}:
                         </span>{" "}
                         {item.text}
@@ -193,8 +185,8 @@ function TaskParts({ parts, part, onState, onConflict }) {
             </ol>
             {signedInAs && signedInAs !== current.role && (
                 <p className="m-0 type-small text-muted-foreground">
-                    This part needs your {ACCOUNT_NAMES[current.role]} account. You're signed in as
-                    your {ACCOUNT_NAMES[signedInAs]}.
+                    This part needs your {current.role} account. You're signed in as your{" "}
+                    {signedInAs}.
                 </p>
             )}
             {part < parts.length && (

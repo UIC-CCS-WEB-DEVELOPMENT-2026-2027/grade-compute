@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\AuditLog;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +18,6 @@ class AuditLogFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory()->admin(),
             'action' => 'user.deactivated',
             'subject_type' => 'user',
             'subject_id' => 1,

@@ -42,7 +42,6 @@ class Profile extends Model
         'system_notifications',
         'grade_notifications',
         'display_preferences',
-        'parent_link_variant',
     ];
 
     /**

@@ -11,7 +11,6 @@ use App\Models\Subject;
 use App\Models\Task;
 use App\Models\TermPlan;
 use App\Models\User;
-use App\Models\VerificationRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 
@@ -114,7 +113,7 @@ describe('GET /api/enrolments', function () {
             ->assertJsonPath('data.0.grades.prelim.classwork.1.title', 'My quiz')
             ->assertJsonPath('data.0.grades.prelim.classwork.1.studentReportedScore', 45)
             ->assertJsonPath('data.0.grades.prelim.classwork.1.isCustomTask', true)
-            ->assertJsonPath('data.0.verificationRequest', null);
+            ->assertJsonMissingPath('data.0.verificationRequest');
 
         expect($response->getContent())->not->toContain('Theirs');
     });
@@ -145,7 +144,7 @@ describe('GET /api/enrolments', function () {
     it('is for students only', function (string $role) {
         $this->actingAs(User::factory()->create(['role' => $role]))->getJson('/api/enrolments')
             ->assertForbidden();
-    })->with(['professor', 'admin', 'parent']);
+    })->with(['professor', 'parent']);
 });
 
 describe('GET /api/enrolments/{id}', function () {
@@ -184,14 +183,12 @@ describe('POST /api/enrolments (Add subject)', function () {
             ->assertJsonPath('data.class.academicYear', '2026-2027')
             ->assertJsonPath('data.class.units', 3)
             ->assertJsonPath('data.class.status', 'pending')
-            ->assertJsonPath('data.verificationRequest', null)
             ->assertJsonPath('data.targetGradeSandbox.desiredFinalGrade', 90)
             ->assertJsonPath('data.grades.prelim', []);
 
         $class = SchoolClass::sole();
         expect($class->created_by)->toBe($this->student->id)
             ->and($class->professor_id)->toBeNull()
-            ->and(VerificationRequest::count())->toBe(0)
             ->and(Subject::sole()->created_by)->toBe($this->student->id);
     });
 
@@ -269,7 +266,6 @@ describe('DELETE /api/enrolments/{id} (Remove subject)', function () {
         $this->actingAs($this->student)->deleteJson("/api/enrolments/{$enrolment->id}")->assertNoContent();
 
         expect(SchoolClass::count())->toBe(0)
-            ->and(VerificationRequest::count())->toBe(0)
             ->and(Task::count())->toBe(0)
             ->and(Subject::count())->toBe(1);
     });

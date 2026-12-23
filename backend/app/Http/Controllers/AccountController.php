@@ -26,7 +26,6 @@ class AccountController extends Controller
         'verificationRequests' => 'verificationRequests',
         'parentLinksAsStudent' => 'linksAsStudent',
         'parentLinksAsParent' => 'linksAsParent',
-        'activityLog' => 'auditLogs',
     ];
 
     /**

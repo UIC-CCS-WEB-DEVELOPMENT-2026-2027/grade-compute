@@ -15,7 +15,7 @@ const MESSAGES = {
 };
 
 // Laravel's words for a policy that says no. The API's own 403 messages
-// (a pending account, a password to change) are shown as they are.
+// (a deactivated account, a password to change) are shown as they are.
 const LARAVEL_FORBIDDEN = "This action is unauthorized.";
 
 function firstMessages(errors) {

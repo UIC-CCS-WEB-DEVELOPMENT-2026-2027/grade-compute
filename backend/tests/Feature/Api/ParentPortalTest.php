@@ -91,7 +91,7 @@ it('is a 404 for a student who isn\'t linked, or whose link isn\'t approved', fu
     $this->link->update(['status' => $status]);
 
     $this->actingAs($this->parent)->getJson(portalUrl($this->student->id))->assertNotFound();
-})->with(['waiting_for_student', 'pending', 'rejected']);
+})->with(['waiting_for_student', 'rejected']);
 
 it('is a 404 once the link is removed, and for another parent', function () {
     $this->actingAs(User::factory()->parent()->create())->getJson(portalUrl($this->student->id))->assertNotFound();
@@ -104,7 +104,7 @@ it('is a parent\'s only', function (string $role) {
     $this->actingAs(User::factory()->create(['role' => $role]))
         ->getJson(portalUrl($this->student->id))
         ->assertForbidden();
-})->with(['student', 'professor', 'admin']);
+})->with(['student', 'professor']);
 
 it('checks the semester', function () {
     $this->actingAs($this->parent)->getJson(portalUrl($this->student->id, '?semester=fourth'))
