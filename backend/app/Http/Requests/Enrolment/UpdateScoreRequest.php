@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Enrolment;
 
 use App\Support\ScoreText;
+use App\Support\StudentEdits;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +27,7 @@ class UpdateScoreRequest extends FormRequest
             $this->route('enrolment')->taskQuery()->whereKey($this->route('task')->id)->exists(),
             404,
         );
+        StudentEdits::ensureOpen($this->route('enrolment'));
 
         return true;
     }

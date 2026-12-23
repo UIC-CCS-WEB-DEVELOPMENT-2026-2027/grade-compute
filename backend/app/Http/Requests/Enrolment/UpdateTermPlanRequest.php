@@ -4,6 +4,7 @@ namespace App\Http\Requests\Enrolment;
 
 use App\Models\Enrolment;
 use App\Support\ScoreText;
+use App\Support\StudentEdits;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +26,7 @@ class UpdateTermPlanRequest extends FormRequest
     public function authorize(): bool
     {
         Gate::authorize('update', $this->route('enrolment'));
+        StudentEdits::ensureOpen($this->route('enrolment'));
 
         return true;
     }

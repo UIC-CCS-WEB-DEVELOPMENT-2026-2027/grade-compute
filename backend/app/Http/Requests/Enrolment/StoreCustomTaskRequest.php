@@ -4,6 +4,7 @@ namespace App\Http\Requests\Enrolment;
 
 use App\Models\Enrolment;
 use App\Models\Task;
+use App\Support\StudentEdits;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +29,7 @@ class StoreCustomTaskRequest extends FormRequest
     public function authorize(): bool
     {
         Gate::authorize('update', $this->route('enrolment'));
+        StudentEdits::ensureOpen($this->route('enrolment'));
 
         return true;
     }
