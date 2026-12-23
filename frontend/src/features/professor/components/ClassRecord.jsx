@@ -700,10 +700,10 @@ export function ClassRecord({
     // What else goes with a deleted task: the questions about it, answered or
     // not, with their evidence and replies (§16).
     function questionsLost(taskId) {
-        if (!questions) return " So will any questions your students sent about it.";
+        if (!questions) return " So will any questions from your students.";
         const count = questionsAbout(questions, taskId).length;
         if (!count) return "";
-        return ` So will ${countQuestions(count)} your students sent about it, with the evidence and your replies.`;
+        return ` So will ${countQuestions(count)} from your students.`;
     }
 
     // Where a cell is, for the cell bar's first line.

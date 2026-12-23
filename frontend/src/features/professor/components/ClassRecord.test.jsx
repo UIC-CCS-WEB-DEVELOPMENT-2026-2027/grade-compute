@@ -1057,12 +1057,12 @@ describe("the students' questions (§16, T-JM-123)", () => {
     });
 
     it.each([
-        [[question(5, 11, "sent")], "So will 1 question your students sent about it"],
+        [[question(5, 11, "sent")], "So will 1 question from your students."],
         [
             [question(5, 11, "sent"), question(6, 10, "answered")],
-            "So will 2 questions your students sent about it",
+            "So will 2 questions from your students.",
         ],
-        [undefined, "So will any questions your students sent about it."],
+        [undefined, "So will any questions from your students."],
     ])("says a deleted task's questions go too (%#)", async (questions, text) => {
         renderRecord({ questions });
         await findGrid();
