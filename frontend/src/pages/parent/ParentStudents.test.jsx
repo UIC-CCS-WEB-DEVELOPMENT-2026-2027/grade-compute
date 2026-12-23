@@ -249,7 +249,6 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
             "GET /parent-links": () => ({
                 data: [
                     link(1, "waiting_for_student"),
-                    link(2, "pending"),
                     link(3, "rejected", { note: "Ask the student for a new link." }),
                     link(5, "approved"),
                 ],
@@ -262,7 +261,6 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         const items = within(requests).getAllByRole("listitem");
         expect(items.map((item) => item.textContent)).toEqual([
             "Student 1as MotherWaiting for the student to confirm",
-            "Student 2as MotherWaiting for the school to confirm",
             "Student 3as MotherNot approvedThis request wasn't approved. Note: Ask the student for a new link.",
         ]);
     });

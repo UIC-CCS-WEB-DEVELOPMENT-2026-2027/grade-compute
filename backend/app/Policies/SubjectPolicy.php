@@ -9,14 +9,14 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * The subject catalogue (codes and names, SPEC.md §6). Students and professors
- * read it and add to it (through Add subject and a new class); administrators
- * also edit it. Parents don't use it.
+ * read it and add to it (through Add subject and a new class). Parents
+ * don't use it. Only a server command changes one (SPEC.md §6).
  */
 class SubjectPolicy
 {
     use ChecksAccess;
 
-    public const READERS = ['student', 'professor', 'admin'];
+    public const READERS = ['student', 'professor'];
 
     public function viewAny(User $user): Response
     {
@@ -31,10 +31,5 @@ class SubjectPolicy
     public function create(User $user): Response
     {
         return $this->viewAny($user);
-    }
-
-    public function update(User $user, Subject $subject): Response
-    {
-        return $this->allowIf($user->role === 'admin', $this->view($user, $subject)->allowed());
     }
 }

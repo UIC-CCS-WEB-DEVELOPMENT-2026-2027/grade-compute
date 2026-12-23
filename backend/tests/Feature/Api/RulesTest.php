@@ -73,7 +73,7 @@ describe('GET /api/rules', function () {
 
     it('is for students and professors', function (string $role, int $status) {
         $this->actingAs(User::factory()->create(['role' => $role]))->getJson('/api/rules')->assertStatus($status);
-    })->with([['professor', 200], ['admin', 403], ['parent', 403]]);
+    })->with([['professor', 200], ['parent', 403]]);
 });
 
 describe('GET /api/rules/{id}', function () {
@@ -125,10 +125,6 @@ describe('POST /api/rules', function () {
         'not 100%' => [['criteria' => [['id' => 'A', 'name' => 'A', 'weight' => 0.5, 'children' => []]], 'effectiveMultipliers' => ['A' => 0.5]], 'criteria', 'The criteria in Grade must add up to 100%.'],
         'other multipliers' => [['effectiveMultipliers' => ['AT' => 0.5, 'TLA' => 0.2, 'Exam' => 0.3]], 'effectiveMultipliers', "The multipliers don't match the criteria."],
     ]);
-
-    it('is not for administrators', function () {
-        $this->actingAs(User::factory()->admin()->create())->postJson('/api/rules', newRule())->assertForbidden();
-    });
 });
 
 describe('PUT /api/rules/{id}', function () {

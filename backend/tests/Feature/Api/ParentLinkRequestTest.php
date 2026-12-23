@@ -39,9 +39,7 @@ describe('the way of linking', function () {
             'role' => 'parent',
         ])->assertCreated()->assertJsonMissingPath('data.linkVariant');
 
-        $profile = User::where('email', 'rosa.new@mail.com')->sole()->profile;
-        expect($profile)->not->toBeNull()
-            ->and($profile->parent_link_variant)->toBeNull();
+        expect(User::where('email', 'rosa.new@mail.com')->sole()->profile)->not->toBeNull();
     });
 
     it('is the parent\'s choice: each one is open to the same parent', function () {
@@ -128,7 +126,7 @@ describe('a link code', function () {
 
     it('refuses a second request to the same student, and keeps the code', function () {
         ParentLink::factory()->create([
-            'parent_id' => $this->parent->id, 'student_id' => $this->student->id, 'status' => 'pending',
+            'parent_id' => $this->parent->id, 'student_id' => $this->student->id, 'status' => 'waiting_for_student',
         ]);
 
         $this->actingAs($this->parent)->postJson('/api/parent-links', [
@@ -272,7 +270,7 @@ describe('who may ask', function () {
         $this->actingAs(User::factory()->create(['role' => $role]))
             ->postJson('/api/parent-links', ['relationship' => 'Mother', 'method' => 'code', 'code' => 'ABCD2345'])
             ->assertForbidden();
-    })->with(['student', 'professor', 'admin']);
+    })->with(['student', 'professor']);
 
     it('allows five a minute', function () {
         $parent = User::factory()->parent()->create();

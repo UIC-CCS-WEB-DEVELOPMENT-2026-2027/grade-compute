@@ -129,7 +129,7 @@ describe('PATCH /api/profile', function () {
 
         $this->actingAs($this->user)->patchJson('/api/profile', [
             'email' => 'new@student.edu',
-            'role' => 'admin',
+            'role' => 'professor',
             'user_id' => $other->id,
         ])->assertOk();
 
@@ -239,11 +239,5 @@ describe('who may call it', function () {
         $user = User::factory()->create(['role' => $role]);
 
         $this->actingAs($user)->getJson('/api/profile')->assertOk();
-    })->with(['student', 'professor', 'admin', 'parent']);
-
-    it('holds a pending professor back', function () {
-        $professor = User::factory()->professor()->create(['status' => 'pending']);
-
-        $this->actingAs($professor)->getJson('/api/profile')->assertForbidden();
-    });
+    })->with(['student', 'professor', 'parent']);
 });

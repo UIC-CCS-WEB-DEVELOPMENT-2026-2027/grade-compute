@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\AuditLog;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\ParentLink;
@@ -138,11 +137,4 @@ test('a student has guardian details and at most one link code', function () {
 
     expect($student->guardians->modelKeys())->toBe($guardians->modelKeys())
         ->and($student->parentLinkCode->is($code))->toBeTrue();
-});
-
-test('an administrator has their activity log entries', function () {
-    $admin = User::factory()->admin()->create();
-    $entry = AuditLog::factory()->create(['user_id' => $admin->id]);
-
-    expect($admin->auditLogs->modelKeys())->toBe([$entry->id]);
 });

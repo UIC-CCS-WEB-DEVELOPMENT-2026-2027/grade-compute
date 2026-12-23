@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  */
 class RegisterRequest extends FormRequest
 {
-    /** The roles people can register as. Administrators are made by another administrator. */
+    /** The roles people can register as. */
     public const ROLES = ['student', 'professor', 'parent'];
 
     /**

@@ -83,16 +83,14 @@ describe("logging in", () => {
             "POST /login": () => ({
                 status: 403,
                 data: {
-                    message: "This account is deactivated. Contact your school's administrator.",
+                    message: "This account is deactivated. Contact your school.",
                 },
             }),
         });
         renderPage();
         await logIn();
         expect(
-            await screen.findByText(
-                "This account is deactivated. Contact your school's administrator.",
-            ),
+            await screen.findByText("This account is deactivated. Contact your school."),
         ).toBeTruthy();
     });
 

@@ -3,7 +3,6 @@
 use App\Models\ComputationRule;
 use App\Models\SchoolClass;
 use App\Models\User;
-use App\Models\VerificationRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 
@@ -13,15 +12,13 @@ beforeEach(function () {
     $this->seed();
     $this->student = User::where('email', 'ysa@student.edu')->firstOrFail();
     $this->professor = User::where('email', 'maria@faculty.edu')->firstOrFail();
-    $this->admin = User::where('email', 'admin@compugrade.edu')->firstOrFail();
     $this->parent = User::where('email', 'parent@compugrade.edu')->firstOrFail();
 });
 
-test('the four demo accounts are active, with password123 and a profile', function () {
-    expect(User::count())->toBe(4)
+test('the three demo accounts are active, with password123 and a profile', function () {
+    expect(User::count())->toBe(3)
         ->and($this->student->role)->toBe('student')
         ->and($this->professor->role)->toBe('professor')
-        ->and($this->admin->role)->toBe('admin')
         ->and($this->parent->role)->toBe('parent');
 
     foreach (User::with('profile')->get() as $user) {
@@ -32,8 +29,7 @@ test('the four demo accounts are active, with password123 and a profile', functi
     }
 
     expect($this->student->profile->program_section)->toBe('BSIT-2A')
-        ->and($this->student->profile->student_number)->toBe('2026-0004')
-        ->and($this->parent->profile->parent_link_variant)->toBe('details');
+        ->and($this->student->profile->student_number)->toBe('2026-0004');
 });
 
 test('the rule is a template, and the professor owns a copy of it', function () {
@@ -76,15 +72,11 @@ test('C101 is the professor class, with Ysa enrolled and her prelim tasks and sc
         ->and($custom->scores()->sole()->student_reported_score)->toBe(45);
 });
 
-test('REQ-1 points to Ysa\'s own GE101 class', function () {
-    $request = VerificationRequest::sole();
-    $class = $request->schoolClass;
+test('GE101 is Ysa\'s own class', function () {
+    $class = $this->student->createdClasses()->sole();
 
-    expect($request->requester->is($this->student))->toBeTrue()
-        ->and($request->status)->toBe('pending')
-        ->and($request->requested_professor_name)->toBe('Prof. John Doe')
-        ->and($request->created_at->toDateTimeString())->toBe('2026-10-06 10:00:00')
-        ->and($class->subject->subject_code)->toBe('GE101')
+    expect($class->subject->subject_code)->toBe('GE101')
+        ->and($class->professor_name)->toBe('Prof. John Doe')
         ->and($class->professor_id)->toBeNull()
         ->and($class->status)->toBe('pending')
         ->and($class->program_section)->toBe('BSIT-2B')
@@ -99,7 +91,7 @@ test('the parent is linked to Ysa, and her guardian details match them', functio
 
     expect($this->parent->linkedStudents->modelKeys())->toBe([$this->student->id])
         ->and($link->method)->toBe('details')
-        ->and($link->decider->is($this->admin))->toBeTrue()
+        ->and($link->decided_by)->toBe($this->student->id)
         ->and($guardian->name)->toBe($this->parent->name)
         ->and($guardian->email)->toBe($this->parent->email)
         ->and($guardian->relationship)->toBe($link->relationship);

@@ -92,16 +92,6 @@ describe('PUT /api/user/password', function () {
             ->assertJsonPath('errors.passwordConfirmation.0', 'Passwords do not match.');
     });
 
-    it('is open to a pending professor', function () {
-        $professor = User::factory()->professor()->create(['status' => 'pending', 'password' => 'Secret#123']);
-
-        $this->actingAs($professor)->putJson('/api/user/password', [
-            'currentPassword' => 'Secret#123',
-            'password' => 'Better#456',
-            'passwordConfirmation' => 'Better#456',
-        ])->assertNoContent();
-    });
-
     it('allows 5 tries a minute', function () {
         foreach (range(1, 5) as $n) {
             $this->actingAs($this->user)->putJson('/api/user/password', ['currentPassword' => 'Wrong#123'])
@@ -237,10 +227,10 @@ describe('DELETE /api/user', function () {
         expect(User::find($this->user->id))->not->toBeNull();
     });
 
-    it('is not for professors or administrators', function (string $role) {
-        $user = User::factory()->create(['role' => $role, 'password' => 'Secret#123']);
+    it('is not for professors', function () {
+        $user = User::factory()->professor()->create(['password' => 'Secret#123']);
 
         $this->actingAs($user)->deleteJson('/api/user', ['password' => 'Secret#123'])->assertForbidden();
         expect(User::find($user->id))->not->toBeNull();
-    })->with(['professor', 'admin']);
+    });
 });

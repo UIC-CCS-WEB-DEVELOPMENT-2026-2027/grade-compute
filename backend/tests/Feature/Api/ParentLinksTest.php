@@ -72,7 +72,7 @@ describe('guardian details', function () {
     it('is for students only', function (string $role) {
         $this->actingAs(User::factory()->create(['role' => $role]))->getJson('/api/guardians')
             ->assertForbidden();
-    })->with(['professor', 'admin', 'parent']);
+    })->with(['professor', 'parent']);
 });
 
 describe('link codes', function () {
@@ -136,10 +136,10 @@ describe('the list of links', function () {
             ->assertJsonMissingPath('data.0.parent');
     });
 
-    it('is not for professors or administrators', function (string $role) {
-        $this->actingAs(User::factory()->create(['role' => $role]))->getJson('/api/parent-links')
+    it('is not for professors', function () {
+        $this->actingAs(User::factory()->professor()->create())->getJson('/api/parent-links')
             ->assertForbidden();
-    })->with(['professor', 'admin']);
+    });
 });
 
 describe('allowing and declining', function () {
@@ -184,7 +184,7 @@ describe('allowing and declining', function () {
         $this->actingAs($this->student)->postJson("/api/parent-links/{$this->request->id}/allow")
             ->assertConflict()
             ->assertJsonPath('message', "This request isn't waiting for your answer.");
-    })->with(['pending', 'approved', 'rejected']);
+    })->with(['approved', 'rejected']);
 
     it('lets only the link\'s student answer', function () {
         $this->actingAs(User::factory()->create())

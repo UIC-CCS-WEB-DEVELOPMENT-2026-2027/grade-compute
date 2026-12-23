@@ -12,7 +12,7 @@ test('a link has its parent, student and decider', function () {
 
     expect($link->parent->role)->toBe('parent')
         ->and($link->student->id)->toBe($link->student_id)
-        ->and($link->decider->role)->toBe('admin')
+        ->and($link->decided_by)->toBe($link->student_id)
         ->and($link->decided_at)->toBeInstanceOf(CarbonInterface::class);
 });
 
@@ -36,14 +36,6 @@ test('a parent and a student have at most one link', function () {
         'parent_id' => $link->parent_id,
         'student_id' => $link->student_id,
     ]))->toThrow(QueryException::class);
-});
-
-test('deleting the decider keeps the link', function () {
-    $link = ParentLink::factory()->approved()->create();
-
-    $link->decider->delete();
-
-    expect($link->fresh()->decided_by)->toBeNull();
 });
 
 test('deleting the parent or the student deletes the link', function () {

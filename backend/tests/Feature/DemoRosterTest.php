@@ -258,6 +258,6 @@ describe('docker/start.sh', function () {
         }
 
         expect(demoClass()->enrolments()->count())->toBe(40)
-            ->and(User::count())->toBe(44);
+            ->and(User::count())->toBe(43);
     });
 });

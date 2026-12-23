@@ -148,7 +148,7 @@ describe('qa:reset and progress', function () {
             $this->tester->assignments()->create(['qa_task_id' => QaTask::firstWhere('key', $key)->id, 'status' => $status]);
         }
 
-        // Every task here starts from `start`, which keeps the administrator only.
+        // Every task here starts from `start`, which keeps no accounts.
         $this->artisan('qa:reset', ['tester' => 'reyes', '--from' => 'QA-2', '--force' => true])->assertSuccessful();
 
         expect($this->tester->assignments()->with('task')->get()->map(fn ($assignment) => $assignment->task->key)->all())

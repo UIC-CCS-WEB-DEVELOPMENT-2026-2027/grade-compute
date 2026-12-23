@@ -10,7 +10,7 @@ use Illuminate\Auth\Access\Response;
 /**
  * Tasks (SPEC.md §6).
  * - A class's task: its students and linked parents read it; its professor reads
- *   and writes it. Administrators don't see tasks.
+ *   and writes it.
  * - A custom task (with an enrolment): only that enrolment's student.
  */
 class TaskPolicy

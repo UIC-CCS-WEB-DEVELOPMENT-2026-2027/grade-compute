@@ -1,13 +1,6 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\Admin\AuditLogController;
-use App\Http\Controllers\Admin\ClassController as AdminClassController;
-use App\Http\Controllers\Admin\ParentLinkController as AdminParentLinkController;
-use App\Http\Controllers\Admin\SubjectController as AdminSubjectController;
-use App\Http\Controllers\Admin\SummaryController;
-use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Admin\VerificationRequestController as AdminVerificationRequestController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
@@ -32,7 +25,6 @@ use App\Http\Controllers\ScoreController;
 use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
-use App\Http\Controllers\VerificationRequestController;
 use App\Http\Middleware\EnsureQaTester;
 use App\Models\Task;
 use Illuminate\Support\Facades\Route;
@@ -44,9 +36,8 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-// Signed in, with a usable account (spec/api.md §2). A pending professor or an
-// account that must change its password can only reach the routes
-// EnsureAccountIsUsable::ALWAYS_ALLOWED names.
+// Signed in, with a usable account (spec/api.md §2). An account that must change
+// its password can only reach the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
 Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
@@ -97,8 +88,6 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy']);
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware('throttle:join');
         Route::post('/enrolments/join', [JoinController::class, 'join']);
-        Route::post('/verification-requests/{verificationRequest}/accept-link', [VerificationRequestController::class, 'acceptLink']);
-        Route::post('/verification-requests/{verificationRequest}/decline-link', [VerificationRequestController::class, 'declineLink']);
 
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update']);
@@ -142,32 +131,6 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/classes/{class}/sessions', [AttendanceController::class, 'storeSession'])->whereNumber('class');
         Route::delete('/class-sessions/{session}', [AttendanceController::class, 'destroySession'])->whereNumber('session');
         Route::put('/class-sessions/{session}/marks', [AttendanceController::class, 'saveMarks'])->whereNumber('session');
-    });
-
-    // The administrator (§5.8): every action writes the activity log
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
-        Route::get('/summary', SummaryController::class);
-        Route::get('/users', [AdminUserController::class, 'index']);
-        Route::post('/users', [AdminUserController::class, 'store']);
-        Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user');
-        Route::patch('/users/{user}', [AdminUserController::class, 'update'])->whereNumber('user');
-        Route::put('/users/{user}/temporary-password', [AdminUserController::class, 'temporaryPassword'])->whereNumber('user');
-        Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->whereNumber('user');
-        Route::post('/users/{user}/reject', [AdminUserController::class, 'reject'])->whereNumber('user');
-        Route::get('/verification-requests', [AdminVerificationRequestController::class, 'index']);
-        Route::post('/verification-requests/{verificationRequest}/propose-link', [AdminVerificationRequestController::class, 'proposeLink'])
-            ->whereNumber('verificationRequest');
-        Route::post('/verification-requests/{verificationRequest}/reject', [AdminVerificationRequestController::class, 'reject'])
-            ->whereNumber('verificationRequest');
-        Route::get('/classes', [AdminClassController::class, 'index']);
-        Route::get('/classes/{class}', [AdminClassController::class, 'show'])->whereNumber('class');
-        Route::get('/subjects', [AdminSubjectController::class, 'index']);
-        Route::patch('/subjects/{subject}', [AdminSubjectController::class, 'update'])->whereNumber('subject');
-        Route::get('/parent-links', [AdminParentLinkController::class, 'index']);
-        Route::post('/parent-links/{parentLink}/approve', [AdminParentLinkController::class, 'approve'])->whereNumber('parentLink');
-        Route::post('/parent-links/{parentLink}/reject', [AdminParentLinkController::class, 'reject'])->whereNumber('parentLink');
-        Route::delete('/parent-links/{parentLink}', [AdminParentLinkController::class, 'destroy'])->whereNumber('parentLink');
-        Route::get('/audit-logs', [AuditLogController::class, 'index']);
     });
 
     // Rules (§5.5)

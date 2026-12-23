@@ -7,7 +7,6 @@ use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Models\TermPlan;
-use App\Models\VerificationRequest;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -57,34 +56,11 @@ class ClassLinker
             self::moveTasks($own, $enrolment, collect($outcomes), $classTasks);
             self::movePlans($own, $enrolment, $professorsClass->computationRule->leafIds());
 
-            VerificationRequest::where('school_class_id', $ownClass->id)->update([
-                'school_class_id' => $professorsClass->id,
-                'status' => 'linked',
-                'proposed_class_id' => $professorsClass->id,
-            ]);
-
             $own->delete();
             $ownClass->delete();
 
             return $enrolment;
         });
-    }
-
-    /**
-     * The outcomes for a link nobody chose any for: matching tasks merge, the rest are kept.
-     *
-     * @return list<array{ownTaskId: int, action: string, taskId: int|null}>
-     */
-    public static function defaultOutcomes(Enrolment $own, SchoolClass $professorsClass): array
-    {
-        $ownTasks = self::ownTasks($own)->get();
-        $matches = TaskMatcher::match($ownTasks, self::classTasks($professorsClass)->get());
-
-        return $ownTasks->map(fn (Task $task) => [
-            'ownTaskId' => $task->id,
-            'action' => isset($matches[$task->id]) ? 'pair' : 'keep',
-            'taskId' => $matches[$task->id] ?? null,
-        ])->all();
     }
 
     /**

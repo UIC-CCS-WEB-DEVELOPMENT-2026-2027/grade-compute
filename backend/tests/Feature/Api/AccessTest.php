@@ -5,6 +5,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
@@ -31,16 +32,6 @@ describe('account status', function () {
         $this->actingAs(account())->getJson('/api/test-access/anything')->assertOk();
     });
 
-    it('holds a pending professor to their user, password and sign-out', function () {
-        $professor = account(['role' => 'professor', 'status' => 'pending']);
-
-        $this->actingAs($professor)->getJson('/api/test-access/anything')
-            ->assertForbidden()
-            ->assertJsonPath('message', "Your professor account is waiting for an administrator's approval.");
-        $this->actingAs($professor)->getJson('/api/user')->assertOk();
-        $this->actingAs($professor)->postJson('/api/logout')->assertNoContent();
-    });
-
     it('holds an account that must change its password', function () {
         $student = account(['must_change_password' => true]);
 
@@ -50,13 +41,14 @@ describe('account status', function () {
         $this->actingAs($student)->getJson('/api/user')
             ->assertOk()
             ->assertJsonPath('data.mustChangePassword', true);
+        $this->actingAs($student)->postJson('/api/logout')->assertNoContent();
     });
 
     it('stops a deactivated account that still has a session', function () {
         $this->actingAs(account(['status' => 'deactivated']))
             ->getJson('/api/test-access/anything')
             ->assertForbidden()
-            ->assertJsonPath('message', "This account is deactivated. Contact your school's administrator.");
+            ->assertJsonPath('message', 'This account is deactivated. Contact your school.');
     });
 });
 
@@ -71,9 +63,23 @@ describe('role', function () {
     })->with([
         'student' => ['student', true, true],
         'professor' => ['professor', false, true],
-        'admin' => ['admin', false, false],
         'parent' => ['parent', false, false],
     ]);
+
+    it('has no administrator routes for any role', function (string $role) {
+        $this->actingAs(account(['role' => $role]))->getJson('/api/admin/summary')->assertNotFound();
+    })->with(User::ROLES);
+
+    it('signs out a session whose account was deleted', function () {
+        $deleted = account();
+        $this->withSession([Auth::guard('web')->getName() => $deleted->id]);
+        $this->getJson('/api/user')->assertOk();
+
+        $deleted->delete();
+        Auth::forgetGuards();
+
+        $this->getJson('/api/user')->assertUnauthorized();
+    });
 
     it('says why in the one format', function () {
         $this->actingAs(account(['role' => 'parent']))

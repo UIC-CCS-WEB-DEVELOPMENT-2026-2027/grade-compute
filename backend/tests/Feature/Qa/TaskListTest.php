@@ -87,7 +87,7 @@ it('refuses a list it cannot trust', function (string $markdown) {
     'no steps' => [qaTask('QA-1', ['steps' => 'Sign in. Add the tasks.'])],
     'another opening' => [qaTask('QA-1', ['opens' => '- Opens: on Monday'])],
     'a part without its account' => [qaTaskInParts('QA-1', ['parts' => "1. Ask to be linked.\n2. As your student: allow it."])],
-    "a part for a role the task doesn't list" => [qaTaskInParts('QA-1', ['parts' => "1. As your admin: approve.\n2. As your student: allow it."])],
+    "a part for a role the task doesn't list" => [qaTaskInParts('QA-1', ['parts' => "1. As your professor: approve.\n2. As your student: allow it."])],
     'no expected result' => [str_replace('The grade is 82.9.', '', qaTask())],
 ]);
 
@@ -96,8 +96,8 @@ it('refuses a file it cannot read', function () {
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('finds no problem in tasks that keep the writing rules', function () {
-    $tasks = TaskList::parse(qaTask('QA-1').qaTask('QA-2', ['opens' => '- Opens: the next day']).qaTaskInParts('QA-3'));
+it('finds no problem in tasks that keep the writing rules, a removed number included', function () {
+    $tasks = TaskList::parse(qaTask('QA-1').qaTask('QA-2', ['opens' => '- Opens: the next day']).qaTaskInParts('QA-4'));
 
     expect(TaskList::problems($tasks))->toBe([]);
 });
@@ -105,7 +105,7 @@ it('finds no problem in tasks that keep the writing rules', function () {
 it('finds each writing rule a list breaks', function (string $markdown, string $problem) {
     expect(implode("\n", TaskList::problems(TaskList::parse($markdown))))->toContain($problem);
 })->with([
-    'a task out of order' => [qaTask('QA-1').qaTask('QA-3'), 'QA-3 is out of order: it should be QA-2.'],
+    'a task out of order' => [qaTask('QA-1').qaTask('QA-3').qaTask('QA-2'), 'QA-2 is out of order: it comes after QA-3.'],
     'a checkpoint that goes back' => [
         qaTask('QA-1', ['from' => '- Starts from: prelims']).qaTask('QA-2'),
         'QA-2 starts from "subjects", a checkpoint before the previous task\'s.',
@@ -118,8 +118,8 @@ it('finds each writing rule a list breaks', function (string $markdown, string $
     ],
     'several roles without parts' => [qaTask('QA-1', ['roles' => '- Roles: student, parent']), 'QA-1 uses several accounts, so it needs Parts.'],
     'a role in no part' => [
-        qaTaskInParts('QA-1', ['roles' => '- Roles: student, parent, admin']),
-        'QA-1 lists admin in Roles but in none of its parts.',
+        qaTaskInParts('QA-1', ['roles' => '- Roles: student, parent, professor']),
+        'QA-1 lists professor in Roles but in none of its parts.',
     ],
     'a first task that waits' => [qaTask('QA-1', ['opens' => '- Opens: the next day']), "QA-1 is the first task, so it can't wait for the next day."],
 ]);

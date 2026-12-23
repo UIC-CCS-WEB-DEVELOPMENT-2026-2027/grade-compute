@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\ParentLink;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -32,14 +31,6 @@ test('a user has at most one profile', function () {
     Profile::factory()->for($user)->create();
 
     expect(fn () => Profile::factory()->for($user)->create())->toThrow(QueryException::class);
-});
-
-test('every parent-link variant can be saved', function () {
-    foreach (ParentLink::METHODS as $variant) {
-        $profile = Profile::factory()->create(['parent_link_variant' => $variant]);
-
-        expect($profile->fresh()->parent_link_variant)->toBe($variant);
-    }
 });
 
 test('deleting the user deletes the profile', function () {

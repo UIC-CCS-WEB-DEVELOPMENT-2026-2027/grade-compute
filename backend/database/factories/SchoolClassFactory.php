@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class SchoolClassFactory extends Factory
 {
     /**
-     * Define the model's default state: a student-made class, waiting for verification.
+     * Define the model's default state: a student-made class.
      *
      * @return array<string, mixed>
      */

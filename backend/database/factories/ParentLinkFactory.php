@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class ParentLinkFactory extends Factory
 {
     /**
-     * Define the model's default state: a link-code request, waiting for an administrator.
+     * Define the model's default state: a guardian-details request, waiting for the student.
      *
      * @return array<string, mixed>
      */
@@ -22,8 +22,8 @@ class ParentLinkFactory extends Factory
             'parent_id' => User::factory()->parent(),
             'student_id' => User::factory(),
             'relationship' => 'Guardian',
-            'method' => 'code',
-            'status' => 'pending',
+            'method' => 'details',
+            'status' => 'waiting_for_student',
         ];
     }
 
@@ -31,7 +31,7 @@ class ParentLinkFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => 'approved',
-            'decided_by' => User::factory()->admin(),
+            'decided_by' => fn (array $link) => $link['student_id'],
             'decided_at' => now(),
         ]);
     }

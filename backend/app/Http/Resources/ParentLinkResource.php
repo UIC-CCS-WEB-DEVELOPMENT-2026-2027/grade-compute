@@ -9,8 +9,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A parent link or request, as its student or its parent sees it (spec/api.md §5.7):
  * a student sees the parent's name and email; a parent sees the student's name,
- * and their id and section only once the link is approved. A rejected one carries the
- * administrator's note, if there is one.
+ * and their id and section only once the link is approved. A rejected one carries its
+ * note, if there is one.
  *
  * @mixin ParentLink
  */

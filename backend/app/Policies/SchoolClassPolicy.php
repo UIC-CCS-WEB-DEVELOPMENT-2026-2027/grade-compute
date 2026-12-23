@@ -11,7 +11,6 @@ use Illuminate\Auth\Access\Response;
  * Classes (SPEC.md §6).
  * - A student-made class: its student reads, writes and removes it.
  * - A professor's class: its students read it; its professor reads and writes it.
- * - Administrators read every class, with its roster.
  */
 class SchoolClassPolicy
 {
@@ -19,8 +18,7 @@ class SchoolClassPolicy
 
     public function view(User $user, SchoolClass $class): Response
     {
-        $visible = $user->role === 'admin'
-            || $this->canChange($user, $class)
+        $visible = $this->canChange($user, $class)
             || ($this->isProfessorsClass($class) && $this->isEnrolledIn($user, $class));
 
         return $visible ? Response::allow() : $this->hidden();

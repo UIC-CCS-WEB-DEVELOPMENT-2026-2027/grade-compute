@@ -60,8 +60,7 @@ DB_USERNAME=    # as in step 1
 DB_PASSWORD=    # as in step 1
 MYSQL_ATTR_SSL_CA=C:\laragon\etc\ssl\cacert.pem
 QA_TESTERS=     # the testers' last names, comma-separated, e.g. reyes,dela-cruz
-QA_ROLES=student,professor,admin,parent
-QA_PASSWORD=    # at least 8 characters; used for the accounts QaSeeder makes
+QA_ROLES=student,professor,parent
 ```
 
 - `MYSQL_ATTR_SSL_CA` is a CA bundle on your machine, for TiDB's TLS. Laragon ships one at the path
@@ -76,22 +75,22 @@ QA_PASSWORD=    # at least 8 characters; used for the accounts QaSeeder makes
 php artisan db:seed --class=QaSeeder --env=qa
 ```
 
-It adds each tester in `QA_TESTERS`. With `admin` in `QA_ROLES`, it also makes each tester's
-administrator account, `<lastname>.admin@qa.test` with `QA_PASSWORD`. Running it again only adds
-what is missing.
+It adds each tester in `QA_TESTERS`, and no accounts: testers register their own. Running it again
+only adds what is missing.
 
-**Every role (T-JM-78).** The professor, administrator and parent workspaces are built, so
-`QA_ROLES` lists all four roles, as above. On a test site set up with `QA_ROLES=student`, add
-`professor,admin,parent` to it in `.env.qa`, set `QA_PASSWORD` if it isn't set, and run `QaSeeder`
-again: every existing tester gets the new roles and an administrator account, and the tasks that
-use those roles become available to them. Then reload the tasks (§6), because the role tasks were
-rewritten against the built screens.
+**A test site from before the administrator role was removed (T-JM-117).** The deploy deletes the
+testers' administrator accounts. Then, once:
+
+1. In `.env.qa`, take `admin` out of `QA_ROLES` and delete the `QA_PASSWORD` line.
+2. Run `QaSeeder` again: it takes the role away from every tester.
+3. Load the tasks again (§6): the four tasks that needed an administrator are removed, or kept at
+   the end for a tester who had started one.
 
 Give each tester:
 
 - the test site's address, `https://grade-compute-qa-site.vercel.app`
 - their email for each role, `<lastname>.<role>@qa.test`, to register with (made-up details;
-  any password they like), and the administrator's password if they have that account
+  any password they like)
 
 ## 6. Load the tasks (T-JM-51)
 

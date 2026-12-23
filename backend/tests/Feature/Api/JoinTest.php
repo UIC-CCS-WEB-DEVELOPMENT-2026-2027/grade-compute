@@ -1,7 +1,7 @@
 <?php
 
 // Joining a professor's class with its code, and linking a student-made subject
-// to it (spec/api.md §5.3, spec/roles/professor.md §6, spec/roles/admin.md §5).
+// to it (spec/api.md §5.3, spec/roles/professor.md §6).
 
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
@@ -11,7 +11,6 @@ use App\Models\Subject;
 use App\Models\Task;
 use App\Models\TermPlan;
 use App\Models\User;
-use App\Models\VerificationRequest;
 use App\Support\ClassLinker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -79,7 +78,6 @@ function ownSubject(User $student, Subject $subject): Enrolment
         'criteria' => ['AT' => ['upcoming' => 2, 'expected' => null], 'Lab' => ['upcoming' => 1, 'expected' => 80]],
         'draft_scores' => [(string) $quiz->id => '19'],
     ]);
-    VerificationRequest::factory()->create(['school_class_id' => $class->id]);
 
     return $enrolment;
 }
@@ -255,8 +253,7 @@ describe('POST /api/enrolments/join', function () {
             ->assertJsonPath('data.grades.prelim.AT.1.title', 'My quiz')
             ->assertJsonPath('data.grades.prelim.AT.1.isCustomTask', true)
             ->assertJsonPath('data.grades.prelim.AT.1.studentReportedScore', 17)
-            ->assertJsonPath('data.grades.prelim.Lab.0.title', 'My lab')
-            ->assertJsonPath('data.verificationRequest.status', 'linked');
+            ->assertJsonPath('data.grades.prelim.Lab.0.title', 'My lab');
 
         expect(SchoolClass::find($ownClassId))->toBeNull()
             ->and(Enrolment::find($own->id))->toBeNull()
@@ -444,95 +441,5 @@ describe('POST /api/enrolments/join', function () {
         $this->actingAs(User::factory()->parent()->create())
             ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345'])
             ->assertForbidden();
-    });
-});
-
-describe('a link an administrator proposed', function () {
-    beforeEach(function () {
-        $this->own = ownSubject($this->student, $this->subject);
-        $this->request = VerificationRequest::where('school_class_id', $this->own->school_class_id)->sole();
-        $this->request->update(['status' => 'link_proposed', 'proposed_class_id' => $this->class->id]);
-    });
-
-    it('is linked when the student accepts', function () {
-        $this->actingAs($this->student)
-            ->postJson("/api/verification-requests/{$this->request->id}/accept-link")
-            ->assertOk()
-            ->assertJsonPath('data.class.id', $this->class->id)
-            ->assertJsonPath('data.grades.prelim.AT.1.title', 'My quiz')
-            ->assertJsonPath('data.verificationRequest.status', 'linked');
-
-        expect($this->request->fresh()->school_class_id)->toBe($this->class->id)
-            ->and(Enrolment::find($this->own->id))->toBeNull();
-    });
-
-    it('goes back to the waiting list when the student declines', function () {
-        $this->actingAs($this->student)
-            ->postJson("/api/verification-requests/{$this->request->id}/decline-link")
-            ->assertOk()
-            ->assertJsonPath('data.status', 'pending')
-            ->assertJsonPath('data.proposedClassId', null);
-
-        expect(Enrolment::find($this->own->id))->not->toBeNull();
-    });
-
-    it('answers 409 when no link is proposed', function () {
-        $this->request->update(['status' => 'pending', 'proposed_class_id' => null]);
-
-        $this->actingAs($this->student)
-            ->postJson("/api/verification-requests/{$this->request->id}/accept-link")
-            ->assertConflict()
-            ->assertJsonPath('message', 'This link is no longer waiting for your answer.');
-    });
-
-    it('hides another student\'s request as 404', function () {
-        $this->actingAs(User::factory()->create())
-            ->postJson("/api/verification-requests/{$this->request->id}/accept-link")
-            ->assertNotFound();
-        expect($this->request->fresh()->status)->toBe('link_proposed');
-    });
-});
-
-describe('after a link, each enrolment shows only its own request', function () {
-    beforeEach(function () {
-        $own = ownSubject($this->student, $this->subject);
-        $this->actingAs($this->student)
-            ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345', 'linkEnrolmentId' => $own->id, 'outcomes' => keepAll($own)])
-            ->assertCreated();
-        $this->classmate = User::factory()->create();
-        $this->actingAs($this->classmate)
-            ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345'])
-            ->assertCreated();
-    });
-
-    it('gives a classmate who joined with the code no request', function () {
-        $this->actingAs($this->classmate)->getJson('/api/enrolments')
-            ->assertOk()
-            ->assertJsonPath('data.0.verificationRequest', null);
-        $enrolment = Enrolment::where('student_id', $this->classmate->id)->sole();
-        $this->actingAs($this->classmate)->getJson("/api/enrolments/{$enrolment->id}")
-            ->assertOk()
-            ->assertJsonPath('data.verificationRequest', null);
-    });
-
-    it('keeps the linked student\'s own request', function () {
-        $request = VerificationRequest::where('requested_by', $this->student->id)->sole();
-        $this->actingAs($this->student)->getJson('/api/enrolments')
-            ->assertOk()
-            ->assertJsonPath('data.0.verificationRequest.id', $request->id)
-            ->assertJsonPath('data.0.verificationRequest.status', 'linked');
-    });
-
-    it('gives each of two linked students their own request', function () {
-        $second = User::factory()->create();
-        $theirs = ownSubject($second, $this->subject);
-        $this->actingAs($second)
-            ->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345', 'linkEnrolmentId' => $theirs->id, 'outcomes' => keepAll($theirs)])
-            ->assertCreated();
-        $request = VerificationRequest::where('requested_by', $second->id)->sole();
-
-        $this->actingAs($second)->getJson('/api/enrolments')
-            ->assertOk()
-            ->assertJsonPath('data.0.verificationRequest.id', $request->id);
     });
 });

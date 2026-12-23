@@ -7,11 +7,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One entry in the activity log: a server command (`source` is `command`, no user)
- * or an administrator's action (`admin`). Never edited.
+ * One entry in the activity log, made by a server command. Never edited. Entries
+ * with another `source` are from before 2026-12-23 (spec/data-model.md §5).
  */
 class AuditLog extends Model
 {
@@ -24,7 +23,6 @@ class AuditLog extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'user_id',
         'source',
         'action',
         'subject_type',
@@ -51,11 +49,5 @@ class AuditLog extends Model
     public function prunable(): Builder
     {
         return static::where('created_at', '<=', now()->subYears(2));
-    }
-
-    /** The administrator who acted; null for a server command. */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
     }
 }

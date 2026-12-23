@@ -24,12 +24,12 @@ class AccountActions
     }
 
     /**
-     * The person must choose a new password at their next sign-in. $keepSessionId is
-     * the session to leave signed in, if any.
+     * The person must choose a new password at their next sign-in. It
+     * signs the account out everywhere.
      */
-    public static function setTemporaryPassword(User $user, string $password, ?string $keepSessionId = null): void
+    public static function setTemporaryPassword(User $user, string $password): void
     {
         $user->forceFill(['password' => $password, 'must_change_password' => true])->save();
-        UserSessions::signOutOthers($user, $keepSessionId);
+        UserSessions::signOutOthers($user, null);
     }
 }

@@ -22,10 +22,10 @@ class User extends Authenticatable
     use HasFactory, Notifiable, Prunable;
 
     /** The values of the `role` column. */
-    public const ROLES = ['student', 'professor', 'admin', 'parent'];
+    public const ROLES = ['student', 'professor', 'parent'];
 
     /** The values of the `status` column. */
-    public const STATUSES = ['active', 'pending', 'deactivated'];
+    public const STATUSES = ['active', 'deactivated'];
 
     /** The roles whose accounts are deleted two years after deactivation. */
     public const PRUNABLE_ROLES = ['student', 'parent'];
@@ -106,7 +106,7 @@ class User extends Authenticatable
 
     /**
      * A student's or parent's account still deactivated two years later is deleted
-     * with everything it owns. Professors' and administrators' accounts are kept.
+     * with everything it owns. Professors' accounts are kept.
      */
     public function prunable(): Builder
     {
@@ -172,6 +172,7 @@ class User extends Authenticatable
         return $this->hasMany(Enrolment::class, 'student_id');
     }
 
+    /** The student's requests from before 2026-12-23: history only (VerificationRequest). */
     public function verificationRequests(): HasMany
     {
         return $this->hasMany(VerificationRequest::class, 'requested_by');
@@ -221,11 +222,5 @@ class User extends Authenticatable
     public function qaTester(): BelongsTo
     {
         return $this->belongsTo(QaTester::class);
-    }
-
-    /** The activity log entries of an administrator's actions. */
-    public function auditLogs(): HasMany
-    {
-        return $this->hasMany(AuditLog::class);
     }
 }

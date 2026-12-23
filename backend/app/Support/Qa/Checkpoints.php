@@ -56,7 +56,6 @@ class Checkpoints
         'class-outcomes',
         'attendance',
         'lab-rule-copy',
-        'art-not-verified',
         'art-rule-gone',
         'dropped',
         'midterms',
@@ -69,7 +68,7 @@ class Checkpoints
 
     /** The changes made by tasks with other roles: the roles each needs. */
     public const ROLE_STAGES = [
-        'professor-class' => ['student', 'professor', 'admin'],
+        'professor-class' => ['student', 'professor'],
         'second-section' => ['professor'],
         'score-corrected' => ['student', 'professor'],
         'section-fixed' => ['professor'],
@@ -77,8 +76,7 @@ class Checkpoints
         'class-outcomes' => ['professor'],
         'attendance' => ['student', 'professor'],
         'lab-rule-copy' => ['professor'],
-        'art-not-verified' => ['student', 'admin'],
-        'parent-link' => ['student', 'parent', 'admin'],
+        'parent-link' => ['student', 'parent'],
     ];
 
     /**
@@ -86,9 +84,6 @@ class Checkpoints
      * (docs/qa/WRITING_TASKS.md). Every role's workspace is built (T-JM-78).
      */
     public const NOT_BUILT = [];
-
-    /** The accounts testers register themselves (QaSeeder makes the administrators). */
-    public const REGISTERED_ROLES = ['student', 'professor', 'parent'];
 
     public const PROFILE = [
         'student_number' => '2026-99999',
@@ -120,9 +115,6 @@ class Checkpoints
 
     /** The subject QA-11 adds and QA-35 drops. */
     public const FORGOTTEN_SUBJECT = ['code' => 'QA204', 'name' => 'Art Appreciation', 'professor' => 'Prof. Carla Diaz'];
-
-    /** QA-32: the administrator's note on QA204's request. */
-    public const ART_NOTE = "Prof. Diaz's class isn't in CompUGrade. Keep using QA204 as your own subject.";
 
     public const MIDTERM_TARGET = 88;
 
@@ -291,7 +283,6 @@ class Checkpoints
             'art-subject' => self::addSubject($student, self::FORGOTTEN_SUBJECT['code'], self::FORGOTTEN_SUBJECT['name'], self::FORGOTTEN_SUBJECT['professor'], self::rule($student, self::ART_RULE_NAME)),
             'prelims-fixed' => self::fixQuiz2($student),
             'midterm-plan' => self::midtermPlan($student),
-            'art-not-verified' => self::artNotVerified($tester, $student),
             'art-rule-gone' => self::artRuleGone($student),
             'dropped' => self::enrolment($student, self::FORGOTTEN_SUBJECT['code'])->schoolClass->delete(),
             'guardian' => $student->guardians()->create([
@@ -313,10 +304,10 @@ class Checkpoints
         };
     }
 
-    /** The accounts the tester registered, with what they own; not their administrator. */
+    /** The accounts the tester registered, with what they own. */
     private static function deleteRegisteredAccounts(QaTester $tester): void
     {
-        $tester->users()->whereIn('role', self::REGISTERED_ROLES)->get()
+        $tester->users()->get()
             ->each(function (User $user) {
                 // `school_classes.created_by` is restrict: the user's own classes go first.
                 $user->createdClasses()->delete();
@@ -345,7 +336,7 @@ class Checkpoints
     }
 
     /**
-     * The professor's account as just registered and approved: no classes or
+     * The professor's account as just registered: no classes or
      * rules. The account itself stays, as the parent's does.
      */
     private static function clearProfessor(QaTester $tester): void
@@ -510,48 +501,28 @@ class Checkpoints
         ]);
     }
 
-    /** QA-39: the tester's parent linked as Mother, approved by their administrator. */
+    /** QA-39: the tester's parent linked as Mother with the guardian details, allowed by the student. */
     private static function parentLink(QaTester $tester, User $student): void
     {
         $parent = $tester->account('parent')
             ?? throw new InvalidArgumentException("{$tester->lastname} has no parent account yet: they register it in the parent link task.");
-        $admin = $tester->account('admin')
-            ?? throw new InvalidArgumentException("{$tester->lastname} has no administrator account: run QaSeeder.");
         $student->linksAsStudent()->create([
             'parent_id' => $parent->id,
             'relationship' => self::GUARDIAN['relationship'],
-            'method' => $parent->profile?->parent_link_variant ?? 'code',
+            'method' => 'details',
             'status' => 'approved',
-            'decided_by' => $admin->id,
+            'decided_by' => $student->id,
             'decided_at' => now(),
         ]);
-    }
-
-    /** QA-32: QA204's request rejected with the note by the tester's administrator. */
-    private static function artNotVerified(QaTester $tester, User $student): void
-    {
-        $admin = $tester->account('admin')
-            ?? throw new InvalidArgumentException("{$tester->lastname} has no administrator account: run QaSeeder.");
-        $class = self::enrolment($student, self::FORGOTTEN_SUBJECT['code'])->schoolClass;
-        $class->verificationRequest()->create([
-            'requested_by' => $student->id,
-            'requested_professor_name' => $class->professor_name,
-            'status' => 'rejected',
-            'note' => self::ART_NOTE,
-            'decided_by' => $admin->id,
-            'decided_at' => now(),
-        ]);
-        $class->update(['status' => 'rejected']);
     }
 
     /**
-     * QA-16: the tester's professor, approved, with Web Lab Rule and QA203
+     * QA-16: the tester's professor with Web Lab Rule and QA203
      * BSIT-2A, the student in it with the official Prelim scores.
      */
     private static function professorClass(QaTester $tester, User $student): void
     {
         $professor = self::professor($tester);
-        $professor->update(['status' => 'active']);
         $criteria = self::PROFESSOR_RULE_CRITERIA;
         $rule = $professor->computationRules()->create([
             'rule_name' => self::PROFESSOR_RULE_NAME,
@@ -690,7 +661,7 @@ class Checkpoints
     private static function webLabRule(QaTester $tester): ComputationRule
     {
         return self::professor($tester)->computationRules()->where('rule_name', self::PROFESSOR_RULE_NAME)->first()
-            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no Web Lab Rule: it's made by an earlier task with the student, professor and admin roles.");
+            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no Web Lab Rule: it's made by an earlier task with the student and professor roles.");
     }
 
     /** The professor's QA203 class for a section, which the professor's stages build on. */
@@ -700,7 +671,7 @@ class Checkpoints
             ->where('program_section', $section)
             ->whereHas('subject', fn ($subject) => $subject->where('subject_code', self::PROFESSOR_SUBJECT['code']))
             ->first()
-            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no QA203 {$section}: it's made by an earlier task with the student, professor and admin roles.");
+            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no QA203 {$section}: it's made by an earlier task with the student and professor roles.");
     }
 
     private static function enrolment(User $student, string $code): Enrolment

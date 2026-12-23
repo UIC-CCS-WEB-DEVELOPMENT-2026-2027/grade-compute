@@ -29,7 +29,7 @@ test('a student-made class has no professor', function () {
         ->and($class->join_code)->toBeNull();
 });
 
-test('a class has its enrolments, students, tasks and verification request', function () {
+test('a class has its enrolments, students and tasks', function () {
     $class = SchoolClass::factory()->create();
     $student = User::factory()->create();
     $enrolment = Enrolment::factory()->create([
@@ -37,12 +37,10 @@ test('a class has its enrolments, students, tasks and verification request', fun
         'student_id' => $student->id,
     ]);
     $task = Task::factory()->create(['school_class_id' => $class->id]);
-    $request = VerificationRequest::factory()->create(['school_class_id' => $class->id]);
 
     expect($class->enrolments->modelKeys())->toBe([$enrolment->id])
         ->and($class->students->modelKeys())->toBe([$student->id])
-        ->and($class->tasks->modelKeys())->toBe([$task->id])
-        ->and($class->verificationRequest->is($request))->toBeTrue();
+        ->and($class->tasks->modelKeys())->toBe([$task->id]);
 });
 
 test('units default to 3 and come back as a number', function () {

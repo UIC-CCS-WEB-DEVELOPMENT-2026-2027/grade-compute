@@ -7,8 +7,8 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Ysa's guardian details, matching the seeded parent, and their approved link: a
- * guardian-details (variant B) request, approved by the administrator.
+ * Ysa's guardian details, matching the seeded parent, and their link: a
+ * request with guardian details, which Ysa allowed.
  */
 class ParentLinkSeeder extends Seeder
 {
@@ -16,7 +16,6 @@ class ParentLinkSeeder extends Seeder
     {
         $student = User::where('email', UserSeeder::STUDENT_EMAIL)->firstOrFail();
         $parent = User::where('email', UserSeeder::PARENT_EMAIL)->firstOrFail();
-        $admin = User::where('email', UserSeeder::ADMIN_EMAIL)->firstOrFail();
 
         $student->guardians()->create([
             'name' => $parent->name,
@@ -30,7 +29,7 @@ class ParentLinkSeeder extends Seeder
             'relationship' => 'Mother',
             'method' => 'details',
             'status' => 'approved',
-            'decided_by' => $admin->id,
+            'decided_by' => $student->id,
             'decided_at' => now(),
         ]);
     }

@@ -19,16 +19,14 @@ account for every role they test.
 - Each tester is known by their last name, in lowercase with hyphens (`dela-cruz`). The owner
   lists them in `QA_TESTERS` and runs `QaSeeder` (`SETUP.md` §5).
 - A tester has one account per role they test: `<lastname>.<role>@qa.test`, with made-up names
-  and details. Students, professors and parents register through the normal form; `QaSeeder`
-  makes only the administrator accounts, as a real administrator would.
+  and details. The tester registers each one through the normal form; `QaSeeder` makes no
+  accounts.
 - An account made with a tester's email for a role they test belongs to that tester
   (`users.qa_tester_id`). Their progress follows the tester, whichever of their accounts is signed
   in.
 - Every role has its workspace (T-JM-62 to T-JM-77), so `QA_ROLES` is
-  `student,professor,admin,parent` (`SETUP.md` §4). A role added to `QA_ROLES` reaches every
-  tester when `QaSeeder` runs again, and the tasks that use it then become available. A tester who
-  tests the professor needs the administrator too, because an administrator approves a new
-  professor.
+  `student,professor,parent` (`SETUP.md` §4). A role added to `QA_ROLES` reaches every
+  tester when `QaSeeder` runs again, and the tasks that use it then become available.
 
 ## Resetting a tester
 
@@ -59,7 +57,7 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 
 | Checkpoint | Made by | What it adds |
 | --- | --- | --- |
-| `start` | | No accounts of their own, except the administrator account `QaSeeder` made |
+| `start` | | No accounts of their own |
 | `signed-up` | QA-1 | A new student account, with nothing in it |
 | `profile` | QA-2 | The student details filled in (`2026-99999`, BS Information Technology, 2nd Year, BSIT-2A) |
 | `rule` | QA-3 | Their own rule, "My Lecture Rule": Quizzes 30%, Activities 30%, Exam 40% |
@@ -72,7 +70,7 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `week-1-work` | QA-12 | QA202's Essay 1, QA201's Activity 1, QA204's Reading Quiz 1 |
 | `prelims` | QA-14 | Both Prelim Exams |
 | `prelims-fixed` | QA-15 | QA201's Quiz 2 corrected to 18 |
-| `professor-class` | QA-16 (role) | Their professor account, approved, with its rule "Web Lab Rule" (Labs 60%, Exam 40%) and its class QA203 Web Development BSIT-2A (3 units, a join code), Lab 1 (50) and Prelim Exam (100), and the student in it with the official 42 and 81 |
+| `professor-class` | QA-16 (role) | Their professor account with its rule "Web Lab Rule" (Labs 60%, Exam 40%) and its class QA203 Web Development BSIT-2A (3 units, a join code), Lab 1 (50) and Prelim Exam (100), and the student in it with the official 42 and 81 |
 | `second-section` | QA-17 (role) | QA203 BSIT-2B, their second class: 3 units, Web Lab Rule, joining off |
 | `midterm-plan` | QA-18 | A Midterm target of 88 for QA201, expecting 90% on its quizzes and activities |
 | `midterm-work` | QA-19 | The Midterm quizzes, activities, essays and workshops |
@@ -82,12 +80,11 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `class-outcomes` | QA-29 (role) | QA203 BSIT-2A at college level with outcomes CO1 (labs, 75, 70%) and CO2 (exam, 85, 60%); BSIT-2B graded Term 1 to Term 3 |
 | `attendance` | QA-30 (role) | QA203 BSIT-2A taking attendance (1, 0.5, 3, 6) with two Midterm sessions, yesterday and today in Manila, the student present then late |
 | `lab-rule-copy` | QA-31 (role) | The professor's "Web Lab Rule (50/50)", copied from Web Lab Rule |
-| `art-not-verified` | QA-32 (role) | QA204's request rejected by the tester's administrator with the note, its class `rejected` (Not verified) |
 | `art-rule-gone` | QA-34 | Art Rule deleted; QA204 on the template |
 | `dropped` | QA-35 | QA204 removed |
 | `midterms` | QA-36 | Both Midterm Exams |
 | `guardian` | QA-38 | Their parent's details: Rosa Villanueva, Mother, their QA parent email |
-| `parent-link` | QA-39 (role) | Their parent account linked as Mother, approved by their administrator |
+| `parent-link` | QA-39 (role) | Their parent account linked as Mother with the guardian details, allowed by the student |
 | `finals-work` | QA-43 | The Finals quizzes, activities, essays and workshops |
 | `drafts` | QA-44 | A draft score of 20 for QA201's Quiz 5 in the Finals plan |
 | `finals` | QA-45 | Both Final Exams |
@@ -128,7 +125,8 @@ which account to continue with:
 2. As your student: find the record of the change.
 ```
 
-- Tasks are numbered `QA-1`, `QA-2`, … in the file's order, which is the order testers get them.
+- Tasks are numbered `QA-1`, `QA-2`, … in the file's order, which is the order testers get them. A
+  removed task leaves a gap: its number isn't used again, because a tester's progress is kept by it.
 - **Roles** lists the roles the task uses, all of them the tester's own accounts. A task is given
   only to testers who test every role it lists. A task with more than one role has **Parts**, and
   every role it lists has at least one part. The panel shows the part the tester is on and the

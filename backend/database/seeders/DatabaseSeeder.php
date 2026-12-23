@@ -25,7 +25,6 @@ class DatabaseSeeder extends Seeder
             LevelTemplateSeeder::class,
             SubjectSeeder::class,
             SchoolClassSeeder::class,
-            VerificationRequestSeeder::class,
             ParentLinkSeeder::class,
         ]);
     }

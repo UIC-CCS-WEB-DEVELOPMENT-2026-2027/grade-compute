@@ -46,10 +46,9 @@ function rosterTaskList(): string
 beforeEach(function () {
     $this->seed();
     config(['qa.tasks_file' => rosterTaskList()]);
-    $this->tester = QaTester::create(['lastname' => 'reyes', 'roles' => ['student', 'professor', 'admin']]);
+    $this->tester = QaTester::create(['lastname' => 'reyes', 'roles' => ['student', 'professor']]);
     $this->student = rosterAccount('student');
     $this->student->profile()->create(['program_section' => 'New Student']);
-    rosterAccount('admin');
     $this->professor = rosterAccount('professor');
 });
 
