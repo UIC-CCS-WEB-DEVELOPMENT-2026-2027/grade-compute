@@ -14,11 +14,13 @@
 
 **Branches**
 
-- Before Task 1, this document's branch and PR #308 are merged.
+- Before Task 1, this document's branch is merged.
 - Task 1 goes to `main`. After it, make `Manla_feat-ui-redesign` from `main`: the **redesign branch**.
 - Tasks 2 to 14 each branch from the redesign branch, and their pull requests go **into the redesign branch**, never `main`. A person opens every pull request.
 - Before each task, merge `origin/main` into the redesign branch.
 - Board IDs: Task *n* is T-JM-(128 + *n*), so T-JM-129 to T-JM-143.
+- The board is on the `board` branch (`docs/TEAM_WORKFLOW.md` §3). Claim a task there before it starts, and set it to `done in PR #n` there once its pull request is merged. `docs/BOARD.md` is never added to any other branch.
+- T-JM-127 (stay inside the request limit) is done on `main` before Task 12.
 
 **Every task**
 
@@ -52,6 +54,7 @@
 3. A young student types a score and taps **Save my score**, or taps a menu link instead: the score is saved exactly once (Task 12).
 4. The class has one grading period, or Term 1 to 3, or the address has a term it doesn't use: Simple view shows a real term (Task 12).
 5. The rule passes at 60, rounds, or converts scores: the number My Goal shows still reaches the goal (Task 13).
+6. A student types ten scores in a minute: every one is saved and the page stays up to date (T-JM-127, Task 12).
 
 ---
 
@@ -64,7 +67,7 @@
 - Modify, after approval: the files in the design's §7, and `SPEC.md` §11
 
 - [ ] **Step 1:** With the owner's yes, add T-JM-129 to T-JM-143 to `docs/BOARD.md` on the `board` branch, one block for each task here, `todo`, with its files as Areas.
-- [ ] **Step 2:** Write the draft from the design's §4.2, §5 and §7. New features are F29 (Simple view) and F30 (Help page), `[PLANNED]`.
+- [ ] **Step 2:** Write the draft from the design's §4.2, §5 and §7, over the spec as it is on `main` after PR #307. New features are F29 (Simple view) and F30 (Help page), `[PLANNED]`.
 - [ ] **Step 3:** Show it as one bundle. Apply it only after the two approvals in `AGENTS.md` §2. Commit `docs(spec): describe the redesign, Simple view and the Help page`.
 
 ### Task 2: Tokens and the frame (T-JM-130)
@@ -249,6 +252,8 @@
   - under review: "Your final grade is ready to check", "Check before" with its date, and "Your teacher has 15. You wrote 18." or "Your teacher has no score. You wrote 18."; finalized: "Final grade", a lock, no box and no **Plan my goal**; reopened: the date and the reason; a past semester says why it is closed
   - More holds attendance (absent when the class doesn't take it), changed scores, adding an own task (absent when closed) and, under review, where the points come from
   - the same record shows the same teacher's grade in both views, in every stage
+  - attendance and changed scores are read only once More is open, so a save with More closed asks for neither
+  - ten scores saved one after another stay inside 60 requests, the reads after each save included
 - [ ] **Step 3:** Run them. Expected: FAIL. Implement. `SimpleScoreRow` uses `DraftInput`, and its button blurs the box, so typing, Enter, leaving and the button all save through one path. Run again. Expected: PASS.
 - [ ] **Step 4:** Run every check in all three stages. Commit `feat(simple-view): Subject Detail in Simple view`.
 

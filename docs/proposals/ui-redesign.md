@@ -319,10 +319,12 @@ Each is written out word for word and confirmed through the protocol in the firs
 
 | File | Change |
 | --- | --- |
+| `SPEC.md` §1 | The audience line: high-school and elementary students are no longer only a future phase, because Simple view is for them |
 | `SPEC.md` §2, §7 | Simple view exists and is the student's choice; a school level still changes no screens |
 | `spec/features.md` | New F29 (Simple view) and F30 (Help page). F1 (the choice when registering), F13 (menu, Help), F14 and F21 (the switch). A pointer to F29 in F2 to F5, F7 to F9, F12, F27 and F28 |
 | `spec/roles/parent.md` §3 | The student's status uses the expected grade in Standard and the teacher's grade in Simple view |
 | `spec/api.md` §5.1, §5.2; `spec/data-model.md` §5 | `view` in `displayPreferences`; registering accepts it |
+| `spec/api.md` §6 | The table of what each student screen reads and writes: the Simple view pages, and My goal |
 
 `AGENTS.md` §5 (the new folders) and `docs/BEHAVIOUR_CHECKLIST.md` (a Simple view section) change with
 the tasks that need them.
@@ -334,7 +336,7 @@ branch, and is edited only when the owner asks.
 
 | # | Task | Depends on |
 | --- | --- | --- |
-| 1 | Spec text for this proposal, and the board tasks | This document and PR #308 (the board on its own branch) merged |
+| 1 | Spec text for this proposal, and the board tasks | This document merged |
 | 2 | Tokens, sidebar, header, footer, and shared parts (cards, tables, badges, gauge) | 1 |
 | 3 | Dashboard and My Subjects | 2 |
 | 4 | Subject Detail, term records, grade review, questions | 2 |
@@ -345,7 +347,7 @@ branch, and is edited only when the owner asks.
 | 9 | Professor workspace; the class record gets colours only | 2 |
 | 10 | Parent portal | 2 |
 | 11 | Simple view: the saved setting, the menu, Home and My Subjects | 3, 7 |
-| 12 | Simple view: Subject Detail | 4, 11 |
+| 12 | Simple view: Subject Detail | 4, 11, and T-JM-127 on `main` |
 | 13 | Simple view: My Goal and Help; then the switch appears in Settings | 5, 8, 12 |
 | 14 | Simple view when registering | 13 |
 | 15 | The launch: documents, the full check, and the merge into `main` | 2 to 14 |
@@ -384,6 +386,9 @@ Tasks 11 and 12 come before the switch exists, so they are checked by setting th
   student-screen work keep conflicts small (§8.1).
 - **A big launch hides problems until late.** Each task is checked on its own (§9), and the whole app
   once more before the launch.
+- **Saving many scores quickly.** Each score saved on Subject Detail makes the page read its data
+  again: 7 requests in a professor's class, so the ninth save in a minute would pass the limit of 60.
+  Today's screen has this too. T-JM-127 fixes it for every screen, before task 12.
 - **The defense guide and QA tasks** describe today's screens. Both need an update afterwards, as
   tasks of their own.
 - **Younger children and privacy.** Simple view invites students under 18. Their consent to use the
