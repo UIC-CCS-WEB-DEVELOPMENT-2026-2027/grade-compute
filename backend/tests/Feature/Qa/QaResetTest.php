@@ -11,6 +11,7 @@ use App\Models\QaTester;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\ScoreChange;
+use App\Models\ScoreQuestion;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Qa\Checkpoints;
@@ -321,6 +322,86 @@ it("explains that a professor's stage needs QA203 when the tester didn't make it
     qaAccount('reyes', 'professor');
 
     qaReset('reyes', 'second-section')->expectsOutputToContain('has no Web Lab Rule')->assertFailed();
+});
+
+/** The student's one question in QA203 BSIT-2A. */
+function qaQuestion(SchoolClass $class): ScoreQuestion
+{
+    return ScoreQuestion::whereIn('task_id', $class->tasks()->select('id'))->with(['task', 'enrolment.schoolClass', 'files'])->sole();
+}
+
+it("adds the professor's Finals tasks, with the student's own count of Lab 3 beside the official one", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'professor-finals')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect(qaOfficialScores($class, 'finals'))->toBe(['Lab 3' => [50, 40], 'Final Exam' => [100, 84]])
+        ->and($class->tasks()->where('title', 'Lab 3')->sole()->scores()->sole()->student_reported_score)->toBe(43)
+        ->and($class->tasks()->where('title', 'Final Exam')->sole()->scores()->sole()->student_reported_score)->toBeNull()
+        ->and($class->grade_status)->toBe('entering')
+        ->and(ScoreQuestion::whereIn('task_id', $class->tasks()->select('id'))->count())->toBe(0);
+});
+
+it('asks about Lab 3 with a photo, and the professor has read it', function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'score-question')->assertSuccessful();
+
+    $question = qaQuestion(qaProfessorClass($professor, 'BSIT-2A'));
+    expect($question->task->title)->toBe('Lab 3')
+        ->and($question->only('details', 'included_score', 'reply'))
+        ->toBe(['details' => 'My paper says 43 out of 50. Could you check it?', 'included_score' => 43, 'reply' => null])
+        ->and($question->status())->toBe('seen')
+        ->and($question->files->sole()->only('name', 'type'))->toBe(['name' => 'lab-3.png', 'type' => 'image/png']);
+});
+
+it('puts the grades under review with a week to check them', function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'under-review')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect($class->grade_status)->toBe('under_review')
+        ->and($class->review_until->toDateString())->toBe(now('Asia/Manila')->addWeek()->toDateString())
+        ->and($class->finalized_at)->toBeNull()
+        ->and($class->gradeStatusChanges()->sole()->only('from_status', 'to_status', 'changed_by'))
+        ->toBe(['from_status' => 'entering', 'to_status' => 'under_review', 'changed_by' => $professor->id]);
+});
+
+it('finalizes the grades after Lab 3 is corrected and the question answered', function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'finalized')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    $change = ScoreChange::whereHas('score.task', fn ($task) => $task->where('title', 'Lab 3'))->sole();
+    expect($class->grade_status)->toBe('finalized')
+        ->and(qaOfficialScores($class, 'finals'))->toBe(['Lab 3' => [50, 43], 'Final Exam' => [100, 84]])
+        ->and($change->only('old_score', 'new_score', 'reason'))->toBe(['old_score' => 40, 'new_score' => 43, 'reason' => 'Counted again'])
+        // The student's grade review lists it as changed since the release.
+        ->and($change->created_at->greaterThan($class->released_at))->toBeTrue()
+        ->and(qaQuestion($class)->status())->toBe('answered')
+        ->and(qaQuestion($class)->reply)->toBe("You're right, it's 43. I corrected it.")
+        ->and($class->gradeStatusChanges()->count())->toBe(2);
+});
+
+it('starts again from an earlier checkpoint after the grades were finalized', function () {
+    $professor = qaProfessorTester($this);
+    qaReset('reyes', 'finalized')->assertSuccessful();
+
+    qaReset('reyes', 'finals')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect($class->grade_status)->toBe('entering')
+        ->and($class->tasks()->where('term', 'finals')->count())->toBe(0)
+        ->and(ScoreQuestion::whereIn('task_id', $class->tasks()->select('id'))->count())->toBe(0);
+});
+
+it("leaves out the end of the professor's class for a tester who tests only the student", function () {
+    qaReset('reyes', 'finalized')->assertSuccessful();
+
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202']);
 });
 
 it('builds the whole term for a tester who tests every role', function () {

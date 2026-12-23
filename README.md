@@ -101,8 +101,8 @@ You can also register a new account from the sign-in page. Each student only see
 
 **Student pages**
 * **Dashboard:** semester overview, an all-subjects grade history chart and the enrolled subjects table.
-* **My Subjects:** every subject with a semester picker, status filters and search; **Add subject** (your own subject) or **Join with a class code** (a professor's class). If you already track that class yourself, joining merges your matching tasks into the professor's, and you choose what happens to the rest.
-* **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores.
+* **My Subjects:** every subject with a semester picker with your past semesters, status filters and search; **Add subject** (your own subject) or **Join with a class code** (a professor's class). If you already track that class yourself, joining merges your matching tasks into the professor's, and you choose what happens to the rest.
+* **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores. You can ask your professor about a score, with a photo or PDF. Once the professor releases the grades, it shows your final grade and what to check before it's final.
 * **Target Grade Sandbox:** set a target and expected scores, then see the exact score you need on each remaining task. Sandbox values are drafts and never change your real scores.
 * **Grade Rules:** rules shown as bar, pie or table thumbnails; the drag-and-type pill editor, the formula, duplicate and delete.
 * **Settings:** profile and photo, password, signed-in sessions, notifications, **Display** (Easier reading), parents and guardians (link codes, guardian details, Allow or Decline a parent's request), download your data, and delete your account.
@@ -112,7 +112,7 @@ You can also register a new account from the sign-in page. Each student only see
 
 ### Built: professors and parents
 Each role signs in to its own landing page and sidebar.
-* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
+* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, final grades that go under review and are then finalized, students' questions about a score, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
 * **Parent portal:** link a student with a code, guardian details or a name and student number, once the student agrees, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
 
 **Public**
@@ -122,38 +122,28 @@ Each role signs in to its own landing page and sidebar.
 
 ## 📝 Changelog
 
-### [1.3.0] – 2026-12-23
-**Summary:** Joining a class merges the tasks you already track, parents link with the student's
-agreement alone, and the administrator role is gone.
+### [1.4.0] – 2026-12-24
+**Summary:** A semester now ends properly: grades go under review, students check them, and the
+professor makes them final.
 
 #### Added
-- Joining a class you already track yourself merges your matching tasks into the professor's, after
-  a preview where you keep, pair or remove the tasks with no match (#295)
-- Server commands to deactivate and reactivate an account, set a temporary password and rename a
-  subject (#296)
-- A sign-in page demo that visitors can try without an account (#274)
-- The class record in full screen, with a cell bar, keyboard movement between cells, a status bar
-  with Count, Sum and Average, and touch editing (#279 to #282)
+- Final grades: a professor releases a class's grades for review, finalizes them and can reopen
+  them with a reason; a finalized class can't be changed (#302)
+- The grade review: under review, a student sees where the official final grade differs from their
+  own scores, which tasks to check and what changed since the release (#304)
+- Questions about a score: a student asks the class's professor, with their own score and up to
+  three photos or PDFs; the professor acknowledges and replies, and grades can't be released or
+  finalized while a question is unread (#305)
+- My Subjects lists past semesters (#303)
 
 #### Changed
-- A professor's account works as soon as they register; students trust a class by its code
-  (#296)
-- A parent is linked once the student agrees, by giving a link code or choosing Allow, and every
-  parent can choose any of the three ways to link (#297)
-- "Not verified" is now "Your own subject" (#295)
-- Edit details, Delete task and Delete session in the class record wait for Save (#279)
+- Once released, a subject shows its official final grade instead of the expected grade and target,
+  and its sandbox closes; parents see "Under review" or "Final" (#303)
+- A professor's class is read-only for its students after its semester (#303)
+- Evidence files are deleted one year after the grades are final, or two years after they were sent
+  (#305)
 
-#### Removed
-- The administrator role: its accounts, screens, API and verification requests (#298, #299)
-
-#### Fixed
-- The class record keeps unsaved changes and asks before leaving; undo keys in a dialog no longer
-  change the sheet (#276)
-
-#### Security
-- Packages with security advisories updated in the front end and the back end (#293)
-
-Earlier versions (1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
+Earlier versions (1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
 
 ---
 

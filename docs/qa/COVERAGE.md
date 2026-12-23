@@ -1,6 +1,6 @@
 # QA coverage (reviewer only)
 
-Which tasks in [`TASKS.md`](TASKS.md) exercise each built feature (F1 to F25, `spec/features.md`),
+Which tasks in [`TASKS.md`](TASKS.md) exercise each built feature (F1 to F28, `spec/features.md`),
 workflow and control (T-JM-58). Testers never need this file. When a task is added or changed,
 update its rows here; every feature, workflow and control has at least one task, or says why it
 has none.
@@ -47,7 +47,11 @@ written against the built screens (T-JM-78).
 | Professor: rule pages and the impact warning (`spec/roles/professor.md` §4): the list and editor at /professor/rules, the warning with each class and its students, Save as new rule | QA-16, QA-31 (gated) |
 | Parent: linking a student (`spec/roles/parent.md` §2): the three ways to link, only the chosen way's fields, the answers and refusals, where each request stands | QA-39 (gated); a wrong code, details that don't match and a second request: only if the tester makes the mistake. Covered by `backend/tests/Feature/Api/ParentLinkRequestTest.php` and `frontend/src/pages/parent/ParentStudents.test.jsx` |
 | Parent: linked students and official subjects (`spec/roles/parent.md` §3–§6): a card per linked student with this semester's official subjects, final grades and status, the sidebar's list, a student's subjects by semester, one subject read-only term by term, Remove after a confirmation, a student who isn't linked | QA-49 (gated, reading); removing a link: none, the tester's link must stay. Covered by `backend/tests/Feature/Api/ParentPortalTest.php`, `frontend/src/pages/parent/ParentStudents.test.jsx` and `frontend/src/pages/parent/ParentStudent.test.jsx` |
-| F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-39, QA-49 (gated); the next day QA-5 and every "Opens: the next day" |
+| F26 What's new: the versions, the links to it | None: it's reading only, open to everyone. Covered by `frontend/src/pages/Changelog.test.jsx` |
+| F27 Final grades, the grade review and past semesters: what shows while the grades are entered, under review and final, the closed sandbox, the two groups of tasks, the grade review, read-only once finalized, the reopened note | QA-55, QA-56, QA-57 (gated); a past semester: none, a tester's term stays in one semester. Covered by `backend/tests/Feature/Api/PastSemesterTest.php` |
+| F28 Questions about a score: the form with the student's own score and evidence, one open question per task, its status, the reply | QA-54, QA-56 (gated); a PDF, three files and a file that's too big: only if the tester tries them. Covered by `frontend/src/features/term-records/components/ScoreQuestions.test.jsx` and `backend/tests/Feature/Api/ScoreQuestionsTest.php` |
+| Professor: final grades and questions (`spec/roles/professor.md` §15, §16): the status and its dates, missing scores, release with a date, finalize, reopen with a reason, the history; the questions, their evidence, Acknowledge and Reply, the marked cell; everything read-only once finalized, the class's rule too | QA-54 to QA-57 (gated); questions stop the release: only if the tester skipped QA-54's second part. Covered by `frontend/e2e/semesterEnd.spec.js` and `backend/tests/Feature/Api/GradeStatusTest.php` |
+| F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57 (gated); the next day QA-5 and every "Opens: the next day" |
 
 ## Workflows
 
@@ -74,6 +78,7 @@ written against the built screens (T-JM-78).
 | Tidying a term's tasks: a task renamed and another set to be deleted, both waiting for Save, the deletion undone and redone, then thrown away | QA-27 (gated) |
 | The class record on a phone: full screen, a cell chosen without the keyboard and edited in the cell bar, then thrown away | QA-28 (gated) |
 | A professor's correction, seen by the student | QA-20 (gated) |
+| The end of a class: the last scores, a question about one, the grades checked, corrected, final, and reopened once | QA-53 to QA-57 (gated) |
 | Links that go nowhere | QA-51 |
 | Leaving CompUGrade | QA-52 |
 
@@ -100,6 +105,8 @@ written against the built screens (T-JM-78).
 | Professor's Class record tab: the toolbar (Save <n> changes with the reason, Discard changes with its question, Undo, Redo, the cell tools, Keyboard shortcuts, View with the Number of items choice, Full screen), the class menu in full screen, the cell bar (and its Changes), the sheet tabs at the bottom (each term and Summary, with the cells to fix), the status bar's messages and Count, Sum and Average, the title, items and score cells, the + columns, headings' menus (Edit details, Delete task, Restore task, Hide and Show, sorting), a cell's right-click menu, paste | QA-16, QA-20, QA-23 to QA-28 (gated) |
 | Professor's Class settings: Grading (periods, level, Save grading), Course outcomes (Add an outcome, remove, Save outcomes), the change question | QA-29 (gated) |
 | Attendance: Take attendance and its counts; on the class record, the + date column, the mark cells (P, L, A in the cell bar on a phone), Absences and Status, a date's menu with Delete session and Restore session; the student's Attendance card | QA-30 (gated) |
+| Professor's Final grades tab: Release for review with its date, Finalize grades, Reopen grades with its reason, a question's Acknowledge and Reply, its photo | QA-54 to QA-57 (gated) |
+| Subject Detail's task menu: Ask about this score (details, the student's score, evidence), See your question; the grade review and its See | QA-54 to QA-56 (gated) |
 | Parent's Students: Link a student (the way to link, Relationship and that way's fields, Link student or Send request), Requests | QA-39 (gated) |
 | Parent's student cards and a student's subjects: the semester picker, View grades, the term buttons, Remove with its confirmation | QA-49 (gated) |
-| QA panel: Next task, Show steps, Done, Skip, Next part | Every task; Next part in QA-16, QA-20, QA-39, QA-49 (gated) |
+| QA panel: Next task, Show steps, Done, Skip, Next part | Every task; Next part in QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57 (gated) |

@@ -2,7 +2,8 @@
 
 A manual click-through of every flow, for every role, with the result the app gives **today**: the
 student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's and
-parent's workspaces (sections P and R, T-JM-79). Section Q, the administrator's, went with that
+parent's workspaces (sections P and R, T-JM-79), and the end of a semester (section S, T-JM-124).
+Section Q, the administrator's, went with that
 role (T-JM-116). Walk through it before a release, and for
 any flow a task touches. Behaviour changes only as a task describes; when one does, update the
 item in the same pull request.
@@ -103,7 +104,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | D1 | Open My Subjects | The same subjects table, plus a semester picker set to "First Semester · 2026–2027" |
-| D2 | Open the semester picker | The other semesters of the academic year are listed but disabled |
+| D2 | Open the semester picker | This semester, and every other one you have subjects in, newest first. A past semester has no Add subject, and a professor's class in it is read-only ("This semester has ended, so this subject can't be changed.") |
 | D3 | Add a subject (see E) | It appears here, in the current semester |
 | D4 | GE101 and IT101 in the table | GE101 is marked "Your own subject", as is a subject you add; IT101, a professor's class, isn't. Subject Detail shows the same badge |
 
@@ -334,3 +335,25 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
 | R10 | **(setup)** Link code, with a code a student made; then the other two ways | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." The other two: "Request sent. The student will check it.", and Requests: "Waiting for the student to confirm" until the student's Allow |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
+
+## S. The end of a semester (professor and student)
+
+Both sides of one class: `maria@faculty.edu` in one browser and `ysa@student.edu` in another, on
+IT101. It changes the seed data, so reset it afterwards. A page loaded again within half a minute
+may still show what it read before. The end-to-end test for this section is
+`frontend/e2e/semesterEnd.spec.js`.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| S1 | Ysa: IT101, Prelim, type 55 in TLA 1. Then the ⋯ menu of TLA 1, Ask about this score, and send it with Details empty | "Tell your professor what to check.", and nothing is sent |
+| S2 | Write the details, keep "Include my score (55/100)" on, add a photo and send | The dialog closes; TLA 1's row says "Your question: Sent". Its menu has See your question, and no second question can be sent. AT 2, Ysa's own task, and GE101's tasks have no menu |
+| S3 | Add a file that isn't a photo or a PDF, or a photo the browser can't open | The file is refused in words, and the details and the other files stay |
+| S4 | Maria: IT101, Final grades | "Entering scores", Release for review, the question marked "New" with Ysa's score and photo (it opens large), and the tasks with missing scores |
+| S5 | Maria: Release for review before acknowledging | "Acknowledge 1 question from your students first." |
+| S6 | Maria: Acknowledge, then Release for review with a date before today, then with one next week | "Choose today or a later date."; then "Under review", with the date and one line in History. The dialog lists the missing scores as a warning |
+| S7 | Ysa: IT101 | "Final grade, under review", 90%, "Check before &lt;date&gt;"; no target, gauges or expected grade. "Your grade review": 79.5% with her own scores, "No official score" +10.5, official 90%, and TLA 1 to check, with See going to its row. The tasks are in "Official grade" and "Not in the official grade". The row says "Seen by your professor" |
+| S8 | Ysa: IT101's sandbox | "The sandbox is closed for this subject", with a link back |
+| S9 | Maria: give TLA 1 a score of 60 in the class record, Reply to the question, then Finalize grades | The reply shows as "Answered"; "Finalized", with a lock. The class record, the roster and the settings are read-only: "The grades of this class are finalized. Reopen them to make changes." |
+| S10 | Ysa: IT101 | "Final grade" with a lock and 81% (AT 90%, TLA 60%); "The grades of this subject are finalized, so it can't be changed."; nothing to type or add; "Your grade review" folded; the reply in See your question |
+| S11 | Liza (`parent@compugrade.edu`) | IT101's final grade is marked "Final" (and "Under review" before that); no question, review or reason shows |
+| S12 | Maria: Reopen grades with no reason, then with one | "Give the reason. Your students see it."; then "Under review", with the reason in History and on Ysa's IT101: "Your professor reopened these grades on &lt;date and time&gt;" |

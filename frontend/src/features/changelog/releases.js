@@ -6,6 +6,30 @@
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
+        version: "1.4.0",
+        date: "2026-12-24",
+        summary:
+            "A semester now ends properly: you check your final grade before your professor makes it final.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Professors release a class's grades for review, make them final, and can reopen them with a reason that students see. A finalized class can't be changed.",
+                    "While grades are under review, students see where the official grade differs from their own scores, which tasks to check, and what changed since the release.",
+                    "Ask your professor about a score from the task's menu, with your own score and up to three photos or PDFs. Only that professor sees it, and you see when it's read and answered.",
+                    "My Subjects lists your past semesters.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "Once grades are released, a subject shows its official final grade instead of the expected grade and target, and its sandbox closes. Parents see whether a grade is under review or final.",
+                    "Subjects in a professor's class can only be read after their semester ends. Subjects you added yourself can still be changed.",
+                ],
+            ],
+        ],
+    },
+    {
         version: "1.3.0",
         date: "2026-12-23",
         summary:

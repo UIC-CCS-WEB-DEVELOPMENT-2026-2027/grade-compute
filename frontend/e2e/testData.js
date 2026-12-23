@@ -235,7 +235,8 @@ export function createProfessorRule(professorEmail) {
 
 // A class of the professor's this semester with their "E2E Lab Rule", the
 // students enrolled (by email), and its tasks:
-// [{ term, criterionKey, title, maxScore, scores: { email: score } }].
+// [{ term, criterionKey, title, maxScore, scores: { email: score } }], where a
+// scored task may also have the student's own in ownScores: { email: score }.
 // Returns { classId, joinCode }.
 export function createTeachingClass(
     professorEmail,
@@ -275,11 +276,14 @@ export function createTeachingClass(
                 'created_by' => $professor->id,
             ]);
             foreach ($data['scores'] ?? [] as $email => $score) {
+                $own = $data['ownScores'][$email] ?? null;
                 $task->scores()->create([
                     'enrolment_id' => $enrolments[$email]->id,
                     'official_score' => $score,
                     'official_scored_at' => now()->subDay(),
                     'official_scored_by' => $professor->id,
+                    'student_reported_score' => $own,
+                    'student_scored_at' => $own === null ? null : now()->subDays(2),
                 ]);
             }
         }

@@ -322,11 +322,13 @@ logic lives in a hook in its feature (`useSubjectDetail`, `useRuleEditor`, `useG
   `pending`, disable the button and show that it's working.
 - The signed-in user: `const { user } = useSession()` from `@/hooks/useSession`.
 - Services (each returns the API's `data`): `@/services/enrolments` (`fetchEnrolments`,
-  `fetchEnrolment`, `addSubject`, `previewJoin`, `joinClass`, `acceptLink`, `declineLink`,
+  `fetchEnrolment`, `addSubject`, `previewJoin`, `joinClass`,
   `removeEnrolment`, `fetchScoreChanges`, `saveScore`, `addCustomTask`, `updateTermPlan`),
   `@/services/rules` (`fetchRules`, `createRule`, `updateRule`, `duplicateRule`, `deleteRule`),
   `@/services/profile` (Settings, guardians and parent links), `@/services/semesters`
-  (`fetchCurrentSemester`, `getSemesterName`), `@/services/auth` (`signIn`, `register`,
+  (`fetchCurrentSemester`, `getSemesterName`), `@/services/questions` (a student's questions about
+  a score: `fetchMyQuestions`, `askAboutScore`, `fetchClassQuestions`, `acknowledgeQuestion`,
+  `replyToQuestion`), `@/services/auth` (`signIn`, `register`,
   `signOut`).
 - Error wording comes from `describeApiError` in `@/services/apiErrors`; don't write your own
   messages for API failures.
@@ -340,6 +342,11 @@ target and its term plans.
 with `official`), **self-reported** (entered by the student, shown with `self-reported`), or
 **empty**. The "official" grade uses official scores only; the "expected" grade also counts
 self-reported ones.
+
+**A class's grades** are being entered, under review or finalized (`class.gradeStatus`: `entering`,
+`under_review`, `finalized`). Once released, only the official grade shows, and a finalized class
+can't be changed: ask `@/lib/gradeStatus` (`getGradeStage`, `showsExpected`, `canPlan`,
+`getClosedMessage`) instead of comparing the value.
 
 **Pure functions in `lib/`** (names only; paste the file if a task needs the details):
 

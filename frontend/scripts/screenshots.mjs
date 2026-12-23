@@ -106,6 +106,7 @@ const SCREENS = [
         ["record", "scores"],
         ["record-summary", "scores&term=summary"],
         ["settings", "settings"],
+        ["final-grades", "grades"],
     ].map(([name, tab]) => ({
         name: `professor-class-${name}`,
         url: `{class}?tab=${tab}`,

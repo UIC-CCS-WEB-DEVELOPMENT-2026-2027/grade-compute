@@ -6,7 +6,7 @@
 // students) with testData.js, so none of them goes past the API's limits or
 // changes the seed data; the demo roster's test makes the demo class again first.
 import { expect, test } from "@playwright/test";
-import { paste, signIn, signInTo } from "./helpers.js";
+import { cellIn, gridOf, paste, signIn, signInTo, typeInto } from "./helpers.js";
 import {
     createAccount,
     createProfessorRule,
@@ -87,32 +87,6 @@ test("the roster adds a student by email, shows missing tasks, and removes them"
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove student" }).click();
     await expect(page.getByText("No students yet")).toBeVisible();
 });
-
-// The class record's grid for a term (T-JM-96).
-const gridOf = (page, term = "Prelim") => page.getByRole("grid", { name: `${term} sheet` });
-
-// The cell under a column heading (a task's title, a date, "Absences") in a
-// student's row or the "title" or "items" row.
-async function cellIn(grid, row, heading) {
-    const head = grid.locator(`[data-cell^="title|"]:has([title="${heading}"])`).first();
-    const column = (await head.getAttribute("data-cell")).split("|")[1];
-    const rowId =
-        row === "title" || row === "items"
-            ? row
-            : (
-                  await grid
-                      .getByRole("rowheader", { name: row, exact: true })
-                      .getAttribute("data-cell")
-              ).split("|")[0];
-    return grid.locator(`[data-cell="${rowId}|${column}"]`);
-}
-
-// Chooses a cell, types (which replaces it) and presses Enter, as a professor does.
-async function typeInto(page, cell, value) {
-    await cell.click();
-    await page.keyboard.type(value);
-    await page.keyboard.press("Enter");
-}
 
 // What a cell shows, without the words only screen readers hear.
 const shown = (cell) =>

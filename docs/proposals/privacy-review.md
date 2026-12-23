@@ -129,6 +129,23 @@ Two smaller points for the same change:
 - `profiles.parent_link_variant` and `parent_links.method` are only needed for the A/B test. Once
   one variant is kept (§6), they can go, or stay with a single value.
 
+**Evidence for a question about a score** (added on 2026-12-24, T-JM-123, `spec/features.md` F28).
+A student can send their professor up to three photos or PDFs with a question about one score.
+
+- **What a file can show:** the student's own answers, handwriting, name, score and the professor's
+  marks, which are sensitive personal information like the grade itself. A photo can also catch what
+  it shouldn't: a classmate's name or score, a face, an ID. The form says so above the file field:
+  "Check that the photo shows only your own work. Cover other students' names or scores." Nothing
+  checks it.
+- **What is removed:** a photo is redrawn in the browser before it is sent, which drops its hidden
+  details, such as the place and the phone. **A PDF is sent as it is**, and can carry its author's
+  name.
+- **Who sees it:** the student who sent it and the professor of that class, nobody else: not other
+  students, a parent, or another professor. Whoever runs the server can reach the database and its
+  backups, as with every other record. A professor can download a PDF or save a photo, and
+  CompUGrade can't take that copy back.
+- **When it goes:** §7.
+
 ## 5. Linking a parent (PR5)
 
 > **Since 2026-12-23 (T-JM-115, T-JM-117):** the school's check described below is gone with the
@@ -210,6 +227,11 @@ records; if so, use that.
   after it was deactivated, with the same job, unless it is reactivated. Today it is kept forever.
 - **Official scores and their history** (`score_changes`): kept while the class's professor's
   account exists. In deployment the school decides, under its own records rules.
+- **Evidence files** (added on 2026-12-24, T-JM-123; owner decision, 2026-12-23): deleted by the same
+  job one year after the class's grades are finalized, or two years after they were sent if the
+  class never is. The question, its reply and the score's history stay. Grades that are reopened
+  and finalized again start a new year. The files also go at once when the student deletes their account, or when the
+  professor deletes the task. A backup keeps them until the backup itself is deleted.
 - **Link codes** expire after 48 hours; expired ones can be deleted by the same job.
 
 All of this goes into the notice (§16(b)(7) asks for "the period for which the information will
@@ -270,6 +292,7 @@ the rest of CompUGrade):
 >   number, program, year level and section.
 > - For students: your classes, the grading rules, official scores from your professors, and the
 >   scores, targets and plans you enter yourself.
+> - If you ask about a score: your question and the photos or PDFs you attach.
 > - For parents: your links to students, and your relationship to them.
 > - Your sign-in sessions (device and browser), and what administrators do (an activity log).
 >
@@ -279,7 +302,7 @@ the rest of CompUGrade):
 > to it when you register.
 >
 > **Who sees it.** Only you see your own scores, targets and plans. Your professors see your
-> official scores in their classes. A parent sees your official grades only after you allow the
+> official scores in their classes, and a question you send them with its files. A parent sees your official grades only after you allow the
 > link and the school confirms it. Administrators see your name, email, number and classes, not
 > your grades. We don't sell your data or share it with anyone else.
 >
@@ -318,6 +341,8 @@ the rest of CompUGrade):
 6. Does CompUGrade need to be registered with the NPC (its registration rules for controllers and
    processors)?
 7. Is the draft notice enough, or does UIC have a template it must follow?
+8. Is one year after the grades are final the right time to keep a student's evidence, or does UIC
+   have a period for grade complaints (§7)? *(added on 2026-12-24)*
 
 ## 11. What this review changes, when approved
 
