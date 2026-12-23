@@ -1020,6 +1020,17 @@ owner makes its decisions during implementation.
 - Areas: shared (a new file in `frontend/src/lib/` and its test); professor (`frontend/src/features/professor/lib/record.js` and its test); auth (`frontend/src/features/auth/lib/tryIt.js` and its test)
 - Spec: owner decision, 2026-12-03 (follow-up to T-12). The try-it hero's professor side (F1) repeats `getPassSummary` from the class record (`spec/roles/professor.md` §5), because one feature can't import another (`AGENTS.md` §5). A refactor: no behaviour or spec change
 - Done when: the count of who passed and failed a term, and the pass rate, live in one function in `frontend/src/lib/` with its tests; the class record's footer rows and the try-it hero's footer rows both call it; `getProfessorFooter` is gone; the class record's and the hero's tests pass unchanged
+### T-JM-127 · Stay inside the request limit when saving many times in a row
+
+- State: todo
+- Areas: shared (`frontend/src/services/`, `frontend/src/hooks/`); professor (the Final grades tab); backend-api only if the limit itself changes
+- Spec: `spec/api.md` §3 (60 requests a minute per user) and §6 (reads are shared and reused); a change to either goes through the protocol first. Owner request, 2026-12-24. After T-JM-124, which found it: every save makes each open screen read all its data again. On the Final grades tab, acknowledging one question costs 7 requests (the save and 6 reads), so about 9 in a minute reach the limit. The next reads are then refused, and the page keeps its old data without saying so
+- Done when:
+  - a professor can acknowledge 20 questions within a minute without a refused request
+  - after any save, every open screen that shows the changed data still updates, as it does now
+  - when a screen can't refresh, it keeps its data, says it may be out of date and offers Try again
+  - tests cover the number of requests a save makes, the screens it updates and the failed refresh
+
 
 ## tooling
 
