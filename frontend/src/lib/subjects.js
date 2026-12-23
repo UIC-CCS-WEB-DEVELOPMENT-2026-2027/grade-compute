@@ -11,9 +11,19 @@ import {
     getGradeStatus,
     getRuleSettings,
 } from "./ruleSettings.js";
+import { getCriteriaColor } from "./rules.js";
 
 // The passing grade of a rule without settings (spec/grading-rules.md §4).
 export const PASSING_GRADE = DEFAULT_RULE_SETTINGS.passingGrade;
+
+// Strong colours first, so the first subjects read well on white.
+const SUBJECT_COLOR_ORDER = [1, 4, 3, 5, 2, 8, 7, 6];
+
+// The colour of the student's nth subject (from 0), in the order the API lists
+// them: its chart line and its mark in the subjects table.
+export function getSubjectColor(index) {
+    return getCriteriaColor(SUBJECT_COLOR_ORDER[index % SUBJECT_COLOR_ORDER.length]);
+}
 
 // One row per enrolment (the API returns one semester's).
 // grades: official = professor scores only; expected = official scores with

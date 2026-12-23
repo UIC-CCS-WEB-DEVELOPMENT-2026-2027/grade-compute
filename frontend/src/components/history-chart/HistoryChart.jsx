@@ -64,7 +64,7 @@ export function HistoryChart({
     const plan = showPlan ? planPoints : [];
     if (points.length === 0 && plan.length === 0) {
         return (
-            <HistoryEmpty>
+            <HistoryEmpty className="rounded-xl border border-dashed border-border">
                 {officialOnly
                     ? `No official scores for ${termLabel}.`
                     : `No scored tasks for ${termLabel} yet. Add a score in Current Term Records and it will appear here.`}

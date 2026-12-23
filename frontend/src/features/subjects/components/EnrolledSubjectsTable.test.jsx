@@ -102,6 +102,28 @@ describe("EnrolledSubjectsTable empty states", () => {
     });
 });
 
+describe("EnrolledSubjectsTable filter", () => {
+    it("counts the subjects that need attention and shows only them", () => {
+        renderTable({
+            subjects: [
+                row({ statusLabel: "Passing" }),
+                row({
+                    enrolmentId: 102,
+                    subjectCode: "GE105",
+                    subjectName: "Ethics",
+                    expectedGrade: 70,
+                    status: "below",
+                    statusLabel: "Below passing",
+                }),
+            ],
+        });
+        fireEvent.click(screen.getByRole("button", { name: /^Needs attention\s*1$/ }));
+        expect(screen.getByText("Ethics")).toBeTruthy();
+        expect(screen.getByText("Below passing")).toBeTruthy();
+        expect(screen.queryByText("Computer Systems Servicing")).toBeNull();
+    });
+});
+
 describe("EnrolledSubjectsTable by grade status (F27)", () => {
     const cells = (props) => {
         renderTable({ subjects: [row(props)] });

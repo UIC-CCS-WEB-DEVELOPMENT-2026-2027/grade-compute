@@ -5,14 +5,15 @@
 // class code (F4).
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LockIcon } from "lucide-react";
+import { ChevronRightIcon, LockIcon, SearchIcon } from "lucide-react";
 import { AddSubjectForm } from "./AddSubjectForm";
 import { JoinClassForm } from "./JoinClassForm";
 import { EmptyState } from "@/components/EmptyState";
+import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
     Table,
@@ -26,19 +27,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { formatGrade } from "@/lib/format";
-import { PASSING_GRADE } from "@/lib/subjects";
-
-const STATUS_VARIANTS = {
-    passing: "secondary",
-    below: "destructive",
-    none: "secondary",
-};
-
-// Short label for the icon box: the letters of the subject code ("IT101" -> "IT").
-function subjectInitials(subjectCode) {
-    const letters = String(subjectCode ?? "").replace(/[^A-Za-z]/g, "");
-    return (letters || "?").slice(0, 2).toUpperCase();
-}
+import { PASSING_GRADE, getSubjectColor } from "@/lib/subjects";
 
 // The line under the official grade: whether the final grade is released (F27).
 function describeOfficialGrade({ stage, officialGrade }) {
@@ -183,10 +172,7 @@ export function EnrolledSubjectsTable({
                         >
                             Enrolled Subjects
                         </h2>
-                        <Badge
-                            variant="secondary"
-                            className="rounded-md bg-muted text-muted-foreground"
-                        >
+                        <Badge variant="secondary" className="rounded-md">
                             {isLoading ? <Skeleton className="size-3" /> : subjects.length}
                         </Badge>
                         {isLoading && (
@@ -270,14 +256,18 @@ export function EnrolledSubjectsTable({
                             )}
                         </ToggleGroupItem>
                     </ToggleGroup>
-                    <Input
-                        type="search"
-                        className="w-55 max-sm:w-full"
-                        placeholder="Search subjects..."
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        aria-label="Search subjects"
-                    />
+                    <InputGroup className="w-60 max-sm:w-full">
+                        <InputGroupAddon>
+                            <SearchIcon aria-hidden="true" />
+                        </InputGroupAddon>
+                        <InputGroupInput
+                            type="search"
+                            placeholder="Search subjects..."
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            aria-label="Search subjects"
+                        />
+                    </InputGroup>
                 </div>
 
                 <Table className="@max-2xl:block">
@@ -299,7 +289,7 @@ export function EnrolledSubjectsTable({
                             <TableHead aria-label="Open subject" />
                         </TableRow>
                     </TableHeader>
-                    <TableBody className="@max-2xl:flex @max-2xl:flex-col @max-2xl:gap-3">
+                    <TableBody className="@max-2xl:[&_tr:last-child]:border @max-2xl:flex @max-2xl:flex-col @max-2xl:gap-3">
                         {visibleSubjects.map((row) => {
                             const detailPath = `/student/subject/${row.enrolmentId}`;
                             const isReleased = row.stage === "review" || row.stage === "final";
@@ -309,7 +299,7 @@ export function EnrolledSubjectsTable({
                                 <TableRow
                                     key={row.enrolmentId}
                                     onClick={() => navigate(detailPath)}
-                                    className="cursor-pointer hover:bg-muted @max-2xl:grid @max-2xl:grid-cols-3 @max-2xl:gap-x-4 @max-2xl:gap-y-3 @max-2xl:rounded-xl @max-2xl:border @max-2xl:p-4"
+                                    className="cursor-pointer hover:bg-background @max-2xl:grid @max-2xl:grid-cols-3 @max-2xl:gap-x-4 @max-2xl:gap-y-3 @max-2xl:rounded-xl @max-2xl:border @max-2xl:p-4"
                                 >
                                     <TableCell className="py-4.5 @max-2xl:col-span-2 @max-2xl:p-0 @max-2xl:whitespace-normal">
                                         <Link
@@ -318,13 +308,16 @@ export function EnrolledSubjectsTable({
                                             onClick={(event) => event.stopPropagation()}
                                         >
                                             <span
-                                                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted type-small font-bold text-primary"
+                                                className="w-1 shrink-0 self-stretch rounded-full bg-(--subject-color)"
+                                                style={{
+                                                    "--subject-color": getSubjectColor(
+                                                        subjects.indexOf(row),
+                                                    ),
+                                                }}
                                                 aria-hidden="true"
-                                            >
-                                                {subjectInitials(row.subjectCode)}
-                                            </span>
+                                            />
                                             <span className="flex flex-col whitespace-normal">
-                                                <span className="type-small tracking-wide text-muted-foreground">
+                                                <span className="type-small font-semibold tracking-wide text-primary">
                                                     {row.subjectCode}
                                                 </span>
                                                 <span className="type-body font-semibold">
@@ -379,16 +372,9 @@ export function EnrolledSubjectsTable({
                                         </span>
                                     </TableCell>
                                     <TableCell className="py-4.5 @max-2xl:order-2 @max-2xl:col-span-3 @max-2xl:p-0 @max-2xl:whitespace-normal">
-                                        <Badge
-                                            variant={STATUS_VARIANTS[row.status]}
-                                            className={cn(
-                                                "h-auto px-3 py-1",
-                                                row.status === "none" &&
-                                                    "bg-muted text-muted-foreground",
-                                            )}
-                                        >
-                                            {row.statusLabel}
-                                        </Badge>
+                                        <GradeStatusBadge
+                                            status={{ key: row.status, label: row.statusLabel }}
+                                        />
                                     </TableCell>
                                     <TableCell className="py-4.5 text-right @max-2xl:self-center @max-2xl:p-0 @max-2xl:whitespace-normal">
                                         <Link
@@ -397,7 +383,10 @@ export function EnrolledSubjectsTable({
                                             onClick={(event) => event.stopPropagation()}
                                             aria-label={`Open ${row.subjectCode}`}
                                         >
-                                            →
+                                            <ChevronRightIcon
+                                                aria-hidden="true"
+                                                className="size-5"
+                                            />
                                         </Link>
                                     </TableCell>
                                 </TableRow>
@@ -415,7 +404,7 @@ export function EnrolledSubjectsTable({
                                         className="py-4.5 @max-2xl:block @max-2xl:p-0"
                                     >
                                         <div className="flex items-center gap-3.5">
-                                            <Skeleton className="size-10 shrink-0 rounded-lg" />
+                                            <Skeleton className="h-12 w-1 shrink-0" />
                                             <div className="flex flex-1 flex-col gap-2">
                                                 <Skeleton className="h-4 w-1/3" />
                                                 <Skeleton className="h-4 w-1/2" />
@@ -448,8 +437,8 @@ export function EnrolledSubjectsTable({
 
                 <div className="flex items-start gap-6 border-t border-border pt-5 type-small text-muted-foreground max-sm:flex-col max-sm:gap-1">
                     <span className="min-w-0 flex-1">
-                        • Official grades are posted by your professors. Expected grades fill the
-                        gaps with your own scores.
+                        Official grades are posted by your professors. Expected grades fill the gaps
+                        with your own scores.
                     </span>
                     <span className="shrink-0 whitespace-nowrap max-sm:whitespace-normal">
                         Passing grade: {PASSING_GRADE}%
