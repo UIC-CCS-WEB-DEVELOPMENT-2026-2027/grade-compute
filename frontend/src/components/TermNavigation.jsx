@@ -1,6 +1,6 @@
 // Term buttons shown at the top of Subject Detail and the Target Grade
 // Sandbox.
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { TERMS } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 
@@ -12,26 +12,12 @@ import { cn } from "@/lib/utils";
 export function TermNavigation({ termKey, onTermChange, note = null, className, terms = TERMS }) {
     return (
         <div className={cn("mb-6 flex flex-wrap items-center gap-3", className)}>
-            <ToggleGroup
-                aria-label="Term"
-                value={[termKey]}
-                // Pressing the selected term again keeps it selected.
-                onValueChange={(value) => {
-                    if (value[0]) onTermChange(value[0]);
-                }}
-                spacing={0.5}
-                className="flex-wrap rounded-3xl border border-border bg-card p-1"
-            >
-                {terms.map((term) => (
-                    <ToggleGroupItem
-                        key={term.key}
-                        value={term.key}
-                        className="min-w-15 rounded-full px-3.5 font-normal text-muted-foreground hover:bg-secondary hover:text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-button"
-                    >
-                        {term.label}
-                    </ToggleGroupItem>
-                ))}
-            </ToggleGroup>
+            <SegmentedToggle
+                label="Term"
+                value={termKey}
+                onChange={onTermChange}
+                options={terms.map((term) => ({ value: term.key, label: term.label }))}
+            />
             {note && <span className="type-small text-muted-foreground">{note}</span>}
         </div>
     );
