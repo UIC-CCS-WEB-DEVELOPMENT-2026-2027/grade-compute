@@ -17,8 +17,9 @@ a dashboard. Students:
 - see how each grade is computed
 - work out what they need to reach a target grade (the Target Grade Sandbox)
 
-Only the student experience is built; the professor, administrator and parent workspaces are
-planned. Every account and record is stored by a **Laravel API** (`backend/`, PHP) in a database.
+This pack covers the student experience; professors and parents have their own workspaces
+(`pages/professor/`, `pages/parent/`). There is no administrator.
+Every account and record is stored by a **Laravel API** (`backend/`, PHP) in a database.
 The React app reads and writes it over HTTP through `frontend/src/services/` (one Axios instance),
 and computes grades in the browser with the pure functions in `frontend/src/lib/`. This pack
 covers the React app; ask for `spec/api.md` when a task needs an endpoint.
@@ -161,8 +162,7 @@ Signed-in pages are wrapped in `<RequireStudent>` in `App.jsx` and render inside
 - **R23.** Don't touch branding: the logo, `BrandMark`, the product name "CompUGrade", the favicon or
   the page title. Their CSS classes in `index.css` (`.brand-*`, `.auth-brand-*`) are the only
   hard-coded values left on purpose, until the branding branch.
-- **R24.** Build only for the **student** role. Leave professor, parent and admin code (the
-  commented-out routes in `App.jsx`, seed users `U2`/`U3`, the verification queue) as it is.
+- **R24.** Build only for the role the task names. Leave the other roles' code as it is.
 - **R25.** Do only what the task asks. A new feature or a behaviour change is only done when
   `SPEC.md` describes it (the owner updates it). Everything else (other screens, stored data,
   wording) stays as it is; mention anything else you notice instead of changing it.
@@ -355,8 +355,7 @@ self-reported ones.
   `parseTargetInput`, `setTermTarget`
 - `@/lib/history`: grade history and chart data (`getGradeHistory`, `getPlanPoints`,
   `getChartScale`, `getTargetGap`, `isOnTarget`, `isSpotOn`, …)
-- `@/lib/subjects`: `PASSING_GRADE`, `getEnrolledSubjects`, `getInitialRuleId`, `getLinkChangeLines`,
-  `getVerificationRequests`
+- `@/lib/subjects`: `PASSING_GRADE`, `getEnrolledSubjects`, `getInitialRuleId`
 - `@/lib/terms`: `TERMS`, `TERM_KEYS`, `TERM_LABELS`, `getTermLabel`, `toTermKey`
 - `@/lib/scores`: `validateScore`. `@/lib/number`: `toNumber`, `clamp`
 
