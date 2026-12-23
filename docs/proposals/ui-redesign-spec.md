@@ -1,6 +1,6 @@
 # Spec text for the redesign, Simple view and the Help page
 
-The exact changes to `SPEC.md` and `spec/` for T-JM-129, waiting for the owner's two approvals
+The exact changes to `SPEC.md` and `spec/` for T-JM-129, approved twice and applied on 2026-12-24
 (`AGENTS.md` §2). It follows [`ui-redesign.md`](ui-redesign.md), approved 2026-12-24.
 
 **Everything new is `[PLANNED]`.** Sentences about today's screens stay as they are until the launch
