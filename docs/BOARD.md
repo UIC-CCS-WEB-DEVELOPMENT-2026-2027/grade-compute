@@ -783,7 +783,7 @@ spec, and adds React screens and the API endpoints behind them.
   - only that class's professor sees it; they acknowledge it and can reply, and the student sees its status
   - a class can't be released or finalized while a question isn't acknowledged
   - evidence is deleted one year after the class is finalized, or two years after it was sent if the class never is
-  - a question with three files of about 1 MB was sent and opened on the QA site before this reaches production
+  - a question with three files of about 1 MB is sent and opened on the live site, with the demo accounts, right after the merge (owner decision, 2026-12-24)
   - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
 
 ### T-JM-124 · Tests, QA tasks and documents for the end of the semester
