@@ -90,7 +90,7 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent." |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 `[PLANNED]` (T-JM-142) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent." |
 | `POST /api/login` | guest | `email`, `password`, `remember` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school." |
 | `POST /api/logout` | signed in | — | 204 | — |
 | `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto` | — |
@@ -101,7 +101,7 @@ are caught before a request is sent.
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `GET /api/profile` | signed in | — | the profile (`spec/data-model.md` §5), the notification toggles and `displayPreferences` | — |
-| `PATCH /api/profile` | signed in | any of `name`, `username`, `phone`, `studentNumber`, `program`, `yearLevel`, `programSection`, `bio`, `emailNotifications`, `systemNotifications`, `gradeNotifications`, `displayPreferences` (an object; each key given replaces its saved value, the others stay) | the profile | 422: lengths (§5 tables); `username` taken: "This username is taken."; `displayPreferences` with an unknown key or value: "This display setting isn't available." |
+| `PATCH /api/profile` | signed in | any of `name`, `username`, `phone`, `studentNumber`, `program`, `yearLevel`, `programSection`, `bio`, `emailNotifications`, `systemNotifications`, `gradeNotifications`, `displayPreferences` (an object; each key given replaces its saved value, the others stay: `reading`, and `view` `[PLANNED]` (T-JM-139)) | the profile | 422: lengths (§5 tables); `username` taken: "This username is taken."; `displayPreferences` with an unknown key or value: "This display setting isn't available." |
 | `PUT /api/profile/photo` | signed in | `photo`: a data URL (JPEG, PNG or WebP), at most 300 KB | the profile | 422: "That image couldn't be read. Try another file." or "This photo is too large." |
 | `GET /api/profile/photo` | signed in | — | `{ "data": { "photo": "<data URL>" } }` | 404 if there is none |
 | `DELETE /api/profile/photo` | signed in | — | 204 | — |
@@ -302,6 +302,12 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
   reused for 30 seconds, and is also kept in the tab's `sessionStorage` for the account that read
   it, so a reload only asks who is signed in. Every write clears the reuse; signing out, another
   account, or closing the tab forgets the kept answers.
+- **A save reads again only what it changed** `[PLANNED]` (T-JM-127). Each write names the records it
+  changed, and only the open screens that show them read again: at once after the first save, then
+  at most once every 5 seconds while more saves follow, and once more after the last. The screen that
+  saved shows the API's answer at once. A write that names nothing refreshes every open screen.
+  A screen that can't refresh keeps its data and says "This page may be out of date.", with **Try
+  again**.
 - **The sandbox saves together.** It changes on every keystroke, so its changes are sent in one
   `PATCH .../terms/{term}` 600 ms after the last one, and anything still waiting is sent when the
   page closes.
@@ -331,6 +337,8 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
 | Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
+| Simple view's Home, My Subjects and Subject Detail (F29) `[PLANNED]` | as the Standard screens at the same addresses; attendance and score changes only once More is open | as the Standard screens |
+| My Goal (F29) `[PLANNED]` | `enrolments`, `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` (`desiredFinalGrade` only) |
 
 **The parent's screens** (`spec/roles/parent.md`, T-JM-76, T-JM-77):
 
