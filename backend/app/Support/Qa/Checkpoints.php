@@ -7,8 +7,11 @@ use App\Models\Enrolment;
 use App\Models\QaTester;
 use App\Models\SchoolClass;
 use App\Models\ScoreChange;
+use App\Models\ScoreQuestion;
 use App\Models\Subject;
+use App\Models\Task;
 use App\Models\User;
+use App\Support\GradeStatus;
 use App\Support\RuleSettings;
 use App\Support\Semesters;
 use App\Support\StudentSubjects;
@@ -64,6 +67,10 @@ class Checkpoints
         'finals-work',
         'drafts',
         'finals',
+        'professor-finals',
+        'score-question',
+        'under-review',
+        'finalized',
     ];
 
     /** The changes made by tasks with other roles: the roles each needs. */
@@ -77,6 +84,10 @@ class Checkpoints
         'attendance' => ['student', 'professor'],
         'lab-rule-copy' => ['professor'],
         'parent-link' => ['student', 'parent'],
+        'professor-finals' => ['student', 'professor'],
+        'score-question' => ['student', 'professor'],
+        'under-review' => ['student', 'professor'],
+        'finalized' => ['student', 'professor'],
     ];
 
     /**
@@ -157,12 +168,30 @@ class Checkpoints
             ['midterm', 'labs', 'Lab 2', 50, 47],
             ['midterm', 'exam', 'Midterm Exam', 100, 88],
         ],
+        'professor-finals' => [
+            ['finals', 'labs', 'Lab 3', 50, 40],
+            ['finals', 'exam', 'Final Exam', 100, 84],
+        ],
     ];
 
     /** QA-20: Lab 1 corrected, with the professor's reason. */
     public const LAB_1_CORRECTED = 45;
 
     public const CORRECTION_REASON = 'Rechecked against the rubric';
+
+    /** QA-53: the student's own count of Lab 3, which QA-56's correction agrees with. */
+    public const LAB_3_OWN = 43;
+
+    public const LAB_3_REASON = 'Counted again';
+
+    /** QA-54: the student's question about Lab 3, and QA-56's reply. */
+    public const QUESTION = [
+        'details' => 'My paper says 43 out of 50. Could you check it?',
+        'reply' => "You're right, it's 43. I corrected it.",
+    ];
+
+    /** The question's photo: one white pixel, the smallest PNG. */
+    private const QUESTION_PHOTO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
 
     /** QA-29: BSIT-2A's course outcomes. */
     public const COURSE_OUTCOMES = [
@@ -291,7 +320,7 @@ class Checkpoints
             ]),
             'professor-class' => self::professorClass($tester, $student),
             'second-section' => self::secondSection($tester),
-            'score-corrected' => self::correctLab1($tester),
+            'score-corrected' => self::correctScore($tester, 'Lab 1', self::LAB_1_CORRECTED, self::CORRECTION_REASON),
             'section-fixed' => self::professorClassOf($tester, self::SECOND_SECTION)
                 ->update(['units' => 2, 'join_code' => SchoolClass::newJoinCode()]),
             'professor-midterm' => self::officialScores($tester, $stage),
@@ -300,6 +329,10 @@ class Checkpoints
             'lab-rule-copy' => self::labRuleCopy($tester),
             'parent-link' => self::parentLink($tester, $student),
             'drafts' => self::drafts($student),
+            'professor-finals' => self::professorFinals($tester),
+            'score-question' => self::scoreQuestion($tester),
+            'under-review' => self::underReview($tester),
+            'finalized' => self::finalized($tester),
             default => null, // start and signed-up: the student as just registered
         };
     }
@@ -595,21 +628,74 @@ class Checkpoints
         }
     }
 
-    /** QA-20: Lab 1 corrected from 42 to 45, the change recorded with its reason. */
-    private static function correctLab1(QaTester $tester): void
+    /** QA-20 and QA-56: an official score of BSIT-2A corrected, the change recorded with its reason. */
+    private static function correctScore(QaTester $tester, string $title, int $corrected, string $reason): void
     {
         $professor = self::professor($tester);
         $score = self::professorClassOf($tester, self::PROFILE['program_section'])
-            ->tasks()->where('title', 'Lab 1')->sole()->scores()->sole();
+            ->tasks()->where('title', $title)->sole()->scores()->sole();
         ScoreChange::create([
             'score_id' => $score->id,
             'old_score' => $score->official_score,
-            'new_score' => self::LAB_1_CORRECTED,
+            'new_score' => $corrected,
             'changed_by' => $professor->id,
-            'reason' => self::CORRECTION_REASON,
+            'reason' => $reason,
         ]);
         // The first score time is kept (spec/roles/professor.md §5).
-        $score->update(['official_score' => self::LAB_1_CORRECTED, 'official_scored_by' => $professor->id]);
+        $score->update(['official_score' => $corrected, 'official_scored_by' => $professor->id]);
+    }
+
+    /** QA-53: BSIT-2A's Finals scores, with the student's own count of Lab 3. */
+    private static function professorFinals(QaTester $tester): void
+    {
+        self::officialScores($tester, 'professor-finals');
+        $score = self::lab3($tester)->scores()->sole();
+        $score->update([
+            'student_reported_score' => self::LAB_3_OWN,
+            'student_scored_at' => $score->official_scored_at->copy()->subHour(),
+        ]);
+    }
+
+    /** QA-54: the student's question about Lab 3, with a photo, acknowledged by the professor. */
+    private static function scoreQuestion(QaTester $tester): void
+    {
+        $task = self::lab3($tester);
+        ScoreQuestion::create([
+            'task_id' => $task->id,
+            'enrolment_id' => $task->scores()->sole()->enrolment_id,
+            'details' => self::QUESTION['details'],
+            'included_score' => self::LAB_3_OWN,
+            'acknowledged_at' => now(),
+        ])->files()->create([
+            'name' => 'lab-3.png',
+            'type' => 'image/png',
+            'size' => strlen(base64_decode(self::QUESTION_PHOTO)),
+            'content' => 'data:image/png;base64,'.self::QUESTION_PHOTO,
+        ]);
+    }
+
+    /** QA-55: BSIT-2A's grades released yesterday, to be checked within a week. */
+    private static function underReview(QaTester $tester): void
+    {
+        $class = self::professorClassOf($tester, self::PROFILE['program_section']);
+        GradeStatus::release($class, self::professor($tester), Carbon::now(Semesters::TIMEZONE)->addWeek()->toDateString());
+        // Yesterday, so QA-56's correction counts as a change since the release.
+        $class->forceFill(['released_at' => now()->subDay()])->save();
+        $class->gradeStatusChanges()->sole()->forceFill(['created_at' => $class->released_at])->save();
+    }
+
+    /** QA-56: Lab 3 corrected, the question answered and the grades finalized. */
+    private static function finalized(QaTester $tester): void
+    {
+        self::correctScore($tester, 'Lab 3', self::LAB_3_OWN, self::LAB_3_REASON);
+        ScoreQuestion::where('task_id', self::lab3($tester)->id)->sole()
+            ->update(['reply' => self::QUESTION['reply'], 'replied_at' => now()]);
+        GradeStatus::finalize(self::professorClassOf($tester, self::PROFILE['program_section']), self::professor($tester));
+    }
+
+    private static function lab3(QaTester $tester): Task
+    {
+        return self::professorClassOf($tester, self::PROFILE['program_section'])->tasks()->where('title', 'Lab 3')->sole();
     }
 
     /** QA-29: BSIT-2A at college level with CO1 and CO2; BSIT-2B in three terms. */
