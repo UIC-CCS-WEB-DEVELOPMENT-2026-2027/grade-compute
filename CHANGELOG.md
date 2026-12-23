@@ -8,7 +8,30 @@ app went live with its back end. Items with no `(#n)` were committed straight to
 spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
 [`/changelog`](https://grade-compute.vercel.app/changelog).
 
-## [1.3.0] – 2026-12-23
+## [1.4.0] – 2026-12-24
+**Summary:** A semester now ends properly: grades go under review, students check them, and the
+professor makes them final.
+
+#### Added
+- Final grades: a professor releases a class's grades for review, finalizes them and can reopen
+  them with a reason; a finalized class can't be changed (T-JM-120)
+- The grade review: under review, a student sees where the official final grade differs from their
+  own scores, which tasks to check and what changed since the release (T-JM-122)
+- Questions about a score: a student asks the class's professor, with their own score and up to
+  three photos or PDFs; the professor acknowledges and replies, and grades can't be released or
+  finalized while a question is unread (T-JM-123)
+- My Subjects lists past semesters (T-JM-121)
+
+#### Changed
+- Once released, a subject shows its official final grade instead of the expected grade and target,
+  and its sandbox closes; parents see "Under review" or "Final" (T-JM-121)
+- A professor's class is read-only for its students after its semester (T-JM-121)
+- Evidence files are deleted one year after the grades are final, or two years after they were sent
+  (T-JM-123)
+
+<details>
+<summary><b>[1.3.0] – 2026-12-23</b> — Merged tasks, and no administrator</summary>
+
 **Summary:** Joining a class merges the tasks you already track, parents link with the student's
 agreement alone, and the administrator role is gone.
 
@@ -38,6 +61,8 @@ agreement alone, and the administrator role is gone.
 
 #### Security
 - Packages with security advisories updated in the front end and the back end (#293)
+
+</details>
 
 <details>
 <summary><b>[1.2.0] – 2026-12-03</b> — The class record</summary>
