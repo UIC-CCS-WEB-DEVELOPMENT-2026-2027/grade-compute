@@ -54,6 +54,7 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 a minute per email and IP address | `POST /api/login` |
 | 5 a minute per IP address | `POST /api/register` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}` |
+| 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[PLANNED]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
 
 ## 4. Errors
@@ -230,6 +231,52 @@ sent.
 | `POST /api/qa/task/steps` | — | the state, with `steps`. Records when the steps were first shown | 409: "Ask for a task first." |
 | `POST /api/qa/task/done` | `feedback` (up to 2000 characters) | the state, with `task` null | 422: "Tell us what was hard, confusing or missing."; 409 as above |
 | `POST /api/qa/task/skip` | `reason` (up to 2000 characters) | the state, with `task` null | 422: "Tell us why you're skipping this task."; 409 as above |
+
+### 5.10 Final grades, past semesters and questions — `[PLANNED]` (T-JM-120, T-JM-121, T-JM-123)
+
+**Final grades** (`spec/roles/professor.md` §15). Each of these answers the class's grades: `{status,
+releasedAt, reviewUntil, finalizedAt, missingScores: [{taskId, title, term, count}], history: [{from,
+to, reason, changedBy, changedAt}], unacknowledgedQuestions, unansweredQuestions}`, `status` being
+`entering`, `under_review` or `finalized`.
+
+| Method and path | Who | Accepts | Errors |
+| --- | --- | --- | --- |
+| `GET /api/classes/{id}/grades` | its professor | — | 404 |
+| `POST /api/classes/{id}/grades/release` | its professor | `reviewUntil` (`YYYY-MM-DD`, optional) | 409: "This class's grades have already moved on."; 422: "Choose today or a later date."; 422 (`questions`): "Acknowledge 2 questions from your students first." |
+| `POST /api/classes/{id}/grades/finalize` | its professor | — | 409 and 422 (`questions`) as above |
+| `POST /api/classes/{id}/grades/reopen` | its professor | `reason` (1 to 200 characters) | 409 as above; 422 |
+
+- **A finalized class refuses every other write by its professor** in §5.6 with 403 "The grades of
+  this class are finalized. Reopen them to make changes.", and changes nothing. A save already on its
+  way when the class is finalized is refused too.
+- `POST /api/enrolments/join` answers 403 "The grades of this class are finalized, so it can't be
+  joined."
+- `PUT` and `DELETE /api/rules/{id}` answer 422 "A finalized class uses this rule. Duplicate it to make
+  changes." A rule has `isLocked`, and a professor's class has `gradeStatus`.
+
+**What the student and the parent read**
+
+- An enrolment (§5.3) has `canEdit`, and its `class` has `gradeStatus`, `releasedAt`, `reviewUntil`,
+  `finalizedAt` and `reopened` (`{at, reason}` of the last reopening, or null). A parent's enrolment
+  (§5.7) has the class's `gradeStatus` only.
+- `GET /api/enrolments/semesters` (student): `[{semester, academicYear, isCurrent}]`, the current one
+  first, then the others the student has subjects in, newest first.
+- With `canEdit` false, the student's writes in §5.4, and `DELETE /api/enrolments/{id}`, answer 403:
+  "This semester has ended, so this subject can't be changed." or "The grades of this subject are
+  finalized, so it can't be changed."
+
+**Questions about a score** (F28, `spec/roles/professor.md` §16). A question is `{id, taskId,
+enrolmentId, studentName (for the professor only), details, includedScore, status, reply, repliedAt,
+createdAt, files: [{id, name, type, size}]}`, `status` being `sent`, `seen`, `answered` or `closed`.
+
+| Method and path | Who | Accepts | Returns | Errors |
+| --- | --- | --- | --- | --- |
+| `GET /api/enrolments/{id}/questions` | its student | — | their questions, newest first | 404 |
+| `POST /api/enrolments/{id}/tasks/{taskId}/questions` | its student | `details` (1 to 1000 characters), `includeScore`, `files`: up to 3 of `{name, dataUrl}` | 201, the question | 403 once finalized; 404 for a custom task, the student's own subject or another class's task; 409: "You already have a question about this score."; 422: "Use a JPG, PNG or PDF of up to 1 MB." (the file's content is checked, not only its name) |
+| `GET /api/classes/{id}/questions` | its professor | — | the class's questions, those not acknowledged first | 404 |
+| `POST /api/score-questions/{id}/acknowledge` | the class's professor | — | the question; the first time is kept | 403 once finalized; 404 |
+| `POST /api/score-questions/{id}/reply` | the class's professor | `reply` (1 to 1000 characters) | the question, acknowledged too | 403 once finalized; 404; 422 |
+| `GET /api/score-question-files/{id}` | the student who asked, the class's professor | — | `{name, dataUrl}` | 404 for anyone else |
 
 ## 6. How the React app calls the API
 

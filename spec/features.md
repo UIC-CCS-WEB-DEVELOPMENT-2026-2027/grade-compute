@@ -52,6 +52,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - current-semester badge, with the semester the API works out in Manila time
 - all-subjects grade-history chart: term switch, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
+- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
 
 ### F2a. "Recent Updates" list — [PARTIAL]
@@ -62,6 +63,7 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 - The same subjects table, with a semester picker listing the current academic year's
   semesters. Only the current semester can be selected.
+- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
 - **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
 - **Your own subject:** a subject the student added themselves (F4) has the badge "Your own
   subject" in the subjects table and on Subject Detail, and is fully usable. A subject in a
@@ -98,7 +100,7 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 ### F5. Remove subject — [BUILT]
 
-From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
+From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. A subject in a professor's class can't be removed once its semester has passed or its grades are finalized (F27, `[PLANNED]`). `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
 
 ### F6. 3-state grading engine — [BUILT]
 
@@ -118,6 +120,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 - link to the sandbox
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
+- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
 - the class's own semester and academic year above the title (AUDIT B7, fixed in T-JM-6)
 - **Through the API:** the subject is `GET /api/enrolments/{id}` (the URL's id is the
   enrolment's). While it loads the page's shape shows; one that isn't the student's, or doesn't
@@ -141,6 +144,8 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   - tasks without an official score accept a self-reported score
   - the student can add custom tasks
   - an official breakdown is shown
+- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
+- A student can ask the professor about a score from the task's **More** menu (F28, `[PLANNED]`).
 - **Validation:** see §4. A score is a whole number, as the API takes it.
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
@@ -151,6 +156,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 ### F9. Target Grade Sandbox — [BUILT]
 
 - **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here.
+- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
 - **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
@@ -205,7 +211,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 
 ### F12. Target-reached celebration — [BUILT]
 
-Behaviour is in §4. It differs from the project details (§10, D3). `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/subjects/components/CelebrationDialog.jsx`, `frontend/src/lib/celebration.js`, `frontend/src/assets/congrats-voice.mp3`
+Behaviour is in §4. It differs from the project details (§10, D3). From release onward it fires on the official grade only (F27, `[PLANNED]`). `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/subjects/components/CelebrationDialog.jsx`, `frontend/src/lib/celebration.js`, `frontend/src/assets/congrats-voice.mp3`
 
 ### F13. Navigation: sidebar, header, footer — [BUILT]
 
@@ -383,3 +389,85 @@ For QA testers on the test site (`SPEC.md` §2; M18, changed by the owner on 202
 - One way back: **Back to CompUGrade** (the signed-in user's landing page) or **Go to the login page**.
 - The page footer and the login page link to it as **What's new**.
 - **Files:** `frontend/src/pages/Changelog.jsx`, `frontend/src/features/changelog/`, the `/changelog` route in `frontend/src/app/App.jsx`.
+
+### F27. Final grades, the grade review and past semesters — [PLANNED] (T-JM-121, T-JM-122)
+
+A professor's class moves from entering scores to **under review** to **finalized**
+(`spec/roles/professor.md` §15). A student's own subject never does: it always works as F7 to F9 say.
+
+**What shows, by status**
+
+| | Entering scores | Under review | Finalized |
+| --- | --- | --- | --- |
+| Main grade | as F2 and F7 say | **Final grade, under review**, with "Check before &lt;date&gt;" if the professor set one | **Final grade**, with a lock |
+| Expected grade, target and plan line | shown | hidden | hidden |
+| Sandbox | open | closed | closed |
+| The student's own scores and custom tasks | count toward the expected grade | shown, not counted | shown, not counted, read-only |
+| Grade review | — | open | kept, folded under "Your grade review" |
+
+- **Everywhere:** the Dashboard, My Subjects, Subject Detail, the history charts and the sandbox's
+  subject picker follow the same rule. From release onward the status ("Passing", "Below passing")
+  comes from the official final grade, the charts draw official scores only, and the celebration
+  (F12) fires on the official grade only.
+- **The sandbox page** of a released subject says "The sandbox is closed for this subject", with a
+  link back to it.
+- **Which tasks count.** While entering scores, each task's row says **Official**, **Your score** or
+  **Your own task**. From release onward, Current Term Records has two groups:
+  - **Official grade:** every task of the professor's, with its official score or "No score"
+  - **Not in the official grade:** the student's own scores on the professor's tasks, and their
+    custom tasks
+- **Reopened:** when the professor reopened the grades, Subject Detail says when and shows the
+  professor's reason.
+
+**The grade review** (T-JM-122), on Subject Detail. Only the student sees it.
+
+- **The difference:** the official final grade beside the grade "with your own scores", and where
+  the points come from, in up to three parts that always add up (`spec/grading-rules.md` §4):
+  **Official score differs from yours**, **No official score** and **Your own tasks**. A part of
+  0.0 is left out.
+- **"Check these before your grade is final":** each task whose official score is missing or
+  differs from the student's, the largest effect on the final grade first, each with **See**, which
+  goes to its row.
+- **Changed since release:** the official score changes made after the release (F7).
+- With nothing to check: "Your official grade matches your own scores. Nothing to check." With no
+  official grade: "No official grade yet."
+
+**Past semesters**
+
+- **My Subjects** lists the current semester and every other one the student has subjects in, newest
+  first. A past semester has no Add subject.
+- **A subject in a professor's class** is read-only for the student once its semester has passed: no
+  scores, custom tasks, targets, sandbox changes or Remove. One line says why: "This semester has
+  ended, so this subject can't be changed." The professor isn't locked out by the date.
+- **A finalized subject** is read-only in the same way, in any semester: "The grades of this subject
+  are finalized, so it can't be changed."
+- **The student's own subjects** stay editable after their semester.
+- Until the grades are finalized, a student can still join the class with its code (F4) and ask about
+  a score (F28), also after the semester. Deleting the account (F14) is always possible.
+
+### F28. Questions about a score — [PLANNED] (T-JM-123)
+
+A student can ask their professor about one score, with evidence, at any time until the class's
+grades are finalized, also after the semester has passed (owner decision, 2026-12-23).
+
+- **Where:** each of the professor's tasks has a **More** menu (⋯) at the end of its row, with **Ask
+  about this score**. Custom tasks and the student's own subjects have none.
+- **The form:**
+  - **Details** (required, up to 1000 characters)
+  - **Include my score (18/20)**, on to start with, shown only when the student has one for the task.
+    The professor sees a copy of the score as it was when the question was sent. Turned off, the
+    professor isn't told the student has one
+  - **Evidence** (optional): up to 3 files, JPG, PNG or PDF, up to 1 MB each. Photos are made smaller
+    in the browser first (at most 1600 px on the longest side and about 500 KB). Above it: "Check that
+    the photo shows only your own work. Cover other students' names or scores."
+- A photo the browser can't open: "This photo can't be opened. Save it as a JPG or PNG and try
+  again." If sending fails, the details and the files stay.
+- **One open question per task.** After the professor replies, the student can ask again. While there
+  is a question, the menu has **See your question**, which shows the question, its files and the reply.
+- **Its status** shows on the task's row: **Sent**, **Seen by your professor**, **Answered**, or
+  **Closed when grades were finalized** for one that got no reply. If the class is reopened, a closed
+  question can be answered again.
+- **Who sees it:** the student and the class's professor, nobody else.
+- **Kept:** the question and its reply as long as the task. The files are deleted one year after the
+  grades are finalized, or two years after they were sent if they never are (owner decision,
+  2026-12-23). "Download account data" (F14) has the questions and the files' names.

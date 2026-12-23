@@ -127,6 +127,10 @@ The status is worked out from the official final grade, with the student's thres
   with its status. Then each criterion of the rule, named with its parents ("Classwork · AT")
   and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
   &lt;max&gt;", or "No score yet". A criterion with no task in the term: "No tasks yet."
+- **Under review or final** `[PLANNED]` (T-JM-121): once the professor releases the class's grades
+  (`spec/roles/professor.md` §15), the official final grade has a badge, "Under review" or "Final", here,
+  in the list and on the student's card (§3). The student can still ask about a score while it says
+  "Under review", so the grade may change.
 - A student who isn't linked to the parent (or whose link was removed, or isn't approved yet):
   "This student isn't available" ("The link may have been removed, or it isn't approved yet."),
   with **Back to Students**. A subject that isn't theirs: "This subject isn't available" ("It
@@ -138,6 +142,8 @@ The status is worked out from the official final grade, with the student's thres
 - See self-reported scores, custom tasks, targets, the sandbox or expected grades (owner decision,
   CP3, 2026-11-29).
 - See a student who hasn't agreed to the link.
+- See the student's grade review, their questions about a score, or the reason a professor reopened
+  the grades (F27, F28, `[PLANNED]`).
 - See a student's own subjects that aren't official yet (owner decision, CP3, 2026-11-29).
 
 ## 6. Screens
