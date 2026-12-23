@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 // contentClassName: the layout of the card's content.
 export function HistoryCard({ titleId, title, description, actions, contentClassName, children }) {
     return (
-        <Card className="mt-7 gap-3.5" role="region" aria-labelledby={titleId}>
+        <Card className="mt-6 gap-3.5" role="region" aria-labelledby={titleId}>
             <CardHeader className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h2 id={titleId} className="m-0 type-section-title text-foreground">

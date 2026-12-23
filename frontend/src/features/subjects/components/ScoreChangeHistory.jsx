@@ -51,7 +51,7 @@ export function ScoreChangeHistory({ enrolmentId }) {
     }
 
     return (
-        <Card className="mt-8 gap-6" role="region" aria-labelledby="score-changes-title">
+        <Card className="mt-6 gap-5" role="region" aria-labelledby="score-changes-title">
             <CardHeader>
                 <h2 id="score-changes-title" className="m-0 type-section-title text-foreground">
                     Official score changes

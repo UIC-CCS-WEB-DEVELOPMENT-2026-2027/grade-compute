@@ -21,16 +21,12 @@ export function FinalGradeSummary({ enrolment, terms }) {
     const { reopened } = schoolClass;
 
     return (
-        <Card
-            role="region"
-            aria-labelledby="final-grade-title"
-            className="border-highlight bg-highlight-soft shadow-none"
-        >
+        <Card role="region" aria-labelledby="final-grade-title">
             <CardHeader>
                 <CardTitle>
                     <h2
                         id="final-grade-title"
-                        className="m-0 flex items-center gap-2 type-section-title"
+                        className="m-0 flex items-center gap-2 type-section-title text-foreground"
                     >
                         {isFinal && <LockIcon aria-hidden="true" className="size-5 shrink-0" />}
                         {isFinal ? "Final grade" : "Final grade, under review"}
@@ -41,7 +37,7 @@ export function FinalGradeSummary({ enrolment, terms }) {
                 <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
                     <div className="flex flex-col gap-2">
                         <p className="m-0 flex flex-wrap items-center gap-3">
-                            <strong className="type-page-title text-primary tabular-nums">
+                            <strong className="type-page-title text-foreground tabular-nums">
                                 {formatGrade(grade)}
                             </strong>
                             {scaleValue && (
@@ -63,13 +59,16 @@ export function FinalGradeSummary({ enrolment, terms }) {
                         </p>
                     </div>
                     {terms.length > 1 && (
-                        <dl className="m-0 flex flex-wrap gap-x-8 gap-y-3">
+                        <dl className="m-0 flex flex-wrap gap-2 max-sm:w-full">
                             {terms.map((term) => (
-                                <div key={term.key} className="flex flex-col gap-0.5">
+                                <div
+                                    key={term.key}
+                                    className="flex min-w-20 flex-1 flex-col gap-0.5 rounded-lg border border-border bg-muted px-3 py-2.5 sm:min-w-24"
+                                >
                                     <dt className="type-small text-muted-foreground">
                                         {term.label}
                                     </dt>
-                                    <dd className="m-0 type-body font-semibold text-foreground tabular-nums">
+                                    <dd className="m-0 type-card-title text-foreground tabular-nums">
                                         {formatGrade(
                                             calculateOfficialGrade(enrolment, term.key, rule),
                                         )}
