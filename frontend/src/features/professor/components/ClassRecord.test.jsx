@@ -72,7 +72,12 @@ function renderRecord({
         ...routes,
     });
     const router = createMemoryRouter(
-        [{ path: "*", element: <ClassRecord schoolClass={schoolClass} {...props} /> }],
+        [
+            {
+                path: "*",
+                element: <ClassRecord schoolClass={schoolClass} questions={[]} {...props} />,
+            },
+        ],
         { initialEntries: [entry] },
     );
     render(<RouterProvider router={router} />);
@@ -1025,5 +1030,45 @@ describe("ClassRecord, finalized (T-JM-120)", () => {
         expect(counts.at(-1)).toBe(1);
         enter("Ana Cruz", "Lab 1", "45");
         expect(counts.at(-1)).toBe(0);
+    });
+});
+
+describe("the students' questions (§16, T-JM-123)", () => {
+    const question = (id, enrolmentId, status) => ({ id, taskId: 1, enrolmentId, status });
+
+    it("marks the score of one that isn't acknowledged, in words too", async () => {
+        const opened = [];
+        renderRecord({
+            questions: [question(5, 11, "sent"), question(6, 10, "seen")],
+            onOpenPart: (part) => opened.push(part),
+        });
+        await findGrid();
+        const ben = cellOf("Ben Dela Cruz", "Lab 1");
+        expect(ben.textContent).toContain("Has a question");
+        expect(cellOf("Ana Cruz", "Lab 1").textContent).not.toContain("Has a question");
+        choose(ben);
+        expect(
+            screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50 · has a question"),
+        ).toBeTruthy();
+
+        fireEvent.contextMenu(ben);
+        fireEvent.click(await screen.findByRole("menuitem", { name: "See the question" }));
+        expect(opened).toEqual(["grades"]);
+    });
+
+    it.each([
+        [[question(5, 11, "sent")], "So will 1 question your students sent about it"],
+        [
+            [question(5, 11, "sent"), question(6, 10, "answered")],
+            "So will 2 questions your students sent about it",
+        ],
+        [undefined, "So will any questions your students sent about it."],
+    ])("says a deleted task's questions go too (%#)", async (questions, text) => {
+        renderRecord({ questions });
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Delete task…" }));
+        const dialog = await screen.findByRole("alertdialog");
+        expect(dialog.textContent).toContain(text);
     });
 });

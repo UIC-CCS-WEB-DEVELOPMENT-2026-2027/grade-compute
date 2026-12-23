@@ -12,11 +12,20 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { countQuestions } from "@/lib/questions";
 import { UnsavedNote } from "@/features/professor/components/UnsavedNote";
 
 // schoolClass: the class. unsavedCount: the class record's unsaved changes.
+// unansweredCount: its students' questions without a reply (§16).
 // action: useApiAction's finalize. onConfirm(). onClose().
-export function FinalizeGradesDialog({ schoolClass, unsavedCount, action, onConfirm, onClose }) {
+export function FinalizeGradesDialog({
+    schoolClass,
+    unsavedCount,
+    unansweredCount = 0,
+    action,
+    onConfirm,
+    onClose,
+}) {
     return (
         <AlertDialog open onOpenChange={(open) => !open && !action.pending && onClose()}>
             <AlertDialogContent>
@@ -27,6 +36,12 @@ export function FinalizeGradesDialog({ schoolClass, unsavedCount, action, onConf
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <UnsavedNote count={unsavedCount} />
+                {unansweredCount > 0 && (
+                    <p className="m-0 type-small font-semibold text-foreground">
+                        {countQuestions(unansweredCount)} {unansweredCount === 1 ? "has" : "have"}{" "}
+                        no reply yet. {unansweredCount === 1 ? "It" : "They"} will be closed.
+                    </p>
+                )}
                 {action.error && (
                     <p role="alert" className="m-0 type-small text-destructive">
                         {action.error.message}

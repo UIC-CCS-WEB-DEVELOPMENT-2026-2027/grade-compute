@@ -4,7 +4,8 @@
 // and missing tasks), Class record (?tab=scores: the sheets of tasks, official
 // scores, grades and attendance; ?tab=attendance opens it too, T-JM-87) and
 // Class settings, and Final grades (?tab=grades, §15, T-JM-120). A finalized
-// class shows its record read-only and its other parts without their forms.
+// class shows its record read-only and its other parts without their forms. The
+// Final grades tab says how many of the students' questions wait (§16).
 // Once opened, the class record stays mounted while another
 // tab shows, so its unsaved changes are kept (T-JM-95). The record opens in
 // full screen (T-JM-96): no sidebar, header, footer, back link, heading or
@@ -19,6 +20,7 @@ import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,8 +36,10 @@ import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
+import { countQuestions, countUnacknowledged } from "@/lib/questions";
 import { cn } from "@/lib/utils";
 import { fetchClass } from "@/services/classes";
+import { fetchClassQuestions } from "@/services/questions";
 import { fetchRules } from "@/services/rules";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
@@ -52,6 +56,10 @@ export function ProfessorClassDetail() {
     const [searchParams, setSearchParams] = useSearchParams();
     const classRead = useApiData(["class", classId], (signal) => fetchClass(classId, { signal }));
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
+    const questionsRead = useApiData(["class-questions", classId], (signal) =>
+        fetchClassQuestions(classId, { signal }),
+    );
+    const waitingQuestions = countUnacknowledged(questionsRead.data);
     const schoolClass = classRead.data;
     // Attendance is on the class record's sheets (T-JM-87): its old address opens them.
     const asked = searchParams.get("tab") === "attendance" ? "scores" : searchParams.get("tab");
@@ -120,6 +128,14 @@ export function ProfessorClassDetail() {
                         {TABS.map(([key, label]) => (
                             <TabsTrigger key={key} value={key} className="flex-none tap:min-h-11">
                                 {label}
+                                {key === "grades" && waitingQuestions > 0 && (
+                                    <>
+                                        <Badge aria-hidden="true">{waitingQuestions}</Badge>
+                                        <span className="sr-only">
+                                            , {countQuestions(waitingQuestions)} to acknowledge
+                                        </span>
+                                    </>
+                                )}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -141,6 +157,7 @@ export function ProfessorClassDetail() {
                             readOnly={closed}
                             onUnsavedChange={setUnsavedCount}
                             onRefused={classRead.reload}
+                            questions={questionsRead.data}
                         />
                     </TabsContent>
                     <TabsContent value="settings">
@@ -176,7 +193,11 @@ export function ProfessorClassDetail() {
                         )}
                     </TabsContent>
                     <TabsContent value="grades">
-                        <FinalGradesTab schoolClass={schoolClass} unsavedCount={unsavedCount} />
+                        <FinalGradesTab
+                            schoolClass={schoolClass}
+                            questionsRead={questionsRead}
+                            unsavedCount={unsavedCount}
+                        />
                     </TabsContent>
                 </Tabs>
             </div>

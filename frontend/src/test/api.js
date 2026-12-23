@@ -13,8 +13,8 @@
 // return a promise that never settles (a request still on its way), or
 // return NETWORK_ERROR (no answer). A route that isn't listed answers 404.
 // Unless they're listed, the CSRF cookie answers, GET /user is the
-// seed student signed in (TEST_STUDENT), GET /profile is their profile, and
-// POST /logout signs out.
+// seed student signed in (TEST_STUDENT), GET /profile is their profile,
+// POST /logout signs out, and nobody has asked about a score.
 import axios from "axios";
 import { api } from "@/services/api";
 
@@ -52,6 +52,8 @@ const DEFAULT_ROUTES = {
     "GET /user": () => ({ data: TEST_STUDENT }),
     "GET /profile": () => ({ data: TEST_PROFILE }),
     "POST /logout": () => ({ status: 204 }),
+    "GET /enrolments/:id/questions": () => ({ data: [] }),
+    "GET /classes/:id/questions": () => ({ data: [] }),
 };
 
 function toPattern(path) {

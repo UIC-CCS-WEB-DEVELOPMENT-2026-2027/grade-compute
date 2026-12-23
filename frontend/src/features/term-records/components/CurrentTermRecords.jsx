@@ -16,10 +16,15 @@ import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { validateScore } from "@/lib/scores";
+import { canAsk, questionsAbout } from "@/lib/questions";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
 import { addCustomTask, saveScore } from "@/services/enrolments";
+import { fetchMyQuestions } from "@/services/questions";
 import { cn } from "@/lib/utils";
+import { AskAboutScoreDialog } from "./AskAboutScoreDialog";
+import { QuestionDialog } from "./QuestionDialog";
 import { TermTaskRow } from "./TermTaskRow";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
@@ -65,6 +70,8 @@ function TaskGroup({ title, description, markClassName, children }) {
 // Once the final grades are released the tasks are in two groups, and a closed
 // subject has nothing to type in or add (F27). onRefused(): a change was
 // refused because the subject has just closed (403), so the page reads it again.
+// In a professor's class the student can ask about each of the professor's
+// tasks until its grades are finalized, also after the semester (F28).
 export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, term = "Prelim" }) {
     const [taskNameInput, setTaskNameInput] = useState("");
     const [taskMaxScore, setTaskMaxScore] = useState("");
@@ -80,6 +87,15 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
+    // The student's questions about their scores, and the one dialog open about
+    // them: { kind: "ask" or "see", task, name, button }. The More button that
+    // opened it takes the focus back.
+    const isProfessorsClass = Boolean(enrolment?.class?.isProfessorsClass);
+    const questionsRead = useApiData(
+        isProfessorsClass ? ["questions", enrolment.id] : null,
+        (signal) => fetchMyQuestions(enrolment.id, { signal }),
+    );
+    const [questionDialog, setQuestionDialog] = useState(null);
     // Raised by the empty term's "Add custom task" to put focus in the form.
     const [taskFormFocus, setTaskFormFocus] = useState(0);
     const taskFormRef = useRef(null);
@@ -222,6 +238,25 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 task.isCustomTask || hasOwnScore(task) || (canEdit && !hasOfficialScore(task)),
         );
 
+    // What a professor's task's row needs for its More menu (F28). A released
+    // task has it on its official row only.
+    function questionProps(task, category, group) {
+        if (!isProfessorsClass || group === "own") return {};
+        // Once final, only the tasks with a question have the menu.
+        const withMenu =
+            enrolment.class.gradeStatus !== "finalized" || Boolean(questionsRead.data?.length);
+        if (task.isCustomTask) return { withMenu };
+        const questions = questionsAbout(questionsRead.data, task.id);
+        const open = (kind) => (button) =>
+            setQuestionDialog({ kind, task, name: taskName(task, category), button });
+        return {
+            withMenu,
+            questionStatus: questions[0]?.status,
+            onAsk: canAsk(questions, enrolment.class.gradeStatus) ? open("ask") : null,
+            onSeeQuestion: questions.length ? open("see") : null,
+        };
+    }
+
     // The rows of each criterion's tasks. listTasks(criterionId): which ones.
     // group: "official" or "own" once released.
     function renderCriteria(listTasks, group) {
@@ -247,6 +282,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                     errorId={isInvalid && saveError ? saveErrorId : undefined}
                                     acceptTyping={(text) => checkScore(criterion.id, task.id, text)}
                                     onCommit={(text) => saveTaskScore(criterion.id, task.id, text)}
+                                    {...questionProps(task, criterion.name, group)}
                                 />
                             );
                         })
@@ -309,6 +345,14 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 <p className="mt-2 mb-4 type-small text-muted-foreground">
                     Professor records stay locked. Your own entries stay private.
                 </p>
+                {questionsRead.error && !questionsRead.data && (
+                    <p role="alert" className="mt-0 mb-4 type-small text-destructive">
+                        Your questions about scores couldn&apos;t be loaded.{" "}
+                        <Button type="button" variant="link" onClick={questionsRead.reload}>
+                            Try again
+                        </Button>
+                    </p>
+                )}
             </header>
 
             <div className="relative flex flex-wrap items-center justify-between gap-5 rounded-lg border border-border bg-card px-5 py-4 max-sm:gap-2 max-sm:px-3">
@@ -645,6 +689,26 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     })}
                 </CollapsibleContent>
             </Collapsible>
+
+            {questionDialog?.kind === "ask" && (
+                <AskAboutScoreDialog
+                    enrolmentId={enrolment.id}
+                    task={questionDialog.task}
+                    name={questionDialog.name}
+                    finalFocus={() => questionDialog.button}
+                    onRefused={onRefused}
+                    onClose={() => setQuestionDialog(null)}
+                />
+            )}
+            {questionDialog?.kind === "see" && (
+                <QuestionDialog
+                    task={questionDialog.task}
+                    name={questionDialog.name}
+                    questions={questionsAbout(questionsRead.data, questionDialog.task.id)}
+                    finalFocus={() => questionDialog.button}
+                    onClose={() => setQuestionDialog(null)}
+                />
+            )}
         </section>
     );
 }

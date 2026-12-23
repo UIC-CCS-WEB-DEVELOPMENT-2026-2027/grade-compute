@@ -1,7 +1,8 @@
 // A class's Final grades tab (spec/roles/professor.md §15, T-JM-120): whether
 // its grades are being entered, under review or finalized, with the dates, the
-// one next action (each asks first), the scores still missing, and every move
-// so far. If another tab moved the grades first, it says so and shows them as
+// one next action (each asks first), the students' questions (§16, T-JM-123),
+// the scores still missing, and every move so far. The grades move forward only
+// once every question is acknowledged. If another tab moved the grades first, it says so and shows them as
 // they are now.
 import { useState } from "react";
 import { LoadError } from "@/components/LoadError";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FinalizeGradesDialog } from "@/features/professor/components/FinalizeGradesDialog";
+import { QuestionsCard } from "@/features/professor/components/QuestionsCard";
 import { ReleaseGradesDialog } from "@/features/professor/components/ReleaseGradesDialog";
 import { ReopenGradesDialog } from "@/features/professor/components/ReopenGradesDialog";
 import { ValueList } from "@/features/professor/components/ValueList";
@@ -18,6 +20,7 @@ import { STATUS_LABELS, missingText } from "@/features/professor/lib/gradeStatus
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { formatDay, formatWhen } from "@/lib/format";
+import { countQuestions } from "@/lib/questions";
 import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { fetchGradeStatus, finalizeGrades, releaseGrades, reopenGrades } from "@/services/classes";
 
@@ -117,8 +120,8 @@ function History({ history }) {
 }
 
 // schoolClass: the class. unsavedCount: how many changes in its class record
-// aren't saved yet.
-export function FinalGradesTab({ schoolClass, unsavedCount = 0 }) {
+// aren't saved yet. questionsRead: useApiData's read of the students' questions.
+export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 }) {
     const read = useApiData(["class-grades", schoolClass.id], (signal) =>
         fetchGradeStatus(schoolClass.id, { signal }),
     );
@@ -165,6 +168,18 @@ export function FinalGradesTab({ schoolClass, unsavedCount = 0 }) {
         setIsAsking(false);
     }
 
+    // The API refuses this too; saying it first saves a dialog.
+    function askFirst() {
+        const waiting = grades.unacknowledgedQuestions;
+        setMessage("");
+        if (waiting > 0 && grades.status !== "finalized") {
+            setMessage(`Acknowledge ${countQuestions(waiting)} from your students first.`);
+            read.reload();
+            return;
+        }
+        setIsAsking(true);
+    }
+
     const { about, action, badge } = STATUSES[grades.status];
     const dates = [
         grades.releasedAt && ["Released", formatWhen(grades.releasedAt)],
@@ -190,10 +205,7 @@ export function FinalGradesTab({ schoolClass, unsavedCount = 0 }) {
                     <Button
                         type="button"
                         variant={grades.status === "finalized" ? "outline" : "default"}
-                        onClick={() => {
-                            setMessage("");
-                            setIsAsking(true);
-                        }}
+                        onClick={askFirst}
                     >
                         {action}
                     </Button>
@@ -202,6 +214,7 @@ export function FinalGradesTab({ schoolClass, unsavedCount = 0 }) {
                     </p>
                 </CardContent>
             </Card>
+            <QuestionsCard schoolClass={schoolClass} read={questionsRead} />
             <MissingScores missingScores={grades.missingScores} schoolClass={schoolClass} />
             <History history={grades.history} />
 
@@ -218,6 +231,7 @@ export function FinalGradesTab({ schoolClass, unsavedCount = 0 }) {
                 <FinalizeGradesDialog
                     schoolClass={schoolClass}
                     unsavedCount={unsavedCount}
+                    unansweredCount={grades.unansweredQuestions}
                     action={finalize}
                     onConfirm={() => move(finalize)}
                     onClose={() => close(finalize)}
