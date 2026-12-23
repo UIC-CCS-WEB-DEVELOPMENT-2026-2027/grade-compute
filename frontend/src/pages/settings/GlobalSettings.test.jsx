@@ -74,6 +74,18 @@ describe("the sections", () => {
     });
 });
 
+describe("Help & Resources", () => {
+    it.each(["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"])(
+        "opens the Help page from %s",
+        async (section) => {
+            renderPage();
+            await open(section);
+            const help = await screen.findByRole("link", { name: /Help & Resources/ });
+            expect(help.getAttribute("href")).toBe("/help");
+        },
+    );
+});
+
 describe("deleting the account", () => {
     it("asks for the password first, and says so when it's empty", async () => {
         const server = renderPage({ "DELETE /user": () => ({ status: 204 }) });

@@ -114,6 +114,13 @@ describe("logging in", () => {
         expect(server.callsTo("POST", "/logout")).toHaveLength(0);
     });
 
+    it("goes back to Help, which every role has", async () => {
+        fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role: "parent" } }) });
+        renderPage("/help");
+        await logIn();
+        expect(await screen.findByText("Opened /help")).toBeTruthy();
+    });
+
     it("goes back only to an address of the user's own role", async () => {
         fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role: "professor" } }) });
         renderPage("/student/subject/3");

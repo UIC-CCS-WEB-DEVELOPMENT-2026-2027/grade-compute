@@ -35,6 +35,9 @@ const GlobalSettings = lazy(() =>
     import("@/pages/settings/GlobalSettings").then((m) => ({ default: m.GlobalSettings })),
 );
 
+// Help, each role's own questions (F30)
+const Help = lazy(() => import("@/pages/Help").then((m) => ({ default: m.Help })));
+
 // Student Workspace
 const StudentDashboard = lazy(() =>
     import("@/pages/student/StudentDashboard").then((m) => ({ default: m.StudentDashboard })),
@@ -117,6 +120,15 @@ const routes = createRoutesFromElements(
             element={
                 <RequireRole roles={ROLES}>
                     <GlobalSettings />
+                </RequireRole>
+            }
+        />
+
+        <Route
+            path="/help"
+            element={
+                <RequireRole roles={ROLES}>
+                    <Help />
                 </RequireRole>
             }
         />

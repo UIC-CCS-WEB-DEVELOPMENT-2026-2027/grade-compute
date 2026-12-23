@@ -1,10 +1,11 @@
+import { Link } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/components/BackLink";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountActionsSection } from "@/features/settings/components/AccountActionsSection";
@@ -18,6 +19,7 @@ import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { useSession } from "@/hooks/useSession";
 import { homeFor } from "@/app/roles";
+import { cn } from "@/lib/utils";
 
 const SECTIONS = [
     {
@@ -86,7 +88,6 @@ export function GlobalSettings() {
         setShowLogoutConfirm,
         confirmLogout,
         security,
-        setHelpDialog,
         statusMessage,
     } = useGlobalSettings();
 
@@ -184,13 +185,9 @@ export function GlobalSettings() {
                     eyebrow="YOUR ACCOUNT"
                     title="Settings"
                     actions={
-                        // Opens the Settings help, which only shows while the
-                        // Security section is open (docs/AUDIT.md B2). Hidden
-                        // below lg, as before (900px and narrower).
-                        <Button
-                            variant="outline"
-                            className="hidden lg:inline-flex"
-                            onClick={() => setHelpDialog("support")}
+                        <Link
+                            to="/help"
+                            className={cn(buttonVariants({ variant: "outline" }), "no-underline")}
                         >
                             <span
                                 className="inline-grid size-4.5 place-items-center rounded-full border border-solid border-current type-caption"
@@ -199,7 +196,7 @@ export function GlobalSettings() {
                                 ?
                             </span>
                             Help &amp; Resources
-                        </Button>
+                        </Link>
                     }
                 />
 

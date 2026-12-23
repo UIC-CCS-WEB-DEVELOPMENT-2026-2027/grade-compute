@@ -3,8 +3,7 @@
 // API (spec/api.md §5.2), the status line, notifications, the logout
 // confirmation, and the Security flow (password and sessions). The state
 // lives here, above the sections, so a half-done password change survives a
-// switch to another section and the page's Help button can open the
-// Security help (docs/AUDIT.md B2). Two-factor sign-in and the simulated
+// switch to another section. Two-factor sign-in and the simulated
 // verification code aren't offered with the back end (F14).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -112,7 +111,6 @@ export function useGlobalSettings() {
     const [sessionDetails, setSessionDetails] = useState(null);
     const [confirmCurrentLogout, setConfirmCurrentLogout] = useState(false);
     const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-    const [helpDialog, setHelpDialog] = useState(null);
     const [deletePassword, setDeletePassword] = useState("");
     const [showDeleteAccount, setShowDeleteAccount] = useState(false);
     const [deleteError, setDeleteError] = useState("");
@@ -343,8 +341,7 @@ export function useGlobalSettings() {
     const passwordStrength = passwordRequirements.filter(({ met }) => met).length;
 
     // Everything the Security section shows and changes. It stays here, so
-    // it lives on while another section is open, and the page's Help button
-    // can open the help (B2).
+    // it lives on while another section is open.
     const security = {
         profile,
         sessionsLoading: sessionsRead.isLoading,
@@ -368,8 +365,6 @@ export function useGlobalSettings() {
         setConfirmCurrentLogout,
         confirmLogoutAll,
         setConfirmLogoutAll,
-        helpDialog,
-        setHelpDialog,
         beginPasswordFlow,
         continuePasswordChange,
         logoutSession,
@@ -408,7 +403,6 @@ export function useGlobalSettings() {
         deleteError,
         confirmDeleteAccount,
         security,
-        setHelpDialog,
         statusMessage,
     };
 }
