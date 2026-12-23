@@ -12,7 +12,7 @@ you which file answers which question, and how the pieces fit.
 | `SPEC.md` | What the app does: features, grading rules, data model | Before any task that touches a feature. **Never edit it** (see §5) |
 | `AGENTS.md` | The coding rules: folders, naming, styling, components, accessibility | Once in full, then whenever you're unsure. Every AI agent reads it too |
 | `docs/TEAM_WORKFLOW.md` | How we work in parallel: claiming tasks, areas, locks, branches, PRs | Once in full before your first task |
-| `docs/BOARD.md` | The to-do tracker: every task and who is on it | Every time you pick up work |
+| [`docs/BOARD.md`](https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/blob/board/docs/BOARD.md), on the `board` branch | The to-do tracker: every task and who is on it | Every time you pick up work |
 | `docs/AI_WORKFLOW.md` | Which kind of AI tool you have, and the workflow for each kind | Before you use any AI tool (§4) |
 | `docs/AGENT_GUIDE.md` | How to use an AI agent that can see the repo (Claude Code, Codex, Cursor, …) | Before you use one (§4.1) |
 | `docs/ai-context/` | How to get usable code from a chat AI that can't see the repo | Before you use one (§4.2) |
@@ -99,14 +99,16 @@ your computer against the hosted database:
 
 Here is the whole loop. `docs/TEAM_WORKFLOW.md` has the full rules for each step.
 
-**1. Pick a task.** Open `docs/BOARD.md` on an up-to-date `main`. Choose a task whose State is
+**1. Pick a task.** Open [`docs/BOARD.md`](https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/blob/board/docs/BOARD.md) on the `board` branch. Choose a task whose State is
 `todo`. Check the **Areas** of every task that is already `claimed`. If one shares an area with
 yours, talk to that person first.
 
-**2. Claim it on `main`.** Change only your task's State line, then commit and push straight away:
+**2. Claim it on `board`.** The board has its own branch, open in a folder beside the project. Set it
+up once with `git fetch origin` and `git worktree add ../grade-compute-board board`. Change only
+your task's State line, then commit and push straight away:
 
 ```sh
-git switch main
+cd ../grade-compute-board
 git pull --rebase
 # edit docs/BOARD.md:  - State: claimed by your-github-name on 2026-11-20, branch Lastname_feat-sandbox-copy
 git add docs/BOARD.md
@@ -115,10 +117,11 @@ git push
 ```
 
 If the push is rejected, run `git pull --rebase`. If that conflicts on your State line, someone
-claimed the task before you: run `git rebase --abort` and `git reset --hard origin/main`, then
+claimed the task before you: run `git rebase --abort` and `git reset --hard origin/board`, then
 pick another task.
 
-**3. Branch out:** `git switch -c Lastname_feat-sandbox-copy`.
+**3. Branch out** in the project's folder, from an up-to-date `main`: `git switch main`, `git pull`,
+then `git switch -c Lastname_feat-sandbox-copy`.
 
 **4. Work inside your areas.** Only change the folders listed in your task's Areas. Need a shared
 file (a token in `frontend/src/index.css`, a route in `App.jsx`, a new dependency, a data
@@ -131,10 +134,11 @@ change)? Check `TEAM_WORKFLOW.md` §5. Some of those need a lock or a small PR o
 in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`
 (§2).
 
-**7. Open the PR.** Set your task's State to `done in PR #<n>` in the PR's last commit. Say which
+**7. Open the PR.** Say which
 task it closes and which screen widths you checked (375, 768, 1024, 1440). Keep it small.
 
-**8. After the merge:** delete your branch, and free any lock you held.
+**8. After the merge:** delete your branch. On `board`, set your task's State to `done in PR #<n>` and
+free any lock you held.
 
 ## 4. Using AI tools
 
@@ -155,9 +159,9 @@ When you give an agent a task, tell it three things:
 - that it may push its own branch, but you open the PR
 
 An agent can also claim the task for you if you ask it to. Give it your GitHub username and the
-branch name; it follows `docs/TEAM_WORKFLOW.md` §3. Apart from that one claim commit, agents edit
-`docs/BOARD.md` only when the owner asks. They may push their own task branch, but never push
-anything else to `main`, never force-push, and never open or merge a PR. People do that.
+branch name; it follows `docs/TEAM_WORKFLOW.md` §3. Apart from claiming a task and marking
+it done, agents edit `docs/BOARD.md` only when the owner asks. They may push their own task branch
+and those board commits to `board`, but never push anything to `main`, never force-push, and never open or merge a PR. People do that.
 
 **`docs/AGENT_GUIDE.md`** has the details: setup per tool, a task prompt to copy, running two
 agents at once, and how to check what an agent did.
@@ -231,7 +235,7 @@ The full list is in `AGENTS.md` §5–7. These are the ones broken most often:
 | On my phone, Settings says "Could not verify your current password" or "Could not create a verification code" | Not a bug. The password and verification features use browser features (`crypto.subtle`, `crypto.randomUUID`) that only work on HTTPS or `localhost`. Opening the dev server by its network address (`http://192.168.x.x:5173`) is plain HTTP, so they fail there. Test them on `localhost` or on the deployed site (HTTPS) |
 | Two tasks need the same file | Talk to each other. Usually one person lands a small PR first, and the other builds on it |
 | A task is bigger than it looked | Split it: add new tasks to the board, finish the first part, and release or narrow your claim |
-| I can't finish my task | Set its State back to `todo` on `main` (`chore(board): release T-6`) so someone else can take it |
+| I can't finish my task | Set its State back to `todo` on `board` (`chore(board): release T-6`) so someone else can take it |
 
 ## 7. Words used in these docs
 

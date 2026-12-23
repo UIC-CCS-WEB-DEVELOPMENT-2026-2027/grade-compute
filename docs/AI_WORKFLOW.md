@@ -36,9 +36,9 @@ The steps are the same whatever tool you use. What changes is who does each one.
 
 | Step | A. Agent | B. Editor assistant | C. Chat model |
 | --- | --- | --- | --- |
-| 1. Pick a `todo` task on `docs/BOARD.md` whose Areas don't overlap a claimed task | You | You | You |
-| 2. Claim it on `main` and push (`docs/TEAM_WORKFLOW.md` §3) | You, or the agent if you ask | You | You |
-| 3. Create the task's branch from that `main` | You, or the agent | You | You |
+| 1. Pick a `todo` task on `docs/BOARD.md` (on the `board` branch) whose Areas don't overlap a claimed task | You | You | You |
+| 2. Claim it on `board` and push (`docs/TEAM_WORKFLOW.md` §3) | You, or the agent if you ask | You | You |
+| 3. Create the task's branch from an up-to-date `main` | You, or the agent | You | You |
 | 4. Brief the tool | The task prompt in `docs/AGENT_GUIDE.md` §4 | Open a similar, correct file as a pattern | Context pack, task block and files (`docs/ai-context/PROMPT_TEMPLATE.md`) |
 | 5. Write the code | The agent, after you approve its plan | You, accepting suggestions | The model; you paste its complete files in |
 | 6. `npm run format`, then lint, format check, build and tests | The agent, then you again | You | You |
@@ -47,7 +47,7 @@ The steps are the same whatever tool you use. What changes is who does each one.
 | 9. Commit: one logical change, `type(scope): summary`, files staged by name | The agent, or you | You | You |
 | 10. Push the branch and open the PR | The agent pushes, or you; you open the PR | You | You |
 | 11. CI runs the four checks on the PR | Automatic | Automatic | Automatic |
-| 12. Set `done in PR #<n>` (`docs/TEAM_WORKFLOW.md` §7); the owner reviews and merges | You, then the owner | You, then the owner | You, then the owner |
+| 12. The owner reviews and merges; then set `done in PR #<n>` on `board` (`docs/TEAM_WORKFLOW.md` §7) | The owner, then you or the agent | The owner, then you | The owner, then you |
 
 ## 4. Recipes
 
@@ -112,10 +112,10 @@ Whatever the kind, an AI tool never:
 
 - edits `SPEC.md`. In Claude Code an edit asks you first: answer "no" unless the owner approved
   that exact change
-- pushes anything to `main` except a claim or release, when you ask for it. An agent may push its
-  own task branch (`AGENTS.md` §8)
+- pushes anything to `main`. An agent may push its own task branch and, when you ask for them, board
+  commits to `board` (`AGENTS.md` §8)
 - force-pushes, opens, merges or closes a PR, or deletes a branch
-- edits `docs/BOARD.md` beyond that claim, unless the owner asked for that change
+- edits `docs/BOARD.md` beyond claiming, releasing or finishing its task, unless the owner asked for that change
   (`AGENTS.md` §8)
 - adds a dependency (`AGENTS.md` §4)
 - changes files outside your task's Areas, or fixes a bug it noticed on the way

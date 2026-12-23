@@ -11,7 +11,7 @@ When instructions conflict, the higher item wins:
 1. The project owner's direct instruction in the current session
 2. `SPEC.md` and the files in `spec/` (the spec) — the project's truth
 3. This file (`AGENTS.md`)
-4. The task being worked on (`docs/BOARD.md`) and `docs/TEAM_WORKFLOW.md`
+4. The task being worked on (`docs/BOARD.md`, on the `board` branch; section 8) and `docs/TEAM_WORKFLOW.md`
 
 If the code and the spec disagree, stop and report the difference. Do not change either one to make them match.
 
@@ -150,7 +150,7 @@ backend/          The Laravel API. Run php, composer and artisan commands here
 qa-site/          The QA test site's Vercel project (vercel.json); builds frontend/
 render.yaml, render.qa.yaml  The Render Blueprints: production's API, and the QA test site's
 SPEC.md, spec/    The spec
-docs/             The board, workflow, guides and reviews; docs/qa/ (the QA task list
+docs/             The workflow, guides and reviews; docs/qa/ (the QA task list
                   and setup), docs/defense/ (the Code Defense Guide), docs/archive/
                   (finished work)
 ```
@@ -231,25 +231,27 @@ docs/             The board, workflow, guides and reviews; docs/qa/ (the QA task
 ## 8. Working rules
 
 - Work on one task from `docs/BOARD.md` at a time, on its own branch named `<Lastname>_<type>-<short-name>` (`docs/TEAM_WORKFLOW.md` §6), and change only the folders in its Areas.
+- **The board has its own branch, `board` (owner decision, 2026-12-24).** `docs/BOARD.md` is only there, and that branch is never merged, so no pull request can conflict with it. Read it with `git fetch origin` and `git show origin/board:docs/BOARD.md`; change it in a worktree of `board`. Never add the file to `main` or a task branch.
 - **Claiming (owner decision, 2026-11-13).** When the developer asks, an agent may claim or release the task it was given, exactly as `docs/TEAM_WORKFLOW.md` §3 describes:
-  - on an up-to-date `main`, change only that task's State line, with the developer's GitHub username and the branch name. Ask for them if you don't have them
+  - on an up-to-date `board`, change only that task's State line, with the developer's GitHub username and the branch name. Ask for them if you don't have them
   - first read the Areas of every claimed task, and stop and ask if one overlaps
-  - commit `chore(board): claim T-n` (or `release T-n`) and push it to `main` straight away
+  - commit `chore(board): claim T-n` (or `release T-n`) and push it to `board` straight away
   - if the push is rejected and `git pull --rebase` conflicts on the State line, run `git rebase --abort` and stop: someone else has the task
-  - then create the task's branch from that `main`
+  - then create the task's branch from an up-to-date `main`
+  - once the task's pull request is merged and the developer says so, set its State to `done in PR #n` and free its lock the same way
 
-- **Board edits (owner decision, 2026-11-24).** Apart from claiming, an agent edits `docs/BOARD.md` only when the owner asks:
+- **Board edits (owner decision, 2026-11-24).** Apart from claiming, releasing and marking its own task done, an agent edits `docs/BOARD.md` only when the owner asks:
   - it makes exactly the change the owner describes: task blocks, State lines, locks, `done in PR #n`
   - it commits that change on its own: `chore(board)` for States and locks, `docs(board)` for task text
-  - it commits on a branch, never on `main`, and may push that branch (see Pushing below)
+  - it commits on `board` and pushes it, never on `main` or a task branch
   - a developer who is not the owner can ask an agent only for a claim or a release, the same as their own board rights (`docs/TEAM_WORKFLOW.md` §5)
 - One logical change per commit. A pull request closes one task.
 - Before every commit: lint, format check (`npm run format:check`), build, and tests all pass. A change in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run in `backend/`.
 - A commit that moves or renames files changes nothing else. Content changes go in a separate commit.
 - Commit messages: `type(scope): summary` — types `feat`, `fix`, `refactor`, `style`, `test`, `chore`, `docs`.
 - Stage files by name (`git add <path>`), never `git add .` or `-A`.
-- **Pushing (owner decision, 2026-11-28).** An agent may push its own task branch and the claim or release commit on `main` above. It never:
-  - pushes any other commit to `main`
+- **Pushing (owner decisions, 2026-11-28 and 2026-12-24).** An agent may push its own task branch and the board commits above to `board`. It never:
+  - pushes anything to `main`
   - force-pushes or rewrites pushed history
   - opens, merges or closes a pull request. A person opens every PR, and the owner reviews and merges it (`docs/TEAM_WORKFLOW.md` §9, decision 6)
   - deletes a branch

@@ -12,7 +12,7 @@ CompUGrade addresses a critical gap in student life: **grade transparency**. Eve
 
 CompUGrade replaces manual computation and static Learning Management Systems (LMS) with an automated hierarchical grading engine. It lets students self-report scores, track their exact current standing, see how their grade has moved over time, and use a predictive **Target Grade Sandbox** to find out precisely what they need on future tasks to reach their goal.
 
-What the app does is specified in [`SPEC.md`](SPEC.md) and [`spec/`](spec/); the rules for people and AI tools working on it are in [`AGENTS.md`](AGENTS.md); the tasks are on [`docs/BOARD.md`](docs/BOARD.md).
+What the app does is specified in [`SPEC.md`](SPEC.md) and [`spec/`](spec/); the rules for people and AI tools working on it are in [`AGENTS.md`](AGENTS.md); the tasks are on [`docs/BOARD.md`](https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/blob/board/docs/BOARD.md), on its own `board` branch.
 
 ### The Team
 *   Manla, Jun Mari
@@ -181,7 +181,7 @@ backend/                   # The Laravel API (run php, composer and artisan here
 ├── routes/                # api.php (the API), console.php (Artisan commands)
 └── tests/                 # Pest: Feature/ and Unit/
 SPEC.md, spec/             # What the app does
-docs/                      # The board, guides, reviews and QA
+docs/                      # Guides, reviews and QA (the task board is on the `board` branch)
 ```
 
 ### Routes
