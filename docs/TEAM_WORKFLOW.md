@@ -1,7 +1,7 @@
 # CompUGrade — Team Workflow
 
 How several developers work on different features at the same time without stepping on each
-other. The to-do tracker is [`docs/BOARD.md`](BOARD.md).
+other. The to-do tracker is [`docs/BOARD.md`](https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/blob/board/docs/BOARD.md), on the `board` branch (§3).
 
 ## 1. The idea in one paragraph
 
@@ -12,7 +12,7 @@ little time for them to drift apart.
 
 ## 2. The board
 
-`docs/BOARD.md` holds every task. A task is a small block:
+`docs/BOARD.md`, on the `board` branch, holds every task. A task is a small block:
 
 ```md
 ### T-3 · Conversational sandbox copy
@@ -37,13 +37,23 @@ little time for them to drift apart.
   `T-<initials>-<n>` (for example `T-AB-4`), so two people adding tasks never pick the same ID.
   If two new blocks still conflict, keep both.
 
-## 3. Claiming a task (on `main`), then branching out
+## 3. Claiming a task (on the `board` branch), then branching out
 
-A claim is a tiny commit made straight on `main` and pushed at once. Whoever pushes first owns
-the task. The push itself is the lock.
+The board has a branch of its own, `board`, which is never merged. No pull request contains
+`docs/BOARD.md`, so the board can't conflict with your work (owner decision, 2026-12-24). Read it
+on GitHub (the link at the top of this file), or keep it open in a folder beside the project. Set
+that folder up once, from the project's folder:
 
 ```sh
-git switch main
+git fetch origin
+git worktree add ../grade-compute-board board
+```
+
+A claim is a tiny commit made on `board` and pushed at once. Whoever pushes first owns the task.
+The push itself is the lock.
+
+```sh
+cd ../grade-compute-board
 git pull --rebase
 
 # Edit docs/BOARD.md: change only your task's State line, e.g.
@@ -57,17 +67,19 @@ git push
 - **The push is rejected?** Someone else pushed first. Run `git pull --rebase`.
   - It applies cleanly: run `git push` again.
   - It conflicts on your task's State line: they claimed the same task. Run `git rebase --abort`
-    and `git reset --hard origin/main`, then pick another task.
-- **Then branch out** from the `main` you just pushed:
+    and `git reset --hard origin/board`, then pick another task.
+- **Then branch out** from an up-to-date `main`, in the project's folder:
 
   ```sh
+  git switch main
+  git pull
   git switch -c Lastname_feat-sandbox-copy
   ```
 
 Rules for claims:
 
-- Claim commits change **only `docs/BOARD.md`**, and only your own task's State line. They are the
-  only commits anyone makes directly on `main`. Everything else goes through a pull request.
+- Claim commits change **only `docs/BOARD.md`**, and only your own task's State line.
+- Nobody commits directly on `main`. Every change there goes through a pull request.
 - **One claimed task per person at a time.** Finish or release it before you claim another.
 - **Before you claim, read the Areas of every `claimed` task.** If one shares an area with yours,
   talk to that person first, or pick something else.
@@ -78,9 +90,6 @@ Rules for claims:
 - **Your AI agent can claim for you.** Ask it to, and give it your GitHub username and the branch
   name. It follows these same steps (`AGENTS.md` §8), and the claim is still yours: it counts as
   your one claimed task.
-
-`main` allows these direct pushes for claim commits; every other change goes through a pull
-request.
 
 ## 4. Areas: who can work where at the same time
 
@@ -126,7 +135,7 @@ root.
 A few files are touched by almost every feature. They are handled in one of two ways.
 
 **Locked files** (one person at a time; the locks are at the bottom of `BOARD.md`). Take the lock
-on `main` exactly like a claim (§3), make the change in a **small PR of its own**, get it merged
+on `board` exactly like a claim (§3), make the change in a **small PR of its own**, get it merged
 quickly, then free the lock.
 
 | Lock | Files | Why it must be one at a time |
@@ -142,7 +151,7 @@ quickly, then free the lock.
 | `frontend/src/index.css` | Add a token **inside its group** (colours with colours, spacing with spacing), never at the end of the file. Never reorder or reformat existing tokens. Token additions go in a small PR merged before the feature PR that uses them |
 | `frontend/src/app/App.jsx` | One route per PR. Add it next to related routes, not at the end |
 | `frontend/src/components/ui/` | Add shadcn components only through the shadcn CLI, in their own commit. Before adding one, check that it isn't already there or claimed |
-| `docs/BOARD.md` | Only your own task's State line, as in §3 |
+| `docs/BOARD.md` (on `board`) | Only your own task's State line, as in §3. Never add the file to `main` or a task's branch |
 
 **`frontend/package-lock.json` conflict anyway?** Don't edit it by hand. Take `main`'s copy
 (`git checkout --theirs frontend/package-lock.json` during a merge of `main` into your branch),
@@ -182,9 +191,8 @@ run `npm install` in `frontend/`, and commit the regenerated file.
 1. Before opening: `npm run lint`, `npm run format:check`, `npm run build` and `npm test` all pass.
    A change in `backend/` also needs `vendor/bin/pint --test` and `vendor/bin/pest` to pass, run
    in `backend/`.
-2. In the PR's last commit, set your task's State to `done in PR #<n>`. (You'll know the number
-   once the PR is open; push one more commit if needed.) It changes only your own block, so it
-   merges cleanly with other people's claims.
+2. Once the PR is merged, set your task's State to `done in PR #<n>` on `board`, and free any lock
+   you held, the same way as a claim (§3).
 3. The description says which task it closes (`T-3`), what changed, and which screens were checked
    at 375, 768, 1024 and 1440 px.
 4. Keep PRs under about 400 changed lines where you can. Small PRs get reviewed and merged faster,
@@ -209,19 +217,20 @@ screen checks in step 3 stay manual.
 - A chat model that can't see the repo gets `docs/ai-context/CONTEXT_PACK.md` and the template in
   `docs/ai-context/PROMPT_TEMPLATE.md`.
 - **An agent may claim or release a task** for the developer who asks, following §3 (`AGENTS.md`
-  §8). That commit is the only thing an agent pushes to `main`.
+  §8), and mark it done and free its lock after the merge. It pushes those commits to `board`, and
+  nothing to `main`.
 - **An agent may push its own task branch** (owner decision, 2026-11-28). It never force-pushes,
   and never opens, merges or closes a PR: a person opens it and the owner merges it (§9,
   decision 6).
-- Agents change other parts of `BOARD.md` (tasks, locks, `done in PR #<n>`) only when the owner
-  asks, on a branch, never straight on `main` (owner decisions, 2026-11-24 and 2026-11-28).
+- Agents change other parts of `BOARD.md` (the tasks' text, other people's States) only when the
+  owner asks, also on `board` (owner decisions, 2026-11-24 and 2026-12-24).
 
 ## 9. Decisions (owner, 2026-11-13)
 
 | # | Decision |
 | --- | --- |
 | 1 | A claim with no pushed commits for 7 days is stale; the owner may release it |
-| 2 | `main` allows direct pushes for board claims only. An AI agent may make that push for the developer who asks (§3, §8) |
+| 2 | Board claims are pushed straight to the `board` branch (until 2026-12-24, to `main`). An AI agent may make that push for the developer who asks (§3, §8) |
 | 3 | The area table in §4 matches the folders after the clean-up and its follow-ups |
 | 4 | Open the PR within 5 days of branching |
 | 5 | Commit types: `feat`, `fix`, `refactor`, `style`, `test`, `chore`, `docs` (`AGENTS.md` §8) |
@@ -232,3 +241,4 @@ screen checks in step 3 stay manual.
 | 10 | Old branches: the 20 already merged into `main` are deleted; `SettingsniMarco` and `SubjectDetail(Add-on)`, built on pre-clean-up code, are closed without merging. Anything still wanted from them becomes a board task |
 | 11 | Branch names: `<Lastname>_<type>-<short-name>`, for example `Manla_feat-sandbox-copy` (§6; owner decision, 2026-11-24) |
 | 12 | An AI agent may push its own task branch; it never opens, merges or closes a PR (§8; `AGENTS.md` §8; owner decision, 2026-11-28) |
+| 13 | The board lives on its own branch, `board`, so no pull request can conflict with it (§3; owner decision, 2026-12-24) |
