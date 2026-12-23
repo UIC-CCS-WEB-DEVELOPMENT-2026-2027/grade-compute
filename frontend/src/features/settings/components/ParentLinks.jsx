@@ -21,6 +21,7 @@ import {
     fetchParentLinks,
     removeParentLink,
 } from "@/services/profile";
+import { cn } from "@/lib/utils";
 
 const STATUS_LABELS = {
     waiting_for_student: "Waiting for you",
@@ -51,7 +52,12 @@ function LinkItem({ link, onRemove }) {
     }
 
     return (
-        <li className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+        <li
+            className={cn(
+                "flex flex-col gap-3 rounded-lg border border-border bg-muted p-4",
+                waiting && "border-highlight-strong bg-highlight-soft",
+            )}
+        >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col">
                     <span className="type-body font-semibold text-foreground">
@@ -106,7 +112,6 @@ function LinkItem({ link, onRemove }) {
                         </Button>
                         <Button
                             variant="outline"
-                            className="bg-card"
                             disabled={pending}
                             onClick={() => answer(decline, allow)}
                         >
@@ -119,8 +124,7 @@ function LinkItem({ link, onRemove }) {
                 )}
                 {!waiting && (
                     <Button
-                        variant="outline"
-                        className="bg-card text-destructive"
+                        variant="destructive"
                         disabled={pending}
                         onClick={() => onRemove(link)}
                         aria-label={`Remove ${link.parent.name}'s ${link.status === "approved" ? "link" : "request"}`}

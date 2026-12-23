@@ -96,12 +96,12 @@ function GuardianForm({ guardian, onDone }) {
 
     return (
         <form
-            className="flex flex-col gap-4 rounded-xl border border-border bg-muted p-4"
+            className="@container flex flex-col gap-4 rounded-lg border border-border bg-muted p-4"
             onSubmit={handleSubmit}
             noValidate
             aria-label={guardian ? `Change ${guardian.name}'s details` : "Add a guardian"}
         >
-            <FieldGroup className="grid gap-4 lg:grid-cols-3">
+            <FieldGroup className="grid gap-4 @2xl:grid-cols-3">
                 {FIELDS.map(({ name, label, type = "text", autoComplete, placeholder }) => {
                     const id = `${idPrefix}-${name}`;
                     const error = fieldErrors[name];
@@ -138,13 +138,7 @@ function GuardianForm({ guardian, onDone }) {
                     {save.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
                     {save.pending ? "Saving…" : guardian ? "Save changes" : "Add guardian"}
                 </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="bg-card"
-                    onClick={onDone}
-                    disabled={save.pending}
-                >
+                <Button type="button" variant="outline" onClick={onDone} disabled={save.pending}>
                     Cancel
                 </Button>
             </div>
@@ -201,7 +195,7 @@ export function GuardianDetails() {
                             ) : (
                                 <li
                                     key={guardian.id}
-                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted p-4"
                                 >
                                     <div className="flex min-w-0 flex-col">
                                         <span className="type-body font-semibold text-foreground">
@@ -214,15 +208,13 @@ export function GuardianDetails() {
                                     <div className="flex flex-wrap gap-2">
                                         <Button
                                             variant="outline"
-                                            className="bg-card"
                                             onClick={() => setEditing(guardian.id)}
                                             aria-label={`Change ${guardian.name}'s details`}
                                         >
                                             Change
                                         </Button>
                                         <Button
-                                            variant="outline"
-                                            className="bg-card text-destructive"
+                                            variant="destructive"
                                             onClick={() => setToRemove(guardian)}
                                             aria-label={`Remove ${guardian.name}'s details`}
                                         >
@@ -239,11 +231,7 @@ export function GuardianDetails() {
                 ) : (
                     guardians.length > 0 && (
                         <div>
-                            <Button
-                                variant="outline"
-                                className="bg-card"
-                                onClick={() => setEditing("new")}
-                            >
+                            <Button variant="outline" onClick={() => setEditing("new")}>
                                 + Add a guardian
                             </Button>
                         </div>
