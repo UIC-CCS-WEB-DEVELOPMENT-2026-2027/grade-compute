@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One administrator action in the activity log. Written by the API, never edited.
+ * One entry in the activity log: a server command (`source` is `command`, no user)
+ * or an administrator's action (`admin`). Never edited.
  */
 class AuditLog extends Model
 {
@@ -24,6 +25,7 @@ class AuditLog extends Model
      */
     protected $fillable = [
         'user_id',
+        'source',
         'action',
         'subject_type',
         'subject_id',
@@ -51,7 +53,7 @@ class AuditLog extends Model
         return static::where('created_at', '<=', now()->subYears(2));
     }
 
-    /** The administrator who acted. */
+    /** The administrator who acted; null for a server command. */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

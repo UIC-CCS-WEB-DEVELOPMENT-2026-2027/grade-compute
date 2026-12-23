@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\TemporaryPasswordRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Http\Resources\AdminUserResource;
 use App\Models\User;
+use App\Support\AccountActions;
 use App\Support\AuditTrail;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
@@ -106,16 +107,10 @@ class UserController extends Controller
         }
         if ($user->status !== $status) {
             DB::transaction(function () use ($request, $user, $status) {
-                $user->forceFill([
-                    'status' => $status,
-                    'deactivated_at' => $status === 'deactivated' ? now() : null,
-                ])->save();
+                $status === 'deactivated' ? AccountActions::deactivate($user) : AccountActions::reactivate($user);
                 $verb = $status === 'deactivated' ? 'Deactivated' : 'Reactivated';
                 AuditTrail::record($request->user(), $status === 'deactivated' ? 'user.deactivated' : 'user.reactivated', $user, "$verb the account of {$user->name} ({$user->email}).");
             });
-            if ($status === 'deactivated') {
-                UserSessions::signOutOthers($user, null);
-            }
         }
 
         return (new AdminUserResource($this->withLinks($user)))->response();
@@ -129,13 +124,10 @@ class UserController extends Controller
     public function temporaryPassword(TemporaryPasswordRequest $request, User $user): Response
     {
         DB::transaction(function () use ($request, $user) {
-            $user->forceFill([
-                'password' => $request->validated('password'),
-                'must_change_password' => true,
-            ])->save();
+            $own = $user->is($request->user()) ? $request->session()->getId() : null;
+            AccountActions::setTemporaryPassword($user, $request->validated('password'), $own);
             AuditTrail::record($request->user(), 'user.temporary_password', $user, "Set a temporary password for {$user->name} ({$user->email}).");
         });
-        UserSessions::signOutOthers($user, $user->is($request->user()) ? $request->session()->getId() : null);
 
         return response()->noContent();
     }

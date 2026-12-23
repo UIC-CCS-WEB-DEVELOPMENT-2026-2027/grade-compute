@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\QaAssignment;
 use App\Models\QaTester;
+use App\Models\Subject;
 use App\Models\User;
+use App\Support\AccountActions;
+use App\Support\AuditTrail;
 use App\Support\Qa\Checkpoints;
 use App\Support\Qa\QaProgress;
 use App\Support\Qa\QaRoster;
@@ -10,10 +14,12 @@ use App\Support\Qa\QaSite;
 use App\Support\Qa\TaskList;
 use App\Support\Qa\TaskLoader;
 use Database\Seeders\DemoRosterSeeder;
+use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -39,6 +45,151 @@ Artisan::command('app:demo-roster {--fresh : Delete the demo class and the @demo
     (new DemoRosterSeeder)->setContainer(app())->setCommand($this)
         ->__invoke(['fresh' => (bool) $this->option('fresh')]);
 })->purpose("Add the demo roster to Prof. Maria Santos's account");
+
+// Account recovery and subject fixes (SPEC.md §6, Server commands, T-JM-114): what
+// no role can do in the app. Each says which database it is about to change, asks
+// first (--force skips that), and writes the activity log. Run against production as
+// docs/DEVELOPER_GUIDE.md §2 describes.
+
+// The account with this email, or null after saying there is none.
+$findAccount = function (Command $command): ?User {
+    $user = User::where('email', strtolower(trim((string) $command->argument('email'))))->first();
+    if ($user === null) {
+        $command->error('No account uses this email.');
+    }
+
+    return $user;
+};
+
+// Whether to go on: --force, or a yes.
+$confirmed = function (Command $command, string $question): bool {
+    $go = $command->option('force')
+        || $command->confirm($question.' in the database '.DB::connection()->getDatabaseName().'?');
+    if (! $go) {
+        $command->line('Nothing was changed.');
+    }
+
+    return $go;
+};
+
+Artisan::command('account:deactivate {email} {--force : Deactivate without asking first}', function () use ($findAccount, $confirmed) {
+    if (! $user = $findAccount($this)) {
+        return 1;
+    }
+    if ($user->status === 'deactivated') {
+        $this->info("{$user->name} ({$user->email}) is already deactivated.");
+
+        return 0;
+    }
+    if (! $confirmed($this, "Deactivate {$user->name} ({$user->email}, {$user->role})")) {
+        return 1;
+    }
+    DB::transaction(function () use ($user) {
+        AccountActions::deactivate($user);
+        AuditTrail::command('user.deactivated', $user, "Deactivated the account of {$user->name} ({$user->email}).");
+    });
+    $this->info("{$user->name} ({$user->email}) is deactivated.");
+
+    return 0;
+})->purpose('Deactivate an account and sign it out');
+
+Artisan::command('account:reactivate {email} {--force : Reactivate without asking first}', function () use ($findAccount, $confirmed) {
+    if (! $user = $findAccount($this)) {
+        return 1;
+    }
+    if ($user->status === 'active') {
+        $this->info("{$user->name} ({$user->email}) is already active.");
+
+        return 0;
+    }
+    if (! $confirmed($this, "Reactivate {$user->name} ({$user->email}, {$user->role})")) {
+        return 1;
+    }
+    DB::transaction(function () use ($user) {
+        AccountActions::reactivate($user);
+        AuditTrail::command('user.reactivated', $user, "Reactivated the account of {$user->name} ({$user->email}).");
+    });
+    $this->info("{$user->name} ({$user->email}) can sign in again.");
+
+    return 0;
+})->purpose('Let a deactivated account sign in again');
+
+// The password is typed twice, hidden, and never shown or logged.
+Artisan::command('account:temporary-password {email}', function () use ($findAccount) {
+    if (! $user = $findAccount($this)) {
+        return 1;
+    }
+    $this->line("A temporary password for {$user->name} ({$user->email}, {$user->role}) in the database ".DB::connection()->getDatabaseName().'.');
+    $input = [
+        'password' => $this->secret('Temporary password'),
+        'passwordConfirmation' => $this->secret('The same password again'),
+    ];
+    $check = Validator::make($input, RegisterRequest::passwordRules(), RegisterRequest::passwordMessages());
+    if ($check->fails()) {
+        $this->error($check->errors()->first());
+
+        return 1;
+    }
+    DB::transaction(function () use ($user, $input) {
+        AccountActions::setTemporaryPassword($user, $input['password']);
+        AuditTrail::command('user.temporary_password', $user, "Set a temporary password for {$user->name} ({$user->email}).");
+    });
+    $this->info("Saved. {$user->name} must choose a new password at the next sign-in.");
+
+    return 0;
+})->purpose('Set a temporary password the account must change when it signs in');
+
+// The present code and name say which subject: one code can have several names.
+Artisan::command('subject:rename {code} {name} {--new-code= : The right code} {--new-name= : The right name} {--force : Rename without asking first}', function () use ($confirmed) {
+    $find = fn (string $code, string $name) => Subject::where('subject_code', $code)->get()
+        ->first(fn (Subject $subject) => mb_strtolower($subject->subject_name) === mb_strtolower($name));
+    $fail = function (string $message): int {
+        $this->error($message);
+
+        return 1;
+    };
+
+    $subject = $find(strtoupper(trim($this->argument('code'))), trim($this->argument('name')));
+    $newCode = strtoupper(trim((string) $this->option('new-code')));
+    $newName = trim((string) $this->option('new-name'));
+    if ($subject === null) {
+        return $fail('No subject has this code and name.');
+    }
+    if ($newCode === '' && $newName === '') {
+        return $fail('Give the new code or name: --new-code= or --new-name=.');
+    }
+    if (mb_strlen($newCode) > 20) {
+        return $fail('Use 20 characters or fewer for the code.');
+    }
+    if (mb_strlen($newName) > 100) {
+        return $fail('Use 100 characters or fewer for the name.');
+    }
+
+    $code = $newCode === '' ? $subject->subject_code : $newCode;
+    $name = $newName === '' ? $subject->subject_name : $newName;
+    $before = "{$subject->subject_code} {$subject->subject_name}";
+    $other = $find($code, $name);
+    if ($other !== null && ! $other->is($subject)) {
+        return $fail('Another subject already has this code and name.');
+    }
+    if ($before === "$code $name") {
+        $this->info('The subject already has this code and name.');
+
+        return 0;
+    }
+    $count = $subject->schoolClasses()->count();
+    $classes = $count === 1 ? '1 class' : "$count classes";
+    if (! $confirmed($this, "Rename $before to $code $name, on $classes,")) {
+        return 1;
+    }
+    DB::transaction(function () use ($subject, $code, $name, $before) {
+        $subject->update(['subject_code' => $code, 'subject_name' => $name]);
+        AuditTrail::command('subject.updated', $subject, "Changed the subject $before to $code $name.");
+    });
+    $this->info("$before is now $code $name.");
+
+    return 0;
+})->purpose('Fix the code or name of a subject on every class that uses it');
 
 // Deletes activity log entries and deactivated student and parent accounts
 // two years on (spec/data-model.md §5, SPEC.md §6). Where Laravel's scheduler
