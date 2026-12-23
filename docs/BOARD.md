@@ -752,7 +752,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-121 · Student: final grades by status, and past semesters
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_feat-grades-by-status
 - Areas: dashboard; subjects; subject-detail; term-records; sandbox; history; layout (Sidebar); parent; shared (`frontend/src/lib/`); services; backend-api
 - Spec: `docs/proposals/semester-end-review.md` §4 and §5; steps in `docs/proposals/semester-end-review-plan.md`, Task 3. After T-JM-120
 - Done when:
