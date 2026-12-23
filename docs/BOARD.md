@@ -722,7 +722,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-118 · Documents after the administrator role
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_docs-after-admin-removal
 - Areas: docs/; `AGENTS.md`; `README.md`; `CHANGELOG.md`; `frontend/src/features/changelog/releases.js`; docs/defense/
 - Spec: `docs/proposals/remove-admin-role-plan.md`, Task 7. After T-JM-117
 - Done when:
