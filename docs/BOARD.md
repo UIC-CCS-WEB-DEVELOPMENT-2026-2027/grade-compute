@@ -533,15 +533,14 @@ spec, and adds React screens and the API endpoints behind them.
 ### T-JM-81 · Parent links: a blind list for name-and-number requests
 
 - State: proposed (owner decision, 2026-12-02: backlog, not scheduled)
-- Areas: backend-data (LOCK-data), backend-api, parent (features, pages), admin (the parent links page), settings (unchanged), SPEC with LOCK-spec
-- Spec: `spec/roles/parent.md` §2, `spec/roles/admin.md` §8, `spec/data-model.md` §5 (`parent_links`), `spec/api.md` §5.7 and §5.8, all through the protocol first. After T-JM-76 and T-JM-77. Found in T-JM-76: a variant C (name and number) request answers the same whether or not a student matches, but a match then shows in the parent's requests list with the student's name, so the list tells the parent the details belonged to a real student
+- Areas: backend-data (LOCK-data), backend-api, parent (features, pages), settings (unchanged), SPEC with LOCK-spec
+- Spec: `spec/roles/parent.md` §2, `spec/data-model.md` §5 (`parent_links`), `spec/api.md` §5.7, all through the protocol first. After T-JM-76 and T-JM-77. Found in T-JM-76: a name and student number request answers the same whether or not a student matches, but a match then shows in the parent's requests list with the student's name, so the list tells the parent the details belonged to a real student
 - Done when:
-  - every variant C request is kept, matched or not, with the name and number the parent typed; the parent's list shows the typed name and "Waiting for the student to confirm" in both cases, with the hint "If it's taking long, ask the student to check their CompUGrade settings. Your request shows there if the details were right."
-  - a request the student hasn't allowed after 7 days (matched or not) shows the parent "This request wasn't approved. Check the student's full name and student number with them and send a new request, or contact the school."; the parent can remove a request and send a new one
+  - every name and student number request is kept, matched or not, with the name and number the parent typed; the parent's list shows the typed name and "Waiting for the student to confirm" in both cases, with the hint "If it's taking long, ask the student to check their CompUGrade settings. Your request shows there if the details were right."
+  - a request the student hasn't allowed after 7 days (matched or not) shows the parent "This request wasn't approved. Check the student's full name and student number with them and send a new request."; the parent can remove a request and send a new one
   - the student still sees a matched request at once, with Allow and Decline
-  - administrators can list requests that matched no student ("Not matched"), find one by the parent's email, and see why: no student has the number, the name doesn't match that number's student, two students match, or the student is deactivated
   - matching ignores capitals and extra spaces in the name, and spaces and hyphens in the number
-  - a migration makes `parent_links.student_id` optional and adds the typed name, the typed number and the reason, with the seeders and factories updated; Pest and Vitest cover each case, including that a matched and an unmatched request look the same to the parent
+  - a migration makes `parent_links.student_id` optional and adds the typed name and the typed number, with the seeders and factories updated; Pest and Vitest cover each case, including that a matched and an unmatched request look the same to the parent
 
 ### T-JM-86 · Professor: the class record, one sheet per term
 
@@ -783,7 +782,7 @@ spec, and adds React screens and the API endpoints behind them.
   - only that class's professor sees it; they acknowledge it and can reply, and the student sees its status
   - a class can't be released or finalized while a question isn't acknowledged
   - evidence is deleted one year after the class is finalized, or two years after it was sent if the class never is
-  - a question with three files of about 1 MB was sent and opened on the QA site before this reaches production
+  - a question with three files of about 1 MB is sent and opened on the live site, with the demo accounts, right after the merge (owner decision, 2026-12-24)
   - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
 
 ### T-JM-124 · Tests, QA tasks and documents for the end of the semester
@@ -1021,6 +1020,17 @@ owner makes its decisions during implementation.
 - Spec: owner decision, 2026-12-03 (follow-up to T-12). The try-it hero's professor side (F1) repeats `getPassSummary` from the class record (`spec/roles/professor.md` §5), because one feature can't import another (`AGENTS.md` §5). A refactor: no behaviour or spec change
 - Done when: the count of who passed and failed a term, and the pass rate, live in one function in `frontend/src/lib/` with its tests; the class record's footer rows and the try-it hero's footer rows both call it; `getProfessorFooter` is gone; the class record's and the hero's tests pass unchanged
 
+### T-JM-127 · Stay inside the request limit when saving many times in a row
+
+- State: todo
+- Areas: shared (`frontend/src/services/`, `frontend/src/hooks/`); professor (the Final grades tab); backend-api only if the limit itself changes
+- Spec: `spec/api.md` §3 (60 requests a minute per user) and §6 (reads are shared and reused); a change to either goes through the protocol first. Owner request, 2026-12-24. After T-JM-124, which found it: every save makes each open screen read all its data again. On the Final grades tab, acknowledging one question costs 7 requests (the save and 6 reads), so about 9 in a minute reach the limit. The next reads are then refused, and the page keeps its old data without saying so
+- Done when:
+  - a professor can acknowledge 20 questions within a minute without a refused request
+  - after any save, every open screen that shows the changed data still updates, as it does now
+  - when a screen can't refresh, it keeps its data, says it may be out of date and offers Try again
+  - tests cover the number of requests a save makes, the screens it updates and the failed refresh
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1161,7 +1171,7 @@ owner makes its decisions during implementation.
 - State: proposed
 - Areas: qa (`backend/app/Support/Qa/Checkpoints.php`, `backend/tests/Feature/Qa/QaResetTest.php`, `docs/qa/README.md`)
 - Spec: `SPEC.md` §2 (`qa:reset` restores the checkpoint a task starts from); `docs/qa/README.md` ("Each checkpoint … holds every change before it"). Found in T-JM-78 (2026-12-02): restoring a checkpoint before QA-16 or QA-34 keeps the tester's professor or parent account, so that task's "register" part can't be done again. After T-JM-78. If `SPEC.md` §2 needs a word changed, through the protocol first
-- Done when: restoring a checkpoint before the one that needs the professor (`professor-class`) deletes the tester's professor account with what it owns (its classes first, as `start` does), and one before `parent-link` deletes the tester's parent account; later checkpoints keep them; the tester's administrator account is never deleted; `docs/qa/README.md` says so; `QaResetTest` covers each role and the whole term
+- Done when: restoring a checkpoint before the one that needs the professor (`professor-class`) deletes the tester's professor account with what it owns (its classes first, as `start` does), and one before `parent-link` deletes the tester's parent account; later checkpoints keep them; `docs/qa/README.md` says so; `QaResetTest` covers each role and the whole term
 
 ### T-JM-85 · Docs and comments after the role workflow
 
@@ -1200,10 +1210,9 @@ owner makes its decisions during implementation.
 
 - State: todo
 - Areas: tooling (`frontend/playwright.config.js`, `frontend/e2e/`); `AGENTS.md` §4 (the Test row)
-- Spec: none, and no behaviour change. Owner request, 2026-12-03. Found in T-JM-96: run locally, the end-to-end tests use the developer's own database (MySQL `webdev2`), and every run leaves its students, classes and verification requests in it. After about a dozen runs there were 31 requests still waiting, more than the administrator's list shows on a page (25, waiting ones first), so the "links one request" test's linked request fell to page 2 and the test failed; each failed run then leaves one more waiting request. CI isn't affected: it starts each run on a fresh SQLite database
+- Spec: none, and no behaviour change. Owner request, 2026-12-03. Found in T-JM-96: run locally, the end-to-end tests use the developer's own database (MySQL `webdev2`), and every run leaves its students and classes in it. After about a dozen runs the leftovers filled a list's first page, and a test that looked there failed (that test went with the administrator role, T-JM-116). CI isn't affected: it starts each run on a fresh SQLite database
 - Done when:
   - run locally, `npx playwright test` starts the API on a database of its own, made fresh with the seed data before each run, as CI does (`DB_CONNECTION=sqlite`, a separate file, `migrate:fresh --seed`), and never reads or writes the developer's database; an API already running on port 8000 isn't reused for it
-  - the administrator's "links one request" test finds its request whatever else the list holds (for example by filtering the list to its status, or searching for its student)
   - the e2e suite passes twice in a row locally, and in CI; `AGENTS.md` §4's Test row says where the local runs keep their data
 
 ---
