@@ -208,7 +208,7 @@ of Annex D for SY 2026–2027.
   Exam); component totals; rounded; DepEd's descriptors; the adjusted transmutation table for SY
   2026–2027 and no conversion from SY 2027–2028
 
-**Once the final grades are released — `[PLANNED]`** (F27; T-JM-121, T-JM-122)
+**Once the final grades are released — `[BUILT]`** (F27; T-JM-121, T-JM-122)
 
 - **The final grade** is the official final grade above, with nothing changed in how it is worked
   out. The expected grade isn't shown or used.

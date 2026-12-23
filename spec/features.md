@@ -390,7 +390,7 @@ For QA testers on the test site (`SPEC.md` §2; M18, changed by the owner on 202
 - The page footer and the login page link to it as **What's new**.
 - **Files:** `frontend/src/pages/Changelog.jsx`, `frontend/src/features/changelog/`, the `/changelog` route in `frontend/src/app/App.jsx`.
 
-### F27. Final grades, the grade review and past semesters — [PLANNED] (T-JM-121, T-JM-122)
+### F27. Final grades, the grade review and past semesters — [BUILT] (T-JM-121, T-JM-122)
 
 A professor's class moves from entering scores to **under review** to **finalized**
 (`spec/roles/professor.md` §15). A student's own subject never does: it always works as F7 to F9 say.
