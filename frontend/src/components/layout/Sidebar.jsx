@@ -78,9 +78,9 @@ export function Sidebar() {
                 collapsible="icon"
                 className="z-(--z-sidebar) border-sidebar-border"
             >
-                <SidebarHeader className="flex-row items-center justify-between gap-2 px-5 pt-5 pb-5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-3 group-data-[collapsible=icon]:px-3">
-                    <div className="mt-0.5 flex min-w-0 items-center gap-3" aria-label="CompUGrade">
-                        <BrandMark />
+                <SidebarHeader className="flex-row items-center justify-between gap-1 px-4.5 pt-5.5 pb-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-3 group-data-[collapsible=icon]:px-3">
+                    <div className="mt-0.5 flex min-w-0 items-center gap-2" aria-label="CompUGrade">
+                        <BrandMark className="shrink-0" />
                         <span className="brand-name group-data-[collapsible=icon]:hidden">
                             CompUGrade<span className="brand-name-dot">.</span>
                         </span>
@@ -136,7 +136,7 @@ export function Sidebar() {
                 </SidebarHeader>
 
                 <SidebarContent
-                    className="px-5 group-data-[collapsible=icon]:px-3"
+                    className="px-4.5 group-data-[collapsible=icon]:px-3"
                     onClick={closeMenuOnLink}
                 >
                     <nav aria-label="Sidebar navigation">
@@ -162,19 +162,16 @@ export function Sidebar() {
                 </SidebarContent>
 
                 <SidebarFooter
-                    className="mx-5 gap-2 border-t border-sidebar-border px-0 py-4 group-data-[collapsible=icon]:mx-3"
+                    className="mx-4.5 gap-2 border-t border-sidebar-border px-0 py-4 group-data-[collapsible=icon]:mx-3"
                     onClick={closeMenuOnLink}
                 >
-                    <SidebarMenu className="gap-2">
+                    <SidebarMenu className="gap-0.5">
                         <SidebarMenuItem>
                             <SidebarMenuButton
                                 render={<Link to="/settings" />}
                                 tooltip="Settings"
-                                className={cn(
-                                    MENU_LINK,
-                                    onSettings &&
-                                        "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
-                                )}
+                                isActive={onSettings}
+                                className={MENU_LINK}
                             >
                                 <MenuIcon>
                                     <path
@@ -242,7 +239,7 @@ export function Sidebar() {
                                 tooltip="Logout"
                                 className={cn(
                                     MENU_LINK,
-                                    "justify-center bg-warning text-warning-foreground hover:bg-warning/90 hover:text-warning-foreground",
+                                    "mt-2 min-h-11 justify-center bg-warning text-warning-foreground hover:bg-warning/90 hover:text-warning-foreground",
                                 )}
                             >
                                 <MenuIcon>

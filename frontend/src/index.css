@@ -95,22 +95,22 @@
    keeps them all emitted, because src/lib/rules.js builds the variable
    names at runtime (var(--color-criteria-N)). */
 @theme static {
-    --color-criteria-1: #406093; /* primary blue */
+    --color-criteria-1: #3c64a1; /* primary blue */
     --color-criteria-1-on: #ffffff;
     --color-criteria-2: #e9c936; /* highlight yellow, deep */
-    --color-criteria-2-on: #2c2c2c;
-    --color-criteria-3: #4c8ce4; /* accent blue */
-    --color-criteria-3-on: #ffffff;
+    --color-criteria-2-on: #202638;
+    --color-criteria-3: #5594e8; /* accent blue */
+    --color-criteria-3-on: #202638;
     --color-criteria-4: #ff7070; /* coral */
-    --color-criteria-4-on: #2c2c2c;
+    --color-criteria-4-on: #202638;
     --color-criteria-5: #2c4870; /* primary blue, deep */
     --color-criteria-5-on: #ffffff;
     --color-criteria-6: #f4e46a; /* highlight yellow */
-    --color-criteria-6-on: #2c2c2c;
+    --color-criteria-6-on: #202638;
     --color-criteria-7: #a9c6f2; /* accent blue, soft */
-    --color-criteria-7-on: #2c2c2c;
+    --color-criteria-7-on: #202638;
     --color-criteria-8: #f7afa6; /* coral, soft */
-    --color-criteria-8-on: #2c2c2c;
+    --color-criteria-8-on: #202638;
 }
 
 :root {
@@ -122,29 +122,29 @@
     --z-sidebar: 30; /* sidebar (and its icon tips) above the page */
 
     /* CompUGrade Design System Colors */
-    --primary: #406093; /* Deep Blue: Main UI, headers, active states */
+    --primary: #3c64a1; /* Deep Blue: Main UI, headers, active states */
     --self-reported: #4c8ce4; /* Bright Blue: Student-reported inputs, self-generated tasks */
     --warning: #ff7070; /* Coral: System warnings, destructive actions */
-    --highlight: #fff799; /* Pale Yellow: Alert banners, pending verification states */
-    --foreground: #2c2c2c; /* Deep Navy: Official locked scores, standard text */
-    --secondary: #e6edf9;
+    --highlight: #fff49a; /* Pale Yellow: Alert banners, pending verification states */
+    --foreground: #202638; /* Deep Navy: Official locked scores, standard text */
+    --secondary: #eaf0f9;
     --warning-soft: #f9e7e2;
-    --destructive: #ab4f44;
+    --destructive: #a84d42;
     --highlight-soft: #fff7d9;
     --highlight-strong: #e9c936;
     --success: #36754a;
     /* The class record's sheet (spec/roles/professor.md §11, T-JM-96). Every
        text pair on them is at least 4.5:1, the overlays included
        (docs/archive/proposals/class-record-redesign.md §4). */
-    --record-band: #4060930a; /* every second student row: primary at 4%, over the cell's own tint */
+    --record-band: #3c64a10a; /* every second student row: primary at 4%, over the cell's own tint */
     --record-attendance: #ebf5ee; /* the attendance block's tint */
     --record-muted-foreground: #526075; /* muted text on every sheet tint (4.74:1 at the least) */
 
     /* Backgrounds & Neutrals */
-    --background: #f4f7f9; /* Light grayish-blue for the app background */
+    --background: #f2f5f9; /* Light grayish-blue for the app background */
     --card: #ffffff; /* White for cards, modals, and tables */
     --muted: #f1f5f9;
-    --border: #e2e8f0; /* Light border color for dividers and standard inputs */
+    --border: #dce3ed; /* Light border color for dividers and standard inputs */
     --muted-foreground: #5d6c81; /* Muted text for helpers and effective multipliers */
 
     /* Dialog backdrop and focus ring */
@@ -171,39 +171,38 @@
 
     /* New design tokens (docs/archive/TASKS.md section 4, T4.5). Approved values.
        Tokens that already existed keep today's values until T7.0a. */
-    --card-foreground: #2c2c2c;
+    --card-foreground: #202638;
     --popover: #ffffff;
-    --popover-foreground: #2c2c2c;
+    --popover-foreground: #202638;
     --primary-foreground: #ffffff;
-    --secondary-foreground: #406093;
-    --accent: #e6edf9;
-    --accent-foreground: #406093;
+    --secondary-foreground: #3c64a1;
+    --accent: #eaf0f9;
+    --accent-foreground: #3c64a1;
     /* Control outlines (text boxes, selects, checkboxes, radios, the switch
        track): at least 3:1 against every background they sit on (WCAG
        1.4.11; FU12). Was #cbd5e1. */
     --input: #7a879c;
     --success-foreground: #ffffff;
-    --warning-foreground: #2c2c2c;
-    --highlight-foreground: #2c2c2c;
+    --warning-foreground: #202638;
+    --highlight-foreground: #202638;
     --highlight-text: #7b6b1d; /* yellow-family text, WCAG AA */
-    --official: #2c2c2c; /* locked official scores */
+    --official: #202638; /* locked official scores */
     --self-reported-foreground: #3b6cb0; /* self-reported values as text, WCAG AA */
 
-    /* Radius scale: sm 4px, md 6px, lg 8px, xl 12px, 2xl 16px, 3xl 24px */
-    --radius: 0.5rem;
+    /* Radius scale: sm 6px, md 8px, lg 10px (controls), xl 16px (cards), 2xl 20px, 3xl 28px */
+    --radius: 0.625rem;
 
-    /* Sidebar widths (310px expanded, 76px minimised) */
-    /* The sidebar (shadcn Sidebar, docs/archive/TASKS.md section 3.2): yellow, with the
-       42% white tint of today's active item, and today's border. */
-    --sidebar: #fff799;
-    --sidebar-foreground: #2c2c2c;
-    --sidebar-primary: #406093;
+    /* The sidebar (shadcn Sidebar, docs/archive/TASKS.md section 3.2): pale yellow, with a
+       lighter tint for the current item. 264px wide, 76px minimised. */
+    --sidebar: #fff49a;
+    --sidebar-foreground: #202638;
+    --sidebar-primary: #3c64a1;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #ffffff6b;
-    --sidebar-accent-foreground: #406093;
+    --sidebar-accent: #fffbd1;
+    --sidebar-accent-foreground: #3c64a1;
     --sidebar-border: #2e303733;
     --sidebar-ring: var(--primary);
-    --sidebar-width: 19.375rem;
+    --sidebar-width: 16.5rem;
     --sidebar-width-icon: 4.75rem;
 }
 
@@ -306,9 +305,9 @@
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
-    --radius-2xl: calc(var(--radius) + 8px);
-    --radius-3xl: calc(var(--radius) + 16px);
+    --radius-xl: calc(var(--radius) + 6px);
+    --radius-2xl: calc(var(--radius) + 10px);
+    --radius-3xl: calc(var(--radius) + 18px);
 
     /* Inline, so the variables resolve on each confetti piece, whose
        confetti-duration-* and confetti-delay-* classes set them. */
@@ -320,17 +319,18 @@
     --font-sans: "General Sans", sans-serif;
     --font-heading: "Khand", sans-serif;
 
-    --shadow-card: 0 8px 22px rgb(49 84 134 / 0.06);
+    --shadow-card: 0 5px 20px rgb(60 100 161 / 0.06);
+    --shadow-button: 0 6px 13px rgb(60 100 161 / 0.14); /* under the main button */
     --shadow-hover: 0 12px 28px rgb(30 36 44 / 0.09);
     --shadow-dialog: 0 18px 50px rgb(24 28 34 / 0.17);
     /* The bar on the left of the row being edited (sandbox criteria and
-       draft rows). */
+       draft rows), and of the current page in the sidebar. */
     --shadow-row-active: inset 3px 0 0 var(--primary);
     /* Overlays on a class record cell, drawn over its own background: the
        chosen cell's row and column (highlight-strong at 14%, like Excel's
        Focus Cell), and a selected block (primary at 10%). */
     --shadow-record-cross: inset 0 0 0 100vmax #e9c93624;
-    --shadow-record-selected: inset 0 0 0 100vmax #4060931a;
+    --shadow-record-selected: inset 0 0 0 100vmax #3c64a11a;
 
     /* One size per control (docs/archive/TASKS.md 4.3): h-control, size-control,
        and the 44px touch size for phones and tablets (Phase 8). */

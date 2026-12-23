@@ -180,11 +180,11 @@ export function StudentMenu({
     );
 
     return (
-        <SidebarGroup className="gap-4 p-0">
-            <SidebarGroupLabel className="mt-1 h-auto px-1 font-bold tracking-widest text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
+        <SidebarGroup className="gap-3 p-0">
+            <SidebarGroupLabel className="mt-3 h-auto px-2 font-bold tracking-widest text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
                 YOUR ACADEMIC SPACE
             </SidebarGroupLabel>
-            <SidebarMenu className="gap-4">
+            <SidebarMenu className="gap-1.5">
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         render={<Link to="/student/dashboard" />}
