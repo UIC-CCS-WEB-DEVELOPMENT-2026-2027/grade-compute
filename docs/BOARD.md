@@ -688,7 +688,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-115 · Parent links need only the student's agreement
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-parent-links-student-only
+- State: done in PR #297
 - Areas: parent; settings; backend-api (parent links, registration); tooling (`frontend/e2e/`)
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 4. After T-JM-114
 - Done when:
