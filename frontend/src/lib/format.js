@@ -7,6 +7,22 @@ export function formatGrade(value, { decimals = 2 } = {}) {
     return value === null || value === undefined ? "—" : `${Number(value.toFixed(decimals))}%`;
 }
 
+// "Nov 10, 2026, 10:00 AM", in Manila, from the API's time.
+export function formatWhen(iso) {
+    return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        dateStyle: "medium",
+        timeStyle: "short",
+    }).format(new Date(iso));
+}
+
+// "Nov 20, 2026", from a day without a time ("2026-11-20").
+export function formatDay(day) {
+    return new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", dateStyle: "medium" }).format(
+        new Date(`${day}T00:00:00Z`),
+    );
+}
+
 // How full a grade gauge is drawn, in percent: the grade kept within 0–100,
 // or 0 when there is no grade yet.
 export function getGaugeProgress(grade) {
