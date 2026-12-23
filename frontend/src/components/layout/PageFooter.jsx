@@ -10,12 +10,15 @@ export function PageFooter({ className }) {
             )}
         >
             <span>A clearer picture. A stronger semester.</span>
-            <span className="flex items-center gap-2.5">
+            <span className="flex flex-wrap items-center gap-x-2.5">
                 <span>CompUGrade</span>
                 <span aria-hidden="true">·</span>
-                <span>Built for your potential.</span>
+                <span className="whitespace-nowrap">Built for your potential.</span>
                 <span aria-hidden="true">·</span>
-                <Link to="/changelog" className="inline-flex items-center tap:min-h-11">
+                <Link
+                    to="/changelog"
+                    className="inline-flex items-center whitespace-nowrap tap:min-h-11"
+                >
                     What's new
                 </Link>
             </span>

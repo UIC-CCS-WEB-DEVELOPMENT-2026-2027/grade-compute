@@ -2,36 +2,36 @@
 // spec/features.md F4), for the form in either view. The API's messages come
 // back as field errors, and nothing is sent twice.
 import { useState } from "react";
-import { getInitialRuleId } from "@/lib/subjects";
+import { getInitialRuleId, getLastUsedRuleId } from "@/lib/subjects";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { addSubject } from "@/services/enrolments";
 import { fetchRules } from "@/services/rules";
-
-const FIELD_LABELS = {
-    subjectCode: "subject code",
-    subjectName: "subject name",
-    professorName: "professor",
-    section: "program / section",
-};
 
 // The API's field names and the form's.
 const FORM_FIELDS = { programSection: "section" };
 
-function missingFieldMessage(field) {
-    return field === "computationRuleId"
-        ? "Please choose a grading rule."
-        : `Please enter your ${FIELD_LABELS[field]}.`;
-}
-
 // enrolments: the student's current ones, for the rule the form starts on.
 // initialSection: prefilled program / section (usually the student's own).
-// onAdded(enrolment): called after the subject is saved.
-export function useAddSubjectForm({ enrolments, initialSection = "", onAdded }) {
+// templatesOnly: list only the shared templates, and start on the one used
+// last or on none, for Simple view (F29). onAdded(enrolment): called after the
+// subject is saved.
+export function useAddSubjectForm({
+    enrolments,
+    initialSection = "",
+    templatesOnly = false,
+    onAdded,
+}) {
+    const teacherWord = useTeacherWord();
     // Rules are read when the form opens. The form starts on the rule of the
     // student's most recently added subject (see getInitialRuleId).
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }), { live: false });
-    const rules = rulesRead.data ?? [];
+    const rules = (rulesRead.data ?? []).filter((rule) => !templatesOnly || rule.isTemplate);
+    const startingRuleId = (templatesOnly ? getLastUsedRuleId : getInitialRuleId)(
+        enrolments,
+        rules,
+    );
     const [subjectCode, setSubjectCode] = useState("");
     const [subjectName, setSubjectName] = useState("");
     const [professorName, setProfessorName] = useState("");
@@ -39,12 +39,28 @@ export function useAddSubjectForm({ enrolments, initialSection = "", onAdded }) 
     const [typedSection, setSection] = useState(null);
     const section = typedSection ?? initialSection;
     const [chosenRuleId, setComputationRuleId] = useState(null);
-    const computationRuleId = chosenRuleId ?? getInitialRuleId(enrolments, rules) ?? "";
+    const computationRuleId = chosenRuleId ?? startingRuleId ?? "";
     const [fieldErrors, setFieldErrors] = useState({});
     const [formError, setFormError] = useState("");
     const submit = useApiAction(addSubject);
 
     const selectedRule = rules.find((rule) => rule.id === computationRuleId);
+
+    function missingFieldMessage(field) {
+        if (field === "computationRuleId") return "Please choose a grading rule.";
+        const labels = {
+            subjectCode: "subject code",
+            subjectName: "subject name",
+            professorName: teacherWord,
+            section: templatesOnly ? "section" : "program / section",
+        };
+        return `Please enter your ${labels[field]}.`;
+    }
+
+    // The form's first field with a message, in the order they are on screen.
+    function focusFirst(form, errors) {
+        [...form.elements].find((element) => errors[element.name])?.focus();
+    }
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -66,7 +82,7 @@ export function useAddSubjectForm({ enrolments, initialSection = "", onAdded }) 
                 missingFields.map(([field]) => [field, missingFieldMessage(field)]),
             );
             setFieldErrors(errors);
-            form.elements.namedItem(missingFields[0][0])?.focus();
+            focusFirst(form, errors);
             return;
         }
 
@@ -91,7 +107,7 @@ export function useAddSubjectForm({ enrolments, initialSection = "", onAdded }) 
         );
         if (Object.keys(errors).length > 0) {
             setFieldErrors(errors);
-            form.elements.namedItem(Object.keys(errors)[0])?.focus();
+            focusFirst(form, errors);
         } else {
             setFormError(result.error.message);
         }

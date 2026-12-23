@@ -169,6 +169,20 @@ describe('display preferences (F21)', function () {
             ->assertJsonPath('data.displayPreferences.reading', 'easier');
     });
 
+    it('saves Simple view beside Easier reading, and clears only it', function () {
+        $this->profile->update(['display_preferences' => ['reading' => 'easier']]);
+
+        $this->actingAs($this->user)
+            ->patchJson('/api/profile', ['displayPreferences' => ['view' => 'simple']])
+            ->assertOk()
+            ->assertJsonPath('data.displayPreferences', ['reading' => 'easier', 'view' => 'simple']);
+
+        $this->actingAs($this->user)
+            ->patchJson('/api/profile', ['displayPreferences' => ['view' => null]])
+            ->assertOk();
+        expect($this->profile->fresh()->display_preferences)->toBe(['reading' => 'easier']);
+    });
+
     it('refuses an option or value that doesn\'t exist', function (mixed $sent, string $key) {
         $this->actingAs($this->user)
             ->patchJson('/api/profile', ['displayPreferences' => $sent])
@@ -178,6 +192,7 @@ describe('display preferences (F21)', function () {
     })->with([
         'an unknown option' => [['theme' => 'dark'], 'displayPreferences'],
         'an unknown value' => [['reading' => 'huge'], 'displayPreferences.reading'],
+        'an unknown view' => [['view' => 'tiny'], 'displayPreferences.view'],
         'not an object' => ['easier', 'displayPreferences'],
     ]);
 });

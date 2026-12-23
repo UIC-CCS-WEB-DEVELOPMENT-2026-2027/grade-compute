@@ -66,14 +66,18 @@ export function getEnrolledSubjects(enrolments) {
     });
 }
 
-// The rule the Add Subject form starts on: the rule of the student's most
-// recently added subject (students usually add several subjects from the
-// same school), if they can still use it, or the first rule.
+// Of these rules, the one the student's most recently added subject uses
+// (students usually add several subjects from the same school), or null.
 // enrolments: GET /api/enrolments. rules: GET /api/rules.
-export function getInitialRuleId(enrolments, rules) {
+export function getLastUsedRuleId(enrolments, rules) {
     const usable = new Set((rules ?? []).map((rule) => rule.id));
-    const lastUsed = [...(enrolments ?? [])]
+    const latest = [...(enrolments ?? [])]
         .sort((a, b) => b.id - a.id)
-        .find((enrolment) => usable.has(enrolment.rule?.id))?.rule.id;
-    return lastUsed ?? rules?.[0]?.id ?? null;
+        .find((enrolment) => usable.has(enrolment.rule?.id));
+    return latest?.rule.id ?? null;
+}
+
+// The rule the Add Subject form starts on: the last one used, or the first.
+export function getInitialRuleId(enrolments, rules) {
+    return getLastUsedRuleId(enrolments, rules) ?? rules?.[0]?.id ?? null;
 }

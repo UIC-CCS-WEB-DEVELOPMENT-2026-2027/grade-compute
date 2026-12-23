@@ -4,8 +4,9 @@
 // their own, joining links it: at once when it has the class's code, otherwise
 // when they say so. They see what happens to each of its tasks first
 // (LinkPreview). The API's messages show under the code, and nothing is sent
-// twice.
+// twice. Simple view (F29) has its own words and icons for the same steps.
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon, SearchIcon, XIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -13,6 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useSimpleView } from "@/hooks/useSimpleView";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
+import { cn } from "@/lib/utils";
 import { joinClass, previewJoin } from "@/services/enrolments";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 import { getStartingOutcomes, getSuggestedSubject, toOutcomePayload } from "../lib/linkPreview";
@@ -20,15 +24,18 @@ import { LinkPreview } from "./LinkPreview";
 import { OwnSubjectQuestion } from "./OwnSubjectQuestion";
 
 // The API's own words for a code it refuses (spec/api.md §5.3).
-const INVALID_CODE = "This code isn't valid. Ask your professor for a new one.";
+const invalidCode = (teacher) => `This code isn't valid. Ask your ${teacher} for a new one.`;
 const ALREADY_IN = "You're already in this class.";
 const EMPTY_CODE = "Please enter your class code.";
 const NO_SUBJECT = "Choose the subject to link.";
 
+const STANDARD = { title: "Join a Professor's Class", find: "Find class", join: "Join class" };
+const SIMPLE = { title: "What is your class code?", find: "Find my class", join: "Join" };
+
 // The code's message for a refused preview or join, or null if the refusal
 // belongs to the whole form.
-function codeMessage(error) {
-    if (error.status === 404) return INVALID_CODE;
+function codeMessage(error, teacher) {
+    if (error.status === 404) return invalidCode(teacher);
     if (error.status === 409) return ALREADY_IN;
     if (error.status === 422) return error.fieldErrors.joinCode ?? null;
     return null;
@@ -49,6 +56,9 @@ function startingAnswer(ownSubjects) {
 // onCancel(): called when the student closes the form.
 // focusRequest: when it is set (not 0) or changes, focus moves to the code.
 export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
+    const isSimple = useSimpleView();
+    const teacher = useTeacherWord();
+    const words = isSimple ? SIMPLE : STANDARD;
     const codeRef = useRef(null);
     useEffect(() => {
         if (focusRequest) codeRef.current?.focus();
@@ -70,7 +80,7 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
 
     function showError(error) {
         if (!error) return;
-        const message = codeMessage(error);
+        const message = codeMessage(error, teacher);
         if (message) {
             setFound(null);
             setCodeError(message);
@@ -160,20 +170,33 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
     const links = Boolean(linked) || answer.choice === "other";
 
     return (
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted p-5">
+        <div
+            className={cn(
+                "flex flex-col gap-4 rounded-xl border border-border p-5",
+                isSimple ? "bg-card shadow-card" : "bg-muted",
+            )}
+        >
             <div>
-                <h2 className="m-0 type-card-title text-foreground">
-                    Join a Professor&apos;s Class
+                <h2
+                    className={cn(
+                        "m-0 text-foreground",
+                        isSimple ? "type-section-title" : "type-card-title",
+                    )}
+                >
+                    {words.title}
                 </h2>
                 <p className="mt-1 type-small text-muted-foreground">
-                    Type the class code your professor gave you. You&apos;ll see the class before
+                    Type the class code your {teacher} gave you. You&apos;ll see the class before
                     you join.
                 </p>
             </div>
 
             <form className="flex flex-col gap-3" onSubmit={handleFind} noValidate>
                 <Field data-invalid={Boolean(codeError)} className="gap-1.5">
-                    <FieldLabel htmlFor="joinCode" className="font-normal text-muted-foreground">
+                    <FieldLabel
+                        htmlFor="joinCode"
+                        className={cn(!isSimple && "font-normal text-muted-foreground")}
+                    >
                         Class code
                     </FieldLabel>
                     <div className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
@@ -191,11 +214,18 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
                             placeholder="e.g. K7M2QX9P"
                             className="bg-card uppercase sm:max-w-56"
                         />
-                        <Button type="submit" variant="outline" disabled={pending}>
+                        <Button
+                            type="submit"
+                            variant={isSimple && !found ? "default" : "outline"}
+                            disabled={pending}
+                        >
                             {preview.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
-                            {preview.pending ? "Finding…" : "Find class"}
+                            {isSimple && !preview.pending && (
+                                <SearchIcon data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            {preview.pending ? "Finding…" : words.find}
                         </Button>
                     </div>
                     {codeError ? (
@@ -290,15 +320,19 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
                 {found && (
                     <Button type="button" onClick={handleJoin} disabled={pending}>
                         {join.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {join.pending ? "Joining…" : links ? "Link and join" : "Join class"}
+                        {isSimple && !join.pending && (
+                            <CheckIcon data-icon="inline-start" aria-hidden="true" />
+                        )}
+                        {join.pending ? "Joining…" : links ? "Link and join" : words.join}
                     </Button>
                 )}
                 <Button
                     type="button"
                     variant="outline"
-                    className="bg-card text-muted-foreground"
+                    className={cn("bg-card", !isSimple && "text-muted-foreground")}
                     onClick={onCancel}
                 >
+                    {isSimple && <XIcon data-icon="inline-start" aria-hidden="true" />}
                     Cancel
                 </Button>
             </div>

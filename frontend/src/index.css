@@ -16,6 +16,8 @@
 /* Only while Easier reading is on (F21): reading-easier:w-28. For layout that
    has to make room for the wider text, so nothing changes while it is off. */
 @custom-variant reading-easier (&:where(:root[data-reading="easier"] *));
+/* Only in Simple view (F29), for the shared screens its bigger text needs room on. */
+@custom-variant simple-view (&:where(:root[data-view="simple"] *));
 
 /* Scan app code only (src/). The tooling folders, docs and Markdown files
    are not app code (AGENTS.md section 7). */
@@ -204,6 +206,23 @@
     --sidebar-ring: var(--primary);
     --sidebar-width: 16.5rem;
     --sidebar-width-icon: 4.75rem;
+
+    /* The two small text roles' sizes, so Simple view can raise them. */
+    --text-small-size: 0.875rem;
+    --text-caption-size: 0.75rem;
+}
+
+/* Simple view (F29): on when <html> has data-view="simple". Bigger text and
+   controls everywhere, the shared dialogs and Settings included. Unlayered, so
+   it also beats the touch sizes. */
+:root[data-view="simple"] {
+    --spacing-control: 3rem;
+    --spacing-control-sm: 3rem;
+    --spacing-control-touch: 3rem;
+    --spacing-control-lg: 3.5rem;
+    --sidebar-width: 20rem;
+    --text-small-size: 1rem;
+    --text-caption-size: 0.875rem;
 }
 
 /* Easier reading (F21): on when <html> has data-reading="easier", so nothing
@@ -568,14 +587,14 @@
 
 @utility type-small {
     font-family: var(--font-body);
-    font-size: 0.875rem;
+    font-size: var(--text-small-size);
     line-height: max(1.45, var(--text-line-height-min));
 }
 
 @utility type-caption {
     font-family: var(--font-body);
     font-weight: 600;
-    font-size: 0.75rem;
+    font-size: var(--text-caption-size);
     line-height: max(1.3, var(--text-line-height-min));
 }
 

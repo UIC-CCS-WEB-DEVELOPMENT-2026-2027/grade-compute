@@ -93,9 +93,11 @@ frontend/         The React app. Run npm and npx commands here
   e2e/            End-to-end tests (Playwright Test)
   src/
     app/            App shell, router, providers (App.jsx, main.jsx, RequireRole,
-                    RequireStudent, roles.js, RouteChangeFocus)
+                    RequireStudent, StudentView, roles.js, RouteChangeFocus)
     pages/          Page components, grouped by area: auth/, student/, settings/,
-                    professor/, parent/. Pages only compose
+                    professor/, parent/. Pages only compose. student/simple/ has
+                    Simple view's pages (F29), shown by StudentView at the same
+                    addresses
     features/       Code that belongs to one feature:
       auth/           login and register (useAuthForm, the login preview)
       subjects/       enrolled-subjects table, add subject, Subject Detail's
@@ -105,6 +107,8 @@ frontend/         The React app. Run npm and npx commands here
       sandbox/        target grade sandbox
       history/        the Dashboard and Subject Detail history cards
       settings/       account settings sections, useGlobalSettings
+      simple-view/    Simple view's cards and forms (F29)
+      help/           the Help page's questions and answers (F30)
       qa/             the QA task panel (test site only, F25)
       <feature>/    components/, hooks/, and logic for that feature
     components/
@@ -115,10 +119,11 @@ frontend/         The React app. Run npm and npx commands here
       …             Shared app components used by two or more features
                     (e.g. TermNavigation, SandboxSubjectPicker, GradeGauge)
     hooks/          Shared hooks (e.g. useApiData, useApiAction, useSession,
-                    useSidebarState, usePointHover)
+                    useSidebarState, usePointHover, useDisplayPreferences,
+                    useSimpleView)
     lib/            Pure logic and helpers, no React. Grade computation lives here
                     (grades, rules, sandbox, history, subjects, terms, targets,
-                    scores, format, number, celebration)
+                    scores, format, number, celebration, simpleView)
                     DOM-only helpers (focusTask, cssColor) go in lib/dom/ or their feature
     services/       Calls to the API (api, apiErrors, apiCache, auth,
                     enrolments, rules, profile, semesters, qa)

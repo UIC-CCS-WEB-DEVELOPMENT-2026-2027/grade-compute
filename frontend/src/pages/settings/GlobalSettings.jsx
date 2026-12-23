@@ -210,7 +210,7 @@ export function GlobalSettings() {
                 >
                     <TabsList
                         aria-label="Global settings navigation"
-                        className="grid w-full grid-cols-1 items-stretch gap-1 rounded-xl border border-border bg-card p-3 shadow-card @xs:grid-cols-2 @lg:grid-cols-3 reading-easier:@max-sm:grid-cols-1 xl:sticky xl:top-5 xl:flex xl:w-60 xl:shrink-0"
+                        className="grid w-full grid-cols-1 items-stretch gap-1 rounded-xl border border-border bg-card p-3 shadow-card @xs:grid-cols-2 @lg:grid-cols-3 reading-easier:@max-sm:grid-cols-1 simple-view:@max-sm:grid-cols-1 xl:sticky xl:top-5 xl:flex xl:w-60 xl:shrink-0"
                     >
                         {SECTIONS.map(({ label, icon }) => (
                             <TabsTrigger
