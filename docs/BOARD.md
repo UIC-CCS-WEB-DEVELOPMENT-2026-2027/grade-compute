@@ -1032,7 +1032,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-127 · Stay inside the request limit when saving many times in a row
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_fix-request-limit
 - Areas: shared (`frontend/src/services/`, `frontend/src/hooks/`); professor (the Final grades tab); backend-api only if the limit itself changes
 - Spec: `spec/api.md` §3 (60 requests a minute per user) and §6 (reads are shared and reused); a change to either goes through the protocol first. Owner request, 2026-12-24. After T-JM-124, which found it: every save makes each open screen read all its data again. On the Final grades tab, acknowledging one question costs 7 requests (the save and 6 reads), so about 9 in a minute reach the limit. The next reads are then refused, and the page keeps its old data without saying so
 - Done when:
@@ -1233,7 +1233,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-129 · Spec text: the redesign, Simple view and the Help page
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_docs-spec-ui-redesign
 - Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 1. After PR #309. Into `main`
 - Done when:
@@ -1242,7 +1242,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-130 · The redesign's tokens, sidebar, header and shared parts
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-tokens
 - Areas: shared (`index.css`, `components/`, `components/ui/`); layout; subjects (a new RemoveSubjectDialog)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 2. After T-JM-129 and T-JM-127. The first into the redesign branch
 - Done when:
@@ -1252,7 +1252,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-131 · Redesign the Dashboard and My Subjects
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-subjects
 - Areas: dashboard; subjects; history
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 3. After T-JM-130
 - Done when:
@@ -1261,7 +1261,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-132 · Redesign Subject Detail
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-subject-detail
 - Areas: subject-detail; term-records; subjects; history; shared (`EvidenceFiles`, `ScoreQuestionText`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 4. After T-JM-131
 - Done when:
@@ -1270,7 +1270,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-133 · Redesign the sandbox
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-sandbox
 - Areas: sandbox; shared (`SandboxSubjectPicker`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 5. After T-JM-132
 - Done when:
@@ -1279,7 +1279,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-134 · Redesign Grade Rules
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-rules
 - Areas: grade-rules
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 6. After T-JM-133
 - Done when:
@@ -1288,7 +1288,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-135 · Redesign Settings, sign-in and the screens not drawn
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-settings
 - Areas: settings; auth; changelog; shared (`NotFound`, `ErrorBoundary`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 7. After T-JM-134
 - Done when:
@@ -1297,7 +1297,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-136 · A Help page for every role
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-help-page
 - Areas: layout; settings; a new `features/help/`; app (`App.jsx`, `roles.js`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 8. F30 (`spec/features.md`). After T-JM-135. Closes T-3 and AUDIT B2
 - Done when:
@@ -1307,7 +1307,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-137 · Redesign the professor workspace
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-professor
 - Areas: professor
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 9. After T-JM-136
 - Done when:
@@ -1317,7 +1317,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-138 · Redesign the parent portal
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_style-redesign-parent
 - Areas: parent
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 10. After T-JM-137
 - Done when:
@@ -1326,7 +1326,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-139 · Simple view: the setting, the menu, Home and My Subjects
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-simple-view-home
 - Areas: a new `features/simple-view/` and `pages/student/simple/`; subjects; settings; layout; shared (`hooks/`, `lib/simpleView.js`); app; backend-api (`UpdateProfileRequest`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 11. F29 (`spec/features.md`). After T-JM-138
 - Done when:
@@ -1336,7 +1336,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-140 · Simple view: Subject Detail
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-simple-view-subject
 - Areas: simple-view; term-records; subject-detail; subjects; shared (`lib/simpleView.js`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 12. F29. After T-JM-139 and T-JM-127
 - Done when:
@@ -1347,7 +1347,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-141 · Simple view: My Goal, Help and the switch
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-simple-view-goal
 - Areas: simple-view; sandbox (`lib/sandbox.js`); help; settings; app; tooling (`e2e/`, `scripts/screenshots.mjs`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 13. F29. After T-JM-140
 - Done when:
@@ -1358,7 +1358,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-142 · Simple view when registering
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-simple-view-register
 - Areas: auth; backend-api (`RegisterRequest`, `AuthController`)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 14. F29 and `spec/api.md` §5.1. After T-JM-141
 - Done when:
@@ -1367,7 +1367,7 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
 
 ### T-JM-143 · Launch the redesign
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_docs-launch-redesign
 - Areas: docs/; CHANGELOG.md; changelog; AGENTS.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 15. After T-JM-142. Into the redesign branch, then that branch into `main` as one merge commit
 - Done when:
@@ -1395,5 +1395,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for T-JM-129 since 2026-12-24
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
