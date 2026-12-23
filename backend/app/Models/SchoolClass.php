@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -187,6 +188,12 @@ class SchoolClass extends Model
     {
         return $this->hasOne(GradeStatusChange::class)
             ->ofMany(['id' => 'max'], fn ($changes) => $changes->where('from_status', 'finalized'));
+    }
+
+    /** Its students' questions about their scores (spec/roles/professor.md §16). */
+    public function scoreQuestions(): HasManyThrough
+    {
+        return $this->hasManyThrough(ScoreQuestion::class, Enrolment::class);
     }
 
     /** The class's sessions for attendance (spec/roles/professor.md §10). */

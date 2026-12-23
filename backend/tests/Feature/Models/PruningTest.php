@@ -9,6 +9,8 @@ use App\Models\Profile;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\ScoreChange;
+use App\Models\ScoreQuestion;
+use App\Models\ScoreQuestionFile;
 use App\Models\StudentGuardian;
 use App\Models\Subject;
 use App\Models\Task;
@@ -155,6 +157,31 @@ test('activity log entries two years old or more are deleted', function () {
     expect(AuditLog::find($old->id))->toBeNull()
         ->and(AuditLog::find($older->id))->toBeNull()
         ->and(AuditLog::find($recent->id))->not->toBeNull();
+});
+
+test('evidence goes a year after the grades are final, or two years after it was sent', function () {
+    $file = function (string $status, $finalizedAt, $sentAt) {
+        $class = SchoolClass::factory()->forProfessor()->create();
+        $class->forceFill(['grade_status' => $status, 'finalized_at' => $finalizedAt])->save();
+        $question = ScoreQuestion::factory()->create(['task_id' => Task::factory()->create(['school_class_id' => $class->id])->id]);
+
+        return ScoreQuestionFile::factory()->create(['score_question_id' => $question->id, 'created_at' => $sentAt])->id;
+    };
+    $gone = [
+        $file('finalized', now()->subYear(), now()->subMonths(13)),
+        $file('entering', null, now()->subYears(2)),
+        $file('under_review', null, now()->subYears(3)),
+    ];
+    $kept = [
+        $file('finalized', now()->subYear()->addSecond(), now()->subYears(3)),
+        $file('entering', null, now()->subYears(2)->addSecond()),
+    ];
+
+    $this->artisan('model:prune')->assertSuccessful();
+
+    expect(ScoreQuestionFile::pluck('id')->sort()->values()->all())->toBe($kept)
+        ->and(ScoreQuestionFile::whereKey($gone)->exists())->toBeFalse()
+        ->and(ScoreQuestion::count())->toBe(5);
 });
 
 test('model:prune finds both models by itself', function () {

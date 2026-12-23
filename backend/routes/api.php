@@ -12,6 +12,7 @@ use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\Professor\AttendanceController;
 use App\Http\Controllers\Professor\ClassController;
+use App\Http\Controllers\Professor\ClassQuestionController;
 use App\Http\Controllers\Professor\ClassRecordController;
 use App\Http\Controllers\Professor\ClassTaskController;
 use App\Http\Controllers\Professor\GradeStatusController;
@@ -23,6 +24,8 @@ use App\Http\Controllers\QaTaskController;
 use App\Http\Controllers\RuleController;
 use App\Http\Controllers\ScoreChangeController;
 use App\Http\Controllers\ScoreController;
+use App\Http\Controllers\ScoreQuestionController;
+use App\Http\Controllers\ScoreQuestionFileController;
 use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
@@ -99,7 +102,14 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update']);
         Route::patch('/enrolments/{enrolment}/terms/{term}', [TermPlanController::class, 'update'])
             ->whereIn('term', Task::TERMS);
+
+        // Questions about a score (§5.10)
+        Route::get('/enrolments/{enrolment}/questions', [ScoreQuestionController::class, 'index']);
+        Route::post('/enrolments/{enrolment}/tasks/{task}/questions', [ScoreQuestionController::class, 'store'])
+            ->middleware('throttle:question');
     });
+    Route::get('/score-question-files/{file}', [ScoreQuestionFileController::class, 'show'])
+        ->whereNumber('file');
 
     // QA, test site only (§5.9): 404 in production and for accounts that aren't a QA tester's
     Route::middleware(EnsureQaTester::class)->prefix('qa/task')->name('qa.task.')->group(function () {
@@ -117,6 +127,13 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/release', [GradeStatusController::class, 'release']);
         Route::post('/finalize', [GradeStatusController::class, 'finalize']);
         Route::post('/reopen', [GradeStatusController::class, 'reopen']);
+    });
+
+    // The questions a class's students sent (§5.10). GradeStatus refuses an answer once finalized
+    Route::middleware('role:professor')->group(function () {
+        Route::get('/classes/{class}/questions', [ClassQuestionController::class, 'index'])->whereNumber('class');
+        Route::post('/score-questions/{question}/acknowledge', [ClassQuestionController::class, 'acknowledge'])->whereNumber('question');
+        Route::post('/score-questions/{question}/reply', [ClassQuestionController::class, 'reply'])->whereNumber('question');
     });
 
     // Professors' classes, join codes, rosters, tasks and official scores (§5.6).
