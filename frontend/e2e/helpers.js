@@ -68,3 +68,29 @@ export async function addSubject(page, code, name = "End-to-end Subject") {
     await page.getByRole("button", { name: "Add Subject", exact: true }).click();
     await expect(page.getByRole("link", { name: `Open ${code}` })).toBeVisible();
 }
+
+// The class record's grid for a term (T-JM-96).
+export const gridOf = (page, term = "Prelim") => page.getByRole("grid", { name: `${term} sheet` });
+
+// The cell under a column heading (a task's title, a date, "Absences") in a
+// student's row or the "title" or "items" row.
+export async function cellIn(grid, row, heading) {
+    const head = grid.locator(`[data-cell^="title|"]:has([title="${heading}"])`).first();
+    const column = (await head.getAttribute("data-cell")).split("|")[1];
+    const rowId =
+        row === "title" || row === "items"
+            ? row
+            : (
+                  await grid
+                      .getByRole("rowheader", { name: row, exact: true })
+                      .getAttribute("data-cell")
+              ).split("|")[0];
+    return grid.locator(`[data-cell="${rowId}|${column}"]`);
+}
+
+// Chooses a cell, types (which replaces it) and presses Enter, as a professor does.
+export async function typeInto(page, cell, value) {
+    await cell.click();
+    await page.keyboard.type(value);
+    await page.keyboard.press("Enter");
+}
