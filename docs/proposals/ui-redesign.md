@@ -1,8 +1,9 @@
 # Proposal: the UI redesign and Simple view
 
-Written 2026-12-24 from a design conversation with the owner. **Waiting for the owner's approval.**
+Written 2026-12-24 from a design conversation with the owner, who approved it the same day. Built as
+[`ui-redesign-plan.md`](ui-redesign-plan.md) says.
 **None of this is the spec.** Each change to `SPEC.md` or `spec/` goes through the protocol in
-`AGENTS.md` §2. Nothing is built before this document is approved.
+`AGENTS.md` §2.
 
 Source design: Figma Make, "Redesign Ideas (Copy)"
 (https://www.figma.com/make/IOgXdUhbeCSKquZ6tJEfvw/). It has a **Standard** version of every screen
@@ -66,6 +67,7 @@ look arrives on every screen in one step.
 | `--sidebar`, `--highlight` | `#fff799` | `#fff49a` | primary on it, 5.3 |
 | `--sidebar-accent` (the active item) | white at 42% | `#fffbd1` | primary on it, 5.7 |
 | `--destructive` | `#ab4f44` | `#a84d42` | 4.6 on `--warning-soft`, where today's is 4.46 and misses AA |
+| `--criteria-3` and its `-on` | `#4c8ce4`, white text | `#5594e8`, `#202638` text | 4.9, where today's is 3.4 and misses AA |
 | `--radius` (controls) | 8px | 10px | — |
 | `--radius-xl` (cards) | 12px | 16px | — |
 | `--sidebar-width` | 310px | 264px | — |
@@ -116,7 +118,7 @@ verification" and "Waiting for the school to confirm".
 | --- | --- |
 | Help page, replacing the Help pop-up | **Build [Owner]** (§4.2) |
 | Weekly summary, default grading period, grade display setting | **Not now [Owner]** |
-| My Subjects tiles: total, on target, needs attention | **Open: the owner decides (§12).** Total and needs attention are clear. "On target" needs a definition first, because each term has its own target and a tile counts whole subjects. Recommended: leave the tiles out; the table already has a "needs attention" filter with its count. If they are built: a subject is on target when its expected grade in its latest term with a score is at or above that term's target |
+| My Subjects tiles: total, on target, needs attention | **Left out [Owner].** Each term has its own target, so "on target" has no single meaning for a whole subject, and the table already has a "needs attention" filter with its count |
 
 ### 4.2 The Help page
 
@@ -168,6 +170,11 @@ other. Each is right for the grade beside it. If the rule has its own words, suc
 "Connecting", Subject Detail shows them on a small line: "Your school calls this Connecting."
 **[Proposed]**
 
+**With no teacher's grade yet**, the card shows "Grade with my scores" instead, and the status follows
+that. A subject the student added themselves never gets a teacher's grade, so without this it would
+say "No scores yet" forever. "No scores yet" means there is no score of either kind **[Proposed]**,
+found while writing the plan.
+
 ### 5.3 What is in and what is out [Owner]
 
 | Item | In Simple view |
@@ -203,9 +210,10 @@ Hi, Lian!
 
 1. No subjects: "Add your first subject."
 2. A final grade is under review: "Check your grade in Ethics."
-3. A teacher's grade is below passing, the lowest first: "Ethics needs a little help."
+3. A grade shown is below passing in a subject that is still open, the lowest first: "Ethics needs a little help."
 4. No subject has a score yet: "Add your first score."
-5. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
+5. Every subject is closed: "You're all done for this semester!" It opens My Subjects.
+6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
 
 **My Subjects** (`/student/subject`): the same cards, each with a small **More** that holds Remove.
 Then **Add a subject**, and "See older subjects" for past semesters, which stay read-only.
@@ -231,7 +239,8 @@ My scores
 - It opens on the latest term that has a score, or the first term if none has one **[Proposed]**.
   Standard keeps opening on the first.
 - Scores are grouped under their criterion's name, without weights.
-- "Grade with my scores" shows only when it differs from the teacher's grade.
+- "Grade with my scores" is a small line, shown only when it differs from the teacher's grade. With no
+  teacher's grade it takes the gauge (§5.2).
 - **Save my score** answers "Score saved!". Leaving the box also saves, as in Standard, so a typed
   score is never lost.
 - A teacher's task in a teacher's class has **Ask my teacher**: the same form, evidence and statuses as
@@ -320,11 +329,12 @@ the tasks that need them.
 
 ## 8. Tasks, in order
 
-Each is one board task and one pull request. The board is edited only when the owner asks.
+Each is one board task and one pull request. The board is on the `board`
+branch, and is edited only when the owner asks.
 
 | # | Task | Depends on |
 | --- | --- | --- |
-| 1 | Spec text for this proposal, and the board tasks | PR #307 merged, and the spec edits still uncommitted in the main folder settled |
+| 1 | Spec text for this proposal, and the board tasks | This document and PR #308 (the board on its own branch) merged |
 | 2 | Tokens, sidebar, header, footer, and shared parts (cards, tables, badges, gauge) | 1 |
 | 3 | Dashboard and My Subjects | 2 |
 | 4 | Subject Detail, term records, grade review, questions | 2 |
@@ -338,6 +348,7 @@ Each is one board task and one pull request. The board is edited only when the o
 | 12 | Simple view: Subject Detail | 4, 11 |
 | 13 | Simple view: My Goal and Help; then the switch appears in Settings | 5, 8, 12 |
 | 14 | Simple view when registering | 13 |
+| 15 | The launch: documents, the full check, and the merge into `main` | 2 to 14 |
 
 Tasks 11 and 12 come before the switch exists, so they are checked by setting the value directly.
 
@@ -391,11 +402,9 @@ Tasks 11 and 12 come before the switch exists, so they are checked by setting th
 §5.3; status from the teacher's grade; the Help page instead of the pop-up; weekly summary, default
 grading period and grade display not now; the student picks the template for a subject added by hand;
 Simple view's plan ignores settings made in Standard; the name Simple view; the fonts stay; one launch
-at the end; consent for younger students is a future task.
+at the end; no My Subjects tiles; consent for younger students is a future task.
 
-**Open:** the My Subjects tiles (§4.1).
-
-**Calls made while writing that the owner hasn't commented on:**
+**Calls made while writing, approved with the document.** The one marked new came with the plan:
 
 1. My goal is Subject Detail's target, and guessed tasks are named (§5.5).
 2. Help is for every role, and drops the CSV promise, which closes T-3 (§4.2).
@@ -403,3 +412,5 @@ at the end; consent for younger students is a future task.
 4. Settings keeps its Standard wording, and API messages keep the word "professor" (§5.2, §5.4).
 5. The rule's own status words on a small line (§5.2).
 6. Simple view is tried by a few younger students before it is announced (§9).
+7. **New:** with no teacher's grade, Simple view shows the grade with the student's own scores (§5.2),
+   and Home has a line for when every subject is closed (§5.4).
