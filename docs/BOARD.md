@@ -710,7 +710,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-117 · Remove the administrator from the API and the data
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_refactor-remove-admin-api
 - Areas: backend-api; a migration and the seeders (LOCK-data); qa; parent and settings (the old statuses); docs/qa/; `render.qa.yaml`
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 6. After T-JM-116, merged right after it
 - Done when:
@@ -1216,7 +1216,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-114 since 2026-12-23
+- State: held by June-05 for T-JM-114 and T-JM-117 since 2026-12-23
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
