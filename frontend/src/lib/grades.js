@@ -29,16 +29,23 @@ export function toTaskList(value) {
         : [];
 }
 
-// Official mode: only officialScore counts, and custom tasks are skipped.
-// Unofficial mode follows the 3-State logic: officialScore if present,
-// otherwise studentReportedScore, otherwise the task is empty.
-function pickScore(task, includeSelfReported) {
-    if (!includeSelfReported && task?.isCustomTask) return null;
+// Which scores a grade counts:
+//   ownScores    the student's own scores on the professor's tasks
+//   customTasks  the student's custom tasks
+//   preferOwn    the student's own score even where there is an official one
+// The official grade counts neither. The expected one follows the 3-State
+// logic: officialScore if present, otherwise studentReportedScore, otherwise
+// the task is empty. The grade review (review.js) also uses the mixes between.
+const OFFICIAL = { preferOwn: false, ownScores: false, customTasks: false };
+const EXPECTED = { preferOwn: false, ownScores: true, customTasks: true };
+
+function pickScore(task, counts) {
+    if (task?.isCustomTask && !counts.customTasks) return null;
 
     const official = toNumber(task?.officialScore);
-    if (official !== null) return official;
-
-    return includeSelfReported ? toNumber(task?.studentReportedScore) : null;
+    const own =
+        counts.ownScores || task?.isCustomTask ? toNumber(task?.studentReportedScore) : null;
+    return counts.preferOwn ? (own ?? official) : (official ?? own);
 }
 
 function average(values) {
@@ -48,12 +55,12 @@ function average(values) {
 // The tasks of one criterion that count, each as { score, maxScore }. With
 // "empty tasks counted as zero", the official grade counts a professor's task
 // with no official score as 0; otherwise a task with no score doesn't count.
-function countedTasks(tasks, includeSelfReported, settings) {
-    const zeroEmpty = !includeSelfReported && settings.emptyTasks === "zero";
+function countedTasks(tasks, counts, settings) {
+    const zeroEmpty = !counts.ownScores && settings.emptyTasks === "zero";
     return toTaskList(tasks).flatMap((task) => {
         const maxScore = toNumber(task?.maxScore);
         if (maxScore === null || maxScore <= 0) return [];
-        const score = pickScore(task, includeSelfReported);
+        const score = pickScore(task, counts);
         if (score !== null) return [{ task, score, maxScore }];
         return zeroEmpty && !task?.isCustomTask ? [{ task, score: 0, maxScore }] : [];
     });
@@ -80,7 +87,7 @@ function criterionGrade(counted, settings) {
 // task counts equally regardless of its maxScore. Only criteria with at
 // least one score are included, so the result is the grade so far. The
 // rule's settings then convert the initial grade and round it.
-function calculateTermGrade(studentRecord, term, computationRule, includeSelfReported) {
+function calculateTermGrade(studentRecord, term, computationRule, counts) {
     const termGrades = studentRecord?.grades?.[term?.toLowerCase()];
     const multipliers = computationRule?.effectiveMultipliers;
     if (!termGrades || !multipliers) return null;
@@ -90,7 +97,7 @@ function calculateTermGrade(studentRecord, term, computationRule, includeSelfRep
     for (const [criterionId, weightValue] of Object.entries(multipliers)) {
         const weight = toNumber(weightValue);
         const grade = criterionGrade(
-            countedTasks(termGrades[criterionId], includeSelfReported, settings),
+            countedTasks(termGrades[criterionId], counts, settings),
             settings,
         );
 
@@ -111,7 +118,7 @@ function calculateTermGrade(studentRecord, term, computationRule, includeSelfRep
 
 // Grade from professor-entered scores only.
 export function calculateOfficialGrade(studentRecord, term, computationRule) {
-    return calculateTermGrade(studentRecord, term, computationRule, false);
+    return calculateTermGrade(studentRecord, term, computationRule, OFFICIAL);
 }
 
 // A task's official percentage (the class record's "base 40" columns,
@@ -120,7 +127,7 @@ export function calculateOfficialGrade(studentRecord, term, computationRule) {
 // task with no official score counts as 0. Null when it doesn't count.
 export function calculateOfficialTaskPercentage(task, computationRule) {
     const settings = getRuleSettings(computationRule);
-    const [counted] = countedTasks([task], false, settings);
+    const [counted] = countedTasks([task], OFFICIAL, settings);
     return counted ? convertPercent(settings, (counted.score / counted.maxScore) * 100) : null;
 }
 
@@ -162,20 +169,20 @@ export function calculateOfficialCriterionGrade(studentRecord, term, computation
             rounding: "none",
         },
     };
-    return calculateTermGrade(studentRecord, term, reduced, false);
+    return calculateTermGrade(studentRecord, term, reduced, OFFICIAL);
 }
 
 // Grade including self-reported scores and custom tasks.
 // Official scores still take priority over self-reported ones.
 export function calculateUnofficialGrade(studentRecord, term, computationRule) {
-    return calculateTermGrade(studentRecord, term, computationRule, true);
+    return calculateTermGrade(studentRecord, term, computationRule, EXPECTED);
 }
 
 // Final grade: the three terms count equally.
 // Only terms that have a grade are averaged, so this is the final grade so far.
-function calculateFinalGrade(studentRecord, computationRule, includeSelfReported) {
+function calculateFinalGrade(studentRecord, computationRule, counts) {
     const termGrades = TERM_KEYS.map((term) =>
-        calculateTermGrade(studentRecord, term, computationRule, includeSelfReported),
+        calculateTermGrade(studentRecord, term, computationRule, counts),
     ).filter((grade) => grade !== null);
     return termGrades.length > 0
         ? finishFinalGrade(getRuleSettings(computationRule), average(termGrades))
@@ -183,11 +190,17 @@ function calculateFinalGrade(studentRecord, computationRule, includeSelfReported
 }
 
 export function calculateOfficialFinalGrade(studentRecord, computationRule) {
-    return calculateFinalGrade(studentRecord, computationRule, false);
+    return calculateFinalGrade(studentRecord, computationRule, OFFICIAL);
 }
 
 export function calculateUnofficialFinalGrade(studentRecord, computationRule) {
-    return calculateFinalGrade(studentRecord, computationRule, true);
+    return calculateFinalGrade(studentRecord, computationRule, EXPECTED);
+}
+
+// The final grade from a chosen mix of scores, for the grade review:
+// counts is { preferOwn, ownScores, customTasks }, as above.
+export function calculateComparedFinalGrade(studentRecord, computationRule, counts) {
+    return calculateFinalGrade(studentRecord, computationRule, counts);
 }
 
 // A task after the student saves their own score. studentScoredAt keeps

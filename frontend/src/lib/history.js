@@ -39,7 +39,8 @@ export function scoreTime(task) {
     return Number.isFinite(fromId) ? fromId : null;
 }
 
-function taskLabel(task, criterionName, index) {
+// A task's name as the charts and the grade review write it.
+export function taskLabel(task, criterionName, index) {
     const title = task.title || `${criterionName} ${task.sequenceNumber ?? index + 1}`;
     return task.description ? `${title} - ${task.description}` : title;
 }
