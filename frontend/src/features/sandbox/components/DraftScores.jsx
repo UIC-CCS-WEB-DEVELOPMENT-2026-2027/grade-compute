@@ -1,5 +1,6 @@
 // Step 3 of the sandbox: a draft score for each task already added. Official
 // scores are locked; drafts never touch the real ones.
+import { LockIcon } from "lucide-react";
 import {
     InputGroup,
     InputGroupAddon,
@@ -38,7 +39,7 @@ export function DraftScores({
                             className="overflow-hidden rounded-lg border border-border bg-card"
                             key={criterion.id}
                         >
-                            <h3 className="m-0 bg-muted px-3 py-2.5 type-small font-bold tracking-wide text-muted-foreground uppercase">
+                            <h3 className="m-0 border-b border-border bg-muted px-4 py-2.5 type-small font-semibold text-foreground">
                                 {criterion.path.join(" › ")}
                             </h3>
                             {criterion.tasks.map(({ task }, index) => {
@@ -52,11 +53,11 @@ export function DraftScores({
                                     : requiredScore(criterion.expected, task.maxScore ?? 100);
                                 return (
                                     <label
-                                        className="flex items-center justify-between gap-3 border-0 border-b border-solid border-border px-3 py-2.5 transition-colors last:border-b-0 hover:bg-muted focus-within:bg-secondary focus-within:shadow-row-active task-highlighted:animate-record-highlight motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft"
+                                        className="flex items-center justify-between gap-3 border-0 border-b border-solid border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted focus-within:bg-secondary focus-within:shadow-row-active task-highlighted:animate-record-highlight motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft"
                                         key={task.id ?? index}
                                         data-task-id={task.id}
                                     >
-                                        <span className="min-w-0 type-body font-semibold wrap-anywhere text-muted-foreground">
+                                        <span className="min-w-0 type-body font-semibold wrap-anywhere text-foreground">
                                             {label}
                                             {task.description && (
                                                 <small className={cn(DRAFT_NOTE, "font-normal")}>
@@ -65,9 +66,17 @@ export function DraftScores({
                                             )}
                                         </span>
                                         {hasOfficial ? (
-                                            <span className="type-small font-semibold whitespace-nowrap text-foreground text-right">
-                                                {task.officialScore} / {task.maxScore ?? 100}
-                                                <small className={DRAFT_NOTE}>official</small>
+                                            <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                                                <span className="type-card-title whitespace-nowrap text-foreground tabular-nums">
+                                                    {task.officialScore} / {task.maxScore ?? 100}
+                                                </span>
+                                                <span className="flex items-center gap-1.5 type-small text-muted-foreground">
+                                                    <LockIcon
+                                                        aria-hidden="true"
+                                                        className="size-3.5"
+                                                    />
+                                                    official
+                                                </span>
                                             </span>
                                         ) : (
                                             <InputGroup className="w-36 shrink-0 border-self-reported bg-card has-aria-invalid:bg-warning-soft">

@@ -36,17 +36,14 @@ import { DraftScores } from "./DraftScores";
 import { SandboxCriteriaTable } from "./SandboxCriteriaTable";
 import { SandboxResult } from "./SandboxResult";
 
-// The four step cards: white fading to muted, as before.
-const STEP_CARD = "gap-0 bg-linear-145 from-card from-55% to-muted shadow-card";
-
 // A step heading inside a sandbox card, numbered for the three steps.
 function SandboxStep({ id, number, children }) {
     return (
-        <h2 id={id} className="m-0 flex items-center gap-2 type-card-title text-foreground">
+        <h2 id={id} className="m-0 flex items-center gap-3 type-section-title text-foreground">
             {number && (
                 <span
                     aria-hidden="true"
-                    className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-secondary type-caption font-bold text-primary"
+                    className="inline-grid size-9 shrink-0 place-items-center rounded-lg bg-secondary type-card-title text-primary"
                 >
                     {number}
                 </span>
@@ -154,9 +151,9 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
     return (
         // Layout follows the space next to the sidebar, not the window width.
         <div className="@container text-foreground">
-            <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-start">
-                {/* Answer first on phones, on the right on wide screens. */}
-                <div className="flex flex-col gap-4 @2xl:order-last @2xl:w-80 @2xl:shrink-0">
+            <div className="flex flex-col gap-6">
+                {/* The answer first, at every width. */}
+                <div className="flex flex-col gap-3">
                     {assumesOneTaskEach && (
                         <Alert>
                             <AlertDescription>
@@ -183,32 +180,35 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                             )}
                         </div>
                     ) : (
-                        <p role="status" className="m-0 type-small text-muted-foreground">
+                        <p
+                            role="status"
+                            className="m-0 type-small text-muted-foreground empty:hidden"
+                        >
                             {saver.saving ? "Saving…" : ""}
                         </p>
                     )}
                 </div>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <div className="flex min-w-0 flex-col gap-6">
                     {/* Step 1: target and current grades */}
                     <section aria-labelledby="sandbox-step-target">
                         <Card className="gap-0">
-                            <CardContent className="grid items-center gap-5 @xl:grid-cols-5">
-                                <div className="flex flex-col gap-2 @xl:col-span-2">
-                                    <SandboxStep id="sandbox-step-target" number={1}>
-                                        Set your {termLabel} target
-                                    </SandboxStep>
-                                    <Field className="gap-2">
+                            <CardContent className="flex flex-col gap-5">
+                                <SandboxStep id="sandbox-step-target" number={1}>
+                                    Set your {termLabel} target
+                                </SandboxStep>
+                                <div className="grid grid-cols-2 items-center gap-x-4 gap-y-6 @xl:grid-cols-3">
+                                    <Field className="gap-2 @max-xl:col-span-2">
                                         <FieldLabel
                                             htmlFor="sandbox-target-grade"
-                                            className="sr-only"
+                                            className="font-semibold text-foreground"
                                         >
                                             {termLabel} target grade
                                         </FieldLabel>
-                                        <InputGroup className="max-w-24 border-highlight-strong bg-card has-[[data-slot][aria-invalid=true]]:bg-warning-soft">
+                                        <InputGroup className="max-w-40 has-[[data-slot][aria-invalid=true]]:bg-warning-soft">
                                             <InputGroupInput
                                                 id="sandbox-target-grade"
-                                                className="font-bold text-primary"
+                                                className="font-semibold"
                                                 type="number"
                                                 min="0"
                                                 max="100"
@@ -231,10 +231,7 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                                 }}
                                             />
                                             <InputGroupAddon align="inline-end">
-                                                <InputGroupText
-                                                    className="text-highlight-text"
-                                                    aria-hidden="true"
-                                                >
+                                                <InputGroupText aria-hidden="true">
                                                     %
                                                 </InputGroupText>
                                             </InputGroupAddon>
@@ -256,18 +253,18 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                             </small>
                                         )}
                                     </Field>
-                                </div>
-                                <div className="flex flex-wrap items-center justify-start gap-4 @xl:col-span-3 @xl:justify-evenly">
                                     <GradeGauge
                                         label={`${termLabel} official`}
                                         grade={officialGrade}
                                         target={target}
+                                        className="justify-self-center"
                                     />
                                     <GradeGauge
                                         label={`${termLabel} expected`}
                                         grade={expectedGrade}
                                         target={target}
                                         tone="expected"
+                                        className="justify-self-center"
                                     />
                                 </div>
                             </CardContent>
@@ -276,12 +273,12 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
 
                     {/* The plan as a chart: always shown. */}
                     <section id="sandbox-chart" aria-labelledby="sandbox-chart-title">
-                        <Card className={STEP_CARD}>
+                        <Card className="gap-0">
                             <CardContent>
                                 <SandboxStep id="sandbox-chart-title">
                                     Your plan on a chart
                                 </SandboxStep>
-                                <p className="m-0 mt-1.5 mb-1 max-w-2xl type-small text-muted-foreground">
+                                <p className="m-0 mt-2 mb-4 max-w-prose type-small text-muted-foreground">
                                     Solid line: your {termLabel} grade so far. Dotted line: each
                                     remaining task at the score in your result. The order of
                                     upcoming tasks is a guess, so the end point is what matters.
@@ -304,12 +301,12 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
 
                     {/* Step 2: remaining tasks per criterion */}
                     <section aria-labelledby="sandbox-step-remaining">
-                        <Card className={STEP_CARD}>
+                        <Card className="gap-0">
                             <CardContent>
                                 <SandboxStep id="sandbox-step-remaining" number={2}>
                                     Tell us what is left
                                 </SandboxStep>
-                                <p className="m-0 mt-1.5 mb-4 max-w-2xl type-small text-muted-foreground">
+                                <p className="m-0 mt-2 mb-4 max-w-prose type-small text-muted-foreground">
                                     For each criterion, count the tasks you still expect this term.
                                     If you already know how you will do on one (for example the
                                     exam), enter an expected %. Leave it empty and the sandbox works
@@ -326,12 +323,12 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
 
                     {/* Step 3: try draft scores on tasks already added */}
                     <section aria-labelledby="sandbox-step-drafts">
-                        <Card className={STEP_CARD}>
+                        <Card className="gap-0">
                             <CardContent>
                                 <SandboxStep id="sandbox-step-drafts" number={3}>
                                     Try draft scores (optional)
                                 </SandboxStep>
-                                <p className="m-0 mt-1.5 mb-4 type-small text-muted-foreground">
+                                <p className="m-0 mt-2 mb-4 max-w-prose type-small text-muted-foreground">
                                     Type a score on a task you have already added. The grey number
                                     is the score that matches your result. Official scores are
                                     locked.
@@ -345,28 +342,26 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                                     errorId={saveErrorId}
                                     onChange={saveDraftScore}
                                 />
+                                <Collapsible className="mt-5 border-t border-border pt-3">
+                                    <DisclosureTrigger className="-ml-2">
+                                        How this is calculated
+                                    </DisclosureTrigger>
+                                    <CollapsibleContent>
+                                        <p className="m-0 mt-2 max-w-prose type-small text-muted-foreground">
+                                            Each criterion&apos;s grade is the average of its task
+                                            percentages, weighted by your grading rule. Scored tasks
+                                            stay as they are (official scores first, then your own).
+                                            Every remaining task without an expected % gets the same
+                                            score, and the sandbox finds the lowest score that
+                                            reaches your target. Criteria with no tasks are left out
+                                            until you add some. Nothing here changes official
+                                            records.
+                                        </p>
+                                    </CollapsibleContent>
+                                </Collapsible>
                             </CardContent>
                         </Card>
                     </section>
-
-                    <Card size="sm" className="gap-0">
-                        <CardContent>
-                            <Collapsible>
-                                <DisclosureTrigger>How this is calculated</DisclosureTrigger>
-                                <CollapsibleContent>
-                                    <p className="m-0 mt-3 border-0 border-t border-solid border-border pt-3 type-small text-muted-foreground">
-                                        Each criterion&apos;s grade is the average of its task
-                                        percentages, weighted by your grading rule. Scored tasks
-                                        stay as they are (official scores first, then your own).
-                                        Every remaining task without an expected % gets the same
-                                        score, and the sandbox finds the lowest score that reaches
-                                        your target. Criteria with no tasks are left out until you
-                                        add some. Nothing here changes official records.
-                                    </p>
-                                </CollapsibleContent>
-                            </Collapsible>
-                        </CardContent>
-                    </Card>
                 </div>
             </div>
         </div>

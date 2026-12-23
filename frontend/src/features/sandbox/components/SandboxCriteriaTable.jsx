@@ -25,8 +25,7 @@ const CRITERIA_COLUMNS = ["Criterion", "Scored so far", "Upcoming tasks", "Expec
 // Criteria table cells. When the sandbox is narrow, each criterion becomes a
 // small card: the header row is hidden and each cell shows its own label.
 const CELL = "py-3 whitespace-normal @max-xl:p-0";
-const CELL_LABEL =
-    "mb-1 hidden type-small tracking-wide text-muted-foreground uppercase @max-xl:block";
+const CELL_LABEL = "mb-1 hidden type-small text-muted-foreground @max-xl:block";
 const CELL_NOTE = "mt-0.5 block type-small text-muted-foreground";
 const NUMBER_INPUT = "w-18 bg-card tabular-nums hover:bg-muted";
 
@@ -43,7 +42,7 @@ export function SandboxCriteriaTable({ criteria, suggestion, onChange }) {
                             <TableHead
                                 key={column}
                                 scope="col"
-                                className="h-auto bg-muted py-3 type-small tracking-wide whitespace-normal text-muted-foreground uppercase"
+                                className="h-auto bg-muted py-3 type-small whitespace-normal text-muted-foreground"
                             >
                                 {column}
                             </TableHead>
@@ -65,7 +64,7 @@ export function SandboxCriteriaTable({ criteria, suggestion, onChange }) {
                                         dimmed,
                                     )}
                                 >
-                                    <span className="type-body font-semibold text-muted-foreground">
+                                    <span className="type-body font-semibold text-foreground">
                                         {criterion.path.join(" › ")}
                                     </span>
                                     <small className={CELL_NOTE}>
@@ -144,7 +143,7 @@ export function SandboxCriteriaTable({ criteria, suggestion, onChange }) {
                                     ) : criterion.slots === 0 ? (
                                         <span className="text-muted-foreground">Done</span>
                                     ) : criterion.usesRequired ? (
-                                        <strong className="type-body font-bold whitespace-nowrap text-primary">
+                                        <strong className="type-card-title whitespace-nowrap text-primary">
                                             {suggestion === null ? "—" : formatGrade(suggestion)}
                                             {/* The number stays on one line; the note
                                                                         wraps, so the column fits at 768. */}

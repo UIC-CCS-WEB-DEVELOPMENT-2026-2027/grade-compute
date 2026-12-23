@@ -5,23 +5,27 @@ import { formatGrade } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { pluralTasks } from "../lib/pluralTasks";
 
-// The result card's colours for each tone: the card, and its divider lines.
+// The result card's colours for each tone: the card, its answer, and its chips.
 const RESULT_TONES = {
     required: {
-        card: "border-0 bg-primary text-primary-foreground",
-        line: "border-primary-foreground/20",
+        card: "border-0 bg-foreground text-card",
+        accent: "text-highlight",
+        chip: "bg-card/15",
     },
     reached: {
         card: "border-0 bg-success text-success-foreground",
-        line: "border-success-foreground/20",
+        accent: "",
+        chip: "bg-success-foreground/15",
     },
     impossible: {
         card: "border-warning/35 bg-warning-soft text-foreground",
-        line: "border-warning/35",
+        accent: "text-destructive",
+        chip: "bg-card",
     },
     empty: {
         card: "border-0 bg-muted text-foreground shadow-none",
-        line: "border-border",
+        accent: "",
+        chip: "bg-card",
     },
 };
 
@@ -59,54 +63,57 @@ export function SandboxResult({ plan, termLabel }) {
         <section aria-labelledby="sandbox-result-label" aria-live="polite">
             <Card className={cn("gap-0 shadow-hover", colors.card)}>
                 <CardContent>
-                    <p
-                        className="m-0 type-small tracking-wider uppercase"
-                        id="sandbox-result-label"
-                    >
-                        Your result · To reach {formatGrade(target)} in {termLabel}
-                    </p>
-                    <p className="m-0 mt-1.5 type-page-title tabular-nums">{headline}</p>
-                    {status === "required" && (
-                        <p className="m-0 mt-1 type-body font-semibold">
-                            needed on each remaining task
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                        <p
+                            className={cn("m-0 type-body font-semibold", colors.accent)}
+                            id="sandbox-result-label"
+                        >
+                            Your result · To reach {formatGrade(target)} in {termLabel}
                         </p>
-                    )}
-                    <p className="m-0 mt-3 type-small">{message}</p>
+                        {projected !== null && status !== "complete" && status !== "empty" && (
+                            <p
+                                className={cn(
+                                    "m-0 flex flex-wrap gap-x-1.5 rounded-3xl px-3.5 py-1.5 type-small font-semibold",
+                                    colors.chip,
+                                )}
+                            >
+                                Projected {termLabel} grade
+                                <strong>{formatGrade(projected)}</strong>
+                            </p>
+                        )}
+                    </div>
+                    <p className="m-0 mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <strong className={cn("type-page-title tabular-nums", colors.accent)}>
+                            {headline}
+                        </strong>
+                        {status === "required" && (
+                            <span className="type-body font-semibold">
+                                needed on each remaining task
+                            </span>
+                        )}
+                    </p>
+                    <p className="m-0 mt-2 max-w-prose type-body">{message}</p>
 
                     {status === "required" && requiredCriteria.length > 0 && (
                         <ul
-                            className={cn(
-                                "m-0 mt-4 list-none border-0 border-t border-solid p-0 pt-3 type-small",
-                                colors.line,
-                            )}
+                            className="m-0 mt-5 flex list-none flex-wrap gap-2 p-0"
                             aria-label="Remaining tasks this applies to"
                         >
                             {requiredCriteria.map((criterion) => (
                                 <li
                                     key={criterion.id}
-                                    className="flex justify-between gap-3 py-0.5"
+                                    className={cn(
+                                        "flex flex-wrap gap-x-2 rounded-lg px-3 py-1.5 type-small",
+                                        colors.chip,
+                                    )}
                                 >
                                     <span>{criterion.path.join(" › ")}</span>
-                                    <span className="shrink-0 font-semibold">
+                                    <span className="font-semibold">
                                         {pluralTasks(criterion.slots)}
                                     </span>
                                 </li>
                             ))}
                         </ul>
-                    )}
-
-                    {projected !== null && status !== "complete" && status !== "empty" && (
-                        <p
-                            className={cn(
-                                "m-0 mt-4 flex items-baseline justify-between gap-3 border-0 border-t border-solid pt-3 type-small",
-                                colors.line,
-                            )}
-                        >
-                            Projected {termLabel} grade
-                            <strong className="type-section-title leading-none">
-                                {formatGrade(projected)}
-                            </strong>
-                        </p>
                     )}
                 </CardContent>
             </Card>

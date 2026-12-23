@@ -7,9 +7,8 @@ import { cn } from "@/lib/utils";
 // termKey: "prelim" | "midterm" | "finals".
 // onTermChange(termKey): called when a term button is pressed.
 // note: optional text after the term buttons.
-// className: the layout where it sits (the sandbox stacks the note under the
-// buttons). terms: the class's terms (getClassTerms; Prelim, Midterm and
-// Finals by default).
+// className: extra classes. terms: the class's terms (getClassTerms; Prelim,
+// Midterm and Finals by default).
 export function TermNavigation({ termKey, onTermChange, note = null, className, terms = TERMS }) {
     return (
         <div className={cn("mb-6 flex flex-wrap items-center gap-3", className)}>
