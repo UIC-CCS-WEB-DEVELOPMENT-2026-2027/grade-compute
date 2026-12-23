@@ -128,23 +128,23 @@ agreement alone, and the administrator role is gone.
 
 #### Added
 - Joining a class you already track yourself merges your matching tasks into the professor's, after
-  a preview where you keep, pair or remove the tasks with no match (T-JM-113)
+  a preview where you keep, pair or remove the tasks with no match (#295)
 - Server commands to deactivate and reactivate an account, set a temporary password and rename a
-  subject (T-JM-114)
+  subject (#296)
 - A sign-in page demo that visitors can try without an account (#274)
 - The class record in full screen, with a cell bar, keyboard movement between cells, a status bar
   with Count, Sum and Average, and touch editing (#279 to #282)
 
 #### Changed
 - A professor's account works as soon as they register; students trust a class by its code
-  (T-JM-114)
+  (#296)
 - A parent is linked once the student agrees, by giving a link code or choosing Allow, and every
-  parent can choose any of the three ways to link (T-JM-115)
-- "Not verified" is now "Your own subject" (T-JM-113)
+  parent can choose any of the three ways to link (#297)
+- "Not verified" is now "Your own subject" (#295)
 - Edit details, Delete task and Delete session in the class record wait for Save (#279)
 
 #### Removed
-- The administrator role: its accounts, screens, API and verification requests (T-JM-116, T-JM-117)
+- The administrator role: its accounts, screens, API and verification requests (#298, #299)
 
 #### Fixed
 - The class record keeps unsaved changes and asks before leaving; undo keys in a dialog no longer
