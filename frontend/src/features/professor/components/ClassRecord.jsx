@@ -62,7 +62,7 @@ import { SummarySheet } from "@/features/professor/components/SummarySheet";
 import { TaskForm } from "@/features/professor/components/TaskForm";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
-import { CLOSED_MESSAGE, formatWhen } from "@/features/professor/lib/gradeStatus";
+import { CLOSED_MESSAGE } from "@/features/professor/lib/gradeStatus";
 import {
     EMPTY_EDITS,
     addNewTask,
@@ -116,6 +116,7 @@ import {
     sortOrder,
     sortRows,
 } from "@/features/professor/lib/recordShortcuts";
+import { formatWhen } from "@/lib/format";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { getCriterionColors, ruleToTree } from "@/lib/rules";
 import {

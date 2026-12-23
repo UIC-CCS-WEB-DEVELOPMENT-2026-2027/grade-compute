@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { TargetGradeSandboxPage } from "./TargetGradeSandboxPage";
@@ -65,5 +65,27 @@ describe("TargetGradeSandboxPage", () => {
         renderPage("/student/subject/999/sandbox");
         expect(await screen.findByText("Sandbox unavailable")).toBeTruthy();
         expect(screen.getByRole("link", { name: "Back to My Subjects" })).toBeTruthy();
+    });
+
+    it.each([
+        ["under_review", {}, "Your professor has released its final grades."],
+        ["finalized", {}, "The grades of this subject are finalized, so it can't be changed."],
+        [
+            "entering",
+            { canEdit: false },
+            "This semester has ended, so this subject can't be changed.",
+        ],
+    ])("is closed for a subject that is %s (F27)", async (status, extra, reason) => {
+        const enrolment = withGradeStatus(makeApiEnrolments()[0], status, extra);
+        renderPage(undefined, { "GET /enrolments/:id": () => ({ data: enrolment }) });
+
+        expect(
+            await screen.findByRole("heading", { name: "The sandbox is closed for this subject" }),
+        ).toBeTruthy();
+        expect(screen.getByText(reason)).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Back to IT101" }).getAttribute("href")).toBe(
+            "/student/subject/101?term=midterm",
+        );
+        expect(screen.queryByRole("spinbutton")).toBeNull();
     });
 });

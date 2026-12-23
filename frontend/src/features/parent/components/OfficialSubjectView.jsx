@@ -4,19 +4,24 @@
 // "No score yet". Nothing the student entered themselves is here.
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TermNavigation } from "@/components/TermNavigation";
-import { GradeStatusBadge } from "@/features/parent/components/GradeStatusBadge";
+import { GradeStatusBadge } from "@/components/GradeStatusBadge";
+import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
 import { getSubjectTerm } from "@/features/parent/lib/portal";
 import { formatGrade } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";
 
-function GradeTile({ label, grade, status }) {
+// stage: only for the final grade (GradeStageBadge).
+function GradeTile({ label, grade, status, stage = "entering" }) {
     return (
         <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
             <span className="type-small text-muted-foreground">{label}</span>
             <span className="type-section-title tabular-nums text-foreground">
                 {formatGrade(grade, { decimals: 2 })}
             </span>
-            <GradeStatusBadge status={status} className="self-start" />
+            <span className="flex flex-wrap gap-2">
+                <GradeStatusBadge status={status} />
+                <GradeStageBadge stage={stage} />
+            </span>
         </div>
     );
 }
@@ -53,7 +58,12 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                     grade={view.termGrade}
                     status={view.termStatus}
                 />
-                <GradeTile label="Final grade" grade={view.finalGrade} status={view.finalStatus} />
+                <GradeTile
+                    label="Final grade"
+                    grade={view.finalGrade}
+                    status={view.finalStatus}
+                    stage={view.finalStage}
+                />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
                 {view.criteria.map((criterion) => (

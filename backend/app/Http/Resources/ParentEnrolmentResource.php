@@ -41,6 +41,7 @@ class ParentEnrolmentResource extends JsonResource
                 'academicYear' => $class->academic_year,
                 'units' => $class->units,
                 'gradingPeriods' => $class->grading_periods,
+                'gradeStatus' => $class->grade_status,
             ],
             'rule' => [
                 'ruleName' => $rule->rule_name,

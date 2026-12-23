@@ -45,7 +45,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - The academic year starts in August.
 - A class without a `semester` counts as First Semester of the current academic year, so what the Dashboard shows depends on today's date (AUDIT B12).
 - New subjects get the current semester.
-- **A past semester** `[PLANNED]` (T-JM-121): one that ended before today, in Manila time. The API works
+- **A past semester** `[BUILT]` (T-JM-121): one that ended before today, in Manila time. The API works
   it out from the same months. A later semester that hasn't started isn't past.
 
 **Rule maths** (`rules.js`)
@@ -99,7 +99,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 **Celebration** (`useSubjectDetail.js`, `celebration.js`)
 
 - Fires when the **official or the expected** term grade goes from below the target to at or above it.
-  From release onward, only the official one (F27, `[PLANNED]`).
+  From release onward, only the official one (F27).
 - Only while the page is open, on the same subject and term.
 - Shows a message, plays audio and runs confetti for 6 seconds.
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatGrade, getGaugeProgress, getInitials, getSpaceSplitInitials } from "./format.js";
+import {
+    formatDay,
+    formatGrade,
+    formatWhen,
+    getGaugeProgress,
+    getInitials,
+    getSpaceSplitInitials,
+} from "./format.js";
 import { makeSeedDb } from "@/test/fixtures.js";
 
 describe("formatGrade", () => {
@@ -90,5 +97,19 @@ describe("getGaugeProgress", () => {
 
     it("passes NaN through, like Math.min and Math.max", () => {
         expect(getGaugeProgress(NaN)).toBeNaN();
+    });
+});
+
+describe("dates", () => {
+    // Some versions of Node put a narrow no-break space before "AM".
+    const plain = (text) => text.replace(/\s/g, " ");
+
+    it("writes a time as it is in Manila", () => {
+        expect(plain(formatWhen("2026-11-10T02:00:00.000000Z"))).toBe("Nov 10, 2026, 10:00 AM");
+        expect(plain(formatWhen("2026-11-10T17:30:00.000000Z"))).toBe("Nov 11, 2026, 1:30 AM");
+    });
+
+    it("keeps a day without a time on that day", () => {
+        expect(formatDay("2026-11-20")).toBe("Nov 20, 2026");
     });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // My Subjects opens its add-subject form when another screen's "Add subject"
 // links here with ?add=subject (F23, T-JM-20).
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
@@ -59,15 +59,75 @@ describe("SubjectMenu", () => {
         expect(screen.queryByText("New Subject Request")).toBeNull();
     });
 
-    it("offers this academic year's semesters, only the current one enabled", async () => {
-        renderPage("/student/subject");
+    describe("semesters (F27, T-JM-121)", () => {
+        const PAST = { semester: "second", academicYear: "2025-2026" };
 
-        const current = await screen.findByRole("option", { name: "First Semester · 2026–2027" });
-        expect(current.disabled).toBe(false);
-        expect(screen.getByRole("option", { name: "Second Semester · 2026–2027" }).disabled).toBe(
-            true,
-        );
-        expect(screen.getByRole("option", { name: "Summer · 2026–2027" }).disabled).toBe(true);
+        // IT101 this semester, IT050 in the last one; joining adds IT050's class.
+        function semesterRoutes(semesters = [PAST]) {
+            const [current] = makeApiEnrolments();
+            const past = {
+                ...current,
+                id: 50,
+                canEdit: false,
+                class: { ...current.class, ...PAST, subjectCode: "IT050" },
+            };
+            return {
+                ...studentRoutes(),
+                "GET /enrolments": ({ query }) => ({
+                    data: query.academicYear === PAST.academicYear ? [past] : [current],
+                }),
+                "GET /enrolments/semesters": () => ({
+                    data: [
+                        { semester: "first", academicYear: "2026-2027", isCurrent: true },
+                        ...semesters.map((semester) => ({ ...semester, isCurrent: false })),
+                    ],
+                }),
+            };
+        }
+        const picker = () => screen.findByLabelText("View subjects by semester");
+
+        it("lists the current semester, then the student's others", async () => {
+            renderPage("/student/subject", semesterRoutes());
+            const select = await picker();
+            await waitFor(() =>
+                expect(
+                    within(select)
+                        .getAllByRole("option")
+                        .map((o) => o.textContent),
+                ).toEqual(["First Semester · 2026–2027", "Second Semester · 2025–2026"]),
+            );
+            within(select)
+                .getAllByRole("option")
+                .forEach((option) => expect(option.disabled).toBe(false));
+        });
+
+        it("opens a past semester, with nothing to add there", async () => {
+            renderPage("/student/subject", semesterRoutes());
+            await screen.findByRole("option", { name: "Second Semester · 2025–2026" });
+            fireEvent.change(await picker(), { target: { value: "second-2025-2026" } });
+
+            expect(await screen.findByRole("link", { name: "Open IT050" })).toBeTruthy();
+            expect(screen.getByText("Your subjects for Second Semester, 2025–2026.")).toBeTruthy();
+            expect(screen.queryByRole("button", { name: "+ Add subject" })).toBeNull();
+            expect(screen.getByTestId("search").textContent).toBe("?semester=second-2025-2026");
+
+            fireEvent.change(await picker(), { target: { value: "first-2026-2027" } });
+            expect(await screen.findByRole("link", { name: "Open IT101" })).toBeTruthy();
+            expect(screen.getByRole("button", { name: "+ Add subject" })).toBeTruthy();
+            expect(screen.getByTestId("search").textContent).toBe("");
+        });
+
+        it("opens a past semester from its address", async () => {
+            renderPage("/student/subject?semester=second-2025-2026", semesterRoutes());
+            expect(await screen.findByRole("link", { name: "Open IT050" })).toBeTruthy();
+            await waitFor(async () => expect((await picker()).value).toBe("second-2025-2026"));
+        });
+
+        it("shows the current semester for one the student has nothing in", async () => {
+            renderPage("/student/subject?semester=summer-2020-2021", semesterRoutes());
+            expect(await screen.findByRole("link", { name: "Open IT101" })).toBeTruthy();
+            await waitFor(async () => expect((await picker()).value).toBe("first-2026-2027"));
+        });
     });
 
     it("marks only the subjects the student added themselves", async () => {

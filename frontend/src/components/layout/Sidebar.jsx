@@ -460,34 +460,36 @@ export function Sidebar() {
                                                                         {sub.subjectName}
                                                                     </span>
                                                                 </SidebarMenuSubButton>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon-xs"
-                                                                    className="pointer-events-none absolute top-1/2 right-0.5 -translate-y-1/2 bg-sidebar text-destructive opacity-0 group-focus-within/menu-sub-item:pointer-events-auto group-focus-within/menu-sub-item:opacity-100 group-hover/menu-sub-item:pointer-events-auto group-hover/menu-sub-item:opacity-100 hover:bg-destructive/10 hover:text-destructive tap:pointer-events-auto tap:size-11 tap:opacity-100 tap:[&_svg]:size-4"
-                                                                    aria-label={`Remove ${sub.subjectCode} - ${sub.subjectName} from your subjects`}
-                                                                    title="Remove subject"
-                                                                    onClick={(event) => {
-                                                                        event.preventDefault();
-                                                                        event.stopPropagation();
-                                                                        setOpenMobile(false);
-                                                                        setSubjectToRemove(sub);
-                                                                        setIsRemoveOpen(true);
-                                                                    }}
-                                                                >
-                                                                    <svg
-                                                                        viewBox="0 0 16 16"
-                                                                        fill="none"
-                                                                        aria-hidden="true"
+                                                                {sub.canEdit && (
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon-xs"
+                                                                        className="pointer-events-none absolute top-1/2 right-0.5 -translate-y-1/2 bg-sidebar text-destructive opacity-0 group-focus-within/menu-sub-item:pointer-events-auto group-focus-within/menu-sub-item:opacity-100 group-hover/menu-sub-item:pointer-events-auto group-hover/menu-sub-item:opacity-100 hover:bg-destructive/10 hover:text-destructive tap:pointer-events-auto tap:size-11 tap:opacity-100 tap:[&_svg]:size-4"
+                                                                        aria-label={`Remove ${sub.subjectCode} - ${sub.subjectName} from your subjects`}
+                                                                        title="Remove subject"
+                                                                        onClick={(event) => {
+                                                                            event.preventDefault();
+                                                                            event.stopPropagation();
+                                                                            setOpenMobile(false);
+                                                                            setSubjectToRemove(sub);
+                                                                            setIsRemoveOpen(true);
+                                                                        }}
                                                                     >
-                                                                        <path
-                                                                            d="M3 4.5h10M6 4.5V3h4v1.5m1.5 0-.5 8H5l-.5-8M6.5 7v3.5M9.5 7v3.5"
-                                                                            stroke="currentColor"
-                                                                            strokeWidth="1.2"
-                                                                            strokeLinecap="round"
-                                                                            strokeLinejoin="round"
-                                                                        />
-                                                                    </svg>
-                                                                </Button>
+                                                                        <svg
+                                                                            viewBox="0 0 16 16"
+                                                                            fill="none"
+                                                                            aria-hidden="true"
+                                                                        >
+                                                                            <path
+                                                                                d="M3 4.5h10M6 4.5V3h4v1.5m1.5 0-.5 8H5l-.5-8M6.5 7v3.5M9.5 7v3.5"
+                                                                                stroke="currentColor"
+                                                                                strokeWidth="1.2"
+                                                                                strokeLinecap="round"
+                                                                                strokeLinejoin="round"
+                                                                            />
+                                                                        </svg>
+                                                                    </Button>
+                                                                )}
                                                             </SidebarMenuSubItem>
                                                         );
                                                     })

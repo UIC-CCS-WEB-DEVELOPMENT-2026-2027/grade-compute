@@ -7,7 +7,8 @@
 //   or couldn't be loaded;
 // - saving the target typed in the target box (PATCH .../terms/{term});
 // - the target-reached celebration: the message, its 6-second close and
-//   the audio (lib/celebration.js decides when it fires).
+//   the audio (lib/celebration.js decides when it fires). Once the final
+//   grades are released only the official grade can reach the target (F27).
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApiAction } from "@/hooks/useApiAction";
@@ -19,6 +20,7 @@ import {
     calculateUnofficialGrade,
     getOfficialAssessments,
 } from "@/lib/grades";
+import { canPlan, getClosedMessage, showsExpected } from "@/lib/gradeStatus";
 import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/targets";
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
@@ -52,7 +54,9 @@ export function useSubjectDetail(subjectId) {
         const currentTerm = term.toLowerCase();
         const currentTarget = getSubjectDetailTarget(currentRecord, currentTerm);
         const officialGrade = calculateOfficialGrade(currentRecord, term, currentRule);
-        const expectedGrade = calculateUnofficialGrade(currentRecord, term, currentRule);
+        const expectedGrade = showsExpected(currentRecord)
+            ? calculateUnofficialGrade(currentRecord, term, currentRule)
+            : null;
         const achievement = getAchievement(officialGrade, expectedGrade, currentTarget);
         const key = `${subjectId}:${currentTerm}`;
         const previous = previousAchievement.current;
@@ -126,6 +130,15 @@ export function useSubjectDetail(subjectId) {
         : null;
     const targetGrade = found ? getSubjectDetailTarget(enrolment, selectedTermKey) : null;
 
+    // A change was refused because the subject has just closed (403, F27): show
+    // it as it is now, and don't celebrate a score or target that wasn't saved,
+    // or the grade going back to what it was.
+    function handleRefused() {
+        previousAchievement.current = null;
+        setCelebration("");
+        enrolmentRead.reload();
+    }
+
     async function updateTargetGrade(value) {
         const nextGrade = parseTargetInput(value);
         if (nextGrade === null) {
@@ -140,9 +153,12 @@ export function useSubjectDetail(subjectId) {
         setTargetGradeError("");
         const result = await targetSave.run(selectedTermKey, nextGrade);
         if (result.ok || !result.error) return;
-        // The API said no (422): back to the saved target. Otherwise keep what
+        // The API said no: back to the saved target. Otherwise keep what
         // was typed on screen, with the reason.
-        if (result.error.status === 422) enrolmentRead.setData(saved);
+        if (result.error.status === 422 || result.error.status === 403) {
+            enrolmentRead.setData(saved);
+        }
+        if (result.error.status === 403) handleRefused();
         setTargetGradeError(result.error.fieldErrors.desiredFinalGrade ?? result.error.message);
     }
 
@@ -155,12 +171,16 @@ export function useSubjectDetail(subjectId) {
         isSlow: enrolmentRead.isSlow,
         enrolment,
         setEnrolment: enrolmentRead.setData,
+        handleRefused,
         targetSaving: targetSave.pending,
         termKey,
         term,
         setTermKey: (nextTerm) => setSearchParams({ term: nextTerm }, { replace: true }),
         classItem,
         professor,
+        isReleased: found && !showsExpected(enrolment),
+        closedMessage: found ? getClosedMessage(enrolment) : null,
+        canPlan: found && canPlan(enrolment),
         officialTasks,
         officialAverage,
         expectedAverage,

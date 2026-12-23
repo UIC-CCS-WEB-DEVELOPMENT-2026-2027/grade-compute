@@ -127,7 +127,7 @@ The status is worked out from the official final grade, with the student's thres
   with its status. Then each criterion of the rule, named with its parents ("Classwork · AT")
   and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
   &lt;max&gt;", or "No score yet". A criterion with no task in the term: "No tasks yet."
-- **Under review or final** `[PLANNED]` (T-JM-121): once the professor releases the class's grades
+- **Under review or final** `[BUILT]` (T-JM-121): once the professor releases the class's grades
   (`spec/roles/professor.md` §15), the official final grade has a badge, "Under review" or "Final", here,
   in the list and on the student's card (§3). The student can still ask about a score while it says
   "Under review", so the grade may change.

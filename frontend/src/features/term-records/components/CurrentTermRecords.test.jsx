@@ -2,12 +2,12 @@
 // Current Term Records through the API: the three task states, score entry
 // (whole numbers, as the API takes them), saving a score with PUT
 // .../scores/{taskId}, custom tasks with POST .../tasks, and its empty states.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW_ISO } from "@/test/fixedDate.js";
 import { CurrentTermRecords } from "./CurrentTermRecords";
@@ -407,5 +407,122 @@ describe("when the subject cannot be shown", () => {
         expect(screen.getByRole("link", { name: "Go to Grade rules" }).getAttribute("href")).toBe(
             "/student/rules",
         );
+    });
+});
+
+describe("which tasks count (F27, T-JM-121)", () => {
+    const row = (name) => screen.getByRole("heading", { name }).closest("[data-task-id]");
+    const group = (name) => screen.getByRole("region", { name });
+    const names = (region) =>
+        within(region)
+            .getAllByRole("heading", { level: 4 })
+            .map((heading) => heading.textContent);
+
+    // The seed's tasks with AT 2 as the professor's, a custom one, and the
+    // student's own score beside AT 1's official one.
+    function subject(status, extra) {
+        const [enrolment] = makeApiEnrolments();
+        const { AT } = enrolment.grades.prelim;
+        AT[0].studentReportedScore = 19;
+        AT[1].isCustomTask = false;
+        AT.push({
+            id: 900,
+            title: "Practice set",
+            maxScore: 10,
+            officialScore: null,
+            studentReportedScore: 9,
+            isCustomTask: true,
+        });
+        return status ? withGradeStatus(enrolment, status, extra) : enrolment;
+    }
+
+    it("says on each row whose score it is while scores are being entered", () => {
+        renderRecords({ enrolment: subject() });
+        expect(within(row("AT 1 - Chapter 4 Quiz")).getByText("Official")).toBeTruthy();
+        expect(within(row("AT 2 - Pop Quiz")).getByText("Your score")).toBeTruthy();
+        expect(within(row("AT - Practice set")).getByText("Your own task")).toBeTruthy();
+        expect(screen.queryByRole("region", { name: "Official grade" })).toBeNull();
+    });
+
+    it("splits the tasks in two groups once the grades are released", () => {
+        renderRecords({ enrolment: subject("under_review") });
+
+        const official = group("Official grade");
+        expect(names(official)).toEqual([
+            "AT 1 - Chapter 4 Quiz",
+            "AT 2 - Pop Quiz",
+            "TLA 1 - Lab Exercise 1",
+            "Prelim Exam",
+        ]);
+        expect(within(official).getByText("18 / 20")).toBeTruthy();
+        expect(within(official).getAllByText("No score")).toHaveLength(3);
+        expect(within(official).getAllByText("Your professor's task")).toHaveLength(3);
+        expect(within(official).getAllByText("Recorded by your professor")).toHaveLength(1);
+        expect(within(official).queryAllByRole("textbox")).toHaveLength(0);
+
+        const own = group("Not in the official grade");
+        expect(names(own)).toEqual([
+            "AT 1 - Chapter 4 Quiz",
+            "AT 2 - Pop Quiz",
+            "AT - Practice set",
+            "TLA 1 - Lab Exercise 1",
+            "Prelim Exam",
+        ]);
+        expect(within(own).getByText("19 / 20")).toBeTruthy();
+        // Still the student's to change while under review.
+        expect(within(own).getByLabelText(AT_2).value).toBe("45");
+        expect(within(own).getByLabelText(TLA_1)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "+ Add Custom Task" })).toBeTruthy();
+    });
+
+    it("keeps the student's own scores to read once the grades are final", () => {
+        renderRecords({ enrolment: subject("finalized") });
+
+        const own = group("Not in the official grade");
+        // A task with no score of the student's has nothing to show here.
+        expect(names(own)).toEqual([
+            "AT 1 - Chapter 4 Quiz",
+            "AT 2 - Pop Quiz",
+            "AT - Practice set",
+        ]);
+        expect(within(own).getByText("45 / 50")).toBeTruthy();
+        expect(within(own).getByText("9 / 10")).toBeTruthy();
+        expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: "+ Add Custom Task" })).toBeNull();
+    });
+
+    it("says what a missing official score does to the grade", () => {
+        const skipped = subject("finalized");
+        renderRecords({ enrolment: skipped });
+        expect(within(group("Official grade")).getAllByText("Not counted")).toHaveLength(3);
+    });
+
+    it("says it counts as zero when the rule says so", () => {
+        const enrolment = subject("finalized");
+        enrolment.rule.settings = { emptyTasks: "zero" };
+        renderRecords({ enrolment });
+        expect(within(group("Official grade")).getAllByText("Counts as zero")).toHaveLength(3);
+    });
+
+    it("leaves the second group out when the student has nothing in it", () => {
+        const [enrolment] = makeApiEnrolments();
+        Object.assign(enrolment.grades.prelim.AT[1], {
+            isCustomTask: false,
+            studentReportedScore: null,
+        });
+        renderRecords({ enrolment: withGradeStatus(enrolment, "finalized") });
+        expect(screen.queryByRole("region", { name: "Not in the official grade" })).toBeNull();
+    });
+
+    it("shows a past semester's scores as text", () => {
+        renderRecords({ enrolment: subject("entering", { canEdit: false }) });
+        expect(within(row("AT 2 - Pop Quiz")).getByText("45 / 50")).toBeTruthy();
+        expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    });
+
+    it("offers nothing to add in an empty term that is closed", () => {
+        renderRecords({ enrolment: subject("finalized"), term: "Finals" });
+        expect(screen.getByText("No Finals tasks")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Add custom task" })).toBeNull();
     });
 });

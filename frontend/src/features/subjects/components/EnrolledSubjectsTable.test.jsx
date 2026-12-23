@@ -101,3 +101,33 @@ describe("EnrolledSubjectsTable empty states", () => {
         expect(screen.queryByText("Join a Professor's Class")).toBeNull();
     });
 });
+
+describe("EnrolledSubjectsTable by grade status (F27)", () => {
+    const cells = (props) => {
+        renderTable({ subjects: [row(props)] });
+        return screen
+            .getByRole("link", { name: "Open IT101" })
+            .closest("tr")
+            .querySelectorAll("td");
+    };
+
+    it("shows the final grade under review, with no expected grade", () => {
+        const [, official, expected] = cells({ stage: "review", expectedGrade: null });
+        expect(official.textContent).toContain("90%");
+        expect(official.textContent).toContain("Final grade, under review");
+        expect(expected.textContent).toContain("Replaced by your final grade");
+        expect(expected.textContent).not.toContain("No scores yet");
+    });
+
+    it("says a finalized grade is final", () => {
+        const [, official] = cells({ stage: "final", expectedGrade: null });
+        expect(official.textContent).toContain("Final grade");
+        expect(official.textContent).not.toContain("under review");
+    });
+
+    it("has no way to add a subject when canAdd is false", () => {
+        renderTable({ subjects: [], semesterLabel: "Summer 2025–2026", canAdd: false });
+        expect(screen.queryByRole("button", { name: /Add subject/ })).toBeNull();
+        expect(screen.getByText("The subjects you took this semester show here.")).toBeTruthy();
+    });
+});

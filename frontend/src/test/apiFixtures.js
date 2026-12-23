@@ -48,7 +48,13 @@ export function toApiEnrolments(db = makeSeedDb(), studentId = "U1") {
                     academicYear: "2026-2027",
                     units: 3,
                     status: classItem.status,
+                    gradeStatus: "entering",
+                    releasedAt: null,
+                    reviewUntil: null,
+                    finalizedAt: null,
+                    reopened: null,
                 },
+                canEdit: true,
                 rule: rule ? toApiRule(rule) : null,
                 targetGradeSandbox: record.targetGradeSandbox,
                 grades: record.grades,
@@ -60,6 +66,13 @@ export function toApiEnrolments(db = makeSeedDb(), studentId = "U1") {
 // The seed student's enrolments: IT101 (enrolment 101) with rule 1.
 export function makeApiEnrolments() {
     return toApiEnrolments(makeSeedDb());
+}
+
+// An enrolment whose professor has moved its grades to "under_review" or
+// "finalized" (F27). canEdit and the class's dates can be given.
+export function withGradeStatus(enrolment, gradeStatus, extra = {}) {
+    const { canEdit = gradeStatus !== "finalized", ...dates } = extra;
+    return { ...enrolment, canEdit, class: { ...enrolment.class, gradeStatus, ...dates } };
 }
 
 // The seed rules as GET /api/rules returns them.
@@ -75,6 +88,7 @@ export function studentRoutes({ enrolments = makeApiEnrolments(), rules = makeAp
     return {
         "GET /semesters/current": () => ({ data: CURRENT_SEMESTER }),
         "GET /enrolments": () => ({ data: enrolments }),
+        "GET /enrolments/semesters": () => ({ data: [{ ...CURRENT_SEMESTER, isCurrent: true }] }),
         "GET /rules": () => ({ data: rules }),
     };
 }

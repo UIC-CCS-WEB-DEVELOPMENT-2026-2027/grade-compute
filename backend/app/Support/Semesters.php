@@ -14,6 +14,9 @@ class Semesters
 {
     public const TIMEZONE = 'Asia/Manila';
 
+    /** An academic year's semesters, in order. */
+    private const IN_ORDER = ['first', 'second', 'summer'];
+
     /**
      * The semester and academic year it is now in Manila, or at the given time.
      *
@@ -30,5 +33,19 @@ class Semesters
         };
 
         return ['semester' => $semester, 'academicYear' => $start.'-'.($start + 1)];
+    }
+
+    /** Whether this semester ended before the one it is now in Manila, or at the given time. */
+    public static function isPast(string $semester, string $academicYear, ?Carbon $at = null): bool
+    {
+        $current = self::current($at);
+
+        return self::order($semester, $academicYear) < self::order($current['semester'], $current['academicYear']);
+    }
+
+    /** A number that grows with time: each academic year's semesters after the year before's. */
+    public static function order(string $semester, string $academicYear): int
+    {
+        return (int) $academicYear * count(self::IN_ORDER) + (int) array_search($semester, self::IN_ORDER, true);
     }
 }

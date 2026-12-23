@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { focusTaskRow } from "@/lib/dom/focusTask";
+import { canPlan, showsExpected } from "@/lib/gradeStatus";
 import { getEntryAccuracy, getGradeHistory, getPlanPoints, isSpotOn } from "@/lib/history";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { getTermTarget } from "@/lib/targets";
@@ -26,15 +27,15 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
     const termLabel = getTermLabel(termKey, getClassTerms(enrolment?.class?.gradingPeriods));
     if (!record || !rule) return null;
 
-    const points = getGradeHistory(record, rule, termKey);
-    const target = getTermTarget(record, termKey);
-    const { plan, points: planPoints } = getPlanPoints(
-        record,
-        rule,
-        termKey,
-        target,
-        points.length,
-    );
+    // Once the final grades are released, the chart is the official scores'
+    // alone; the plan is only for a subject that can still be planned (F27).
+    const officialOnly = !showsExpected(record);
+    const hasSandbox = canPlan(record);
+    const points = getGradeHistory(record, rule, termKey, { officialOnly });
+    const target = officialOnly ? null : getTermTarget(record, termKey);
+    const { plan, points: planPoints } = hasSandbox
+        ? getPlanPoints(record, rule, termKey, target, points.length)
+        : { plan: null, points: [] };
     const accuracy = getEntryAccuracy(points);
     const sandboxLink = `/student/subject/${enrolment.id}/sandbox?term=${termKey}`;
 
@@ -43,10 +44,17 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
             titleId="subject-history-title"
             title={`${termLabel} Grade History`}
             description={
-                <>
-                    Your {termLabel} grade after each scored task. Official scores replace your own
-                    entries. Click a point to jump to its task.
-                </>
+                officialOnly ? (
+                    <>
+                        Your {termLabel} grade after each official score. Click a point to jump to
+                        its task.
+                    </>
+                ) : (
+                    <>
+                        Your {termLabel} grade after each scored task. Official scores replace your
+                        own entries. Click a point to jump to its task.
+                    </>
+                )
             }
             contentClassName="flex flex-col gap-3.5"
             actions={
@@ -61,15 +69,17 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
                             {showPlan ? "Hide plan" : "Show plan"}
                         </Toggle>
                     )}
-                    <Link
-                        className={cn(
-                            buttonVariants({ variant: "outline", size: "sm" }),
-                            "rounded-full border-primary bg-secondary px-3.5 text-primary no-underline hover:bg-primary hover:text-primary-foreground",
-                        )}
-                        to={sandboxLink}
-                    >
-                        Plan in sandbox
-                    </Link>
+                    {hasSandbox && (
+                        <Link
+                            className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "rounded-full border-primary bg-secondary px-3.5 text-primary no-underline hover:bg-primary hover:text-primary-foreground",
+                            )}
+                            to={sandboxLink}
+                        >
+                            Plan in sandbox
+                        </Link>
+                    )}
                 </div>
             }
         >
@@ -82,6 +92,7 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
                 termLabel={termLabel}
                 onSelect={(point) => focusTaskRow(point.taskId)}
                 passingGrade={getRuleSettings(rule).passingGrade}
+                officialOnly={officialOnly}
             />
 
             {showPlan && planPoints.length > 0 && (

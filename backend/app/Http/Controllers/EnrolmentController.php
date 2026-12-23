@@ -7,9 +7,12 @@ use App\Http\Requests\Enrolment\StoreEnrolmentRequest;
 use App\Http\Requests\Enrolment\UpdateTargetRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
+use App\Models\SchoolClass;
 use App\Support\Semesters;
+use App\Support\StudentEdits;
 use App\Support\StudentSubjects;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +39,27 @@ class EnrolmentController extends Controller
             ->get();
 
         return EnrolmentResource::collection($enrolments);
+    }
+
+    /**
+     * GET /api/enrolments/semesters (§5.10, F27): the current semester, then the
+     * others the student has subjects in, newest first.
+     */
+    public function semesters(Request $request): JsonResponse
+    {
+        $current = Semesters::current();
+        $others = SchoolClass::query()
+            ->whereHas('enrolments', fn ($enrolments) => $enrolments->where('student_id', $request->user()->id))
+            ->distinct()
+            ->get(['semester', 'academic_year'])
+            ->map(fn (SchoolClass $class) => ['semester' => $class->semester, 'academicYear' => $class->academic_year])
+            ->reject(fn (array $semester) => $semester === $current)
+            ->sortByDesc(fn (array $semester) => Semesters::order($semester['semester'], $semester['academicYear']));
+
+        return response()->json(['data' => [
+            [...$current, 'isCurrent' => true],
+            ...$others->map(fn (array $semester) => [...$semester, 'isCurrent' => false])->values(),
+        ]]);
     }
 
     /**
@@ -70,11 +94,13 @@ class EnrolmentController extends Controller
 
     /**
      * DELETE /api/enrolments/{enrolment}, Remove subject (F5). A student-made class
-     * with no other student goes too, with its tasks and its request.
+     * with no other student goes too, with its tasks and its request. A closed
+     * subject stays (F27).
      */
     public function destroy(Enrolment $enrolment): Response
     {
         Gate::authorize('delete', $enrolment);
+        StudentEdits::ensureOpen($enrolment);
 
         DB::transaction(function () use ($enrolment) {
             $class = $enrolment->schoolClass;

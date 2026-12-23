@@ -3,6 +3,7 @@
 // GET /api/parent/students/{id}/enrolments returns: every grade comes from
 // official scores only, with lib/grades.js and the rule's settings.
 import { calculateOfficialFinalGrade, calculateOfficialGrade, toTaskList } from "@/lib/grades";
+import { getGradeStage } from "@/lib/gradeStatus";
 import { getRuleLeaves } from "@/lib/rules";
 import { getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
 import { getClassTerms, toTermKey } from "@/lib/terms";
@@ -14,7 +15,8 @@ import {
 } from "@/services/semesters";
 
 // One row per official subject: { id, code, name, professor, section,
-// finalGrade, status: { key, label } }.
+// finalGrade, status: { key, label }, stage }, stage being whether the final
+// grade is under review or final (getGradeStage).
 export function getOfficialSubjects(enrolments) {
     return (enrolments ?? []).map((enrolment) => {
         const finalGrade = calculateOfficialFinalGrade(enrolment, enrolment.rule);
@@ -26,6 +28,7 @@ export function getOfficialSubjects(enrolments) {
             section: enrolment.class.programSection,
             finalGrade,
             status: getGradeStatus(getRuleSettings(enrolment.rule), finalGrade),
+            stage: getGradeStage(enrolment),
         };
     });
 }
@@ -49,6 +52,7 @@ export function getSubjectTerm(enrolment, term) {
         termStatus: getGradeStatus(settings, termGrade),
         finalGrade,
         finalStatus: getGradeStatus(settings, finalGrade),
+        finalStage: getGradeStage(enrolment),
         criteria: getRuleLeaves(enrolment.rule).map((leaf) => ({
             id: leaf.id,
             name: leaf.path.join(" · "),

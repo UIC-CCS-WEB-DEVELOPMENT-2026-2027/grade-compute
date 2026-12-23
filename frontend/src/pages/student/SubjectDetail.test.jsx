@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW } from "@/test/fixedDate.js";
 import { makeTask } from "@/test/fixtures.js";
@@ -445,5 +445,118 @@ describe("a class's grading periods (T-JM-68)", () => {
                 .getAllByRole("button")
                 .map((button) => button.textContent),
         ).toEqual(["Whole course"]);
+    });
+});
+
+describe("final grades by status (F27, T-JM-121)", () => {
+    const [seed] = makeApiEnrolments();
+    const summary = () => screen.findByRole("region", { name: /^Final grade/ });
+
+    it("replaces the expected grade, target and sandbox with the final grade under review", async () => {
+        renderPage(withGradeStatus(seed, "under_review", { reviewUntil: "2026-11-20" }));
+
+        const region = await summary();
+        expect(
+            within(region).getByRole("heading", { name: "Final grade, under review" }),
+        ).toBeTruthy();
+        expect(within(region).getByText("Check before Nov 20, 2026")).toBeTruthy();
+        expect(within(region).getAllByText("90%").length).toBeGreaterThan(0);
+        expect(within(region).getByText("Passing")).toBeTruthy();
+        expect(screen.queryByLabelText(/^Expected grade:/)).toBeNull();
+        expect(screen.queryByLabelText("Prelim target grade")).toBeNull();
+        expect(screen.queryByRole("link", { name: "Target grade sandbox" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Plan in sandbox" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Hide plan" })).toBeNull();
+    });
+
+    it("says the grade is final once it is, and that nothing can be changed", async () => {
+        renderPage(
+            withGradeStatus(seed, "finalized", { finalizedAt: "2026-11-10T02:00:00.000000Z" }),
+        );
+
+        const region = await summary();
+        expect(within(region).getByRole("heading", { name: "Final grade" })).toBeTruthy();
+        expect(within(region).queryByText(/^Check before/)).toBeNull();
+        expect(
+            screen.getAllByText(
+                "The grades of this subject are finalized, so it can't be changed.",
+            ),
+        ).toHaveLength(1);
+        expect(screen.queryAllByLabelText(/^Private score for/)).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: "+ Add Custom Task" })).toBeNull();
+    });
+
+    it("says when the professor reopened the grades, and why", async () => {
+        renderPage(
+            withGradeStatus(seed, "under_review", {
+                reopened: { at: "2026-11-10T02:00:00.000000Z", reason: "A wrong exam score" },
+            }),
+        );
+        const region = await summary();
+        expect(within(region).getByText(/reopened these grades on Nov 10, 2026/)).toBeTruthy();
+        expect(within(region).getByText("A wrong exam score")).toBeTruthy();
+    });
+
+    it("keeps a past semester's grades but takes its inputs away, and says why once", async () => {
+        renderPage(withGradeStatus(seed, "entering", { canEdit: false }));
+
+        expect(
+            await screen.findAllByText(
+                "This semester has ended, so this subject can't be changed.",
+            ),
+        ).toHaveLength(1);
+        expect(officialGauge()).toBeTruthy();
+        expect(expectedGauge()).toBeTruthy();
+        expect(screen.queryByLabelText("Prelim target grade")).toBeNull();
+        expect(screen.queryAllByLabelText(/^Private score for/)).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: "+ Add Custom Task" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Target grade sandbox" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Plan in sandbox" })).toBeNull();
+    });
+
+    it("celebrates the official grade only", async () => {
+        // The student's own score lifts the expected grade over the target.
+        const enrolment = withGradeStatus(withTarget({ desiredFinalGrade: 95 }), "under_review");
+        enrolment.grades.prelim.AT[0].officialScore = 18; // official 90%
+        renderPage(enrolment);
+        await summary();
+        for (const name of ["TLA 1 - Lab Exercise 1", "Prelim Exam"]) {
+            const input = screen.getByLabelText(`Private score for ${name}`);
+            fireEvent.change(input, { target: { value: "100" } });
+            await act(async () => {
+                fireEvent.blur(input);
+            });
+        }
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("shows the subject as it is now when a score is refused because it just closed", async () => {
+        let closed = false;
+        renderPage(seed, undefined, {
+            "GET /enrolments/:id": () => ({
+                data: closed ? withGradeStatus(seed, "finalized") : seed,
+            }),
+            "PUT /enrolments/:id/scores/:taskId": () => {
+                closed = true;
+                return {
+                    status: 403,
+                    data: {
+                        message:
+                            "The grades of this subject are finalized, so it can't be changed.",
+                    },
+                };
+            },
+        });
+        const input = await screen.findByLabelText("Private score for TLA 1 - Lab Exercise 1");
+        fireEvent.change(input, { target: { value: "88" } });
+        await act(async () => {
+            fireEvent.blur(input);
+        });
+
+        expect(within(await summary()).getByRole("heading", { name: "Final grade" })).toBeTruthy();
+        expect(screen.queryAllByLabelText(/^Private score for/)).toHaveLength(0);
+        expect(screen.queryByText(/88/)).toBeNull();
+        // The grade went back to the target it had reached: nothing to celebrate.
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 });

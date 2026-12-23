@@ -164,4 +164,36 @@ describe("ParentStudent (T-JM-77)", () => {
             "/parent",
         );
     });
+
+    describe("final grades by status (F27, T-JM-121)", () => {
+        const released = (gradeStatus) => ({
+            "GET /parent/students/:id/enrolments": () => ({
+                data: [{ ...SUBJECT, class: { ...SUBJECT.class, gradeStatus } }],
+            }),
+        });
+
+        it.each([
+            ["under_review", "Under review", "Final"],
+            ["finalized", "Final", "Under review"],
+        ])("says so for a grade that is %s", async (status, badge, other) => {
+            await renderAt("/parent/students/3", released(status));
+            const item = (await screen.findByText("QA203 Web Development")).closest("li");
+            expect(within(item).getByText(badge)).toBeTruthy();
+            expect(within(item).queryByText(other)).toBeNull();
+        });
+
+        it("says so on the subject's final grade, not on its term grade", async () => {
+            await renderAt("/parent/students/3?subject=7", released("under_review"));
+            const tile = (await screen.findByText("Final grade")).parentElement;
+            expect(within(tile).getByText("Under review")).toBeTruthy();
+            expect(screen.getAllByText("Under review")).toHaveLength(1);
+        });
+
+        it("says nothing while scores are being entered", async () => {
+            await renderAt("/parent/students/3", released("entering"));
+            await screen.findByText("QA203 Web Development");
+            expect(screen.queryByText("Under review")).toBeNull();
+            expect(screen.queryByText("Final")).toBeNull();
+        });
+    });
 });

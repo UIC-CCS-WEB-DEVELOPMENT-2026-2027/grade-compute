@@ -287,6 +287,30 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         expect(server.callsTo("GET", "/parent/students/105/enrolments")[0].query).toEqual({});
     });
 
+    it("says beside a subject's grade whether it is under review or final", async () => {
+        const withStatus = (id, subjectCode, gradeStatus) => ({
+            ...SUBJECT,
+            id,
+            class: { ...SUBJECT.class, subjectCode, gradeStatus },
+        });
+        await renderPage({
+            "GET /parent-links": () => ({ data: [link(5, "approved")] }),
+            "GET /parent/students/:id/enrolments": () => ({
+                data: [
+                    withStatus(7, "QA203", "entering"),
+                    withStatus(8, "QA204", "under_review"),
+                    withStatus(9, "QA205", "finalized"),
+                ],
+            }),
+        });
+
+        const row = (code) => screen.getByText(code).closest("li");
+        await screen.findByText("QA203");
+        expect(within(row("QA204")).getByText("Under review")).toBeTruthy();
+        expect(within(row("QA205")).getByText("Final")).toBeTruthy();
+        expect(within(row("QA203")).queryByText(/^(Under review|Final)$/)).toBeNull();
+    });
+
     it("says when a linked student has no official subjects this semester", async () => {
         await renderPage({
             "GET /parent-links": () => ({ data: [link(5, "approved")] }),

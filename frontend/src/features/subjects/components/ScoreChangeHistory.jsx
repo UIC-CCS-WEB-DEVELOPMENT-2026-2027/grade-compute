@@ -9,18 +9,11 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { useApiData } from "@/hooks/useApiData";
+import { formatWhen } from "@/lib/format";
 import { fetchScoreChanges } from "@/services/enrolments";
 
 function formatScore(score) {
     return score === null || score === undefined ? "no score" : String(score);
-}
-
-function formatWhen(changedAt) {
-    return new Date(changedAt).toLocaleString("en-PH", {
-        timeZone: "Asia/Manila",
-        dateStyle: "medium",
-        timeStyle: "short",
-    });
 }
 
 function ChangeItem({ change }) {

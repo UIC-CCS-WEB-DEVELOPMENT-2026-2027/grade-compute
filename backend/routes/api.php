@@ -85,6 +85,7 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::middleware('role:student')->group(function () {
         Route::get('/enrolments', [EnrolmentController::class, 'index']);
         Route::post('/enrolments', [EnrolmentController::class, 'store']);
+        Route::get('/enrolments/semesters', [EnrolmentController::class, 'semesters']);
         Route::get('/enrolments/{enrolment}', [EnrolmentController::class, 'show']);
         Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy']);
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware('throttle:join');

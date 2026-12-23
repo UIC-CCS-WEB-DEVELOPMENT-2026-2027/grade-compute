@@ -5,6 +5,7 @@ import { fakeApi } from "@/test/api";
 import {
     SEMESTER_KEYS,
     fetchCurrentSemester,
+    fetchStudentSemesters,
     formatAcademicYear,
     getSemesterName,
     parseSemesterId,
@@ -50,5 +51,16 @@ describe("fetchCurrentSemester", () => {
             semester: "first",
             academicYear: "2026-2027",
         });
+    });
+});
+
+describe("fetchStudentSemesters", () => {
+    it("reads the student's semesters from the API", async () => {
+        const semesters = [
+            { semester: "first", academicYear: "2026-2027", isCurrent: true },
+            { semester: "summer", academicYear: "2025-2026", isCurrent: false },
+        ];
+        fakeApi({ "GET /enrolments/semesters": () => ({ data: semesters }) });
+        await expect(fetchStudentSemesters()).resolves.toEqual(semesters);
     });
 });

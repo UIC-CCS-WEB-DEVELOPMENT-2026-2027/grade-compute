@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
-import { makeApiEnrolments } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireRole } from "@/app/RequireRole";
 import { RequireStudent } from "@/app/RequireStudent";
@@ -57,6 +57,14 @@ describe("enrolled subjects", () => {
                 .getByRole("link", { name: /IT101 - Computer Systems Servicing/ })
                 .getAttribute("href"),
         ).toBe("/student/subject/101");
+    });
+
+    it("offers no Remove for a subject the student can't change (F27)", async () => {
+        const [enrolment] = makeApiEnrolments();
+        fakeApi({ "GET /enrolments": () => ({ data: [withGradeStatus(enrolment, "finalized")] }) });
+        renderSidebar();
+        await screen.findByRole("link", { name: /IT101 - Computer Systems Servicing/ });
+        expect(removeButtons()).toEqual([]);
     });
 
     it("shows the list's shape while it loads", () => {

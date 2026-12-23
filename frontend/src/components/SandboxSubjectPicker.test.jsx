@@ -25,4 +25,30 @@ describe("SandboxSubjectPicker", () => {
         fireEvent.click(link);
         expect(onClose).toHaveBeenCalled();
     });
+
+    const row = (enrolmentId, subjectCode, canPlan) => ({
+        enrolmentId,
+        subjectCode,
+        subjectName: `Subject ${subjectCode}`,
+        expectedGrade: null,
+        canPlan,
+    });
+    const renderPicker = (subjects) =>
+        render(
+            <MemoryRouter>
+                <SandboxSubjectPicker subjects={subjects} onClose={() => {}} />
+            </MemoryRouter>,
+        );
+
+    it("lists only the subjects whose sandbox is open (F27)", () => {
+        renderPicker([row(1, "IT101", true), row(2, "IT102", false)]);
+        expect(screen.getAllByRole("listitem")).toHaveLength(1);
+        expect(screen.getByText("Subject IT101")).toBeTruthy();
+    });
+
+    it("says why when every subject's sandbox is closed", () => {
+        renderPicker([row(2, "IT102", false)]);
+        expect(screen.getByText("No subjects to plan")).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "Add subject" })).toBeNull();
+    });
 });

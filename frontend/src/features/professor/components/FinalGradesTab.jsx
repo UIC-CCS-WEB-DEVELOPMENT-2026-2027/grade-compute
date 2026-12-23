@@ -14,14 +14,10 @@ import { FinalizeGradesDialog } from "@/features/professor/components/FinalizeGr
 import { ReleaseGradesDialog } from "@/features/professor/components/ReleaseGradesDialog";
 import { ReopenGradesDialog } from "@/features/professor/components/ReopenGradesDialog";
 import { ValueList } from "@/features/professor/components/ValueList";
-import {
-    STATUS_LABELS,
-    formatDay,
-    formatWhen,
-    missingText,
-} from "@/features/professor/lib/gradeStatus";
+import { STATUS_LABELS, missingText } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { formatDay, formatWhen } from "@/lib/format";
 import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { fetchGradeStatus, finalizeGrades, releaseGrades, reopenGrades } from "@/services/classes";
 

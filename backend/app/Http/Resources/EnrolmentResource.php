@@ -6,6 +6,7 @@ use App\Models\Enrolment;
 use App\Models\Score;
 use App\Models\Task;
 use App\Models\TermPlan;
+use App\Support\StudentEdits;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,6 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *   student's custom tasks, each with its official and self-reported score.
  * - `targetGradeSandbox` holds the record's target and, per term, the term
  *   target, the sandbox target, the sandbox criteria and the draft scores.
+ * - `canEdit` is false once the student can't change the subject (F27).
  *
  * Load it with Enrolment::withRecord().
  *
@@ -46,7 +48,16 @@ class EnrolmentResource extends JsonResource
                 'units' => $class->units,
                 'gradingPeriods' => $class->grading_periods,
                 'status' => $class->status,
+                'gradeStatus' => $class->grade_status,
+                'releasedAt' => $class->released_at?->toJSON(),
+                'reviewUntil' => $class->review_until?->toDateString(),
+                'finalizedAt' => $class->finalized_at?->toJSON(),
+                'reopened' => $class->lastReopening === null ? null : [
+                    'at' => $class->lastReopening->created_at->toJSON(),
+                    'reason' => $class->lastReopening->reason,
+                ],
             ],
+            'canEdit' => StudentEdits::reasonClosed($this->resource) === null,
             'rule' => new ComputationRuleResource($class->computationRule),
             'targetGradeSandbox' => $this->targetGradeSandbox(),
             'grades' => $this->grades(),

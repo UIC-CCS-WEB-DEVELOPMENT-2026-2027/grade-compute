@@ -12,7 +12,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { resolveColor } from "@/lib/dom/cssColor";
 import { getCriteriaColor } from "@/lib/rules";
-import { getChartScale, getCoursesHistory, PASSING_GRADE } from "@/lib/history";
+import { describeTarget, getChartScale, getCoursesHistory, PASSING_GRADE } from "@/lib/history";
 import { TERMS, getTermLabel } from "@/lib/terms";
 import { HistoryTooltip } from "@/components/history-chart/HistoryTooltip";
 import { usePointHover } from "@/hooks/usePointHover";
@@ -105,7 +105,7 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
         .map((course) => (
             <HistoryTable
                 key={course.enrolmentId}
-                caption={`${course.subjectCode} ${course.subjectName} · target ${course.target}%`}
+                caption={`${course.subjectCode} ${course.subjectName} · ${describeTarget(course)}`}
                 points={course.points}
                 actionLabel="Open task"
                 onSelect={(point) => openTask(course, point)}
@@ -201,7 +201,7 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
                                         ? "no scores"
                                         : course.reachedIndex >= 0
                                           ? "target reached"
-                                          : `target ${course.target}%`}
+                                          : describeTarget(course)}
                                 </small>
                             </Toggle>
                         ))}
@@ -221,7 +221,7 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
                         ariaLabel={`${termLabel} grade after each task for ${plotted
                             .map(
                                 (course) =>
-                                    `${course.subjectCode} (latest ${formatGrade(course.points.at(-1)?.grade)}, target ${course.target}%)`,
+                                    `${course.subjectCode} (latest ${formatGrade(course.points.at(-1)?.grade)}, ${describeTarget(course)})`,
                             )
                             .join(", ")}. The same data is in the table below.`}
                         overlay={<HistoryTooltip store={store} />}

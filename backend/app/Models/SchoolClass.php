@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One section of a subject in one semester. Named SchoolClass because `class` is a
@@ -179,6 +180,13 @@ class SchoolClass extends Model
     public function gradeStatusChanges(): HasMany
     {
         return $this->hasMany(GradeStatusChange::class)->latest('id');
+    }
+
+    /** The last time its professor reopened its final grades, if ever. */
+    public function lastReopening(): HasOne
+    {
+        return $this->hasOne(GradeStatusChange::class)
+            ->ofMany(['id' => 'max'], fn ($changes) => $changes->where('from_status', 'finalized'));
     }
 
     /** The class's sessions for attendance (spec/roles/professor.md §10). */

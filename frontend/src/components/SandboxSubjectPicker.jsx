@@ -21,7 +21,8 @@ function formatExpectedGrade(grade) {
     return grade === null ? "No grade yet" : `Expected ${formatGrade(grade, { decimals: 1 })}`;
 }
 
-// subjects: rows from getEnrolledSubjects() (enrolmentId, subjectCode, subjectName, expectedGrade).
+// subjects: rows from getEnrolledSubjects() (enrolmentId, subjectCode, subjectName, expectedGrade,
+// canPlan). Only those whose sandbox is open are listed (F27).
 // currentEnrolmentId: the subject the student is viewing, listed first.
 // termKey: term to open, e.g. "midterm" (optional).
 // onClose(): closes the picker.
@@ -31,9 +32,10 @@ export function SandboxSubjectPicker({
     termKey = null,
     onClose,
 }) {
+    const open = subjects.filter((row) => row.canPlan);
     const ordered = [
-        ...subjects.filter((row) => row.enrolmentId === currentEnrolmentId),
-        ...subjects.filter((row) => row.enrolmentId !== currentEnrolmentId),
+        ...open.filter((row) => row.enrolmentId === currentEnrolmentId),
+        ...open.filter((row) => row.enrolmentId !== currentEnrolmentId),
     ];
     const query = termKey ? `?term=${termKey}` : "";
 
@@ -59,7 +61,12 @@ export function SandboxSubjectPicker({
                         target.
                     </DialogDescription>
                 </DialogHeader>
-                {ordered.length === 0 ? (
+                {subjects.length > 0 && ordered.length === 0 ? (
+                    <EmptyState
+                        title="No subjects to plan"
+                        description="The sandbox closes once a subject's final grades are released."
+                    />
+                ) : ordered.length === 0 ? (
                     <EmptyState
                         title="No subjects yet"
                         description="Add a subject to plan its target grade here."

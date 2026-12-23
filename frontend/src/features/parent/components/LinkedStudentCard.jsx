@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { GradeStatusBadge } from "@/features/parent/components/GradeStatusBadge";
+import { GradeStatusBadge } from "@/components/GradeStatusBadge";
+import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
 import { getOfficialSubjects } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
@@ -73,11 +74,12 @@ export function LinkedStudentCard({ link, semester, onRemove }) {
                                 {subject.name}
                             </span>
                         </span>
-                        <span className="flex items-center gap-3">
+                        <span className="flex flex-wrap items-center gap-3">
                             <span className="type-body font-semibold tabular-nums text-foreground">
                                 {formatGrade(subject.finalGrade, { decimals: 1 })}
                             </span>
                             <GradeStatusBadge status={subject.status} />
+                            <GradeStageBadge stage={subject.stage} />
                         </span>
                     </li>
                 ))}

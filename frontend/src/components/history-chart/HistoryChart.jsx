@@ -44,6 +44,7 @@ const LEGEND_MARKS = {
 // target / targetLabel: the dashed target line. termLabel: e.g. "Prelim".
 // onSelect(point): called when a real point is clicked (go to that task).
 // heightClass: the plot height as a Tailwind class.
+// officialOnly: the points are official scores alone (a released subject, F27).
 export function HistoryChart({
     points,
     planPoints = [],
@@ -55,6 +56,7 @@ export function HistoryChart({
     onSelect,
     heightClass = "h-75",
     passingGrade = PASSING_GRADE,
+    officialOnly = false,
 }) {
     const { plotRef, store, show, hide } = usePointHover();
     // What each dot needs to open and close the tooltip.
@@ -63,8 +65,9 @@ export function HistoryChart({
     if (points.length === 0 && plan.length === 0) {
         return (
             <HistoryEmpty>
-                No scored tasks for {termLabel} yet. Add a score in Current Term Records and it will
-                appear here.
+                {officialOnly
+                    ? `No official scores for ${termLabel}.`
+                    : `No scored tasks for ${termLabel} yet. Add a score in Current Term Records and it will appear here.`}
             </HistoryEmpty>
         );
     }
@@ -98,7 +101,7 @@ export function HistoryChart({
 
     const legendItems = [
         ["official", "Official score"],
-        ["self", "Your score"],
+        !officialOnly && ["self", "Your score"],
         hasGhosts && ["ghost", "Your entry before the official score"],
         plan.length > 0 && ["plan", "Plan for remaining tasks"],
         target !== null && ["target", `${targetLabel} ${formatGrade(target)}`],
