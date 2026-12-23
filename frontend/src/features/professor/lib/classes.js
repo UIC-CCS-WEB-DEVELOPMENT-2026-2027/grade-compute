@@ -4,6 +4,26 @@
 // an edit changed. Pure functions.
 import { SEMESTER_KEYS, getSemesterName, formatAcademicYear } from "@/services/semesters";
 
+// The settings' names and choices, on their forms and on a finalized class.
+export const GRADING_PERIOD_LABELS = {
+    "prelim-midterm-finals": "Prelim, Midterm and Finals",
+    "whole-course": "One period for the whole course",
+    "three-terms": "Term 1 to Term 3",
+};
+export const SCHOOL_LEVEL_LABELS = {
+    "": "Not set",
+    college: "College",
+    "senior-high": "Senior high",
+    "junior-high": "Junior high",
+    elementary: "Elementary",
+};
+export const ATTENDANCE_LABELS = {
+    absentWeight: "An absence counts",
+    lateWeight: "A late counts",
+    consultAfter: "Consult after (absences)",
+    dropAfter: "Drop after (absences)",
+};
+
 // Each text field, its longest length and the form's name for it.
 const TEXT_FIELDS = {
     subjectCode: [20, "subject code"],

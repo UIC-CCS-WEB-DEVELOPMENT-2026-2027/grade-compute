@@ -252,7 +252,13 @@ const leavesOf = (node) => (node.children.length ? node.children.flatMap(leavesO
 //   { kind: "criterion", id, label, share } for each criterion (a parent after
 //   its children), then { kind: "term" }, and "scale" and "descriptor" when
 //   the rule has a grade scale or descriptors
-export function getSheetColumns(rule, recordTasks, term, collapsed = new Set()) {
+export function getSheetColumns(
+    rule,
+    recordTasks,
+    term,
+    collapsed = new Set(),
+    { readOnly = false } = {},
+) {
     const tree = criteriaTree(rule);
     const depth = Math.max(1, ...tree.flatMap(leavesOf).map((leaf) => leaf.depth));
     // Each leaf with the outermost collapsed criterion it's under (T-JM-88), if any.
@@ -291,13 +297,17 @@ export function getSheetColumns(rule, recordTasks, term, collapsed = new Set()) 
         own.forEach((recordTask) =>
             raw.push({ ref: recordTask.ref, leafId: leaf.id, leafName: leaf.name, recordTask }),
         );
-        raw.push({
-            ref: placeholderRef(term, leaf.id),
-            leafId: leaf.id,
-            leafName: leaf.name,
-            placeholder: true,
-        });
-        width[leaf.id] = own.length + 1;
+        // Read-only, the + column only holds the place of a criterion without tasks.
+        const withPlaceholder = !readOnly || own.length === 0;
+        if (withPlaceholder) {
+            raw.push({
+                ref: placeholderRef(term, leaf.id),
+                leafId: leaf.id,
+                leafName: leaf.name,
+                placeholder: true,
+            });
+        }
+        width[leaf.id] = own.length + (withPlaceholder ? 1 : 0);
     }
     const span = (node) =>
         collapsed.has(node.id)

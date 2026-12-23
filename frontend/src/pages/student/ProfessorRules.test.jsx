@@ -34,6 +34,7 @@ function makeRules() {
             ],
         },
         { ...standard, id: 2, ruleName: "School Template", isTemplate: true, canEdit: false },
+        { ...standard, id: 3, ruleName: "Locked Rule", isLocked: true },
     ];
 }
 
@@ -85,5 +86,17 @@ describe("a professor's rule pages", () => {
             ),
         ).toBeTruthy();
         expect(screen.getByText("2 students")).toBeTruthy();
+    });
+
+    it("only duplicates a rule a finalized class uses (T-JM-120)", async () => {
+        await renderAt("/professor/rules/3");
+        expect(
+            await screen.findByText(
+                "A finalized class uses this rule. Duplicate it to make changes.",
+            ),
+        ).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Duplicate" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
     });
 });

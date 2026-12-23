@@ -64,6 +64,7 @@ function renderRecord({
     roster = ROSTER,
     entry = "/professor/classes/4?tab=scores",
     schoolClass = CLASS,
+    ...props
 } = {}) {
     const server = fakeApi({
         "GET /classes/:id/students": () => ({ data: roster }),
@@ -71,7 +72,7 @@ function renderRecord({
         ...routes,
     });
     const router = createMemoryRouter(
-        [{ path: "*", element: <ClassRecord schoolClass={schoolClass} /> }],
+        [{ path: "*", element: <ClassRecord schoolClass={schoolClass} {...props} /> }],
         { initialEntries: [entry] },
     );
     render(<RouterProvider router={router} />);
@@ -928,5 +929,101 @@ describe("ClassRecord shortcuts", () => {
         // In the sheet itself the keys still undo.
         press(lab("Ben Dela Cruz"), "z", { ctrlKey: true });
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+    });
+});
+
+describe("ClassRecord, finalized (T-JM-120)", () => {
+    const CLOSED = "The grades of this class are finalized. Reopen them to make changes.";
+    const TWO_DAYS = [
+        { id: 3, term: "prelim", heldOn: "2026-11-02", marks: { 10: "present", 11: "absent" } },
+    ];
+    const ATTENDANCE = { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 };
+    const paste = (text) =>
+        fireEvent.paste(document.activeElement, { clipboardData: { getData: () => text } });
+    const menuOf = async (name) => {
+        fireEvent.click(screen.getByRole("button", { name }));
+        const items = await screen.findAllByRole("menuitem");
+        return items.map((item) => item.textContent);
+    };
+
+    it("takes no typing, clearing, filling or pasting, and says why", async () => {
+        renderRecord({ readOnly: true });
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        expect(ana.getAttribute("aria-readonly")).toBe("true");
+
+        press(ana, "4");
+        expect(ana.querySelector("input")).toBeNull();
+        expect(screen.getByRole("status", { name: "Sheet message" }).textContent).toBe(CLOSED);
+        press(ana, "Delete");
+        fireEvent.doubleClick(ana);
+        expect(ana.querySelector("input")).toBeNull();
+        paste("12");
+        press(ana, "ArrowDown", { shiftKey: true });
+        press(document.activeElement, "d", { ctrlKey: true });
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(screen.getByLabelText(/^Ben Dela Cruz · Lab 1/).readOnly).toBe(true);
+    });
+
+    it("has no Save, reason, undo, fill or + column, and its menus only look", async () => {
+        renderRecord({
+            readOnly: true,
+            schoolClass: { ...CLASS, attendance: ATTENDANCE },
+            routes: { "GET /classes/:id/attendance": () => ({ data: TWO_DAYS }) },
+        });
+        const sheet = await findGrid();
+        expect(screen.getByText("Finalized")).toBeTruthy();
+        [/^Save/, "Undo", "Redo", "Clear", "Fill down", "Fill right", "Discard changes"].forEach(
+            (name) => expect(screen.queryByRole("button", { name })).toBeNull(),
+        );
+        expect(screen.queryByLabelText(/^Reason for changing/)).toBeNull();
+        expect(within(sheet).queryByRole("columnheader", { name: /^Add / })).toBeNull();
+        expect(screen.queryByRole("button", { name: /^Menu for Nov 2/ })).toBeNull();
+        expect(await menuOf("Menu for Lab 1")).toEqual(["Select column", "Hide the Labs columns"]);
+    });
+
+    it("still moves, selects and copies", async () => {
+        renderRecord({ readOnly: true });
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "Enter");
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(document.activeElement, "ArrowUp", { shiftKey: true });
+        const copied = {};
+        fireEvent.copy(document.activeElement, {
+            clipboardData: { setData: (type, text) => (copied[type] = text) },
+        });
+        expect(copied["text/plain"]).toBe("45\n");
+        press(document.activeElement, " ", { shiftKey: true });
+        expect(cellOf("Ana Cruz", "Lab 1").getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("keeps what was typed when the save is refused because the class was finalized", async () => {
+        const refused = [];
+        renderRecord({
+            onRefused: () => refused.push(true),
+            routes: {
+                "PUT /classes/:id/record": () => ({ status: 403, data: { message: CLOSED } }),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        await act(async () => {
+            fireEvent.click(saveButton());
+        });
+        expect(screen.getByRole("status", { name: "Sheet message" }).textContent).toBe(CLOSED);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("40");
+        expect(refused).toEqual([true]);
+    });
+
+    it("reports how many changes aren't saved", async () => {
+        const counts = [];
+        renderRecord({ onUnsavedChange: (count) => counts.push(count) });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        expect(counts.at(-1)).toBe(1);
+        enter("Ana Cruz", "Lab 1", "45");
+        expect(counts.at(-1)).toBe(0);
     });
 });

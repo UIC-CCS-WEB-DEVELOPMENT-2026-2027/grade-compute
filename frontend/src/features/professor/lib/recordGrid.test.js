@@ -122,6 +122,44 @@ describe("the grid's rows and columns", () => {
         expect(isEditable(LAYOUT, cell(10, "computed:0"))).toBe(false);
     });
 
+    it("types into nothing when read-only, with a + column only where a criterion has no tasks (T-JM-120)", () => {
+        const columns = getSheetColumns(
+            RULE,
+            getRecordTasks(TASKS.slice(0, 2), EMPTY_EDITS),
+            "prelim",
+            new Set(["computed"]),
+            { readOnly: true },
+        );
+        expect(columns.groupRows[0].map((group) => group.colSpan)).toEqual([2, 1]);
+        const layout = getGridLayout({
+            columns,
+            sessions: null,
+            rowIds: [10, 11],
+            itemsBelow: false,
+            withOutcomes: false,
+            readOnly: true,
+        });
+        expect(layout.columns.map((column) => column.kind)).toEqual([
+            "name",
+            "task",
+            "task",
+            "add",
+            "folded",
+        ]);
+        // The empty criterion's column holds its place and does nothing.
+        expect(cellKind(layout, cell("title", "add:+prelim:exam"))).toBeNull();
+        expect(isEditable(layout, cell(10, "task:1"))).toBe(false);
+        // Tab leaves the sheet; the row and Ctrl+Home still find the scores.
+        expect(moveFrom(layout, cell(10, "task:1"), "Tab")).toEqual({ out: true });
+        expect(moveFrom(layout, cell(11, "task:2"), "Home", { ctrl: true })).toEqual(
+            cell(10, "task:1"),
+        );
+        expect(rowSelection(layout, 10)).toEqual({
+            anchor: cell(10, "task:2"),
+            focus: cell(10, "task:1"),
+        });
+    });
+
     it("locks a deleted task's cells, and lets a new session's date be typed", () => {
         const deleted = layoutOf({ edits: { ...EMPTY_EDITS, deletedTasks: { 2: true } } });
         expect(cellKind(deleted, cell(10, "task:2"))).toBe("locked");

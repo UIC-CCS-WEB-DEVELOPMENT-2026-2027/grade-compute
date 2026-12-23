@@ -1,6 +1,7 @@
 // A class's Students tab below its class code (spec/roles/professor.md §3,
 // T-JM-66): add a student by email, the roster, and the class's missing tasks.
-// The roster is read again after any change.
+// The roster is read again after any change. A finalized class's roster can
+// only be read (§15, T-JM-120).
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -8,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AddStudentForm } from "@/features/professor/components/AddStudentForm";
 import { MissingTasksCard } from "@/features/professor/components/MissingTasksCard";
 import { RosterList } from "@/features/professor/components/RosterList";
+import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchRoster } from "@/services/classes";
 
@@ -36,7 +38,11 @@ export function ClassStudents({ schoolClass }) {
         list = (
             <EmptyState
                 title="No students yet"
-                description="Students show here once they join with the class code, or once you add them by email."
+                description={
+                    isFinalized(schoolClass)
+                        ? "This class was finalized without students."
+                        : "Students show here once they join with the class code, or once you add them by email."
+                }
             />
         );
     } else {
@@ -50,7 +56,9 @@ export function ClassStudents({ schoolClass }) {
 
     return (
         <div className="flex flex-col gap-6">
-            <AddStudentForm classId={schoolClass.id} onAdded={read.reload} />
+            {!isFinalized(schoolClass) && (
+                <AddStudentForm classId={schoolClass.id} onAdded={read.reload} />
+            )}
             {list}
         </div>
     );

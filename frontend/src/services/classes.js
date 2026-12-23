@@ -1,6 +1,7 @@
 // A professor's classes, through the API (spec/api.md §5.6, T-JM-65). A class
 // comes as { id, subjectCode, subjectName, programSection, semester,
-// academicYear, units, status, joinCode, studentCount, rule, updatedAt }.
+// academicYear, units, status, joinCode, studentCount, rule, gradeStatus
+// ("entering", "under_review" or "finalized"), updatedAt }.
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/classes: the professor's classes in one semester (default: the
@@ -98,5 +99,38 @@ export async function fetchClassScoreChanges(classId, { signal } = {}) {
 // term, heldOn, marks: { enrolmentId: "present" | "late" | "absent" } }.
 export async function fetchAttendance(classId, { signal } = {}) {
     const response = await api.get(`/classes/${classId}/attendance`, { signal });
+    return response.data.data;
+}
+
+// GET /api/classes/{id}/grades: the class's final grades (spec/api.md §5.10,
+// T-JM-120), { status, releasedAt, reviewUntil, finalizedAt, missingScores:
+// [{ taskId, title, term, count }], history: [{ from, to, reason, changedBy,
+// changedAt }] }. The three moves below answer the same, as it is after them;
+// 409 when the grades have already moved on.
+export async function fetchGradeStatus(classId, { signal } = {}) {
+    const response = await api.get(`/classes/${classId}/grades`, { signal });
+    return response.data.data;
+}
+
+// POST /api/classes/{id}/grades/release: entering scores to under review.
+// reviewUntil: "2026-11-20" or null.
+export async function releaseGrades(classId, reviewUntil) {
+    const response = await api.post(`/classes/${classId}/grades/release`, { reviewUntil });
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/classes/{id}/grades/finalize: under review to finalized.
+export async function finalizeGrades(classId) {
+    const response = await api.post(`/classes/${classId}/grades/finalize`);
+    notifyDataChanged();
+    return response.data.data;
+}
+
+// POST /api/classes/{id}/grades/reopen: finalized back to under review, with
+// the reason the students see.
+export async function reopenGrades(classId, reason) {
+    const response = await api.post(`/classes/${classId}/grades/reopen`, { reason });
+    notifyDataChanged();
     return response.data.data;
 }

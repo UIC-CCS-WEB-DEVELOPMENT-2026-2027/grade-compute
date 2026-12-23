@@ -3,7 +3,9 @@
 // details, with a tab per part (?tab=): Students (the class code, the roster
 // and missing tasks), Class record (?tab=scores: the sheets of tasks, official
 // scores, grades and attendance; ?tab=attendance opens it too, T-JM-87) and
-// Class settings. Once opened, the class record stays mounted while another
+// Class settings, and Final grades (?tab=grades, §15, T-JM-120). A finalized
+// class shows its record read-only and its other parts without their forms.
+// Once opened, the class record stays mounted while another
 // tab shows, so its unsaved changes are kept (T-JM-95). The record opens in
 // full screen (T-JM-96): no sidebar, header, footer, back link, heading or
 // tabs, a choice kept in this browser; out of it, it fills the window below
@@ -24,9 +26,13 @@ import { ClassRecord } from "@/features/professor/components/ClassRecord";
 import { ClassStudents } from "@/features/professor/components/ClassStudents";
 import { AttendanceSettingsCard } from "@/features/professor/components/AttendanceSettingsCard";
 import { ClassGradingSettings } from "@/features/professor/components/ClassGradingSettings";
+import { ClassSettingsSummary } from "@/features/professor/components/ClassSettingsSummary";
+import { FinalGradesTab } from "@/features/professor/components/FinalGradesTab";
+import { FinalizedNotice } from "@/features/professor/components/FinalizedNotice";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
+import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
 import { cn } from "@/lib/utils";
 import { fetchClass } from "@/services/classes";
@@ -38,6 +44,7 @@ const TABS = [
     ["students", "Students"],
     ["scores", "Class record"],
     ["settings", "Class settings"],
+    ["grades", "Final grades"],
 ];
 
 export function ProfessorClassDetail() {
@@ -53,6 +60,8 @@ export function ProfessorClassDetail() {
     if (tab === "scores" && !recordOpened) setRecordOpened(true);
     const [fullScreenChoice, setFullScreenChoice] = useStoredChoice(FULL_SCREEN_KEY, ["on", "off"]);
     const onRecord = tab === "scores";
+    const [unsavedCount, setUnsavedCount] = useState(0);
+    const openTab = (key) => setSearchParams({ tab: key }, { replace: true });
     const fullScreen = onRecord && Boolean(schoolClass) && fullScreenChoice === "on";
 
     let body;
@@ -82,6 +91,8 @@ export function ProfessorClassDetail() {
             </div>
         );
     } else {
+        const closed = isFinalized(schoolClass);
+        const notice = closed && <FinalizedNotice onOpenGrades={() => openTab("grades")} />;
         body = (
             <div className={cn("flex flex-col gap-6", onRecord && "min-h-0 flex-1")}>
                 <div className={cn(fullScreen && "hidden")}>
@@ -95,24 +106,25 @@ export function ProfessorClassDetail() {
                 </div>
                 <Tabs
                     value={tab}
-                    onValueChange={(value) => setSearchParams({ tab: value }, { replace: true })}
+                    onValueChange={openTab}
                     className={cn("gap-6", onRecord && "min-h-0 flex-1")}
                 >
                     <TabsList
                         variant="line"
                         aria-label="Parts of this class"
                         className={cn(
-                            "h-auto flex-wrap group-data-horizontal/tabs:h-auto",
+                            "h-auto flex-wrap justify-start group-data-horizontal/tabs:h-auto",
                             fullScreen && "hidden",
                         )}
                     >
                         {TABS.map(([key, label]) => (
-                            <TabsTrigger key={key} value={key} className="tap:min-h-11">
+                            <TabsTrigger key={key} value={key} className="flex-none tap:min-h-11">
                                 {label}
                             </TabsTrigger>
                         ))}
                     </TabsList>
                     <TabsContent value="students" className="flex flex-col gap-6">
+                        {notice}
                         <JoinCodeCard schoolClass={schoolClass} onChanged={classRead.setData} />
                         <ClassStudents schoolClass={schoolClass} />
                     </TabsContent>
@@ -125,11 +137,19 @@ export function ProfessorClassDetail() {
                             schoolClass={schoolClass}
                             fullScreen={fullScreen}
                             onFullScreenChange={(on) => setFullScreenChoice(on ? "on" : "off")}
-                            onOpenPart={(part) => setSearchParams({ tab: part }, { replace: true })}
+                            onOpenPart={openTab}
+                            readOnly={closed}
+                            onUnsavedChange={setUnsavedCount}
+                            onRefused={classRead.reload}
                         />
                     </TabsContent>
                     <TabsContent value="settings">
-                        {rulesRead.data ? (
+                        {closed ? (
+                            <div className="flex flex-col gap-6">
+                                {notice}
+                                <ClassSettingsSummary schoolClass={schoolClass} />
+                            </div>
+                        ) : rulesRead.data ? (
                             <div className="flex flex-col gap-6">
                                 <ClassSettingsCard
                                     schoolClass={schoolClass}
@@ -154,6 +174,9 @@ export function ProfessorClassDetail() {
                         ) : (
                             <Skeleton className="h-64 w-full" />
                         )}
+                    </TabsContent>
+                    <TabsContent value="grades">
+                        <FinalGradesTab schoolClass={schoolClass} unsavedCount={unsavedCount} />
                     </TabsContent>
                 </Tabs>
             </div>

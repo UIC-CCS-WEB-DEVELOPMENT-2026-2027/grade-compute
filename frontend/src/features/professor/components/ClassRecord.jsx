@@ -9,7 +9,9 @@
 // Tasks and sessions are added with their + columns, and changed, edited and
 // deleted in place, all as unsaved changes that one Save stores, all or none,
 // with undo and redo through every one of them. Leaving the class's page with
-// unsaved changes asks first (T-JM-95), and so does closing the tab.
+// unsaved changes asks first (T-JM-95), and so does closing the tab. A
+// finalized class's record is read-only (§15, T-JM-120): moving, selecting,
+// sorting and copying work, and nothing can be typed, added or saved.
 import { useEffect, useRef, useState } from "react";
 import { useBlocker, useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
@@ -60,6 +62,7 @@ import { SummarySheet } from "@/features/professor/components/SummarySheet";
 import { TaskForm } from "@/features/professor/components/TaskForm";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
+import { CLOSED_MESSAGE, formatWhen } from "@/features/professor/lib/gradeStatus";
 import {
     EMPTY_EDITS,
     addNewTask,
@@ -148,6 +151,7 @@ const ITEMS_ROW_KEY = "compugrade-record-items-row";
 const COLLAPSED_KEY = "compugrade-record-collapsed";
 const ZERO_NOTE = "This rule already counts empty tasks as 0.";
 const READ_ONLY = "This column is worked out from the scores.";
+const NO_OUTCOMES_CLOSED = "No course outcomes.";
 const NO_OUTCOMES = "No course outcomes yet. Mark criteria as course outcomes in Class settings.";
 // The header rows' height, so a cell scrolled to stays out from under them:
 // the group rows and the two task rows, 32px each (44px on touch screens).
@@ -170,14 +174,6 @@ const NO_ERRORS = { tasks: {}, cells: {}, sessions: {}, marks: {} };
 const NO_ATTENDANCE_ERRORS = { sessions: {}, marks: {} };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-function formatWhen(iso) {
-    return new Intl.DateTimeFormat("en-PH", {
-        timeZone: "Asia/Manila",
-        dateStyle: "medium",
-        timeStyle: "short",
-    }).format(new Date(iso));
-}
 
 // The class's tasks (or sessions) with the ones a save answered, and without
 // the ones it deleted, until they're read again.
@@ -206,16 +202,33 @@ const PARTS = [
     ["students", "Students"],
     ["scores", "Class record"],
     ["settings", "Class settings"],
+    ["grades", "Final grades"],
 ];
+// What a read-only record's keys and buttons can't do.
+const EDIT_ACTIONS = new Set(["add", "clear", "fillDown", "fillRight", "readonly"]);
+
+// Tells the class's page how many changes aren't saved, once they're counted.
+function UnsavedReport({ count, onChange }) {
+    useEffect(() => {
+        onChange(count);
+    }, [count, onChange]);
+    return null;
+}
 
 // schoolClass: the class, with its rule, tasks and course outcomes.
 // fullScreen and onFullScreenChange(on): the record in full screen (T-JM-96).
 // onOpenPart(tab): opens another part of the class from full screen.
+// readOnly: the class is finalized. onUnsavedChange(count): how many changes
+// aren't saved. onRefused(): a save was refused because the class was
+// finalized meanwhile; what was typed stays.
 export function ClassRecord({
     schoolClass,
     fullScreen = false,
     onFullScreenChange = () => {},
     onOpenPart = () => {},
+    readOnly = false,
+    onUnsavedChange = () => {},
+    onRefused = () => {},
 }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const terms = getClassTerms(schoolClass.gradingPeriods);
@@ -400,6 +413,7 @@ export function ClassRecord({
     // Clears the save's message and an edited cell's API error: { tasks: ref,
     // cells: key, sessions: ref, marks: key }.
     function commit(next) {
+        if (readOnly) return;
         setPast((current) => [...current, edits].slice(-200));
         setFuture([]);
         setEdits(next);
@@ -411,7 +425,7 @@ export function ClassRecord({
     }
 
     function undo() {
-        if (!past.length) return;
+        if (readOnly || !past.length) return;
         setFuture((current) => [edits, ...current]);
         setEdits(past.at(-1));
         setPast((current) => current.slice(0, -1));
@@ -419,7 +433,7 @@ export function ClassRecord({
     }
 
     function redo() {
-        if (!future.length) return;
+        if (readOnly || !future.length) return;
         setPast((current) => [...current, edits]);
         setEdits(future[0]);
         setFuture((current) => current.slice(1));
@@ -461,6 +475,10 @@ export function ClassRecord({
     }
 
     async function handleSave() {
+        if (readOnly) {
+            setStatus(CLOSED_MESSAGE);
+            return;
+        }
         setStatus("");
         setAttempted(true);
         if (
@@ -496,6 +514,11 @@ export function ClassRecord({
             return;
         }
         if (!result.error) return;
+        if (result.error.status === 403) {
+            setStatus(result.error.message);
+            onRefused();
+            return;
+        }
         if (result.error.status === 409 && result.error.current) {
             const newerTasks = result.error.current.tasks ?? [];
             const newerCells = cellsFrom(result.error.current.scores ?? []);
@@ -549,9 +572,13 @@ export function ClassRecord({
     // The active term's sheet: its columns, its rows in the order shown (by
     // name, or as the last sort left them), and its grid.
     const isTerm = sheet !== "summary";
-    const columns = isTerm ? getSheetColumns(rule, recordTasks, sheet, collapsed) : null;
+    const columns = isTerm
+        ? getSheetColumns(rule, recordTasks, sheet, collapsed, { readOnly })
+        : null;
     const termSessions = isTerm ? recordSessions.filter((item) => item.term === sheet) : [];
-    const sessionColumns = settings ? [...termSessions, { placeholder: true }] : null;
+    const sessionColumns = settings
+        ? [...termSessions, ...(readOnly ? [] : [{ placeholder: true }])]
+        : null;
     const termIndex = columns ? columns.computed.findIndex((column) => column.kind === "term") : -1;
     const rowsData = isTerm
         ? sortRows(
@@ -582,6 +609,7 @@ export function ClassRecord({
               rowIds: rows.map((row) => row.id),
               itemsBelow: itemsRow === "below",
               withOutcomes: outcomes.length > 0,
+              readOnly,
           })
         : null;
     const selection = isTerm ? keepSelection(layout, selections[sheet] ?? null) : null;
@@ -776,6 +804,7 @@ export function ClassRecord({
     }
 
     function startEdit(cell, text, mode) {
+        if (readOnly) return;
         setStatus("");
         setCellEdit({ cell, text, mode, bar: false });
     }
@@ -864,7 +893,8 @@ export function ClassRecord({
 
     function handleAction(action, cell) {
         const column = columnOf(cell.column);
-        if (action === "add") addNext(column);
+        if (readOnly && EDIT_ACTIONS.has(action)) setStatus(CLOSED_MESSAGE);
+        else if (action === "add") addNext(column);
         else if (action === "unfold") toggleCollapsed(column.source?.foldedId ?? "computed");
         else if (action === "clear") clearSelection();
         else if (action === "fillDown") fill("down");
@@ -899,6 +929,16 @@ export function ClassRecord({
         }
         if (kind === "title" && column.kind === "task") {
             const task = taskOf(cell);
+            const hide = {
+                label: `Hide the ${column.source.leafName} columns`,
+                onSelect: () => toggleCollapsed(column.source.leafId),
+            };
+            if (readOnly) {
+                return [
+                    { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
+                    hide,
+                ];
+            }
             if (!task.task) return [];
             if (task.deleted) {
                 return [
@@ -913,10 +953,7 @@ export function ClassRecord({
                 { label: "Fill empty cells with 0", onSelect: () => fillZero(column) },
                 ...(zeroNote ? [{ label: zeroNote, note: true }] : []),
                 { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
-                {
-                    label: `Hide the ${column.source.leafName} columns`,
-                    onSelect: () => toggleCollapsed(column.source.leafId),
-                },
+                hide,
                 {
                     label: "Delete task…",
                     onSelect: () => setDeleting(task.task),
@@ -924,7 +961,12 @@ export function ClassRecord({
                 },
             ];
         }
-        if (column.kind === "session" && cell.row === "title" && column.source.session) {
+        if (
+            !readOnly &&
+            column.kind === "session" &&
+            cell.row === "title" &&
+            column.source.session
+        ) {
             const session = column.source.session;
             return column.deleted
                 ? [
@@ -981,14 +1023,23 @@ export function ClassRecord({
     // A cell's own menu (right-click, long-press, Shift+F10).
     function cellMenuItems(cell) {
         const kind = cellKind(layout, cell);
-        if (!["score", "mark", "locked", "computed", "name"].includes(kind)) return menuItems(cell);
+        const copyItem = { label: "Copy", onSelect: copyButton };
+        if (!["score", "mark", "locked", "computed", "name"].includes(kind)) {
+            // A finalized session's heading has nothing else to offer.
+            const onlyCopy = readOnly && columnOf(cell.column).kind === "session";
+            return onlyCopy ? [copyItem] : menuItems(cell);
+        }
         const history = historyOf(cell);
         return [
-            { label: "Copy", onSelect: copyButton },
-            { label: "Paste", onSelect: pasteButton },
-            { label: "Clear", onSelect: clearSelection },
-            { label: "Fill down", onSelect: () => fill("down") },
-            { label: "Fill right", onSelect: () => fill("right") },
+            copyItem,
+            ...(readOnly
+                ? []
+                : [
+                      { label: "Paste", onSelect: pasteButton },
+                      { label: "Clear", onSelect: clearSelection },
+                      { label: "Fill down", onSelect: () => fill("down") },
+                      { label: "Fill right", onSelect: () => fill("right") },
+                  ]),
             ...(history
                 ? [
                       {
@@ -1024,6 +1075,10 @@ export function ClassRecord({
     // columns; what didn't fit is counted.
     function pasteText(text) {
         if (!focus) return;
+        if (readOnly) {
+            setStatus(CLOSED_MESSAGE);
+            return;
+        }
         const kind = cellKind(layout, focus);
         const block = parsePaste(text);
         if (kind === "name") {
@@ -1270,6 +1325,7 @@ export function ClassRecord({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2" onKeyDown={handleRecordKeys}>
+            <UnsavedReport count={changeCount} onChange={onUnsavedChange} />
             <div ref={toolbarRef}>
                 <RecordToolbar
                     changeCount={changeCount}
@@ -1347,6 +1403,7 @@ export function ClassRecord({
                             </DropdownMenu>
                         )
                     }
+                    readOnly={readOnly}
                     fullScreen={{ on: fullScreen, onToggle: () => onFullScreenChange(!fullScreen) }}
                 />
             </div>
@@ -1379,7 +1436,7 @@ export function ClassRecord({
                         onEscape={() => setCellEdit(null)}
                         onShowChanges={() => showChanges(cellBarCell)}
                         inputRef={cellBarInputRef}
-                        marks={Boolean(cellBarCell) && cellKind(layout, cellBarCell) === "mark"}
+                        marks={cellBarEditable && cellKind(layout, cellBarCell) === "mark"}
                         onMark={(value) => {
                             writeCells([{ cell: cellBarCell, value }]);
                             const next = enterFrom(layout, cellBarCell);
@@ -1434,7 +1491,13 @@ export function ClassRecord({
                                             rows={rows}
                                             footers={footers}
                                             colors={getCriterionColors(ruleToTree(rule))}
-                                            outcomesNote={outcomes.length ? null : NO_OUTCOMES}
+                                            outcomesNote={
+                                                outcomes.length
+                                                    ? null
+                                                    : readOnly
+                                                      ? NO_OUTCOMES_CLOSED
+                                                      : NO_OUTCOMES
+                                            }
                                             passingGrade={settingsOfRule.passingGrade}
                                             selection={selection}
                                             editing={cellEdit && !cellEdit.bar ? cellEdit : null}

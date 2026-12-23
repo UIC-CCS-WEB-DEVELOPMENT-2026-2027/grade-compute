@@ -4,13 +4,16 @@
 // Keyboard shortcuts, View and Full screen. The buttons after Save are icons,
 // each with its name as a tooltip. To stay one row, the cell tools are one
 // Cell tools menu below 1280px, which on phones also holds Discard changes
-// and View; Save shows its icon and count below 768px.
+// and View; Save shows its icon and count below 768px. A finalized class's
+// record (§15, T-JM-120) has only what looks and copies: "Finalized" stands
+// where Save was, and Discard changes stays while something typed is unsaved.
 import {
     ArrowDownToLineIcon,
     ArrowRightToLineIcon,
     CopyIcon,
     EraserIcon,
     EyeIcon,
+    LockIcon,
     Maximize2Icon,
     Minimize2Icon,
     Redo2Icon,
@@ -20,6 +23,7 @@ import {
     WrenchIcon,
     XIcon,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -72,6 +76,7 @@ function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed, cla
 // reasonShown: on phones the reason takes its own line, only while a saved
 // score is changed. lead: what starts the row (full screen's class menu).
 // fullScreen: { on, onToggle }, the Full screen toggle that ends the row.
+// readOnly: nothing can be typed or saved.
 export function RecordToolbar({
     changeCount,
     saving,
@@ -91,7 +96,9 @@ export function RecordToolbar({
     shortcuts,
     lead = null,
     fullScreen = null,
+    readOnly = false,
 }) {
+    const canDiscard = !readOnly || changeCount > 0;
     const reasonField = (
         <Input
             id={reasonId}
@@ -113,42 +120,70 @@ export function RecordToolbar({
                 className="flex min-w-0 flex-wrap items-center gap-1 sm:flex-nowrap"
             >
                 {lead}
-                <Button
-                    type="button"
-                    data-save
-                    onClick={onSave}
-                    disabled={changeCount === 0 || saving}
-                    aria-label={saving ? "Saving…" : `Save ${plural(changeCount, "change")}`}
-                >
-                    {saving ? (
-                        <Spinner data-icon="inline-start" aria-hidden="true" />
-                    ) : (
-                        <SaveIcon data-icon="inline-start" aria-hidden="true" />
-                    )}
-                    <span className="hidden md:inline">
-                        {saving ? "Saving…" : `Save ${plural(changeCount, "change")}`}
-                    </span>
-                    <span className="md:hidden" aria-hidden="true">
-                        {changeCount}
-                    </span>
-                </Button>
-                <div
-                    className={cn(
-                        "order-last basis-full sm:order-none sm:w-40 sm:shrink-0 sm:basis-auto lg:w-48",
-                        !reasonShown && "hidden sm:block",
-                    )}
-                >
-                    {reasonField}
-                </div>
-                <ToolButton
-                    label="Discard changes"
-                    icon={XIcon}
-                    onClick={onDiscard}
-                    disabled={changeCount === 0 || saving}
-                    className="hidden sm:inline-flex"
-                />
-                <ToolButton label="Undo" icon={Undo2Icon} onClick={onUndo} disabled={!canUndo} />
-                <ToolButton label="Redo" icon={Redo2Icon} onClick={onRedo} disabled={!canRedo} />
+                {readOnly && (
+                    <Badge variant="secondary">
+                        <LockIcon data-icon="inline-start" aria-hidden="true" />
+                        Finalized
+                    </Badge>
+                )}
+                {!readOnly && (
+                    <>
+                        <Button
+                            type="button"
+                            data-save
+                            onClick={onSave}
+                            disabled={changeCount === 0 || saving}
+                            aria-label={
+                                saving ? "Saving…" : `Save ${plural(changeCount, "change")}`
+                            }
+                        >
+                            {saving ? (
+                                <Spinner data-icon="inline-start" aria-hidden="true" />
+                            ) : (
+                                <SaveIcon data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            <span className="hidden md:inline">
+                                {saving ? "Saving…" : `Save ${plural(changeCount, "change")}`}
+                            </span>
+                            <span className="md:hidden" aria-hidden="true">
+                                {changeCount}
+                            </span>
+                        </Button>
+                        <div
+                            className={cn(
+                                "order-last basis-full sm:order-none sm:w-40 sm:shrink-0 sm:basis-auto lg:w-48",
+                                !reasonShown && "hidden sm:block",
+                            )}
+                        >
+                            {reasonField}
+                        </div>
+                    </>
+                )}
+                {canDiscard && (
+                    <ToolButton
+                        label="Discard changes"
+                        icon={XIcon}
+                        onClick={onDiscard}
+                        disabled={changeCount === 0 || saving}
+                        className="hidden sm:inline-flex"
+                    />
+                )}
+                {!readOnly && (
+                    <>
+                        <ToolButton
+                            label="Undo"
+                            icon={Undo2Icon}
+                            onClick={onUndo}
+                            disabled={!canUndo}
+                        />
+                        <ToolButton
+                            label="Redo"
+                            icon={Redo2Icon}
+                            onClick={onRedo}
+                            disabled={!canRedo}
+                        />
+                    </>
+                )}
                 {cellTools && (
                     <>
                         <div className="hidden items-center gap-1 xl:flex">
@@ -158,24 +193,28 @@ export function RecordToolbar({
                                 onClick={cellTools.onCopy}
                                 disabled={!cellTools.hasSelection}
                             />
-                            <ToolButton
-                                label="Clear"
-                                icon={EraserIcon}
-                                onClick={cellTools.onClear}
-                                disabled={!cellTools.hasSelection}
-                            />
-                            <ToolButton
-                                label="Fill down"
-                                icon={ArrowDownToLineIcon}
-                                onClick={() => cellTools.onFill("down")}
-                                disabled={!cellTools.canFill}
-                            />
-                            <ToolButton
-                                label="Fill right"
-                                icon={ArrowRightToLineIcon}
-                                onClick={() => cellTools.onFill("right")}
-                                disabled={!cellTools.canFill}
-                            />
+                            {!readOnly && (
+                                <>
+                                    <ToolButton
+                                        label="Clear"
+                                        icon={EraserIcon}
+                                        onClick={cellTools.onClear}
+                                        disabled={!cellTools.hasSelection}
+                                    />
+                                    <ToolButton
+                                        label="Fill down"
+                                        icon={ArrowDownToLineIcon}
+                                        onClick={() => cellTools.onFill("down")}
+                                        disabled={!cellTools.canFill}
+                                    />
+                                    <ToolButton
+                                        label="Fill right"
+                                        icon={ArrowRightToLineIcon}
+                                        onClick={() => cellTools.onFill("right")}
+                                        disabled={!cellTools.canFill}
+                                    />
+                                </>
+                            )}
                             <ToolButton
                                 label="Select to here"
                                 icon={SquareDashedMousePointerIcon}
@@ -201,17 +240,21 @@ export function RecordToolbar({
                             <DropdownMenuContent align="start" className="w-auto">
                                 {[
                                     ["Copy", cellTools.onCopy, !cellTools.hasSelection],
-                                    ["Clear", cellTools.onClear, !cellTools.hasSelection],
-                                    [
-                                        "Fill down",
-                                        () => cellTools.onFill("down"),
-                                        !cellTools.canFill,
-                                    ],
-                                    [
-                                        "Fill right",
-                                        () => cellTools.onFill("right"),
-                                        !cellTools.canFill,
-                                    ],
+                                    ...(readOnly
+                                        ? []
+                                        : [
+                                              ["Clear", cellTools.onClear, !cellTools.hasSelection],
+                                              [
+                                                  "Fill down",
+                                                  () => cellTools.onFill("down"),
+                                                  !cellTools.canFill,
+                                              ],
+                                              [
+                                                  "Fill right",
+                                                  () => cellTools.onFill("right"),
+                                                  !cellTools.canFill,
+                                              ],
+                                          ]),
                                     [
                                         cellTools.extendNext
                                             ? "Select to here (on)"
@@ -229,13 +272,15 @@ export function RecordToolbar({
                                     </DropdownMenuItem>
                                 ))}
                                 {/* On phones, what the row has no room for. */}
-                                <DropdownMenuItem
-                                    className="sm:hidden"
-                                    onClick={onDiscard}
-                                    disabled={changeCount === 0 || saving}
-                                >
-                                    Discard changes
-                                </DropdownMenuItem>
+                                {canDiscard && (
+                                    <DropdownMenuItem
+                                        className="sm:hidden"
+                                        onClick={onDiscard}
+                                        disabled={changeCount === 0 || saving}
+                                    >
+                                        Discard changes
+                                    </DropdownMenuItem>
+                                )}
                                 <DropdownMenuGroup className="sm:hidden">
                                     <DropdownMenuLabel>Number of items</DropdownMenuLabel>
                                     <DropdownMenuRadioGroup
