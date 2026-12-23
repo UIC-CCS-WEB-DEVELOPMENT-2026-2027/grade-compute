@@ -14,7 +14,6 @@ import { ROLES } from "./roles";
 
 // The roles each workspace's addresses are for (SPEC.md §6, T-JM-62).
 const PROFESSOR = ["professor"];
-const ADMIN = ["admin"];
 const PARENT = ["parent"];
 
 // Each page is its own chunk, downloaded when its route is first opened, so the
@@ -69,38 +68,6 @@ const ProfessorClassDetail = lazy(() =>
     import("@/pages/professor/ProfessorClassDetail").then((m) => ({
         default: m.ProfessorClassDetail,
     })),
-);
-
-// Administrator Workspace (spec/roles/admin.md)
-const AdminOverview = lazy(() =>
-    import("@/pages/admin/AdminOverview").then((m) => ({ default: m.AdminOverview })),
-);
-const AdminProfessors = lazy(() =>
-    import("@/pages/admin/AdminProfessors").then((m) => ({ default: m.AdminProfessors })),
-);
-const AdminRequests = lazy(() =>
-    import("@/pages/admin/AdminRequests").then((m) => ({ default: m.AdminRequests })),
-);
-const AdminAccounts = lazy(() =>
-    import("@/pages/admin/AdminAccounts").then((m) => ({ default: m.AdminAccounts })),
-);
-const AdminAccount = lazy(() =>
-    import("@/pages/admin/AdminAccount").then((m) => ({ default: m.AdminAccount })),
-);
-const AdminClasses = lazy(() =>
-    import("@/pages/admin/AdminClasses").then((m) => ({ default: m.AdminClasses })),
-);
-const AdminClass = lazy(() =>
-    import("@/pages/admin/AdminClass").then((m) => ({ default: m.AdminClass })),
-);
-const AdminSubjects = lazy(() =>
-    import("@/pages/admin/AdminSubjects").then((m) => ({ default: m.AdminSubjects })),
-);
-const AdminParentLinks = lazy(() =>
-    import("@/pages/admin/AdminParentLinks").then((m) => ({ default: m.AdminParentLinks })),
-);
-const AdminActivity = lazy(() =>
-    import("@/pages/admin/AdminActivity").then((m) => ({ default: m.AdminActivity })),
 );
 
 // Parent Portal (spec/roles/parent.md)
@@ -250,88 +217,6 @@ const routes = createRoutesFromElements(
             element={
                 <RequireRole roles={PROFESSOR}>
                     <ProfessorClassDetail />
-                </RequireRole>
-            }
-        />
-
-        {/* Administrator Workspace */}
-        <Route
-            path="/admin"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminOverview />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/professors"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminProfessors />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/requests"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminRequests />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/accounts"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminAccounts />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/accounts/:userId"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminAccount />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/classes"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminClasses />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/classes/:classId"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminClass />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/subjects"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminSubjects />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/parent-links"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminParentLinks />
-                </RequireRole>
-            }
-        />
-        <Route
-            path="/admin/activity"
-            element={
-                <RequireRole roles={ADMIN}>
-                    <AdminActivity />
                 </RequireRole>
             }
         />

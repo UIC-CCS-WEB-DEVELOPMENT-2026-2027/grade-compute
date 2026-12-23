@@ -110,8 +110,8 @@ function SubjectsEmptyLine({ className }) {
     );
 }
 
-// The app's sidebar. A student's menu is below; a professor, an administrator
-// or a parent gets their own (RoleMenu, T-JM-62). Settings and Logout are
+// The app's sidebar. A student's menu is below; a professor or a
+// parent gets their own (RoleMenu, T-JM-62). Settings and Logout are
 // everyone's; Help is the student's.
 export function Sidebar() {
     const location = useLocation();

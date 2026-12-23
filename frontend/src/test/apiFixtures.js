@@ -50,7 +50,6 @@ export function toApiEnrolments(db = makeSeedDb(), studentId = "U1") {
                     status: classItem.status,
                 },
                 rule: rule ? toApiRule(rule) : null,
-                verificationRequest: null,
                 targetGradeSandbox: record.targetGradeSandbox,
                 grades: record.grades,
             },

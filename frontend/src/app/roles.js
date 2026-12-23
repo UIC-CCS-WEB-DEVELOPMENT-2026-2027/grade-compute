@@ -3,13 +3,12 @@
 // Settings is everyone's; every other address belongs to one role.
 
 // Every role, for the addresses all of them share (Settings).
-export const ROLES = ["student", "professor", "admin", "parent"];
+export const ROLES = ["student", "professor", "parent"];
 
 // The landing page of each role.
 const HOMES = {
     student: "/student/dashboard",
     professor: "/professor/classes",
-    admin: "/admin",
     parent: "/parent",
 };
 
@@ -17,7 +16,6 @@ const HOMES = {
 const AREAS = {
     student: "/student",
     professor: "/professor",
-    admin: "/admin",
     parent: "/parent",
 };
 

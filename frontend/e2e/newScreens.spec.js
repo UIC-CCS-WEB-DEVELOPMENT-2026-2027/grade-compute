@@ -1,7 +1,6 @@
-// The four screens of T-JM-52 to T-JM-55 against the real API (T-JM-57):
-// joining a professor's class by its code (F3, F4), answering a proposed
-// link (F3), the official score changes on Subject Detail (F7), and Parents
-// and guardians in Settings (F14). Each test signs in a student of its own,
+// The screens of T-JM-52 to T-JM-55 against the real API (T-JM-57): joining a
+// professor's class by its code (F3, F4), the official score changes on
+// Subject Detail (F7), and Parents and guardians in Settings (F14). Each test signs in a student of its own,
 // made with testData.js, so none of them goes past the API's limits.
 import { expect, test } from "@playwright/test";
 import { addSubject, signIn } from "./helpers.js";
@@ -11,7 +10,6 @@ import {
     createProfessorClass,
     createScoreChanges,
     createStudent,
-    proposeLink,
 } from "./testData.js";
 
 async function signInAs(page, name) {
@@ -89,36 +87,6 @@ test("joining merges the tasks of a subject the student added themselves", async
     await expect(page.getByText("Prelim Long Test", { exact: true })).toHaveCount(1);
     await expect(page.getByText("quiz #1", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Practice set")).toHaveCount(0);
-});
-
-test("a student links one proposed subject and declines another", async ({ context }) => {
-    const setupPage = await context.newPage();
-    const email = await signInAs(setupPage, "Requests Student");
-    await addSubject(setupPage, "E2E203", "Proposed and Linked");
-    await addSubject(setupPage, "E2E204", "Proposed and Declined");
-    proposeLink(email, "E2E203");
-    proposeLink(email, "E2E204");
-
-    // The links were proposed outside the app, which reuses a read for 30
-    // seconds in its tab (spec/api.md §6). A new tab reads them fresh.
-    await setupPage.close();
-    const page = await context.newPage();
-    await page.goto("/student/subject");
-    const card = page.getByRole("region", { name: "Requests awaiting verification" });
-    const linked = card.getByRole("listitem").filter({ hasText: "E2E203" });
-    const declined = card.getByRole("listitem").filter({ hasText: "E2E204" });
-    await expect(linked.getByText("Link proposed")).toBeVisible();
-    await expect(declined.getByText("Link proposed")).toBeVisible();
-
-    await linked.getByRole("button", { name: "Link it" }).click();
-    await expect(linked).toHaveCount(0);
-    await expect(page.getByRole("row").filter({ hasText: "E2E203" })).toContainText(
-        "Prof. Elena Reyes",
-    );
-
-    await declined.getByRole("button", { name: "Decline" }).click();
-    await expect(declined.getByText("Waiting", { exact: true })).toBeVisible();
-    await expect(declined.getByRole("button")).toHaveCount(0);
 });
 
 test("Subject Detail lists the official score changes, newest first", async ({ page }) => {

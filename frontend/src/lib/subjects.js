@@ -34,6 +34,8 @@ export function getEnrolledSubjects(enrolments) {
             subjectCode: enrolment.class.subjectCode,
             subjectName: enrolment.class.subjectName,
             professor: enrolment.class.professorName || "Awaiting assignment",
+            // Added by the student (F4), not a professor's class.
+            isOwnSubject: !enrolment.class.isProfessorsClass,
             officialGrade,
             expectedGrade,
             // The grades on the rule's other scale, or null (T-JM-63).
@@ -55,25 +57,4 @@ export function getInitialRuleId(enrolments, rules) {
         .sort((a, b) => b.id - a.id)
         .find((enrolment) => usable.has(enrolment.rule?.id))?.rule.id;
     return lastUsed ?? rules?.[0]?.id ?? null;
-}
-
-// The verification requests My Subjects lists (F3; spec/roles/admin.md §5):
-// one row per enrolment whose request waits for the school (`pending`), for
-// the student's answer to a proposed link (`link_proposed`, listed first) or
-// was rejected. Linked requests are done and aren't listed.
-const REQUEST_ORDER = ["link_proposed", "pending", "rejected"];
-
-export function getVerificationRequests(enrolments) {
-    return (enrolments ?? [])
-        .filter((enrolment) => REQUEST_ORDER.includes(enrolment.verificationRequest?.status))
-        .map((enrolment) => ({
-            requestId: enrolment.verificationRequest.id,
-            enrolmentId: enrolment.id,
-            subjectCode: enrolment.class.subjectCode,
-            subjectName: enrolment.class.subjectName,
-            professor: enrolment.class.professorName,
-            status: enrolment.verificationRequest.status,
-            note: enrolment.verificationRequest.note ?? null,
-        }))
-        .sort((a, b) => REQUEST_ORDER.indexOf(a.status) - REQUEST_ORDER.indexOf(b.status));
 }

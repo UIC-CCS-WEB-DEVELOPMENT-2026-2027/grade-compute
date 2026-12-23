@@ -309,6 +309,11 @@ export function EnrolledSubjectsTable({
                                                 <span className="type-small text-muted-foreground">
                                                     {row.professor}
                                                 </span>
+                                                {row.isOwnSubject && (
+                                                    <Badge variant="outline" className="mt-1">
+                                                        Your own subject
+                                                    </Badge>
+                                                )}
                                             </span>
                                         </Link>
                                     </TableCell>

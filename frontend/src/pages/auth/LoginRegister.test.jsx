@@ -98,7 +98,6 @@ describe("logging in", () => {
 
     it.each([
         ["professor", "/professor/classes"],
-        ["admin", "/admin"],
         ["parent", "/parent"],
     ])("opens a %s's own landing page and keeps them signed in", async (role, home) => {
         const server = fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role } }) });
@@ -165,11 +164,11 @@ describe("creating an account", () => {
         expect(email.getAttribute("aria-invalid")).toBe("true");
     });
 
-    it("opens a new professor's landing page, where the account waits for approval", async () => {
+    it("opens a new professor's landing page", async () => {
         const server = fakeApi({
             "POST /register": () => ({
                 status: 201,
-                data: { data: { ...TEST_STUDENT, role: "professor", status: "pending" } },
+                data: { data: { ...TEST_STUDENT, role: "professor" } },
             }),
         });
         renderPage();

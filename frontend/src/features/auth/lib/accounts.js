@@ -8,8 +8,7 @@ export const PASSWORD_REQUIREMENTS = [
     { label: "Number", test: (value) => /[0-9]/.test(value) },
 ];
 
-// The roles someone can register as (F1). Administrators are created by
-// another administrator.
+// The roles someone can register as (F1).
 export const ACCOUNT_ROLES = ["student", "professor", "parent"];
 
 export function getPasswordError(password) {

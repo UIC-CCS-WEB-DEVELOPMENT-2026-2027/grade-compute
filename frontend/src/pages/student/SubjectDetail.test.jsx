@@ -131,6 +131,19 @@ describe("loading the subject", () => {
     });
 });
 
+describe("the student's own subject", () => {
+    it.each([
+        [false, 1],
+        [true, 0],
+    ])("has a badge; a professor's class (%s) has none", async (isProfessorsClass, badges) => {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.class.isProfessorsClass = isProfessorsClass;
+        renderPage(enrolment);
+        await targetInput();
+        expect(screen.queryAllByText("Your own subject")).toHaveLength(badges);
+    });
+});
+
 describe("target grade", () => {
     it("follows the chain: term target, record target, 90", async () => {
         renderPage(

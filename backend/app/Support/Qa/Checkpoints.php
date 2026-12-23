@@ -533,7 +533,9 @@ class Checkpoints
         $admin = $tester->account('admin')
             ?? throw new InvalidArgumentException("{$tester->lastname} has no administrator account: run QaSeeder.");
         $class = self::enrolment($student, self::FORGOTTEN_SUBJECT['code'])->schoolClass;
-        $class->verificationRequest->update([
+        $class->verificationRequest()->create([
+            'requested_by' => $student->id,
+            'requested_professor_name' => $class->professor_name,
             'status' => 'rejected',
             'note' => self::ART_NOTE,
             'decided_by' => $admin->id,

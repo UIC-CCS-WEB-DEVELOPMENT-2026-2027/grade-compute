@@ -104,6 +104,7 @@ describe("ProfessorClasses", () => {
             "POST /classes": ({ body }) => ({ status: 201, data: { data: { ...CLASS, ...body } } }),
         });
         fireEvent.click((await screen.findAllByRole("button", { name: "New class" }))[0]);
+        expect(screen.getByText("Students join it with its class code.")).toBeTruthy();
         const dialog = await screen.findByRole("dialog");
         expect(
             within(dialog)

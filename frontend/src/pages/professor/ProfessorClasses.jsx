@@ -122,9 +122,7 @@ export function ProfessorClasses() {
                 <DialogContent className="max-h-svh overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>New class</DialogTitle>
-                        <DialogDescription>
-                            Students join it with its class code. It needs no check by the school.
-                        </DialogDescription>
+                        <DialogDescription>Students join it with its class code.</DialogDescription>
                     </DialogHeader>
                     {rulesRead.data ? (
                         <ClassForm

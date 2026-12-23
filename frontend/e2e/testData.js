@@ -1,9 +1,8 @@
 // Test data made straight in the API's database with `php artisan tinker` and
 // the back end's model factories (T-JM-57, T-JM-79): the accounts and records
 // a test needs before its own flow starts, such as a professor's class with
-// its join code, a link an administrator proposes, official score changes,
-// or a parent's link request. Each role's own flows are then driven through
-// the app (professor.spec.js, admin.spec.js, parent.spec.js). Every call
+// its join code, official score changes, or a parent's link request. Each role's own flows are then driven through
+// the app (professor.spec.js, parent.spec.js). Every call
 // makes new records for accounts the tests made, so the seed data is never
 // changed.
 import { execFileSync } from "node:child_process";
@@ -133,21 +132,6 @@ export function addOwnTasks(email, subjectCode, tasks) {
     `);
 }
 
-// An administrator proposes a professor's class of the same subject for the
-// student's own subject with this code (spec/roles/admin.md §5).
-export function proposeLink(email, subjectCode) {
-    return runPhp(`
-        $student = App\\Models\\User::where('email', ${php(email)})->firstOrFail();
-        $request = App\\Models\\VerificationRequest::query()
-            ->where('requested_by', $student->id)
-            ->whereHas('schoolClass.subject', fn ($q) => $q->where('subject_code', ${php(subjectCode)}))
-            ->firstOrFail();
-        ${professorClassPhp(subjectCode, "Proposed Subject")}
-        $request->update(['status' => 'link_proposed', 'proposed_class_id' => $class->id]);
-        echo json_encode(['requestId' => $request->id]);
-    `);
-}
-
 // The student in a professor's class with one task whose official score the
 // professor changed twice: 18, then 16 with a reason, then 17 with none.
 // Returns { enrolmentId }.
@@ -202,9 +186,9 @@ export function createParentRequest(email, parentName, status = "waiting_for_stu
     `);
 }
 
-// A new account of any role, as the app would have it: active (or the given
-// status), with its profile. Returns its email; the password is PASSWORD.
-export function createAccount(role, name, { status = "active" } = {}) {
+// A new account of any role, as the app would have it: active, with its
+// profile. Returns its email; the password is PASSWORD.
+export function createAccount(role, name) {
     const email = newEmail(`${role}-${name.toLowerCase().replace(/\W+/g, "-")}`);
     runPhp(`
         $user = App\\Models\\User::factory()->create([
@@ -212,7 +196,7 @@ export function createAccount(role, name, { status = "active" } = {}) {
             'email' => ${php(email)},
             'password' => ${php(PASSWORD)},
             'role' => ${php(role)},
-            'status' => ${php(status)},
+            'status' => 'active',
         ]);
         $user->profile()->create([
             'program_section' => ${php(role)} === 'student' ? 'BSIT-3C' : null,
@@ -303,8 +287,8 @@ export function createTeachingClass(
     `);
 }
 
-// A subject the student added themselves this semester, with its waiting
-// verification request (F4), on the first template rule.
+// A subject the student added themselves this semester (F4), on the first
+// template rule.
 export function createOwnSubject(studentEmail, code, name, professorName = "Prof. Elena Reyes") {
     return runPhp(`
         $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
@@ -322,7 +306,7 @@ export function createOwnSubject(studentEmail, code, name, professorName = "Prof
 
 // A link between a parent and a student, as Mother, in the given status.
 // Returns { linkId, studentId }.
-export function createParentLink(parentEmail, studentEmail, status = "pending", method = "code") {
+export function createParentLink(parentEmail, studentEmail, status, method = "code") {
     return runPhp(`
         $parent = App\\Models\\User::where('email', ${php(parentEmail)})->firstOrFail();
         $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
