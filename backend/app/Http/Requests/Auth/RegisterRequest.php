@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Requests\Profile\UpdateProfileRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -39,6 +40,7 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             ...self::passwordRules(),
             'role' => ['required', Rule::in(self::ROLES)],
+            ...UpdateProfileRequest::displayPreferenceRules(),
         ];
     }
 
@@ -57,6 +59,7 @@ class RegisterRequest extends FormRequest
             ...self::passwordMessages(),
             'role.required' => 'Choose Student, Professor or Parent.',
             'role.in' => 'Choose Student, Professor or Parent.',
+            ...UpdateProfileRequest::displayPreferenceMessages(),
         ];
     }
 

@@ -104,6 +104,16 @@ function PasswordField({ id, label, value, onChange, visible, onToggle, error, i
     );
 }
 
+// One choice of a row of them, as a button with its radio.
+function RadioChoice({ value, label }) {
+    return (
+        <Label className="min-h-9 min-w-fit flex-1 cursor-pointer justify-center gap-2 rounded-lg border border-input px-2 py-1 font-normal text-muted-foreground transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary has-data-checked:font-semibold has-data-checked:text-primary tap:min-h-11">
+            <RadioGroupItem value={value} />
+            {label}
+        </Label>
+    );
+}
+
 export function LoginRegister() {
     const {
         activeTab,
@@ -111,6 +121,8 @@ export function LoginRegister() {
         setFullName,
         registrationRole,
         setRegistrationRole,
+        registrationView,
+        setRegistrationView,
         identifier,
         setIdentifier,
         password,
@@ -262,15 +274,40 @@ export function LoginRegister() {
                                     className="mb-4 flex flex-wrap gap-2"
                                 >
                                     {ACCOUNT_ROLES.map((role) => (
-                                        <Label
+                                        <RadioChoice
                                             key={role}
-                                            className="min-h-9 min-w-fit flex-1 cursor-pointer justify-center gap-2 rounded-lg border border-input px-2 py-1 font-normal text-muted-foreground transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary has-data-checked:font-semibold has-data-checked:text-primary tap:min-h-11"
-                                        >
-                                            <RadioGroupItem value={role} />
-                                            {ROLE_LABELS[role]}
-                                        </Label>
+                                            value={role}
+                                            label={ROLE_LABELS[role]}
+                                        />
                                     ))}
                                 </RadioGroup>
+                            )}
+                            {isRegister && registrationRole === "student" && (
+                                <div className="mb-4 flex flex-col gap-1.5">
+                                    <p
+                                        id="view-question"
+                                        className="m-0 type-small font-semibold text-foreground"
+                                    >
+                                        How should your screens look?
+                                    </p>
+                                    <RadioGroup
+                                        name="view"
+                                        aria-labelledby="view-question"
+                                        aria-describedby="view-hint"
+                                        value={registrationView}
+                                        onValueChange={setRegistrationView}
+                                        className="flex flex-wrap gap-2"
+                                    >
+                                        <RadioChoice value="standard" label="Standard" />
+                                        <RadioChoice value="simple" label="Simple" />
+                                    </RadioGroup>
+                                    <p
+                                        id="view-hint"
+                                        className="m-0 type-small text-muted-foreground"
+                                    >
+                                        You can change this anytime in Settings.
+                                    </p>
+                                </div>
                             )}
                             <div className={isRegister ? "grid-cols-2 gap-3 md:grid" : undefined}>
                                 {isRegister && (

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canOpen, homeFor } from "@/app/roles";
 import { useApiAction } from "@/hooks/useApiAction";
+import { setDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { register, signIn } from "@/services/auth";
 import { validateAuthFields } from "@/features/auth/lib/accounts";
 
@@ -35,6 +36,8 @@ export function useAuthForm() {
     const [activeTab, setActiveTab] = useState("login");
     const [fullName, setFullName] = useState("");
     const [registrationRole, setRegistrationRole] = useState("student");
+    // How a new student's screens look (F29): "standard" or "simple".
+    const [registrationView, setRegistrationView] = useState("standard");
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -50,6 +53,7 @@ export function useAuthForm() {
         setActiveTab(mode);
         setFullName("");
         setRegistrationRole("student");
+        setRegistrationView("standard");
         setIdentifier("");
         setPassword("");
         setConfirmPassword("");
@@ -75,13 +79,20 @@ export function useAuthForm() {
 
     const submit = useApiAction(async (fields) => {
         if (isRegister) {
-            return register({
+            const isSimple = fields.role === "student" && registrationView === "simple";
+            const displayPreferences = isSimple ? { view: "simple" } : undefined;
+            const user = await register({
                 name: fields.fullName.trim().replace(/\s+/g, " "),
                 email: fields.identifier.trim(),
                 password: fields.password,
                 passwordConfirmation: fields.confirmPassword,
                 role: fields.role,
+                displayPreferences,
             });
+            // The first screen draws with the new account's choice, not with
+            // what this browser remembers of another account.
+            setDisplayPreferences(displayPreferences);
+            return user;
         }
         return signIn({ email: fields.identifier.trim(), password: fields.password });
     });
@@ -127,6 +138,8 @@ export function useAuthForm() {
         setFullName,
         registrationRole,
         setRegistrationRole,
+        registrationView,
+        setRegistrationView,
         identifier,
         setIdentifier,
         password,

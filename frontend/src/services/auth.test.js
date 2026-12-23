@@ -69,6 +69,17 @@ describe("signing in and out", () => {
         });
     });
 
+    it("registers with a display choice, when there is one", async () => {
+        const server = fakeApi({
+            "POST /register": () => ({ status: 201, data: { data: TEST_STUDENT } }),
+        });
+        await register({ role: "student", displayPreferences: { view: "simple" } });
+        expect(server.callsTo("POST", "/register")[0].body).toEqual({
+            role: "student",
+            displayPreferences: { view: "simple" },
+        });
+    });
+
     it("counts the user as signed out even if the answer is lost", async () => {
         fakeApi({ "POST /logout": () => NETWORK_ERROR });
         await signOut();
