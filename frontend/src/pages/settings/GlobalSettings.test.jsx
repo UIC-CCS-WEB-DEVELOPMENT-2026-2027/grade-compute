@@ -4,8 +4,11 @@
 // password. The saving is tested in useGlobalSettings.test.js.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
-import { TEST_PROFILE, fakeApi } from "@/test/api";
+import { afterEach, describe, expect, it } from "vitest";
+import { RequireRole } from "@/app/RequireRole";
+import { clearDisplayPreferences } from "@/hooks/useDisplayPreferences";
+import { loadSession } from "@/services/auth";
+import { TEST_PROFILE, TEST_STUDENT, fakeApi } from "@/test/api";
 import { studentRoutes } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
@@ -84,6 +87,49 @@ describe("Help & Resources", () => {
             expect(help.getAttribute("href")).toBe("/help");
         },
     );
+});
+
+describe("Simple view", () => {
+    afterEach(() => clearDisplayPreferences());
+
+    it("changes the menu at once and stays on Settings", async () => {
+        renderPage({
+            "PATCH /profile": ({ body }) => ({ data: { ...TEST_PROFILE, ...body } }),
+        });
+        await open("Display");
+        expect(
+            screen.getByText("Bigger text and simpler screens, one thing at a time."),
+        ).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "My Goal" })).toBeNull();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("switch", { name: "Simple view" }));
+        });
+        expect(screen.getByRole("switch", { name: "Simple view" }).ariaChecked).toBe("true");
+        expect(screen.getByRole("link", { name: "My Goal" })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 2, name: "Display" })).toBeTruthy();
+    });
+
+    it.each(["professor", "parent"])("isn't offered to a %s", async (role) => {
+        fakeApi({
+            "GET /user": () => ({ data: { ...TEST_STUDENT, role } }),
+            "GET /profile": () => ({ data: TEST_PROFILE }),
+            "GET /sessions": () => ({ data: [] }),
+            "GET /classes": () => ({ data: [] }),
+            "GET /parent-links": () => ({ data: [] }),
+        });
+        await loadSession({ force: true });
+        render(
+            <MemoryRouter initialEntries={["/settings"]}>
+                <RequireRole roles={[role]}>
+                    <GlobalSettings />
+                </RequireRole>
+            </MemoryRouter>,
+        );
+        await open("Display");
+        expect(screen.getByRole("switch", { name: "Easier reading" })).toBeTruthy();
+        expect(screen.queryByRole("switch", { name: "Simple view" })).toBeNull();
+    });
 });
 
 describe("deleting the account", () => {

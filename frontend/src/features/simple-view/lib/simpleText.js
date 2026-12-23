@@ -58,3 +58,46 @@ export function getNextStepText({ kind, enrolmentId, subjectName }) {
             };
     }
 }
+
+// My Goal's answer (getGoalAnswer): the sentence, and what is said under it.
+export function getGoalText({ kind, needed, taskCount, best, grade }) {
+    switch (kind) {
+        case "needed":
+        case "big": {
+            const score = needed === 100 ? "100 out of 100" : `${needed} or more out of 100`;
+            const tasks = taskCount === 1 ? "task" : `${taskCount} tasks`;
+            return {
+                title: `You need ${score} on your next ${tasks}.`,
+                note:
+                    kind === "big"
+                        ? "That's a big goal. You can try a smaller one too."
+                        : "You can do this!",
+            };
+        }
+        case "reached":
+            return { title: "You already reached your goal!", note: null };
+        case "tooFar":
+            return {
+                title: "This goal is too far for this term.",
+                note: `The highest you can get is ${best}.`,
+            };
+        case "complete":
+            return {
+                title: "All your tasks have scores.",
+                note: `Your grade is ${Number(grade.toFixed(1))}.`,
+            };
+        default:
+            return {
+                title: "There is nothing to plan yet.",
+                note: "Come back when this subject has tasks.",
+            };
+    }
+}
+
+// The criteria My Goal counted a task for, though none is there yet, or null:
+// "This counts 1 Quiz and 1 Exam your teacher hasn't added yet."
+export function getGuessedText(guessed, { isOwnSubject }) {
+    if (guessed.length === 0) return null;
+    const names = new Intl.ListFormat("en").format(guessed.map(({ name }) => `1 ${name}`));
+    return `This counts ${names} ${isOwnSubject ? "you haven't" : "your teacher hasn't"} added yet.`;
+}

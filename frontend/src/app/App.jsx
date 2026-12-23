@@ -6,11 +6,13 @@ import {
     Route,
     RouterProvider,
 } from "react-router-dom";
+import { PageLoading } from "./PageLoading";
 import { RequireRole } from "./RequireRole";
 import { RequireStudent } from "./RequireStudent";
 import { RethrowRouteError } from "./RethrowRouteError";
 import { RouteChangeFocus } from "./RouteChangeFocus";
 import { ROLES } from "./roles";
+import { StandardGoal } from "./StandardGoal";
 import { StudentView } from "./StudentView";
 
 // The roles each workspace's addresses are for (SPEC.md §6, T-JM-62).
@@ -38,6 +40,9 @@ const GlobalSettings = lazy(() =>
 
 // Help, each role's own questions (F30)
 const Help = lazy(() => import("@/pages/Help").then((m) => ({ default: m.Help })));
+const SimpleHelp = lazy(() =>
+    import("@/pages/SimpleHelp").then((m) => ({ default: m.SimpleHelp })),
+);
 
 // Student Workspace
 const StudentDashboard = lazy(() =>
@@ -62,6 +67,12 @@ const RuleDetailPage = lazy(() =>
 );
 
 // Student Workspace in Simple view (F29), at the same addresses
+const SimpleGoal = lazy(() =>
+    import("@/pages/student/simple/SimpleGoal").then((m) => ({ default: m.SimpleGoal })),
+);
+const SimpleGoalPick = lazy(() =>
+    import("@/pages/student/simple/SimpleGoalPick").then((m) => ({ default: m.SimpleGoalPick })),
+);
 const SimpleHome = lazy(() =>
     import("@/pages/student/simple/SimpleHome").then((m) => ({ default: m.SimpleHome })),
 );
@@ -94,18 +105,6 @@ const ParentStudents = lazy(() =>
 const ParentStudent = lazy(() =>
     import("@/pages/parent/ParentStudent").then((m) => ({ default: m.ParentStudent })),
 );
-
-// Shown while a page's chunk downloads, usually for a moment.
-function PageLoading() {
-    return (
-        <p
-            role="status"
-            className="m-0 flex min-h-dvh items-center justify-center type-small text-muted-foreground"
-        >
-            Loading…
-        </p>
-    );
-}
 
 // Every page: focus moves to its heading after a route change, and the page
 // loading message shows while its chunk downloads.
@@ -142,7 +141,7 @@ const routes = createRoutesFromElements(
             path="/help"
             element={
                 <RequireRole roles={ROLES}>
-                    <Help />
+                    <StudentView standard={<Help />} simple={<SimpleHelp />} />
                 </RequireRole>
             }
         />
@@ -164,11 +163,20 @@ const routes = createRoutesFromElements(
                 </RequireStudent>
             }
         />
+        {/* Simple view's My Goal picks a subject here; Standard has no such page */}
+        <Route
+            path="/student/goal"
+            element={
+                <RequireStudent>
+                    <StudentView standard={<StandardGoal />} simple={<SimpleGoalPick />} />
+                </RequireStudent>
+            }
+        />
         <Route
             path="/student/subject/:subjectId/sandbox"
             element={
                 <RequireStudent>
-                    <TargetGradeSandboxPage />
+                    <StudentView standard={<TargetGradeSandboxPage />} simple={<SimpleGoal />} />
                 </RequireStudent>
             }
         />

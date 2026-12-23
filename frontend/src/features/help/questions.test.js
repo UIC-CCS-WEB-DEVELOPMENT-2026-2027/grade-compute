@@ -2,7 +2,7 @@
 // searches ignore case, and no answer promises something the app doesn't do.
 import { describe, expect, it } from "vitest";
 import { ROLES } from "@/app/roles";
-import { findQuestions, HELP_QUESTIONS, HELP_TOPICS } from "./questions";
+import { findQuestions, HELP_QUESTIONS, HELP_TOPICS, SIMPLE_QUESTIONS } from "./questions";
 
 const ids = (questions) => questions.map((item) => item.id);
 
@@ -77,5 +77,15 @@ describe("findQuestions", () => {
 
     it("finds nothing for words that aren't there", () => {
         expect(findQuestions({ role: "parent", query: "volcano" })).toEqual([]);
+    });
+});
+
+describe("Simple view's questions", () => {
+    it("are six, with Simple view's own words", () => {
+        expect(ids(SIMPLE_QUESTIONS)).toHaveLength(6);
+        expect(new Set(ids(SIMPLE_QUESTIONS)).size).toBe(6);
+        for (const { id, question, answer } of SIMPLE_QUESTIONS) {
+            expect(`${question} ${answer}`, id).not.toMatch(/professor|official|expected|target/i);
+        }
     });
 });

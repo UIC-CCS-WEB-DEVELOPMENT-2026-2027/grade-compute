@@ -20,6 +20,9 @@
 //   a new professor gets, so the class record is shot in full screen;
 //   professor-class-record-windowed presses Full screen to shoot it out of it
 //   (T-JM-96)
+// - the student's screens are shot again in Simple view (simple-…): the
+//   profile's answer says so, and a goal chosen isn't sent, so the account
+//   stays in Standard with the target it has
 // - compugrade-sidebar-minimized is set explicitly to the state a new user
 //   gets at that width: "1" (minimized) at 768 and 1024, "0" otherwise.
 //   (useSidebarState starts minimized at 1100px or less; phones use the
@@ -45,12 +48,28 @@ function firstLink(page, prefix) {
     return page.locator(`main a[href^="${prefix}"]`).first().getAttribute("href");
 }
 
+// Answers as if the account had Simple view on, and keeps a chosen goal from
+// being saved.
+async function showSimpleView(context) {
+    await context.route("**/api/profile", async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        const body = await response.json();
+        const profile = body.data ?? body;
+        profile.displayPreferences = { ...profile.displayPreferences, view: "simple" };
+        return route.fulfill({ response, json: body });
+    });
+    await context.route("**/api/enrolments/*/terms/*", (route) =>
+        route.fulfill({ json: { data: {} } }),
+    );
+}
+
 // Each seed account: where it lands after signing in, and the addresses its
 // screens need ({name} in a screen's url), found once it has signed in.
+const STUDENT = { email: "ysa@student.edu", landing: "/student/dashboard" };
 const ACCOUNTS = {
     student: {
-        email: "ysa@student.edu",
-        landing: "/student/dashboard",
+        ...STUDENT,
         async links(page, baseUrl) {
             const subject = await page
                 .getByRole("link", { name: /^Open / })
@@ -58,6 +77,14 @@ const ACCOUNTS = {
                 .getAttribute("href");
             await page.goto(`${baseUrl}/student/rules`, { waitUntil: "networkidle" });
             return { subject, rule: await firstLink(page, "/student/rules/") };
+        },
+    },
+    // The same student in Simple view (F29).
+    simple: {
+        ...STUDENT,
+        prepare: showSimpleView,
+        async links(page) {
+            return { subject: await firstLink(page, "/student/subject/") };
         },
     },
     professor: {
@@ -95,11 +122,29 @@ const SCREENS = [
     { name: "grade-rules", url: "/student/rules" },
     { name: "rule-detail", url: "{rule}" },
     { name: "rule-new", url: "/student/rules/new" },
-    ...["Profile", "Account", "Security", "Notifications", "Account Actions"].map((section) => ({
-        name: `settings-${section.toLowerCase().replace(/\s+/g, "-")}`,
-        url: "/settings",
-        action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
-    })),
+    ...["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"].map(
+        (section) => ({
+            name: `settings-${section.toLowerCase().replace(/\s+/g, "-")}`,
+            url: "/settings",
+            action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
+        }),
+    ),
+    { name: "help", url: "/help" },
+    ...[
+        ["home", "/student/dashboard"],
+        ["subjects", "/student/subject"],
+        ["add-subject", "/student/subject?add=subject"],
+        ["subject-detail", "{subject}?term=prelim"],
+        ["goal-subject", "/student/goal"],
+        ["goal", "{subject}/sandbox?term=prelim"],
+        ["help", "/help"],
+    ].map(([name, url]) => ({ name: `simple-${name}`, url, account: "simple" })),
+    {
+        name: "simple-goal-answer",
+        url: "{subject}/sandbox?term=prelim",
+        account: "simple",
+        action: (page) => page.getByRole("button", { name: /^85/ }).click(),
+    },
     { name: "professor-classes", url: "/professor/classes", account: "professor" },
     ...[
         ["students", "students"],
@@ -176,6 +221,7 @@ try {
                 localStorage.setItem("compugrade-sidebar-minimized", minimized);
                 localStorage.setItem("compugrade-record-full-screen", "on");
             }, SIDEBAR_MINIMIZED[width]);
+            await account.prepare?.(context);
             const page = await context.newPage();
             const links = await signIn(page, account);
             // Frozen after signing in: the sign-in needs real timers and cookies.

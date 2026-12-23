@@ -12,8 +12,10 @@ import {
 } from "./grades.js";
 import { formatGrade } from "./format.js";
 import { getClosedMessage, getGradeStage, showsExpected } from "./gradeStatus.js";
+import { taskLabel } from "./history.js";
 import { getGradeStatus, getRuleSettings } from "./ruleSettings.js";
 import { toNumber } from "./number.js";
+import { getSandboxPlan, requiredScore, withoutPlanSettings } from "./sandbox.js";
 import { TERM_KEYS } from "./terms.js";
 
 // A grade as Simple view writes it: "72.4%".
@@ -110,4 +112,70 @@ export function getNextStep(enrolments) {
         return toStep("addScore", open[0]);
     }
     return toStep(open.length === 0 ? "done" : "planGoal");
+}
+
+// The goals My Goal offers: the rule's passing grade, 80, 85 and 90, without
+// any below passing.
+export function getGoalChoices(passingGrade) {
+    return [...new Set([passingGrade, 80, 85, 90])]
+        .filter((goal) => goal >= passingGrade)
+        .sort((a, b) => a - b);
+}
+
+// Above this, a goal is a big one.
+const BIG_GOAL = 90;
+
+// Whole numbers, for the student to read: what is needed goes up, so scoring
+// it always reaches the goal, and the most they can get goes down. The small
+// amount keeps a sum such as 85.00000000001 at 85.
+const roundUp = (value) => Math.ceil(value - 1e-9);
+const roundDown = (value) => Math.floor(value + 1e-9);
+
+const ANSWERS = {
+    reached: "reached",
+    impossible: "tooFar",
+    complete: "complete",
+    empty: "noPlan",
+};
+
+// My Goal's answer for a term (F29): the sandbox's plan from the saved scores
+// alone, in whole numbers. kind: "needed", "big" (more than 90), "reached",
+// "tooFar", "complete" (no tasks left) or "noPlan". needed: out of 100, on each
+// of taskCount tasks. best: the most the term can still get. grade: the term's
+// grade when no tasks are left. guessed: the criteria without a task yet, which
+// count as one task each. tasks: the open tasks with their own number.
+export function getGoalAnswer(enrolment, termKey, goal) {
+    const record = withoutPlanSettings(enrolment, termKey);
+    const plan = getSandboxPlan(record, enrolment.rule, termKey, goal);
+    const isNeeded = plan.status === "required";
+    const needed = isNeeded ? Math.min(100, roundUp(plan.requiredRaw)) : null;
+    const counted = plan.criteria.filter((criterion) => criterion.counted);
+
+    const toTask = (criterion) => (item, index) => {
+        const { task, percent } = item;
+        const score = percent === null ? requiredScore(needed, task.maxScore) : null;
+        if (score === null) return [];
+        return [
+            {
+                taskId: task.id,
+                title: taskLabel(task, criterion.name, index),
+                needed: Math.min(task.maxScore, roundUp(score)),
+                maxScore: task.maxScore,
+            },
+        ];
+    };
+
+    return {
+        kind: isNeeded ? (needed > BIG_GOAL ? "big" : "needed") : ANSWERS[plan.status],
+        needed,
+        taskCount: plan.requiredSlots,
+        best: plan.best === null ? null : roundDown(plan.best),
+        grade: plan.projected,
+        guessed: counted
+            .filter((criterion) => criterion.tasks.length === 0)
+            .map(({ name }) => ({ name })),
+        tasks: isNeeded
+            ? counted.flatMap((criterion) => criterion.tasks.flatMap(toTask(criterion)))
+            : [],
+    };
 }
