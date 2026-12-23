@@ -81,12 +81,55 @@ export function createStudent(name) {
     return email;
 }
 
-// A professor's class of the subject in the current semester. Returns
-// { joinCode }.
-export function createProfessorClass(subjectCode, subjectName) {
+// PHP that adds Prelim tasks ([title, maxScore, score], in $rows) under the
+// first criterion of $rule to $class: the professor's, or with $enrolment the
+// student's own, with their self-reported scores.
+function tasksPhp(rows, enrolment = "null") {
+    return `
+        $enrolment = ${enrolment};
+        foreach (json_decode(${php(JSON.stringify(rows))}, true) as $index => [$title, $max, $score]) {
+            $task = App\\Models\\Task::factory()->create([
+                'school_class_id' => $class->id,
+                'enrolment_id' => $enrolment?->id,
+                'criterion_key' => $rule->leafIds()[0],
+                'sequence_number' => $enrolment ? null : $index + 1,
+                'title' => $title,
+                'max_score' => $max,
+            ]);
+            if ($score !== null) {
+                App\\Models\\Score::factory()->create([
+                    'task_id' => $task->id,
+                    'enrolment_id' => $enrolment->id,
+                    'student_reported_score' => $score,
+                    'student_scored_at' => now(),
+                ]);
+            }
+        }
+    `;
+}
+
+// A professor's class of the subject in the current semester, with these
+// Prelim tasks ([title, maxScore]). Returns { joinCode }.
+export function createProfessorClass(subjectCode, subjectName, tasks = []) {
     return runPhp(`
         ${professorClassPhp(subjectCode, subjectName)}
+        ${tasksPhp(tasks.map(([title, max]) => [title, max, null]))}
         echo json_encode(['joinCode' => $class->join_code]);
+    `);
+}
+
+// The student's own Prelim tasks ([title, maxScore, score]) in the subject
+// they added themselves with this code.
+export function addOwnTasks(email, subjectCode, tasks) {
+    return runPhp(`
+        $student = App\\Models\\User::where('email', ${php(email)})->firstOrFail();
+        $rule = App\\Models\\ComputationRule::query()->whereNull('user_id')->orderBy('id')->firstOrFail();
+        $class = App\\Models\\SchoolClass::query()
+            ->where('created_by', $student->id)
+            ->whereHas('subject', fn ($q) => $q->where('subject_code', ${php(subjectCode)}))
+            ->firstOrFail();
+        ${tasksPhp(tasks, "$class->enrolments()->sole()")}
+        echo json_encode(['ok' => true]);
     `);
 }
 

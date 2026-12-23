@@ -24,14 +24,13 @@ class JoinController extends Controller
     public const CONFIRM_LINK = 'Confirm the link to join this class.';
 
     /**
-     * GET /api/classes/join/{code}: the class the code opens, and, if the student
-     * made the same subject themselves this semester, which one and what linking
-     * it would change. 5 a minute, so codes can't be guessed.
+     * GET /api/classes/join/{code}: the class the code opens with its tasks, and the
+     * student's own subjects this semester, each with what linking it would merge.
+     * 5 a minute, so codes can't be guessed.
      */
     public function preview(Request $request, string $code): JsonResponse
     {
         $class = $this->classFor($code, $request->user()->id);
-        $own = ClassLinker::ownSubjectFor($request->user()->id, $class);
 
         return response()->json(['data' => [
             'classId' => $class->id,
@@ -42,26 +41,28 @@ class JoinController extends Controller
             'semester' => $class->semester,
             'academicYear' => $class->academic_year,
             'ruleName' => $class->computationRule->rule_name,
-            'linksEnrolmentId' => $own?->id,
-            'linkChanges' => $own === null ? null : ClassLinker::changes($own, $class),
+            ...ClassLinker::preview($request->user()->id, $class),
         ]]);
     }
 
     /**
-     * POST /api/enrolments/join. With a same-code subject of their own, the student
-     * must confirm the link by sending its id; it is then linked, not duplicated.
+     * POST /api/enrolments/join. The student can link one of their own subjects by
+     * sending its id and an outcome for each of its tasks. With a same-code subject
+     * they must: a student can't have two subjects with one code in a semester.
      */
     public function join(JoinClassRequest $request): JsonResponse
     {
         $student = $request->user();
         $class = $this->classFor($request->validated('joinCode'), $student->id);
-        $own = ClassLinker::ownSubjectFor($student->id, $class);
+        $linkId = $request->integer('linkEnrolmentId') ?: null;
+        $sameCode = ClassLinker::ownSubjectFor($student->id, $class);
+        if ($sameCode !== null && $linkId !== $sameCode->id) {
+            throw ValidationException::withMessages(['linkEnrolmentId' => self::CONFIRM_LINK]);
+        }
 
-        if ($own !== null) {
-            if ((int) $request->validated('linkEnrolmentId') !== $own->id) {
-                throw ValidationException::withMessages(['linkEnrolmentId' => self::CONFIRM_LINK]);
-            }
-            $enrolment = ClassLinker::link($own, $class);
+        if ($linkId !== null) {
+            $own = ClassLinker::ownSubjects($student->id, $class)->firstWhere('id', $linkId) ?? throw ClassLinker::changed();
+            $enrolment = ClassLinker::link($own, $class, $request->validated('outcomes'));
         } else {
             $enrolment = $class->enrolments()->create([
                 'student_id' => $student->id,

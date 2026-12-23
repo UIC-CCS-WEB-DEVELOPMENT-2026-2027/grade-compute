@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Joining a professor's class with its code (F3, F4, T-JM-52): the class is
-// shown before joining, a same-code subject of the student's own is linked
-// only after they see what changes, and the API's refusals show by the code.
-import { fireEvent, render, screen } from "@testing-library/react";
+// shown before joining, a subject of the student's own is linked only
+// after they see what happens to its tasks (T-JM-113), and the API's refusals show by the code.
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -19,21 +19,38 @@ const PREVIEW = {
     semester: "first",
     academicYear: "2026-2027",
     ruleName: "Lecture rule",
-    linksEnrolmentId: null,
-    linkChanges: null,
+    tasks: [
+        { id: 91, term: "prelim", title: "Quiz 1", criterionName: "Quizzes", maxScore: 20 },
+        { id: 92, term: "prelim", title: "Seatwork", criterionName: "Quizzes", maxScore: 20 },
+    ],
+    ownSubjects: [],
 };
 
-const LINKING = {
-    ...PREVIEW,
-    linksEnrolmentId: 101,
-    linkChanges: {
-        ruleFrom: "My rule",
-        ruleTo: "Lecture rule",
-        tasksKept: 2,
-        tasksNotCounted: 1,
-        draftScoresDropped: true,
-    },
+const OWN = {
+    enrolmentId: 101,
+    subjectCode: "IT102",
+    subjectName: "Data Structures",
+    reason: "code",
+    ruleFrom: "My rule",
+    draftScoresDropped: false,
+    tasks: [
+        ["Quiz 1", 18, 20, 91],
+        ["Activity", 22, 25, null],
+        ["Lab", null, 10, null],
+    ].map(([title, score, maxScore, matchId], index) => ({
+        id: index + 1,
+        term: "prelim",
+        title,
+        score,
+        maxScore,
+        matchId,
+        countsIfKept: title !== "Lab",
+    })),
 };
+
+const LINKING = { ...PREVIEW, ownSubjects: [OWN] };
+const SAME_TITLE = { ...OWN, reason: "title", subjectCode: "DSA" };
+const OTHER = { ...OWN, enrolmentId: 102, reason: null, subjectCode: "GE1", subjectName: "Ethics" };
 
 function renderForm(routes, props = {}) {
     const server = fakeApi(routes);
@@ -71,7 +88,8 @@ describe("JoinClassForm", () => {
         expect(screen.getByText("Prof. Maria Santos")).toBeTruthy();
         expect(screen.getByText("First Semester, 2026–2027")).toBeTruthy();
         expect(screen.getByText("Lecture rule")).toBeTruthy();
-        expect(screen.queryByText(/Joining links it/)).toBeNull();
+        expect(screen.queryByText(/joining links it/)).toBeNull();
+        expect(screen.queryByText("Do you already track this class yourself?")).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "Join class" }));
 
@@ -81,7 +99,7 @@ describe("JoinClassForm", () => {
         });
     });
 
-    it("lists what linking changes and confirms the link by joining", async () => {
+    it("links a same-code subject: what merges, and a choice for each other task", async () => {
         const { server, onJoined } = renderForm({
             "GET /classes/join/:code": () => ({ data: LINKING }),
             "POST /enrolments/join": () => ({ status: 201, data: { data: { id: 56 } } }),
@@ -89,25 +107,117 @@ describe("JoinClassForm", () => {
 
         findClass();
 
+        const link = await screen.findByRole("region", {
+            name: "Link IT102 to Prof. Maria Santos's class",
+        });
+        expect(screen.queryByText("Do you already track this class yourself?")).toBeNull();
+        expect(screen.queryByRole("button", { name: "Join class" })).toBeNull();
+        expect(within(link).getByText("Merged (1)")).toBeTruthy();
+        expect(within(link).getByText("Quiz 1 · 18/20")).toBeTruthy();
+        expect(within(link).getByText("→ Prof. Maria Santos's Quiz 1 (Prelim)")).toBeTruthy();
+        expect(within(link).getByText("Not matched (2)")).toBeTruthy();
         expect(
-            await screen.findByText(
-                "You already added IT102 yourself this semester. Joining links it to this class:",
-            ),
+            within(link).getByText("The grading rule changes from My rule to Lecture rule."),
         ).toBeTruthy();
         expect(
-            screen.getByText("The grading rule changes from My rule to Lecture rule."),
-        ).toBeTruthy();
-        expect(
-            screen.getByText("1 of them won't count: your professor's rule has no part for it."),
+            within(link).getByText("Lab won't count: your professor's rule has no part for it."),
         ).toBeTruthy();
 
+        const activity = within(link).getByLabelText("Activity · 22/25 (Prelim)");
+        const lab = within(link).getByLabelText("Lab · no score (Prelim)");
+        expect(activity.value).toBe("keep");
+        fireEvent.change(activity, { target: { value: "92" } });
+        expect(
+            within(link).getByText(
+                "Your score (22) is more than this task's 20, so it won't carry over.",
+            ),
+        ).toBeTruthy();
+        expect(within(lab).queryByRole("option", { name: /Seatwork/ })).toBeNull();
+        fireEvent.change(lab, { target: { value: "remove" } });
+        expect(within(link).getByText("This task will be deleted.")).toBeTruthy();
+
         fireEvent.click(screen.getByRole("button", { name: "Link and join" }));
+
+        await vi.waitFor(() => expect(onJoined).toHaveBeenCalledWith({ id: 56 }));
+        expect(server.callsTo("POST", "/enrolments/join")[0].body).toEqual({
+            joinCode: "K7M2QX9P",
+            linkEnrolmentId: 101,
+            outcomes: [
+                { ownTaskId: 1, action: "pair", taskId: 91 },
+                { ownTaskId: 2, action: "pair", taskId: 92 },
+                { ownTaskId: 3, action: "remove", taskId: null },
+            ],
+        });
+    });
+
+    it("suggests a same-title subject, and joins without it when the student says no", async () => {
+        const { server, onJoined } = renderForm({
+            "GET /classes/join/:code": () => ({ data: { ...PREVIEW, ownSubjects: [SAME_TITLE] } }),
+            "POST /enrolments/join": () => ({ status: 201, data: { data: { id: 57 } } }),
+        });
+
+        findClass();
+
+        const yes = await screen.findByRole("radio", { name: /^Yes: DSA Data Structures/ });
+        expect(yes.getAttribute("aria-checked")).toBe("true");
+        expect(screen.queryByRole("radio", { name: "Yes, another one" })).toBeNull();
+        expect(screen.getByRole("region", { name: /^Link DSA to/ })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("radio", { name: "No, just join" }));
+        expect(screen.queryByRole("region", { name: /^Link DSA to/ })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Join class" }));
 
         await vi.waitFor(() => expect(onJoined).toHaveBeenCalled());
         expect(server.callsTo("POST", "/enrolments/join")[0].body).toEqual({
             joinCode: "K7M2QX9P",
-            linkEnrolmentId: 101,
         });
+    });
+
+    it("lets the student pick another of their subjects", async () => {
+        const { server, onJoined } = renderForm({
+            "GET /classes/join/:code": () => ({ data: { ...PREVIEW, ownSubjects: [OTHER] } }),
+            "POST /enrolments/join": () => ({ status: 201, data: { data: { id: 58 } } }),
+        });
+
+        findClass();
+
+        const no = await screen.findByRole("radio", { name: "No, just join" });
+        expect(no.getAttribute("aria-checked")).toBe("true");
+        fireEvent.click(screen.getByRole("radio", { name: "Yes, another one" }));
+        fireEvent.click(screen.getByRole("button", { name: "Link and join" }));
+        expect(screen.getByText("Choose the subject to link.")).toBeTruthy();
+        expect(server.callsTo("POST", "/enrolments/join")).toHaveLength(0);
+
+        fireEvent.change(screen.getByLabelText("Your subject"), { target: { value: "102" } });
+        expect(screen.getByRole("region", { name: /^Link GE1 to/ })).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Link and join" }));
+
+        await vi.waitFor(() => expect(onJoined).toHaveBeenCalled());
+        expect(server.callsTo("POST", "/enrolments/join")[0].body.linkEnrolmentId).toBe(102);
+    });
+
+    it("shows the link again when the tasks changed since the preview", async () => {
+        const changed = "The tasks changed since you opened this. Look at the link again.";
+        const previews = [
+            LINKING,
+            { ...LINKING, tasks: [PREVIEW.tasks[1]], ownSubjects: [{ ...OWN, tasks: [] }] },
+        ];
+        const { server, onJoined } = renderForm({
+            "GET /classes/join/:code": () => ({ data: previews.shift() }),
+            "POST /enrolments/join": () => ({
+                status: 422,
+                data: { message: changed, errors: { outcomes: [changed] } },
+            }),
+        });
+
+        findClass();
+        await screen.findByText("Merged (1)");
+        fireEvent.click(screen.getByRole("button", { name: "Link and join" }));
+
+        expect(await screen.findByText(changed)).toBeTruthy();
+        expect(screen.queryByText("Merged (1)")).toBeNull();
+        expect(server.callsTo("GET", "/classes/join/K7M2QX9P")).toHaveLength(2);
+        expect(onJoined).not.toHaveBeenCalled();
     });
 
     it("says a code isn't valid in the API's words", async () => {
