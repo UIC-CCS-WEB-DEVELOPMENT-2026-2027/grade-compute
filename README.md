@@ -105,9 +105,11 @@ You can also register a new account from the sign-in page. Each student only see
 * **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores. You can ask your professor about a score, with a photo or PDF. Once the professor releases the grades, it shows your final grade and what to check before it's final.
 * **Target Grade Sandbox:** set a target and expected scores, then see the exact score you need on each remaining task. Sandbox values are drafts and never change your real scores.
 * **Grade Rules:** rules shown as bar, pie or table thumbnails; the drag-and-type pill editor, the formula, duplicate and delete.
-* **Settings:** profile and photo, password, signed-in sessions, notifications, **Display** (Easier reading), parents and guardians (link codes, guardian details, Allow or Decline a parent's request), download your data, and delete your account.
+* **Settings:** profile and photo, password, signed-in sessions, notifications, **Display** (Easier reading and Simple view), parents and guardians (link codes, guardian details, Allow or Decline a parent's request), download your data, and delete your account.
+* **Simple view:** bigger text and simpler student screens for younger students or anyone who wants less on the screen, chosen in Settings or when registering. It has one next step on Home, plain words for grades, and My Goal in three steps. The grades are the same.
 
 **Everywhere**
+* A **Help** page for each role, with topics and a search.
 * A collapsible sidebar, phone and tablet layouts with 44px touch targets, keyboard support, empty states that say what to do next, "Starting the server…" while the free host wakes up, and an error screen and a "Not found" page.
 
 ### Built: professors and parents
@@ -122,28 +124,27 @@ Each role signs in to its own landing page and sidebar.
 
 ## 📝 Changelog
 
-### [1.4.0] – 2026-12-24
-**Summary:** A semester now ends properly: grades go under review, students check them, and the
-professor makes them final.
+### [1.5.0] – 2026-12-24
+**Summary:** A new look on every screen, Simple view for students who want less on the screen, and
+a Help page.
 
 #### Added
-- Final grades: a professor releases a class's grades for review, finalizes them and can reopen
-  them with a reason; a finalized class can't be changed (#302)
-- The grade review: under review, a student sees where the official final grade differs from their
-  own scores, which tasks to check and what changed since the release (#304)
-- Questions about a score: a student asks the class's professor, with their own score and up to
-  three photos or PDFs; the professor acknowledges and replies, and grades can't be released or
-  finalized while a question is unread (#305)
-- My Subjects lists past semesters (#303)
+- Simple view: bigger text and simpler student screens, one thing at a time, turned on in Settings,
+  Display or when registering: Home with one next step, My Subjects, Subject Detail, and My Goal in
+  three steps. Grades are worked out the same way in both views
+- A Help page (`/help`) for every role, with topics and a search, in place of the Help pop-ups
 
 #### Changed
-- Once released, a subject shows its official final grade instead of the expected grade and target,
-  and its sandbox closes; parents see "Under review" or "Final" (#303)
-- A professor's class is read-only for its students after its semester (#303)
-- Evidence files are deleted one year after the grades are final, or two years after they were sent
-  (#305)
+- Every screen has the redesign's colours, cards and layout; no feature was removed
+- "+ Add Custom Task" is at the top of Current Term Records, and template rules have a "Template"
+  label
 
-Earlier versions (1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
+#### Fixed
+- Saving many scores, or acknowledging many questions, within a minute no longer reaches the API's
+  request limit; a page that couldn't refresh says it may be out of date
+- Opening a task from a chart highlights it the first time too
+
+Earlier versions (1.4.0 the end of a semester, 1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
 
 ---
 
@@ -167,9 +168,10 @@ frontend/                  # The React app (run npm commands here)
 └── src/
     ├── app/               # App.jsx (routes), main.jsx, the route guards, roles.js
     ├── pages/             # One page per route: auth/, student/, professor/,
-    │                      # parent/, settings/, plus Changelog and NotFound
+    │                      # parent/, settings/, plus Help, Changelog and NotFound
     ├── features/          # auth, subjects, term-records, grade-rules, sandbox, history,
-    │                      # settings, professor, parent, changelog, qa
+    │                      # settings, simple-view, help, professor, parent,
+    │                      # changelog, qa
     ├── components/        # ui/ (shadcn), layout/, history-chart/, shared parts
     ├── hooks/             # useApiData, useApiAction, useSession, useSidebarState, ...
     ├── lib/               # Grade computation and other plain logic (no React)
@@ -193,9 +195,11 @@ docs/                      # Guides, reviews and QA (the task board is on the `b
 | `/student/subject` | My Subjects |
 | `/student/subject/:subjectId` | Subject Detail (`?term=prelim\|midterm\|finals`) |
 | `/student/subject/:subjectId/sandbox` | Target Grade Sandbox |
+| `/student/goal` | My Goal, in Simple view (Standard opens My Subjects) |
 | `/student/rules` | Grade Rules |
 | `/student/rules/new`, `/student/rules/:ruleId` | Create / view / edit a rule |
 | `/settings` | Account Settings (every role) |
+| `/help` | Help (every role) |
 | `/professor/classes`, `/professor/classes/:classId` | A professor's classes and one class |
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | A professor's grade rules |
 | `/parent`, `/parent/students/:studentId` | A parent's linked students and one student |
