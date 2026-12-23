@@ -741,7 +741,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-120 · Professor: release, finalize and reopen a class's grades
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_feat-class-grade-status
 - Areas: professor; services (`classes.js`); grade-rules (the locked rule); backend-api; a migration (LOCK-data)
 - Spec: `docs/proposals/semester-end-review.md` §3; steps in `docs/proposals/semester-end-review-plan.md`, Task 2. After T-JM-119
 - Done when:
@@ -1216,7 +1216,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-114 and T-JM-117 since 2026-12-23
+- State: held by June-05 for T-JM-114, T-JM-117 and T-JM-120 since 2026-12-23
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -1226,5 +1226,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-112 since 2026-12-23
+- State: held by June-05 for T-JM-112 and T-JM-119 since 2026-12-23
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
