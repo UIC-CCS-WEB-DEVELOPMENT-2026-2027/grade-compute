@@ -20,8 +20,8 @@ const PREVIEW = {
     semester: "first",
     academicYear: "2026-2027",
     ruleName: "Lecture rule",
-    linksEnrolmentId: null,
-    linkChanges: null,
+    tasks: [],
+    ownSubjects: [],
 };
 
 describe("previewJoin", () => {
@@ -70,10 +70,12 @@ describe("joinClass", () => {
             "POST /enrolments/join": () => ({ status: 201, data: { data: { id: 56 } } }),
         });
 
-        await joinClass({ joinCode: "AB12CD34", linkEnrolmentId: 101 });
+        const outcomes = [{ ownTaskId: 1, action: "keep", taskId: null }];
+        await joinClass({ joinCode: "AB12CD34", linkEnrolmentId: 101, outcomes });
         expect(server.callsTo("POST", "/enrolments/join")[0].body).toEqual({
             joinCode: "AB12CD34",
             linkEnrolmentId: 101,
+            outcomes,
         });
     });
 });

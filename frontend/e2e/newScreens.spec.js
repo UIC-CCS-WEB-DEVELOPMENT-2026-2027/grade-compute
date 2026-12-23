@@ -6,6 +6,7 @@
 import { expect, test } from "@playwright/test";
 import { addSubject, signIn } from "./helpers.js";
 import {
+    addOwnTasks,
     createParentRequest,
     createProfessorClass,
     createScoreChanges,
@@ -53,25 +54,41 @@ test("a student joins a professor's class with its code", async ({ page }) => {
     await expect(page.getByText("You're already in this class.")).toBeVisible();
 });
 
-test("joining links a subject the student added themselves", async ({ page }) => {
-    await signInAs(page, "Link Student");
+test("joining merges the tasks of a subject the student added themselves", async ({ page }) => {
+    const email = await signInAs(page, "Link Student");
     await addSubject(page, "E2E202");
-    const { joinCode } = createProfessorClass("E2E202", "Linked by Code");
+    addOwnTasks(email, "E2E202", [
+        ["quiz #1", 20, 18],
+        ["Long test", 50, 41],
+        ["Practice set", 10, 9],
+    ]);
+    const { joinCode } = createProfessorClass("E2E202", "Linked by Code", [
+        ["Quiz 1", 20],
+        ["Prelim Long Test", 60],
+    ]);
     await openJoinForm(page);
-
     await findClass(page, joinCode);
-    await expect(
-        page.getByText(
-            "You already added E2E202 yourself this semester. Joining links it to this class:",
-        ),
-    ).toBeVisible();
-    await expect(page.getByText("Your targets carry over.")).toBeVisible();
+
+    const link = page.getByRole("region", { name: "Link E2E202 to Prof. Elena Reyes's class" });
+    await expect(link.getByText("Merged (1)")).toBeVisible();
+    await expect(link.getByText("quiz #1 · 18/20")).toBeVisible();
+    await expect(link.getByText("Your targets carry over.")).toBeVisible();
+    const longTest = link.getByLabel("Long test · 41/50 (Prelim)");
+    const pairing = await longTest.getByRole("option", { name: /^Prelim Long Test/ }).textContent();
+    await longTest.selectOption(pairing);
+    await link.getByLabel("Practice set · 9/10 (Prelim)").selectOption("Remove");
     await page.getByRole("button", { name: "Link and join" }).click();
 
-    await expect(page.getByRole("link", { name: "Open E2E202" })).toBeVisible();
-    const row = page.getByRole("row").filter({ hasText: "E2E202" });
-    await expect(row).toHaveCount(1);
-    await expect(row).toContainText("Prof. Elena Reyes");
+    const open = page.getByRole("link", { name: "Open E2E202" });
+    await expect(open).toHaveCount(1);
+    await expect(page.getByRole("row").filter({ hasText: "E2E202" })).toContainText(
+        "Prof. Elena Reyes",
+    );
+    await open.click();
+    await expect(page.getByText("Quiz 1", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("Prelim Long Test", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("quiz #1", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Practice set")).toHaveCount(0);
 });
 
 test("a student links one proposed subject and declines another", async ({ context }) => {

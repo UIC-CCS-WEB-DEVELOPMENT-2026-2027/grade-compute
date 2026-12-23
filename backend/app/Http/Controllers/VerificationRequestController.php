@@ -29,7 +29,11 @@ class VerificationRequestController extends Controller
         abort_if($own === null, 409, self::NOT_PROPOSED);
         $own->setRelation('schoolClass', $verificationRequest->schoolClass);
 
-        $enrolment = ClassLinker::link($own, $verificationRequest->proposedClass);
+        $enrolment = ClassLinker::link(
+            $own,
+            $verificationRequest->proposedClass,
+            ClassLinker::defaultOutcomes($own, $verificationRequest->proposedClass),
+        );
 
         // 200, not the 201 a just-made enrolment would get: the request is answered.
         return (new EnrolmentResource($enrolment->loadRecord()))->response()->setStatusCode(200);

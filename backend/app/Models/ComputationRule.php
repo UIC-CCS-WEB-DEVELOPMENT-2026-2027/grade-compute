@@ -81,6 +81,28 @@ class ComputationRule extends Model
     }
 
     /**
+     * The names of the rule's leaf criteria, by id.
+     *
+     * @return array<string, string>
+     */
+    public function leafNames(): array
+    {
+        $names = [];
+        $visit = function (array $criteria) use (&$visit, &$names): void {
+            foreach ($criteria as $criterion) {
+                if (empty($criterion['children'])) {
+                    $names[$criterion['id']] = $criterion['name'];
+                } else {
+                    $visit($criterion['children']);
+                }
+            }
+        };
+        $visit($this->criteria ?? []);
+
+        return $names;
+    }
+
+    /**
      * The rules a user can use (spec/api.md §5.5): their own, the templates, and
      * the rules of the classes they teach or are enrolled in.
      *

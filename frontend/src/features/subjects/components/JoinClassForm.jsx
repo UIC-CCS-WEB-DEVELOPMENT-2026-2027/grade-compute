@@ -1,8 +1,10 @@
 // Joining a professor's class with its join code (F3, F4; spec/api.md §5.3,
 // spec/roles/professor.md §6). The student types the code and sees the class
-// it opens before joining. If they already added the same subject themselves
-// this semester, the form lists what linking changes, and joining confirms the
-// link. The API's messages show under the code, and nothing is sent twice.
+// it opens before joining. If they already track the class in a subject of
+// their own, joining links it: at once when it has the class's code, otherwise
+// when they say so. They see what happens to each of its tasks first
+// (LinkPreview). The API's messages show under the code, and nothing is sent
+// twice.
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,15 +12,18 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { getLinkChangeLines } from "@/lib/subjects";
 import { useApiAction } from "@/hooks/useApiAction";
 import { joinClass, previewJoin } from "@/services/enrolments";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
+import { getStartingOutcomes, getSuggestedSubject, toOutcomePayload } from "../lib/linkPreview";
+import { LinkPreview } from "./LinkPreview";
+import { OwnSubjectQuestion } from "./OwnSubjectQuestion";
 
 // The API's own words for a code it refuses (spec/api.md §5.3).
 const INVALID_CODE = "This code isn't valid. Ask your professor for a new one.";
 const ALREADY_IN = "You're already in this class.";
 const EMPTY_CODE = "Please enter your class code.";
+const NO_SUBJECT = "Choose the subject to link.";
 
 // The code's message for a refused preview or join, or null if the refusal
 // belongs to the whole form.
@@ -27,6 +32,17 @@ function codeMessage(error) {
     if (error.status === 409) return ALREADY_IN;
     if (error.status === 422) return error.fieldErrors.joinCode ?? null;
     return null;
+}
+
+// The refusal for tasks that changed since the preview was read, or null.
+function outcomesMessage(error) {
+    const field = Object.keys(error?.fieldErrors ?? {}).find((key) => key.startsWith("outcomes"));
+    return field ? error.fieldErrors[field] : null;
+}
+
+// Whether the student links a subject, before they choose: the suggested one.
+function startingAnswer(ownSubjects) {
+    return { choice: getSuggestedSubject(ownSubjects) ? "suggested" : "none", otherId: null };
 }
 
 // onJoined(enrolment): called after the student has joined.
@@ -43,6 +59,11 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
     const [formError, setFormError] = useState("");
     // The class the code opens, once found: { joinCode, ...the preview }.
     const [found, setFound] = useState(null);
+    // Which own subject to link: { choice: "suggested", "other" or "none", otherId }.
+    const [answer, setAnswer] = useState({ choice: "none", otherId: null });
+    const [answerError, setAnswerError] = useState("");
+    // The outcomes the student changed, by the own subject's enrolment.
+    const [edited, setEdited] = useState({});
     const preview = useApiAction(previewJoin);
     const join = useApiAction(joinClass);
     const pending = preview.pending || join.pending;
@@ -71,19 +92,62 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
         }
         setCodeError("");
         const result = await preview.run(joinCode);
-        if (result.ok) setFound({ joinCode, ...result.data });
+        if (result.ok) showFound({ joinCode, ...result.data });
         else showError(result.error);
     }
+
+    function showFound(next) {
+        setFound(next);
+        setAnswer(startingAnswer(next.ownSubjects));
+        setAnswerError("");
+        setEdited({});
+    }
+
+    const ownSubjects = found?.ownSubjects ?? [];
+    const suggested = getSuggestedSubject(ownSubjects);
+    const mustLink = suggested?.reason === "code";
+    let linked = null;
+    if (mustLink || answer.choice === "suggested") linked = suggested;
+    else if (answer.choice === "other") {
+        linked = ownSubjects.find((own) => own.enrolmentId === answer.otherId) ?? null;
+    }
+    const outcomes = linked && (edited[linked.enrolmentId] ?? getStartingOutcomes(linked));
 
     async function handleJoin() {
         if (pending || !found) return;
         setFormError("");
-        const result = await join.run({
-            joinCode: found.joinCode,
-            linkEnrolmentId: found.linksEnrolmentId ?? undefined,
-        });
-        if (result.ok) onJoined?.(result.data);
-        else showError(result.error);
+        if (answer.choice === "other" && !linked) {
+            setAnswerError(NO_SUBJECT);
+            return;
+        }
+        const { joinCode } = found;
+        const result = await join.run(
+            linked
+                ? {
+                      joinCode,
+                      linkEnrolmentId: linked.enrolmentId,
+                      outcomes: toOutcomePayload(outcomes),
+                  }
+                : { joinCode },
+        );
+        if (result.ok) {
+            onJoined?.(result.data);
+            return;
+        }
+        const changed = outcomesMessage(result.error);
+        if (!changed) {
+            showError(result.error);
+            return;
+        }
+        // The tasks changed: show the link as it is now, to look at again.
+        const again = await preview.run(joinCode);
+        if (again.ok) {
+            showFound({ joinCode, ...again.data });
+            setFormError(changed);
+        } else {
+            setFound(null);
+            showError(again.error);
+        }
     }
 
     function changeCode(value) {
@@ -93,8 +157,7 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
         setFound(null);
     }
 
-    const linkLines = found ? getLinkChangeLines(found.linkChanges) : [];
-    const links = Boolean(found?.linksEnrolmentId);
+    const links = Boolean(linked) || answer.choice === "other";
 
     return (
         <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted p-5">
@@ -179,20 +242,41 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
                             </div>
                         ))}
                     </dl>
-                    {links && (
-                        <div className="flex flex-col gap-1.5 border-t border-border pt-3">
-                            <p className="m-0 type-small font-semibold text-foreground">
-                                You already added {found.subjectCode} yourself this semester.
-                                Joining links it to this class:
-                            </p>
-                            <ul className="m-0 flex list-disc flex-col gap-1 pl-5 type-small text-muted-foreground">
-                                {linkLines.map((line) => (
-                                    <li key={line}>{line}</li>
-                                ))}
-                            </ul>
-                        </div>
+                    {mustLink && (
+                        <p className="m-0 border-t border-border pt-3 type-small text-foreground">
+                            You already added {linked.subjectCode} yourself this semester, so
+                            joining links it to this class.
+                        </p>
+                    )}
+                    {!mustLink && ownSubjects.length > 0 && (
+                        <OwnSubjectQuestion
+                            suggested={suggested}
+                            others={ownSubjects.filter((own) => own !== suggested)}
+                            choice={answer.choice}
+                            otherId={answer.otherId}
+                            error={answerError}
+                            onChange={(next) => {
+                                setAnswer(next);
+                                setAnswerError("");
+                                setFormError("");
+                            }}
+                        />
                     )}
                 </section>
+            )}
+
+            {linked && (
+                <LinkPreview
+                    found={found}
+                    ownSubject={linked}
+                    outcomes={outcomes}
+                    onChange={(ownTaskId, outcome) =>
+                        setEdited({
+                            ...edited,
+                            [linked.enrolmentId]: { ...outcomes, [ownTaskId]: outcome },
+                        })
+                    }
+                />
             )}
 
             <ServerStartingNotice show={preview.isSlow || join.isSlow} className="m-0" />
