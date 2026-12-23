@@ -18,14 +18,14 @@ such as "SPEC.md §4" or "F9" still points to one place.
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[BUILT]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
-| Administrator role `[BUILT]` | `spec/roles/admin.md` | touches the administrator workspace, verification requests, parent link requests or the activity log |
 | Parent role `[BUILT]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
 | API `[BUILT]` | `spec/api.md` | reads or writes data through the API, or adds an endpoint |
 
-**Role specs.** The professor, parent and administrator workspaces are `[BUILT]` (§6, F20;
-the role workflow, T-JM-62 to T-JM-79), each described in `spec/roles/<role>.md`. A role file
-describes only what that role sees and does. For shared rules it links to §4 and §5 instead of
-repeating them. The student spec stays in `spec/features.md`.
+**Role specs.** The professor and parent workspaces are `[BUILT]` (§6, F20; the role workflow,
+T-JM-62 to T-JM-79), each described in `spec/roles/<role>.md`. A role file describes only what
+that role sees and does. For shared rules it links to §4 and §5 instead of repeating them. The
+student spec stays in `spec/features.md`. There is no administrator role (owner decision,
+2026-12-23): its jobs moved to the student, the professor and the server commands (§6).
 
 **One changelog.** A change to any spec file is logged in §11 of this file.
 
@@ -42,7 +42,7 @@ Goals (from the project details):
 Audience:
 
 - **Primary (Phase 1):** college and graduate students.
-- **Secondary (future phases, all `[PLANNED]`):** high-school and elementary students, parents and guardians, professors and faculty, school counsellors and administrators.
+- **Secondary (future phases, all `[PLANNED]`):** high-school and elementary students, parents and guardians, professors and faculty, school counsellors.
 
 ## 2. Scope by phase
 
@@ -74,14 +74,14 @@ decides who may read and write each record (§6). `spec/api.md` lists every endp
 hosts and deploy steps as production (T-JM-8), with its own TiDB database, `APP_ENV=staging`, and
 its own front end (`docs/qa/SETUP.md`). Testers use it as real users would, cold starts and
 redeploys included. Each tester has one account per role they test, `<lastname>.<role>@qa.test`,
-with made-up details: the roles that register do so through the normal form, and `QaSeeder`
-makes only the administrator accounts (`spec/data-model.md` §5). The tasks follow a real term of
+with made-up details, and registers each one through the normal form; `QaSeeder` makes only the
+testers themselves (`spec/data-model.md` §5). The tasks follow a real term of
 about four weeks, day by day, some done in parts by different accounts and some opening only the
 next day (`docs/qa/TASKS.md`, written as `docs/qa/WRITING_TASKS.md` says). A tester's data builds
 up from task to task and is reset only by the owner, with
 `php artisan qa:reset <tester> --from=<QA-n>`, which restores the checkpoint that task starts
-from. Every role is tested there (`QA_ROLES=student,professor,admin,parent`), and every
-checkpoint can be restored, the professor's, administrator's and parent's included (T-JM-78).
+from. Every role is tested there (`QA_ROLES=student,professor,parent`), and every
+checkpoint can be restored, the professor's and parent's included (T-JM-78).
 For a full class, `php artisan qa:roster <tester>` adds 40 made-up students with Prelim scores to
 the tester's professor class (`spec/data-model.md` §5); production has its own demo class with
 the same roster (T-JM-89).
@@ -96,14 +96,15 @@ each in `spec/roles/`):
   the professor's own rules, a roster with missing tasks, tasks, and official scores with their
   change history, class settings, course outcomes and attendance. Excel import and export stays
   `[PLANNED]`, on the back burner.
-- **Administrator workspace** (`spec/roles/admin.md`, built in T-JM-71 to T-JM-75): approving
-  professor accounts and parent links, verifying student-added subjects by linking them to their
-  professor's class, managing accounts and classes, and an activity log.
 - **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
-  a linked student's official grades, once an administrator has approved the link.
+  a linked student's official grades, once the student has agreed to the link.
 
 Each role signs in to its own workspace (§6). Registrar and school (client) accounts aren't
 specified yet (T-JM-35).
+
+**Being built (T-JM-113 to T-JM-117).** The spec already describes CompUGrade without the
+administrator role, and with a student's own tasks merging into their professor's class. Until
+T-JM-117 is merged, the app still has the administrator's workspace and approvals.
 
 **Every school level.** CompUGrade serves elementary, high-school and college classes. A school
 level changes only the class's settings and its rule's settings (grading periods, score
@@ -148,46 +149,41 @@ Moved to `spec/data-model.md`.
 
 The server enforces everything below: a Laravel policy checks each request, and the React app
 only hides what a role can't use. A request that breaks a rule is refused with 403, or 404 for a
-record the caller may not see (`spec/api.md`). The student's side and the professor,
-administrator and parent workspaces are built (T-JM-62 to T-JM-79); each role opens only its own
-addresses (below).
+record the caller may not see (`spec/api.md`). The student's side and the professor and parent
+workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresses (below).
 
 **Accounts**
 
-- Every account has one role: `student`, `professor`, `admin` or `parent`. One account, one role:
-  an email holds only one account.
+- Every account has one role: `student`, `professor` or `parent`. One account, one role: an email
+  holds only one account.
 - Every account has a status:
-  - `active`: can use its workspace
-  - `pending`: a professor waiting for an administrator's approval. They can sign in, but only
-    see a page saying the account is waiting for approval
-  - `deactivated`: can't sign in. Set by an administrator; the data is kept. A student's or
+  - `active`: can use its workspace. Every new account is active at once
+  - `deactivated`: can't sign in. Set by a server command (below); the data is kept. A student's or
     parent's account that is still deactivated two years later is deleted, with everything it
-    owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors' and
-    administrators' accounts are kept, because classes, official scores and decisions refer to
-    them
-- **Not signed in:** only `/` (log in or register).
-- Students, professors and parents register themselves (F1). Administrators are created by
-  another administrator, or by the seeder.
+    owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
+    accounts are kept, because classes and official scores refer to them
+- **Not signed in:** only `/` (log in or register) and `/changelog` (F26).
+- Students, professors and parents register themselves (F1). Nobody checks that a professor is
+  one: students join a class only with the code their professor gives them, as in Google Classroom
+  (owner decision, 2026-12-23).
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
 
-| Record | Student | Professor | Administrator | Parent |
-| --- | --- | --- | --- | --- |
-| Their own account and Settings | read, write | read, write | read, write | read, write |
-| Other accounts | no | the names and emails of students in their classes | read; change status; set a temporary password | no |
-| Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | read, write | no |
-| A student-made class (one student's own subject) | its student: read, write, remove | no | read, with its roster; link or reject | no |
-| A professor's class | its students: read | its professor: read, write | read, with its roster | no |
-| Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read | read: the rules of a linked student's professors' classes, through the portal (T-JM-77) |
-| Tasks of a professor's class | its students: read | its professor: read, write | no | linked parents: read |
-| Custom tasks | their own: read, write | no | no | no |
-| Official scores | their own: read | their classes': read, write | no | linked students': read |
-| Changes to official scores | their own: read | their classes': read | no | no |
-| Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no | no |
-| Verification requests | their own: read; accept or decline a proposed link | no | read; decide | no |
-| Parent links | their own: read, create a link code, remove; their guardian details: read, write | no | read; approve or reject a request; remove | their own: read, request, remove |
-| The activity log (administrators' actions) | no | no | read | no |
+| Record | Student | Professor | Parent |
+| --- | --- | --- | --- |
+| Their own account and Settings | read, write | read, write | read, write |
+| Other accounts | no | the names and emails of students in their classes | no |
+| Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | no |
+| A student-made class (one student's own subject) | its student: read, write, remove | no | no |
+| A professor's class | its students: read | its professor: read, write | no |
+| Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read: the rules of a linked student's professors' classes, through the portal (T-JM-77) |
+| Tasks of a professor's class | its students: read | its professor: read, write | linked parents: read |
+| Custom tasks | their own: read, write | no | no |
+| Official scores | their own: read | their classes': read, write | linked students': read |
+| Changes to official scores | their own: read | their classes': read | no |
+| Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
+| Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
 
 - **Official scores are written only by the class's professor.** A student can't write one, even
   on their own student-made class: there, every score is self-reported (F6).
@@ -195,17 +191,31 @@ addresses (below).
 - **Rules belong to their creator.** Template rules (made by the seeder, with no owner) can be
   read and duplicated by everyone. A student enrolled in a professor's class can read that
   class's rule and duplicate it, but not change it.
-- Professors, administrators and parents never see self-reported scores, custom tasks, targets
-  or sandbox plans. A parent sees only what an approved link allows, and only official subjects
+- Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans.
+  A parent sees only what an approved link allows, and only official subjects
   (`spec/roles/parent.md`).
 
+**Server commands.** What no role can do in the app is done by whoever runs the server, in
+`backend/`. Each command asks before it changes anything (`--force` skips the question, except
+for the password) and writes an activity log entry (`audit_logs`, `spec/data-model.md` §5), which
+only the database shows.
+
+| Command | Does |
+| --- | --- |
+| `php artisan account:deactivate <email>` | Deactivates the account and signs out its sessions |
+| `php artisan account:reactivate <email>` | Lets it sign in again |
+| `php artisan account:temporary-password <email>` | Asks for a password that meets F1's rules, twice and hidden; the account must choose a new one when it next signs in (`mustChangePassword`), and its sessions are signed out. The password is never shown or logged |
+| `php artisan subject:rename <code> <name> --new-code= --new-name=` | Fixes the code or name of a subject in the shared catalogue, on every class that uses it. Two subjects can't end up with the same code and name |
+
+An email no account uses says "No account uses this email." A password reset by email isn't built
+yet (T-JM-125).
+
 **Each role's own addresses (T-JM-62).** After signing in, each role lands on its own page: a
-student on `/student/dashboard`, a professor on `/professor/classes`, an administrator on `/admin`
-and a parent on `/parent`. Each role opens only its own addresses and `/settings`; another role's
-address sends them to their own landing page, and a visitor who isn't signed in to the login page,
-which brings them back afterwards. A `pending` professor sees only "Your professor account is
-waiting for an administrator's approval.", and an account that `mustChangePassword` sees only
-the form to choose a new password; both have Log Out (F1).
+student on `/student/dashboard`, a professor on `/professor/classes` and a parent on `/parent`.
+Each role opens only its own addresses and `/settings`; another role's address sends them to their
+own landing page, and a visitor who isn't signed in to the login page, which brings them back
+afterwards. An account that `mustChangePassword` sees only the form to choose a new password, with
+Log Out (F1).
 
 ## 7. UX principles (from the project details)
 
@@ -242,7 +252,7 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 
 ## 10. Open questions
 
-1. **Linking a student-made subject to a professor-made one (F10):** does "overwritten" cover only the rule, or also the student's tasks and self-reported scores? To be discussed when the feature is implemented.
+None at the moment. The last one, what linking a student-made subject overwrites (F10), was settled on 2026-12-23: the rule and the task list become the professor's, matching tasks merge with the student's own scores kept, and the student decides about the rest (`spec/roles/professor.md` §6).
 
 **Code vs project details.** The owner settled these on 2026-11-11, and none of them changes during the clean-up job.
 
@@ -262,7 +272,7 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **D2 Who writes rules:** professor-made subjects use the professor's rule, and student-made subjects use the student's (F10).
 - **D5 Progress metaphor:** a gauge, to be enhanced after the clean-up job (F17, §2).
 - **D9, D10 Semesters:** fixed in a follow-up branch (§2).
-- **D11 Verification:** admin-side and built (`spec/roles/admin.md` §5, T-JM-72); unverified subjects are usable (F3).
+- **D11 Verification:** removed with the administrator role (owner decision, 2026-12-23). A subject a student adds is their own and fully usable (F3); joining with the class code makes it official.
 - **D12 Things the UI shows that don't exist:** built in a follow-up branch (§2).
 - **D15 Sandbox draft scores:** a bug with an approved fix (§4 note).
 
@@ -416,3 +426,9 @@ to fix is decided one task at a time on `docs/BOARD.md`.
 - **2026-12-03:** `spec/api.md` §5.6: the record's save takes task descriptions, `deletedTasks` and `deletedSessions` (T-JM-96, owner approved).
 - **2026-12-03:** §5 (`spec/data-model.md`): `compugrade-record-full-screen` in what stays in the browser (T-JM-96, owner approved).
 - **2026-12-03:** §2: the browser's display choices point to their list in `spec/data-model.md` §5 instead of naming two of them (T-JM-96, owner approved).
+- **2026-12-23:** "Where things are", §1, §2, §6 and §10: the administrator role is removed (suggested by the course instructor): three roles, professors active at registration, the account and subject server commands, D11 and the open question about linking settled; `spec/roles/admin.md` deleted (T-JM-112, owner approved).
+- **2026-12-23:** F1, F3, F4, F10, F13, F14, F20 and F24 (`spec/features.md`): the same for the screens; "Not verified" becomes "Your own subject"; joining a class offers to link the student's own subject by its code or title (T-JM-112, owner approved).
+- **2026-12-23:** `spec/roles/professor.md` §1, §2, §3, §6 and §7: no approval of professors; linking merges matching tasks, and the student pairs, keeps or removes the rest in a preview (T-JM-112, owner approved).
+- **2026-12-23:** `spec/roles/parent.md` §1, §2, §3, §5 and §7: the student alone approves a parent's link, every parent can use all three ways, and the A/B test ends (T-JM-112, owner approved).
+- **2026-12-23:** `spec/api.md`: the administrator's and the verification request endpoints removed; the join preview, the join's `outcomes` and the parent link's `method` (T-JM-112, owner approved).
+- **2026-12-23:** §5 (`spec/data-model.md`): `audit_logs.source` and `verification_requests.closed_at` added, `profiles.parent_link_variant` dropped, the unused enum values, and the seed data without an administrator (T-JM-112, owner approved).

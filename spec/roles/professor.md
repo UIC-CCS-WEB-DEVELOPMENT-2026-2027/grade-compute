@@ -11,11 +11,9 @@ professor works only on their own classes.
 
 ## 1. Account
 
-- **Register** as Professor on the sign-in page (F1). The account starts as `pending`.
-- **While pending**, signing in shows only: "Your professor account is waiting for an
-  administrator's approval." An administrator approves or rejects it (`spec/roles/admin.md`).
-- **Once approved** (`active`), the professor sees the professor workspace, starting at
-  `/professor/classes` (`SPEC.md` §6).
+- **Register** as Professor on the sign-in page (F1). The account is `active` at once and opens the
+  professor workspace, starting at `/professor/classes` (`SPEC.md` §6). Trust comes from the class
+  code: a student joins a class only with the code their professor gave them (§3).
 - **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions,
   notifications. A professor's profile has no student number or year level.
 
@@ -29,8 +27,8 @@ A class is one section of one subject in one semester, taught by the professor.
   While it loads, its shape; with none, "No classes in &lt;semester&gt;" ("Create a class to let
   its students join and to enter their official scores.", **New class**); if it can't be read,
   "Your classes couldn't be loaded" with Try again.
-- **New class** opens a form in a dialog ("Students join it with its class code. It needs no
-  check by the school."): Subject code (saved in capitals), Subject name, Section, Semester,
+- **New class** opens a form in a dialog ("Students join it with its class code."): Subject code
+  (saved in capitals), Subject name, Section, Semester,
   Academic year and Units (3), and **Grading rule**, a list of the professor's own rules; with
   none, "You have no rules of your own yet. Make one on Grade Rules, or duplicate a template
   there." **Create class** opens the new class. The browser checks the fields first, with the
@@ -66,8 +64,8 @@ A class is one section of one subject in one semester, taught by the professor.
   - units, a whole number from 1 to 10 (default 3)
   - the rule: one of the professor's own rules. A template rule can be duplicated first (F10)
 - **What it creates:** a class with status `verified`, owned by the professor, with a new join code.
-  A professor's class needs no administrator's check: the account was already approved.
-- **Edit** changes any of those fields. Changing the rule shows the impact warning (§4).
+- **Edit** changes any of those fields. Changing the rule shows the impact warning (§4). A changed
+  code or name moves only this class to that subject; other classes keep theirs.
 - **Delete** is allowed only while no student is enrolled: "Remove the students first, then delete
   the class."
 
@@ -103,13 +101,14 @@ loaded" with Try again.
   the old one working. **Turn off** stops anyone joining until a new code is made ("Joining is
   off. Make a new code to let students join again.").
 - **Add by email:** the email of a registered student. If no student has it: "No student account
-  uses this email." If that student already added this subject themselves in the same semester, they aren't added:
+  uses this email." If that student already added a subject with the same code themselves in the
+  same semester (compared as in §6), they aren't added:
   "This student added this subject themselves. Ask them to join with the class code, so they can
   link it." (a link needs the student's confirmation, §6).
 - **Remove a student** after a confirmation. It removes that student's enrolment in this class:
   their official scores, and their own tasks, scores, targets and sandbox plans for it.
-- A student joins with the code in Add subject. If they already have a student-made subject with
-  the same subject code in the same semester, they're offered the link in §6 instead.
+- A student joins with the code in Add subject (F4). If they already track the subject themselves,
+  they link it as §6 says.
 
 ## 4. Rules — `[BUILT]` (T-JM-70)
 
@@ -229,33 +228,67 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
   scores were changed elsewhere. Nothing was saved; check them and save again." (`spec/api.md`,
   409).
 
-## 6. Linking a student-made subject to a professor's class
+## 6. Linking a student's own subject to a professor's class (T-JM-113)
 
 Before the professor's class existed, a student may have added the same subject themselves (F4).
-When that student joins the professor's class with its code, or an administrator links their
-request to it (`spec/roles/admin.md`):
+They link it when they join the professor's class with its code; there is no other way (owner
+decision, 2026-12-23).
 
-1. **The student sees what will change** and confirms: the class's rule becomes the professor's,
-   and the professor's tasks and official scores appear. Their own tasks stay, as custom tasks.
-2. **The class's rule and task list become the professor's.** The student's student-made class
-   is replaced by an enrolment in the professor's class.
-3. **The student's tasks** from their own subject become custom tasks in the professor's class,
-   under the same criterion id if the professor's rule has it. Their self-reported scores move
-   with them, so the expected grade still counts them. Tasks under a criterion the professor's
-   rule doesn't have stay saved but don't count (§4).
+**Which subject.** Among the student's own subjects in the class's semester and academic year, one
+with the same subject code, or else the same title, both compared ignoring capitals, spaces and
+punctuation ("cs 301" is "CS301"). With the same code the link is needed to join, because a student
+can't have two subjects with one code in a semester. With the same title it is only suggested. With
+neither, the student can still pick one of their own subjects, or just join.
+
+**Matching tasks.** A student's task matches a professor's task when the term, the criterion, the
+maximum score and the title are the same, the title compared as above. Each task matches at most
+one other: when two could match the same one, none of them does, and the student decides. A title
+with no letters or digits never matches.
+
+**The preview.** Before anything changes, the student sees "Link &lt;code&gt; to &lt;professor&gt;'s
+class", with:
+
+- **Merged:** each matched task with the student's score, and the professor's task it goes to.
+- **Not matched:** each other task, with a choice:
+  - **Keep as my own task** (chosen to start with): it becomes a custom task
+  - **Pair with** a task of the professor's in the same term that nothing else is paired with, even
+    under another criterion or with another maximum. A score above that task's maximum isn't
+    carried over, and the preview says so: "Your score (22) is more than this task's 20, so it
+    won't carry over."
+  - **Remove:** the task and the student's score are deleted
+- **Also changes:** the class's rule becomes the professor's, targets carry over, sandbox draft
+  scores are cleared, and which kept tasks won't count because the professor's rule doesn't have
+  their criterion.
+
+**What linking does:**
+
+1. **The class's rule and task list become the professor's.** The student's own class is replaced
+   by an enrolment in the professor's class.
+2. **A merged or paired task** disappears, and its score becomes the student's own
+   (self-reported) score on the professor's task, so there is no duplicate. It counts toward the
+   expected grade until the official score comes, then stays saved underneath, as for every task
+   (`spec/grading-rules.md` §1).
+3. **A kept task** becomes a custom task with its score, under the same criterion id if the
+   professor's rule has it. Under a criterion the professor's rule doesn't have, it stays saved but
+   doesn't count.
 4. **Targets** (`desiredFinalGrade`, per term and overall) carry over. **Sandbox plans** carry
    over for the criteria the professor's rule also has; draft scores are dropped, because they
    belonged to the old tasks.
-5. The student's verification request, if there is one, is marked `linked` and kept, now pointing at the professor's class (the student's own class is removed).
+5. **The professor sees none of it:** neither the student's scores nor their custom tasks
+   (`SPEC.md` §6).
 
-Nothing is linked without the student's confirmation, and nothing the student typed is deleted.
+Nothing is linked without the student's confirmation, and nothing the student typed is deleted
+unless they chose Remove, or paired a score that is too high after the preview said so. If the
+tasks of either subject changed since the preview, nothing is saved: "The tasks changed since you
+opened this. Look at the link again."
 
 ## 7. What a professor can't do
 
 - See or change another professor's classes, tasks or scores.
 - See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6).
 - Write a score in a student-made class.
-- Approve accounts or verify subjects (that's the administrator's).
+- Change a subject's code or name for another professor's classes (a server command does,
+  `SPEC.md` §6).
 
 ## 8. Class settings — `[BUILT]` (T-JM-68)
 
