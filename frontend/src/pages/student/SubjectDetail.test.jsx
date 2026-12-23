@@ -530,6 +530,18 @@ describe("final grades by status (F27, T-JM-121)", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    it("leads from the grade review to the task's official row (T-JM-122)", async () => {
+        const [enrolment] = makeApiEnrolments();
+        const [quiz] = enrolment.grades.prelim.AT;
+        quiz.studentReportedScore = 20;
+        renderPage(withGradeStatus(enrolment, "under_review"));
+
+        fireEvent.click(await screen.findByRole("link", { name: `See AT 1 - Chapter 4 Quiz` }));
+        const row = document.querySelector(`[data-task-id="${quiz.id}"]`);
+        expect(row.classList.contains("is-highlighted")).toBe(true);
+        expect(document.activeElement).toBe(row);
+    });
+
     it("shows the subject as it is now when a score is refused because it just closed", async () => {
         let closed = false;
         renderPage(seed, undefined, {

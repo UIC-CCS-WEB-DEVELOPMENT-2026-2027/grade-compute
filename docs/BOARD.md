@@ -764,7 +764,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-122 · Student: the grade review panel
 
-- State: claimed by June-05 on 2026-12-24, branch Manla_feat-grade-review-panel
+- State: done in PR #304
 - Areas: subject-detail; subjects; shared (`frontend/src/lib/grades.js`, a new `review.js`)
 - Spec: `docs/proposals/semester-end-review.md` §6; steps in `docs/proposals/semester-end-review-plan.md`, Task 4. After T-JM-121
 - Done when:

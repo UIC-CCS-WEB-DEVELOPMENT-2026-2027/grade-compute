@@ -21,6 +21,7 @@ import { SubjectGradeHistory } from "@/features/history/components/SubjectGradeH
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
 import { AttendanceCard } from "@/features/subjects/components/AttendanceCard";
 import { FinalGradeSummary } from "@/features/subjects/components/FinalGradeSummary";
+import { GradeReviewPanel } from "@/features/subjects/components/GradeReviewPanel";
 import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHistory";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
@@ -174,7 +175,10 @@ export function SubjectDetail() {
 
                 {/* The grade summary: the final grade once it's released (F27). */}
                 {isReleased ? (
-                    <FinalGradeSummary enrolment={enrolment} terms={terms} />
+                    <>
+                        <FinalGradeSummary enrolment={enrolment} terms={terms} />
+                        <GradeReviewPanel enrolment={enrolment} />
+                    </>
                 ) : (
                     <Card className="@container grid gap-4 border-highlight bg-highlight-soft px-(--card-spacing) shadow-none md:grid-cols-2 xl:flex xl:flex-row xl:items-center">
                         <div
