@@ -699,7 +699,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-116 · Remove the administrator's screens
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_refactor-remove-admin-screens
 - Areas: admin (deleted); auth; subjects; settings; layout; `frontend/src/app/`; services; backend-api (registration, adding a subject); tooling (`frontend/e2e/`, `frontend/scripts/`)
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 5. After T-JM-115. Merged together with T-JM-117. It also removes the administrator's "links one request" test that T-JM-98 names
 - Done when:
