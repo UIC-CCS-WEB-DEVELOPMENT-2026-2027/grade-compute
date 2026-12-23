@@ -28,7 +28,7 @@ class AuthController extends Controller
 
     /**
      * POST /api/register: creates the account and its profile, then signs it in.
-     * A professor waits for an administrator's approval (`pending`).
+     * It is active at once, for every role.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
@@ -40,7 +40,7 @@ class AuthController extends Controller
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'role' => $data['role'],
-                'status' => $data['role'] === 'professor' ? 'pending' : 'active',
+                'status' => 'active',
             ]);
             $user->profile()->create(match ($data['role']) {
                 'student' => ['program_section' => self::NEW_STUDENT_SECTION],

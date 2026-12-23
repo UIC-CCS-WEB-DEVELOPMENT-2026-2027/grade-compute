@@ -173,7 +173,7 @@ describe('POST /api/enrolments (Add subject)', function () {
         ], $overrides);
     }
 
-    it('makes a pending class this semester, its enrolment and a verification request', function () {
+    it('makes a class this semester and its enrolment, and asks nobody to verify it', function () {
         $this->actingAs($this->student)->postJson('/api/enrolments', newSubject())
             ->assertCreated()
             ->assertJsonPath('data.class.subjectCode', 'IT102')
@@ -184,14 +184,14 @@ describe('POST /api/enrolments (Add subject)', function () {
             ->assertJsonPath('data.class.academicYear', '2026-2027')
             ->assertJsonPath('data.class.units', 3)
             ->assertJsonPath('data.class.status', 'pending')
-            ->assertJsonPath('data.verificationRequest.status', 'pending')
+            ->assertJsonPath('data.verificationRequest', null)
             ->assertJsonPath('data.targetGradeSandbox.desiredFinalGrade', 90)
             ->assertJsonPath('data.grades.prelim', []);
 
         $class = SchoolClass::sole();
         expect($class->created_by)->toBe($this->student->id)
             ->and($class->professor_id)->toBeNull()
-            ->and(VerificationRequest::sole()->requested_by)->toBe($this->student->id)
+            ->and(VerificationRequest::count())->toBe(0)
             ->and(Subject::sole()->created_by)->toBe($this->student->id);
     });
 

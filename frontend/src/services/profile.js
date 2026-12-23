@@ -120,8 +120,8 @@ export async function fetchParentLinks({ signal } = {}) {
     return response.data.data;
 }
 
-// POST /api/parent-links/{id}/allow: the student agrees; the request goes on
-// to an administrator. Returns the link.
+// POST /api/parent-links/{id}/allow: the student agrees, and the parent is
+// linked. Returns the link.
 export async function allowParentLink(id) {
     const response = await api.post(`/parent-links/${id}/allow`);
     notifyDataChanged();

@@ -10,7 +10,6 @@ import { Separator } from "@/components/ui/separator";
 const ROLE_NAMES = {
     student: "Student",
     professor: "Professor",
-    admin: "Administrator",
     parent: "Parent",
 };
 

@@ -37,7 +37,6 @@ function renderGuard(path) {
                 <Route path="/" element={<Where />} />
                 <Route path="/student/dashboard" element={guarded(["student"], "Student")} />
                 <Route path="/professor/classes" element={guarded(["professor"], "Professor")} />
-                <Route path="/admin" element={guarded(["admin"], "Admin")} />
                 <Route path="/parent" element={guarded(["parent"], "Parent")} />
                 <Route path="/settings" element={guarded(ROLES, "Settings")} />
             </Routes>
@@ -53,7 +52,6 @@ async function signInAs(user) {
 describe("RequireRole", () => {
     it.each([
         ["professor", "/professor/classes", "Professor"],
-        ["admin", "/admin", "Admin"],
         ["parent", "/parent", "Parent"],
         ["student", "/student/dashboard", "Student"],
     ])("shows a %s their own page and Settings", async (role, path, name) => {
@@ -68,9 +66,8 @@ describe("RequireRole", () => {
 
     it.each([
         ["professor", "/student/dashboard", "Professor"],
-        ["student", "/admin", "Student"],
+        ["student", "/parent", "Student"],
         ["parent", "/professor/classes", "Parent"],
-        ["admin", "/parent", "Admin"],
     ])("sends a %s away from another role's page to their own", async (role, path, name) => {
         await signInAs({ role });
         renderGuard(path);
@@ -80,8 +77,8 @@ describe("RequireRole", () => {
     it("sends anyone not signed in to the login page, keeping the way back", async () => {
         fakeApi({ "GET /user": () => ({ status: 401, data: {} }) });
         await loadSession({ force: true });
-        renderGuard("/admin");
-        expect(screen.getByText("At /, back to /admin")).toBeTruthy();
+        renderGuard("/parent");
+        expect(screen.getByText("At /, back to /parent")).toBeTruthy();
     });
 
     it("shows a pending professor only that they're waiting, with Log Out", async () => {
@@ -104,7 +101,7 @@ describe("RequireRole", () => {
     });
 
     it("shows only the new password form to an account with a temporary password", async () => {
-        await signInAs({ role: "admin", mustChangePassword: true });
+        await signInAs({ role: "professor", mustChangePassword: true });
         renderGuard("/settings");
 
         expect(screen.getByRole("heading", { name: "Choose a new password" })).toBeTruthy();

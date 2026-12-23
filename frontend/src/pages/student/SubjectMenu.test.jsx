@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // My Subjects opens its add-subject form when another screen's "Add subject"
 // links here with ?add=subject (F23, T-JM-20).
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
@@ -70,17 +70,18 @@ describe("SubjectMenu", () => {
         expect(screen.getByRole("option", { name: "Summer · 2026–2027" }).disabled).toBe(true);
     });
 
-    it("lists the subjects whose verification is still open", async () => {
+    it("marks only the subjects the student added themselves", async () => {
         const [enrolment] = makeApiEnrolments();
-        const waiting = {
+        const own = {
             ...enrolment,
-            verificationRequest: { id: 4, status: "pending", note: null, proposedClassId: null },
+            id: 102,
+            class: { ...enrolment.class, subjectCode: "IT102", isProfessorsClass: false },
         };
-        renderPage("/student/subject", studentRoutes({ enrolments: [waiting] }));
+        const taught = { ...enrolment, class: { ...enrolment.class, isProfessorsClass: true } };
+        renderPage("/student/subject", studentRoutes({ enrolments: [taught, own] }));
 
-        expect(
-            await screen.findByRole("heading", { name: "Requests awaiting verification" }),
-        ).toBeTruthy();
-        expect(screen.getByText("Waiting")).toBeTruthy();
+        const link = await screen.findByRole("link", { name: "Open IT102" });
+        expect(within(link.closest("tr")).getByText("Your own subject")).toBeTruthy();
+        expect(screen.getAllByText("Your own subject")).toHaveLength(1);
     });
 });

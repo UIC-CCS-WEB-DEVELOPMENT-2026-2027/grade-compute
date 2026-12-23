@@ -1,7 +1,7 @@
 // The student's subjects, through the API (spec/api.md §5.3). An enrolment
 // comes in the shape frontend/src/lib/ reads: `grades.{term}.{criterionKey}`
-// task lists and `targetGradeSandbox`, with its `class`, `rule` and
-// `verificationRequest` alongside. Ids are numbers.
+// task lists and `targetGradeSandbox`, with its `class` and `rule`
+// alongside. Ids are numbers.
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/enrolments: one semester's enrolments, the current one unless
@@ -39,24 +39,6 @@ export async function previewJoin(code, { signal } = {}) {
 export async function joinClass({ joinCode, linkEnrolmentId, outcomes }) {
     const body = linkEnrolmentId ? { joinCode, linkEnrolmentId, outcomes } : { joinCode };
     const response = await api.post("/enrolments/join", body);
-    notifyDataChanged();
-    return response.data.data;
-}
-
-// POST /api/verification-requests/{id}/accept-link: the student accepts the
-// professor's class an administrator proposed for their own subject, which is
-// linked to it (spec/roles/admin.md §5). Returns the new enrolment.
-export async function acceptLink(requestId) {
-    const response = await api.post(`/verification-requests/${requestId}/accept-link`);
-    notifyDataChanged();
-    return response.data.data;
-}
-
-// POST /api/verification-requests/{id}/decline-link: the student declines it,
-// and the request goes back to waiting, with no class proposed. Returns the
-// request.
-export async function declineLink(requestId) {
-    const response = await api.post(`/verification-requests/${requestId}/decline-link`);
     notifyDataChanged();
     return response.data.data;
 }

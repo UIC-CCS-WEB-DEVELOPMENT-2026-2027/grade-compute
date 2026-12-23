@@ -45,10 +45,11 @@ describe('register', function () {
         $this->assertAuthenticatedAs($user);
     });
 
-    it('makes a professor wait for approval', function () {
+    it('makes a professor active, so they can use the app straight away', function () {
         $this->postJson('/api/register', registration(['role' => 'professor']))
             ->assertCreated()
-            ->assertJsonPath('data.status', 'pending');
+            ->assertJsonPath('data.status', 'active');
+        $this->getJson('/api/classes')->assertOk();
         expect(User::with('profile')->sole()->profile->program_section)->toBeNull();
     });
 

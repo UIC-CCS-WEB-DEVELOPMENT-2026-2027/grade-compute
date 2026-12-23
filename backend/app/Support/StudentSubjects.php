@@ -9,10 +9,11 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Add subject (F4): a student-made class in the current semester, pending, with
- * the student's enrolment and a verification request, all in one transaction. A
- * subject with the same code and name is reused. Used by POST /api/enrolments and
- * by the QA checkpoints (qa:reset), so both make a subject the same way.
+ * Add subject (F4): a student-made class in the current semester with the
+ * student's enrolment, in one transaction. Nobody verifies it: joining the
+ * professor's class links it (ClassLinker). A subject with the same code and
+ * name is reused. Used by POST /api/enrolments and by the QA checkpoints
+ * (qa:reset), so both make a subject the same way.
  */
 class StudentSubjects
 {
@@ -41,11 +42,6 @@ class StudentSubjects
                 'academic_year' => $semester['academicYear'],
                 'units' => self::DEFAULT_UNITS,
                 'computation_rule_id' => $data['computationRuleId'],
-                'status' => 'pending',
-            ]);
-            $class->verificationRequest()->create([
-                'requested_by' => $student->id,
-                'requested_professor_name' => $data['professorName'],
                 'status' => 'pending',
             ]);
 

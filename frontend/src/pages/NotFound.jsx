@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 const BACK = {
     student: "Go to the Dashboard",
     professor: "Go to Classes",
-    admin: "Go to the Overview",
     parent: "Go to Students",
 };
 

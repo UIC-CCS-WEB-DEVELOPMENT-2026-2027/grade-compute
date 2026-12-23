@@ -69,9 +69,9 @@ describe("ProfileSection", () => {
     });
 
     it("shows another role's badge without the student's details", () => {
-        render(<ProfileSection profile={PROFILE} initials="YA" role="admin" />);
+        render(<ProfileSection profile={PROFILE} initials="YA" role="professor" />);
 
-        expect(screen.getByText("Administrator")).toBeTruthy();
+        expect(screen.getByText("Professor")).toBeTruthy();
         expect(screen.queryByText("Student ID")).toBeNull();
     });
 });

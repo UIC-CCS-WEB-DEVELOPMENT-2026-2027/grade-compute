@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Choosing a new password after an administrator set a temporary one
+// Choosing a new password after a temporary one was set for the account
 // (T-JM-62): the browser's checks, the API's message, and the account opening
 // once it's saved.
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -34,6 +34,11 @@ describe("ChooseNewPassword", () => {
     it("checks the fields before it sends anything", async () => {
         const server = fakeApi({});
         renderForm();
+        expect(
+            screen.getByText(
+                "A temporary password was set for your account. Choose a new one to continue.",
+            ),
+        ).toBeTruthy();
         type("New password", "short");
         type("Confirm new password", "other");
         await save();

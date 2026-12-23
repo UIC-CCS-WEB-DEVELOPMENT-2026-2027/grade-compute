@@ -1,5 +1,5 @@
-// What an account sees after an administrator set a temporary password for it
-// (spec/roles/admin.md §4, spec/api.md §2, T-JM-62): only a form to choose a
+// What an account sees after a temporary password was set for it with a server
+// command (F1, spec/api.md §2, T-JM-62, T-JM-114): only a form to choose a
 // new password, and Log Out, on every address, with no sidebar. Once saved
 // (PUT /api/user/password), the account opens as usual.
 import { useId, useState } from "react";
@@ -78,8 +78,8 @@ export function ChooseNewPassword() {
                             Choose a new password
                         </h1>
                         <p className="m-0 type-body text-muted-foreground">
-                            An administrator set a temporary password for your account. Choose a new
-                            one to continue.
+                            A temporary password was set for your account. Choose a new one to
+                            continue.
                         </p>
                     </header>
                     <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>

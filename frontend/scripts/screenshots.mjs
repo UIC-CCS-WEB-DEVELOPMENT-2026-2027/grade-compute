@@ -11,9 +11,8 @@
 // so "before" and "after" shots can be compared:
 // - the browser clock is frozen at the date the tests use (src/test/fixedDate.js)
 // - each seed account signs in through the login page, once per width: the
-//   student (ysa@student.edu), the professor (maria@faculty.edu), the
-//   administrator (admin@compugrade.edu) and the parent (parent@compugrade.edu).
-//   The class, account, rule, student and subject shown are the first ones
+//   student (ysa@student.edu), the professor (maria@faculty.edu) and
+//   the parent (parent@compugrade.edu). The class, rule, student and subject shown are the first ones
 //   listed. The script only reads: the seed data stays as it is. After
 //   `php artisan app:demo-roster`, the first class listed is the demo
 //   roster's CS301 BSCS-3A, so the class record shows its 40 students
@@ -68,18 +67,6 @@ const ACCOUNTS = {
             return { class: await firstLink(page, "/professor/classes/") };
         },
     },
-    admin: {
-        email: "admin@compugrade.edu",
-        landing: "/admin",
-        async links(page, baseUrl) {
-            await page.goto(`${baseUrl}/admin/classes`, { waitUntil: "networkidle" });
-            const adminClass = await firstLink(page, "/admin/classes/");
-            await page.goto(`${baseUrl}/admin/accounts?role=student`, {
-                waitUntil: "networkidle",
-            });
-            return { adminClass, account: await firstLink(page, "/admin/accounts/") };
-        },
-    },
     parent: {
         email: "parent@compugrade.edu",
         landing: "/parent",
@@ -131,18 +118,6 @@ const SCREENS = [
         action: (page) => page.getByRole("button", { name: "Full screen" }).click(),
     },
     { name: "professor-rules", url: "/professor/rules", account: "professor" },
-    { name: "admin-overview", url: "/admin", account: "admin" },
-    ...[
-        "professors",
-        "requests",
-        "classes",
-        "parent-links",
-        "accounts",
-        "subjects",
-        "activity",
-    ].map((list) => ({ name: `admin-${list}`, url: `/admin/${list}`, account: "admin" })),
-    { name: "admin-class", url: "{adminClass}", account: "admin" },
-    { name: "admin-account", url: "{account}", account: "admin" },
     { name: "parent-students", url: "/parent", account: "parent" },
     { name: "parent-student", url: "{student}", account: "parent" },
     { name: "parent-subject", url: "{subject}", account: "parent" },

@@ -15,7 +15,7 @@ import {
     createTeachingClass,
 } from "./testData.js";
 
-// Names unique to this run, as the administrator's lists are shared.
+// Names unique to this run.
 const RUN = Date.now().toString(36).slice(-5);
 
 test("a link code links a parent at once", async ({ page }) => {

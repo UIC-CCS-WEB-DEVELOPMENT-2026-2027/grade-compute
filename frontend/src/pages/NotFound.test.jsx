@@ -36,7 +36,6 @@ describe("NotFound", () => {
 
     it.each([
         ["professor", "Go to Classes", "/professor/classes"],
-        ["admin", "Go to the Overview", "/admin"],
         ["parent", "Go to Students", "/parent"],
     ])("sends a signed-in %s back to their own landing page", async (role, label, href) => {
         fakeApi({ "GET /user": () => ({ data: { ...TEST_STUDENT, role } }) });
@@ -66,14 +65,14 @@ describe("NotFound", () => {
         ).toBeTruthy();
     });
 
-    it("is what the app shows for an unknown address", async () => {
-        window.history.pushState({}, "", "/student/subjcts");
+    it.each(["/student/subjcts", "/admin"])("is what the app shows for %s", async (address) => {
+        window.history.pushState({}, "", address);
         render(<App />);
 
         expect(
             await screen.findByRole("heading", { name: "This page doesn't exist" }),
         ).toBeTruthy();
-        expect(window.location.pathname).toBe("/student/subjcts");
+        expect(window.location.pathname).toBe(address);
         window.history.pushState({}, "", "/");
     });
 });

@@ -18,8 +18,8 @@ const ROW =
 // onDownload(): saves the account's data. busy: a request is on its way.
 // showDeleteAccount, deletePassword, deleteError and the on…Delete handlers:
 // the "Delete my account" panel, which needs the current password. canDelete:
-// students and parents can delete their own account; professors and administrators
-// can't (spec/api.md §5.2, T-JM-62).
+// students and parents can delete their own account; professors can't
+// (spec/api.md §5.2, T-JM-62).
 export function AccountActionsSection({
     canDelete = true,
     showLogoutConfirm,

@@ -183,27 +183,6 @@ describe("each role's menu", () => {
         expect(server.callsTo("GET", "/enrolments")).toHaveLength(0);
     });
 
-    it("gives an administrator every part of the administration", async () => {
-        await renderAs("admin", "/admin/requests");
-        expect(links().map(([text]) => text)).toEqual([
-            "Overview",
-            "Professors",
-            "Requests",
-            "Classes",
-            "Parent links",
-            "Accounts",
-            "Subjects",
-            "Activity",
-            "Settings",
-        ]);
-        expect(screen.getByRole("link", { name: "Requests" }).hasAttribute("data-active")).toBe(
-            true,
-        );
-        expect(screen.getByRole("link", { name: "Overview" }).hasAttribute("data-active")).toBe(
-            false,
-        );
-    });
-
     it("gives a parent Students and Settings", async () => {
         await renderAs("parent", "/parent/students/9");
         expect(links()).toEqual([

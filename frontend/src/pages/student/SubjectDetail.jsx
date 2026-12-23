@@ -9,6 +9,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GradeGauge } from "@/components/GradeGauge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -139,6 +140,9 @@ export function SubjectDetail() {
                                 ·
                             </span>
                             <span>{classItem.units ?? 3} units</span>
+                            {!classItem.isProfessorsClass && (
+                                <Badge variant="outline">Your own subject</Badge>
+                            )}
                         </div>
                     </div>
                     <Link
