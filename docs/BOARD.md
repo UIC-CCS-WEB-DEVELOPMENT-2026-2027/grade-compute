@@ -1226,5 +1226,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-112 since 2026-12-23
+- State: held by June-05 for T-JM-112 and T-JM-119 since 2026-12-23
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
