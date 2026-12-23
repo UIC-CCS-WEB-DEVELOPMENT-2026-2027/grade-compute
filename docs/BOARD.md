@@ -656,7 +656,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-112 · Spec text: remove the administrator role
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_docs-spec-remove-admin
+- State: done in PR #294
 - Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
 - Spec: `docs/proposals/remove-admin-role.md` (owner approved, 2026-12-23); steps in `docs/proposals/remove-admin-role-plan.md`, Task 1. The first of T-JM-112 to T-JM-118, stacked and merged in order
 - Done when:
@@ -666,7 +666,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-113 · Joining a class merges the student's own tasks
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-link-merges-tasks
+- State: done in PR #295
 - Areas: subjects; services (`enrolments.js`); shared (`frontend/src/lib/subjects.js`); backend-api (join); tooling (`frontend/e2e/`)
 - Spec: `docs/proposals/remove-admin-role.md` §4; steps in `docs/proposals/remove-admin-role-plan.md`, Task 2. After T-JM-112
 - Done when:
@@ -678,7 +678,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-114 · Server commands for account recovery
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-account-commands
+- State: done in PR #296
 - Areas: backend-api (`routes/console.php`, `app/Support/`); a migration (LOCK-data); docs/DEVELOPER_GUIDE.md
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 3. After T-JM-113
 - Done when:
@@ -688,7 +688,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-115 · Parent links need only the student's agreement
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-parent-links-student-only
+- State: done in PR #297
 - Areas: parent; settings; backend-api (parent links, registration); tooling (`frontend/e2e/`)
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 4. After T-JM-114
 - Done when:
@@ -699,7 +699,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-116 · Remove the administrator's screens
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_refactor-remove-admin-screens
+- State: done in PR #298
 - Areas: admin (deleted); auth; subjects; settings; layout; `frontend/src/app/`; services; backend-api (registration, adding a subject); tooling (`frontend/e2e/`, `frontend/scripts/`)
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 5. After T-JM-115. Merged together with T-JM-117. It also removes the administrator's "links one request" test that T-JM-98 names
 - Done when:
@@ -710,7 +710,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-117 · Remove the administrator from the API and the data
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_refactor-remove-admin-api
+- State: done in PR #299
 - Areas: backend-api; a migration and the seeders (LOCK-data); qa; parent and settings (the old statuses); docs/qa/; `render.qa.yaml`
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 6. After T-JM-116, merged right after it
 - Done when:
@@ -752,7 +752,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-121 · Student: final grades by status, and past semesters
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_feat-grades-by-status
 - Areas: dashboard; subjects; subject-detail; term-records; sandbox; history; layout (Sidebar); parent; shared (`frontend/src/lib/`); services; backend-api
 - Spec: `docs/proposals/semester-end-review.md` §4 and §5; steps in `docs/proposals/semester-end-review-plan.md`, Task 3. After T-JM-120
 - Done when:
@@ -764,7 +764,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-122 · Student: the grade review panel
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-grade-review-panel
 - Areas: subject-detail; subjects; shared (`frontend/src/lib/grades.js`, a new `review.js`)
 - Spec: `docs/proposals/semester-end-review.md` §6; steps in `docs/proposals/semester-end-review-plan.md`, Task 4. After T-JM-121
 - Done when:
@@ -775,7 +775,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-123 · Questions about a score, with evidence
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_feat-score-questions
 - Areas: term-records; subjects; professor; services; backend-api; migrations (LOCK-data)
 - Spec: `docs/proposals/semester-end-review.md` §7 to §9; steps in `docs/proposals/semester-end-review-plan.md`, Task 5. After T-JM-122
 - Done when:
@@ -788,7 +788,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-124 · Tests, QA tasks and documents for the end of the semester
 
-- State: todo
+- State: claimed by June-05 on 2026-12-24, branch Manla_docs-semester-end
 - Areas: tooling (`frontend/e2e/`, `frontend/scripts/`); qa; docs/; `AGENTS.md` §4; `CHANGELOG.md`; docs/defense/
 - Spec: `docs/proposals/semester-end-review-plan.md`, Task 6. After T-JM-123
 - Done when:
@@ -1216,7 +1216,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-114, T-JM-117 and T-JM-120 since 2026-12-23
+- State: held by June-05 for T-JM-114, T-JM-117, T-JM-120 and T-JM-123 since 2026-12-23
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
