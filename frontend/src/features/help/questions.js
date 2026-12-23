@@ -177,6 +177,12 @@ const QUESTIONS = {
         ],
         [
             "scores",
+            "take-attendance",
+            "How do I take attendance?",
+            "Turn on Take attendance in Class settings and save it. In the class record, add a date at the end of a term's Attendance columns, then mark each student P (present), L (late) or A (absent) and choose Save. Attendance never changes a grade.",
+        ],
+        [
+            "scores",
             "own-scores",
             "Can I see the scores my students typed themselves?",
             "No. Those are private. You see one only when a student includes it in a question about a score.",

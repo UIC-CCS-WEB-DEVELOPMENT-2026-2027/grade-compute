@@ -75,6 +75,12 @@ describe("findQuestions", () => {
         expect(both).toEqual(byQuery.filter((item) => item.topic === "account"));
     });
 
+    it("tells a professor how to take attendance", () => {
+        expect(ids(findQuestions({ role: "professor", query: "attendance" }))).toEqual([
+            "professor-take-attendance",
+        ]);
+    });
+
     it("finds nothing for words that aren't there", () => {
         expect(findQuestions({ role: "parent", query: "volcano" })).toEqual([]);
     });
