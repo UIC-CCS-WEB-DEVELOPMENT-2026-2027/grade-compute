@@ -16,8 +16,8 @@ export function GuardiansSection() {
                         Parents and guardians
                     </h3>
                     <p className="m-0 type-small text-muted-foreground">
-                        Choose who may see your official grades. Your own scores, targets and
-                        sandbox plans stay private.
+                        A parent sees your official grades only after you agree. Your own scores,
+                        targets and sandbox plans stay private.
                     </p>
                 </div>
                 <ParentLinks />

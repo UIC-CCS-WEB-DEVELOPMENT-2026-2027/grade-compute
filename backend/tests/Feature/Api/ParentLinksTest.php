@@ -124,13 +124,13 @@ describe('the list of links', function () {
         Profile::factory()->create(['user_id' => $other->id, 'program_section' => 'BSCS-1A']);
         ParentLink::factory()->create([
             'parent_id' => $this->parent->id, 'student_id' => $other->id,
-            'status' => 'rejected', 'note' => 'Not on our guardian record.',
+            'status' => 'rejected', 'note' => 'Ask the student for a new link.',
         ]);
 
         $this->actingAs($this->parent)->getJson('/api/parent-links')
             ->assertOk()
             ->assertJsonPath('data.0.student', ['id' => null, 'name' => 'Ben Cruz', 'programSection' => null])
-            ->assertJsonPath('data.0.note', 'Not on our guardian record.')
+            ->assertJsonPath('data.0.note', 'Ask the student for a new link.')
             ->assertJsonPath('data.1.id', $approved->id)
             ->assertJsonPath('data.1.student', ['id' => $this->student->id, 'name' => 'Ana Reyes', 'programSection' => 'BSIT-2A'])
             ->assertJsonMissingPath('data.0.parent');
@@ -152,11 +152,20 @@ describe('allowing and declining', function () {
         ]);
     });
 
-    it('sends an allowed request on to the school', function () {
+    it('links an allowed request at once, with the student as its decider', function (string $method) {
+        $this->request->update(['method' => $method]);
+        $portal = "/api/parent/students/{$this->student->id}/enrolments";
+        $this->actingAs($this->parent)->getJson($portal)->assertNotFound();
+
         $this->actingAs($this->student)->postJson("/api/parent-links/{$this->request->id}/allow")
             ->assertOk()
-            ->assertJsonPath('data.status', 'pending');
-    });
+            ->assertJsonPath('data.status', 'approved');
+
+        $link = $this->request->fresh();
+        expect($link->decided_by)->toBe($this->student->id)
+            ->and($link->decided_at)->not->toBeNull();
+        $this->actingAs($this->parent)->getJson($portal)->assertOk();
+    })->with(['details', 'name_number']);
 
     it('ends a declined request, with the student as its decider and no note', function () {
         $this->actingAs($this->student)->postJson("/api/parent-links/{$this->request->id}/decline")

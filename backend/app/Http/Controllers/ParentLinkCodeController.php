@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * POST /api/parent-link-codes (spec/api.md §5.7): a student makes a link code
- * for a parent (variant A, spec/roles/parent.md §2).
+ * for a parent (spec/roles/parent.md §2).
  */
 class ParentLinkCodeController extends Controller
 {

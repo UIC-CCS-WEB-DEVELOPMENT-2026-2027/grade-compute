@@ -1,10 +1,9 @@
 <?php
 
 // A parent's side of linking (spec/api.md §5.1, §5.7; spec/roles/parent.md §2):
-// the variant given at registration, and POST /api/parent-links by variant.
+// POST /api/parent-links by each of the three ways.
 
 use App\Http\Controllers\ParentLinkController;
-use App\Http\Requests\ParentLink\StoreParentLinkRequest;
 use App\Models\ParentLink;
 use App\Models\ParentLinkCode;
 use App\Models\Profile;
@@ -13,15 +12,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
-
-/** A parent with the given variant. */
-function linkingParent(string $variant, array $attributes = []): User
-{
-    $parent = User::factory()->parent()->create($attributes);
-    Profile::factory()->create(['user_id' => $parent->id, 'parent_link_variant' => $variant]);
-
-    return $parent;
-}
 
 beforeEach(function () {
     $this->withHeader('Origin', 'http://localhost:5173');
@@ -39,62 +29,82 @@ beforeEach(function () {
     ]);
 });
 
-describe('the variant', function () {
-    it('is given to a parent at random when they register', function () {
+describe('the way of linking', function () {
+    it('isn\'t assigned: a parent who registers gets no variant', function () {
         $this->postJson('/api/register', [
             'name' => 'Rosa Reyes',
             'email' => 'rosa.new@mail.com',
             'password' => 'Secret#123',
             'passwordConfirmation' => 'Secret#123',
             'role' => 'parent',
+        ])->assertCreated()->assertJsonMissingPath('data.linkVariant');
+
+        $profile = User::where('email', 'rosa.new@mail.com')->sole()->profile;
+        expect($profile)->not->toBeNull()
+            ->and($profile->parent_link_variant)->toBeNull();
+    });
+
+    it('is the parent\'s choice: each one is open to the same parent', function () {
+        $parent = User::factory()->parent()->create();
+        $post = fn (array $fields) => $this->actingAs($parent)
+            ->postJson('/api/parent-links', ['relationship' => 'Mother', ...$fields]);
+
+        $post(['method' => 'name_number', 'studentName' => 'Ana Reyes', 'studentNumber' => '2026-00123'])
+            ->assertNoContent(202);
+        ParentLink::query()->delete();
+        $post(['method' => 'details', 'studentNumber' => '2026-00123', 'name' => 'Rosa Reyes', 'email' => 'rosa@mail.com'])
+            ->assertCreated();
+        ParentLink::query()->delete();
+        $post(['method' => 'code', 'code' => ParentLinkCode::issueFor($this->student)['code']])
+            ->assertCreated();
+        expect(ParentLink::sole()->method)->toBe('code');
+    });
+
+    it('must be one of the three', function (mixed $method) {
+        $this->actingAs(User::factory()->parent()->create())->postJson('/api/parent-links', array_filter([
+            'relationship' => 'Mother', 'method' => $method, 'code' => 'ABCD2345',
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.method.0', 'Choose how to link.')
+            ->assertJsonMissingPath('errors.code');
+    })->with(['none' => [null], 'an unknown one' => ['email'], 'a list' => [['code']]]);
+
+    it('ignores another way\'s fields', function () {
+        $code = ParentLinkCode::issueFor($this->student)['code'];
+
+        $this->actingAs(User::factory()->parent()->create())->postJson('/api/parent-links', [
+            'relationship' => 'Mother', 'method' => 'code', 'code' => $code,
+            'studentNumber' => str_repeat('9', 50), 'email' => 'not an email',
         ])->assertCreated();
-
-        $variant = User::where('email', 'rosa.new@mail.com')->sole()->profile->parent_link_variant;
-        expect($variant)->toBeIn(ParentLink::METHODS);
-    });
-
-    it('is chosen from all three', function () {
-        $seen = collect(range(1, 60))->map(fn () => Profile::randomLinkVariant())->unique()->sort()->values();
-        expect($seen->all())->toBe(['code', 'details', 'name_number']);
-    });
-
-    it('comes with the user, for parents only', function () {
-        $parent = linkingParent('details');
-        $this->actingAs($parent)->getJson('/api/user')->assertJsonPath('data.linkVariant', 'details');
-        $this->actingAs($this->student)->getJson('/api/user')->assertJsonPath('data.linkVariant', null);
-    });
-
-    it('is given to an older parent account the first time it is read', function () {
-        $parent = linkingParent('code');
-        $parent->profile->update(['parent_link_variant' => null]);
-
-        $variant = $this->actingAs($parent)->getJson('/api/user')->json('data.linkVariant');
-        expect($variant)->toBeIn(ParentLink::METHODS)
-            ->and($parent->profile->fresh()->parent_link_variant)->toBe($variant);
     });
 });
 
-describe('A, a link code', function () {
+describe('a link code', function () {
     beforeEach(function () {
-        $this->parent = linkingParent('code', ['name' => 'Rosa Reyes']);
+        $this->parent = User::factory()->parent()->create(['name' => 'Rosa Reyes']);
         $this->code = ParentLinkCode::issueFor($this->student)['code'];
     });
 
-    it('sends a request to the school and uses up the code', function () {
+    it('links at once, with the student as its decider, and uses up the code', function () {
         $this->actingAs($this->parent)->postJson('/api/parent-links', [
             'relationship' => ' Mother ',
+            'method' => 'code',
             'code' => strtolower($this->code),
         ])
             ->assertCreated()
-            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.relationship', 'Mother')
-            ->assertJsonPath('data.student.name', 'Ana Reyes')
-            ->assertJsonPath('data.student.programSection', null);
+            ->assertJsonPath('data.student', [
+                'id' => $this->student->id, 'name' => 'Ana Reyes', 'programSection' => 'BSIT-2A',
+            ]);
 
         $link = ParentLink::sole();
         expect($link->method)->toBe('code')
             ->and($link->student_id)->toBe($this->student->id)
+            ->and($link->decided_by)->toBe($this->student->id)
+            ->and($link->decided_at)->not->toBeNull()
             ->and(ParentLinkCode::count())->toBe(0);
+        $this->getJson("/api/parent/students/{$this->student->id}/enrolments")->assertOk();
     });
 
     it('refuses a wrong, expired or used code', function (string $case) {
@@ -104,13 +114,13 @@ describe('A, a link code', function () {
         } elseif ($case === 'expired') {
             ParentLinkCode::query()->update(['expires_at' => now()->subMinute()]);
         } else {
-            $this->actingAs(linkingParent('code'))->postJson('/api/parent-links', [
-                'relationship' => 'Father', 'code' => $code,
+            $this->actingAs(User::factory()->parent()->create())->postJson('/api/parent-links', [
+                'relationship' => 'Father', 'method' => 'code', 'code' => $code,
             ])->assertCreated();
         }
 
         $this->actingAs($this->parent)->postJson('/api/parent-links', [
-            'relationship' => 'Mother', 'code' => $code,
+            'relationship' => 'Mother', 'method' => 'code', 'code' => $code,
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.code.0', ParentLinkController::CODE_NOT_VALID);
@@ -122,7 +132,7 @@ describe('A, a link code', function () {
         ]);
 
         $this->actingAs($this->parent)->postJson('/api/parent-links', [
-            'relationship' => 'Mother', 'code' => $this->code,
+            'relationship' => 'Mother', 'method' => 'code', 'code' => $this->code,
         ])
             ->assertConflict()
             ->assertJsonPath('message', ParentLinkController::ALREADY_LINKED);
@@ -136,14 +146,14 @@ describe('A, a link code', function () {
         ]);
 
         $this->actingAs($this->parent)->postJson('/api/parent-links', [
-            'relationship' => 'Mother', 'code' => $this->code,
+            'relationship' => 'Mother', 'method' => 'code', 'code' => $this->code,
         ])->assertCreated()->assertJsonPath('data.note', null);
-        expect(ParentLink::sole()->status)->toBe('pending');
+        expect(ParentLink::sole()->status)->toBe('approved');
     });
 
     it('checks the fields', function (array $fields, string $field, string $message) {
         $this->actingAs($this->parent)->postJson('/api/parent-links', array_merge([
-            'relationship' => 'Mother', 'code' => $this->code,
+            'relationship' => 'Mother', 'method' => 'code', 'code' => $this->code,
         ], $fields))
             ->assertUnprocessable()
             ->assertJsonPath("errors.$field.0", $message);
@@ -154,11 +164,12 @@ describe('A, a link code', function () {
     ]);
 });
 
-describe('B, guardian details', function () {
+describe('guardian details', function () {
     beforeEach(function () {
-        $this->parent = linkingParent('details');
+        $this->parent = User::factory()->parent()->create();
         $this->fields = [
             'relationship' => 'Mother',
+            'method' => 'details',
             'studentNumber' => '2026-00123',
             'name' => 'rosa reyes',
             'email' => 'Rosa@Mail.com',
@@ -170,7 +181,9 @@ describe('B, guardian details', function () {
             ->assertCreated()
             ->assertJsonPath('data.status', 'waiting_for_student')
             ->assertJsonPath('data.student.name', 'Ana Reyes');
-        expect(ParentLink::sole()->method)->toBe('details');
+        expect(ParentLink::sole()->method)->toBe('details')
+            ->and(ParentLink::sole()->decided_by)->toBeNull();
+        $this->getJson("/api/parent/students/{$this->student->id}/enrolments")->assertNotFound();
     });
 
     it('refuses details that don\'t match', function (array $fields) {
@@ -210,10 +223,10 @@ describe('B, guardian details', function () {
     ]);
 });
 
-describe('C, the student\'s name and number', function () {
+describe('the student\'s name and number', function () {
     beforeEach(function () {
-        $this->parent = linkingParent('name_number');
-        $this->fields = ['relationship' => 'Father', 'studentName' => ' ana reyes ', 'studentNumber' => '2026-00123'];
+        $this->parent = User::factory()->parent()->create();
+        $this->fields = ['relationship' => 'Father', 'method' => 'name_number', 'studentName' => ' ana reyes ', 'studentNumber' => '2026-00123'];
     });
 
     it('sends a request that waits for the student', function () {
@@ -247,7 +260,7 @@ describe('C, the student\'s name and number', function () {
     });
 
     it('checks the fields', function () {
-        $this->actingAs($this->parent)->postJson('/api/parent-links', ['relationship' => 'Father'])
+        $this->actingAs($this->parent)->postJson('/api/parent-links', ['relationship' => 'Father', 'method' => 'name_number'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.studentName.0', 'Full name is required.')
             ->assertJsonPath('errors.studentNumber.0', 'Student number is required.');
@@ -255,32 +268,19 @@ describe('C, the student\'s name and number', function () {
 });
 
 describe('who may ask', function () {
-    it('refuses another variant\'s fields with 403', function (string $variant, array $fields) {
-        $this->actingAs(linkingParent($variant))
-            ->postJson('/api/parent-links', ['relationship' => 'Mother', ...$fields])
-            ->assertForbidden()
-            ->assertJsonPath('message', StoreParentLinkRequest::OTHER_VARIANT);
-        expect(ParentLink::count())->toBe(0);
-    })->with([
-        'a code from B' => ['details', ['code' => 'ABCD2345']],
-        'details from A' => ['code', ['name' => 'Rosa Reyes', 'email' => 'rosa@mail.com']],
-        'a name from B' => ['details', ['studentName' => 'Ana Reyes']],
-        'a number from A' => ['code', ['studentNumber' => '2026-00123']],
-    ]);
-
     it('is a parent\'s only', function (string $role) {
         $this->actingAs(User::factory()->create(['role' => $role]))
-            ->postJson('/api/parent-links', ['relationship' => 'Mother', 'code' => 'ABCD2345'])
+            ->postJson('/api/parent-links', ['relationship' => 'Mother', 'method' => 'code', 'code' => 'ABCD2345'])
             ->assertForbidden();
     })->with(['student', 'professor', 'admin']);
 
     it('allows five a minute', function () {
-        $parent = linkingParent('code');
+        $parent = User::factory()->parent()->create();
         foreach (range(1, 5) as $n) {
-            $this->actingAs($parent)->postJson('/api/parent-links', ['relationship' => 'Mother', 'code' => 'ZZZZ999'.$n])
+            $this->actingAs($parent)->postJson('/api/parent-links', ['relationship' => 'Mother', 'method' => 'code', 'code' => 'ZZZZ999'.$n])
                 ->assertUnprocessable();
         }
-        $this->actingAs($parent)->postJson('/api/parent-links', ['relationship' => 'Mother', 'code' => 'ZZZZ9990'])
+        $this->actingAs($parent)->postJson('/api/parent-links', ['relationship' => 'Mother', 'method' => 'code', 'code' => 'ZZZZ9990'])
             ->assertTooManyRequests();
     });
 });

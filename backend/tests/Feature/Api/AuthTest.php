@@ -36,7 +36,6 @@ describe('register', function () {
                 'status' => 'active',
                 'mustChangePassword' => false,
                 'hasPhoto' => false,
-                'linkVariant' => null,
             ]]);
 
         $user = User::with('profile')->sole();

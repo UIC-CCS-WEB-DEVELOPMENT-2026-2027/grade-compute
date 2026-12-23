@@ -17,8 +17,7 @@ class ParentLink extends Model
     use HasFactory;
 
     /**
-     * The A/B variants a request can come through: `parent_links.method` and
-     * `profiles.parent_link_variant`.
+     * The ways a parent can link (spec/roles/parent.md §2): `parent_links.method`.
      */
     public const METHODS = ['code', 'details', 'name_number'];
 
@@ -63,7 +62,7 @@ class ParentLink extends Model
         return $this->belongsTo(User::class, 'student_id');
     }
 
-    /** The administrator, or the student who declined. */
+    /** The student who answered; on older links, the administrator. */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');

@@ -1,8 +1,8 @@
 // The student's parent link code in Settings, "Parents and guardians"
-// (spec/roles/parent.md §2, variant A): "Create a link code" makes a code of
+// (spec/roles/parent.md §2): "Create a link code" makes a code of
 // 8 letters and digits that works for 48 hours. It is shown only here, once;
 // a new code replaces the old one. Giving it to a parent is the student's
-// agreement, so a request made with it goes straight to the school.
+// agreement, so it links them at once.
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -36,8 +36,9 @@ export function ParentLinkCode() {
                     Link code
                 </h4>
                 <p className="m-0 mt-1 type-small text-muted-foreground">
-                    Give a code to a parent or guardian so they can ask to see your official grades.
-                    It works once, for 48 hours, and a new code replaces the old one.
+                    Anyone you give this code to can follow your official grades. Give it only to
+                    your parent or guardian. It works once, for 48 hours, and a new code replaces
+                    the old one.
                 </p>
             </div>
             {made && (

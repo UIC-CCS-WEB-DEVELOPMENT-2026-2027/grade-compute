@@ -1,7 +1,6 @@
 // The parent's requests that aren't approved yet, or weren't approved
-// (spec/roles/parent.md §2, T-JM-76): where each one stands. Nothing says
-// whether the student or the school said no; the school's note shows when it
-// wrote one.
+// (spec/roles/parent.md §2, T-JM-76): where each one stands, and its note when
+// it has one.
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { REQUEST_STATUS_LABELS } from "@/features/parent/lib/linkRequest";
@@ -47,7 +46,7 @@ export function ParentRequests({ requests }) {
                                         <>
                                             {" "}
                                             <span className="font-semibold text-foreground">
-                                                The school&apos;s note:
+                                                Note:
                                             </span>{" "}
                                             {request.note}
                                         </>

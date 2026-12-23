@@ -69,13 +69,13 @@ describe("parent links", () => {
     it("reads the links and answers or removes one", async () => {
         const server = fakeApi({
             "GET /parent-links": () => ({ data: [LINK] }),
-            "POST /parent-links/:id/allow": () => ({ data: { ...LINK, status: "pending" } }),
+            "POST /parent-links/:id/allow": () => ({ data: { ...LINK, status: "approved" } }),
             "POST /parent-links/:id/decline": () => ({ data: { ...LINK, status: "rejected" } }),
             "DELETE /parent-links/:id": () => ({ status: 204 }),
         });
 
         await expect(fetchParentLinks()).resolves.toEqual([LINK]);
-        await expect(allowParentLink(9)).resolves.toMatchObject({ status: "pending" });
+        await expect(allowParentLink(9)).resolves.toMatchObject({ status: "approved" });
         await expect(declineParentLink(9)).resolves.toMatchObject({ status: "rejected" });
         await removeParentLink(9);
 

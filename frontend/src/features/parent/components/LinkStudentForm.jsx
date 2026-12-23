@@ -1,31 +1,39 @@
 // "Link a student" on the parent's landing page (spec/roles/parent.md §2,
-// T-JM-76). It asks only for the fields of the parent's A/B variant, checks
-// them in the browser with the API's own messages, and says what happens
-// next once the request is sent. Variant C's answer is the same whether or
-// not a student matches.
+// T-JM-76, T-JM-115). The parent chooses one of three ways and fills in its
+// fields, checked in the browser with the API's own messages; then it says
+// what happens next. A link code links at once; the student answers the other
+// two. The answer to a name and number is the same whether or not a student
+// matches.
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+    Field,
+    FieldError,
+    FieldGroup,
+    FieldLabel,
+    FieldLegend,
+    FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
-    LINK_VARIANTS,
+    LINK_METHODS,
     checkLinkRequest,
     linkRequestValues,
 } from "@/features/parent/lib/linkRequest";
 import { useApiAction } from "@/hooks/useApiAction";
 import { requestParentLink } from "@/services/parent";
 
-const emptyValues = (variant) =>
-    Object.fromEntries(LINK_VARIANTS[variant].fields.map(({ name }) => [name, ""]));
-
-// variant: the parent's variant (code, details or name_number).
-export function LinkStudentForm({ variant }) {
-    const { line, fields, sent } = LINK_VARIANTS[variant];
-    const [values, setValues] = useState(() => emptyValues(variant));
+export function LinkStudentForm() {
+    const [method, setMethod] = useState("code");
+    const { line, fields, button, sent } = LINK_METHODS[method];
+    // { field: text }; what was typed stays while the parent changes the way.
+    const [values, setValues] = useState({});
     const [fieldErrors, setFieldErrors] = useState({});
     const [status, setStatus] = useState("");
     const send = useApiAction(requestParentLink);
@@ -35,8 +43,8 @@ export function LinkStudentForm({ variant }) {
         if (send.pending) return;
         const form = event.currentTarget;
         setStatus("");
-        const request = linkRequestValues(variant, values);
-        const errors = checkLinkRequest(variant, request);
+        const request = linkRequestValues(method, values);
+        const errors = checkLinkRequest(method, request);
         setFieldErrors(errors);
         if (Object.keys(errors).length > 0) {
             form.elements.namedItem(Object.keys(errors)[0])?.focus();
@@ -44,7 +52,7 @@ export function LinkStudentForm({ variant }) {
         }
         const result = await send.run(request);
         if (result.ok) {
-            setValues(emptyValues(variant));
+            setValues({});
             setStatus(sent);
             return;
         }
@@ -63,7 +71,14 @@ export function LinkStudentForm({ variant }) {
         send.clearError();
     }
 
-    // A refusal that isn't about one field: B's details that don't match, a
+    function changeMethod(value) {
+        setMethod(value);
+        setFieldErrors({});
+        setStatus("");
+        send.clearError();
+    }
+
+    // A refusal that isn't about one field: guardian details that don't match, a
     // request that already exists (409), or too many tries (429).
     let formError = "";
     if (send.error) {
@@ -83,7 +98,6 @@ export function LinkStudentForm({ variant }) {
                 <CardTitle>
                     <h2 className="m-0 type-card-title">Link a student</h2>
                 </CardTitle>
-                <CardDescription>{line}</CardDescription>
             </CardHeader>
             <CardContent>
                 <form
@@ -92,6 +106,29 @@ export function LinkStudentForm({ variant }) {
                     noValidate
                     aria-label="Link a student"
                 >
+                    <FieldSet className="gap-3">
+                        <FieldLegend variant="label" id="link-method" className="contents">
+                            How do you want to link?
+                        </FieldLegend>
+                        <RadioGroup
+                            aria-labelledby="link-method"
+                            className="lg:grid-cols-3"
+                            value={method}
+                            disabled={send.pending}
+                            onValueChange={changeMethod}
+                        >
+                            {Object.entries(LINK_METHODS).map(([value, { label }]) => (
+                                <Label
+                                    key={value}
+                                    className="min-h-11 cursor-pointer gap-3 rounded-md border border-input px-3 py-2 font-normal has-data-checked:border-primary has-data-checked:bg-secondary"
+                                >
+                                    <RadioGroupItem value={value} />
+                                    <span className="leading-snug text-foreground">{label}</span>
+                                </Label>
+                            ))}
+                        </RadioGroup>
+                    </FieldSet>
+                    <p className="m-0 type-small text-muted-foreground">{line}</p>
                     <FieldGroup className="grid gap-4 md:grid-cols-2">
                         {fields.map(({ name, label, type = "text", placeholder }) => {
                             const id = `link-${name}`;
@@ -107,7 +144,7 @@ export function LinkStudentForm({ variant }) {
                                         type={type}
                                         autoComplete="off"
                                         placeholder={placeholder}
-                                        value={values[name]}
+                                        value={values[name] ?? ""}
                                         aria-invalid={Boolean(error)}
                                         aria-describedby={error ? `${id}-error` : undefined}
                                         onChange={(event) => change(name, event.target.value)}
@@ -133,7 +170,7 @@ export function LinkStudentForm({ variant }) {
                             {send.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
-                            {send.pending ? "Sending…" : "Send request"}
+                            {send.pending ? "Sending…" : button}
                         </Button>
                     </div>
                 </form>

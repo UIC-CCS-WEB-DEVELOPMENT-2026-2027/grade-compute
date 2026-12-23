@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
- * Guardian details a student enters in Settings (parent-link variant B).
+ * Guardian details a student enters in Settings (a parent can link with them).
  */
 class StudentGuardian extends Model
 {

@@ -1,7 +1,6 @@
 // The parent's landing page, /parent (spec/roles/parent.md §2, §3, §6): a
 // card for each linked student with their official subjects this semester
-// (T-JM-77), the requests that aren't approved, and "Link a student" with the
-// parent's own variant (T-JM-76).
+// (T-JM-77), the requests that aren't approved, and "Link a student" (T-JM-76).
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -14,12 +13,10 @@ import { LinkedStudentCard } from "@/features/parent/components/LinkedStudentCar
 import { ParentRequests } from "@/features/parent/components/ParentRequests";
 import { RemoveLinkDialog } from "@/features/parent/components/RemoveLinkDialog";
 import { useApiData } from "@/hooks/useApiData";
-import { useSession } from "@/hooks/useSession";
 import { fetchParentLinks } from "@/services/profile";
 import { fetchCurrentSemester } from "@/services/semesters";
 
 export function ParentStudents() {
-    const { user } = useSession();
     const read = useApiData(["parent-links"], (signal) => fetchParentLinks({ signal }));
     const links = read.data;
     const semester = useApiData(["semester"], (signal) => fetchCurrentSemester({ signal })).data;
@@ -44,7 +41,7 @@ export function ParentStudents() {
             linked.length === 0 ? (
                 <EmptyState
                     title="No linked students yet"
-                    description="A student shows here once the school approves your link."
+                    description="A student shows here once they agree to your link."
                 />
             ) : (
                 <ul className="m-0 grid list-none gap-4 p-0 xl:grid-cols-2">
@@ -71,7 +68,7 @@ export function ParentStudents() {
                     {students}
                 </section>
                 {requests.length > 0 && <ParentRequests requests={requests} />}
-                {user?.linkVariant && <LinkStudentForm variant={user.linkVariant} />}
+                <LinkStudentForm />
                 <RemoveLinkDialog link={toRemove} onClose={() => setToRemove(null)} />
             </div>
         </PageShell>

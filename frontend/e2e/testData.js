@@ -203,9 +203,8 @@ export function createParentRequest(email, parentName, status = "waiting_for_stu
 }
 
 // A new account of any role, as the app would have it: active (or the given
-// status), with its profile; a parent with the given link variant. Returns
-// its email; the password is PASSWORD.
-export function createAccount(role, name, { status = "active", variant = null } = {}) {
+// status), with its profile. Returns its email; the password is PASSWORD.
+export function createAccount(role, name, { status = "active" } = {}) {
     const email = newEmail(`${role}-${name.toLowerCase().replace(/\W+/g, "-")}`);
     runPhp(`
         $user = App\\Models\\User::factory()->create([
@@ -217,7 +216,6 @@ export function createAccount(role, name, { status = "active", variant = null } 
         ]);
         $user->profile()->create([
             'program_section' => ${php(role)} === 'student' ? 'BSIT-3C' : null,
-            'parent_link_variant' => ${variant === null ? "null" : php(variant)},
         ]);
         echo json_encode(['ok' => true]);
     `);
@@ -336,6 +334,21 @@ export function createParentLink(parentEmail, studentEmail, status = "pending", 
             'status' => ${php(status)},
         ]);
         echo json_encode(['linkId' => $link->id, 'studentId' => $student->id]);
+    `);
+}
+
+// The student's student number, and a parent's details as the student enters
+// them in Settings (spec/roles/parent.md §2).
+export function createGuardianDetails(studentEmail, { name, email, number }) {
+    runPhp(`
+        $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
+        $student->ensureProfile()->update(['student_number' => ${php(number)}]);
+        $student->guardians()->create([
+            'name' => ${php(name)},
+            'relationship' => 'Mother',
+            'email' => ${php(email)},
+        ]);
+        echo json_encode(['ok' => true]);
     `);
 }
 

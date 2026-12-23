@@ -1,12 +1,13 @@
-// The parent's portal against the real API (T-JM-79; spec/roles/parent.md): asking
-// to link a student with a link code, and reading a linked student's official
-// subjects, read-only. Each test makes its own parent with a set link variant (a
-// new parent's is random) and its own student with testData.js, so the seed data
-// is never changed.
+// The parent's portal against the real API (T-JM-79, T-JM-115;
+// spec/roles/parent.md): linking a student with a link code or with their
+// agreement, and reading a linked student's official subjects, read-only. Each
+// test makes its own parent and student with testData.js, so the seed data is
+// never changed.
 import { expect, test } from "@playwright/test";
 import { signInTo } from "./helpers.js";
 import {
     createAccount,
+    createGuardianDetails,
     createLinkCode,
     createOwnSubject,
     createParentLink,
@@ -17,39 +18,83 @@ import {
 // Names unique to this run, as the administrator's lists are shared.
 const RUN = Date.now().toString(36).slice(-5);
 
-test("a parent asks to link a student with a link code, then waits for the school", async ({
-    page,
-}) => {
+test("a link code links a parent at once", async ({ page }) => {
     const student = `Leo ${RUN}`;
-    const parent = createAccount("parent", `Lara ${RUN}`, { variant: "code" });
+    const parent = createAccount("parent", `Lara ${RUN}`);
     const { code } = createLinkCode(createStudent(student));
     await signInTo(page, parent, "/parent");
     await expect(page.getByText("No linked students yet")).toBeVisible();
 
     const form = page.getByRole("form", { name: "Link a student" });
-    await expect(form.getByLabel("Student number")).toHaveCount(0);
-    await form.getByRole("button", { name: "Send request" }).click();
+    await expect(form.getByRole("radio", { name: "Link code" })).toBeChecked();
+    await expect(form.getByLabel("Student number", { exact: true })).toHaveCount(0);
+    const link = form.getByRole("button", { name: "Link student" });
+    await link.click();
     await expect(form.getByText("Relationship is required.")).toBeVisible();
     await form.getByLabel("Relationship").fill("Mother");
-    await form.getByLabel("Link code").fill("ZZZZ2222");
-    await form.getByRole("button", { name: "Send request" }).click();
+    await form.getByRole("textbox", { name: "Link code" }).fill("ZZZZ2222");
+    await link.click();
     await expect(
         form.getByText("This code isn't valid. Ask the student for a new one."),
     ).toBeVisible();
 
-    await form.getByLabel("Link code").fill(code.toLowerCase());
+    await form.getByRole("textbox", { name: "Link code" }).fill(code.toLowerCase());
+    await link.click();
+    await expect(
+        form.getByText("Linked. You can now follow this student's official grades."),
+    ).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: student }).click();
+    await expect(page.getByRole("heading", { name: student })).toBeVisible();
+});
+
+test("a guardian-details request opens the portal once the student allows it", async ({
+    page,
+    browser,
+}) => {
+    const student = `Ben ${RUN}`;
+    const parentName = `Olga ${RUN}`;
+    const parent = createAccount("parent", parentName);
+    const studentEmail = createStudent(student);
+    createGuardianDetails(studentEmail, { name: parentName, email: parent, number: `N-${RUN}` });
+    await signInTo(page, parent, "/parent");
+
+    const form = page.getByRole("form", { name: "Link a student" });
+    await form.getByRole("radio", { name: "Guardian details" }).click();
+    await form.getByLabel("Relationship").fill("Mother");
+    await form.getByLabel("Student number", { exact: true }).fill(`N-${RUN}`);
+    await form.getByLabel("Your full name").fill(parentName);
+    await form.getByLabel("Your email").fill(parent);
     await form.getByRole("button", { name: "Send request" }).click();
-    await expect(form.getByText("Request sent. The school will check it.")).toBeVisible();
-    const request = page.getByRole("listitem").filter({ hasText: student });
-    await expect(request).toContainText("as Mother");
-    await expect(request).toContainText("Waiting for the school to confirm");
+    await expect(form.getByText("Request sent. The student will check it.")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: student })).toContainText(
+        "Waiting for the student to confirm",
+    );
+    await expect(page.getByText("No linked students yet")).toBeVisible();
+
+    const theirs = await (await browser.newContext()).newPage();
+    await signInTo(theirs, studentEmail, "/student/dashboard");
+    await theirs.goto("/settings");
+    await theirs.getByRole("tab", { name: "Account", exact: true }).click();
+    const request = theirs
+        .getByRole("region", { name: "Parents and guardians" })
+        .getByRole("listitem")
+        .filter({ hasText: parentName });
+    await request.getByRole("button", { name: "Allow" }).click();
+    await expect(request.getByText("Linked", { exact: true })).toBeVisible();
+    await theirs.context().close();
+
+    // A new tab: this one reuses the API's answers for 30 seconds, even on a reload.
+    const later = await page.context().newPage();
+    await later.goto("/parent");
+    await later.getByRole("main").getByRole("link", { name: student }).click();
+    await expect(later.getByRole("heading", { name: student })).toBeVisible();
 });
 
 test("a linked parent reads a student's official subjects, read-only, and removes the link", async ({
     page,
 }) => {
     const student = `Mia ${RUN}`;
-    const parent = createAccount("parent", `Nora ${RUN}`, { variant: "code" });
+    const parent = createAccount("parent", `Nora ${RUN}`);
     const studentEmail = createStudent(student);
     createTeachingClass(createAccount("professor", `Prof. Portal ${RUN}`), {
         code: "E2E501",

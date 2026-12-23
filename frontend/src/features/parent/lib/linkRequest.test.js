@@ -1,28 +1,38 @@
 // "Link a student"'s fields and checks (spec/roles/parent.md §2, T-JM-76).
 import { describe, expect, it } from "vitest";
-import { LINK_VARIANTS, checkLinkRequest, linkRequestValues } from "./linkRequest.js";
+import { LINK_METHODS, checkLinkRequest, linkRequestValues } from "./linkRequest.js";
 
-const names = (variant) => LINK_VARIANTS[variant].fields.map((field) => field.name);
+const names = (method) => LINK_METHODS[method].fields.map((field) => field.name);
 
 describe("linkRequest (T-JM-76)", () => {
-    it("asks each variant only for its own fields", () => {
+    it("offers three ways, the link code first, each with its own fields", () => {
+        expect(Object.values(LINK_METHODS).map(({ label }) => label)).toEqual([
+            "Link code",
+            "Guardian details",
+            "Name and student number",
+        ]);
         expect(names("code")).toEqual(["relationship", "code"]);
         expect(names("details")).toEqual(["relationship", "studentNumber", "name", "email"]);
         expect(names("name_number")).toEqual(["relationship", "studentName", "studentNumber"]);
     });
 
-    it("says what happens next: the school, or the student and the school", () => {
-        expect(LINK_VARIANTS.code.sent).toBe("Request sent. The school will check it.");
-        expect(LINK_VARIANTS.details.sent).toBe(
-            "Request sent. The student and the school will check it.",
+    it("says what happens next: linked with a code, else the student checks it", () => {
+        expect(LINK_METHODS.code.sent).toBe(
+            "Linked. You can now follow this student's official grades.",
         );
-        expect(LINK_VARIANTS.name_number.sent).toBe(LINK_VARIANTS.details.sent);
+        expect(LINK_METHODS.details.sent).toBe("Request sent. The student will check it.");
+        expect(LINK_METHODS.name_number.sent).toBe(LINK_METHODS.details.sent);
+        expect(Object.values(LINK_METHODS).map(({ button }) => button)).toEqual([
+            "Link student",
+            "Send request",
+            "Send request",
+        ]);
     });
 
-    it("trims the values and leaves out other variants' fields", () => {
+    it("trims the values and leaves out the other ways' fields", () => {
         expect(
             linkRequestValues("code", { relationship: " Mother ", code: " abcd2345 ", name: "x" }),
-        ).toEqual({ relationship: "Mother", code: "abcd2345" });
+        ).toEqual({ method: "code", relationship: "Mother", code: "abcd2345" });
     });
 
     it("finds empty fields with the API's messages", () => {

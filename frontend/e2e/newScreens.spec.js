@@ -154,7 +154,7 @@ test("Settings manages parents and guardians", async ({ page }) => {
         ),
     ).toBeVisible();
     await request("Rosa Allowed").getByRole("button", { name: "Allow" }).click();
-    await expect(request("Rosa Allowed").getByText("Waiting for the school")).toBeVisible();
+    await expect(request("Rosa Allowed").getByText("Linked", { exact: true })).toBeVisible();
     await request("Ben Declined").getByRole("button", { name: "Decline" }).click();
     await expect(request("Ben Declined").getByText("Not approved")).toBeVisible();
     await request("Lito Removed")

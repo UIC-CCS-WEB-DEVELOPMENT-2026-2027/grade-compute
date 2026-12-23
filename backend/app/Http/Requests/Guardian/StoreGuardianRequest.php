@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * POST /api/guardians (spec/api.md §5.2): one parent or guardian's details, which
- * a variant B link request must match (spec/roles/parent.md §2). The lengths are
+ * a guardian-details link request must match (spec/roles/parent.md §2). The lengths are
  * the columns' (spec/data-model.md §5).
  */
 class StoreGuardianRequest extends FormRequest

@@ -48,7 +48,7 @@ function serve({ guardians = [], links = [] } = {}, routes = {}) {
         "GET /parent-links": () => ({ data: storedLinks }),
         "POST /parent-links/:id/allow": ({ params }) => {
             storedLinks = storedLinks.map((item) =>
-                item.id === Number(params.id) ? { ...item, status: "pending" } : item,
+                item.id === Number(params.id) ? { ...item, status: "approved" } : item,
             );
             return { data: storedLinks[0] };
         },
@@ -184,7 +184,8 @@ describe("GuardiansSection links and requests", () => {
         ).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Allow" }));
 
-        expect(await screen.findByText("Waiting for the school")).toBeTruthy();
+        expect(await screen.findByText("Linked")).toBeTruthy();
+        expect(screen.getByText("They can see your official grades.")).toBeTruthy();
         expect(server.callsTo("POST", "/parent-links/9/allow")).toHaveLength(1);
     });
 
