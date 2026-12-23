@@ -67,6 +67,8 @@ it('starts with a class entering scores', function () {
             'finalizedAt' => null,
             'missingScores' => [['taskId' => $this->task->id, 'title' => 'Quiz 1', 'term' => 'prelim', 'count' => 1]],
             'history' => [],
+            'unacknowledgedQuestions' => 0,
+            'unansweredQuestions' => 0,
         ]]);
     $this->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.gradeStatus', 'entering');
 });

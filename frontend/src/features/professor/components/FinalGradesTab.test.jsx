@@ -24,7 +24,10 @@ const ENTERING = {
     finalizedAt: null,
     missingScores: [],
     history: [],
+    unacknowledgedQuestions: 0,
+    unansweredQuestions: 0,
 };
+const NO_QUESTIONS = { data: [], error: null, reload: () => {} };
 const RELEASED = {
     from: "entering",
     to: "under_review",
@@ -58,7 +61,7 @@ function renderTab(grades, { routes = {}, ...props } = {}) {
         "POST /classes/:id/grades/reopen": answer({ ...REVIEW, reviewUntil: null }),
         ...routes,
     });
-    render(<FinalGradesTab schoolClass={CLASS} {...props} />);
+    render(<FinalGradesTab schoolClass={CLASS} questionsRead={NO_QUESTIONS} {...props} />);
     return server;
 }
 
@@ -72,6 +75,24 @@ const open = async (name) => {
 };
 
 describe("FinalGradesTab", () => {
+    it("doesn't move the grades on before every question is acknowledged", async () => {
+        const server = renderTab({ ...ENTERING, unacknowledgedQuestions: 2 });
+        fireEvent.click(await screen.findByRole("button", { name: "Release for review" }));
+        expect(screen.getByText("Acknowledge 2 questions from your students first.")).toBeTruthy();
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        expect(server.callsTo("POST", "/classes/4/grades/release")).toHaveLength(0);
+        await act(async () => {});
+    });
+
+    it.each([
+        [1, "1 question has no reply yet. It will be closed."],
+        [2, "2 questions have no reply yet. They will be closed."],
+    ])("says what finalizing does to %i without a reply", async (unansweredQuestions, text) => {
+        renderTab({ ...REVIEW, unansweredQuestions });
+        const dialog = await open("Finalize grades");
+        expect(within(dialog).getByText(text)).toBeTruthy();
+    });
+
     it("warns about each task's missing scores before releasing, with an optional review date", async () => {
         const server = renderTab({
             ...ENTERING,

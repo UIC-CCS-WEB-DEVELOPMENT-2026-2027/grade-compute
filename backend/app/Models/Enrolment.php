@@ -61,6 +61,12 @@ class Enrolment extends Model
         return $this->hasMany(Score::class);
     }
 
+    /** The student's questions about their scores (F28). */
+    public function scoreQuestions(): HasMany
+    {
+        return $this->hasMany(ScoreQuestion::class);
+    }
+
     /** The tasks only this student has. */
     public function customTasks(): HasMany
     {

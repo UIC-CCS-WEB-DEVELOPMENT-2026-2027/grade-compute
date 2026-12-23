@@ -6,6 +6,7 @@ use App\Models\SchoolClass;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A class's final grades (spec/roles/professor.md §15): entering scores, then
@@ -93,9 +94,32 @@ class GradeStatus
             ->all();
     }
 
+    /** How many of the class's questions its professor hasn't acknowledged. */
+    public static function unacknowledgedQuestions(SchoolClass $class): int
+    {
+        return $class->scoreQuestions()->whereNull('acknowledged_at')->count();
+    }
+
+    /** How many of the class's questions have no reply. */
+    public static function unansweredQuestions(SchoolClass $class): int
+    {
+        return $class->scoreQuestions()->whereNull('replied_at')->count();
+    }
+
+    /** The grades move forward only once the professor has read every question (§16). */
+    private static function ensureQuestionsAcknowledged(SchoolClass $class): void
+    {
+        $count = self::unacknowledgedQuestions($class);
+        if ($count > 0) {
+            $questions = $count === 1 ? '1 question' : "$count questions";
+            throw ValidationException::withMessages(['questions' => "Acknowledge $questions from your students first."]);
+        }
+    }
+
     /**
      * Makes one move with its history row, or neither. Any other status now
-     * (another tab moved it) is a 409.
+     * (another tab moved it) is a 409. The class is held, so no question can be
+     * sent between the check and the move.
      *
      * @param  array<string, mixed>  $columns
      */
@@ -104,6 +128,9 @@ class GradeStatus
         DB::transaction(function () use ($class, $professor, $from, $to, $columns, $reason) {
             $stored = SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
             abort_if($stored->grade_status !== $from, 409, self::MOVED);
+            if ($from !== 'finalized') {
+                self::ensureQuestionsAcknowledged($stored);
+            }
             $stored->forceFill(['grade_status' => $to, ...$columns])->save();
             $stored->gradeStatusChanges()->create([
                 'from_status' => $from,

@@ -75,6 +75,7 @@ const GROUP_LINE = {
     7: "border-l-2 border-l-criteria-7",
     8: "border-l-2 border-l-criteria-8",
 };
+const QUESTION_TIP = "The student asked about this score. See it on the Final grades tab.";
 const ATTENDANCE_KINDS = new Set(["session", "absences", "status"]);
 const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const MOVE_KEYS = new Set([...ARROW_KEYS, "Home", "End", "PageUp", "PageDown", "Tab"]);
@@ -166,8 +167,18 @@ function GridCell({
     children,
     ...props
 }) {
-    const { layout, focus, tabStop, selected, editing, errorOf, unsaved, historyOf, labelOf } =
-        grid;
+    const {
+        layout,
+        focus,
+        tabStop,
+        selected,
+        editing,
+        errorOf,
+        unsaved,
+        historyOf,
+        hasQuestion,
+        labelOf,
+    } = grid;
     const id = idOf(cell);
     const isFocus = sameCell(focus, cell);
     const plain = !ownColour && !selected.has(id);
@@ -239,6 +250,15 @@ function GridCell({
                     <span className="sr-only"> Has changes</span>
                 </>
             )}
+            {hasQuestion(cell) && (
+                <>
+                    <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 left-0 border-r-6 border-b-6 border-r-transparent border-b-primary"
+                    />
+                    <span className="sr-only"> Has a question</span>
+                </>
+            )}
         </Tag>
     );
 }
@@ -253,7 +273,8 @@ function GridCell({
 // mode ("replace" when typing began it, else "edit") } or null. sortBy: the
 // sort the rows were last put in, { by, descending }, or null.
 // read(cell): a cell's text. labelOf(cell): its name ("Lab 1 for Ana Cruz").
-// errorOf(cell), unsaved(cell), historyOf(cell) (how many changes), present
+// errorOf(cell), unsaved(cell), historyOf(cell) (how many changes),
+// hasQuestion(cell) (its student's question isn't acknowledged), present
 // (cell) (a present mark, shown muted). menuItems(cell): its heading's menu.
 // addLabel(column): what a + column adds ("Add Lab 2"). groupMenu(group):
 // a group heading's menu. on…: what the professor did.
@@ -274,6 +295,7 @@ export function RecordGrid({
     errorOf,
     unsaved,
     historyOf,
+    hasQuestion,
     present,
     menuItems,
     addLabel,
@@ -574,6 +596,7 @@ export function RecordGrid({
         errorOf,
         unsaved,
         historyOf,
+        hasQuestion,
         labelOf,
         pointer,
         onDraft,
@@ -581,16 +604,17 @@ export function RecordGrid({
         committing,
     };
 
-    // A cell's text with its message as a tooltip (refused cells).
+    // A cell's text with a tooltip: why it was refused, or that its student
+    // asked about it. A cell without a score still has room to point at.
     const withTip = (cell, content) => {
-        const error = errorOf(cell);
-        if (!error) return content;
+        const tip = errorOf(cell) || (hasQuestion(cell) && QUESTION_TIP);
+        if (!tip) return content;
         return (
             <Tooltip>
-                <TooltipTrigger render={<span className="block truncate" />}>
+                <TooltipTrigger render={<span className="block min-h-5 truncate" />}>
                     {content}
                 </TooltipTrigger>
-                <TooltipContent>{error}</TooltipContent>
+                <TooltipContent>{tip}</TooltipContent>
             </Tooltip>
         );
     };

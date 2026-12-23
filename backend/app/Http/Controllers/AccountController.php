@@ -30,9 +30,10 @@ class AccountController extends Controller
 
     /**
      * GET /api/user/export: a JSON file of the account and everything it owns,
-     * with each enrolment's class, scores, custom tasks and term plans. Records
-     * keep their database column names: turning every key into camelCase would
-     * also rewrite data such as a rule's criterion ids.
+     * with each enrolment's class, scores, custom tasks, term plans and questions
+     * (their files by name, without the content). Records keep
+     * their database column names: turning every key into camelCase would also
+     * rewrite data such as a rule's criterion ids.
      */
     public function export(Request $request): JsonResponse
     {
@@ -42,6 +43,7 @@ class AccountController extends Controller
             'enrolments.scores',
             'enrolments.customTasks',
             'enrolments.termPlans',
+            'enrolments.scoreQuestions.files',
         ]);
 
         $file = [

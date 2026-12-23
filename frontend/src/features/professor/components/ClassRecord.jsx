@@ -117,6 +117,7 @@ import {
     sortRows,
 } from "@/features/professor/lib/recordShortcuts";
 import { formatWhen } from "@/lib/format";
+import { countQuestions, questionsAbout } from "@/lib/questions";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { getCriterionColors, ruleToTree } from "@/lib/rules";
 import {
@@ -219,6 +220,7 @@ function UnsavedReport({ count, onChange }) {
 // schoolClass: the class, with its rule, tasks and course outcomes.
 // fullScreen and onFullScreenChange(on): the record in full screen (T-JM-96).
 // onOpenPart(tab): opens another part of the class from full screen.
+// questions: the students' questions about their scores (§16), once loaded.
 // readOnly: the class is finalized. onUnsavedChange(count): how many changes
 // aren't saved. onRefused(): a save was refused because the class was
 // finalized meanwhile; what was typed stays.
@@ -230,6 +232,7 @@ export function ClassRecord({
     readOnly = false,
     onUnsavedChange = () => {},
     onRefused = () => {},
+    questions,
 }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const terms = getClassTerms(schoolClass.gradingPeriods);
@@ -694,6 +697,15 @@ export function ClassRecord({
         return name || read(cell);
     }
 
+    // What else goes with a deleted task: the questions about it, answered or
+    // not, with their evidence and replies (§16).
+    function questionsLost(taskId) {
+        if (!questions) return " So will any questions from your students.";
+        const count = questionsAbout(questions, taskId).length;
+        if (!count) return "";
+        return ` So will ${countQuestions(count)} from your students.`;
+    }
+
     // Where a cell is, for the cell bar's first line.
     function placeOf(cell) {
         if (!cell) return null;
@@ -708,7 +720,8 @@ export function ClassRecord({
             if (kind === "items") return `${title} · Number of items`;
             const out = task.maxScore === null ? "" : ` · out of ${task.maxScore}`;
             const deleted = task.deleted ? " · deleted when you save" : "";
-            return `${name} · ${title}${out}${deleted}`;
+            const asked = hasQuestion(cell) ? " · has a question" : "";
+            return `${name} · ${title}${out}${deleted}${asked}`;
         }
         if (column.kind === "session") {
             if (kind === "date") return "New session · Date";
@@ -765,6 +778,13 @@ export function ClassRecord({
         cellKind(layout, cell) === "score" && taskOf(cell).task
             ? changesFor(keyOf(cell)).length
             : 0;
+    // Its student asked about this score and waits for an acknowledgement (§16).
+    const hasQuestion = (cell) =>
+        typeof cell.row === "number" &&
+        columnOf(cell.column).kind === "task" &&
+        questionsAbout(questions, taskOf(cell).task?.id).some(
+            ({ status: where, enrolmentId }) => where === "sent" && enrolmentId === cell.row,
+        );
     const present = (cell) =>
         cellKind(layout, cell) === "mark" &&
         getMarkStatus(edits, savedMarks, keyOf(cell), settings) === "present";
@@ -1048,6 +1068,9 @@ export function ClassRecord({
                           onSelect: () => showChanges(cell),
                       },
                   ]
+                : []),
+            ...(hasQuestion(cell)
+                ? [{ label: "See the question", onSelect: () => onOpenPart("grades") }]
                 : []),
         ];
     }
@@ -1508,6 +1531,7 @@ export function ClassRecord({
                                             errorOf={errorOf}
                                             unsaved={isUnsaved}
                                             historyOf={historyOf}
+                                            hasQuestion={hasQuestion}
                                             present={present}
                                             menuItems={menuItems}
                                             addLabel={addLabel}
@@ -1702,6 +1726,7 @@ export function ClassRecord({
                                 : 0}{" "}
                             official scores in {schoolClass.subjectCode}{" "}
                             {schoolClass.programSection} will be deleted too when you save.
+                            {deleting && questionsLost(deleting.id)}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

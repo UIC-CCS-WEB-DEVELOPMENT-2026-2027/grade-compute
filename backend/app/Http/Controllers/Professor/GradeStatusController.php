@@ -69,6 +69,8 @@ class GradeStatusController extends Controller
                 'changedBy' => $change->changer?->name,
                 'changedAt' => $change->created_at?->toJSON(),
             ])->values(),
+            'unacknowledgedQuestions' => GradeStatus::unacknowledgedQuestions($class),
+            'unansweredQuestions' => GradeStatus::unansweredQuestions($class),
         ]]);
     }
 }

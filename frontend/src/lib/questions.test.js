@@ -1,0 +1,38 @@
+// Questions about a score (F28): which ones a task has, when the student can
+// ask (again), and how many the professor hasn't acknowledged.
+import { describe, expect, it } from "vitest";
+import { canAsk, countQuestions, countUnacknowledged, questionsAbout } from "./questions";
+
+const question = (id, taskId, status) => ({ id, taskId, status });
+
+describe("questionsAbout", () => {
+    it("keeps the task's questions in their order", () => {
+        const all = [question(3, 7, "sent"), question(2, 8, "sent"), question(1, 7, "answered")];
+        expect(questionsAbout(all, 7).map(({ id }) => id)).toEqual([3, 1]);
+    });
+
+    it("has none before they are loaded", () => {
+        expect(questionsAbout(undefined, 7)).toEqual([]);
+    });
+});
+
+describe("canAsk", () => {
+    it.each([
+        [[], "entering", true],
+        [[], "under_review", true],
+        [[], "finalized", false],
+        [["answered"], "under_review", true],
+        [["answered"], "finalized", false],
+        [["sent"], "entering", false],
+        [["seen", "answered"], "entering", false],
+    ])("%j while %s: %s", (statuses, gradeStatus, expected) => {
+        const questions = statuses.map((status, index) => question(index, 7, status));
+        expect(canAsk(questions, gradeStatus)).toBe(expected);
+    });
+});
+
+it("counts questions in words, and those not acknowledged", () => {
+    expect([1, 2].map(countQuestions)).toEqual(["1 question", "2 questions"]);
+    expect(countUnacknowledged(["sent", "seen", "sent"].map((s, i) => question(i, 7, s)))).toBe(2);
+    expect(countUnacknowledged(undefined)).toBe(0);
+});

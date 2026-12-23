@@ -135,6 +135,17 @@ describe("ProfessorClassDetail", () => {
         expect(server.callsTo("DELETE", "/classes/4/join-code")).toHaveLength(1);
     });
 
+    it("counts the questions to acknowledge on the Final grades tab (T-JM-123)", async () => {
+        await renderPage({
+            "GET /classes/:id/questions": () => ({
+                data: ["sent", "sent", "seen"].map((status, id) => ({ id, status })),
+            }),
+        });
+        expect(
+            await screen.findByRole("tab", { name: /Final grades.*2 questions to acknowledge/ }),
+        ).toBeTruthy();
+    });
+
     it("asks before changing the rule of a class with students, then saves only what changed", async () => {
         const server = await renderPage(
             {

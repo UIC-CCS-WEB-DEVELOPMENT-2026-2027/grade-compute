@@ -54,7 +54,7 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 a minute per email and IP address | `POST /api/login` |
 | 5 a minute per IP address | `POST /api/register` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}` |
-| 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[PLANNED]` (T-JM-123) |
+| 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[BUILT]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
 
 ## 4. Errors
@@ -232,7 +232,7 @@ sent.
 | `POST /api/qa/task/done` | `feedback` (up to 2000 characters) | the state, with `task` null | 422: "Tell us what was hard, confusing or missing."; 409 as above |
 | `POST /api/qa/task/skip` | `reason` (up to 2000 characters) | the state, with `task` null | 422: "Tell us why you're skipping this task."; 409 as above |
 
-### 5.10 Final grades, past semesters and questions — `[PLANNED]` (T-JM-120, T-JM-121, T-JM-123)
+### 5.10 Final grades, past semesters and questions — `[BUILT]` (T-JM-120, T-JM-121, T-JM-123)
 
 **Final grades** (`spec/roles/professor.md` §15). Each of these answers the class's grades: `{status,
 releasedAt, reviewUntil, finalizedAt, missingScores: [{taskId, title, term, count}], history: [{from,

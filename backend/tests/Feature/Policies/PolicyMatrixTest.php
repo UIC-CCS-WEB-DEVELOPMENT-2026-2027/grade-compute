@@ -22,6 +22,8 @@ use App\Models\Profile;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\ScoreChange;
+use App\Models\ScoreQuestion;
+use App\Models\ScoreQuestionFile;
 use App\Models\StudentGuardian;
 use App\Models\Subject;
 use App\Models\Task;
@@ -85,6 +87,12 @@ beforeEach(function () {
         'score_id' => $score->id,
         'changed_by' => $w['professorA']->id,
     ]);
+
+    $w['question'] = ScoreQuestion::factory()->create([
+        'task_id' => $w['classTask']->id,
+        'enrolment_id' => $w['professorEnrolment']->id,
+    ]);
+    $w['questionFile'] = ScoreQuestionFile::factory()->create(['score_question_id' => $w['question']->id]);
 
     $w['approvedLink'] = ParentLink::factory()->approved()->create([
         'parent_id' => $w['parentA']->id,
@@ -154,6 +162,10 @@ dataset('policies', function () {
         ['update', 'ownEnrolment', 'A44444'],
         ['writeOfficialScores', 'ownEnrolment', '344444'],
         ['view', 'scoreChange', 'A4A444'],
+        // Questions about a score, and their files
+        ['view', 'question', 'A4A444'],
+        ['respond', 'question', '34A444'],
+        ['view', 'questionFile', 'A4A444'],
         // Parent links and codes
         ['create', ParentLink::class, '3333AA'],
         ['view', 'approvedLink', 'A444A4'],

@@ -2,7 +2,7 @@
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
 `AGENTS.md` §2, logged in `SPEC.md` §11. Built in the role workflow (T-JM-62 to T-JM-79), except
-§12 (Excel) and §16 (Questions), which are `[PLANNED]`. §8–§12 add the settings and tools that match the grading
+§12 (Excel), which is `[PLANNED]`. §8–§12 add the settings and tools that match the grading
 sheets teachers use today (owner decision, 2026-12-01).
 
 The professor creates classes with their own computation rules, lets students in, creates the
@@ -183,7 +183,7 @@ beside their words.
   **Delete task**, which asks "Delete &lt;title&gt;?" ("Its &lt;n&gt; official scores in
   &lt;code&gt; &lt;section&gt; will be deleted too when you save.", **Keep it** or **Delete
   task**). When students asked about it, it adds "So will &lt;n&gt; questions from your students."
-  (§16, `[PLANNED]`).
+  (§16).
 - **A deleted task** stays on its sheet until the record is saved: struck through, "Deleted when
   you save", its cells read only and left out of the computed columns. **Restore task** in its menu,
   Undo or Discard changes brings it back. A task that was never saved is removed at once.
@@ -287,7 +287,7 @@ opened this. Look at the link again."
 
 - See or change another professor's classes, tasks or scores.
 - See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6), except a
-  score a student includes in a question (§16, `[PLANNED]`).
+  score a student includes in a question (§16).
 - Change anything in a class whose grades are finalized, without reopening it (§15).
 - Write a score in a student-made class.
 - Change a subject's code or name for another professor's classes (a server command does,
@@ -584,7 +584,7 @@ Entering scores ──[Release for review]──▶ Under review ──[Finalize
 
 Submitting grades to the registrar happens outside CompUGrade (T-JM-35).
 
-## 16. Questions about a score — `[PLANNED]` (T-JM-123)
+## 16. Questions about a score — `[BUILT]` (T-JM-123)
 
 What a student sends is in F28. The professor answers on the Final grades tab, which shows how many
 questions aren't acknowledged.

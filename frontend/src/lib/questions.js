@@ -1,0 +1,41 @@
+// Questions about a score (F28): what their status is called, and which ones
+// a task or a cell has. A question's status comes from the API.
+
+// The student's words, on the task's row and in the question.
+export const STUDENT_STATUS = {
+    sent: "Sent",
+    seen: "Seen by your professor",
+    answered: "Answered",
+    closed: "Closed when grades were finalized",
+};
+
+// The professor's words, on the Final grades tab.
+export const PROFESSOR_STATUS = {
+    sent: "New",
+    seen: "Acknowledged",
+    answered: "Answered",
+    closed: "Closed when grades were finalized",
+};
+
+// "1 question", "2 questions".
+export function countQuestions(count) {
+    return `${count} ${count === 1 ? "question" : "questions"}`;
+}
+
+// A task's questions, in the order given (the API's: newest first).
+export function questionsAbout(questions, taskId) {
+    return (questions ?? []).filter((question) => question.taskId === taskId);
+}
+
+// Whether the student can send a (new) question about a task: only once the
+// last one has a reply, and not once the class's grades are final.
+export function canAsk(taskQuestions, gradeStatus) {
+    return (
+        gradeStatus !== "finalized" && taskQuestions.every(({ status }) => status === "answered")
+    );
+}
+
+// How many of a class's questions its professor hasn't acknowledged.
+export function countUnacknowledged(questions) {
+    return (questions ?? []).filter(({ status }) => status === "sent").length;
+}

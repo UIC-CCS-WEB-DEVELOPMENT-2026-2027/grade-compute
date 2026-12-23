@@ -143,7 +143,7 @@ The status is worked out from the official final grade, with the student's thres
   CP3, 2026-11-29).
 - See a student who hasn't agreed to the link.
 - See the student's grade review, their questions about a score, or the reason a professor reopened
-  the grades (F27, F28, `[PLANNED]`).
+  the grades (F27, F28).
 - See a student's own subjects that aren't official yet (owner decision, CP3, 2026-11-29).
 
 ## 6. Screens

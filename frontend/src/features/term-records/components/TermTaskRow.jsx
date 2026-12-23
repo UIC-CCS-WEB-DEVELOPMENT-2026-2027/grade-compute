@@ -5,9 +5,23 @@
 // final grades are released (F27) it has a row per group: the "official" one
 // shows the professor's score or that there is none, the "own" one the
 // student's.
+//
+// One of the professor's tasks also has a More menu, to ask the professor
+// about its score, and says where the student's question is (F28).
+import { useRef } from "react";
+import { EllipsisIcon } from "lucide-react";
 import { DraftInput } from "@/components/DraftInput";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { STUDENT_STATUS } from "@/lib/questions";
 import { cn } from "@/lib/utils";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
@@ -53,11 +67,52 @@ function getScoreText(task, { group, zeroEmpty, showsOwn }) {
     return { score: "—", note: "No official score" };
 }
 
+// The ⋯ menu at the end of a row. Both choices are called with the button, so
+// it can take the focus back when their dialog closes.
+function MoreMenu({ name, onAsk, onSeeQuestion }) {
+    const buttonRef = useRef(null);
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={
+                    <Button
+                        ref={buttonRef}
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`More for ${name}`}
+                        className="shrink-0 max-sm:absolute max-sm:top-1.5 max-sm:right-1"
+                    />
+                }
+            >
+                <EllipsisIcon aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto">
+                <DropdownMenuGroup>
+                    {onSeeQuestion && (
+                        <DropdownMenuItem onClick={() => onSeeQuestion(buttonRef.current)}>
+                            See your question
+                        </DropdownMenuItem>
+                    )}
+                    {onAsk && (
+                        <DropdownMenuItem onClick={() => onAsk(buttonRef.current)}>
+                            Ask about this score
+                        </DropdownMenuItem>
+                    )}
+                </DropdownMenuGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 // category: the criterion's name. group: "official" or "own" once released.
 // canEdit: whether the student can still change the subject. zeroEmpty: the
 // rule counts a missing official score as zero. isInvalid: the typed score was
 // refused; errorId: the id of the message that says why. acceptTyping(text)
-// and onCommit(text): from DraftInput.
+// and onCommit(text): from DraftInput. questionStatus: the task's newest
+// question's, if any. onAsk(button) and onSeeQuestion(button): the More menu's
+// choices, each left out when it doesn't apply. withMenu: other rows beside
+// this one have the menu, so this one keeps its place free.
 export function TermTaskRow({
     task,
     category,
@@ -68,6 +123,10 @@ export function TermTaskRow({
     errorId,
     acceptTyping,
     onCommit,
+    questionStatus = null,
+    onAsk = null,
+    onSeeQuestion = null,
+    withMenu = false,
 }) {
     const name = taskName(task, category);
     const displayName =
@@ -78,17 +137,18 @@ export function TermTaskRow({
     const hasInput = canEdit && group !== "official" && !hasOfficialScore(task);
     const { score, note } = getScoreText(task, { group, zeroEmpty, showsOwn: !hasInput });
     const Heading = group ? "h4" : "h3";
+    const hasMenu = Boolean(onAsk || onSeeQuestion);
 
     return (
         <div
             className={cn(
-                "flex min-h-20 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3.5 group-last-of-type/section:border-b-0 task-highlighted:animate-record-highlight max-sm:flex-col max-sm:items-start max-sm:gap-2.5 max-sm:px-2.5 motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft",
+                "relative flex min-h-20 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3.5 group-last-of-type/section:border-b-0 task-highlighted:animate-record-highlight max-sm:flex-col max-sm:items-start max-sm:gap-2.5 max-sm:px-2.5 motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft",
                 (task.isCustomTask || group === "own") && "bg-secondary/40",
             )}
             // A professor's task is found by its official row (focusTaskRow).
             data-task-id={group === "own" && !task.isCustomTask ? undefined : task.id}
         >
-            <div className="min-w-0 flex-1">
+            <div className={cn("min-w-0 flex-1", hasMenu && "max-sm:pr-12")}>
                 <Heading className="m-0 type-body font-semibold wrap-anywhere text-foreground">
                     {displayName}
                 </Heading>
@@ -103,6 +163,14 @@ export function TermTaskRow({
                         ? "Your professor's task"
                         : NOTES[owner]}
                 </p>
+                {questionStatus && (
+                    <p className="m-0 mt-1.5 type-small text-muted-foreground">
+                        Your question:{" "}
+                        <span className="font-semibold text-foreground">
+                            {STUDENT_STATUS[questionStatus]}
+                        </span>
+                    </p>
+                )}
             </div>
             {!(group === "own" && hasInput) && (
                 <div className="flex min-w-24 shrink-0 flex-col items-end gap-1.5 max-sm:min-w-0 max-sm:items-start">
@@ -138,6 +206,13 @@ export function TermTaskRow({
                         </InputGroupAddon>
                     </InputGroup>
                 </div>
+            )}
+            {hasMenu ? (
+                <MoreMenu name={displayName} onAsk={onAsk} onSeeQuestion={onSeeQuestion} />
+            ) : (
+                withMenu && (
+                    <span aria-hidden="true" className="size-control shrink-0 max-sm:hidden" />
+                )
             )}
         </div>
     );
