@@ -775,7 +775,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-123 · Questions about a score, with evidence
 
-- State: claimed by June-05 on 2026-12-24, branch Manla_feat-score-questions
+- State: done in PR #305
 - Areas: term-records; subjects; professor; services; backend-api; migrations (LOCK-data)
 - Spec: `docs/proposals/semester-end-review.md` §7 to §9; steps in `docs/proposals/semester-end-review-plan.md`, Task 5. After T-JM-122
 - Done when:
@@ -1216,7 +1216,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-114, T-JM-117, T-JM-120 and T-JM-123 since 2026-12-23
+- State: free
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
