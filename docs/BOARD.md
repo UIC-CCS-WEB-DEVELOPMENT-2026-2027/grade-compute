@@ -678,7 +678,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-114 · Server commands for account recovery
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_feat-account-commands
 - Areas: backend-api (`routes/console.php`, `app/Support/`); a migration (LOCK-data); docs/DEVELOPER_GUIDE.md
 - Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 3. After T-JM-113
 - Done when:
@@ -1216,7 +1216,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: free
+- State: held by June-05 for T-JM-114 since 2026-12-23
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
