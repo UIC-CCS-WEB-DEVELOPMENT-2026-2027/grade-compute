@@ -149,14 +149,21 @@ function SettingsSummary({ settings }) {
         ],
     ];
     return (
-        <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
-            {lines.map(([term, value]) => (
-                <div key={term} className="contents">
-                    <dt className="type-small font-semibold text-foreground">{term}</dt>
-                    <dd className="m-0 type-small text-muted-foreground wrap-anywhere">{value}</dd>
-                </div>
-            ))}
-        </dl>
+        <div className="@container">
+            <dl className="m-0 grid gap-3 @md:grid-cols-2 @3xl:grid-cols-3">
+                {lines.map(([term, value]) => (
+                    <div
+                        key={term}
+                        className="flex flex-col gap-0.5 rounded-lg border border-border bg-muted px-4 py-3"
+                    >
+                        <dt className="type-small text-muted-foreground">{term}</dt>
+                        <dd className="m-0 type-small font-semibold text-foreground wrap-anywhere">
+                            {value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        </div>
     );
 }
 
