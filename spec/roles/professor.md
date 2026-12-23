@@ -2,7 +2,7 @@
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
 `AGENTS.md` §2, logged in `SPEC.md` §11. Built in the role workflow (T-JM-62 to T-JM-79), except
-§12 (Excel), which stays `[PLANNED]`. §8–§12 add the settings and tools that match the grading
+§12 (Excel), §15 (Final grades) and §16 (Questions), which are `[PLANNED]`. §8–§12 add the settings and tools that match the grading
 sheets teachers use today (owner decision, 2026-12-01).
 
 The professor creates classes with their own computation rules, lets students in, creates the
@@ -182,7 +182,8 @@ beside their words.
   the record as unsaved changes), **Fill empty cells with 0** (§11), **Select column**, and
   **Delete task**, which asks "Delete &lt;title&gt;?" ("Its &lt;n&gt; official scores in
   &lt;code&gt; &lt;section&gt; will be deleted too when you save.", **Keep it** or **Delete
-  task**).
+  task**). When students asked about it, it adds "So will &lt;n&gt; questions from your students."
+  (§16, `[PLANNED]`).
 - **A deleted task** stays on its sheet until the record is saved: struck through, "Deleted when
   you save", its cells read only and left out of the computed columns. **Restore task** in its menu,
   Undo or Discard changes brings it back. A task that was never saved is removed at once.
@@ -285,7 +286,9 @@ opened this. Look at the link again."
 ## 7. What a professor can't do
 
 - See or change another professor's classes, tasks or scores.
-- See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6).
+- See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6), except a
+  score a student includes in a question (§16, `[PLANNED]`).
+- Change anything in a class whose grades are finalized, without reopening it (§15, `[PLANNED]`).
 - Write a score in a student-made class.
 - Change a subject's code or name for another professor's classes (a server command does,
   `SPEC.md` §6).
@@ -521,7 +524,7 @@ recommended one, read on the server).
 | Route | Screen |
 | --- | --- |
 | `/professor/classes` | Classes list, with a semester picker and "New class" |
-| `/professor/classes/:classId` | One class: Students, Class record and Class settings tabs (`?tab=students`, `scores`, `settings`; `?tab=attendance` opens the class record) |
+| `/professor/classes/:classId` | One class: Students, Class record and Class settings tabs (`?tab=students`, `scores`, `settings`; `?tab=attendance` opens the class record), and a Final grades tab (`?tab=grades`, §15, `[PLANNED]`) |
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | The rule pages (F10) |
 | `/settings` | Settings (F14) |
 
@@ -537,3 +540,64 @@ follows F23's empty-state and "couldn't load" pattern, with the wording in §2 t
 - importing a whole school's records at once (`SPEC.md` §8)
 - notifying students or parents when scores are posted (`SPEC.md` §8)
 - several professors on one class
+
+## 15. Final grades — `[PLANNED]` (T-JM-120)
+
+A class's grades have one of three statuses, and only its professor moves them, on the **Final
+grades** tab (`?tab=grades`). Dates never move them.
+
+```
+Entering scores ──[Release for review]──▶ Under review ──[Finalize]──▶ Finalized
+                                              ▲                          │
+                                              └──────[Reopen]────────────┘
+```
+
+- **The tab** shows the status and its dates, the scores still missing (each task with how many
+  students have no official score), the one next action, the students' questions (§16), and the
+  history of every move: from, to, who, when, and the reason.
+- **Release for review** lets the students check their final grades before they are final (F27). It
+  is for the whole class at once.
+  - Missing scores are a warning, not a block: "4 students have no score for Finals Exam. Release
+    anyway?"
+  - **Review until** (optional) is a date, today or later ("Choose today or a later date."). Students
+    see it; nothing happens by itself when it passes.
+  - The dialog says what changes: "Your students will see their final grade instead of their expected
+    grade, and their sandbox for this subject closes. You can still change scores, but you can't go
+    back to entering scores."
+- **Under review**, the professor can still change everything: tasks, official scores, attendance,
+  the roster and the settings. Students see each change to a score they already had (§5).
+- **Finalize** can be done before the review date. It asks "This locks the final grades of &lt;code&gt;
+  &lt;section&gt;. Students see them as final."
+- **Finalized:** nothing in the class can be changed through the app: its details, settings, rule,
+  roster, join code, tasks, official scores and attendance. The class record opens read-only; moving,
+  selecting and copying still work. A student can't join it: "The grades of this class are finalized,
+  so it can't be joined." A refused change says "The grades of this class are finalized. Reopen them
+  to make changes.", and a record save refused this way keeps what was typed.
+- **Its rule** can't be edited or deleted while a finalized class uses it, because other classes may
+  share it: "A finalized class uses this rule. Duplicate it to make changes."
+- **Reopen** puts a finalized class back under review. It needs a **reason** (up to 200 characters),
+  which its students see with the date.
+- **Questions first** (owner decision, 2026-12-23): releasing and finalizing are refused while a
+  question isn't acknowledged (§16): "Acknowledge 2 questions from your students first."
+- If the status moved elsewhere (another tab), the action is refused: "This class's grades have
+  already moved on.", and the tab shows it as it is now.
+
+Submitting grades to the registrar happens outside CompUGrade (T-JM-35).
+
+## 16. Questions about a score — `[PLANNED]` (T-JM-123)
+
+What a student sends is in F28. The professor answers on the Final grades tab, which shows how many
+questions aren't acknowledged.
+
+- **The list**, questions not yet acknowledged first: the student, the task, the details, the
+  student's own score if they included it, the evidence, and the date. A photo opens in a viewer, and
+  a PDF opens in its own tab or downloads.
+- **Acknowledge** says the professor has read the question and its evidence. The student sees "Seen by
+  your professor". It doesn't answer the question.
+- **Reply** (up to 1000 characters) answers it, and acknowledges it if needed. A changed score is
+  entered in the class record as always; the student sees it in their score changes (§5).
+- **In the class record**, the cell of a score with a question not yet acknowledged is marked, with
+  words in its tooltip.
+- **Finalizing** with acknowledged questions that have no reply says so first: "2 questions have no
+  reply yet. They will be closed." Once finalized, a question can't be answered unless the class is
+  reopened.

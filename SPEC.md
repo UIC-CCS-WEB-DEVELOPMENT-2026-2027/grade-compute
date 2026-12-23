@@ -8,13 +8,13 @@ This file and the files in `spec/` record what CompUGrade is and does. They chan
 
 ## Where things are
 
-Section and feature numbers (§1–§11, F1–F26) are the same in every file, so a reference
+Section and feature numbers (§1–§11, F1–F28) are the same in every file, so a reference
 such as "SPEC.md §4" or "F9" still points to one place.
 
 | Section | File | Read it when the task |
 | --- | --- | --- |
 | §1, §2, §6–§11 | this file | always |
-| §3 Features (F1–F26) | `spec/features.md` | touches a screen or feature. Read only its F entries |
+| §3 Features (F1–F28) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[BUILT]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
@@ -94,8 +94,9 @@ each in `spec/roles/`):
 
 - **Professor workspace** (`spec/roles/professor.md`, built in T-JM-65 to T-JM-70): classes with
   the professor's own rules, a roster with missing tasks, tasks, and official scores with their
-  change history, class settings, course outcomes and attendance. Excel import and export stays
-  `[PLANNED]`, on the back burner.
+  change history, class settings, course outcomes and attendance. Releasing and finalizing a
+  class's final grades (§15) and answering questions about a score (§16) are `[PLANNED]`
+  (T-JM-120, T-JM-123). Excel import and export stays `[PLANNED]`, on the back burner.
 - **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
   a linked student's official grades, once the student has agreed to the link.
 
@@ -178,6 +179,8 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Custom tasks | their own: read, write | no | no |
 | Official scores | their own: read | their classes': read, write | linked students': read |
 | Changes to official scores | their own: read | their classes': read | no |
+| A professor's class's grade status `[PLANNED]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
+| Questions about a score, and their files `[PLANNED]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
 | Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
 
@@ -188,6 +191,10 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   read and duplicated by everyone. A student enrolled in a professor's class can read that
   class's rule and duplicate it, but not change it.
 - Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans.
+  The one exception: a student who asks about a score may include their own score for that task,
+  and the class's professor then sees that copy (F28, `[PLANNED]`).
+- **A finalized class can't be changed** `[PLANNED]` (T-JM-120): its professor reopens it first, with
+  a reason (`spec/roles/professor.md` §15). Its students can't change anything in it either (F27).
   A parent sees only what an approved link allows, and only official subjects
   (`spec/roles/parent.md`).
 
@@ -222,6 +229,7 @@ Log Out (F1).
 - **Micro-interactions and milestones:** a confetti burst when an officially locked grade meets the target — `[BUILT]`, differs (F12, D3).
 - **Supportive mascot:** in empty states and sandbox predictions — `[PLANNED]` (F19).
 - **Empty states:** every list and screen says what's happening and offers the next step — `[BUILT]` (F23).
+- **Checking a grade together:** the grade review and questions about a score explain and suggest ("Check these before your grade is final"). They never call a difference an error or a mistake — `[PLANNED]` (F27, F28).
 
 ## 8. Long-term vision (approved, on the back burner)
 
@@ -255,7 +263,7 @@ None at the moment. The last one, what linking a student-made subject overwrites
 **Recorded as the code behaves:**
 
 - **D1 Official scores:** entered by the class's professor in the professor workspace (F6, T-JM-67).
-- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17).
+- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the grades are released (F27).
 - **D4 Historical analytics:** term grade only; GPA and category trends are `[PARTIAL]` (F11).
 - **D6 Subject emoji and accent colour:** `[PLANNED]` (F16).
 - **D7 Mascot:** `[PLANNED]` (F19).
@@ -429,3 +437,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-23:** `spec/api.md`: the administrator's and the verification request endpoints removed; the join preview, the join's `outcomes` and the parent link's `method` (T-JM-112, owner approved).
 - **2026-12-23:** §5 (`spec/data-model.md`): `audit_logs.source` and `verification_requests.closed_at` added, `profiles.parent_link_variant` dropped, the unused enum values, and the seed data without an administrator (T-JM-112, owner approved).
 - **2026-12-23:** §2: the "Being built" note is removed, because the app now matches the spec (T-JM-117, owner approved with T-JM-112's changes).
+- **2026-12-23:** §2, §6, §7, §10, F2 to F12, F27, F28, §4, §5, `spec/api.md` §3 and §5.10, `spec/roles/professor.md` §5, §7, §13, §15 and §16, `spec/roles/parent.md` §4 and §5: the end of the semester, `[PLANNED]`: a class's grades go under review and are finalized, students check them with a grade review, past semesters open read-only, and a student can ask about a score with evidence (T-JM-119, owner approved).

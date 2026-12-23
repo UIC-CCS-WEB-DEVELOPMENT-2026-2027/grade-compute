@@ -118,6 +118,10 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `computation_rule_id` | foreign key to `computation_rules`, restrict on delete | A rule in use can't be deleted without a replacement (F10) |
 | `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`, and a student-made one, the student's own subject, is `pending`; a link replaces it with an enrolment in the professor's class (`spec/roles/professor.md` §6). `rejected` is no longer used (T-JM-117) |
 | `join_code` | string(8), null, unique | Professor's classes only. Null when turned off |
+| `grade_status` | enum: `entering`, `under_review`, `finalized`, default `entering` | `[PLANNED]` (T-JM-120, as are the next three): `spec/roles/professor.md` §15. A student-made class stays `entering` |
+| `released_at` | timestamp, null | When the grades were released for review; kept by a reopening |
+| `review_until` | date, null | The date students see. Nothing happens by itself when it passes |
+| `finalized_at` | timestamp, null | Cleared by a reopening |
 | timestamps | | |
 
 **`enrolments`** (one student in one class: today's `studentRecords[]` entry)
@@ -202,6 +206,50 @@ whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4).
 
 A row is written only when a saved official score changes or is cleared; entering a first score
 isn't a change. Rows are never edited.
+
+**`grade_status_changes`** `[PLANNED]` (T-JM-120; every move of a class's grade status)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `from_status` | string(20) | |
+| `to_status` | string(20) | |
+| `reason` | string(200), null | Required for a reopening, null for the others |
+| `changed_by` | foreign key to `users`, null, set null on delete | |
+| timestamps | | `created_at` is when it moved. Rows are never edited |
+
+**`score_questions`** `[PLANNED]` (T-JM-123; a student's question about one score, F28)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `task_id` | foreign key to `tasks`, cascade on delete | |
+| `enrolment_id` | foreign key to `enrolments`, cascade on delete | |
+| `details` | string(1000) | |
+| `included_score` | unsignedInteger, null | A copy of the student's own score when they sent it; null when they didn't include it |
+| `acknowledged_at` | timestamp, null | |
+| `reply` | string(1000), null | |
+| `replied_at` | timestamp, null | |
+| timestamps | | `created_at` is when it was sent |
+
+The status isn't stored: it is `answered` with a reply, else `closed` in a finalized class, else
+`seen` once acknowledged, else `sent`. A task has at most one question without a reply per student.
+
+**`score_question_files`** `[PLANNED]` (T-JM-123; the evidence, one file per row)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `score_question_id` | foreign key to `score_questions`, cascade on delete | At most 3 per question |
+| `name` | string(255) | The file's name |
+| `type` | string(50) | `image/jpeg`, `image/png` or `application/pdf`, checked from the content |
+| `size` | unsignedInteger | In bytes, at most 1 MB |
+| `content` | mediumText | A data URL, as `profiles.photo` is. Read only when the file is opened |
+| timestamps | | |
+
+The activity log's daily job deletes a file one year after its class's `finalized_at`, or two years
+after `created_at` while the class isn't finalized. The question and the reply stay.
 
 **`class_sessions`** (a class's sessions for attendance; `spec/roles/professor.md` §10)
 
@@ -361,6 +409,8 @@ signs in with cookies, not tokens).
 - A class has many enrolments, and an enrolment belongs to one student.
 - A class has many tasks. A custom task also belongs to one enrolment.
 - A score belongs to one task and one enrolment, and has many score changes.
+- A class has many grade status changes. A score question belongs to one task and one enrolment, and has
+  up to three files (`[PLANNED]`).
 - An enrolment has up to three term plans, one per term.
 - A rule belongs to one user, or to nobody (a template). Rules copied by Duplicate point to their
   source.

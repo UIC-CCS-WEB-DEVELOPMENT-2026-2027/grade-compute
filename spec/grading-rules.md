@@ -45,6 +45,8 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - The academic year starts in August.
 - A class without a `semester` counts as First Semester of the current academic year, so what the Dashboard shows depends on today's date (AUDIT B12).
 - New subjects get the current semester.
+- **A past semester** `[PLANNED]` (T-JM-121): one that ended before today, in Manila time. The API works
+  it out from the same months. A later semester that hasn't started isn't past.
 
 **Rule maths** (`rules.js`)
 
@@ -97,6 +99,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 **Celebration** (`useSubjectDetail.js`, `celebration.js`)
 
 - Fires when the **official or the expected** term grade goes from below the target to at or above it.
+  From release onward, only the official one (F27, `[PLANNED]`).
 - Only while the page is open, on the same subject and term.
 - Shows a message, plays audio and runs confetti for 6 seconds.
 
@@ -204,3 +207,24 @@ of Annex D for SY 2026–2027.
   Examinations 30%, with Examinations split 30/30/40 into Summative Tests 1 and 2 and the Term
   Exam); component totals; rounded; DepEd's descriptors; the adjusted transmutation table for SY
   2026–2027 and no conversion from SY 2027–2028
+
+**Once the final grades are released — `[PLANNED]`** (F27; T-JM-121, T-JM-122)
+
+- **The final grade** is the official final grade above, with nothing changed in how it is worked
+  out. The expected grade isn't shown or used.
+- **The review's difference** goes from the grade with the student's own scores to the official one
+  in three steps, so the parts always add up:
+
+| Step | Counts | The part is the change from the step before |
+| --- | --- | --- |
+| Start | the student's own score where there is one, otherwise the official score; custom tasks | "With your own scores" |
+| 1 | the official score where there is one, otherwise the student's own; custom tasks | Official score differs from yours |
+| 2 | official scores only, and custom tasks | No official score |
+| 3 | official scores only: the official final grade | Your own tasks |
+
+- "Empty tasks counted as zero" applies from step 2, as it applies only to the official grade. The
+  rule's conversion and rounding apply at every step.
+- **A task's effect** is how far the official final grade would move if the task's official score were
+  the student's own. Tasks are listed by the size of the effect, the largest first; between equals, a
+  missing official score comes before a different one.
+- With no official final grade there is no difference to show.

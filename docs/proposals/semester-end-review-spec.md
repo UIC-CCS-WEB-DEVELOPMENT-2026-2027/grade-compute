@@ -2,8 +2,8 @@
 
 Written 2026-12-23 for the owner's approval, as one bundle (`AGENTS.md` §2). The reasons are in
 [`semester-end-review.md`](semester-end-review.md), and the build in
-[`semester-end-review-plan.md`](semester-end-review-plan.md). **Nothing here is in the spec until it
-is approved and confirmed.**
+[`semester-end-review-plan.md`](semester-end-review-plan.md). **Approved, confirmed and applied on
+2026-12-23.**
 
 Each change gives the text before, copied from the spec file, and after. Text the change doesn't
 mention stays as it is. New behaviour is in new sections marked `[PLANNED]`, and the sections it
