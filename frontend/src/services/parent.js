@@ -3,10 +3,10 @@
 // (fetchParentLinks in services/profile.js).
 import { api, notifyDataChanged } from "@/services/api";
 
-// POST /api/parent-links: relationship and the parent's variant's fields
-// (A code; B studentNumber, name, email; C studentName, studentNumber).
-// Returns the new request (A and B), or null when the API answers 202 with
-// no body (C, whether or not a student matched).
+// POST /api/parent-links: relationship and the chosen way's (method) fields
+// (code: code; details: studentNumber, name, email; name_number: studentName,
+// studentNumber). Returns the link or request, or null when the API answers 202
+// with no body (name_number, whether or not a student matched).
 export async function requestParentLink(values) {
     const response = await api.post("/parent-links", values);
     notifyDataChanged();

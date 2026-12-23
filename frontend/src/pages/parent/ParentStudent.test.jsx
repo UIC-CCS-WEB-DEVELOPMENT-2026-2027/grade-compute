@@ -59,7 +59,7 @@ const SUBJECT = {
 async function renderAt(path, routes = {}) {
     const server = fakeApi({
         "GET /user": () => ({
-            data: { ...TEST_STUDENT, id: 8, role: "parent", linkVariant: "code" },
+            data: { ...TEST_STUDENT, id: 8, role: "parent" },
         }),
         "GET /parent-links": () => ({ data: [LINK] }),
         "GET /semesters/current": () => ({

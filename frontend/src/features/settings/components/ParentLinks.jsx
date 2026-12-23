@@ -1,7 +1,7 @@
 // The student's parent links and requests in Settings, "Parents and
 // guardians" (spec/roles/parent.md §2, spec/api.md §5.7). A request made with
 // guardian details or the student's name and number waits for the student:
-// Allow sends it on to the school, Decline ends it. The student can remove a
+// Allow links them at once, Decline ends it. The student can remove a
 // link or a request, after a confirmation.
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -89,10 +89,7 @@ function LinkItem({ link, onRemove }) {
                     {link.note && (
                         <>
                             {" "}
-                            <span className="font-semibold text-foreground">
-                                The school&apos;s note:
-                            </span>{" "}
-                            {link.note}
+                            <span className="font-semibold text-foreground">Note:</span> {link.note}
                         </>
                     )}
                 </p>
@@ -187,14 +184,9 @@ export function ParentLinks() {
     const approved = toRemove?.status === "approved";
     return (
         <section aria-labelledby="parent-links-title" className="flex flex-col gap-3">
-            <div>
-                <h4 id="parent-links-title" className="m-0 type-body font-semibold text-foreground">
-                    Links and requests
-                </h4>
-                <p className="m-0 mt-1 type-small text-muted-foreground">
-                    A parent sees your official grades only after you agree and the school approves.
-                </p>
-            </div>
+            <h4 id="parent-links-title" className="m-0 type-body font-semibold text-foreground">
+                Links and requests
+            </h4>
             {body}
             <ConfirmRemoveDialog
                 open={toRemove !== null}

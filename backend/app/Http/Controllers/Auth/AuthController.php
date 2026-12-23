@@ -44,8 +44,6 @@ class AuthController extends Controller
             ]);
             $user->profile()->create(match ($data['role']) {
                 'student' => ['program_section' => self::NEW_STUDENT_SECTION],
-                // The A/B test: every parent gets a variant at random (spec/roles/parent.md §2).
-                'parent' => ['parent_link_variant' => Profile::randomLinkVariant()],
                 default => [],
             });
 

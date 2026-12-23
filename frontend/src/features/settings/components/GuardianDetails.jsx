@@ -1,6 +1,6 @@
 // The student's guardian details in Settings, "Parents and guardians"
 // (spec/roles/parent.md §2): each parent's or guardian's name, relationship
-// and email, which a parent's guardian-details request (variant B) must
+// and email, which a parent's guardian-details request must
 // match. The student adds, changes and removes them.
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";

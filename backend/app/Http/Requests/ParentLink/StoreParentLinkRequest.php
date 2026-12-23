@@ -2,20 +2,20 @@
 
 namespace App\Http\Requests\ParentLink;
 
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * POST /api/parent-links (spec/api.md §5.7): a parent asks to be linked to a
- * student, with their relationship and their own variant's fields
- * (spec/roles/parent.md §2). A field of another variant is refused with 403.
+ * student, with their relationship, the way of linking they chose and that way's
+ * fields (spec/roles/parent.md §2). Another way's fields are ignored.
  */
 class StoreParentLinkRequest extends FormRequest
 {
-    public const OTHER_VARIANT = "This way of linking isn't available for your account.";
+    public const CHOOSE_METHOD = 'Choose how to link.';
 
-    /** Each variant's fields, besides `relationship`. */
+    /** Each way's fields, besides `relationship`. */
     public const FIELDS = [
         'code' => ['code'],
         'details' => ['studentNumber', 'name', 'email'],
@@ -34,20 +34,10 @@ class StoreParentLinkRequest extends FormRequest
         'studentName' => 255,
     ];
 
-    /**
-     * Parents only (the route's role check), and only their own variant's fields.
-     */
+    /** Parents only: the route's role check. */
     public function authorize(): bool
     {
-        $own = self::FIELDS[$this->variant()];
-        $others = array_diff(array_merge(...array_values(self::FIELDS)), $own);
-
-        return ! collect($others)->contains(fn (string $field) => $this->has($field));
-    }
-
-    protected function failedAuthorization(): void
-    {
-        throw new AuthorizationException(self::OTHER_VARIANT);
+        return true;
     }
 
     /**
@@ -55,13 +45,17 @@ class StoreParentLinkRequest extends FormRequest
      */
     public function rules(): array
     {
-        $rules = ['relationship' => ['required', 'string', 'max:30']];
-        foreach (self::FIELDS[$this->variant()] as $field) {
+        $method = $this->input('method');
+        $rules = [
+            'relationship' => ['required', 'string', 'max:30'],
+            'method' => ['bail', 'required', 'string', Rule::in(array_keys(self::FIELDS))],
+        ];
+        foreach (is_string($method) ? self::FIELDS[$method] ?? [] : [] as $field) {
             $rules[$field] = isset(self::LENGTHS[$field])
                 ? ['required', 'string', 'max:'.self::LENGTHS[$field]]
                 : ['required', 'string'];
         }
-        if ($this->variant() === 'details') {
+        if ($method === 'details') {
             $rules['email'][] = 'email';
         }
 
@@ -75,6 +69,7 @@ class StoreParentLinkRequest extends FormRequest
     {
         $messages = [
             'relationship.required' => 'Relationship is required.',
+            'method' => self::CHOOSE_METHOD,
             'code.required' => 'Enter the link code.',
             'studentNumber.required' => 'Student number is required.',
             'name.required' => 'Full name is required.',
@@ -87,12 +82,6 @@ class StoreParentLinkRequest extends FormRequest
         }
 
         return $messages;
-    }
-
-    /** The parent's variant: `code`, `details` or `name_number`. */
-    public function variant(): string
-    {
-        return $this->user()->parentLinkVariant();
     }
 
     /**

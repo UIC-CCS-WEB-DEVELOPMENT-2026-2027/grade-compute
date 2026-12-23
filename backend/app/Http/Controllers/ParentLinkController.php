@@ -19,7 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Parent links (spec/api.md §5.7, spec/roles/parent.md §2): a parent's request
- * through their A/B variant, the student's answer, and the list each of them sees.
+ * in one of the three ways, the student's answer, and the list each of them sees.
+ * Only the student approves a link.
  */
 class ParentLinkController extends Controller
 {
@@ -29,21 +30,21 @@ class ParentLinkController extends Controller
 
     public const DETAILS_DONT_MATCH = "These details don't match a student's guardian details. Ask the student to check their Settings.";
 
-    public const ALREADY_LINKED = "You're already linked to this student, or waiting for the school to confirm.";
+    public const ALREADY_LINKED = "You're already linked to this student, or waiting for them to confirm.";
 
     /**
-     * POST /api/parent-links: a parent asks to be linked to a student through
-     * their variant. A (a link code) is the student's agreement already, so it
-     * goes to an administrator; B (guardian details) and C (the student's name
-     * and number) wait for the student. C answers the same whether or not a
-     * student matches, so it can't be used to find out who is a student.
+     * POST /api/parent-links: a parent asks to be linked to a student. A link code
+     * is the student's agreement already, so it links at once; guardian details
+     * and the student's name and number wait for the student. The last answers the
+     * same whether or not a student matches, so it can't be used to find out who
+     * is a student.
      */
     public function store(StoreParentLinkRequest $request): JsonResponse|Response
     {
         $parent = $request->user();
         $data = $request->validated();
 
-        return match ($request->variant()) {
+        return match ($data['method']) {
             'code' => $this->requestWithCode($parent, $data),
             'details' => $this->requestWithDetails($parent, $data),
             'name_number' => $this->requestWithNameAndNumber($parent, $data),
@@ -65,19 +66,23 @@ class ParentLinkController extends Controller
 
     /**
      * POST /api/parent-links/{parentLink}/allow: the student agrees, and the
-     * request goes on to an administrator.
+     * parent is linked.
      */
-    public function allow(ParentLink $parentLink): ParentLinkResource
+    public function allow(Request $request, ParentLink $parentLink): ParentLinkResource
     {
         $this->authorizeAnswer($parentLink);
-        $parentLink->update(['status' => 'pending']);
+        $parentLink->update([
+            'status' => 'approved',
+            'note' => null,
+            'decided_by' => $request->user()->id,
+            'decided_at' => now(),
+        ]);
 
         return new ParentLinkResource($parentLink->load('parent'));
     }
 
     /**
-     * POST /api/parent-links/{parentLink}/decline: the request ends. Nothing tells
-     * the parent whether the student or the school said no.
+     * POST /api/parent-links/{parentLink}/decline: the request ends.
      */
     public function decline(Request $request, ParentLink $parentLink): ParentLinkResource
     {
@@ -117,10 +122,17 @@ class ParentLinkController extends Controller
         abort_if($this->hasOpenLink($parent, $code->student), 409, self::ALREADY_LINKED);
 
         $link = DB::transaction(function () use ($parent, $code, $data) {
-            // A used code stops working.
-            $code->delete();
+            // A used code stops working. The count is checked, so two parents
+            // sending the same code at the same moment can't both be linked.
+            if (ParentLinkCode::whereKey($code->id)->delete() === 0) {
+                throw ValidationException::withMessages(['code' => self::CODE_NOT_VALID]);
+            }
 
-            return $this->newRequest($parent, $code->student, $data['relationship'], 'code', 'pending');
+            return $this->newLink($parent, $code->student, $data['relationship'], 'code', [
+                'status' => 'approved',
+                'decided_by' => $code->student->id,
+                'decided_at' => now(),
+            ]);
         });
 
         return (new ParentLinkResource($link))->response()->setStatusCode(201);
@@ -141,8 +153,8 @@ class ParentLinkController extends Controller
         $student = $matches->first();
         abort_if($this->hasOpenLink($parent, $student), 409, self::ALREADY_LINKED);
 
-        $link = DB::transaction(fn () => $this->newRequest(
-            $parent, $student, $data['relationship'], 'details', 'waiting_for_student',
+        $link = DB::transaction(fn () => $this->newLink(
+            $parent, $student, $data['relationship'], 'details', ['status' => 'waiting_for_student'],
         ));
 
         return (new ParentLinkResource($link))->response()->setStatusCode(201);
@@ -156,8 +168,8 @@ class ParentLinkController extends Controller
             ->filter(fn (User $student) => mb_strtolower(trim($student->name)) === $name);
         // Only one clear match makes a request; the answer is the same either way.
         if ($matches->count() === 1 && ! $this->hasOpenLink($parent, $matches->first())) {
-            DB::transaction(fn () => $this->newRequest(
-                $parent, $matches->first(), $data['relationship'], 'name_number', 'waiting_for_student',
+            DB::transaction(fn () => $this->newLink(
+                $parent, $matches->first(), $data['relationship'], 'name_number', ['status' => 'waiting_for_student'],
             ));
         }
 
@@ -192,8 +204,13 @@ class ParentLinkController extends Controller
             ->exists();
     }
 
-    /** A new request (in the caller's transaction); a rejected one between the two is replaced. */
-    private function newRequest(User $parent, User $student, string $relationship, string $method, string $status): ParentLink
+    /**
+     * A new link or request (in the caller's transaction); a rejected one between
+     * the two is replaced.
+     *
+     * @param  array<string, mixed>  $state  the status, and who decided and when
+     */
+    private function newLink(User $parent, User $student, string $relationship, string $method, array $state): ParentLink
     {
         $parent->linksAsParent()->where('student_id', $student->id)->delete();
 
@@ -202,7 +219,7 @@ class ParentLinkController extends Controller
                 'student_id' => $student->id,
                 'relationship' => $relationship,
                 'method' => $method,
-                'status' => $status,
+                ...$state,
             ])
             ->setRelation('student', $student->load('profile'))
             ->setRelation('parent', $parent);

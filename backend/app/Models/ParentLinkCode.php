@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A student's link code (parent-link variant A). Only its SHA-256 hash is stored.
+ * A student's link code (spec/roles/parent.md §2). Only its SHA-256 hash is stored.
  */
 class ParentLinkCode extends Model
 {

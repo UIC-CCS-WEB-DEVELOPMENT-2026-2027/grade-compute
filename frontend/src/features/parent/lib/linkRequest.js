@@ -1,4 +1,4 @@
-// "Link a student" (spec/roles/parent.md §2): the fields each A/B variant asks
+// "Link a student" (spec/roles/parent.md §2): the three ways, the fields each asks
 // for, the browser's checks with the API's own messages
 // (StoreParentLinkRequest), and what the parent sees once it's sent.
 
@@ -17,9 +17,13 @@ const STUDENT_NUMBER = {
     required: "Student number is required.",
 };
 
-// Each variant's line and fields, in the order they're asked.
-export const LINK_VARIANTS = {
+const SENT = "Request sent. The student will check it.";
+
+// Each way's label, line, fields in the order they're asked, button, and what
+// the parent sees once it's sent. The link code is first: it links at once.
+export const LINK_METHODS = {
     code: {
+        label: "Link code",
         line: "Ask the student to create a link code in their CompUGrade settings and give it to you.",
         fields: [
             RELATIONSHIP,
@@ -30,9 +34,11 @@ export const LINK_VARIANTS = {
                 required: "Enter the link code.",
             },
         ],
-        sent: "Request sent. The school will check it.",
+        button: "Link student",
+        sent: "Linked. You can now follow this student's official grades.",
     },
     details: {
+        label: "Guardian details",
         line: "Use the student's student number, and your name and email exactly as the student entered them in their guardian details.",
         fields: [
             RELATIONSHIP,
@@ -51,10 +57,12 @@ export const LINK_VARIANTS = {
                 required: "Email is required.",
             },
         ],
-        sent: "Request sent. The student and the school will check it.",
+        button: "Send request",
+        sent: SENT,
     },
     name_number: {
-        line: "Give the student's full name and student number. The student and the school check every request.",
+        label: "Name and student number",
+        line: "Give the student's full name and student number. The student checks every request.",
         fields: [
             RELATIONSHIP,
             {
@@ -65,25 +73,29 @@ export const LINK_VARIANTS = {
             },
             STUDENT_NUMBER,
         ],
-        sent: "Request sent. The student and the school will check it.",
+        button: "Send request",
+        sent: SENT,
     },
 };
 
 const INVALID_EMAIL = "Enter a valid email address.";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// The values to send: each of the variant's fields, trimmed.
-export function linkRequestValues(variant, values) {
-    return Object.fromEntries(
-        LINK_VARIANTS[variant].fields.map(({ name }) => [name, (values[name] ?? "").trim()]),
-    );
+// The values to send: the way of linking, and each of its fields, trimmed.
+export function linkRequestValues(method, values) {
+    return {
+        method,
+        ...Object.fromEntries(
+            LINK_METHODS[method].fields.map(({ name }) => [name, (values[name] ?? "").trim()]),
+        ),
+    };
 }
 
 // { field: message } for each field the API would refuse, in the fields'
 // order; empty when the request can be sent.
-export function checkLinkRequest(variant, values) {
+export function checkLinkRequest(method, values) {
     const errors = {};
-    for (const { name, maxLength, required } of LINK_VARIANTS[variant].fields) {
+    for (const { name, maxLength, required } of LINK_METHODS[method].fields) {
         const value = values[name] ?? "";
         if (!value) errors[name] = required;
         else if (maxLength && value.length > maxLength) {

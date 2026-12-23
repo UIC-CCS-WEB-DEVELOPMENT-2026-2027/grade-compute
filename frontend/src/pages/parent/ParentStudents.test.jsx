@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The parent's landing page (spec/roles/parent.md §2, §3, T-JM-76, T-JM-77):
-// "Link a student" with the parent's own variant, where each request stands,
+// "Link a student" in one of three ways, where each request stands,
 // and a card per linked student with their official subjects.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -62,9 +62,9 @@ const SUBJECT = {
     },
 };
 
-async function renderPage(variant, routes = {}) {
+async function renderPage(routes = {}) {
     const server = fakeApi({
-        "GET /user": () => ({ data: { ...PARENT, linkVariant: variant } }),
+        "GET /user": () => ({ data: PARENT }),
         "GET /parent-links": () => ({ data: [] }),
         "GET /semesters/current": () => ({
             data: { semester: "first", academicYear: "2026-2027" },
@@ -86,44 +86,70 @@ async function renderPage(variant, routes = {}) {
     return server;
 }
 
+const field = (label) => screen.getByRole("textbox", { name: label });
+
 function type(label, value) {
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.change(field(label), { target: { value } });
 }
 
-async function send() {
+function choose(way) {
+    fireEvent.click(screen.getByRole("radio", { name: way }));
+}
+
+async function send(button = "Send request") {
     await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+        fireEvent.click(screen.getByRole("button", { name: button }));
     });
 }
 
 describe("ParentStudents (T-JM-76, T-JM-77)", () => {
-    it("asks variant A for a link code and sends it to the school", async () => {
-        const server = await renderPage("code", {
-            "POST /parent-links": () => ({ status: 201, data: { data: link(4, "pending") } }),
+    it("starts with a link code, and links at once with it", async () => {
+        const server = await renderPage({
+            "POST /parent-links": () => ({ status: 201, data: { data: link(4, "approved") } }),
         });
-        expect(
-            screen.getByText(/Ask the student to create a link code/, { exact: false }),
-        ).toBeTruthy();
+        const ways = screen.getByRole("radiogroup", { name: "How do you want to link?" });
+        expect(within(ways).getAllByRole("radio")).toHaveLength(3);
+        expect(screen.getByRole("radio", { name: "Link code" }).getAttribute("aria-checked")).toBe(
+            "true",
+        );
+        expect(screen.getByText(/Ask the student to create a link code/)).toBeTruthy();
         expect(screen.queryByLabelText("Student number")).toBeNull();
 
-        await send();
+        await send("Link student");
         expect(screen.getByText("Relationship is required.")).toBeTruthy();
         expect(screen.getByText("Enter the link code.")).toBeTruthy();
         expect(server.callsTo("POST", "/parent-links")).toHaveLength(0);
 
         type("Relationship", " Mother ");
         type("Link code", "abcd2345");
-        await send();
+        await send("Link student");
         expect(server.callsTo("POST", "/parent-links")[0].body).toEqual({
+            method: "code",
             relationship: "Mother",
             code: "abcd2345",
         });
-        expect(screen.getByText("Request sent. The school will check it.")).toBeTruthy();
-        expect(screen.getByLabelText("Link code").value).toBe("");
+        expect(
+            screen.getByText("Linked. You can now follow this student's official grades."),
+        ).toBeTruthy();
+        expect(field("Link code").value).toBe("");
+    });
+
+    it("keeps the relationship and clears the errors when the way changes", async () => {
+        await renderPage();
+        type("Relationship", "Mother");
+        await send("Link student");
+        expect(screen.getByText("Enter the link code.")).toBeTruthy();
+
+        choose("Guardian details");
+        expect(screen.queryByText("Enter the link code.")).toBeNull();
+        expect(screen.queryByRole("textbox", { name: "Link code" })).toBeNull();
+        expect(screen.getByLabelText("Relationship").value).toBe("Mother");
+        expect(screen.getByLabelText("Your full name")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Send request" })).toBeTruthy();
     });
 
     it("shows the code's refusal under its field", async () => {
-        await renderPage("code", {
+        await renderPage({
             "POST /parent-links": () => ({
                 status: 422,
                 data: {
@@ -134,15 +160,15 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         });
         type("Relationship", "Mother");
         type("Link code", "ZZZZ9999");
-        await send();
+        await send("Link student");
         expect(
             screen.getByText("This code isn't valid. Ask the student for a new one."),
         ).toBeTruthy();
-        expect(screen.getByLabelText("Link code").getAttribute("aria-invalid")).toBe("true");
+        expect(field("Link code").getAttribute("aria-invalid")).toBe("true");
     });
 
-    it("asks variant B for the guardian details and shows a mismatch under the form", async () => {
-        const server = await renderPage("details", {
+    it("asks for the guardian details and shows a mismatch under the form", async () => {
+        const server = await renderPage({
             "POST /parent-links": () => ({
                 status: 422,
                 data: {
@@ -155,6 +181,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
                 },
             }),
         });
+        choose("Guardian details");
         type("Relationship", "Mother");
         type("Student number", "2026-00123");
         type("Your full name", "Rosa Reyes");
@@ -165,6 +192,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         type("Your email", "rosa@mail.com");
         await send();
         expect(server.callsTo("POST", "/parent-links")[0].body).toEqual({
+            method: "details",
             relationship: "Mother",
             studentNumber: "2026-00123",
             name: "Rosa Reyes",
@@ -177,53 +205,52 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         ).toBeTruthy();
     });
 
-    it("answers variant C the same way whatever the API found", async () => {
-        await renderPage("name_number", {
+    it("answers a name and number the same way whatever the API found", async () => {
+        await renderPage({
             "POST /parent-links": () => ({ status: 202, data: "" }),
         });
+        choose("Name and student number");
         type("Relationship", "Father");
         type("Student's full name", "Ana Reyes");
         type("Student number", "2026-00123");
         await send();
-        expect(
-            screen.getByText("Request sent. The student and the school will check it."),
-        ).toBeTruthy();
+        expect(screen.getByText("Request sent. The student will check it.")).toBeTruthy();
     });
 
     it("shows the API's words for a request that exists, and the limit's", async () => {
         let status = 409;
-        await renderPage("code", {
+        await renderPage({
             "POST /parent-links": () => ({
                 status,
                 data: {
                     message:
                         status === 409
-                            ? "You're already linked to this student, or waiting for the school to confirm."
+                            ? "You're already linked to this student, or waiting for them to confirm."
                             : "Too Many Attempts.",
                 },
             }),
         });
         type("Relationship", "Mother");
         type("Link code", "ABCD2345");
-        await send();
+        await send("Link student");
         expect(
             screen.getByText(
-                "You're already linked to this student, or waiting for the school to confirm.",
+                "You're already linked to this student, or waiting for them to confirm.",
             ),
         ).toBeTruthy();
 
         status = 429;
-        await send();
+        await send("Link student");
         expect(screen.getByText("Too many attempts. Try again in a minute.")).toBeTruthy();
     });
 
     it("lists each request that isn't approved with where it stands", async () => {
-        await renderPage("code", {
+        await renderPage({
             "GET /parent-links": () => ({
                 data: [
                     link(1, "waiting_for_student"),
                     link(2, "pending"),
-                    link(3, "rejected", { note: "Not on the school's record." }),
+                    link(3, "rejected", { note: "Ask the student for a new link." }),
                     link(5, "approved"),
                 ],
             }),
@@ -236,12 +263,12 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         expect(items.map((item) => item.textContent)).toEqual([
             "Student 1as MotherWaiting for the student to confirm",
             "Student 2as MotherWaiting for the school to confirm",
-            "Student 3as MotherNot approvedThis request wasn't approved. The school's note: Not on the school's record.",
+            "Student 3as MotherNot approvedThis request wasn't approved. Note: Ask the student for a new link.",
         ]);
     });
 
     it("shows a card per linked student with this semester's official subjects", async () => {
-        const server = await renderPage("code", {
+        const server = await renderPage({
             "GET /parent-links": () => ({ data: [link(5, "approved")] }),
             "GET /parent/students/:id/enrolments": () => ({ data: [SUBJECT] }),
         });
@@ -263,7 +290,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
     });
 
     it("says when a linked student has no official subjects this semester", async () => {
-        await renderPage("code", {
+        await renderPage({
             "GET /parent-links": () => ({ data: [link(5, "approved")] }),
         });
         expect(await screen.findByText("No official subjects this semester")).toBeTruthy();
@@ -271,7 +298,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
 
     it("removes a link after asking", async () => {
         let links = [link(5, "approved")];
-        const server = await renderPage("code", {
+        const server = await renderPage({
             "GET /parent-links": () => ({ data: links }),
             "DELETE /parent-links/:id": () => {
                 links = [];
@@ -297,7 +324,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
     });
 
     it("says how a student shows when none is linked, with no requests list", async () => {
-        await renderPage("code");
+        await renderPage();
         expect(await screen.findByText("No linked students yet")).toBeTruthy();
         expect(screen.queryByRole("heading", { name: "Requests" })).toBeNull();
     });
