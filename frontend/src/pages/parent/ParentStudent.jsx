@@ -14,6 +14,7 @@ import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
+import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
 import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjectView";
 import { getOfficialSubjects, getPortalSemesters } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
@@ -163,6 +164,7 @@ export function ParentStudent() {
                                     {formatGrade(subject.finalGrade, { decimals: 1 })}
                                 </span>
                                 <GradeStatusBadge status={subject.status} />
+                                <GradeStageBadge stage={subject.stage} />
                                 <Link
                                     to={`${studentPath}?${new URLSearchParams({
                                         ...(chosen ? { semester: chosen.id } : {}),

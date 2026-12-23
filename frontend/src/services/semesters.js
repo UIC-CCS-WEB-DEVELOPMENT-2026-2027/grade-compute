@@ -32,6 +32,14 @@ export function parseSemesterId(id) {
     return match ? { semester: match[1], academicYear: match[2] } : null;
 }
 
+// GET /api/enrolments/semesters: the current semester, then the others the
+// student has subjects in, newest first, each { semester, academicYear,
+// isCurrent } (F27).
+export async function fetchStudentSemesters({ signal } = {}) {
+    const response = await api.get("/enrolments/semesters", { signal });
+    return response.data.data;
+}
+
 // GET /api/semesters/current: { semester, academicYear }.
 export async function fetchCurrentSemester({ signal } = {}) {
     const response = await api.get("/semesters/current", { signal });

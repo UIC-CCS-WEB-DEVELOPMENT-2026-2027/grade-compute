@@ -4,6 +4,7 @@
 // GET /api/enrolments returns them (services/enrolments.js); adding and
 // removing a subject is the API's job.
 import { calculateOfficialFinalGrade, calculateUnofficialFinalGrade } from "./grades.js";
+import { canPlan, getClosedMessage, getGradeStage, showsExpected } from "./gradeStatus.js";
 import {
     DEFAULT_RULE_SETTINGS,
     getGradeScaleValue,
@@ -17,17 +18,22 @@ export const PASSING_GRADE = DEFAULT_RULE_SETTINGS.passingGrade;
 // One row per enrolment (the API returns one semester's).
 // grades: official = professor scores only; expected = official scores with
 // the student's own scores filling the gaps. Both are the
-// final grade so far, with the three terms counting equally.
+// final grade so far, with the three terms counting equally. Once the final
+// grades are released there is no expected grade (F27).
 export function getEnrolledSubjects(enrolments) {
     return (enrolments ?? []).map((enrolment) => {
         const officialGrade = calculateOfficialFinalGrade(enrolment, enrolment.rule);
-        const expectedGrade = calculateUnofficialFinalGrade(enrolment, enrolment.rule);
+        const isEntering = showsExpected(enrolment);
+        const expectedGrade = isEntering
+            ? calculateUnofficialFinalGrade(enrolment, enrolment.rule)
+            : null;
 
         // Status follows the expected grade: it already prefers official
         // scores, so it is the most complete picture of where the student is.
+        // A released subject's follows the official one.
         // The rule's passing grade and descriptors decide it (T-JM-63).
         const settings = getRuleSettings(enrolment.rule);
-        const status = getGradeStatus(settings, expectedGrade);
+        const status = getGradeStatus(settings, isEntering ? expectedGrade : officialGrade);
 
         return {
             enrolmentId: enrolment.id,
@@ -36,6 +42,9 @@ export function getEnrolledSubjects(enrolments) {
             professor: enrolment.class.professorName || "Awaiting assignment",
             // Added by the student (F4), not a professor's class.
             isOwnSubject: !enrolment.class.isProfessorsClass,
+            stage: getGradeStage(enrolment),
+            canEdit: getClosedMessage(enrolment) === null,
+            canPlan: canPlan(enrolment),
             officialGrade,
             expectedGrade,
             // The grades on the rule's other scale, or null (T-JM-63).

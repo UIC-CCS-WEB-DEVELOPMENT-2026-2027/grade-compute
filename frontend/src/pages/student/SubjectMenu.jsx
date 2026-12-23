@@ -11,42 +11,42 @@ import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolments } from "@/services/enrolments";
 import { fetchProfile } from "@/services/profile";
 import {
-    SEMESTER_KEYS,
-    fetchCurrentSemester,
+    fetchStudentSemesters,
     formatAcademicYear,
     getSemesterName,
     parseSemesterId,
     toSemesterId,
 } from "@/services/semesters";
 
-// The current academic year's semesters. Only the current one can be chosen
-// (F3); the API works it out in Manila time.
-function getSemesterOptions(current) {
-    return SEMESTER_KEYS.map((semester) => ({
-        id: toSemesterId({ semester, academicYear: current.academicYear }),
-        name: getSemesterName(semester),
-        academicYear: formatAcademicYear(current.academicYear),
-        isCurrent: semester === current.semester,
-    }));
-}
-
 export function SubjectMenu() {
-    const semesterRead = useApiData(["semester"], (signal) => fetchCurrentSemester({ signal }), {
-        live: false,
-    });
-    const currentSemester = semesterRead.data;
-    // null: the current semester, read without waiting for its name.
-    const [chosenSemesterId, setChosenSemesterId] = useState(null);
-    const chosenSemester = parseSemesterId(chosenSemesterId);
-    const enrolmentsRead = useApiData(["enrolments", chosenSemesterId ?? "current"], (signal) =>
-        fetchEnrolments(chosenSemester ?? {}, { signal }),
+    const [searchParams, setSearchParams] = useSearchParams();
+    // The semesters to choose from: the current one, then the student's others
+    // (F27).
+    const semestersRead = useApiData(["semesters"], (signal) => fetchStudentSemesters({ signal }));
+    const semesters = semestersRead.data ?? [];
+    const currentSemester = semesters.find((semester) => semester.isCurrent);
+    // ?semester=second-2025-2026, or the current semester without it. Until the
+    // list arrives the address is trusted, so a past semester opens at once.
+    const requested = parseSemesterId(searchParams.get("semester"));
+    const requestedId = requested && toSemesterId(requested);
+    const isKnown =
+        !semestersRead.data ||
+        semesters.some((semester) => !semester.isCurrent && toSemesterId(semester) === requestedId);
+    const chosenSemester = requested && isKnown ? requested : null;
+    const enrolmentsRead = useApiData(
+        ["enrolments", chosenSemester ? requestedId : "current"],
+        (signal) => fetchEnrolments(chosenSemester ?? {}, { signal }),
     );
+    function chooseSemester(semester) {
+        const isCurrent =
+            currentSemester && toSemesterId(semester) === toSemesterId(currentSemester);
+        setSearchParams(isCurrent ? {} : { semester: toSemesterId(semester) }, { replace: true });
+    }
     const { data: profile } = useApiData(["profile"], (signal) => fetchProfile({ signal }));
 
     // "Add subject" elsewhere (the sidebar, the sandbox picker) links here with
     // ?add=subject: each such visit opens the form once, then the query goes.
     const location = useLocation();
-    const [searchParams, setSearchParams] = useSearchParams();
     const addRequested = searchParams.get("add") === "subject";
     const [addRequest, setAddRequest] = useState(0);
     const [seenKey, setSeenKey] = useState(null);
@@ -58,10 +58,9 @@ export function SubjectMenu() {
         if (addRequested) setSearchParams({}, { replace: true });
     }, [addRequested, setSearchParams]);
 
-    const options = currentSemester ? getSemesterOptions(currentSemester) : [];
-    const selectedId =
-        chosenSemesterId ?? (currentSemester ? toSemesterId(currentSemester) : undefined);
-    const selectedSemester = options.find((option) => option.id === selectedId);
+    const selectedSemester = chosenSemester ?? currentSemester;
+    const semesterName = selectedSemester && getSemesterName(selectedSemester.semester);
+    const academicYear = selectedSemester && formatAcademicYear(selectedSemester.academicYear);
     const enrolments = enrolmentsRead.data;
 
     return (
@@ -73,33 +72,29 @@ export function SubjectMenu() {
                         Your subjects, progress, and next step.
                     </p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                     <span className="type-caption text-primary" aria-hidden="true">
                         ●
                     </span>
-                    {semesterRead.isLoading ? (
+                    {semestersRead.isLoading ? (
                         <Skeleton className="h-control w-56" />
                     ) : (
                         <NativeSelect
-                            value={selectedId ?? ""}
+                            value={selectedSemester ? toSemesterId(selectedSemester) : ""}
                             onChange={(event) =>
-                                setChosenSemesterId(
-                                    event.target.value === toSemesterId(currentSemester)
-                                        ? null
-                                        : event.target.value,
-                                )
+                                chooseSemester(parseSemesterId(event.target.value))
                             }
                             aria-label="View subjects by semester"
                             className="bg-card"
                             disabled={!currentSemester}
                         >
-                            {options.map((option) => (
+                            {semesters.map((semester) => (
                                 <NativeSelectOption
-                                    key={option.id}
-                                    value={option.id}
-                                    disabled={!option.isCurrent}
+                                    key={toSemesterId(semester)}
+                                    value={toSemesterId(semester)}
                                 >
-                                    {option.name} · {option.academicYear}
+                                    {getSemesterName(semester.semester)} ·{" "}
+                                    {formatAcademicYear(semester.academicYear)}
                                 </NativeSelectOption>
                             ))}
                         </NativeSelect>
@@ -120,19 +115,17 @@ export function SubjectMenu() {
                     subjects={enrolments && getEnrolledSubjects(enrolments)}
                     subtitle={
                         selectedSemester
-                            ? `Your subjects for ${selectedSemester.name}, ${selectedSemester.academicYear}.`
+                            ? `Your subjects for ${semesterName}, ${academicYear}.`
                             : "Your subjects for this semester."
                     }
                     enrolments={enrolments}
                     initialSection={profile?.programSection ?? ""}
                     addRequest={addRequest}
-                    semesterLabel={
-                        selectedSemester
-                            ? `${selectedSemester.name} ${selectedSemester.academicYear}`
-                            : undefined
-                    }
-                    // New subjects go into the current semester, so show it.
-                    onSubjectAdded={() => setChosenSemesterId(null)}
+                    semesterLabel={selectedSemester ? `${semesterName} ${academicYear}` : undefined}
+                    canAdd={!chosenSemester}
+                    // A class can be joined after its semester, so show the
+                    // semester the new subject is in.
+                    onSubjectAdded={(enrolment) => chooseSemester(enrolment.class)}
                 />
             )}
         </PageShell>

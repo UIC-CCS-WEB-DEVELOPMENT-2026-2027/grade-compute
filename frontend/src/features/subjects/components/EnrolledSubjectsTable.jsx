@@ -5,6 +5,7 @@
 // class code (F4).
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { LockIcon } from "lucide-react";
 import { AddSubjectForm } from "./AddSubjectForm";
 import { JoinClassForm } from "./JoinClassForm";
 import { EmptyState } from "@/components/EmptyState";
@@ -39,6 +40,20 @@ function subjectInitials(subjectCode) {
     return (letters || "?").slice(0, 2).toUpperCase();
 }
 
+// The line under the official grade: whether the final grade is released (F27).
+function describeOfficialGrade({ stage, officialGrade }) {
+    if (stage === "review") return "Final grade, under review";
+    if (stage === "final") {
+        return (
+            <span className="inline-flex items-center gap-1">
+                <LockIcon aria-hidden="true" className="size-3.5" />
+                Final grade
+            </span>
+        );
+    }
+    return officialGrade === null ? "Not posted yet" : "Posted by professor";
+}
+
 // The table's empty state (F23): no subjects yet, nothing needing attention,
 // or nothing matching the search or filter, each with its way forward.
 function SubjectsEmptyState({
@@ -46,6 +61,7 @@ function SubjectsEmptyState({
     semesterLabel,
     query,
     filter,
+    canAdd,
     onAdd,
     onClearSearch,
     onShowAll,
@@ -55,11 +71,13 @@ function SubjectsEmptyState({
             <EmptyState
                 title={semesterLabel ? `No subjects in ${semesterLabel}` : "No subjects yet"}
                 description={
-                    semesterLabel
-                        ? "Add a subject for this semester to track its grades."
-                        : "Add the subjects you're taking this semester to track their grades."
+                    !canAdd
+                        ? "The subjects you took this semester show here."
+                        : semesterLabel
+                          ? "Add a subject for this semester to track its grades."
+                          : "Add the subjects you're taking this semester to track their grades."
                 }
-                actions={<Button onClick={onAdd}>Add subject</Button>}
+                actions={canAdd && <Button onClick={onAdd}>Add subject</Button>}
             />
         );
     }
@@ -101,6 +119,8 @@ function SubjectsEmptyState({
 // addRequest: a count the page raises to open the form from elsewhere (the
 // Dashboard's empty grade history); the form opens with focus in it.
 // semesterLabel: names the semester in the empty state (My Subjects).
+// canAdd: false for another semester than the current one, where nothing can
+// be added (F27).
 export function EnrolledSubjectsTable({
     subjects: rows,
     subtitle = "All your subjects for the current semester.",
@@ -109,6 +129,7 @@ export function EnrolledSubjectsTable({
     onSubjectAdded,
     addRequest = 0,
     semesterLabel,
+    canAdd = true,
 }) {
     const navigate = useNavigate();
     const isLoading = rows === undefined;
@@ -176,18 +197,20 @@ export function EnrolledSubjectsTable({
                     </div>
                     <p className="mt-1.5 type-small text-muted-foreground">{subtitle}</p>
                 </div>
-                <Button
-                    variant={showForm ? "outline" : "default"}
-                    className={cn("shrink-0", showForm && "text-primary")}
-                    onClick={() => (showForm ? closeForm() : setShowForm(true))}
-                    aria-expanded={showForm}
-                >
-                    {showForm ? "Close form" : "+ Add subject"}
-                </Button>
+                {canAdd && (
+                    <Button
+                        variant={showForm ? "outline" : "default"}
+                        className={cn("shrink-0", showForm && "text-primary")}
+                        onClick={() => (showForm ? closeForm() : setShowForm(true))}
+                        aria-expanded={showForm}
+                    >
+                        {showForm ? "Close form" : "+ Add subject"}
+                    </Button>
+                )}
             </CardHeader>
 
             <CardContent className="@container flex flex-col gap-6">
-                {showForm && (
+                {canAdd && showForm && (
                     <div className="flex flex-col gap-3">
                         <Tabs value={addMode} onValueChange={setAddMode}>
                             <TabsList
@@ -279,6 +302,7 @@ export function EnrolledSubjectsTable({
                     <TableBody className="@max-2xl:flex @max-2xl:flex-col @max-2xl:gap-3">
                         {visibleSubjects.map((row) => {
                             const detailPath = `/student/subject/${row.enrolmentId}`;
+                            const isReleased = row.stage === "review" || row.stage === "final";
                             return (
                                 // The row is clickable with a mouse; the links
                                 // inside are what keyboards and screen readers use.
@@ -330,9 +354,7 @@ export function EnrolledSubjectsTable({
                                             )}
                                         </span>
                                         <span className="block type-small text-muted-foreground">
-                                            {row.officialGrade === null
-                                                ? "Not posted yet"
-                                                : "Posted by professor"}
+                                            {describeOfficialGrade(row)}
                                         </span>
                                     </TableCell>
                                     <TableCell className="py-4.5 @max-2xl:order-1 @max-2xl:col-span-2 @max-2xl:p-0 @max-2xl:whitespace-normal">
@@ -349,9 +371,11 @@ export function EnrolledSubjectsTable({
                                             )}
                                         </span>
                                         <span className="block type-small text-muted-foreground">
-                                            {row.expectedGrade === null
-                                                ? "No scores yet"
-                                                : "With your scores"}
+                                            {isReleased
+                                                ? "Replaced by your final grade"
+                                                : row.expectedGrade === null
+                                                  ? "No scores yet"
+                                                  : "With your scores"}
                                         </span>
                                     </TableCell>
                                     <TableCell className="py-4.5 @max-2xl:order-2 @max-2xl:col-span-3 @max-2xl:p-0 @max-2xl:whitespace-normal">
@@ -411,6 +435,7 @@ export function EnrolledSubjectsTable({
                                         semesterLabel={semesterLabel}
                                         query={query}
                                         filter={activeFilter}
+                                        canAdd={canAdd}
                                         onAdd={openFormWithFocus}
                                         onClearSearch={() => setSearch("")}
                                         onShowAll={() => setActiveFilter("all")}

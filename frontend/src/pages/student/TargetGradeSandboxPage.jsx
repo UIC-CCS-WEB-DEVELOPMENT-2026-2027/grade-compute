@@ -5,9 +5,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyHeader } from "@/components/ui/empty";
 import { TargetGradeSandbox } from "@/features/sandbox/components/TargetGradeSandbox";
 import { TermNavigation } from "@/components/TermNavigation";
+import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
+import { canPlan, getClosedMessage } from "@/lib/gradeStatus";
 import { getClassTerms, toTermKey } from "@/lib/terms";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolment } from "@/services/enrolments";
@@ -65,6 +67,33 @@ export function TargetGradeSandboxPage() {
                     what="This sandbox"
                     error={enrolmentRead.error}
                     onRetry={enrolmentRead.reload}
+                />
+            </PageShell>
+        );
+    }
+
+    // Released, or read-only since its semester ended (F27).
+    if (enrolment && !notFound && !canPlan(enrolment)) {
+        return (
+            <PageShell headerProps={{ title: "Target Grade Sandbox", subtitle: null }}>
+                <EmptyState
+                    title={
+                        <h1 className="m-0 type-page-title">
+                            The sandbox is closed for this subject
+                        </h1>
+                    }
+                    description={
+                        getClosedMessage(enrolment) ??
+                        "Your professor has released its final grades."
+                    }
+                    actions={
+                        <Link
+                            to={`/student/subject/${enrolment.id}?term=${termKey}`}
+                            className={cn(buttonVariants(), "no-underline")}
+                        >
+                            Back to {enrolment.class.subjectCode}
+                        </Link>
+                    }
                 />
             </PageShell>
         );

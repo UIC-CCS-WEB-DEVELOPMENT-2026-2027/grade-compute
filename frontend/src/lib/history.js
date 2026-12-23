@@ -12,6 +12,7 @@
 // - The y value after each step is the term grade so far, calculated by
 //   grades.js with only the tasks up to that step.
 import { calculateUnofficialGrade, toTaskList } from "./grades.js";
+import { showsExpected } from "./gradeStatus.js";
 import { toNumber } from "./number.js";
 import { getRuleLeaves } from "./rules.js";
 import { getSandboxPlan } from "./sandbox.js";
@@ -102,14 +103,28 @@ function recordWithTasks(termKey, items) {
     return { grades: { [termKey]: termGrades } };
 }
 
-// History points for one subject and term.
+// The record as the official grade sees it in one term: the professor's tasks,
+// without the student's own scores and when they entered them.
+function withOfficialScoresOnly(studentRecord, termKey) {
+    const termGrades = Object.entries(studentRecord.grades?.[termKey] ?? {}).map(([id, tasks]) => [
+        id,
+        toTaskList(tasks)
+            .filter((task) => !task.isCustomTask)
+            .map((task) => ({ ...task, studentReportedScore: null, studentScoredAt: null })),
+    ]);
+    return { grades: { [termKey]: Object.fromEntries(termGrades) } };
+}
+
+// History points for one subject and term. officialOnly: from the official
+// scores alone, for a subject whose final grades are released (F27).
 // Each point: { step, grade, label, termLabel, criterionId, criterionName,
 //   taskId, percent, isOfficial, replacedEntry, ghostGrade }
 // ghostGrade: the grade at that step if your own entry had been used instead
 // of the official score that replaced it (null when nothing was replaced).
-export function getGradeHistory(studentRecord, rule, termKey) {
+export function getGradeHistory(studentRecord, rule, termKey, { officialOnly = false } = {}) {
     if (!studentRecord || !rule) return [];
-    const scored = getScoredTasks(studentRecord, rule, termKey);
+    const record = officialOnly ? withOfficialScoresOnly(studentRecord, termKey) : studentRecord;
+    const scored = getScoredTasks(record, rule, termKey);
 
     return scored.map((item, index) => {
         const upToHere = scored.slice(0, index + 1);
@@ -261,12 +276,16 @@ export function getPlanPoints(studentRecord, rule, termKey, target, startStep = 
 }
 
 // One history line per enrolment (GET /api/enrolments, one semester's), for
-// one term.
+// one term. A subject whose final grades are released has official scores only
+// and no target (F27).
 // Each entry: { enrolmentId, subjectCode, subjectName, target, points, reachedIndex }
 export function getCoursesHistory(enrolments, termKey) {
     return (enrolments ?? []).map((enrolment) => {
-        const target = getTermTarget(enrolment, termKey);
-        const points = getGradeHistory(enrolment, enrolment.rule, termKey);
+        const isEntering = showsExpected(enrolment);
+        const target = isEntering ? getTermTarget(enrolment, termKey) : null;
+        const points = getGradeHistory(enrolment, enrolment.rule, termKey, {
+            officialOnly: !isEntering,
+        });
         return {
             enrolmentId: enrolment.id,
             subjectCode: enrolment.class.subjectCode,
@@ -276,6 +295,12 @@ export function getCoursesHistory(enrolments, termKey) {
             reachedIndex: getTargetReachedIndex(points, target),
         };
     });
+}
+
+// A history line's target in words; a released subject has none, only its
+// official scores.
+export function describeTarget({ target }) {
+    return target === null ? "official scores only" : `target ${target}%`;
 }
 
 // Axis settings for the history charts.

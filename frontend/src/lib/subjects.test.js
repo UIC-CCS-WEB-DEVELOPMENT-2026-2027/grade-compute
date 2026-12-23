@@ -1,7 +1,7 @@
 // Characterization tests for subjects.js: the student's enrolled subjects and
 // the rule the Add Subject form starts on, from the API's enrolments.
 import { describe, expect, it } from "vitest";
-import { makeApiEnrolments, makeApiRules } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, makeApiRules, withGradeStatus } from "@/test/apiFixtures.js";
 import { makeTask } from "@/test/fixtures.js";
 import { getEnrolledSubjects, getInitialRuleId, PASSING_GRADE } from "./subjects.js";
 
@@ -48,6 +48,40 @@ describe("getEnrolledSubjects", () => {
         const [enrolment] = makeApiEnrolments();
         enrolment.class.professorName = null;
         expect(getEnrolledSubjects([enrolment])[0].professor).toBe("Awaiting assignment");
+    });
+});
+
+describe("once the final grades are released (F27)", () => {
+    // Official 70 (below), the student's own score would lift it to 80.
+    const [enrolment] = makeApiEnrolments();
+    enrolment.grades = {
+        prelim: { AT: [makeTask("a", 100, 70, null), makeTask("b", 100, null, 90)] },
+    };
+
+    it("has no expected grade, and the status follows the official one", () => {
+        expect(getEnrolledSubjects([enrolment])[0]).toMatchObject({
+            stage: "entering",
+            canPlan: true,
+            expectedGrade: expect.closeTo(80, 10),
+            status: "passing",
+        });
+        ["under_review", "finalized"].forEach((status) =>
+            expect(getEnrolledSubjects([withGradeStatus(enrolment, status)])[0]).toMatchObject({
+                stage: status === "finalized" ? "final" : "review",
+                canPlan: false,
+                officialGrade: expect.closeTo(70, 10),
+                expectedGrade: null,
+                expectedScale: null,
+                status: "below",
+            }),
+        );
+    });
+
+    it("says whether the student can remove the subject", () => {
+        expect(getEnrolledSubjects([enrolment])[0].canEdit).toBe(true);
+        expect(getEnrolledSubjects([withGradeStatus(enrolment, "finalized")])[0].canEdit).toBe(
+            false,
+        );
     });
 });
 

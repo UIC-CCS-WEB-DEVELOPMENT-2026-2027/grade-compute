@@ -1,8 +1,10 @@
 // Characterization tests for history.js (grade history and plan points).
 import { describe, expect, it } from "vitest";
-import { makeApiEnrolments } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
+import { calculateOfficialGrade } from "./grades.js";
 import {
+    describeTarget,
     getChartScale,
     getCoursesHistory,
     getEntryAccuracy,
@@ -194,6 +196,22 @@ describe("getGradeHistory", () => {
         expect(untimed[3].ghostGrade).toBeCloseTo(71.66666666666667, 10);
     });
 
+    it("with officialOnly, has the official scores alone, in the order they were given (F27)", () => {
+        const record = makeTimedRecord();
+        record.grades.prelim.AT.push(makeTask("mine", 10, null, 10, { isCustomTask: true }));
+        const points = getGradeHistory(record, rule, "prelim", { officialOnly: true });
+        // a1 on 10 September, t1 on the 20th: when the student entered t1 doesn't matter.
+        expect(points.map((point) => point.taskId)).toEqual(["a1", "t1"]);
+        points.forEach((point) =>
+            expect(point).toMatchObject({
+                isOfficial: true,
+                replacedEntry: null,
+                ghostGrade: null,
+            }),
+        );
+        expect(points.at(-1).grade).toBeCloseTo(calculateOfficialGrade(record, "prelim", rule), 10);
+    });
+
     it("returns no points without a record or a rule, or for an empty term", () => {
         expect(getGradeHistory(null, rule, "prelim")).toEqual([]);
         expect(getGradeHistory(makeMixedRecord(), null, "prelim")).toEqual([]);
@@ -382,6 +400,17 @@ describe("getCoursesHistory", () => {
             [2, "AT 2 - Pop Quiz", "AT-2", false],
         ]);
         courses[0].points.forEach((point) => expect(point.grade).toBeCloseTo(90, 10));
+    });
+
+    it("has official scores only and no target once the grades are released (F27)", () => {
+        const [course] = getCoursesHistory(
+            [withGradeStatus(makeApiEnrolments()[0], "under_review")],
+            "prelim",
+        );
+        expect(course).toMatchObject({ target: null, reachedIndex: -1 });
+        expect(course.points.map((point) => point.taskId)).toEqual(["AT-1"]);
+        expect(describeTarget(course)).toBe("official scores only");
+        expect(describeTarget({ target: 90 })).toBe("target 90%");
     });
 
     it("has no points for a term without scores", () => {

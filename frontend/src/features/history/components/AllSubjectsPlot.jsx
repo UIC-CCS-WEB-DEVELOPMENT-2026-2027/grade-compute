@@ -3,6 +3,7 @@
 // AllSubjectsHistory (T-JM-50), so it holds every Recharts import of the chart.
 import { Line, ReferenceLine } from "recharts";
 import { resolveColor } from "@/lib/dom/cssColor";
+import { describeTarget } from "@/lib/history";
 import { HistoryPlot } from "@/components/history-chart/HistoryPlot";
 
 // One subject's dot. Hovering it shows a tooltip for this point only;
@@ -42,7 +43,7 @@ function SubjectDot({ cx, cy, payload, course, reached, surface, success, onSele
                     hover.show(event, key, {
                         point: payload,
                         kind: "real",
-                        seriesName: `${course.subjectCode} · target ${course.target}%`,
+                        seriesName: `${course.subjectCode} · ${describeTarget(course)}`,
                         color: course.color,
                     })
                 }
@@ -65,15 +66,17 @@ export function AllSubjectsPlot({ plotted, scale, heightClass, onSelect, hover }
 
     return (
         <HistoryPlot scale={scale} heightClass={heightClass}>
-            {plotted.map((course) => (
-                <ReferenceLine
-                    key={`target-${course.enrolmentId}`}
-                    y={course.target}
-                    stroke={course.color}
-                    strokeDasharray="7 5"
-                    strokeWidth={1.5}
-                />
-            ))}
+            {plotted
+                .filter((course) => course.target !== null)
+                .map((course) => (
+                    <ReferenceLine
+                        key={`target-${course.enrolmentId}`}
+                        y={course.target}
+                        stroke={course.color}
+                        strokeDasharray="7 5"
+                        strokeWidth={1.5}
+                    />
+                ))}
             {plotted.map((course) => {
                 const reachedStep =
                     course.reachedIndex >= 0 ? course.points[course.reachedIndex].step : null;
