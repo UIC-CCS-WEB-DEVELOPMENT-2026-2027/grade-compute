@@ -56,6 +56,45 @@ Before every commit in `backend/`, `vendor/bin/pint --test` (formatting) and `ve
 (tests) must pass, as lint, format check, build and tests do in `frontend/`. `vendor/bin/pint`
 fixes the formatting. In PowerShell, write `.\vendor\bin\pint` and `.\vendor\bin\pest`.
 
+### Account commands
+
+Closing an account, letting it back in, recovering a forgotten password and fixing a subject's
+name are done with server commands (`SPEC.md` §6), run in `backend/`:
+
+```
+php artisan account:deactivate ysa@student.edu
+php artisan account:reactivate ysa@student.edu
+php artisan account:temporary-password ysa@student.edu
+php artisan subject:rename IT101 "Computer Sistems" --new-name="Computer Systems"
+```
+
+Each one says whose account and which database it will change, and asks first. The password is
+typed twice, hidden. Give it to the person privately; they must choose their own when they next
+sign in. Every change goes in the `audit_logs` table.
+
+**On the live site (the owner only).** Render's free plan has no shell, so the commands run on
+your computer against the hosted database:
+
+1. In TiDB Cloud, check that your IP address is on the cluster's access list.
+2. Make `backend/.env.production-db`. Git ignores it. Copy the values from the API's environment
+   settings in Render's dashboard:
+   ```
+   APP_ENV=production
+   DB_CONNECTION=mysql
+   DB_HOST=
+   DB_PORT=4000
+   DB_DATABASE=compugrade
+   DB_USERNAME=
+   DB_PASSWORD=
+   MYSQL_ATTR_SSL_CA=C:/laragon/etc/ssl/cacert.pem
+   SESSION_DRIVER=database
+   ```
+3. Add `--env=production-db` to the command:
+   `php artisan account:temporary-password ysa@student.edu --env=production-db`
+4. Read the question before you answer. It must name the database `compugrade`. If it names
+   `webdev2`, the file wasn't found and you are on your own computer's database.
+5. Delete `backend/.env.production-db` when you're done: it holds the live database's password.
+
 ## 3. A task from start to finish
 
 Here is the whole loop. `docs/TEAM_WORKFLOW.md` has the full rules for each step.
