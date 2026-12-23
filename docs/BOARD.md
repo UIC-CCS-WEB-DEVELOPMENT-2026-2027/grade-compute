@@ -666,7 +666,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-113 · Joining a class merges the student's own tasks
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_feat-link-merges-tasks
 - Areas: subjects; services (`enrolments.js`); shared (`frontend/src/lib/subjects.js`); backend-api (join); tooling (`frontend/e2e/`)
 - Spec: `docs/proposals/remove-admin-role.md` §4; steps in `docs/proposals/remove-admin-role-plan.md`, Task 2. After T-JM-112
 - Done when:
