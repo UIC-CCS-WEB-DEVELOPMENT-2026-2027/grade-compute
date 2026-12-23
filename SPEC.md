@@ -102,10 +102,6 @@ each in `spec/roles/`):
 Each role signs in to its own workspace (§6). Registrar and school (client) accounts aren't
 specified yet (T-JM-35).
 
-**Being built (T-JM-113 to T-JM-117).** The spec already describes CompUGrade without the
-administrator role, and with a student's own tasks merging into their professor's class. Until
-T-JM-117 is merged, the app still has the administrator's workspace and approvals.
-
 **Every school level.** CompUGrade serves elementary, high-school and college classes. A school
 level changes only the class's settings and its rule's settings (grading periods, score
 conversion, rounding, the grade scale and its descriptors; `spec/grading-rules.md` §4,
@@ -432,3 +428,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-23:** `spec/roles/parent.md` §1, §2, §3, §5 and §7: the student alone approves a parent's link, every parent can use all three ways, and the A/B test ends (T-JM-112, owner approved).
 - **2026-12-23:** `spec/api.md`: the administrator's and the verification request endpoints removed; the join preview, the join's `outcomes` and the parent link's `method` (T-JM-112, owner approved).
 - **2026-12-23:** §5 (`spec/data-model.md`): `audit_logs.source` and `verification_requests.closed_at` added, `profiles.parent_link_variant` dropped, the unused enum values, and the seed data without an administrator (T-JM-112, owner approved).
+- **2026-12-23:** §2: the "Being built" note is removed, because the app now matches the spec (T-JM-117, owner approved with T-JM-112's changes).
