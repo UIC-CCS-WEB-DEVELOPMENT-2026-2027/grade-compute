@@ -219,7 +219,7 @@ isn't a change. Rows are never edited.
 | `changed_by` | foreign key to `users`, null, set null on delete | |
 | timestamps | | `created_at` is when it moved. Rows are never edited |
 
-**`score_questions`** `[PLANNED]` (T-JM-123; a student's question about one score, F28)
+**`score_questions`** `[BUILT]` (T-JM-123; a student's question about one score, F28)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -236,7 +236,7 @@ isn't a change. Rows are never edited.
 The status isn't stored: it is `answered` with a reply, else `closed` in a finalized class, else
 `seen` once acknowledged, else `sent`. A task has at most one question without a reply per student.
 
-**`score_question_files`** `[PLANNED]` (T-JM-123; the evidence, one file per row)
+**`score_question_files`** `[BUILT]` (T-JM-123; the evidence, one file per row)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -410,7 +410,7 @@ signs in with cookies, not tokens).
 - A class has many tasks. A custom task also belongs to one enrolment.
 - A score belongs to one task and one enrolment, and has many score changes.
 - A class has many grade status changes. A score question belongs to one task and one enrolment, and has
-  up to three files (`[PLANNED]`).
+  up to three files.
 - An enrolment has up to three term plans, one per term.
 - A rule belongs to one user, or to nobody (a template). Rules copied by Duplicate point to their
   source.

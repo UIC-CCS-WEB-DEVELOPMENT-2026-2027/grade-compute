@@ -145,7 +145,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   - the student can add custom tasks
   - an official breakdown is shown
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
-- A student can ask the professor about a score from the task's **More** menu (F28, `[PLANNED]`).
+- A student can ask the professor about a score from the task's **More** menu (F28).
 - **Validation:** see §4. A score is a whole number, as the API takes it.
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
@@ -445,7 +445,7 @@ A professor's class moves from entering scores to **under review** to **finalize
 - Until the grades are finalized, a student can still join the class with its code (F4) and ask about
   a score (F28), also after the semester. Deleting the account (F14) is always possible.
 
-### F28. Questions about a score — [PLANNED] (T-JM-123)
+### F28. Questions about a score — [BUILT] (T-JM-123)
 
 A student can ask their professor about one score, with evidence, at any time until the class's
 grades are finalized, also after the semester has passed (owner decision, 2026-12-23).
