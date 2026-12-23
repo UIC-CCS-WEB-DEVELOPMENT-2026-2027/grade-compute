@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
@@ -6,32 +6,20 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
-import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Spinner } from "@/components/ui/spinner";
-import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { toTaskList, updateTermTasks } from "@/lib/grades";
 import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { canAsk, questionsAbout } from "@/lib/questions";
-import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
-import { addCustomTask } from "@/services/enrolments";
 import { fetchMyQuestions } from "@/services/questions";
 import { cn } from "@/lib/utils";
+import { AddTaskForm } from "./AddTaskForm";
 import { AskAboutScoreDialog } from "./AskAboutScoreDialog";
 import { QuestionDialog } from "./QuestionDialog";
 import { TermTaskRow } from "./TermTaskRow";
 import { useScoreSaver } from "../hooks/useScoreSaver";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
-
-// The API's field names for a custom task, and the form's messages.
-const TASK_FIELD_MESSAGES = {
-    title: "Please enter a task name.",
-    maxScore: "Please enter a whole-number maximum score greater than zero.",
-};
 
 function termKey(term) {
     return term.toLowerCase();
@@ -76,12 +64,8 @@ function TaskGroup({ title, description, markClassName, children }) {
 // In a professor's class the student can ask about each of the professor's
 // tasks until its grades are finalized, also after the semester (F28).
 export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, term = "Prelim" }) {
-    const [taskNameInput, setTaskNameInput] = useState("");
-    const [taskMaxScore, setTaskMaxScore] = useState("");
-    const [taskCategory, setTaskCategory] = useState("");
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
-    const [addTaskError, setAddTaskError] = useState("");
     const {
         saveError,
         invalidScoreId,
@@ -92,7 +76,6 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
         retry,
         clearError,
     } = useScoreSaver({ enrolment, termKey: termKey(term), onEnrolmentChange, onRefused });
-    const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
     const titleId = useId();
@@ -107,16 +90,10 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const [questionDialog, setQuestionDialog] = useState(null);
     // Raised by the empty term's "Add custom task" to put focus in the form.
     const [taskFormFocus, setTaskFormFocus] = useState(0);
-    const taskFormRef = useRef(null);
-    useEffect(() => {
-        if (taskFormFocus) taskFormRef.current?.elements.namedItem("taskName")?.focus();
-    }, [taskFormFocus]);
-
     const studentRecord = enrolment;
     const rule = enrolment?.rule;
     const criteria = getRuleLeaves(rule);
     const criteriaIds = new Set(criteria.map((criterion) => criterion.id));
-    const selectedCategory = criteriaIds.has(taskCategory) ? taskCategory : (criteria[0]?.id ?? "");
     const currentTerm = studentRecord?.grades?.[termKey(term)] ?? {};
     const tasksFor = (criterionId) => toTaskList(currentTerm[criterionId]);
     // A term with no tasks at all shows one message instead of one per criterion (F23).
@@ -134,47 +111,6 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     // Changes one criterion's tasks in this term, on the page's copy.
     function changeTasks(criterionId, update) {
         onEnrolmentChange((record) => updateTermTasks(record, termKey(term), criterionId, update));
-    }
-
-    async function submitCustomTask(event) {
-        event.preventDefault();
-        if (taskSave.pending) return;
-        const name = taskNameInput.trim();
-        const maxScore = Number(taskMaxScore);
-        if (!selectedCategory) {
-            setAddTaskError("This subject's grading rule has no criteria to add tasks to.");
-            return;
-        }
-        if (!name) {
-            setAddTaskError("Please enter a task name.");
-            event.currentTarget.elements.namedItem("taskName")?.focus();
-            return;
-        }
-        if (!taskMaxScore || !Number.isInteger(maxScore) || maxScore <= 0) {
-            setAddTaskError("Please enter a whole-number maximum score greater than zero.");
-            event.currentTarget.elements.namedItem("taskMaxScore")?.focus();
-            return;
-        }
-
-        setAddTaskError("");
-        const criterionKey = selectedCategory;
-        const result = await taskSave.run({
-            term: termKey(term),
-            criterionKey,
-            title: name,
-            maxScore,
-        });
-        if (result.ok) {
-            changeTasks(criterionKey, (tasks) => [...tasks, result.data]);
-            setTaskNameInput("");
-            setTaskMaxScore("");
-            setShowAddTask(false);
-            return;
-        }
-        if (!result.error) return;
-        if (result.error.status === 403) onRefused?.();
-        const field = Object.keys(result.error.fieldErrors)[0];
-        setAddTaskError(TASK_FIELD_MESSAGES[field] ?? result.error.message);
     }
 
     // The two groups of a released subject (F27): every task of the professor's,
@@ -313,7 +249,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                             className="shrink-0"
                             onClick={() => {
                                 clearError();
-                                setAddTaskError("");
+
                                 setShowAddTask((shown) => !shown);
                             }}
                             aria-expanded={showAddTask}
@@ -363,104 +299,20 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     ))}
                 </div>
 
-                {canEdit && showAddTask && (
-                    <form
-                        ref={taskFormRef}
-                        className="flex flex-wrap items-start gap-2 border-t border-border bg-muted px-(--card-spacing) py-4"
-                        onSubmit={submitCustomTask}
-                        noValidate
-                    >
-                        <NativeSelect
-                            value={selectedCategory}
-                            onChange={(event) => setTaskCategory(event.target.value)}
-                            aria-label="Sandbox task category"
-                            className="max-w-full bg-card"
-                        >
-                            {criteria.map((criterion) => (
-                                <NativeSelectOption key={criterion.id} value={criterion.id}>
-                                    {criterion.path.join(" › ")}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
-                        <Field
-                            data-invalid={addTaskError === "Please enter a task name."}
-                            className="min-w-45 flex-1 gap-1"
-                        >
-                            <Input
-                                type="text"
-                                name="taskName"
-                                placeholder="Task name"
-                                value={taskNameInput}
-                                aria-invalid={addTaskError === "Please enter a task name."}
-                                onChange={(event) => {
-                                    setTaskNameInput(event.target.value);
-                                    setAddTaskError("");
-                                }}
-                                aria-label="Sandbox task name"
-                                className="bg-card"
-                            />
-                            {addTaskError === "Please enter a task name." && (
-                                <FieldError>{addTaskError}</FieldError>
-                            )}
-                        </Field>
-                        <Field
-                            data-invalid={addTaskError.startsWith("Please enter a whole-number")}
-                            className="w-32 gap-1"
-                        >
-                            <Input
-                                type="text"
-                                name="taskMaxScore"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                placeholder="Max score"
-                                value={taskMaxScore}
-                                onChange={(event) => {
-                                    const value = event.target.value;
-                                    if (/^\d*$/.test(value)) {
-                                        setTaskMaxScore(value);
-                                        setAddTaskError("");
-                                    }
-                                }}
-                                aria-invalid={addTaskError.startsWith(
-                                    "Please enter a whole-number",
-                                )}
-                                aria-label="Maximum score"
-                                className="bg-card"
-                            />
-                            {addTaskError.startsWith("Please enter a whole-number") && (
-                                <FieldError>{addTaskError}</FieldError>
-                            )}
-                        </Field>
-                        <Button type="submit" disabled={taskSave.pending}>
-                            {taskSave.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            {taskSave.pending ? "Adding…" : "Add"}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="bg-card"
-                            onClick={() => {
-                                setShowAddTask(false);
-                                setTaskNameInput("");
-                                setTaskMaxScore("");
-                                setAddTaskError("");
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                        {/* Anything that isn't about one field: no criteria, or the API's message. */}
-                        {addTaskError &&
-                            addTaskError !== "Please enter a task name." &&
-                            !addTaskError.startsWith("Please enter a whole-number") && (
-                                <FieldError className="basis-full">{addTaskError}</FieldError>
-                            )}
-                        <ServerStartingNotice
-                            show={taskSave.isSlow}
-                            className="m-0 basis-full empty:hidden"
-                        />
-                    </form>
+                {canEdit && (
+                    <AddTaskForm
+                        enrolment={enrolment}
+                        termKey={termKey(term)}
+                        criteria={criteria}
+                        open={showAddTask}
+                        focusRequest={taskFormFocus}
+                        onAdded={(criterionId, task) => {
+                            changeTasks(criterionId, (tasks) => [...tasks, task]);
+                            setShowAddTask(false);
+                        }}
+                        onRefused={onRefused}
+                        onCancel={() => setShowAddTask(false)}
+                    />
                 )}
 
                 <div className="flex items-center justify-between gap-2.5 border-y border-border bg-muted px-(--card-spacing) py-3 type-small tracking-wide text-muted-foreground">
@@ -483,7 +335,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                         type="button"
                                         onClick={() => {
                                             clearError();
-                                            setAddTaskError("");
+
                                             setShowAddTask(true);
                                             setTaskFormFocus((count) => count + 1);
                                         }}

@@ -1,0 +1,176 @@
+// Adding a task of the student's own to one term (F8): its criterion, name and
+// maximum score. Used by Current Term Records and Simple view (F29).
+import { useEffect, useRef, useState } from "react";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { useApiAction } from "@/hooks/useApiAction";
+import { addCustomTask } from "@/services/enrolments";
+
+const NO_NAME = "Please enter a task name.";
+const NO_MAX_SCORE = "Please enter a whole-number maximum score greater than zero.";
+// The API's field names for a custom task, and the form's messages.
+const TASK_FIELD_MESSAGES = { title: NO_NAME, maxScore: NO_MAX_SCORE };
+
+// criteria: the rule's deepest ones. onAdded(criterionId, task): the API saved
+// it. onRefused(): the subject has just closed (403). onCancel(): the form's
+// Cancel. open: while false nothing shows, but what was typed is kept.
+// focusRequest: when it is set (not 0) or changes, focus moves to the name.
+export function AddTaskForm({
+    enrolment,
+    termKey,
+    criteria,
+    onAdded,
+    onRefused,
+    onCancel,
+    open = true,
+    focusRequest = 0,
+}) {
+    const [name, setName] = useState("");
+    const [maxScoreText, setMaxScoreText] = useState("");
+    const [category, setCategory] = useState("");
+    const [error, setError] = useState("");
+    const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
+    const formRef = useRef(null);
+    useEffect(() => {
+        if (focusRequest) formRef.current?.elements.namedItem("taskName")?.focus();
+    }, [focusRequest]);
+
+    // A message doesn't outlive closing the form.
+    const [wasOpen, setWasOpen] = useState(open);
+    if (open !== wasOpen) {
+        setWasOpen(open);
+        setError("");
+    }
+
+    const selectedCategory = criteria.some((criterion) => criterion.id === category)
+        ? category
+        : (criteria[0]?.id ?? "");
+
+    function clear() {
+        setName("");
+        setMaxScoreText("");
+        setError("");
+    }
+
+    async function handleSubmit(event) {
+        event.preventDefault();
+        if (taskSave.pending) return;
+        const title = name.trim();
+        const maxScore = Number(maxScoreText);
+        if (!selectedCategory) {
+            setError("This subject's grading rule has no criteria to add tasks to.");
+            return;
+        }
+        if (!title) {
+            setError(NO_NAME);
+            event.currentTarget.elements.namedItem("taskName")?.focus();
+            return;
+        }
+        if (!maxScoreText || !Number.isInteger(maxScore) || maxScore <= 0) {
+            setError(NO_MAX_SCORE);
+            event.currentTarget.elements.namedItem("taskMaxScore")?.focus();
+            return;
+        }
+
+        setError("");
+        const criterionKey = selectedCategory;
+        const result = await taskSave.run({ term: termKey, criterionKey, title, maxScore });
+        if (result.ok) {
+            clear();
+            onAdded(criterionKey, result.data);
+            return;
+        }
+        if (!result.error) return;
+        if (result.error.status === 403) onRefused?.();
+        const field = Object.keys(result.error.fieldErrors)[0];
+        setError(TASK_FIELD_MESSAGES[field] ?? result.error.message);
+    }
+
+    if (!open) return null;
+
+    const nameError = error === NO_NAME;
+    const maxScoreError = error.startsWith("Please enter a whole-number");
+
+    return (
+        <form
+            ref={formRef}
+            className="flex flex-wrap items-start gap-2 border-t border-border bg-muted px-(--card-spacing) py-4"
+            onSubmit={handleSubmit}
+            noValidate
+        >
+            <NativeSelect
+                value={selectedCategory}
+                onChange={(event) => setCategory(event.target.value)}
+                aria-label="Sandbox task category"
+                className="max-w-full bg-card"
+            >
+                {criteria.map((criterion) => (
+                    <NativeSelectOption key={criterion.id} value={criterion.id}>
+                        {criterion.path.join(" › ")}
+                    </NativeSelectOption>
+                ))}
+            </NativeSelect>
+            <Field data-invalid={nameError} className="min-w-45 flex-1 gap-1">
+                <Input
+                    type="text"
+                    name="taskName"
+                    placeholder="Task name"
+                    value={name}
+                    aria-invalid={nameError}
+                    onChange={(event) => {
+                        setName(event.target.value);
+                        setError("");
+                    }}
+                    aria-label="Sandbox task name"
+                    className="bg-card"
+                />
+                {nameError && <FieldError>{error}</FieldError>}
+            </Field>
+            <Field data-invalid={maxScoreError} className="w-32 gap-1">
+                <Input
+                    type="text"
+                    name="taskMaxScore"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    placeholder="Max score"
+                    value={maxScoreText}
+                    onChange={(event) => {
+                        const value = event.target.value;
+                        if (/^\d*$/.test(value)) {
+                            setMaxScoreText(value);
+                            setError("");
+                        }
+                    }}
+                    aria-invalid={maxScoreError}
+                    aria-label="Maximum score"
+                    className="bg-card"
+                />
+                {maxScoreError && <FieldError>{error}</FieldError>}
+            </Field>
+            <Button type="submit" disabled={taskSave.pending}>
+                {taskSave.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
+                {taskSave.pending ? "Adding…" : "Add"}
+            </Button>
+            <Button
+                type="button"
+                variant="outline"
+                className="bg-card"
+                onClick={() => {
+                    clear();
+                    onCancel();
+                }}
+            >
+                Cancel
+            </Button>
+            {/* Anything that isn't about one field: no criteria, or the API's message. */}
+            {error && !nameError && !maxScoreError && (
+                <FieldError className="basis-full">{error}</FieldError>
+            )}
+            <ServerStartingNotice show={taskSave.isSlow} className="m-0 basis-full empty:hidden" />
+        </form>
+    );
+}
