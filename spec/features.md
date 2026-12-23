@@ -52,7 +52,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 - current-semester badge, with the semester the API works out in Manila time
 - all-subjects grade-history chart: term switch, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
-- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
+- Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
 
 ### F2a. "Recent Updates" list — [PARTIAL]
@@ -61,9 +61,9 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 ### F3. My Subjects (`/student/subject`) — [BUILT]
 
-- The same subjects table, with a semester picker listing the current academic year's
-  semesters. Only the current semester can be selected.
-- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
+- The same subjects table, with a semester picker listing the current semester and the others the
+  student has subjects in (F27).
+- Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
 - **Your own subject:** a subject the student added themselves (F4) has the badge "Your own
   subject" in the subjects table and on Subject Detail, and is fully usable. A subject in a
@@ -100,7 +100,7 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 ### F5. Remove subject — [BUILT]
 
-From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. A subject in a professor's class can't be removed once its semester has passed or its grades are finalized (F27, `[PLANNED]`). `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
+From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. A subject in a professor's class can't be removed once its semester has passed or its grades are finalized (F27). `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
 
 ### F6. 3-state grading engine — [BUILT]
 
@@ -120,7 +120,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 - link to the sandbox
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
-- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
+- Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - the class's own semester and academic year above the title (AUDIT B7, fixed in T-JM-6)
 - **Through the API:** the subject is `GET /api/enrolments/{id}` (the URL's id is the
   enrolment's). While it loads the page's shape shows; one that isn't the student's, or doesn't
@@ -144,7 +144,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   - tasks without an official score accept a self-reported score
   - the student can add custom tasks
   - an official breakdown is shown
-- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
+- Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - A student can ask the professor about a score from the task's **More** menu (F28, `[PLANNED]`).
 - **Validation:** see §4. A score is a whole number, as the API takes it.
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
@@ -156,7 +156,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 ### F9. Target Grade Sandbox — [BUILT]
 
 - **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here.
-- Once a professor releases the final grades, or the semester has passed, F27 (`[PLANNED]`) says what changes here.
+- Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
 - **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
@@ -211,7 +211,7 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
 
 ### F12. Target-reached celebration — [BUILT]
 
-Behaviour is in §4. It differs from the project details (§10, D3). From release onward it fires on the official grade only (F27, `[PLANNED]`). `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/subjects/components/CelebrationDialog.jsx`, `frontend/src/lib/celebration.js`, `frontend/src/assets/congrats-voice.mp3`
+Behaviour is in §4. It differs from the project details (§10, D3). From release onward it fires on the official grade only (F27). `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/subjects/components/CelebrationDialog.jsx`, `frontend/src/lib/celebration.js`, `frontend/src/assets/congrats-voice.mp3`
 
 ### F13. Navigation: sidebar, header, footer — [BUILT]
 
