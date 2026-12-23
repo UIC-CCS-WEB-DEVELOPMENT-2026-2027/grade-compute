@@ -82,7 +82,6 @@ The seed data (`php artisan migrate:fresh --seed`) makes these accounts, all wit
 |---|---|---|
 | Student | `ysa@student.edu` | Everything below |
 | Professor | `maria@faculty.edu` | Their classes and join codes, each class's students, the class record (scores and attendance on one sheet per term), class settings and their own rules. Teaches IT101 BSIT-2A, with Ysa enrolled |
-| Administrator | `admin@compugrade.edu` | Approving professors, verification requests, parent links, accounts, every class and the subject catalogue, and the activity log |
 | Parent | `parent@compugrade.edu` | Their linked students' official subjects and grades, read only. Linked to Ysa |
 
 `php artisan app:demo-roster` adds a demo class to Maria's account: CS301 BSCS-3A with 40 made-up students and Prelim scores, to try the class record with a full class (production and the test site run it on every start).
@@ -102,7 +101,7 @@ You can also register a new account from the sign-in page. Each student only see
 
 **Student pages**
 * **Dashboard:** semester overview, an all-subjects grade history chart and the enrolled subjects table.
-* **My Subjects:** every subject with a semester picker, status filters and search; **Add subject** (a subject you add yourself, waiting for the school to verify it) or **Join with a class code** (a professor's class); and the requests awaiting verification, where you can link your subject to your professor's class or decline.
+* **My Subjects:** every subject with a semester picker, status filters and search; **Add subject** (your own subject) or **Join with a class code** (a professor's class). If you already track that class yourself, joining merges your matching tasks into the professor's, and you choose what happens to the rest.
 * **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores.
 * **Target Grade Sandbox:** set a target and expected scores, then see the exact score you need on each remaining task. Sandbox values are drafts and never change your real scores.
 * **Grade Rules:** rules shown as bar, pie or table thumbnails; the drag-and-type pill editor, the formula, duplicate and delete.
@@ -111,11 +110,10 @@ You can also register a new account from the sign-in page. Each student only see
 **Everywhere**
 * A collapsible sidebar, phone and tablet layouts with 44px touch targets, keyboard support, empty states that say what to do next, "Starting the server…" while the free host wakes up, and an error screen and a "Not found" page.
 
-### Built: professors, administrators and parents
+### Built: professors and parents
 Each role signs in to its own landing page and sidebar.
-* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, grading periods and course outcomes, and their own grade rules. A new professor account waits for an administrator's approval ([`spec/roles/professor.md`](spec/roles/professor.md)).
-* **Administrator workspace:** an overview, professor approvals, verifying students' subjects, accounts (deactivate, reactivate, temporary passwords), every class and the subject catalogue, parent-link approvals and the activity log ([`spec/roles/admin.md`](spec/roles/admin.md)).
-* **Parent portal:** link a student, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
+* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
+* **Parent portal:** link a student with a code, guardian details or a name and student number, once the student agrees, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
 
 **Public**
 * **What's new** (`/changelog`): every version of the app, in words for users, linked from the page footer and the login page.
@@ -124,20 +122,38 @@ Each role signs in to its own landing page and sidebar.
 
 ## 📝 Changelog
 
-### [1.2.0] – 2026-12-03
-**Summary:** Professors keep their grades in a class record that works like their grading spreadsheet.
+### [1.3.0] – 2026-12-23
+**Summary:** Joining a class merges the tasks you already track, parents link with the student's
+agreement alone, and the administrator role is gone.
 
 #### Added
-- The class record: one sheet per term and a Summary sheet, laid out like the school's grading sheets, with computed columns and pass/fail rows (#264)
-- Attendance on each term's sheet, with absences and the Active, Consult or Drop status (#265)
-- Spreadsheet shortcuts: block copy and paste (also by student name), fill down and right, undo and redo, and quick-add buttons for tasks and meetings (#266)
-- A demo class of 40 students with Prelim scores (#263)
+- Joining a class you already track yourself merges your matching tasks into the professor's, after
+  a preview where you keep, pair or remove the tasks with no match (T-JM-113)
+- Server commands to deactivate and reactivate an account, set a temporary password and rename a
+  subject (T-JM-114)
+- A sign-in page demo that visitors can try without an account (#274)
+- The class record in full screen, with a cell bar, keyboard movement between cells, a status bar
+  with Count, Sum and Average, and touch editing (#279 to #282)
 
 #### Changed
-- One Save stores a term's tasks, scores, meetings and marks together; the class record replaces the Scores and Attendance tabs (#264, #265)
-- Grades below passing and Consult or Drop are marked with words, not colour alone (#266)
+- A professor's account works as soon as they register; students trust a class by its code
+  (T-JM-114)
+- A parent is linked once the student agrees, by giving a link code or choosing Allow, and every
+  parent can choose any of the three ways to link (T-JM-115)
+- "Not verified" is now "Your own subject" (T-JM-113)
+- Edit details, Delete task and Delete session in the class record wait for Save (#279)
 
-Earlier versions (1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
+#### Removed
+- The administrator role: its accounts, screens, API and verification requests (T-JM-116, T-JM-117)
+
+#### Fixed
+- The class record keeps unsaved changes and asks before leaving; undo keys in a dialog no longer
+  change the sheet (#276)
+
+#### Security
+- Packages with security advisories updated in the front end and the back end (#293)
+
+Earlier versions (1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
 
 ---
 
@@ -160,10 +176,10 @@ frontend/                  # The React app (run npm commands here)
 ├── scripts/               # Screenshots and the bundle-size check
 └── src/
     ├── app/               # App.jsx (routes), main.jsx, the route guards, roles.js
-    ├── pages/             # One page per route: auth/, student/, professor/, admin/,
+    ├── pages/             # One page per route: auth/, student/, professor/,
     │                      # parent/, settings/, plus Changelog and NotFound
     ├── features/          # auth, subjects, term-records, grade-rules, sandbox, history,
-    │                      # settings, professor, admin, parent, changelog, qa
+    │                      # settings, professor, parent, changelog, qa
     ├── components/        # ui/ (shadcn), layout/, history-chart/, shared parts
     ├── hooks/             # useApiData, useApiAction, useSession, useSidebarState, ...
     ├── lib/               # Grade computation and other plain logic (no React)
@@ -192,11 +208,6 @@ docs/                      # The board, guides, reviews and QA
 | `/settings` | Account Settings (every role) |
 | `/professor/classes`, `/professor/classes/:classId` | A professor's classes and one class |
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | A professor's grade rules |
-| `/admin` | Administrator overview |
-| `/admin/professors`, `/admin/requests`, `/admin/parent-links` | Professor approvals, verification requests, parent links |
-| `/admin/accounts`, `/admin/accounts/:userId` | Accounts and one account |
-| `/admin/classes`, `/admin/classes/:classId`, `/admin/subjects` | Classes, one class, the subject catalogue |
-| `/admin/activity` | Activity log |
 | `/parent`, `/parent/students/:studentId` | A parent's linked students and one student |
 
 Every route except `/` and `/changelog` needs a signed-in account of its role: someone not signed in is sent to the sign-in page, and another role to its own landing page. An unknown address shows the "Not found" page.
