@@ -223,6 +223,13 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: SPEC.md §9 backlog; AUDIT B15
 - Done when: to be specified with the owner. Changes stored data, so it needs LOCK-data
 
+### T-JM-125 · Forgotten password by email
+
+- State: proposed
+- Areas: auth; backend-api
+- Spec: Owner decision, 2026-12-23 (`docs/proposals/remove-admin-role.md`): a future task. Until then the owner sets a temporary password with a server command (T-JM-114). It needs an email service, so a dependency or an outside account may need approval
+- Done when: a person who forgot their password can set a new one through a link sent to their email; to be specified with the owner
+
 ## backend
 
 A Laravel 12 API in `backend/` behind the React app in `frontend/` (`docs/archive/LARAVEL_PLAN.md`).
@@ -646,6 +653,156 @@ spec, and adds React screens and the API endpoints behind them.
   - on Safari on an iPhone or iPad, if one is available: the cell bar's field takes a pasted score, and Copy from the cell tools copies a block
   - anything that fails is fixed (keeping Chromium and Firefox working), with a test where one can catch it; the result, browser versions included, goes in the PR and in the checklist's P22
   - lint, format check, build and tests pass
+
+### T-JM-112 · Spec text: remove the administrator role
+
+- State: todo
+- Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
+- Spec: `docs/proposals/remove-admin-role.md` (owner approved, 2026-12-23); steps in `docs/proposals/remove-admin-role-plan.md`, Task 1. The first of T-JM-112 to T-JM-118, stacked and merged in order
+- Done when:
+  - `docs/proposals/remove-admin-role-spec.md` holds the exact before and after of every change, and the owner has approved and confirmed it (`AGENTS.md` §2)
+  - it is applied, `spec/roles/admin.md` is deleted, and `SPEC.md` §11 has a dated line for each change
+  - no spec file mentions the administrator, school approval or link variants, apart from the changelog
+
+### T-JM-113 · Joining a class merges the student's own tasks
+
+- State: todo
+- Areas: subjects; services (`enrolments.js`); shared (`frontend/src/lib/subjects.js`); backend-api (join); tooling (`frontend/e2e/`)
+- Spec: `docs/proposals/remove-admin-role.md` §4; steps in `docs/proposals/remove-admin-role-plan.md`, Task 2. After T-JM-112
+- Done when:
+  - joining with a class code finds the student's own subject in that semester by the same code (the link is required) or the same title (suggested only)
+  - tasks with the same term, criterion, maximum and title merge: the student's score moves to the professor's task as their own score, with no duplicate left
+  - the preview shows what merges; for each task with no match the student pairs it, keeps it as a custom task or removes it
+  - nothing is saved if the class's tasks changed since the preview, and the professor never sees the student's scores
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-114 · Server commands for account recovery
+
+- State: todo
+- Areas: backend-api (`routes/console.php`, `app/Support/`); a migration (LOCK-data); docs/DEVELOPER_GUIDE.md
+- Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 3. After T-JM-113
+- Done when:
+  - `account:deactivate`, `account:reactivate`, `account:temporary-password` and `subject:rename` work, ask before they change anything, and write to the activity log; no password is ever printed or logged
+  - the developer guide says how the owner runs them against production from their computer, since Render's free plan has no shell
+  - `vendor/bin/pint --test` and `vendor/bin/pest` pass
+
+### T-JM-115 · Parent links need only the student's agreement
+
+- State: todo
+- Areas: parent; settings; backend-api (parent links, registration); tooling (`frontend/e2e/`)
+- Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 4. After T-JM-114
+- Done when:
+  - every parent can use a link code, guardian details, or name and student number; the random assignment is gone
+  - a right code links at once; the other two link when the student chooses Allow; no one else approves
+  - the reply to a name-and-number request still doesn't say whether a student was found (the parent's list still can: T-JM-81)
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-116 · Remove the administrator's screens
+
+- State: todo
+- Areas: admin (deleted); auth; subjects; settings; layout; `frontend/src/app/`; services; backend-api (registration, adding a subject); tooling (`frontend/e2e/`, `frontend/scripts/`)
+- Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 5. After T-JM-115. Merged together with T-JM-117. It also removes the administrator's "links one request" test that T-JM-98 names
+- Done when:
+  - the administrator workspace, its services and its tests are gone, and `/admin` shows the not-found page
+  - a professor who registers can use the app straight away
+  - adding a subject asks nobody to verify it, and "Not verified" reads "Your own subject"
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-117 · Remove the administrator from the API and the data
+
+- State: todo
+- Areas: backend-api; a migration and the seeders (LOCK-data); qa; parent and settings (the old statuses); docs/qa/; `render.qa.yaml`
+- Spec: `docs/proposals/remove-admin-role.md`; steps in `docs/proposals/remove-admin-role-plan.md`, Task 6. After T-JM-116, merged right after it
+- Done when:
+  - the migration deletes administrator accounts, activates waiting professors, rejects waiting parent links with a note, closes open verification requests, and keeps the activity log; it is tested on SQLite and MySQL
+  - it stops before changing anything if an administrator created a class
+  - no route, policy, seeder or QA task needs an administrator
+  - the owner has made a TiDB copy (`docs/BACKUP_PLAN.md` §3) before this is merged
+  - lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-118 · Documents after the administrator role
+
+- State: todo
+- Areas: docs/; `AGENTS.md`; `README.md`; `CHANGELOG.md`; `frontend/src/features/changelog/releases.js`; docs/defense/
+- Spec: `docs/proposals/remove-admin-role-plan.md`, Task 7. After T-JM-117
+- Done when:
+  - no current document describes the administrator role; dated records stay as they are
+  - the changelog has its version, the screenshots are new, and the defense guide is updated through its skill, after asking the owner about the TiDB backup
+  - lint, format check, build and tests pass
+
+### T-JM-119 · Spec text: the end of the semester
+
+- State: todo
+- Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
+- Spec: `docs/proposals/semester-end-review.md` (owner approved, 2026-12-23); steps in `docs/proposals/semester-end-review-plan.md`, Task 1. After T-JM-118. The first of T-JM-119 to T-JM-124, stacked and merged in order
+- Done when:
+  - `docs/proposals/semester-end-review-spec.md` holds the exact before and after of every change, and the owner has approved and confirmed it (`AGENTS.md` §2)
+  - it is applied, with a dated line for each change in `SPEC.md` §11
+
+### T-JM-120 · Professor: release, finalize and reopen a class's grades
+
+- State: todo
+- Areas: professor; services (`classes.js`); grade-rules (the locked rule); backend-api; a migration (LOCK-data)
+- Spec: `docs/proposals/semester-end-review.md` §3; steps in `docs/proposals/semester-end-review-plan.md`, Task 2. After T-JM-119
+- Done when:
+  - a class goes from entering scores to under review to finalized, moved only by its professor, from a Final grades tab that warns about missing scores
+  - while under review the professor can still edit; once finalized, the API refuses every change to the class, its tasks, scores, attendance, roster and rule, and the class record is read-only
+  - the professor can reopen a finalized class with a reason, and every move is kept
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-121 · Student: final grades by status, and past semesters
+
+- State: todo
+- Areas: dashboard; subjects; subject-detail; term-records; sandbox; history; layout (Sidebar); parent; shared (`frontend/src/lib/`); services; backend-api
+- Spec: `docs/proposals/semester-end-review.md` §4 and §5; steps in `docs/proposals/semester-end-review-plan.md`, Task 3. After T-JM-120
+- Done when:
+  - from release onward the expected grade, the target and the sandbox are gone for that subject, on every screen, and the official grade reads as under review or final
+  - tasks are in two groups, "Official grade" and "Not in the official grade", told apart by words as well as colour
+  - My Subjects opens past semesters; a professor's class there is read-only for the student, and the student's own subjects stay editable
+  - the parent's portal says whether a grade is under review or final
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-122 · Student: the grade review panel
+
+- State: todo
+- Areas: subject-detail; subjects; shared (`frontend/src/lib/grades.js`, a new `review.js`)
+- Spec: `docs/proposals/semester-end-review.md` §6; steps in `docs/proposals/semester-end-review-plan.md`, Task 4. After T-JM-121
+- Done when:
+  - while under review, Subject Detail explains the gap between the official grade and the grade with the student's own scores, in parts that always add up to it
+  - it lists the tasks to check, largest effect on the final grade first, and what changed since release
+  - the maths is pure and tested, for rules with zero for empty tasks, rounding and conversion tables
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build and tests pass
+
+### T-JM-123 · Questions about a score, with evidence
+
+- State: todo
+- Areas: term-records; subjects; professor; services; backend-api; migrations (LOCK-data)
+- Spec: `docs/proposals/semester-end-review.md` §7 to §9; steps in `docs/proposals/semester-end-review-plan.md`, Task 5. After T-JM-122
+- Done when:
+  - a student can ask about a professor's task from its More menu until the grades are finalized, with details, their own score if they choose, and up to 3 photos or PDFs
+  - only that class's professor sees it; they acknowledge it and can reply, and the student sees its status
+  - a class can't be released or finalized while a question isn't acknowledged
+  - evidence is deleted one year after the class is finalized, or two years after it was sent if the class never is
+  - a question with three files of about 1 MB was sent and opened on the QA site before this reaches production
+  - every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-124 · Tests, QA tasks and documents for the end of the semester
+
+- State: todo
+- Areas: tooling (`frontend/e2e/`, `frontend/scripts/`); qa; docs/; `AGENTS.md` §4; `CHANGELOG.md`; docs/defense/
+- Spec: `docs/proposals/semester-end-review-plan.md`, Task 6. After T-JM-123
+- Done when:
+  - one end-to-end test runs the whole story, from a question with a photo to a reopened class
+  - the QA tasks cover it for the student and the professor; the privacy review covers evidence files
+  - the changelog, the screenshots and the defense guide are up to date
+  - lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-126 · A parent account kept only on the device
+
+- State: proposed
+- Areas: parent; auth; backend-api
+- Spec: Owner idea, 2026-12-23 (`docs/proposals/remove-admin-role.md`): a parent follows a student without registering. To be specified with the owner before work starts
+- Done when: to be specified with the owner: how the device is recognised, how the student ends the link, and what happens when the device is lost
 
 ## accessibility
 
