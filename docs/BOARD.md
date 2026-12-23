@@ -732,7 +732,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-119 · Spec text: the end of the semester
 
-- State: todo
+- State: claimed by June-05 on 2026-12-23, branch Manla_docs-spec-semester-end
 - Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
 - Spec: `docs/proposals/semester-end-review.md` (owner approved, 2026-12-23); steps in `docs/proposals/semester-end-review-plan.md`, Task 1. After T-JM-118. The first of T-JM-119 to T-JM-124, stacked and merged in order
 - Done when:
