@@ -19,8 +19,16 @@ export const FOOTER_ROWS = ["passed", "failed", "rate", "attained"];
 // columns (getRecordSessions' items, then { placeholder: true }), or null
 // while the class doesn't take attendance; rowIds: the students' enrolment
 // ids in the order shown; itemsBelow: the Number of items row under the task
-// row; withOutcomes: the class has course outcomes. Returns { rows, columns }.
-export function getGridLayout({ columns, sessions, rowIds, itemsBelow, withOutcomes }) {
+// row; withOutcomes: the class has course outcomes; readOnly: nothing can be
+// typed or added (a finalized class, §15). Returns { rows, columns, readOnly }.
+export function getGridLayout({
+    columns,
+    sessions,
+    rowIds,
+    itemsBelow,
+    withOutcomes,
+    readOnly = false,
+}) {
     const grid = [{ key: "name", kind: "name" }];
     for (const column of columns.raw) {
         if (column.placeholder)
@@ -65,7 +73,7 @@ export function getGridLayout({ columns, sessions, rowIds, itemsBelow, withOutco
     const footers = rowIds.length
         ? FOOTER_ROWS.filter((row) => withOutcomes || row !== "attained")
         : [];
-    return { rows: [...header, ...rowIds, ...footers], columns: grid };
+    return { rows: [...header, ...rowIds, ...footers], columns: grid, readOnly };
 }
 
 const isStudent = (row) => typeof row === "number";
@@ -89,7 +97,7 @@ export function cellKind(layout, { row, column }) {
             if (col.deleted) return "locked";
             return row === "items" ? "items" : "score";
         case "add":
-            return row === "title" ? "add" : null;
+            return row === "title" && !layout.readOnly ? "add" : null;
         case "folded":
             return row === "title" ? "folded" : null;
         case "computed":
@@ -108,7 +116,9 @@ export function cellKind(layout, { row, column }) {
     }
 }
 
-export const isEditable = (layout, cell) => EDITABLE.has(cellKind(layout, cell));
+// A cell that holds what the professor entered, and one they can type into now.
+export const isEntry = (layout, cell) => EDITABLE.has(cellKind(layout, cell));
+export const isEditable = (layout, cell) => !layout.readOnly && isEntry(layout, cell);
 
 const position = (layout, { row, column }) => ({
     r: layout.rows.indexOf(row),
@@ -167,7 +177,7 @@ export function moveFrom(layout, at, key, { ctrl = false, shift = false, pageSiz
     }
     if (key === "Home" && ctrl) {
         const first = layout.rows.findIndex(isStudent);
-        return (first >= 0 && scanRow(layout, first, editable)) || at;
+        return (first >= 0 && scanRow(layout, first, (cell) => isEntry(layout, cell))) || at;
     }
     if (key === "End" && ctrl) {
         for (let row = layout.rows.length - 1; row >= 0; row -= 1) {
@@ -259,9 +269,9 @@ export const afterSort = (selection) =>
 // block from its first to its last student cell, the clicked cell chosen.
 export function rowSelection(layout, row) {
     const r = layout.rows.indexOf(row);
-    const editable = (cell) => isEditable(layout, cell);
-    const first = r >= 0 && scanRow(layout, r, editable);
-    const last = r >= 0 && scanRow(layout, r, editable, true);
+    const entry = (cell) => isEntry(layout, cell);
+    const first = r >= 0 && scanRow(layout, r, entry);
+    const last = r >= 0 && scanRow(layout, r, entry, true);
     if (!first || !last) return null;
     return { anchor: last, focus: first };
 }

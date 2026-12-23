@@ -167,6 +167,10 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
         subjectCount,
     } = useRuleEditor({ rule: loadedRule, rules, enrolments });
 
+    // A rule a finalized class uses can only be duplicated (T-JM-120).
+    const isLocked = canEdit && Boolean(rule?.isLocked);
+    const canChange = canEdit && !isLocked;
+
     return (
         // The Grade Rules pages have no footer.
         <PageShell showFooter={false}>
@@ -187,17 +191,19 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                   ? "Not used by any subject yet."
                                   : `Used by ${usage.classes.map((item) => item.subjectCode).join(", ")}.`}
                         </p>
-                        {!canEdit && (
+                        {!canChange && (
                             <p className="m-0 mt-1.5 type-small text-muted-foreground">
-                                {rule.isTemplate
-                                    ? "A template rule. Duplicate it to make your own version."
-                                    : "Your professor's rule. Duplicate it to make your own version."}
+                                {isLocked
+                                    ? "A finalized class uses this rule. Duplicate it to make changes."
+                                    : rule.isTemplate
+                                      ? "A template rule. Duplicate it to make your own version."
+                                      : "Your professor's rule. Duplicate it to make your own version."}
                             </p>
                         )}
                     </div>
                     {!isNew && (
                         <div className="flex flex-wrap gap-2">
-                            {!canEdit ? null : isEditing ? (
+                            {!canChange ? null : isEditing ? (
                                 <Button variant="outline" onClick={cancelEditing}>
                                     Cancel editing
                                 </Button>
@@ -214,7 +220,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                             <Button variant="outline" onClick={handleDuplicate} disabled={saving}>
                                 Duplicate
                             </Button>
-                            {canEdit && <DeleteRuleButton onClick={() => setShowDelete(true)} />}
+                            {canChange && <DeleteRuleButton onClick={() => setShowDelete(true)} />}
                         </div>
                     )}
                 </header>

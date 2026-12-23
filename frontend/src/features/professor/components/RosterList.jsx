@@ -1,7 +1,7 @@
 // A class's students (spec/roles/professor.md §3, T-JM-66): each student's
 // name, email and section, their official Prelim, Midterm, Finals and final
 // grades, their missing tasks (listed on demand), and Remove, after a
-// confirmation.
+// confirmation, until the class is finalized (§15, T-JM-120).
 import { useState } from "react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -23,6 +23,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { getRosterRow } from "@/features/professor/lib/roster";
 import { useApiAction } from "@/hooks/useApiAction";
 import { formatGrade } from "@/lib/format";
@@ -66,17 +67,19 @@ export function RosterList({ roster, schoolClass, onRemoved }) {
                                 >
                                     {missing.length} missing
                                 </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => {
-                                        setToRemove(entry);
-                                        setIsRemoving(true);
-                                    }}
-                                    aria-label={`Remove ${entry.name}`}
-                                >
-                                    Remove
-                                </Button>
+                                {!isFinalized(schoolClass) && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setToRemove(entry);
+                                            setIsRemoving(true);
+                                        }}
+                                        aria-label={`Remove ${entry.name}`}
+                                    >
+                                        Remove
+                                    </Button>
+                                )}
                             </div>
                         </div>
                         <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">

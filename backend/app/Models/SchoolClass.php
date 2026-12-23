@@ -45,8 +45,19 @@ class SchoolClass extends Model
     /** The school levels a class can be for; a level only suggests templates. */
     public const SCHOOL_LEVELS = ['college', 'senior-high', 'junior-high', 'elementary'];
 
+    /** The values of the `grade_status` column (spec/roles/professor.md §15). */
+    public const GRADE_STATUSES = ['entering', 'under_review', 'finalized'];
+
     /** The most course outcomes a class can have. */
     public const MAX_OUTCOMES = 20;
+
+    /**
+     * A new class is entering scores. App\Support\GradeStatus makes every move, so
+     * the status and its dates aren't mass assignable.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['grade_status' => 'entering'];
 
     /**
      * The attributes that are mass assignable.
@@ -82,6 +93,9 @@ class SchoolClass extends Model
             'units' => 'integer',
             'course_outcomes' => 'array',
             'attendance' => 'array',
+            'released_at' => 'datetime',
+            'review_until' => 'date',
+            'finalized_at' => 'datetime',
         ];
     }
 
@@ -122,6 +136,12 @@ class SchoolClass extends Model
         return self::PERIOD_TERMS[$this->grading_periods ?? 'prelim-midterm-finals'] ?? self::PERIOD_TERMS['prelim-midterm-finals'];
     }
 
+    /** Its grades are final: nothing in it can be changed until its professor reopens it. */
+    public function isFinalized(): bool
+    {
+        return $this->grade_status === 'finalized';
+    }
+
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
@@ -155,13 +175,19 @@ class SchoolClass extends Model
             ->withTimestamps();
     }
 
-    /** The class's tasks and its students' custom tasks. */
+    /** Every move of the class's grade status, newest first. */
+    public function gradeStatusChanges(): HasMany
+    {
+        return $this->hasMany(GradeStatusChange::class)->latest('id');
+    }
+
     /** The class's sessions for attendance (spec/roles/professor.md §10). */
     public function sessions(): HasMany
     {
         return $this->hasMany(ClassSession::class)->orderBy('held_on');
     }
 
+    /** The class's tasks and its students' custom tasks. */
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);

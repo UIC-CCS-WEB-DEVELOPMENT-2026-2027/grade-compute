@@ -23,22 +23,10 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { GRADING_PERIOD_LABELS, SCHOOL_LEVEL_LABELS } from "@/features/professor/lib/classes";
 import { getCriterionChoices } from "@/features/professor/lib/outcomes";
 import { useApiAction } from "@/hooks/useApiAction";
 import { updateClass } from "@/services/classes";
-
-const PERIODS = {
-    "prelim-midterm-finals": "Prelim, Midterm and Finals",
-    "whole-course": "One period for the whole course",
-    "three-terms": "Term 1 to Term 3",
-};
-const LEVELS = {
-    "": "Not set",
-    college: "College",
-    "senior-high": "Senior high",
-    "junior-high": "Junior high",
-    elementary: "Elementary",
-};
 
 function suggestion(level) {
     if (!level) return "Choose a level to see which template rules suit it.";
@@ -178,7 +166,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                                     value={periods}
                                     onChange={(event) => setPeriods(event.target.value)}
                                 >
-                                    {Object.entries(PERIODS).map(([value, label]) => (
+                                    {Object.entries(GRADING_PERIOD_LABELS).map(([value, label]) => (
                                         <NativeSelectOption key={value} value={value}>
                                             {label}
                                         </NativeSelectOption>
@@ -195,7 +183,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                                     value={level}
                                     onChange={(event) => setLevel(event.target.value)}
                                 >
-                                    {Object.entries(LEVELS).map(([value, label]) => (
+                                    {Object.entries(SCHOOL_LEVEL_LABELS).map(([value, label]) => (
                                         <NativeSelectOption key={value} value={value}>
                                             {label}
                                         </NativeSelectOption>

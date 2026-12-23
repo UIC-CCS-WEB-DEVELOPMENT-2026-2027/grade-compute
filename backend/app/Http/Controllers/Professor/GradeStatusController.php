@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers\Professor;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Professor\ReleaseGradesRequest;
+use App\Http\Requests\Professor\ReopenGradesRequest;
+use App\Models\GradeStatusChange;
+use App\Models\SchoolClass;
+use App\Support\GradeStatus;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * A class's final grades (spec/api.md §5.10, spec/roles/professor.md §15): where
+ * they are, what is still missing, and the professor's three moves. Each answers
+ * the class's grades as they are after it.
+ */
+class GradeStatusController extends Controller
+{
+    /** GET /api/classes/{class}/grades */
+    public function show(SchoolClass $class): JsonResponse
+    {
+        Gate::authorize('update', $class);
+
+        return $this->answer($class);
+    }
+
+    /** POST /api/classes/{class}/grades/release */
+    public function release(ReleaseGradesRequest $request, SchoolClass $class): JsonResponse
+    {
+        GradeStatus::release($class, $request->user(), $request->validated('reviewUntil'));
+
+        return $this->answer($class);
+    }
+
+    /** POST /api/classes/{class}/grades/finalize */
+    public function finalize(Request $request, SchoolClass $class): JsonResponse
+    {
+        Gate::authorize('update', $class);
+        GradeStatus::finalize($class, $request->user());
+
+        return $this->answer($class);
+    }
+
+    /** POST /api/classes/{class}/grades/reopen */
+    public function reopen(ReopenGradesRequest $request, SchoolClass $class): JsonResponse
+    {
+        GradeStatus::reopen($class, $request->user(), $request->validated('reason'));
+
+        return $this->answer($class);
+    }
+
+    private function answer(SchoolClass $class): JsonResponse
+    {
+        $class->load(['computationRule', 'gradeStatusChanges.changer']);
+
+        return response()->json(['data' => [
+            'status' => $class->grade_status,
+            'releasedAt' => $class->released_at?->toJSON(),
+            'reviewUntil' => $class->review_until?->toDateString(),
+            'finalizedAt' => $class->finalized_at?->toJSON(),
+            'missingScores' => GradeStatus::missingScores($class),
+            'history' => $class->gradeStatusChanges->map(fn (GradeStatusChange $change) => [
+                'from' => $change->from_status,
+                'to' => $change->to_status,
+                'reason' => $change->reason,
+                'changedBy' => $change->changer?->name,
+                'changedAt' => $change->created_at?->toJSON(),
+            ])->values(),
+        ]]);
+    }
+}

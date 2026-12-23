@@ -28,6 +28,7 @@ import {
     cellKind,
     enterFrom,
     isEditable,
+    isEntry,
     moveFrom,
 } from "@/features/professor/lib/recordGrid";
 import { STATUS_STYLES } from "@/features/professor/lib/recordStyles";
@@ -335,7 +336,7 @@ export function RecordGrid({
     const firstEditable =
         layout.rows
             .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
-            .find((cell) => typeof cell.row === "number" && isEditable(layout, cell)) ??
+            .find((cell) => typeof cell.row === "number" && isEntry(layout, cell)) ??
         layout.rows
             .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
             .find((cell) => cellKind(layout, cell) !== null);

@@ -2,6 +2,7 @@
 // the sheet: the sheet tabs at the bottom, like Google Sheets and Excel, the
 // chosen cell's message or the record's last one, and with more than one
 // score selected their Count, Sum and Average.
+import { cn } from "@/lib/utils";
 
 // tabs: the sheet tabs (a TabsList). message: what to say. stats: { count,
 // sum, average } or null.
@@ -12,7 +13,11 @@ export function RecordStatusBar({ tabs, message, stats }) {
             <p
                 role="status"
                 aria-label="Sheet message"
-                className="m-0 min-w-0 flex-1 type-small text-muted-foreground"
+                className={cn(
+                    "m-0 min-w-0 flex-1 type-small text-muted-foreground",
+                    // Without room beside the tabs, a message takes its own line.
+                    message && "basis-60",
+                )}
             >
                 {message}
             </p>

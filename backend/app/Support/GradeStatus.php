@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\SchoolClass;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A class's final grades (spec/roles/professor.md §15): entering scores, then
+ * under review, then finalized, and back under review with a reason. Every
+ * move and every check of a finalized class goes through here.
+ *
+ * The class's row is locked with FOR UPDATE, never FOR SHARE: TiDB, the hosted
+ * database, refuses shared locks.
+ */
+class GradeStatus
+{
+    public const CLOSED = 'The grades of this class are finalized. Reopen them to make changes.';
+
+    public const CLOSED_TO_JOINING = "The grades of this class are finalized, so it can't be joined.";
+
+    public const RULE_LOCKED = 'A finalized class uses this rule. Duplicate it to make changes.';
+
+    public const MOVED = "This class's grades have already moved on.";
+
+    /** Entering scores to under review: the students check their final grades. */
+    public static function release(SchoolClass $class, User $professor, ?string $reviewUntil): void
+    {
+        self::move($class, $professor, 'entering', 'under_review', [
+            'released_at' => now(),
+            'review_until' => $reviewUntil,
+        ]);
+    }
+
+    /** Under review to finalized: nothing in the class can be changed. */
+    public static function finalize(SchoolClass $class, User $professor): void
+    {
+        self::move($class, $professor, 'under_review', 'finalized', ['finalized_at' => now()]);
+    }
+
+    /** Finalized back to under review. The old review date has no meaning any more. */
+    public static function reopen(SchoolClass $class, User $professor, string $reason): void
+    {
+        self::move($class, $professor, 'finalized', 'under_review', [
+            'finalized_at' => null,
+            'review_until' => null,
+        ], $reason);
+    }
+
+    /**
+     * Refuses a change to a finalized class, reading its status as it is now.
+     * Inside a transaction it also holds the class until the change is saved,
+     * so the class can't be finalized in between.
+     */
+    public static function ensureOpen(SchoolClass $class, string $message = self::CLOSED): void
+    {
+        $status = SchoolClass::whereKey($class->id)->lockForUpdate()->value('grade_status');
+        abort_if($status === 'finalized', 403, $message);
+    }
+
+    /**
+     * Each task that counts with the number of students who have no official
+     * score for it, in term order; a task everyone has a score for isn't listed.
+     *
+     * @return list<array{taskId: int, title: string, term: string, count: int}>
+     */
+    public static function missingScores(SchoolClass $class): array
+    {
+        $terms = $class->terms();
+        $criteria = $class->computationRule->leafIds();
+        $students = $class->enrolments()->count();
+        $tasks = $class->tasks()->whereNull('enrolment_id')
+            ->whereIn('term', $terms)->whereIn('criterion_key', $criteria)
+            ->withCount(['scores as scored_count' => fn ($scores) => $scores->whereNotNull('official_score')])
+            ->get();
+
+        return $tasks
+            ->sortBy(fn (Task $task) => [
+                array_search($task->term, $terms, true),
+                array_search($task->criterion_key, $criteria, true),
+                $task->sequence_number,
+            ])
+            ->map(fn (Task $task) => [
+                'taskId' => $task->id,
+                'title' => $task->title,
+                'term' => $task->term,
+                'count' => $students - (int) $task->scored_count,
+            ])
+            ->filter(fn (array $missing) => $missing['count'] > 0)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Makes one move with its history row, or neither. Any other status now
+     * (another tab moved it) is a 409.
+     *
+     * @param  array<string, mixed>  $columns
+     */
+    private static function move(SchoolClass $class, User $professor, string $from, string $to, array $columns, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($class, $professor, $from, $to, $columns, $reason) {
+            $stored = SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
+            abort_if($stored->grade_status !== $from, 409, self::MOVED);
+            $stored->forceFill(['grade_status' => $to, ...$columns])->save();
+            $stored->gradeStatusChanges()->create([
+                'from_status' => $from,
+                'to_status' => $to,
+                'reason' => $reason,
+                'changed_by' => $professor->id,
+            ]);
+        });
+        $class->refresh();
+    }
+}

@@ -179,7 +179,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Custom tasks | their own: read, write | no | no |
 | Official scores | their own: read | their classes': read, write | linked students': read |
 | Changes to official scores | their own: read | their classes': read | no |
-| A professor's class's grade status `[PLANNED]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
+| A professor's class's grade status `[BUILT]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
 | Questions about a score, and their files `[PLANNED]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
 | Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
@@ -193,7 +193,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 - Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans.
   The one exception: a student who asks about a score may include their own score for that task,
   and the class's professor then sees that copy (F28, `[PLANNED]`).
-- **A finalized class can't be changed** `[PLANNED]` (T-JM-120): its professor reopens it first, with
+- **A finalized class can't be changed** `[BUILT]` (T-JM-120): its professor reopens it first, with
   a reason (`spec/roles/professor.md` §15). Its students can't change anything in it either (F27).
   A parent sees only what an approved link allows, and only official subjects
   (`spec/roles/parent.md`).
@@ -438,3 +438,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-23:** §5 (`spec/data-model.md`): `audit_logs.source` and `verification_requests.closed_at` added, `profiles.parent_link_variant` dropped, the unused enum values, and the seed data without an administrator (T-JM-112, owner approved).
 - **2026-12-23:** §2: the "Being built" note is removed, because the app now matches the spec (T-JM-117, owner approved with T-JM-112's changes).
 - **2026-12-23:** §2, §6, §7, §10, F2 to F12, F27, F28, §4, §5, `spec/api.md` §3 and §5.10, `spec/roles/professor.md` §5, §7, §13, §15 and §16, `spec/roles/parent.md` §4 and §5: the end of the semester, `[PLANNED]`: a class's grades go under review and are finalized, students check them with a grade review, past semesters open read-only, and a student can ask about a score with evidence (T-JM-119, owner approved).
+- **2026-12-23:** §6, §5 (`spec/data-model.md`) and `spec/roles/professor.md` §7, §13 and §15: a class's grade status, its Final grades tab and the lock of a finalized class are `[BUILT]` (T-JM-120, owner approved with T-JM-119's changes).

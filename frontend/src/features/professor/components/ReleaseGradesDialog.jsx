@@ -1,0 +1,92 @@
+// "Release for review" on the Final grades tab (spec/roles/professor.md §15,
+// T-JM-120): the scores still missing, which only warn, an optional date to
+// review until, and what changes for the students. There is no way back.
+import { useId, useState } from "react";
+import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { UnsavedNote } from "@/features/professor/components/UnsavedNote";
+import { missingText } from "@/features/professor/lib/gradeStatus";
+
+// missingScores: the class's, by task. unsavedCount: the class record's
+// unsaved changes. action: useApiAction's release. onConfirm(reviewUntil or
+// null). onClose().
+export function ReleaseGradesDialog({ missingScores, unsavedCount, action, onConfirm, onClose }) {
+    const id = useId();
+    const [reviewUntil, setReviewUntil] = useState("");
+    const dateError = action.error?.fieldErrors.reviewUntil;
+    const otherError = action.error && !dateError ? action.error.message : null;
+
+    return (
+        <AlertDialog open onOpenChange={(open) => !open && !action.pending && onClose()}>
+            <AlertDialogContent className="max-h-dvh overflow-y-auto">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Release these grades for review?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Your students will see their final grade instead of their expected grade,
+                        and their sandbox for this subject closes. You can still change scores, but
+                        you can't go back to entering scores.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                {missingScores.length > 0 && (
+                    <div className="flex flex-col gap-1 rounded-lg bg-warning-soft p-3 type-small text-foreground">
+                        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                            {missingScores.map((missing) => (
+                                <li key={missing.taskId}>
+                                    {missingText(missing.count)} for {missing.title}.
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="m-0 font-semibold">Release anyway?</p>
+                    </div>
+                )}
+                <UnsavedNote count={unsavedCount} />
+                <Field data-invalid={Boolean(dateError)}>
+                    <FieldLabel htmlFor={`${id}-until`}>Review until (optional)</FieldLabel>
+                    <Input
+                        id={`${id}-until`}
+                        type="date"
+                        value={reviewUntil}
+                        aria-invalid={Boolean(dateError)}
+                        aria-describedby={dateError ? `${id}-error` : undefined}
+                        onChange={(event) => {
+                            setReviewUntil(event.target.value);
+                            action.clearError();
+                        }}
+                    />
+                    <FieldDescription>
+                        Your students see this date. Nothing happens by itself when it passes.
+                    </FieldDescription>
+                    {dateError && <FieldError id={`${id}-error`}>{dateError}</FieldError>}
+                </Field>
+                {otherError && (
+                    <p role="alert" className="m-0 type-small text-destructive">
+                        {otherError}
+                    </p>
+                )}
+                <ServerStartingNotice show={action.isSlow} className="m-0" />
+                <AlertDialogFooter>
+                    <AlertDialogCancel disabled={action.pending}>Not yet</AlertDialogCancel>
+                    <AlertDialogAction
+                        disabled={action.pending}
+                        onClick={() => onConfirm(reviewUntil || null)}
+                    >
+                        {action.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
+                        {action.pending ? "Releasing…" : "Release for review"}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}

@@ -295,6 +295,77 @@ describe("ProfessorClassDetail", () => {
             "/professor/classes",
         );
     });
+    describe("a finalized class (T-JM-120)", () => {
+        const finalized = {
+            ...CLASS,
+            gradeStatus: "finalized",
+            gradingPeriods: "three-terms",
+            schoolLevel: "college",
+            attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+            rule: {
+                ...RULES[0],
+                criteria: [{ id: "labs", name: "Labs", weight: 1, children: [] }],
+                effectiveMultipliers: { labs: 1 },
+            },
+            tasks: [],
+            courseOutcomes: [{ criterionKey: "labs", label: "CO1", passingMark: 75, target: 70 }],
+        };
+        const routes = {
+            ...RECORD_ROUTES,
+            "GET /classes/:id": () => ({ data: finalized }),
+        };
+
+        it("shows the class code and the students without their forms", async () => {
+            await renderPage(routes);
+            expect((await screen.findByLabelText("Class code")).textContent).toBe("ABCD2345");
+            expect(
+                screen.getByText("The grades are finalized, so nobody can join with this code."),
+            ).toBeTruthy();
+            expect(await screen.findByText("Ana Cruz")).toBeTruthy();
+            ["New code", "Turn off", "Add student", "Remove Ana Cruz"].forEach((name) =>
+                expect(screen.queryByRole("button", { name })).toBeNull(),
+            );
+        });
+
+        it("shows the settings as values, with nothing to save or delete", async () => {
+            await renderPage(routes, "?tab=settings");
+            const valueOf = (term) =>
+                screen.getByText(term, { selector: "dt" }).nextElementSibling.textContent;
+            await screen.findByText("Class details");
+            expect(valueOf("Grading rule")).toBe("Web Lab Rule");
+            expect(valueOf("Semester")).toBe("First Semester 2026–2027");
+            expect(valueOf("A late counts")).toBe("0.5");
+            expect(valueOf("Grading periods")).toBe("Term 1 to Term 3");
+            expect(valueOf("School level")).toBe("College");
+            expect(valueOf("CO1")).toBe("Labs · passing mark 75 · target 70% of students");
+            expect(screen.queryByRole("button", { name: /save|delete/i })).toBeNull();
+            expect(screen.queryByRole("textbox")).toBeNull();
+        });
+
+        it("opens the Final grades tab from the notice", async () => {
+            await renderPage(
+                {
+                    ...routes,
+                    "GET /classes/:id/grades": () => ({
+                        data: {
+                            status: "finalized",
+                            releasedAt: "2026-11-01T02:00:00Z",
+                            reviewUntil: null,
+                            finalizedAt: "2026-11-05T02:00:00Z",
+                            missingScores: [],
+                            history: [],
+                        },
+                    }),
+                },
+                "?tab=settings",
+            );
+            await screen.findByText("Class details");
+            await press("Open Final grades");
+            expect(await screen.findByRole("button", { name: "Reopen grades" })).toBeTruthy();
+            expect(screen.getByRole("tab", { name: "Final grades" })).toBeTruthy();
+        });
+    });
+
     describe("unsaved changes in the class record (T-JM-95)", () => {
         // Types into Ana's Lab 1 cell as the grid takes it (T-JM-96): choose
         // it, type, Enter.

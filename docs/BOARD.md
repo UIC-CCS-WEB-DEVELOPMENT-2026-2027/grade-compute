@@ -741,7 +741,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-120 · Professor: release, finalize and reopen a class's grades
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-class-grade-status
+- State: done in PR #302
 - Areas: professor; services (`classes.js`); grade-rules (the locked rule); backend-api; a migration (LOCK-data)
 - Spec: `docs/proposals/semester-end-review.md` §3; steps in `docs/proposals/semester-end-review-plan.md`, Task 2. After T-JM-119
 - Done when:

@@ -6,9 +6,11 @@ use App\Http\Requests\Enrolment\JoinClassRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\SchoolClass;
 use App\Support\ClassLinker;
+use App\Support\GradeStatus;
 use App\Support\StudentSubjects;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -60,22 +62,27 @@ class JoinController extends Controller
             throw ValidationException::withMessages(['linkEnrolmentId' => self::CONFIRM_LINK]);
         }
 
-        if ($linkId !== null) {
-            $own = ClassLinker::ownSubjects($student->id, $class)->firstWhere('id', $linkId) ?? throw ClassLinker::changed();
-            $enrolment = ClassLinker::link($own, $class, $request->validated('outcomes'));
-        } else {
-            $enrolment = $class->enrolments()->create([
+        $enrolment = DB::transaction(function () use ($request, $student, $class, $linkId) {
+            GradeStatus::ensureOpen($class, GradeStatus::CLOSED_TO_JOINING);
+            if ($linkId !== null) {
+                $own = ClassLinker::ownSubjects($student->id, $class)->firstWhere('id', $linkId) ?? throw ClassLinker::changed();
+
+                return ClassLinker::link($own, $class, $request->validated('outcomes'));
+            }
+
+            return $class->enrolments()->create([
                 'student_id' => $student->id,
                 'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
             ]);
-        }
+        });
 
         return (new EnrolmentResource($enrolment->loadRecord()))->response()->setStatusCode(201);
     }
 
     /**
      * The professor's class with this join code (any case), with what the answers
-     * need: 404 for no such code, 409 if the student is already in it.
+     * need: 404 for no such code, 409 if the student is already in it,
+     * 403 once its grades are finalized.
      */
     private function classFor(string $code, int $studentId): SchoolClass
     {
@@ -86,6 +93,7 @@ class JoinController extends Controller
             ->first();
         abort_if($class === null, 404, self::INVALID_CODE);
         abort_if($class->enrolments()->where('student_id', $studentId)->exists(), 409, self::ALREADY_IN);
+        abort_if($class->isFinalized(), 403, GradeStatus::CLOSED_TO_JOINING);
 
         return $class;
     }

@@ -1,12 +1,13 @@
 // A class's join code (spec/roles/professor.md §3, T-JM-65): shown with Copy,
 // New code (the old one stops working) and Turn off (nobody can join until a
-// new code is made).
+// new code is made). A finalized class shows only the code (§15, T-JM-120).
 import { useState } from "react";
 import { CopyIcon } from "lucide-react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
 import { makeJoinCode, turnOffJoinCode } from "@/services/classes";
 
@@ -18,6 +19,13 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
     const busy = renew.pending || turnOff.pending;
     const error = renew.error ?? turnOff.error;
     const code = schoolClass.joinCode;
+    const closed = isFinalized(schoolClass);
+    let about = "Joining is off. Make a new code to let students join again.";
+    if (closed) {
+        about = code
+            ? "The grades are finalized, so nobody can join with this code."
+            : "The grades are finalized, so nobody can join this class.";
+    } else if (code) about = "Students join this class with this code, from Add subject.";
 
     // A new code answers the class with it; turning joining off answers nothing.
     async function run(action) {
@@ -40,11 +48,7 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
                     <h2 className="m-0 type-card-title text-foreground">Class code</h2>
-                    <p className="m-0 type-small text-muted-foreground">
-                        {code
-                            ? "Students join this class with this code, from Add subject."
-                            : "Joining is off. Make a new code to let students join again."}
-                    </p>
+                    <p className="m-0 type-small text-muted-foreground">{about}</p>
                 </div>
                 {code && (
                     <div className="flex flex-wrap items-center gap-3">
@@ -54,40 +58,48 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
                         >
                             {code}
                         </output>
-                        <Button type="button" variant="outline" onClick={copy}>
-                            <CopyIcon data-icon="inline-start" aria-hidden="true" />
-                            Copy
-                        </Button>
+                        {!closed && (
+                            <Button type="button" variant="outline" onClick={copy}>
+                                <CopyIcon data-icon="inline-start" aria-hidden="true" />
+                                Copy
+                            </Button>
+                        )}
                     </div>
                 )}
                 <p role="status" className="m-0 type-small text-muted-foreground empty:hidden">
                     {copied}
                 </p>
-                <div className="flex flex-wrap gap-3">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => run(renew)}
-                        disabled={busy}
-                    >
-                        {renew.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        New code
-                    </Button>
-                    {code && (
+                {!closed && (
+                    <div className="flex flex-wrap gap-3">
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => run(turnOff)}
+                            onClick={() => run(renew)}
                             disabled={busy}
                         >
-                            {turnOff.pending && (
+                            {renew.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
-                            Turn off
+                            New code
                         </Button>
-                    )}
-                </div>
-                <ServerStartingNotice show={renew.isSlow || turnOff.isSlow} className="m-0" />
+                        {code && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => run(turnOff)}
+                                disabled={busy}
+                            >
+                                {turnOff.pending && (
+                                    <Spinner data-icon="inline-start" aria-hidden="true" />
+                                )}
+                                Turn off
+                            </Button>
+                        )}
+                    </div>
+                )}
+                {!closed && (
+                    <ServerStartingNotice show={renew.isSlow || turnOff.isSlow} className="m-0" />
+                )}
                 {error && (
                     <p role="alert" className="m-0 type-small text-destructive">
                         {error.message}

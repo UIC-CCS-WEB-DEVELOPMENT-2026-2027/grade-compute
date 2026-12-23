@@ -14,31 +14,26 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Spinner } from "@/components/ui/spinner";
+import { ATTENDANCE_LABELS } from "@/features/professor/lib/classes";
 import { useApiAction } from "@/hooks/useApiAction";
 import { DEFAULT_ATTENDANCE } from "@/lib/attendance";
 import { updateClass } from "@/services/classes";
 
-// Each setting: its label and the message for a value out of range (the API's).
+// Each setting: the message for a value out of range (the API's), and its highest value.
 const FIELDS = [
-    ["absentWeight", "An absence counts", "Enter how much an absence counts, from 0 to 10.", 10],
-    ["lateWeight", "A late counts", "Enter how much a late counts, from 0 to 10.", 10],
+    ["absentWeight", "Enter how much an absence counts, from 0 to 10.", 10],
+    ["lateWeight", "Enter how much a late counts, from 0 to 10.", 10],
     [
         "consultAfter",
-        "Consult after (absences)",
         "Enter the absences after which a student is asked to consult, from 0 to 100.",
         100,
     ],
-    [
-        "dropAfter",
-        "Drop after (absences)",
-        "Enter the absences after which a student is dropped, from 0 to 100.",
-        100,
-    ],
+    ["dropAfter", "Enter the absences after which a student is dropped, from 0 to 100.", 100],
 ];
 
 function check(values) {
     const errors = {};
-    for (const [name, , message, high] of FIELDS) {
+    for (const [name, message, high] of FIELDS) {
         const text = String(values[name]).trim();
         if (!/^\d+(\.\d+)?$/.test(text) || Number(text) > high) errors[name] = message;
     }
@@ -134,9 +129,11 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
                     </Field>
                     {on && (
                         <div className="grid gap-5 sm:grid-cols-2">
-                            {FIELDS.map(([name, label]) => (
+                            {FIELDS.map(([name]) => (
                                 <Field key={name} data-invalid={Boolean(errors[name])}>
-                                    <FieldLabel htmlFor={`${id}-${name}`}>{label}</FieldLabel>
+                                    <FieldLabel htmlFor={`${id}-${name}`}>
+                                        {ATTENDANCE_LABELS[name]}
+                                    </FieldLabel>
                                     <Input
                                         id={`${id}-${name}`}
                                         inputMode="decimal"

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsUsable;
+use App\Http\Middleware\EnsureGradesAreOpen;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,9 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // 60 requests a minute per user on every /api route (spec/api.md §3);
         // the limiters are in AppServiceProvider.
         $middleware->throttleApi();
-        // spec/api.md §2's account status and role checks, named for the routes.
+        // spec/api.md §2's account status and role checks, and §5.10's check of a
+        // finalized class, named for the routes.
         $middleware->alias([
             'account' => EnsureAccountIsUsable::class,
+            'grades.open' => EnsureGradesAreOpen::class,
             'role' => EnsureUserHasRole::class,
         ]);
         // The API has no sign-in page to send guests to: they get a 401.
