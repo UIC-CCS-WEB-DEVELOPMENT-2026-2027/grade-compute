@@ -6,6 +6,34 @@
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
+        version: "1.3.0",
+        date: "2026-12-23",
+        summary:
+            "Joining a class merges the tasks you already track, and parents only need the student's agreement.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Join a class you already track yourself, and your matching tasks merge into the professor's. A preview shows what merges, and you keep, pair or remove the rest.",
+                    "Try CompUGrade on the sign-in page, as a student or a professor, without an account.",
+                    "The class record opens in full screen, with a bar to edit the chosen cell, arrow keys to move between cells, and the count, sum and average of the cells you select.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "Professors can use their account as soon as they register.",
+                    "Parents are linked once the student agrees, by giving a link code or choosing Allow. Every parent can choose any of the three ways to link.",
+                    'Subjects you add yourself are marked "Your own subject" instead of "Not verified".',
+                    "In the class record, editing a task's details and deleting a task or session wait for Save.",
+                    "Updated packages that had security advisories.",
+                ],
+            ],
+            ["Removed", ["Administrator accounts and the school's verification of subjects."]],
+            ["Fixed", ["The class record keeps your unsaved changes and asks before you leave."]],
+        ],
+    },
+    {
         version: "1.2.0",
         date: "2026-12-03",
         summary:

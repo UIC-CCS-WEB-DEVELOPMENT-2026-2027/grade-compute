@@ -8,7 +8,40 @@ app went live with its back end. Items with no `(#n)` were committed straight to
 spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
 [`/changelog`](https://grade-compute.vercel.app/changelog).
 
-## [1.2.0] – 2026-12-03
+## [1.3.0] – 2026-12-23
+**Summary:** Joining a class merges the tasks you already track, parents link with the student's
+agreement alone, and the administrator role is gone.
+
+#### Added
+- Joining a class you already track yourself merges your matching tasks into the professor's, after
+  a preview where you keep, pair or remove the tasks with no match (#295)
+- Server commands to deactivate and reactivate an account, set a temporary password and rename a
+  subject (#296)
+- A sign-in page demo that visitors can try without an account (#274)
+- The class record in full screen, with a cell bar, keyboard movement between cells, a status bar
+  with Count, Sum and Average, and touch editing (#279 to #282)
+
+#### Changed
+- A professor's account works as soon as they register; students trust a class by its code
+  (#296)
+- A parent is linked once the student agrees, by giving a link code or choosing Allow, and every
+  parent can choose any of the three ways to link (#297)
+- "Not verified" is now "Your own subject" (#295)
+- Edit details, Delete task and Delete session in the class record wait for Save (#279)
+
+#### Removed
+- The administrator role: its accounts, screens, API and verification requests (#298, #299)
+
+#### Fixed
+- The class record keeps unsaved changes and asks before leaving; undo keys in a dialog no longer
+  change the sheet (#276)
+
+#### Security
+- Packages with security advisories updated in the front end and the back end (#293)
+
+<details>
+<summary><b>[1.2.0] – 2026-12-03</b> — The class record</summary>
+
 **Summary:** Professors keep their grades in a class record that works like their grading spreadsheet.
 
 #### Added
@@ -32,6 +65,8 @@ spec changes are logged in `SPEC.md` §11. The app shows the same list, in words
   cards; students' screens don't change (#264, #265)
 - Grades below passing and Consult or Drop are marked with words, not colour alone (#266)
 - The docs and the archive brought up to date after the class record (#267)
+
+</details>
 
 <details>
 <summary><b>[1.1.0] – 2026-12-02</b> — Professor, administrator and parent workspaces</summary>

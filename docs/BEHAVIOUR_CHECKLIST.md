@@ -1,8 +1,9 @@
 # CompUGrade — Behaviour Checklist
 
 A manual click-through of every flow, for every role, with the result the app gives **today**: the
-student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's,
-administrator's and parent's workspaces (sections P to R, T-JM-79). Walk through it before a release, and for
+student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's and
+parent's workspaces (sections P and R, T-JM-79). Section Q, the administrator's, went with that
+role (T-JM-116). Walk through it before a release, and for
 any flow a task touches. Behaviour changes only as a task describes; when one does, update the
 item in the same pull request.
 
@@ -18,15 +19,14 @@ marked with their number from `docs/AUDIT.md` §12.
    semester and the current one starts empty.
 3. Unless an item or its section says otherwise, sign in as the demo student: `ysa@student.edu`,
    `password123`. The other roles' demo accounts, also with `password123`: the professor
-   `maria@faculty.edu`, the administrator `admin@compugrade.edu` and the parent
-   `parent@compugrade.edu`.
+   `maria@faculty.edu` and the parent `parent@compugrade.edu`.
 4. Seed data:
    - **IT101 Computer Systems Servicing**: Prof. Maria Santos's class (section BSIT-2A), using her
      copy of the template, "Prof. Santos's IT Rule (70/30)": Classwork 70% (AT 70%, TLA 30%) and
      Exam 30%. Prelim has AT 1 (official 18/20), AT 2 (Ysa's custom task, self-reported 45/50),
      TLA 1 and the Prelim Exam (both empty). The target is 90.
    - **GE101 Purposive Communication**: Ysa's own subject (Prof. John Doe, BSIT-2B), on the
-     template "Standard IT Rule (70/30)", with a verification request waiting for the school.
+     template "Standard IT Rule (70/30)".
    - A parent, Liza Ang (`parent@compugrade.edu`), linked to Ysa as Mother.
    - **The demo roster**, only after `php artisan app:demo-roster` (not part of `--seed`):
      Maria's CS301 Systems Analysis and Design, BSCS-3A, with 40 made-up students, Prelim
@@ -53,10 +53,10 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A7 | Create Account with a bad email, a short password, a password with no uppercase, number or special character, and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Include an uppercase letter, a number, and a special character." / "Passwords do not match." |
 | A8 | Create Account with `ysa@student.edu` | "This email is already registered. Please log in." |
 | A9 | Create a **Student** account with valid details | Signed in and sent to `/student/dashboard`, with no subjects |
-| A10 | Create a **Professor** account | "Professor account created. Your workspace is coming soon." Not signed in |
-| A11 | Create a **Parent** account | "Parent account created. This workspace is not available yet." Not signed in |
-| A12 | Log in as `maria@faculty.edu` / `password123` | "Login verified. The Professor Workspace is coming soon." Not signed in |
-| A13 | Log in as `admin@compugrade.edu` or `parent@compugrade.edu` / `password123` | "Login verified. This workspace is not available yet." Not signed in |
+| A10 | Create a **Professor** account | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
+| A11 | Create a **Parent** account | Signed in and sent to `/parent`: "No linked students yet" |
+| A12 | Log in as `maria@faculty.edu` / `password123` | Goes to `/professor/classes` |
+| A13 | Log in as `parent@compugrade.edu` / `password123` | Goes to `/parent` |
 | A14 | Signed out, open `/student/rules` | Sent to `/`. After logging in, lands on `/student/rules` |
 | A15 | Signed out, open IT101's Subject Detail with `?term=midterm`, then log in | Lands on the same address, with Midterm selected |
 | A16 | Open an unknown address such as `/nope` | "This page doesn't exist", "The link may be wrong, or the page has moved.", and Go to the login page (or Go to the Dashboard when signed in). No sidebar |
@@ -105,11 +105,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | D1 | Open My Subjects | The same subjects table, plus a semester picker set to "First Semester · 2026–2027" |
 | D2 | Open the semester picker | The other semesters of the academic year are listed but disabled |
 | D3 | Add a subject (see E) | It appears here, in the current semester |
-| D4 | "Requests awaiting verification" | A card lists GE101 with "Waiting": "Waiting for the school to match it with your professor's class. You can use it meanwhile." A subject you add appears there too |
-| D5 | **(setup)** An administrator proposes linking GE101 to a professor's class | The card shows "Link proposed" first: "Your professor has this subject in CompUGrade. Link it to see official scores?", what linking changes, **Link it** and **Decline** |
-| D6 | **(setup)** Link it | GE101 is replaced by the professor's class, with its rule and official scores; your own tasks stay as custom tasks. The request leaves the card |
-| D7 | **(setup)** Decline | The request goes back to "Waiting" |
-| D8 | **(setup)** A rejected request | "Not verified": "The school couldn't verify this subject. You can keep using it.", with the school's note |
+| D4 | GE101 and IT101 in the table | GE101 is marked "Your own subject", as is a subject you add; IT101, a professor's class, isn't. Subject Detail shows the same badge |
 
 ## E. Add a subject, or join a class (Dashboard or My Subjects)
 
@@ -118,13 +114,14 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | E1 | Click "+ Add subject" | The form opens, on the "Add subject" tab. Program / section is filled with the student's section. The rule picker starts on the rule of the most recently added subject |
 | E2 | Clear all fields and click Add Subject | "Please enter your subject code.", "… subject name.", "… professor.", "… program / section." Focus goes to the first empty field |
 | E3 | Code `it101` | "You already have a subject with that code this semester." |
-| E4 | A valid new subject (code `cs201`, name, professor, section, rule) | The form closes. The row appears with the code in upper case, no grades, "No grades yet", and a "Waiting" request. It appears in the sidebar list |
+| E4 | A valid new subject (code `cs201`, name, professor, section, rule) | The form closes. The row appears with the code in upper case, no grades, "No grades yet" and "Your own subject". It appears in the sidebar list |
 | E5 | Open the new subject | Its Subject Detail works. Prelim says "No Prelim tasks yet", with Add custom task |
 | E6 | Cancel | The form closes and nothing is added |
 | E7 | "Join with a class code" tab: Find class with the code empty | "Please enter your class code." |
 | E8 | Find class with a wrong code | "This code isn't valid. Ask your professor for a new one." |
-| E9 | **(setup)** Find class with a professor's class code, then Join class | The class is shown first (subject, professor, section, semester, rule). Joining adds it with the professor's tasks and official scores, locked |
-| E10 | **(setup)** The same, when you already added a subject with that code this semester | It lists what linking changes, and the button reads "Link and join" |
+| E9 | **(setup)** Find class with a professor's class code | The class is shown first (subject, professor, section, semester, rule). With subjects of your own this semester, and none with its code, it asks "Do you already track this class yourself?": the one with the same title (if any), "Yes, another one" or "No, just join". No, just join, then Join class: it's added with the professor's tasks and official scores, locked |
+| E10 | **(setup)** The same, when you already added a subject with that code this semester | "You already added &lt;code&gt; yourself this semester, so joining links it to this class." "Link &lt;code&gt; to &lt;professor&gt;'s class" lists the tasks that merge ("Merged (n)"), each task with no match ("Not matched (n)": Keep as my own task, Pair with one of the professor's, or Remove), and what else changes. Link and join: merged and paired tasks show once, with the official score, or your own score until the professor gives one; kept tasks stay as custom tasks; your own subject is gone |
+| E10a | **(setup)** The same, but the professor adds a task before you press Link and join | Nothing is saved, and the preview shows the class as it is now |
 | E11 | Find class with IT101's code (Ysa is already in it) | "You're already in this class." |
 
 ## F. Remove a subject (sidebar)
@@ -133,7 +130,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | --- | --- | --- |
 | F1 | Expanded sidebar, My Subjects list: click the delete icon next to a subject | The "Remove this subject?" dialog opens |
 | F2 | Cancel, Escape, or click the backdrop | The dialog closes and the subject stays |
-| F3 | Confirm | The subject leaves every list. For your own subject, its verification request goes too |
+| F3 | Confirm | The subject leaves every list. The professor's class itself stays |
 | F4 | Remove the subject whose page is open | Goes to `/student/dashboard` |
 
 ## G. Subject Detail (IT101)
@@ -254,7 +251,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Waiting for the school". Decline: "Not approved" |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved" |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
 
 ## N. QA panel (test site build only)
@@ -288,7 +285,7 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | # | Do | Expect |
 | --- | --- | --- |
 | P1 | Log in as Maria | Lands on `/professor/classes`: "Classes", the Semester picker on First Semester 2026–2027, and IT101 · BSIT-2A, Computer Systems Servicing, Prof. Santos's IT Rule (70/30), "1 student". The sidebar lists "IT101 BSIT-2A" under Classes |
-| P2 | Open another role's address, such as `/student/dashboard` or `/admin` | Back to `/professor/classes` |
+| P2 | Open another role's address, such as `/student/dashboard` or `/parent` | Back to `/professor/classes` |
 | P3 | New class, with every field empty | "Please enter the subject code." (and the subject name and the section) under the fields; nothing is made |
 | P4 | New class: code e2e301, any name, section BSIT-3C, 3 units, the rule | Opens the new class, its code in capitals. Students tab: "Class code" with an 8-character code and Copy |
 | P5 | Copy, New code, then Turn off | "Code copied."; another code; then "Joining is off. Make a new code to let students join again." |
@@ -317,49 +314,23 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | P26 | Class details: choose another rule, Save changes | "Change this class's rule?", with Keep the rule and Change rule |
 | P27 | Delete this class, on IT101 | "Remove the students first, then delete the class." |
 | P28 | Grade Rules (`/professor/rules`): change Prof. Santos's IT Rule and save | "Update this rule for every class?" listing IT101 with "1 student", with Save as new rule and Update anyway |
-| P29 | **(setup)** Register as a professor, then sign in | Only "Waiting for approval" ("Your professor account is waiting for an administrator's approval.") with Log Out, on every address, until an administrator approves it |
-
-## Q. Administrator (`/admin…`)
-
-Sign in as the demo administrator: `admin@compugrade.edu`, `password123`. The end-to-end tests
-for this section are `frontend/e2e/admin.spec.js`.
-
-| # | Do | Expect |
-| --- | --- | --- |
-| Q1 | Log in | Lands on `/admin`, "Overview". Waiting for you: Professors waiting for approval 0, Verification requests waiting 1, Parent link requests waiting 0. Accounts by role: 1 each. Each count links to its page |
-| Q2 | Professors | "No professors waiting" ("New professor accounts wait here for your approval.") |
-| Q3 | **(setup)** A professor who registered: Approve; another: Reject (confirm) | "&lt;name&gt; can now use the professor workspace." / "Reject &lt;name&gt;?", with Keep waiting and Reject account; the rejected one's sign-in says "This account is deactivated. Contact your school's administrator." |
-| Q4 | Requests | Ysa Ang's GE101 Purposive Communication, BSIT-2B, Prof. John Doe, "Waiting", with Link to a class and Reject |
-| Q5 | Link to a class, on GE101 | "Link to a professor's class", searching GE101: "No professor's class matches "GE101". A request whose class isn't in CompUGrade yet stays waiting." Search IT101: IT101 · BSIT-2A · Prof. Maria Santos. Propose link with none chosen: "Choose a class."; with IT101: "This student is already in that class." |
-| Q6 | Reject GE101 with an empty note, then with a note | "Write a note for the student."; then the request is "Not verified" with the note, and Ysa's My Subjects shows it with the school's note |
-| Q7 | Accounts: search "ysa", Role Student; open Ysa Ang | Her email, role, status, registration date and BSIT-2A, and Parent links: Liza Ang, Mother, Approved |
-| Q8 | Deactivate Ysa (confirm), then Reactivate (confirm) | "Deactivate Ysa Ang?"; her sign-in says "This account is deactivated. Contact your school's administrator."; after Reactivate she signs in |
-| Q9 | Temporary password for Ysa: "short", then a valid one | F1's password messages; then "They must choose a new password when they next sign in." Ysa's next sign-in shows only "Choose a new password" |
-| Q10 | Your own account | No Deactivate |
-| Q11 | New administrator with `admin@compugrade.edu` | "An account already uses this email." |
-| Q12 | Classes: Kind Student-made; then open IT101 | GE101 marked "Student-made". IT101: subject, section, semester, Prof. Maria Santos and the rule, and "Students (1)": Ysa Ang, with no scores or grades |
-| Q13 | Subjects: Edit IT101 to GE101 / Purposive Communication | "A subject with this code and name already exists."; a real edit says "Saved &lt;code&gt; &lt;name&gt;." and shows on every class of the subject |
-| Q14 | Parent links, Show Waiting for approval | "No parent link requests" ("A request shows here once the student has agreed to it."); Show All lists Liza Ang, Mother, Approved |
-| Q15 | **(setup)** A waiting parent link: Approve; another: Reject with a note | "&lt;parent&gt; can now follow &lt;student&gt;'s official grades." / "&lt;parent&gt;'s request was rejected." |
-| Q16 | Ysa's account: Remove the link with Liza Ang (confirm) | "The link with Liza Ang was removed."; Liza's `/parent` says "No linked students yet" |
-| Q17 | Activity | Each action above, newest first, with its administrator and Manila date and time. Filters: Administrator, Action, From and To (an end before the start: "The end date must be on or after the start date.") |
+| P29 | Register as a professor | Signed in at once, on "Classes" with none yet; New class works |
 
 ## R. Parent (`/parent…`)
 
 Sign in as the demo parent: `parent@compugrade.edu`, `password123` (Liza Ang, linked to Ysa as
-Mother; her link variant is guardian details). The end-to-end tests for this section are
-`frontend/e2e/parent.spec.js`.
+Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`.
 
 | # | Do | Expect |
 | --- | --- | --- |
 | R1 | Log in | Lands on `/parent`, "Students". Ysa Ang's card: "BSIT-2A · your mother", First Semester 2026–2027: IT101 Computer Systems Servicing, 90%, Passing. GE101 is Ysa's own subject and doesn't show. The sidebar lists Ysa Ang under Students |
-| R2 | Link a student, with empty fields | Only Relationship, Student number, Your full name and Your email; "Relationship is required." and the others' messages |
-| R3 | Link a student: Mother, 2026-0004, a name Ysa didn't enter, any email | "These details don't match a student's guardian details. Ask the student to check their Settings." |
-| R4 | Link a student: Mother, 2026-0004, Liza Ang, `parent@compugrade.edu` | "You're already linked to this student, or waiting for the school to confirm." |
+| R2 | Link a student: each of "How do you want to link?", with empty fields | Link code: Relationship and Link code. Guardian details: Relationship, Student number, Your full name and Your email. Name and student number: Relationship, Student's full name and Student number. "Relationship is required." and the others' messages |
+| R3 | Guardian details: Mother, 2026-0004, a name Ysa didn't enter, any email | "These details don't match a student's guardian details. Ask the student to check their Settings." |
+| R4 | Guardian details: Mother, 2026-0004, Liza Ang, `parent@compugrade.edu` | "You're already linked to this student, or waiting for them to confirm." |
 | R5 | Open Ysa Ang | `/parent/students/<id>`: the Semester picker (last academic year's and this one's), IT101 with "Prof. Maria Santos · BSIT-2A", 90%, Passing, and View grades |
 | R6 | View grades for IT101 | "IT101 Computer Systems Servicing", Prelim, Midterm and Finals; "Prelim grade" and "Final grade" 90%, Passing. Classwork · AT · 49%: AT 1 18 / 20; TLA 1 and Prelim Exam "No score yet". Ysa's own AT 2 and her self-reported scores don't show, and nothing can be typed |
 | R7 | Choose Second Semester 2025–2026 | "No official subjects in Second Semester 2025–2026" |
 | R8 | Open `/parent/students/999999` | "This student isn't available" ("The link may have been removed, or it isn't approved yet.") with Back to Students |
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
-| R10 | **(setup)** A parent whose variant is a link code, with a student's code | Only Relationship and Link code. A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Request sent. The school will check it.", and Requests: "Waiting for the school to confirm" |
+| R10 | **(setup)** Link code, with a code a student made; then the other two ways | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." The other two: "Request sent. The student will check it.", and Requests: "Waiting for the student to confirm" until the student's Allow |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |

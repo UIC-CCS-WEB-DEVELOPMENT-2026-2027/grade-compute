@@ -131,6 +131,13 @@ Two smaller points for the same change:
 
 ## 5. Linking a parent (PR5)
 
+> **Since 2026-12-23 (T-JM-115, T-JM-117):** the school's check described below is gone with the
+> administrator role. The student's agreement alone links a parent: giving the link code, or
+> choosing Allow. Every parent can use all three ways, the A/B test (§6) has ended, and
+> `profiles.parent_link_variant` is dropped. What's lost: nobody checks that the person is really
+> the parent; only the student, who knows them, does. The rest of this section is the review as
+> written.
+
 **A parent's authority ends when the student turns 18.** RA 6809 sets majority at eighteen (§1,
 amending Family Code Art. 234), and emancipation "shall terminate parental authority over the
 person and property of the child" (§3, amending Art. 236). Most college students are 18 or older.
