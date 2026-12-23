@@ -13,7 +13,7 @@ import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { GradeStatusBadge } from "@/features/parent/components/GradeStatusBadge";
+import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjectView";
 import { getOfficialSubjects, getPortalSemesters } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";

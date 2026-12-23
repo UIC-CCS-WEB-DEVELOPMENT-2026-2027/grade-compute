@@ -4,7 +4,7 @@
 // "No score yet". Nothing the student entered themselves is here.
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TermNavigation } from "@/components/TermNavigation";
-import { GradeStatusBadge } from "@/features/parent/components/GradeStatusBadge";
+import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { getSubjectTerm } from "@/features/parent/lib/portal";
 import { formatGrade } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";

@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { GradeStatusBadge } from "@/features/parent/components/GradeStatusBadge";
+import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { getOfficialSubjects } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
