@@ -273,7 +273,7 @@ after `created_at` while the class isn't finalized. The question and the reply s
 
 Unique on (`class_session_id`, `enrolment_id`). Attendance never changes a grade.
 
-**`verification_requests`** (history only: nothing reads or writes it since T-JM-117)
+**`verification_requests`** (history only: nothing writes it since T-JM-117, and only the account export reads it)
 
 Until 2026-12-23 a student-made class waited here for an administrator to link it to its
 professor's class. The rows are kept.
