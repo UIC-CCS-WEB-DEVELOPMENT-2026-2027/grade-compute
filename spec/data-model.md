@@ -118,7 +118,7 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `computation_rule_id` | foreign key to `computation_rules`, restrict on delete | A rule in use can't be deleted without a replacement (F10) |
 | `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`, and a student-made one, the student's own subject, is `pending`; a link replaces it with an enrolment in the professor's class (`spec/roles/professor.md` §6). `rejected` is no longer used (T-JM-117) |
 | `join_code` | string(8), null, unique | Professor's classes only. Null when turned off |
-| `grade_status` | enum: `entering`, `under_review`, `finalized`, default `entering` | `[PLANNED]` (T-JM-120, as are the next three): `spec/roles/professor.md` §15. A student-made class stays `entering` |
+| `grade_status` | enum: `entering`, `under_review`, `finalized`, default `entering` | `[BUILT]` (T-JM-120, as are the next three): `spec/roles/professor.md` §15. A student-made class stays `entering` |
 | `released_at` | timestamp, null | When the grades were released for review; kept by a reopening |
 | `review_until` | date, null | The date students see. Nothing happens by itself when it passes |
 | `finalized_at` | timestamp, null | Cleared by a reopening |
@@ -207,7 +207,7 @@ whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4).
 A row is written only when a saved official score changes or is cleared; entering a first score
 isn't a change. Rows are never edited.
 
-**`grade_status_changes`** `[PLANNED]` (T-JM-120; every move of a class's grade status)
+**`grade_status_changes`** `[BUILT]` (T-JM-120; every move of a class's grade status)
 
 | Column | Type | Notes |
 | --- | --- | --- |

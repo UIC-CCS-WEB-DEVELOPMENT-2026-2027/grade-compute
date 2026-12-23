@@ -2,7 +2,7 @@
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
 `AGENTS.md` §2, logged in `SPEC.md` §11. Built in the role workflow (T-JM-62 to T-JM-79), except
-§12 (Excel), §15 (Final grades) and §16 (Questions), which are `[PLANNED]`. §8–§12 add the settings and tools that match the grading
+§12 (Excel) and §16 (Questions), which are `[PLANNED]`. §8–§12 add the settings and tools that match the grading
 sheets teachers use today (owner decision, 2026-12-01).
 
 The professor creates classes with their own computation rules, lets students in, creates the
@@ -288,7 +288,7 @@ opened this. Look at the link again."
 - See or change another professor's classes, tasks or scores.
 - See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6), except a
   score a student includes in a question (§16, `[PLANNED]`).
-- Change anything in a class whose grades are finalized, without reopening it (§15, `[PLANNED]`).
+- Change anything in a class whose grades are finalized, without reopening it (§15).
 - Write a score in a student-made class.
 - Change a subject's code or name for another professor's classes (a server command does,
   `SPEC.md` §6).
@@ -524,7 +524,7 @@ recommended one, read on the server).
 | Route | Screen |
 | --- | --- |
 | `/professor/classes` | Classes list, with a semester picker and "New class" |
-| `/professor/classes/:classId` | One class: Students, Class record and Class settings tabs (`?tab=students`, `scores`, `settings`; `?tab=attendance` opens the class record), and a Final grades tab (`?tab=grades`, §15, `[PLANNED]`) |
+| `/professor/classes/:classId` | One class: Students, Class record and Class settings tabs (`?tab=students`, `scores`, `settings`; `?tab=attendance` opens the class record), and a Final grades tab (`?tab=grades`, §15) |
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | The rule pages (F10) |
 | `/settings` | Settings (F14) |
 
@@ -541,7 +541,7 @@ follows F23's empty-state and "couldn't load" pattern, with the wording in §2 t
 - notifying students or parents when scores are posted (`SPEC.md` §8)
 - several professors on one class
 
-## 15. Final grades — `[PLANNED]` (T-JM-120)
+## 15. Final grades — `[BUILT]` (T-JM-120)
 
 A class's grades have one of three statuses, and only its professor moves them, on the **Final
 grades** tab (`?tab=grades`). Dates never move them.
