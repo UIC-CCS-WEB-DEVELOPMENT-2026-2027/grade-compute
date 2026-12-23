@@ -1225,6 +1225,156 @@ owner makes its decisions during implementation.
   - run locally, `npx playwright test` starts the API on a database of its own, made fresh with the seed data before each run, as CI does (`DB_CONNECTION=sqlite`, a separate file, `migrate:fresh --seed`), and never reads or writes the developer's database; an API already running on port 8000 isn't reused for it
   - the e2e suite passes twice in a row locally, and in CI; `AGENTS.md` §4's Test row says where the local runs keep their data
 
+## redesign
+
+The redesign and Simple view: design in `docs/proposals/ui-redesign.md`, steps in
+`docs/proposals/ui-redesign-plan.md` (owner approved, 2026-12-24). T-JM-130 to T-JM-143 go into the
+redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
+
+### T-JM-129 · Spec text: the redesign, Simple view and the Help page
+
+- State: todo
+- Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 1. After PR #309. Into `main`
+- Done when:
+  - `docs/proposals/ui-redesign-spec.md` holds the exact before and after of every change, and the owner has approved and confirmed it (`AGENTS.md` §2)
+  - it is applied, with its line in `SPEC.md` §11
+
+### T-JM-130 · The redesign's tokens, sidebar, header and shared parts
+
+- State: todo
+- Areas: shared (`index.css`, `components/`, `components/ui/`); layout; subjects (a new RemoveSubjectDialog)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 2. After T-JM-129 and T-JM-127. The first into the redesign branch
+- Done when:
+  - the tokens are the design's §3.1, and a test measures every text pair at 4.5:1 or more
+  - the sidebar, header, footer, cards, tables, badges and gauge have the new look, with every feature of the frame still there
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-131 · Redesign the Dashboard and My Subjects
+
+- State: todo
+- Areas: dashboard; subjects; history
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 3. After T-JM-130
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-132 · Redesign Subject Detail
+
+- State: todo
+- Areas: subject-detail; term-records; subjects; history; shared (`EvidenceFiles`, `ScoreQuestionText`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 4. After T-JM-131
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen, in all three grade stages
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-133 · Redesign the sandbox
+
+- State: todo
+- Areas: sandbox; shared (`SandboxSubjectPicker`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 5. After T-JM-132
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-134 · Redesign Grade Rules
+
+- State: todo
+- Areas: grade-rules
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 6. After T-JM-133
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen, for the student and the professor
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-135 · Redesign Settings, sign-in and the screens not drawn
+
+- State: todo
+- Areas: settings; auth; changelog; shared (`NotFound`, `ErrorBoundary`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 7. After T-JM-134
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-136 · A Help page for every role
+
+- State: todo
+- Areas: layout; settings; a new `features/help/`; app (`App.jsx`, `roles.js`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 8. F30 (`spec/features.md`). After T-JM-135. Closes T-3 and AUDIT B2
+- Done when:
+  - `/help` works as F30 says, for each role, and both Help pop-ups are gone
+  - no answer promises something the app doesn't do
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-137 · Redesign the professor workspace
+
+- State: todo
+- Areas: professor
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 9. After T-JM-136
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen
+  - the class record changes in colour only, and its own tests are unchanged
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-138 · Redesign the parent portal
+
+- State: todo
+- Areas: parent
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 10. After T-JM-137
+- Done when:
+  - everything in the design's §4 row for it is still there, each covered by a test that passed on the old screen
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-139 · Simple view: the setting, the menu, Home and My Subjects
+
+- State: todo
+- Areas: a new `features/simple-view/` and `pages/student/simple/`; subjects; settings; layout; shared (`hooks/`, `lib/simpleView.js`); app; backend-api (`UpdateProfileRequest`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 11. F29 (`spec/features.md`). After T-JM-138
+- Done when:
+  - `view: simple` is saved on the account and only a student's screens follow it
+  - the menu, Home and My Subjects work as F29 says
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-140 · Simple view: Subject Detail
+
+- State: todo
+- Areas: simple-view; term-records; subject-detail; subjects; shared (`lib/simpleView.js`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 12. F29. After T-JM-139 and T-JM-127
+- Done when:
+  - Subject Detail works as F29 says, in all three grade stages
+  - the same record shows the same teacher's grade in both views
+  - ten scores saved one after another stay inside 60 requests
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-141 · Simple view: My Goal, Help and the switch
+
+- State: todo
+- Areas: simple-view; sandbox (`lib/sandbox.js`); help; settings; app; tooling (`e2e/`, `scripts/screenshots.mjs`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 13. F29. After T-JM-140
+- Done when:
+  - My Goal works as F29 says, and scoring the numbers it shows always reaches the goal
+  - settings made in Standard change nothing in it, and are kept
+  - the switch is in Settings, Display, for students
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-142 · Simple view when registering
+
+- State: todo
+- Areas: auth; backend-api (`RegisterRequest`, `AuthController`)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 14. F29 and `spec/api.md` §5.1. After T-JM-141
+- Done when:
+  - a new student can choose Standard or Simple, and the first screen is already in that view
+  - every touched screen is checked at 375, 768, 1024 and 1440, and at 320 with Easier reading on; every check passes
+
+### T-JM-143 · Launch the redesign
+
+- State: todo
+- Areas: docs/; CHANGELOG.md; changelog; AGENTS.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: `docs/proposals/ui-redesign.md`; steps in `docs/proposals/ui-redesign-plan.md`, Task 15. After T-JM-142. Into the redesign branch, then that branch into `main` as one merge commit
+- Done when:
+  - the behaviour checklist covers the new screens and has been walked through for each role
+  - `SPEC.md` marks F29 and F30 `[BUILT]` through its protocol
+  - the owner has tried each role, and the redesign is live
+
 ---
 
 ## Locks
