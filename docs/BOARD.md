@@ -806,6 +806,13 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: Owner idea, 2026-12-23 (`docs/proposals/remove-admin-role.md`): a parent follows a student without registering. To be specified with the owner before work starts
 - Done when: to be specified with the owner: how the device is recognised, how the student ends the link, and what happens when the device is lost
 
+### T-JM-128 · Consent for students under 18
+
+- State: proposed
+- Areas: to be set with its spec (likely auth, backend-api, backend-data with LOCK-data; SPEC.md with LOCK-spec)
+- Spec: owner decision, 2026-12-24 (`docs/proposals/ui-redesign.md` §10): Simple view invites younger students, and the privacy review (T-JM-27) covers minors only for parent links. Related to T-JM-48. Before Simple view is promoted to elementary schools
+- Done when: to be specified with the owner, checked against the Data Privacy Act and the National Privacy Commission's guidance: whether a student under 18 can agree to the privacy notice themselves or a parent or the school must, how the app learns that a student is under 18 without collecting more than it needs, and what happens to accounts that already exist
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
