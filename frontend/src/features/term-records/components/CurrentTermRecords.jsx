@@ -11,21 +11,20 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { toTaskList, updateTermTasks, withStudentScore } from "@/lib/grades";
+import { toTaskList, updateTermTasks } from "@/lib/grades";
 import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { validateScore } from "@/lib/scores";
 import { canAsk, questionsAbout } from "@/lib/questions";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
-import { describeApiError } from "@/services/apiErrors";
-import { addCustomTask, saveScore } from "@/services/enrolments";
+import { addCustomTask } from "@/services/enrolments";
 import { fetchMyQuestions } from "@/services/questions";
 import { cn } from "@/lib/utils";
 import { AskAboutScoreDialog } from "./AskAboutScoreDialog";
 import { QuestionDialog } from "./QuestionDialog";
 import { TermTaskRow } from "./TermTaskRow";
+import { useScoreSaver } from "../hooks/useScoreSaver";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
 // The API's field names for a custom task, and the form's messages.
@@ -70,9 +69,7 @@ function TaskGroup({ title, description, markClassName, children }) {
 // criterion's id in each term.
 // enrolment: the subject's record from the API. onEnrolmentChange(update):
 // changes the page's copy, so the gauges and the chart follow at once.
-// A score shows as soon as it's committed and is then saved; if the API
-// says no (422) it goes back, and if the API can't be reached it stays, with
-// Try again.
+// Scores are checked and saved by useScoreSaver.
 // Once the final grades are released the tasks are in two groups, and a closed
 // subject has nothing to type in or add (F27). onRefused(): a change was
 // refused because the subject has just closed (403), so the page reads it again.
@@ -84,12 +81,17 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const [taskCategory, setTaskCategory] = useState("");
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
-    const [saveError, setSaveError] = useState("");
     const [addTaskError, setAddTaskError] = useState("");
-    const [invalidScoreId, setInvalidScoreId] = useState("");
-    // Score saves on their way, and the last one that couldn't reach the API.
-    const [savingScores, setSavingScores] = useState(0);
-    const [unsavedScore, setUnsavedScore] = useState(null);
+    const {
+        saveError,
+        invalidScoreId,
+        savingScores,
+        unsavedScore,
+        checkScore,
+        saveTaskScore,
+        retry,
+        clearError,
+    } = useScoreSaver({ enrolment, termKey: termKey(term), onEnrolmentChange, onRefused });
     const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
@@ -132,65 +134,6 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     // Changes one criterion's tasks in this term, on the page's copy.
     function changeTasks(criterionId, update) {
         onEnrolmentChange((record) => updateTermTasks(record, termKey(term), criterionId, update));
-    }
-
-    function replaceTask(criterionId, taskId, task) {
-        changeTasks(criterionId, (tasks) =>
-            tasks.map((item) => (item.id === taskId ? task : item)),
-        );
-    }
-
-    // Checks a typed score. Shows the problem and returns false if it is not
-    // valid, so the keystroke is rejected (or the save is skipped).
-    function checkScore(criterionId, taskId, value) {
-        const selectedAssessment = tasksFor(criterionId).find((task) => task.id === taskId);
-        const scoreId = `${criterionId}-${taskId}`;
-
-        if (hasOfficialScore(selectedAssessment)) {
-            setInvalidScoreId(scoreId);
-            setSaveError("This score is locked because it was recorded by a professor.");
-            return false;
-        }
-
-        const check = validateScore(value, selectedAssessment?.maxScore);
-        if (!check.ok) {
-            setInvalidScoreId(scoreId);
-            setSaveError(`Enter a score between 0 and ${check.maxScore}.`);
-            return false;
-        }
-
-        setInvalidScoreId("");
-        setSaveError("");
-        return true;
-    }
-
-    // Saves a score. Called by DraftInput when the box loses focus (or on
-    // Enter), not on every keystroke, so the grade and the target
-    // celebration only update once the student has finished typing.
-    async function saveTaskScore(criterionId, taskId, text) {
-        if (!checkScore(criterionId, taskId, text)) return;
-        const saved = tasksFor(criterionId).find((task) => task.id === taskId);
-        replaceTask(criterionId, taskId, withStudentScore(saved, text));
-        setUnsavedScore(null);
-        setSavingScores((count) => count + 1);
-        try {
-            replaceTask(criterionId, taskId, await saveScore(enrolment.id, taskId, text));
-        } catch (failure) {
-            const problem = describeApiError(failure);
-            if (!problem) return;
-            setInvalidScoreId(`${criterionId}-${taskId}`);
-            if (problem.status === 422 || problem.status === 403) {
-                // The API said no: back to the saved score, with its reason.
-                replaceTask(criterionId, taskId, saved);
-                setSaveError(problem.fieldErrors.studentReportedScore ?? problem.message);
-                if (problem.status === 403) onRefused?.();
-            } else {
-                setSaveError(problem.message);
-                if (problem.canRetry) setUnsavedScore({ criterionId, taskId, text });
-            }
-        } finally {
-            setSavingScores((count) => count - 1);
-        }
     }
 
     async function submitCustomTask(event) {
@@ -369,7 +312,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                             variant={showAddTask ? "outline" : "default"}
                             className="shrink-0"
                             onClick={() => {
-                                setSaveError("");
+                                clearError();
                                 setAddTaskError("");
                                 setShowAddTask((shown) => !shown);
                             }}
@@ -539,7 +482,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                     <Button
                                         type="button"
                                         onClick={() => {
-                                            setSaveError("");
+                                            clearError();
                                             setAddTaskError("");
                                             setShowAddTask(true);
                                             setTaskFormFocus((count) => count + 1);
@@ -593,18 +536,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                             {saveError}
                         </p>
                         {unsavedScore && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                    saveTaskScore(
-                                        unsavedScore.criterionId,
-                                        unsavedScore.taskId,
-                                        unsavedScore.text,
-                                    )
-                                }
-                            >
+                            <Button type="button" variant="outline" size="sm" onClick={retry}>
                                 Try again
                             </Button>
                         )}
