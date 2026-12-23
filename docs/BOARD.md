@@ -970,7 +970,7 @@ owner makes its decisions during implementation.
 - State: todo
 - Areas: set by its spec (a new feature folder, backend-api, backend-data)
 - Spec: M5 (CP3, 2026-11-29; `docs/proposals/README.md`); `docs/proposals/meeting-week1.md`. Not in `SPEC.md` yet: its spec comes first, through the protocol. After the role workspaces it connects (T-JM-9 to T-JM-11) and the privacy review (T-JM-27)
-- Done when: students, professors, parents and administrators can message each other as the approved spec describes, including a professor's comments and follow-ups on a grade; who may message whom follows `SPEC.md` §6
+- Done when: students, professors and parents can message each other as the approved spec describes, including a professor's comments and follow-ups on a grade; who may message whom follows `SPEC.md` §6
 
 ### T-JM-37 · Complaints and tickets for disputed scores
 
@@ -984,7 +984,7 @@ owner makes its decisions during implementation.
 - State: todo
 - Areas: set by its spec (layout, backend-api, backend-data)
 - Spec: M5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol
-- Done when: any signed-in user can send a problem report (what happened, and on which page) to the administrators from a "Report a problem" button, and the administrators see the reports; QA bug reports move to it (T-JM-47)
+- Done when: any signed-in user can send a problem report (what happened, and on which page) to the CompUGrade team (the project owner and the developers; owner decision, 2026-12-23, since the administrator role goes) from a "Report a problem" button; its spec says how the team reads the reports, for example with a server command, as `qa:report` does; QA bug reports move to it (T-JM-47)
 
 ### T-JM-40 · First-time tutorial and Help button
 
