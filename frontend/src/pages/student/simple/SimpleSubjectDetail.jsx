@@ -3,7 +3,7 @@
 // More.
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { BookOpenIcon, LockIcon, TargetIcon } from "lucide-react";
+import { LockIcon, TargetIcon } from "lucide-react";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -15,6 +15,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NeedsRule } from "@/features/simple-view/components/NeedsRule";
 import { SimpleGrade } from "@/features/simple-view/components/SimpleGrade";
 import { SimpleGradeReview } from "@/features/simple-view/components/SimpleGradeReview";
 import { SimpleMore } from "@/features/simple-view/components/SimpleMore";
@@ -106,18 +107,7 @@ function Subject({ detail }) {
                     className="mb-0"
                 />
             )}
-            {!rule && (
-                <EmptyState
-                    title="This subject needs a grading rule"
-                    description="Its rule was deleted. Choose another one to see your grade."
-                    actions={
-                        <Link to="/student/rules" className={cn(buttonVariants(), "no-underline")}>
-                            <BookOpenIcon data-icon="inline-start" aria-hidden="true" />
-                            Choose a rule
-                        </Link>
-                    }
-                />
-            )}
+            {!rule && <NeedsRule />}
             {!detail.isReleased && rule && (
                 <SimpleGrade enrolment={enrolment} termKey={termKey} goal={detail.targetGrade} />
             )}
