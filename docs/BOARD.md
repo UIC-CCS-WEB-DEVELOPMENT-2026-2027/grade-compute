@@ -732,7 +732,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-119 · Spec text: the end of the semester
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_docs-spec-semester-end
+- State: done in PR #301
 - Areas: SPEC.md, spec/ (LOCK-spec); docs/proposals/
 - Spec: `docs/proposals/semester-end-review.md` (owner approved, 2026-12-23); steps in `docs/proposals/semester-end-review-plan.md`, Task 1. After T-JM-118. The first of T-JM-119 to T-JM-124, stacked and merged in order
 - Done when:
@@ -741,7 +741,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-120 · Professor: release, finalize and reopen a class's grades
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-class-grade-status
+- State: done in PR #302
 - Areas: professor; services (`classes.js`); grade-rules (the locked rule); backend-api; a migration (LOCK-data)
 - Spec: `docs/proposals/semester-end-review.md` §3; steps in `docs/proposals/semester-end-review-plan.md`, Task 2. After T-JM-119
 - Done when:
@@ -752,7 +752,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-121 · Student: final grades by status, and past semesters
 
-- State: claimed by June-05 on 2026-12-23, branch Manla_feat-grades-by-status
+- State: done in PR #303
 - Areas: dashboard; subjects; subject-detail; term-records; sandbox; history; layout (Sidebar); parent; shared (`frontend/src/lib/`); services; backend-api
 - Spec: `docs/proposals/semester-end-review.md` §4 and §5; steps in `docs/proposals/semester-end-review-plan.md`, Task 3. After T-JM-120
 - Done when:
@@ -1226,5 +1226,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-112 and T-JM-119 since 2026-12-23
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
