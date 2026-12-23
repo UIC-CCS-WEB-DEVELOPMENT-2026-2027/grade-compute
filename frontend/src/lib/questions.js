@@ -1,13 +1,18 @@
 // Questions about a score (F28): what their status is called, and which ones
 // a task or a cell has. A question's status comes from the API.
 
-// The student's words, on the task's row and in the question.
-export const STUDENT_STATUS = {
+const STUDENT_STATUS = {
     sent: "Sent",
     seen: "Seen by your professor",
     answered: "Answered",
     closed: "Closed when grades were finalized",
 };
+
+// The student's words, on the task's row and in the question. teacherWord:
+// what the screen calls the professor (useTeacherWord).
+export function describeStudentStatus(status, teacherWord = "professor") {
+    return STUDENT_STATUS[status].replace("professor", teacherWord);
+}
 
 // The professor's words, on the Final grades tab.
 export const PROFESSOR_STATUS = {

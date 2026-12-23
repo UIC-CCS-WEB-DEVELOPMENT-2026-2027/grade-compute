@@ -8,10 +8,18 @@ import {
     calculateUnofficialFinalGrade,
     calculateUnofficialGrade,
     getOfficialAssessments,
+    toTaskList,
 } from "./grades.js";
+import { formatGrade } from "./format.js";
 import { getClosedMessage, getGradeStage, showsExpected } from "./gradeStatus.js";
 import { getGradeStatus, getRuleSettings } from "./ruleSettings.js";
+import { toNumber } from "./number.js";
 import { TERM_KEYS } from "./terms.js";
+
+// A grade as Simple view writes it: "72.4%".
+export function showGrade(grade) {
+    return formatGrade(grade, { decimals: 1 });
+}
 
 // Whether the teacher has entered a score, in one term or in any. A rule that
 // counts empty tasks as zero gives an official grade before that, which would
@@ -41,6 +49,30 @@ export function getShownGrade(enrolment, termKey = null) {
         if (mine !== null) return { grade: mine, source: "mine" };
     }
     return { grade: null, source: null };
+}
+
+// A term's grade with the student's own scores, for the small line beside the
+// teacher's grade: null when it reads the same, when it is the grade shown
+// already, or once the final grades are released.
+export function getMyOtherGrade(enrolment, termKey) {
+    const { grade, source } = getShownGrade(enrolment, termKey);
+    if (source !== "teacher" || !showsExpected(enrolment)) return null;
+    const mine = calculateUnofficialGrade(enrolment, termKey, enrolment.rule);
+    return mine === null || showGrade(mine) === showGrade(grade) ? null : mine;
+}
+
+// The term a subject opens on: the last one with a score of either kind, or
+// the first. terms: the class's (getClassTerms).
+export function getLatestTermKey(enrolment, terms) {
+    const hasScore = ({ key }) =>
+        Object.values(enrolment.grades?.[key] ?? {})
+            .flatMap(toTaskList)
+            .some(
+                (task) =>
+                    toNumber(task.officialScore) !== null ||
+                    toNumber(task.studentReportedScore) !== null,
+            );
+    return (terms.findLast(hasScore) ?? terms[0]).key;
 }
 
 // The status of the grade shown: key "passing", "below" or "none", and the

@@ -11,9 +11,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatGrade } from "@/lib/format";
 import { getClosedMessage } from "@/lib/gradeStatus";
-import { getShownGrade, getShownStatus } from "@/lib/simpleView";
+import { getShownGrade, getShownStatus, showGrade } from "@/lib/simpleView";
 import { getSubjectColor } from "@/lib/subjects";
 import { cn } from "@/lib/utils";
 import { GRADE_WORDS, STATUS_WORDS } from "../lib/simpleText";
@@ -51,7 +50,7 @@ export function SimpleSubjectCard({ enrolment, index, as: Heading = "h2", onRemo
                             <p className="m-0 type-body text-muted-foreground">
                                 {GRADE_WORDS[source]}:{" "}
                                 <strong className="font-semibold tabular-nums text-foreground">
-                                    {formatGrade(grade, { decimals: 1 })}
+                                    {showGrade(grade)}
                                 </strong>
                             </p>
                         )}

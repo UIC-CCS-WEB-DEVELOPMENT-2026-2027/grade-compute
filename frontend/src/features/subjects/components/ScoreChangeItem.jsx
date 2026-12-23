@@ -1,6 +1,7 @@
 // One change a professor made to an official score, as a list item: the task,
 // the old and new score, who made it, when, and the reason if one was given.
 // Used by "Official score changes" and the grade review.
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { formatWhen } from "@/lib/format";
 
 function formatScore(score) {
@@ -9,6 +10,7 @@ function formatScore(score) {
 
 // change: one from GET /api/enrolments/{id}/score-changes.
 export function ScoreChangeItem({ change }) {
+    const teacher = useTeacherWord();
     const from = formatScore(change.oldScore);
     const to = formatScore(change.newScore);
     return (
@@ -38,7 +40,7 @@ export function ScoreChangeItem({ change }) {
                 )}
             </div>
             <span className="type-small text-muted-foreground">
-                {change.changedBy ?? "Your professor"}
+                {change.changedBy ?? `Your ${teacher}`}
                 {change.changedAt && <> · {formatWhen(change.changedAt)}</>}
             </span>
         </li>

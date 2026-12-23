@@ -9,7 +9,8 @@ const TONES = {
     expected: "from-primary",
 };
 
-// label: shown under the ring. grade: 0-100 or null. target: 0-100.
+// label: shown under the ring. grade: 0-100 or null. target: 0-100, or null
+// for no marker. decimals: the most the number in the ring shows.
 // tone: "official" | "expected".
 // ariaLabelPrefix and ariaDecimals: the screen-reader label,
 // "<prefix>: <grade> percent".
@@ -21,6 +22,7 @@ export function GradeGauge({
     grade,
     target,
     tone = "official",
+    decimals = 0,
     ariaLabelPrefix = label,
     ariaDecimals = 0,
     focusable = false,
@@ -54,12 +56,14 @@ export function GradeGauge({
             >
                 <span className="absolute inset-2.5 rounded-full bg-card" />
                 <strong className="relative type-section-title leading-none text-foreground tabular-nums">
-                    {grade === null ? "—" : grade.toFixed(0)}
+                    {grade === null ? "—" : Number(grade.toFixed(decimals))}
                     {grade !== null && <small className="type-small">%</small>}
                 </strong>
-                <span className="absolute inset-0 rotate-(--target-angle)">
-                    <span className="absolute top-0 left-1/2 h-3 w-1 -translate-x-1/2 rounded-xs bg-highlight-strong ring-1 ring-card" />
-                </span>
+                {target !== null && (
+                    <span className="absolute inset-0 rotate-(--target-angle)">
+                        <span className="absolute top-0 left-1/2 h-3 w-1 -translate-x-1/2 rounded-xs bg-highlight-strong ring-1 ring-card" />
+                    </span>
+                )}
             </span>
             <span className="max-w-full text-center type-small font-semibold text-foreground">
                 {label}

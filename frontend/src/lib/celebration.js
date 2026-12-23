@@ -17,13 +17,14 @@ export function getAchievement(officialGrade, expectedGrade, target) {
 
 // The message to celebrate with, or null. Only a grade that has just reached
 // the target counts: previous is the achievement the student last saw for
-// this subject and term (null when the page has only just opened).
-export function getCelebrationMessage(previous, next) {
+// this subject and term (null when the page has only just opened). messages: the
+// screen's own words for the three.
+export function getCelebrationMessage(previous, next, messages = CELEBRATION_MESSAGES) {
     if (!previous) return null;
     const officialJustReached = !previous.officialReached && next.officialReached;
     const expectedJustReached = !previous.expectedReached && next.expectedReached;
-    if (officialJustReached && expectedJustReached) return CELEBRATION_MESSAGES.both;
-    if (officialJustReached) return CELEBRATION_MESSAGES.official;
-    if (expectedJustReached) return CELEBRATION_MESSAGES.expected;
+    if (officialJustReached && expectedJustReached) return messages.both;
+    if (officialJustReached) return messages.official;
+    if (expectedJustReached) return messages.expected;
     return null;
 }

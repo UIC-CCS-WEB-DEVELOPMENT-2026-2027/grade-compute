@@ -65,6 +65,11 @@ const RuleDetailPage = lazy(() =>
 const SimpleHome = lazy(() =>
     import("@/pages/student/simple/SimpleHome").then((m) => ({ default: m.SimpleHome })),
 );
+const SimpleSubjectDetail = lazy(() =>
+    import("@/pages/student/simple/SimpleSubjectDetail").then((m) => ({
+        default: m.SimpleSubjectDetail,
+    })),
+);
 const SimpleSubjects = lazy(() =>
     import("@/pages/student/simple/SimpleSubjects").then((m) => ({ default: m.SimpleSubjects })),
 );
@@ -171,7 +176,7 @@ const routes = createRoutesFromElements(
             path="/student/subject/:subjectId"
             element={
                 <RequireStudent>
-                    <SubjectDetail />
+                    <StudentView standard={<SubjectDetail />} simple={<SimpleSubjectDetail />} />
                 </RequireStudent>
             }
         />

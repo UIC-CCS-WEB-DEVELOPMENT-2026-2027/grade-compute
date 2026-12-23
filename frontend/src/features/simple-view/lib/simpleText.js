@@ -12,6 +12,22 @@ export const GRADE_WORDS = {
     mine: "Grade with my scores",
 };
 
+// The message when a grade reaches my goal (lib/celebration.js).
+export const CELEBRATION_WORDS = {
+    both: "Your teacher's grade and your own both reached your goal!",
+    official: "Your teacher's grade reached your goal!",
+    expected: "Your grade with your scores reached your goal!",
+};
+
+// Where the points between the two final grades come from (GapTable).
+export const GAP_WORDS = {
+    own: "Grade with my scores",
+    differences: "Scores my teacher and I don't agree on",
+    missing: "Scores my teacher doesn't have",
+    ownTasks: "My own tasks",
+    official: "Teacher's final grade",
+};
+
 // Home's next step (getNextStep): what it says, and its one button.
 export function getNextStepText({ kind, enrolmentId, subjectName }) {
     const open = { button: `Open ${subjectName}`, to: `/student/subject/${enrolmentId}` };

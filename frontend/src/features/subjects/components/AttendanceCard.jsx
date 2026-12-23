@@ -8,15 +8,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DotBadge } from "@/components/DotBadge";
 import { LoadError } from "@/components/LoadError";
 import { useApiData } from "@/hooks/useApiData";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { getAttendanceSummary } from "@/lib/attendance";
 import { fetchMyAttendance } from "@/services/enrolments";
 
 const MARK_LABELS = { present: "Present", late: "Late", absent: "Absent" };
 const STATUS_TONES = { Active: "passing", Consult: "warning", Drop: "below" };
 const STATUS_NOTES = {
-    Active: "You're within the class's allowed absences.",
-    Consult: "You're past the class's limit before a consultation. Talk to your professor.",
-    Drop: "You're past the class's limit for dropping. Talk to your professor.",
+    Active: () => "You're within the class's allowed absences.",
+    Consult: (teacher) =>
+        `You're past the class's limit before a consultation. Talk to your ${teacher}.`,
+    Drop: (teacher) => `You're past the class's limit for dropping. Talk to your ${teacher}.`,
 };
 
 function formatDate(heldOn) {
@@ -27,6 +29,7 @@ function formatDate(heldOn) {
 
 // enrolmentId: the student's subject.
 export function AttendanceCard({ enrolmentId }) {
+    const teacher = useTeacherWord();
     const read = useApiData(["attendance", "mine", enrolmentId], (signal) =>
         fetchMyAttendance(enrolmentId, { signal }),
     );
@@ -42,7 +45,7 @@ export function AttendanceCard({ enrolmentId }) {
     } else if (data.sessions.length === 0) {
         body = (
             <p className="m-0 type-small text-muted-foreground">
-                No sessions yet. Your professor's attendance shows here.
+                No sessions yet. Your {teacher}'s attendance shows here.
             </p>
         );
     } else {
@@ -62,8 +65,8 @@ export function AttendanceCard({ enrolmentId }) {
                     </span>
                 </div>
                 <p className="m-0 type-small text-muted-foreground">
-                    {STATUS_NOTES[status]} An absence counts {data.settings.absentWeight} and a late{" "}
-                    {data.settings.lateWeight}.
+                    {STATUS_NOTES[status](teacher)} An absence counts {data.settings.absentWeight}{" "}
+                    and a late {data.settings.lateWeight}.
                 </p>
                 <ul className="m-0 list-none divide-y divide-border rounded-lg border border-border p-0">
                     {data.sessions.map((session) => (
@@ -88,7 +91,7 @@ export function AttendanceCard({ enrolmentId }) {
                 <div>
                     <h2 className="m-0 type-section-title text-foreground">Attendance</h2>
                     <p className="m-0 mt-1.5 type-small text-muted-foreground">
-                        Your professor's record. It doesn't change your grade.
+                        Your {teacher}'s record. It doesn't change your grade.
                     </p>
                 </div>
                 {status && <DotBadge tone={STATUS_TONES[status]}>{status}</DotBadge>}

@@ -1,0 +1,114 @@
+// "My scores" in Simple view (F29): one term's tasks under their criterion's
+// name, without weights.
+import { PlusIcon } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { useScoreSaver } from "@/features/term-records/hooks/useScoreSaver";
+import { taskName } from "@/features/term-records/lib/taskText";
+import { toTaskList } from "@/lib/grades";
+import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
+import { getRuleSettings } from "@/lib/ruleSettings";
+import { AskTeacher } from "./AskTeacher";
+import { SimpleScoreRow } from "./SimpleScoreRow";
+
+// criteria: the rule's deepest ones. questions: the student's about this
+// subject. onEnrolmentChange(update) and onRefused(): as useScoreSaver's.
+// onAddTask(): opens the form for a task of the student's own.
+export function SimpleScores({
+    enrolment,
+    termKey,
+    criteria,
+    questions,
+    onEnrolmentChange,
+    onRefused,
+    onAddTask,
+}) {
+    const saver = useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused });
+    const canEdit = getClosedMessage(enrolment) === null;
+    const isReleased = !showsExpected(enrolment);
+    const zeroEmpty = getRuleSettings(enrolment.rule).emptyTasks === "zero";
+    const termGrades = enrolment.grades?.[termKey] ?? {};
+    const groups = criteria
+        .map((criterion) => ({ criterion, tasks: toTaskList(termGrades[criterion.id]) }))
+        .filter(({ tasks }) => tasks.length > 0);
+    // Tasks stored under criteria that are no longer in this rule.
+    const counted = new Set(criteria.map(({ id }) => id));
+    const hidden = Object.entries(termGrades)
+        .filter(([id]) => !counted.has(id))
+        .reduce((total, [, tasks]) => total + toTaskList(tasks).length, 0);
+
+    return (
+        <section aria-labelledby="my-scores" className="flex flex-col gap-4">
+            <h2 id="my-scores" className="m-0 type-section-title text-foreground">
+                My scores
+            </h2>
+            {groups.length === 0 && (
+                <EmptyState
+                    title={canEdit ? "No scores here yet" : "No scores here"}
+                    description={
+                        canEdit
+                            ? enrolment.class.isProfessorsClass
+                                ? "Your teacher's tasks show here. You can add your own too."
+                                : "Add a task, then type your score."
+                            : undefined
+                    }
+                    actions={
+                        canEdit && (
+                            <Button type="button" onClick={onAddTask}>
+                                <PlusIcon data-icon="inline-start" aria-hidden="true" />
+                                Add my own task
+                            </Button>
+                        )
+                    }
+                />
+            )}
+            {groups.map(({ criterion, tasks }) => (
+                <div key={criterion.id} className="flex flex-col gap-3">
+                    <h3 className="m-0 type-card-title text-muted-foreground">
+                        {criterion.path.join(" › ")}
+                    </h3>
+                    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                        {tasks.map((task) => {
+                            const name = taskName(task, criterion.name);
+                            const isWrong = saver.invalidScoreId === `${criterion.id}-${task.id}`;
+                            const isUnsaved = isWrong && saver.unsavedScore?.taskId === task.id;
+                            return (
+                                <SimpleScoreRow
+                                    key={task.id}
+                                    task={task}
+                                    name={name}
+                                    canEdit={canEdit}
+                                    isReleased={isReleased}
+                                    zeroEmpty={zeroEmpty}
+                                    error={isWrong ? saver.saveError : ""}
+                                    acceptTyping={(text) =>
+                                        saver.checkScore(criterion.id, task.id, text)
+                                    }
+                                    onSave={(text) =>
+                                        saver.saveTaskScore(criterion.id, task.id, text)
+                                    }
+                                    onRetry={isUnsaved ? saver.retry : null}
+                                >
+                                    <AskTeacher
+                                        enrolment={enrolment}
+                                        task={task}
+                                        name={name}
+                                        questions={questions}
+                                        onRefused={onRefused}
+                                    />
+                                </SimpleScoreRow>
+                            );
+                        })}
+                    </ul>
+                </div>
+            ))}
+            {hidden > 0 && (
+                <p className="m-0 type-body text-muted-foreground">
+                    {hidden === 1
+                        ? "1 task is hidden because the grading rule changed. It doesn't count."
+                        : `${hidden} tasks are hidden because the grading rule changed. They don't count.`}
+                </p>
+            )}
+        </section>
+    );
+}

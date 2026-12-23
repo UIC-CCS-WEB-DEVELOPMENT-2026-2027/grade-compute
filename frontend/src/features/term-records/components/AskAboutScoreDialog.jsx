@@ -3,7 +3,7 @@
 // three photos or PDFs. Photos are made smaller here first. If sending fails,
 // everything typed and chosen stays.
 import { useId, useState } from "react";
-import { PaperclipIcon, XIcon } from "lucide-react";
+import { PaperclipIcon, SendIcon, XIcon } from "lucide-react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -26,6 +26,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useSimpleView } from "@/hooks/useSimpleView";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { cn } from "@/lib/utils";
 import { askAboutScore } from "@/services/questions";
 import { shrinkEvidence } from "../lib/shrinkEvidence";
@@ -47,6 +49,8 @@ let nextFileKey = 0;
 // finalized meanwhile. onClose().
 export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRefused, onClose }) {
     const id = useId();
+    const isSimple = useSimpleView();
+    const teacher = useTeacherWord();
     const [details, setDetails] = useState("");
     const [missing, setMissing] = useState(false);
     const [includeScore, setIncludeScore] = useState(true);
@@ -57,7 +61,7 @@ export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRef
     const hasScore = hasOwnScore(task);
     const { error } = send;
     const detailsError = missing
-        ? "Tell your professor what to check."
+        ? `Tell your ${teacher} what to check.`
         : error?.fieldErrors.details;
     const fileError = fileProblem ? FILE_MESSAGES[fileProblem] : error?.fieldErrors.files;
     const otherError =
@@ -116,7 +120,7 @@ export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRef
                 <DialogHeader className="pr-10">
                     <DialogTitle className="wrap-anywhere">Ask about {name}</DialogTitle>
                     <DialogDescription>
-                        Your professor gets your question. Nobody else can see it.
+                        Your {teacher} gets your question. Nobody else can see it.
                     </DialogDescription>
                 </DialogHeader>
                 <form className="contents" onSubmit={handleSubmit} noValidate>
@@ -158,8 +162,8 @@ export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRef
                                     </FieldLabel>
                                     <FieldDescription id={`${id}-score-help`}>
                                         {includeScore
-                                            ? "Your professor sees the score you entered."
-                                            : "Your professor won't know you entered one."}
+                                            ? `Your ${teacher} sees the score you entered.`
+                                            : `Your ${teacher} won't know you entered one.`}
                                     </FieldDescription>
                                 </FieldContent>
                                 <Switch
@@ -271,11 +275,15 @@ export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRef
                             disabled={send.pending}
                             onClick={onClose}
                         >
+                            {isSimple && <XIcon data-icon="inline-start" aria-hidden="true" />}
                             Cancel
                         </Button>
                         <Button type="submit" disabled={send.pending || reading}>
                             {send.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
+                            )}
+                            {isSimple && !send.pending && (
+                                <SendIcon data-icon="inline-start" aria-hidden="true" />
                             )}
                             {send.pending ? "Sending…" : "Send question"}
                         </Button>

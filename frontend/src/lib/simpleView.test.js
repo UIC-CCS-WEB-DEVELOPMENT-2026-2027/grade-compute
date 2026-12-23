@@ -1,6 +1,13 @@
 // The grade, status and next step Simple view shows (F29).
 import { describe, expect, it } from "vitest";
-import { getNextStep, getShownGrade, getShownStatus } from "./simpleView.js";
+import {
+    getLatestTermKey,
+    getMyOtherGrade,
+    getNextStep,
+    getShownGrade,
+    getShownStatus,
+} from "./simpleView.js";
+import { getClassTerms } from "./terms.js";
 
 const DESCRIPTORS = [
     { min: 0, label: "Emerging" },
@@ -146,5 +153,37 @@ describe("getNextStep", () => {
     it("plans a goal otherwise", () => {
         expect(getNextStep([passing(), empty()])).toEqual(step("planGoal"));
         expect(getNextStep([closed(90), passing()])).toEqual(step("planGoal"));
+    });
+});
+
+describe("getMyOtherGrade", () => {
+    it("is the grade with the student's own scores, when it differs from the teacher's", () => {
+        const both = subject({ prelim: [official(80), mine(90)] });
+        expect(getMyOtherGrade(both, "prelim")).toBe(85);
+        expect(getMyOtherGrade(subject({ prelim: [official(80)] }), "prelim")).toBeNull();
+        expect(getMyOtherGrade(subject({ prelim: [official(80), mine(80)] }), "prelim")).toBeNull();
+    });
+
+    it("is nothing when it is already the grade shown, or the grades are released", () => {
+        expect(getMyOtherGrade(subject({ prelim: [mine(90)] }), "prelim")).toBeNull();
+        const released = subject({ prelim: [official(80), mine(90)], status: "under_review" });
+        expect(getMyOtherGrade(released, "prelim")).toBeNull();
+    });
+});
+
+describe("getLatestTermKey", () => {
+    const latest = (enrolment, periods) => getLatestTermKey(enrolment, getClassTerms(periods));
+
+    it("is the last term with a score of either kind", () => {
+        const full = subject({ prelim: [official(90), official(80)], midterm: [mine(70)] });
+        expect(latest(full)).toBe("midterm");
+        expect(latest(subject({ prelim: [mine(0)] }))).toBe("prelim");
+        expect(latest(full, "three-terms")).toBe("midterm");
+    });
+
+    it("is the first term without any score, and a one-period class's only term", () => {
+        expect(latest(subject())).toBe("prelim");
+        expect(latest(subject({ midterm: [{ id: 3, maxScore: 10 }] }))).toBe("prelim");
+        expect(latest(subject({ midterm: [official(80)] }), "whole-course")).toBe("prelim");
     });
 });

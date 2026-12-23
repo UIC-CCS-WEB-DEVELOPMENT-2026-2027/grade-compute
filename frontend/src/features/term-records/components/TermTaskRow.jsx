@@ -21,7 +21,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
-import { STUDENT_STATUS } from "@/lib/questions";
+import { describeStudentStatus } from "@/lib/questions";
 import { cn } from "@/lib/utils";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
@@ -180,7 +180,7 @@ export function TermTaskRow({
                     <p className="m-0 mt-1.5 type-small text-muted-foreground">
                         Your question:{" "}
                         <span className="font-semibold text-foreground">
-                            {STUDENT_STATUS[questionStatus]}
+                            {describeStudentStatus(questionStatus)}
                         </span>
                     </p>
                 )}

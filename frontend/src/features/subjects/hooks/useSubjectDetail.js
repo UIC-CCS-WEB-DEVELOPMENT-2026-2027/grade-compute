@@ -21,11 +21,15 @@ import {
     getOfficialAssessments,
 } from "@/lib/grades";
 import { canPlan, getClosedMessage, showsExpected } from "@/lib/gradeStatus";
+import { getLatestTermKey } from "@/lib/simpleView";
 import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/targets";
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
-export function useSubjectDetail(subjectId) {
+// openLatest: without ?term=, open on the last term that has a score, as
+// Simple view does (F29), not the first. celebrationMessages: the screen's own
+// words (lib/celebration.js).
+export function useSubjectDetail(subjectId, { openLatest = false, celebrationMessages } = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const focusTaskId = searchParams.get("task");
     const [celebration, setCelebration] = useState("");
@@ -38,7 +42,13 @@ export function useSubjectDetail(subjectId) {
     const enrolment = enrolmentRead.data;
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolment?.class?.gradingPeriods);
-    const termKey = toTermKey(searchParams.get("term"), terms);
+    // Chosen once for a subject, so a saved or cleared score doesn't move the
+    // page to another term.
+    const [openedOn, setOpenedOn] = useState(null);
+    if (openLatest && enrolment && openedOn?.id !== enrolment.id) {
+        setOpenedOn({ id: enrolment.id, termKey: getLatestTermKey(enrolment, terms) });
+    }
+    const termKey = toTermKey(searchParams.get("term") ?? openedOn?.termKey, terms);
     const term = getTermLabel(termKey, terms);
     const targetSave = useApiAction((termKey, desiredFinalGrade) =>
         updateTermPlan(enrolmentId, termKey, { desiredFinalGrade }),
@@ -61,11 +71,15 @@ export function useSubjectDetail(subjectId) {
         const key = `${subjectId}:${currentTerm}`;
         const previous = previousAchievement.current;
 
-        const message = getCelebrationMessage(previous?.key === key ? previous : null, achievement);
+        const message = getCelebrationMessage(
+            previous?.key === key ? previous : null,
+            achievement,
+            celebrationMessages,
+        );
         if (message) setCelebration(message);
 
         previousAchievement.current = { key, ...achievement };
-    }, [enrolment, subjectId, term]);
+    }, [enrolment, subjectId, term, celebrationMessages]);
 
     // The rows are there only once the subject has loaded, so ?task= waits for it.
     const isLoaded = Boolean(enrolment);
