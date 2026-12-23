@@ -149,7 +149,7 @@ it('never matches titles with no letters or digits', function () {
   - `name_number` still answers 202 whether or not a student matches
   - a parent who registers gets no variant
 - [ ] **Step 2:** Run the four back-end files. Expected: FAIL. Implement; remove `parentLinkVariant()` and `randomLinkVariant()` (the column goes in Task 6). Run again. Expected: PASS.
-- [ ] **Step 3: Write the failing browser tests**, then implement. The form starts with a radio group of the three methods, "Link code" first, and changing it keeps the relationship. Exact copy:
+- [ ] **Step 3: Write the failing browser tests**, then implement. The form starts with **How do you want to link?**, a radio group of the three methods, "Link code" first; changing it keeps the relationship. The button is **Link student** for a code and **Send request** otherwise. "The school's note" becomes "Note" for the parent and the student. Exact copy:
   - sent, code: `Linked. You can now follow this student's official grades.`
   - sent, the other two: `Request sent. The student will check it.`
   - the student's Settings: `A parent sees your official grades only after you agree.`
@@ -176,7 +176,8 @@ it('never matches titles with no letters or digits', function () {
   - `homeFor({ role: "admin" })` is `/` and `canOpen("admin", "/admin")` is false
   - `/admin` shows "This page doesn't exist"
   - a student-made subject has the badge "Your own subject" in the table and on Subject Detail; a professor's class has none
-  - the temporary password screen says `A temporary password was set for your account.`
+  - the temporary password screen says `A temporary password was set for your account. Choose a new one to continue.`
+  - the New class dialog says only `Students join it with its class code.`
 - [ ] **Step 2:** Run them. Expected: FAIL. Implement, deleting the files above. Move anything a kept file still imports from `features/admin/` to the feature that uses it. `PendingApproval` stays until Task 6, for accounts still waiting.
 - [ ] **Step 3:** `grep -rniE "admin|verificationRequest|the school" frontend/src frontend/e2e frontend/scripts` leaves only `PendingApproval`, `releases.js` (history), the QA panel's role name and words about the school's own grading sheets.
 - [ ] **Step 4:** Run every check, look at My Subjects, Subject Detail, register and Settings at the four widths, commit `refactor(roles): remove the administrator workspace`.
@@ -207,7 +208,8 @@ it('never matches titles with no letters or digits', function () {
 - [ ] **Step 4:** QA: `ROLE_STAGES` drops `admin`; `art-not-verified` and its two stage methods go; `parent-link` is approved by the student; `QaSeeder` makes only testers. In `docs/qa/TASKS.md`, rewrite the tasks that name the administrator as `docs/qa/WRITING_TASKS.md` describes: the ones only an administrator did are removed, the mixed ones lose that part. A key is never given to another task. Expected: `TaskListTest` and `tests/Feature/Qa` PASS.
 - [ ] **Step 5:** `grep -rniE "admin" backend/app backend/routes backend/database backend/config` leaves only the old and the new migrations and `audit_logs.source`'s default.
 - [ ] **Step 6:** Test it on MySQL: `php artisan migrate:fresh --seed` on `main`, switch to the branch, `php artisan migrate`, then sign in as each seed account. Run every check and commit `refactor(roles): remove the administrator from the API and the data`.
-- [ ] **Step 7:** Tell the owner, before they merge: make the TiDB copy in `docs/BACKUP_PLAN.md` §3 first, because this deploy deletes accounts and `migrate` runs when the API starts.
+- [ ] **Step 7:** Remove the "Being built (T-JM-113 to T-JM-117)" paragraph from `SPEC.md` §2 with the file-edit tool, and log it in §11 (S10 of `remove-admin-role-spec.md`, approved with that bundle).
+- [ ] **Step 8:** Tell the owner, before they merge: make the TiDB copy in `docs/BACKUP_PLAN.md` §3 first, because this deploy deletes accounts and `migrate` runs when the API starts.
 
 ### Task 7: Documents (T-JM-118)
 
