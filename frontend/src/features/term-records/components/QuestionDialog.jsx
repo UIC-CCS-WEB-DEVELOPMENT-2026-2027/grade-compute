@@ -10,12 +10,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { formatWhen } from "@/lib/format";
-import { STUDENT_STATUS } from "@/lib/questions";
+import { describeStudentStatus } from "@/lib/questions";
 
 // task and name: what they are about. questions: the task's, newest first.
 // finalFocus: what takes the focus when the dialog closes. onClose().
 export function QuestionDialog({ task, name, questions, finalFocus, onClose }) {
+    const teacher = useTeacherWord();
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
@@ -26,7 +28,7 @@ export function QuestionDialog({ task, name, questions, finalFocus, onClose }) {
                     <DialogTitle className="wrap-anywhere">
                         Your {questions.length === 1 ? "question" : "questions"} about {name}
                     </DialogTitle>
-                    <DialogDescription>Only you and your professor see this.</DialogDescription>
+                    <DialogDescription>Only you and your {teacher} see this.</DialogDescription>
                 </DialogHeader>
                 <ul className="m-0 flex min-w-0 list-none flex-col gap-4 p-0">
                     {questions.map((question) => (
@@ -35,14 +37,16 @@ export function QuestionDialog({ task, name, questions, finalFocus, onClose }) {
                             className="flex min-w-0 flex-col gap-3 border-t border-border pt-4"
                         >
                             <p className="m-0 flex flex-wrap items-center gap-2 type-small text-muted-foreground">
-                                <Badge variant="outline">{STUDENT_STATUS[question.status]}</Badge>
+                                <Badge variant="outline">
+                                    {describeStudentStatus(question.status, teacher)}
+                                </Badge>
                                 {formatWhen(question.createdAt)}
                             </p>
                             <ScoreQuestionText
                                 question={question}
                                 maxScore={task.maxScore}
                                 scoreLabel="Your score, as you sent it"
-                                replyLabel="Your professor's reply"
+                                replyLabel={`Your ${teacher}'s reply`}
                             />
                         </li>
                     ))}
