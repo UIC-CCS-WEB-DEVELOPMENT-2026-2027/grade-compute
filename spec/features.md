@@ -150,7 +150,9 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   - an official breakdown is shown
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - A student can ask the professor about a score from the task's **More** menu (F28).
-- **Validation:** see §4. A score is a whole number, as the API takes it.
+- **Validation:** see §4. A score is a whole number, as the API takes it. A score that isn't allowed
+  stays in its box with the message while the student corrects it. Leaving the box then saves
+  nothing and brings back the saved score.
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
   if the API refuses it, it goes back to the saved one with the API's message, and if the API

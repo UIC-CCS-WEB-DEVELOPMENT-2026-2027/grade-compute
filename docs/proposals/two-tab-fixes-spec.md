@@ -1,7 +1,7 @@
-# The two-tab and follow-up fixes: spec text to approve
+# The two-tab and follow-up fixes: spec text
 
-**None of this is the spec yet.** It goes in only through the protocol in `AGENTS.md` §2, as a change
-of its own, after the owner approves it and confirms once more. The code is on
+**Applied on 2026-12-24**, after the owner approved and confirmed it (`AGENTS.md` §2). Kept as the
+record of the change. The code is on
 `Manla_fix-two-tabs` (changes 1 to 3) and `Manla_fix-redesign-follow-ups` (4 and 5). All five add
 what the spec doesn't say today; none reverses a decision.
 
