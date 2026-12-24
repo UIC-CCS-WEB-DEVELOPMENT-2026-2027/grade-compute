@@ -287,6 +287,7 @@ export function SubjectDetail() {
                 enrolment={enrolment}
                 onEnrolmentChange={setEnrolment}
                 onRefused={handleRefused}
+                termKey={termKey}
                 term={term}
             />
 

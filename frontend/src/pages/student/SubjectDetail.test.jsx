@@ -446,6 +446,35 @@ describe("a class's grading periods (T-JM-68)", () => {
                 .map((button) => button.textContent),
         ).toEqual(["Whole course"]);
     });
+
+    // Their names aren't the keys the grades are stored under.
+    it.each([
+        ["three-terms", "Term 1"],
+        ["whole-course", "Whole course"],
+    ])("reads and saves a %s class's grades like any other's", async (gradingPeriods, label) => {
+        const [enrolment] = makeApiEnrolments();
+        const { server } = renderPage({
+            ...enrolment,
+            class: { ...enrolment.class, gradingPeriods },
+        });
+
+        expect(await screen.findByLabelText("Official grade: 90.00 percent")).toBeTruthy();
+        const score = screen.getByLabelText("Private score for TLA 1 - Lab Exercise 1");
+        fireEvent.change(score, { target: { value: "70" } });
+        await act(async () => {
+            fireEvent.blur(score);
+        });
+        await vi.waitFor(() => expect(score.value).toBe("70"));
+        expect(server.callsTo("PUT", "/enrolments/101/scores/TLA-1")).toHaveLength(1);
+
+        const target = screen.getByLabelText(`${label} target grade`);
+        fireEvent.change(target, { target: { value: "95" } });
+        await act(async () => {
+            fireEvent.blur(target);
+        });
+        expect(server.callsTo("PATCH", "/enrolments/101/terms/prelim")).toHaveLength(1);
+        expect(target.value).toBe("95");
+    });
 });
 
 describe("final grades by status (F27, T-JM-121)", () => {

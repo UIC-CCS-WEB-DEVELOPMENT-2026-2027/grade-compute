@@ -30,6 +30,7 @@ function Harness({ initial, term }) {
             <CurrentTermRecords
                 enrolment={enrolment}
                 onEnrolmentChange={setEnrolment}
+                termKey={term.toLowerCase()}
                 term={term}
             />
         </MemoryRouter>

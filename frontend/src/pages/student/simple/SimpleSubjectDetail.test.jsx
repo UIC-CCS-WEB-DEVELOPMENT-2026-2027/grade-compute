@@ -217,6 +217,19 @@ describe("the term", () => {
     });
 });
 
+describe("a class with Term 1 to Term 3", () => {
+    it("shows the goal of the term", async () => {
+        await renderPage(
+            makeSubject({
+                gradingPeriods: "three-terms",
+                prelim: { Q: [task(1, "Quiz 1", 14)] },
+                targetGradeSandbox: { terms: { prelim: { desiredFinalGrade: 77 } } },
+            }),
+        );
+        expect(screen.getByText("My goal: 77%")).toBeTruthy();
+    });
+});
+
 describe("my scores", () => {
     it("locks a teacher's score and has no box for it", async () => {
         await renderPage(makeSubject({ prelim: QUIZZES }));

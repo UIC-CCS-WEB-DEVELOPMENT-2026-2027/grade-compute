@@ -21,10 +21,6 @@ import { TermTaskRow } from "./TermTaskRow";
 import { useScoreSaver } from "../hooks/useScoreSaver";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
-function termKey(term) {
-    return term.toLowerCase();
-}
-
 // One of a released subject's two groups of tasks (F27), named in words as well
 // as by its mark's color.
 function TaskGroup({ title, description, markClassName, children }) {
@@ -55,7 +51,8 @@ function TaskGroup({ title, description, markClassName, children }) {
 // Sections come from the subject's grading rule: one per deepest criterion
 // (e.g. AT, TLA, Exam, or any custom criterion). Tasks are stored under the
 // criterion's id in each term.
-// enrolment: the subject's record from the API. onEnrolmentChange(update):
+// enrolment: the subject's record from the API. termKey: the term its tasks are
+// stored under. term: the class's own name for it. onEnrolmentChange(update):
 // changes the page's copy, so the gauges and the chart follow at once.
 // Scores are checked and saved by useScoreSaver.
 // Once the final grades are released the tasks are in two groups, and a closed
@@ -63,7 +60,7 @@ function TaskGroup({ title, description, markClassName, children }) {
 // refused because the subject has just closed (403), so the page reads it again.
 // In a professor's class the student can ask about each of the professor's
 // tasks until its grades are finalized, also after the semester (F28).
-export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, term = "Prelim" }) {
+export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, termKey, term }) {
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
     const {
@@ -75,7 +72,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
         saveTaskScore,
         retry,
         clearError,
-    } = useScoreSaver({ enrolment, termKey: termKey(term), onEnrolmentChange, onRefused });
+    } = useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused });
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
     const titleId = useId();
@@ -94,7 +91,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const rule = enrolment?.rule;
     const criteria = getRuleLeaves(rule);
     const criteriaIds = new Set(criteria.map((criterion) => criterion.id));
-    const currentTerm = studentRecord?.grades?.[termKey(term)] ?? {};
+    const currentTerm = studentRecord?.grades?.[termKey] ?? {};
     const tasksFor = (criterionId) => toTaskList(currentTerm[criterionId]);
     // A term with no tasks at all shows one message instead of one per criterion (F23).
     const termIsEmpty = criteria.every((criterion) => tasksFor(criterion.id).length === 0);
@@ -110,7 +107,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
 
     // Changes one criterion's tasks in this term, on the page's copy.
     function changeTasks(criterionId, update) {
-        onEnrolmentChange((record) => updateTermTasks(record, termKey(term), criterionId, update));
+        onEnrolmentChange((record) => updateTermTasks(record, termKey, criterionId, update));
     }
 
     // The two groups of a released subject (F27): every task of the professor's,
@@ -302,7 +299,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 {canEdit && (
                     <AddTaskForm
                         enrolment={enrolment}
-                        termKey={termKey(term)}
+                        termKey={termKey}
                         criteria={criteria}
                         open={showAddTask}
                         focusRequest={taskFormFocus}
