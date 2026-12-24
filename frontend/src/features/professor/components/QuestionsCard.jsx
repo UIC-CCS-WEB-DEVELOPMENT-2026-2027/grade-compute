@@ -22,9 +22,10 @@ import { acknowledgeQuestion, replyToQuestion } from "@/services/questions";
 
 const MAX_REPLY = 1000;
 
-// question: from the API. task: the class's, for its name and maximum. where:
+// question: from the API. onChange(question): it was answered already, from
+// another tab, as the API returned it. task: the class's, for its name and maximum. where:
 // "Prelim · Quiz 1".
-function QuestionItem({ question, task, where }) {
+function QuestionItem({ question, onChange, task, where }) {
     const id = useId();
     const itemRef = useRef(null);
     const answeredHere = useRef(false);
@@ -37,7 +38,9 @@ function QuestionItem({ question, task, where }) {
     const replyError = missing ? "Write a reply." : send.error?.fieldErrors.reply;
     const otherError =
         acknowledge.error?.message ??
-        (send.error && !send.error.fieldErrors.reply ? send.error.message : null);
+        (send.error && !send.error.fieldErrors.reply
+            ? ((send.error.current && send.error.apiMessage) ?? send.error.message)
+            : null);
 
     // The button that was pressed is gone and the question may have moved in
     // the list, so the question itself takes the focus.
@@ -61,8 +64,10 @@ function QuestionItem({ question, task, where }) {
             return;
         }
         answeredHere.current = true;
-        const { ok } = await send.run(text);
-        if (ok) setIsReplying(false);
+        const { ok, error } = await send.run(text);
+        // Already answered from another tab: that reply shows, with the message.
+        if (error?.current) onChange(error.current);
+        if (ok || error?.current) setIsReplying(false);
         else answeredHere.current = false;
     }
 
@@ -182,6 +187,12 @@ export function QuestionsCard({ schoolClass, read }) {
     const questions = read.data;
     const waiting = countUnacknowledged(questions);
 
+    function showChange(changed) {
+        read.setData((current) =>
+            current.map((question) => (question.id === changed.id ? changed : question)),
+        );
+    }
+
     let body;
     if (read.error && !questions) {
         body = <LoadError what="The questions" error={read.error} onRetry={read.reload} />;
@@ -210,6 +221,7 @@ export function QuestionsCard({ schoolClass, read }) {
                         <QuestionItem
                             key={question.id}
                             question={question}
+                            onChange={showChange}
                             task={task}
                             where={
                                 task
