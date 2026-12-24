@@ -212,7 +212,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-151 · Spell the product name "CompUGrade" in Settings and the page title
 
-- State: todo
+- State: done in PR #332
 - Areas: settings; `frontend/index.html`
 - Spec: owner request, 2026-12-25. docs/AUDIT.md (the spellings of the name). Wording only. The page title is branding (T-16), but the owner decided to fix its spelling here (2026-12-25). On branch `Manla_fix-product-name`, waiting for its pull request
 - Done when: Settings' account details and "Log out", and the browser tab's title, say "CompUGrade", not "CompuGrade"
@@ -1279,7 +1279,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-150 · QA tasks for Simple view, My Goal and Help
 
-- State: todo
+- State: done in PR #331
 - Areas: docs/qa/; backend-api (`backend/app/Support/Qa/`); tooling (`backend/tests/Feature/Qa/`)
 - Spec: F29 and F30; M18 (`docs/proposals/README.md`); `docs/qa/WRITING_TASKS.md`. Owner request, 2026-12-25, after the redesign's launch. No spec change and no app behaviour change. Written on branch `Manla_docs-qa-redesign` (pushed), waiting for its pull request
 - Done when:
