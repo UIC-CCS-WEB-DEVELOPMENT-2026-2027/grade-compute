@@ -34,6 +34,10 @@ a Help page.
 - A tab follows when another tab signs in with a different account, so nothing is saved to the
   wrong one
 - A score over the maximum saves nothing: 25 out of 20 no longer saves the 2
+- A subject whose class has Term 1 to Term 3, or one period for the whole course, shows its
+  grades, tasks and saved target on Subject Detail
+- A score that couldn't be saved stays, with its own Try again, while the student types other
+  scores or opens another term
 - A page reloaded in the middle of a save shows the saved value after a few seconds
 - The grade review says so when a student entered no scores of their own to compare
 - The greeting uses a professor's first name, not "Prof.", and old wording about requests,

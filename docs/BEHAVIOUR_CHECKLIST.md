@@ -170,6 +170,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | H9 | Cancel in the add-task form | The form closes and its fields clear |
 | H10 | "View Complete Official Grade Breakdown" | Lists the professor's tasks per criterion with "Recorded by professor" / "Awaiting professor score" and "… of term grade" |
 | H11 | On GE101 (your own rule), change the rule so a criterion with tasks is deleted, then reopen | "N task(s) from criteria that are no longer in this subject's grading rule … hidden and not counted." |
+| H12 | Go offline (the browser's developer tools, Network), type 55 on TLA 1 and 40 on AT 2, then go online again | Each keeps its number and has its own message, with the task's name, and its own Try again. They stay while other scores are typed and saved, or another term is opened. Try again saves that task's score only |
 
 ## I. Target Grade Sandbox (IT101, Prelim)
 
