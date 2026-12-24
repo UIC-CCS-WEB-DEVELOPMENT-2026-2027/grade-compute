@@ -1,6 +1,6 @@
 # QA coverage (reviewer only)
 
-Which tasks in [`TASKS.md`](TASKS.md) exercise each built feature (F1 to F28, `spec/features.md`),
+Which tasks in [`TASKS.md`](TASKS.md) exercise each built feature (F1 to F30, `spec/features.md`),
 workflow and control (T-JM-58). Testers never need this file. When a task is added or changed,
 update its rows here; every feature, workflow and control has at least one task, or says why it
 has none.
@@ -13,7 +13,7 @@ written against the built screens (T-JM-78).
 
 | Feature | Tasks |
 | --- | --- |
-| F1 Sign-in and registration: register, sign in, a wrong password, the route guard's way back | QA-1, QA-40 (signed out elsewhere), QA-51, QA-52; professor and parent registration QA-16, QA-39 (gated) |
+| F1 Sign-in and registration: register, sign in, a wrong password, the route guard's way back, "How should your screens look?" | QA-1, QA-66 (Simple chosen), QA-40 (signed out elsewhere), QA-51, QA-52; professor and parent registration QA-16, QA-39 (gated) |
 | F2 Student Hub: semester badge, all-subjects history (term switch, subject chips, a point opens its task), enrolled-subjects table | QA-5, QA-13, QA-46, QA-47 |
 | F2a Recent Updates ("No updates yet") | QA-13 |
 | F3 My Subjects: semester picker, the student's own subjects ("Your own subject") | QA-4, QA-11, QA-13, QA-35 |
@@ -26,7 +26,7 @@ written against the built screens (T-JM-78).
 | F10 Rules: new rule, edit with the impact warning, duplicate a template, rename, split, change shares, delete with a replacement, a template only duplicated, a professor's rule only duplicated | QA-3, QA-8, QA-9, QA-10, QA-34; a professor's rule QA-16 (gated) |
 | F11 Historical analytics: a subject's term history, the all-subjects chart, the plan line | QA-18, QA-44, QA-47 |
 | F12 Target-reached celebration | QA-36 |
-| F13 Navigation: sidebar (open, minimised, Ctrl/⌘+B), phone menu, subject list, Help, header | QA-37 (phone), every task (the sidebar's subject list) |
+| F13 Navigation: sidebar (open, minimised, Ctrl/⌘+B), phone menu, subject list, header | QA-37 (phone), QA-65 (a professor's and a parent's, gated), every task (the sidebar's subject list) |
 | F14 Settings: profile, account details, photo, parents and guardians, password, sessions, notifications, display, download, delete my account, log out | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-42, QA-37, QA-50, QA-52, QA-1 (log out) |
 | F15 Stored-data upgrade | Removed (T-JM-6): nothing to test |
 | F16 Subject emoji and accent colour | `[PLANNED]`: nothing to test |
@@ -51,7 +51,9 @@ written against the built screens (T-JM-78).
 | F27 Final grades, the grade review and past semesters: what shows while the grades are entered, under review and final, the closed sandbox, the two groups of tasks, the grade review, read-only once finalized, the reopened note | QA-55, QA-56, QA-57 (gated); a past semester: none, a tester's term stays in one semester. Covered by `backend/tests/Feature/Api/PastSemesterTest.php` |
 | F28 Questions about a score: the form with the student's own score and evidence, one open question per task, its status, the reply | QA-54, QA-56 (gated); a PDF, three files and a file that's too big: only if the tester tries them. Covered by `frontend/src/features/term-records/components/ScoreQuestions.test.jsx` and `backend/tests/Feature/Api/ScoreQuestionsTest.php` |
 | Professor: final grades and questions (`spec/roles/professor.md` §15, §16): the status and its dates, missing scores, release with a date, finalize, reopen with a reason, the history; the questions, their evidence, Acknowledge and Reply, the marked cell; everything read-only once finalized, the class's rule too | QA-54 to QA-57 (gated); questions stop the release: only if the tester skipped QA-54's second part. Covered by `frontend/e2e/semesterEnd.spec.js` and `backend/tests/Feature/Api/GradeStatusTest.php` |
-| F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57 (gated); the next day QA-5 and every "Opens: the next day" |
+| F29 Simple view: turned on in Settings or when registering, kept after a reload; Home's next step and cards, My Subjects, adding a subject with a code or without one, My scores, adding an own task, My goal, the final grade, back to Standard with nothing lost | QA-58 to QA-62, QA-66; the final grade needs the professor role (QA-58); joining with a code, Remove, older subjects, Ask my teacher, a grade under review, attendance and changed scores: none, each is the Standard feature with other words. Covered by `frontend/src/pages/student/simple/*.test.jsx` and `frontend/e2e/simpleView.spec.js` |
+| F30 Help page: each role's topics and questions, searching, no match, Show all questions; Simple view's six questions | QA-63 (student), QA-64 (professor and parent, gated), QA-62 (Simple view's) |
+| F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57, QA-64, QA-65 (gated); the next day QA-5 and every "Opens: the next day" |
 
 ## Workflows
 
@@ -79,6 +81,10 @@ written against the built screens (T-JM-78).
 | The class record on a phone: full screen, a cell chosen without the keyboard and edited in the cell bar, then thrown away | QA-28 (gated) |
 | A professor's correction, seen by the student | QA-20 (gated) |
 | The end of a class: the last scores, a question about one, the grades checked, corrected, final, and reopened once | QA-53 to QA-57 (gated) |
+| A term in the simpler view: turning it on, a short course added, its scores, a goal that's too far and one that isn't, and back | QA-58 to QA-62 |
+| Starting in the simpler view from the first moment | QA-66 |
+| Finding an answer without asking anyone | QA-63, QA-64 (gated) |
+| The professor's and the parent's workspaces on a phone | QA-28, QA-65 (gated) |
 | Links that go nowhere | QA-51 |
 | Leaving CompUGrade | QA-52 |
 
@@ -86,7 +92,7 @@ written against the built screens (T-JM-78).
 
 | Control | Tasks |
 | --- | --- |
-| Register and sign-in forms, Log Out | QA-1, QA-52 |
+| Register and sign-in forms, Log Out | QA-1, QA-52, QA-66 (Standard or Simple) |
 | Add subject form, its rule picker | QA-4, QA-11 |
 | Subjects table: filter (Needs attention), search | QA-13, QA-35 |
 | Semester picker | QA-13 |
@@ -98,7 +104,10 @@ written against the built screens (T-JM-78).
 | Rules list: search, card thumbnails (bar, pie, table, remembered), duplicate, delete with a replacement | QA-9, QA-10, QA-34 |
 | Rule editor: name, tags, schools, pill editor (type a %, drag, add, rename, split, delete), formula, pie and table views, save, the impact warning | QA-3, QA-8, QA-9, QA-10 |
 | Remove subject (sidebar), with its confirmation | QA-35 |
-| Sidebar: minimise, Ctrl/⌘+B, phone menu, Help | QA-37 |
+| Sidebar: minimise, Ctrl/⌘+B, phone menu | QA-37, QA-65 (gated) |
+| Help: the search, the topics, a question's answer, Show all questions | QA-63, QA-64 (gated) |
+| Settings' Display: Easier reading, Simple view | QA-37, QA-58, QA-62 |
+| Simple view: its menu, Home's one button, Open, Add a subject, I don't have a code, Save my score, Add my own task, the goals and Another number, Try another goal | QA-58 to QA-61 |
 | Settings: Account edit and photo, Parents and guardians (guardian details, link code, Allow, Decline, Remove), Security (password, sessions), Notifications, Display, Download, Delete my account | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-42, QA-37, QA-50, QA-52 |
 | Professor's classes: semester picker, New class form, class code (Copy, New code, Turn off), Class settings (Save changes, the rule-change question, Delete class) | QA-16, QA-17, QA-21 (gated) |
 | Professor's Students tab: Add student, the missing-tasks list per student, Remove with its confirmation | QA-22 (gated) |
@@ -109,4 +118,4 @@ written against the built screens (T-JM-78).
 | Subject Detail's task menu: Ask about this score (details, the student's score, evidence), See your question; the grade review and its See | QA-54 to QA-56 (gated) |
 | Parent's Students: Link a student (the way to link, Relationship and that way's fields, Link student or Send request), Requests | QA-39 (gated) |
 | Parent's student cards and a student's subjects: the semester picker, View grades, the term buttons, Remove with its confirmation | QA-49 (gated) |
-| QA panel: Next task, Show steps, Done, Skip, Next part | Every task; Next part in QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57 (gated) |
+| QA panel: Next task, Show steps, Done, Skip, Next part | Every task; Next part in QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57, QA-64, QA-65 (gated) |

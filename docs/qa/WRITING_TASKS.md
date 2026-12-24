@@ -95,6 +95,9 @@ A test (`backend/tests/Feature/Qa/TaskListTest.php`) fails when `TASKS.md` break
     roles keep a term without it.
 12. **Goal, not a script.** The goal says what is true at the end ("Your record says 18, and you
     know QA201's corrected Prelim grade"). The steps are only for a tester who is stuck.
+13. **Which view a student task is for.** Tasks are written for the Standard view. One for Simple
+    view (`spec/features.md` F29) says "in the simpler view" in its goal, and its first step says
+    to turn it on if it isn't: the choice is a setting, so no checkpoint restores it.
 
 ## When a role's workspace is built
 

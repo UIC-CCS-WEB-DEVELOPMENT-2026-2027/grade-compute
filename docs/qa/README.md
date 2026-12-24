@@ -46,7 +46,7 @@ who test all of that task's roles, and their professor's classes and rules are r
 out. A task names the last checkpoint before it, a role one included, so restoring it gives every
 tester the term as far as they got. Account settings that no later task
 depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
-and stay as they are.
+and stay as they are. Neither is Simple view: each task that needs it says to turn it on first.
 
 The class-record tasks that need a full class (marked "needs qa:roster" in `COVERAGE.md`) use 40
 made-up students the owner adds to the tester's first professor class with
@@ -92,6 +92,9 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `score-question` | QA-54 (role) | The student's question about Lab 3, with their 43 and a photo (a blank one), acknowledged by the professor |
 | `under-review` | QA-55 (role) | QA203 BSIT-2A's grades under review since yesterday, to be checked within a week |
 | `finalized` | QA-56 (role) | Lab 3 corrected from 40 to 43 with its reason, the question answered, the grades finalized |
+| `short-course` | QA-59 | QA205 Basic First Aid (Ms. Dina Flores, the template), BSIT-2A |
+| `short-course-work` | QA-60 | QA205's Worksheet 1, 15/20, and Practice 1, 9/10, in the Prelim |
+| `short-course-goal` | QA-61 | A Prelim target of 80 for QA205 |
 
 ## The task list's format
 
