@@ -1,4 +1,4 @@
-// The "New Subject Request" form. It adds the subject through the API itself
+// The "New subject" form. It adds the subject through the API itself
 // (useAddSubjectForm), so any page can show it (Dashboard and My Subjects
 // use it through EnrolledSubjectsTable). The API's messages show under the
 // fields, and the form can't be sent twice.
@@ -77,10 +77,10 @@ export function AddSubjectForm({
             noValidate
         >
             <div>
-                <h2 className="m-0 type-card-title text-foreground">New Subject Request</h2>
+                <h2 className="m-0 type-card-title text-foreground">New subject</h2>
                 <p className="mt-1 type-small text-muted-foreground">
-                    You can view all three terms and add private sandbox entries while your request
-                    awaits verification.
+                    You can add your scores and plan your grade right away. If your professor gives
+                    you a class code later, join the class and link this subject to it.
                 </p>
             </div>
             <FieldGroup className="grid grid-cols-2 items-start gap-3.5 max-sm:grid-cols-1">

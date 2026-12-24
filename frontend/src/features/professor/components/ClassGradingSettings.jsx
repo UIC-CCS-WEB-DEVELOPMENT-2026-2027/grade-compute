@@ -216,7 +216,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                             </h2>
                             <p className="m-0 type-small text-muted-foreground">
                                 Mark criteria of the class's rule as course outcomes. Their
-                                attainment shows on the Scores tab; students don't see it.
+                                attainment shows on the Class record tab; students don't see it.
                             </p>
                         </div>
                         {rows.length === 0 && (
