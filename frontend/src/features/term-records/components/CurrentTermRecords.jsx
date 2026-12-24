@@ -379,7 +379,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 )}
 
                 {canEdit && saveError && (
-                    <div className="flex flex-wrap items-center gap-2 px-(--card-spacing) pt-3">
+                    <div className="flex flex-wrap items-center gap-2 px-(--card-spacing) py-3">
                         <p
                             id={saveErrorId}
                             className="m-0 type-small text-destructive"

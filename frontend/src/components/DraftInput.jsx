@@ -4,11 +4,14 @@
 // Nothing is saved while typing, so grades are not recalculated (and the
 // target celebration does not fire) for half-typed values like "8" on the
 // way to "85". Escape throws the draft away.
+// A text that isn't allowed stays in the box while it has the focus, so the
+// user can correct it, and is never saved: neither is what was typed before
+// it, or a "25" out of 20 would save the 2.
 //
 // value:          the saved value shown when the box is not being edited.
 // onCommit(text): called once with the final text, only if it changed.
-// acceptTyping(text): optional; return false to reject a keystroke
-//                 (the box keeps its previous text).
+// acceptTyping(text): optional; called with each text typed, returns false
+//                 for one that can't be saved.
 // Any other props (type, aria-*, placeholder, ...) go to the input.
 // Render it inside an InputGroup.
 import { useRef, useState } from "react";
@@ -17,16 +20,22 @@ import { InputGroupInput } from "@/components/ui/input-group";
 export function DraftInput({ value, onCommit, acceptTyping, onBlur, onKeyDown, ...inputProps }) {
     const savedText = value === null || value === undefined ? "" : String(value);
     const [draft, setDraft] = useState(null);
+    const [isRefused, setIsRefused] = useState(false);
     const cancelled = useRef(false);
+
+    function endDraft() {
+        setDraft(null);
+        setIsRefused(false);
+    }
 
     function commit() {
         if (cancelled.current) {
             cancelled.current = false;
-            setDraft(null);
+            endDraft();
             return;
         }
-        if (draft !== null && draft !== savedText) onCommit(draft);
-        setDraft(null);
+        if (draft !== null && !isRefused && draft !== savedText) onCommit(draft);
+        endDraft();
     }
 
     return (
@@ -35,7 +44,7 @@ export function DraftInput({ value, onCommit, acceptTyping, onBlur, onKeyDown, .
             value={draft ?? savedText}
             onChange={(event) => {
                 const text = event.target.value;
-                if (acceptTyping && !acceptTyping(text)) return;
+                setIsRefused(acceptTyping ? !acceptTyping(text) : false);
                 setDraft(text);
             }}
             onBlur={(event) => {
