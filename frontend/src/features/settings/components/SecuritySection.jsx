@@ -1,9 +1,8 @@
 // The Security section of Settings: password change with a simulated code,
-// two-factor authentication and login sessions, plus the Settings help.
+// two-factor authentication and login sessions.
 // All state and handlers stay in GlobalSettings (they live on when another
 // section is open) and arrive as one `security` object. Known behaviour kept
 // on purpose (docs/AUDIT.md):
-// - B2: the help dialog is rendered here, so it only shows on Security.
 // - B5: the 2FA "Turn off" confirmation and the current session's "Log Out"
 //   confirmation share confirmCurrentLogout. That is why the 2FA one stays
 //   inline: as a modal it would hide the shared state.
@@ -20,13 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
     InputGroup,
@@ -43,7 +36,6 @@ import {
     ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
 import { DANGER_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/features/settings/buttonStyles";
 import { cn } from "@/lib/utils";
@@ -103,8 +95,6 @@ export function SecuritySection({ security }) {
         setConfirmCurrentLogout,
         confirmLogoutAll,
         setConfirmLogoutAll,
-        helpDialog,
-        setHelpDialog,
         beginPasswordFlow,
         continuePasswordChange,
         logoutSession,
@@ -513,112 +503,6 @@ export function SecuritySection({ security }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
-            {/* The Settings help (B2: only here, so only on Security). */}
-            {helpDialog && (
-                <Dialog
-                    open
-                    onOpenChange={(open) => {
-                        if (!open) setHelpDialog(null);
-                    }}
-                >
-                    <DialogContent showCloseButton={false} className="gap-4 p-6 sm:max-w-md">
-                        <DialogClose
-                            render={
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="absolute top-3 right-3 text-muted-foreground"
-                                    aria-label="Close help"
-                                />
-                            }
-                        >
-                            <XIcon aria-hidden="true" />
-                        </DialogClose>
-                        <Tabs value={helpDialog} onValueChange={setHelpDialog} className="gap-4">
-                            <TabsList
-                                variant="line"
-                                aria-label="Help topics"
-                                className="h-auto justify-start gap-1 rounded-none border-0 border-b border-solid border-border p-0 pb-2 group-data-horizontal/tabs:h-auto"
-                            >
-                                {[
-                                    ["support", "Student support"],
-                                    ["guide", "Quick reference"],
-                                ].map(([value, label]) => (
-                                    <TabsTrigger
-                                        key={value}
-                                        value={value}
-                                        className="h-auto flex-none rounded-lg px-3 py-2 text-muted-foreground after:hidden tap:min-h-11 hover:bg-muted data-active:text-primary group-data-[variant=line]/tabs-list:data-active:bg-secondary"
-                                    >
-                                        {label}
-                                    </TabsTrigger>
-                                ))}
-                            </TabsList>
-                            <TabsContent value="support" className="flex flex-col gap-3 type-small">
-                                <p className="m-0 type-caption tracking-widest text-muted-foreground">
-                                    COMPUGRADE HELP
-                                </p>
-                                <DialogTitle className="m-0 type-card-title text-foreground">
-                                    Student support
-                                </DialogTitle>
-                                <p className="m-0 text-muted-foreground">
-                                    Try these steps if something is not working as expected:
-                                </p>
-                                <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-muted-foreground">
-                                    <li>
-                                        Refresh the page and sign in again if your session has
-                                        expired.
-                                    </li>
-                                    <li>
-                                        Check your course and assignment details before submitting
-                                        work.
-                                    </li>
-                                    <li>
-                                        If grades or course information look incorrect, contact your
-                                        instructor or your school’s designated support team.
-                                    </li>
-                                </ol>
-                                <p className={NOTE}>
-                                    This prototype does not have a connected help desk or support
-                                    contact.
-                                </p>
-                            </TabsContent>
-                            <TabsContent value="guide" className="flex flex-col gap-3 type-small">
-                                <p className="m-0 type-caption tracking-widest text-muted-foreground">
-                                    STUDENT GUIDE
-                                </p>
-                                <DialogTitle className="m-0 type-card-title text-foreground">
-                                    Quick reference
-                                </DialogTitle>
-                                {[
-                                    [
-                                        "Find your courses",
-                                        "Open your student dashboard and choose a course to view its subjects and details.",
-                                    ],
-                                    [
-                                        "Track grades",
-                                        "Open the relevant course or subject page to review available grade information.",
-                                    ],
-                                    [
-                                        "Submit assignments",
-                                        "Review the assignment instructions and deadline in your course before submitting your work.",
-                                    ],
-                                ].map(([title, body]) => (
-                                    <div key={title} className="flex flex-col gap-1">
-                                        <strong className="text-foreground">{title}</strong>
-                                        <p className="m-0 text-muted-foreground">{body}</p>
-                                    </div>
-                                ))}
-                            </TabsContent>
-                        </Tabs>
-                        <DialogFooter className="-mx-6 -mb-6 px-6">
-                            <Button className={PRIMARY_BUTTON} onClick={() => setHelpDialog(null)}>
-                                Done
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            )}
         </div>
     );
 }

@@ -1,17 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { XIcon } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { SandboxSubjectPicker } from "@/components/SandboxSubjectPicker";
 import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
 import {
     Sidebar as SidebarRoot,
     SidebarContent,
@@ -37,8 +28,8 @@ import { RoleMenu } from "./RoleMenu";
 import { StudentMenu } from "./StudentMenu";
 
 // The app's sidebar. A student's menu is StudentMenu; a professor or a
-// parent gets their own (RoleMenu, T-JM-62). Settings and Logout are
-// everyone's; Help is the student's.
+// parent gets their own (RoleMenu, T-JM-62). Settings, Help and
+// Logout are everyone's.
 export function Sidebar() {
     const location = useLocation();
     const navigate = useNavigate();
@@ -49,7 +40,6 @@ export function Sidebar() {
     const enrolmentsRead = useApiData(isStudent ? ["enrolments", "current"] : null, (signal) =>
         fetchEnrolments({}, { signal }),
     );
-    const [isHelpOpen, setIsHelpOpen] = useState(false);
     const [subjectToRemove, setSubjectToRemove] = useState(null);
     const [isSandboxPickerOpen, setIsSandboxPickerOpen] = useState(false);
     const [isSubjectsOpen, setIsSubjectsOpen] = useState(() =>
@@ -192,36 +182,32 @@ export function Sidebar() {
                             </SidebarMenuButton>
                         </SidebarMenuItem>
 
-                        {isStudent && (
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    tooltip="Help & Resources"
-                                    className={MENU_LINK}
-                                    onClick={() => {
-                                        setOpenMobile(false);
-                                        setIsHelpOpen(true);
-                                    }}
-                                >
-                                    <MenuIcon>
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="8.5"
-                                            stroke="currentColor"
-                                            strokeWidth="1.5"
-                                        />
-                                        <path
-                                            d="M9.7 9.4C9.7 8.1 10.7 7.3 12 7.3C13.5 7.3 14.4 8.1 14.4 9.2C14.4 10.1 13.9 10.7 12.7 11.3C11.9 11.7 11.4 12.2 11.4 13V13.2"
-                                            stroke="currentColor"
-                                            strokeWidth="1.5"
-                                            strokeLinecap="round"
-                                        />
-                                        <circle cx="12" cy="16.3" r="0.7" fill="currentColor" />
-                                    </MenuIcon>
-                                    <span>Help &amp; Resources</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        )}
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                render={<Link to="/help" />}
+                                tooltip="Help"
+                                isActive={location.pathname === "/help"}
+                                className={MENU_LINK}
+                            >
+                                <MenuIcon>
+                                    <circle
+                                        cx="12"
+                                        cy="12"
+                                        r="8.5"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                    />
+                                    <path
+                                        d="M9.7 9.4C9.7 8.1 10.7 7.3 12 7.3C13.5 7.3 14.4 8.1 14.4 9.2C14.4 10.1 13.9 10.7 12.7 11.3C11.9 11.7 11.4 12.2 11.4 13V13.2"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                        strokeLinecap="round"
+                                    />
+                                    <circle cx="12" cy="16.3" r="0.7" fill="currentColor" />
+                                </MenuIcon>
+                                <span>Help</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
 
                         <SidebarMenuItem>
                             <SidebarMenuButton
@@ -266,37 +252,6 @@ export function Sidebar() {
 
             {/* The dialogs sit outside the sidebar: on phones its content is
                 unmounted when the menu closes. */}
-            {/* Help: the close button, Escape or a backdrop click close it. */}
-            <Dialog open={isHelpOpen} onOpenChange={setIsHelpOpen}>
-                <DialogContent showCloseButton={false} className="p-6 sm:max-w-xs">
-                    <DialogClose
-                        render={
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="absolute top-2 right-2 text-muted-foreground"
-                            />
-                        }
-                        aria-label="Close help and resources"
-                    >
-                        <XIcon aria-hidden="true" />
-                    </DialogClose>
-                    <DialogHeader>
-                        <DialogTitle>Help &amp; resources</DialogTitle>
-                        <DialogDescription className="text-foreground">
-                            CompuGrade helps you track courses and understand your progress.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex flex-col gap-1">
-                        <h3 className="type-small font-semibold">Getting started</h3>
-                        <p>
-                            Add your courses, review your grades, and use the grade simulator to
-                            explore future outcomes. Export your gradebook anytime as a CSV.
-                        </p>
-                    </div>
-                </DialogContent>
-            </Dialog>
-
             {isSandboxPickerOpen && (
                 <SandboxSubjectPicker
                     subjects={enrolledSubjects}

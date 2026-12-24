@@ -1,8 +1,8 @@
 // Each role's place in the app (SPEC.md §6 and the role specs' Screens
 // sections): where it lands after signing in, and the addresses it may open.
-// Settings is everyone's; every other address belongs to one role.
+// Settings and Help are everyone's; every other address belongs to one role.
 
-// Every role, for the addresses all of them share (Settings).
+// Every role, for the addresses all of them share (Settings, Help).
 export const ROLES = ["student", "professor", "parent"];
 
 // The landing page of each role.
@@ -19,19 +19,22 @@ const AREAS = {
     parent: "/parent",
 };
 
+// The addresses every role has.
+const SHARED = ["/settings", "/help"];
+
 // Where a signed-in user lands; the login page for nobody.
 export function homeFor(user) {
     return HOMES[user?.role] ?? "/";
 }
 
-// Whether `path` (with its query) is one of `role`'s addresses or Settings:
-// the way back after signing in may only lead there.
+// Whether `path` (with its query) is one of `role`'s addresses, Settings or
+// Help: the way back after signing in may only lead there.
 export function canOpen(role, path) {
     if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return false;
     const pathname = path.split(/[?#]/)[0];
     const area = AREAS[role];
     return (
-        pathname === "/settings" ||
+        SHARED.includes(pathname) ||
         (area !== undefined && (pathname === area || pathname.startsWith(`${area}/`)))
     );
 }

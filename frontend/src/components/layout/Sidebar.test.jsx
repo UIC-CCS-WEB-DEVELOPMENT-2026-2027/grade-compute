@@ -177,25 +177,33 @@ describe("each role's menu", () => {
             .map((link) => [link.textContent, link.getAttribute("href")])
             .filter(([text]) => text !== "Logout");
 
-    it("gives a professor Classes, Grade Rules and Settings, with no student data", async () => {
+    it("gives a professor Classes, Grade Rules, Settings and Help, with no student data", async () => {
         const server = await renderAs("professor", "/professor/classes");
         expect(links()).toEqual([
             ["Classes", "/professor/classes"],
             ["Grade Rules", "/professor/rules"],
             ["Settings", "/settings"],
+            ["Help", "/help"],
         ]);
         expect(screen.getByRole("link", { name: "Classes" }).hasAttribute("data-active")).toBe(
             true,
         );
-        expect(screen.queryByRole("button", { name: "Help & Resources" })).toBeNull();
         expect(server.callsTo("GET", "/enrolments")).toHaveLength(0);
     });
 
-    it("gives a parent Students and Settings", async () => {
+    it("gives a student Help, marked while it's open", async () => {
+        await renderAs("student", "/help");
+        const help = screen.getByRole("link", { name: "Help" });
+        expect(help.getAttribute("href")).toBe("/help");
+        expect(help.hasAttribute("data-active")).toBe(true);
+    });
+
+    it("gives a parent Students, Settings and Help", async () => {
         await renderAs("parent", "/parent/students/9");
         expect(links()).toEqual([
             ["Students", "/parent"],
             ["Settings", "/settings"],
+            ["Help", "/help"],
         ]);
         expect(screen.getByRole("link", { name: "Students" }).hasAttribute("data-active")).toBe(
             true,
