@@ -20,14 +20,14 @@ export function TermNavigation({ termKey, onTermChange, note = null, className, 
                 onValueChange={(value) => {
                     if (value[0]) onTermChange(value[0]);
                 }}
-                spacing={1.5}
+                spacing={0.5}
+                className="flex-wrap rounded-3xl border border-border bg-card p-1"
             >
                 {terms.map((term) => (
                     <ToggleGroupItem
                         key={term.key}
                         value={term.key}
-                        variant="outline"
-                        className="min-w-15 rounded-full border-border bg-card px-3.5 font-normal text-muted-foreground hover:border-primary hover:bg-secondary hover:text-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                        className="min-w-15 rounded-full px-3.5 font-normal text-muted-foreground hover:bg-secondary hover:text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-button"
                     >
                         {term.label}
                     </ToggleGroupItem>

@@ -17,7 +17,7 @@ export function Changelog() {
     const user = session.status === "signedIn" ? session.user : null;
 
     return (
-        <main className="min-h-dvh bg-muted px-4 py-6 md:px-8 md:py-8">
+        <main className="min-h-dvh bg-background px-4 py-6 md:px-8 md:py-8">
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
                 <PageHeading
                     eyebrow="WHAT'S NEW"
