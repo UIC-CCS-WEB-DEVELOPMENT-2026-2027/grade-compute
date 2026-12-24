@@ -5,11 +5,16 @@
 // items: [[name, value]].
 export function ValueList({ items }) {
     return (
-        <dl className="m-0 grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="m-0 grid w-full gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map(([name, value]) => (
-                <div key={name} className="flex min-w-0 flex-col gap-0.5">
+                <div
+                    key={name}
+                    className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-border bg-muted px-4 py-3"
+                >
                     <dt className="type-small text-muted-foreground">{name}</dt>
-                    <dd className="m-0 type-body wrap-anywhere text-foreground">{value}</dd>
+                    <dd className="m-0 type-body font-semibold wrap-anywhere text-foreground">
+                        {value}
+                    </dd>
                 </div>
             ))}
         </dl>

@@ -111,7 +111,7 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
         <Card>
             <CardContent>
                 <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
-                    <h2 className="m-0 type-card-title text-foreground">Attendance</h2>
+                    <h2 className="m-0 type-section-title text-foreground">Attendance</h2>
                     <Field orientation="horizontal">
                         <Switch
                             id={`${id}-on`}
