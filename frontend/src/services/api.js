@@ -70,11 +70,14 @@ export function wakeHost() {
     ensureCsrfCookie().catch(() => {});
 }
 
-// After a write: no cached read is fresh any more (services/apiCache.js), and
-// the screens showing data read it again.
-export function notifyDataChanged() {
-    clearCache();
-    window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+// After a write: what it changed isn't fresh any more (services/apiCache.js),
+// and the screens showing it read it again. changed names it, for example
+// [["enrolment", 12], ["enrolments"]] (apiCache's isChanged). Writes that can
+// follow each other quickly name what they change, so they stay inside the 60
+// requests a minute; without it, every open screen reads everything again.
+export function notifyDataChanged(changed = null) {
+    clearCache(changed);
+    window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT, { detail: { changed } }));
 }
 
 function isHostAwake(now = Date.now()) {

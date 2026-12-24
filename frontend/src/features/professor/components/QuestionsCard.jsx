@@ -22,8 +22,9 @@ import { acknowledgeQuestion, replyToQuestion } from "@/services/questions";
 
 const MAX_REPLY = 1000;
 
-// question: from the API. onChange(question): it was answered already, from
-// another tab, as the API returned it. task: the class's, for its name and maximum. where:
+// question: from the API. onChange(question): it was acknowledged or answered,
+// here or already from another tab, as the API returned it. task: the class's,
+// for its name and maximum. where:
 // "Prelim · Quiz 1".
 function QuestionItem({ question, onChange, task, where }) {
     const id = useId();
@@ -51,8 +52,9 @@ function QuestionItem({ question, onChange, task, where }) {
 
     async function handleAcknowledge() {
         answeredHere.current = true;
-        const { ok } = await acknowledge.run();
-        if (!ok) answeredHere.current = false;
+        const { ok, data } = await acknowledge.run();
+        if (ok) onChange(data);
+        else answeredHere.current = false;
     }
 
     async function handleReply(event) {
@@ -64,11 +66,13 @@ function QuestionItem({ question, onChange, task, where }) {
             return;
         }
         answeredHere.current = true;
-        const { ok, error } = await send.run(text);
+        const { ok, data, error } = await send.run(text);
         // Already answered from another tab: that reply shows, with the message.
-        if (error?.current) onChange(error.current);
-        if (ok || error?.current) setIsReplying(false);
-        else answeredHere.current = false;
+        const answered = ok ? data : error?.current;
+        if (answered) {
+            onChange(answered);
+            setIsReplying(false);
+        } else answeredHere.current = false;
     }
 
     return (
@@ -180,14 +184,17 @@ function QuestionItem({ question, onChange, task, where }) {
 }
 
 // schoolClass: the class, with its tasks. read: useApiData's read of its
-// questions.
-export function QuestionsCard({ schoolClass, read }) {
+// questions. onAnswer(before, after): a question's status changed here.
+export function QuestionsCard({ schoolClass, read, onAnswer }) {
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const tasks = new Map((schoolClass.tasks ?? []).map((task) => [task.id, task]));
     const questions = read.data;
     const waiting = countUnacknowledged(questions);
 
+    // Shown at once; the list is read again a moment later (spec/api.md §6).
     function showChange(changed) {
+        const before = questions.find((question) => question.id === changed.id);
+        onAnswer?.(before?.status, changed.status);
         read.setData((current) =>
             current.map((question) => (question.id === changed.id ? changed : question)),
         );

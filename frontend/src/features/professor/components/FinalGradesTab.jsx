@@ -20,7 +20,7 @@ import { STATUS_LABELS, missingText } from "@/features/professor/lib/gradeStatus
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { formatDay, formatWhen } from "@/lib/format";
-import { countQuestions } from "@/lib/questions";
+import { countAnswer, countQuestions } from "@/lib/questions";
 import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { fetchGradeStatus, finalizeGrades, releaseGrades, reopenGrades } from "@/services/classes";
 
@@ -214,7 +214,13 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
                     </p>
                 </CardContent>
             </Card>
-            <QuestionsCard schoolClass={schoolClass} read={questionsRead} />
+            <QuestionsCard
+                schoolClass={schoolClass}
+                read={questionsRead}
+                onAnswer={(before, after) =>
+                    read.setData((current) => countAnswer(current, before, after))
+                }
+            />
             <MissingScores missingScores={grades.missingScores} schoolClass={schoolClass} />
             <History history={grades.history} />
 

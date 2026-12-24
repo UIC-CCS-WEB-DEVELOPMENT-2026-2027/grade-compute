@@ -72,13 +72,17 @@ export async function fetchMyAttendance(enrolmentId, { signal } = {}) {
     return response.data.data;
 }
 
+// What a change to one of the student's subjects shows on: the subject, and
+// the lists of subjects.
+const records = (enrolmentId) => [["enrolment", enrolmentId], ["enrolments"]];
+
 // PUT /api/enrolments/{id}/scores/{taskId}: the student's own score for a
 // task, as typed (whole-number digits), or "" to clear it. Returns the task.
 export async function saveScore(enrolmentId, taskId, text) {
     const response = await api.put(`/enrolments/${enrolmentId}/scores/${taskId}`, {
         studentReportedScore: text,
     });
-    notifyDataChanged();
+    notifyDataChanged(records(enrolmentId));
     return response.data.data;
 }
 
@@ -86,7 +90,7 @@ export async function saveScore(enrolmentId, taskId, text) {
 // criterionKey, title, maxScore. Returns the task.
 export async function addCustomTask(enrolmentId, values) {
     const response = await api.post(`/enrolments/${enrolmentId}/tasks`, values);
-    notifyDataChanged();
+    notifyDataChanged(records(enrolmentId));
     return response.data.data;
 }
 
@@ -95,6 +99,6 @@ export async function addCustomTask(enrolmentId, values) {
 // fields sent change. Returns the term plan.
 export async function updateTermPlan(enrolmentId, term, fields) {
     const response = await api.patch(`/enrolments/${enrolmentId}/terms/${term}`, fields);
-    notifyDataChanged();
+    notifyDataChanged(records(enrolmentId));
     return response.data.data;
 }

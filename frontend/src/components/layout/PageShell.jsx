@@ -1,6 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { PageFooter } from "@/components/layout/PageFooter";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { StaleNotice } from "@/components/StaleNotice";
 import { cn } from "@/lib/utils";
 
 // The layout every signed-in page shares (AUDIT G2): the Sidebar, and to its
@@ -35,6 +36,7 @@ export function PageShell({
                         (fill || bare) && "flex min-h-0 flex-col overflow-auto",
                     )}
                 >
+                    <StaleNotice />
                     {children}
                 </main>
                 {showFooter && !bare && <PageFooter />}
