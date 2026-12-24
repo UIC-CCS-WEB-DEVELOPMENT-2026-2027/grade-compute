@@ -3,7 +3,12 @@
 import { describe, expect, it } from "vitest";
 import { makeApiEnrolments, makeApiRules, withGradeStatus } from "@/test/apiFixtures.js";
 import { makeTask } from "@/test/fixtures.js";
-import { getEnrolledSubjects, getInitialRuleId, PASSING_GRADE } from "./subjects.js";
+import {
+    getEnrolledSubjects,
+    getInitialRuleId,
+    getSubjectColor,
+    PASSING_GRADE,
+} from "./subjects.js";
 
 describe("getEnrolledSubjects", () => {
     it("returns one row per enrolment, with both final grades and a status", () => {
@@ -93,6 +98,15 @@ describe("isOwnSubject", () => {
             return getEnrolledSubjects([enrolment])[0].isOwnSubject;
         });
         expect(rows).toEqual([false, true]);
+    });
+});
+
+describe("getSubjectColor", () => {
+    it("gives neighbours different colours and starts again after eight", () => {
+        const colors = Array.from({ length: 9 }, (_, index) => getSubjectColor(index));
+        expect(colors[0]).toBe("var(--color-criteria-1)");
+        expect(new Set(colors.slice(0, 8)).size).toBe(8);
+        expect(colors[8]).toBe(colors[0]);
     });
 });
 
