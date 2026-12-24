@@ -6,7 +6,8 @@
 //   is on its way share it. It is cancelled only when no screen needs it.
 // - an answer is reused for 30 seconds, and kept to show while a newer one
 //   loads.
-// - any write clears it (notifyDataChanged), so a saved change is read again.
+// - a write clears what it names (notifyDataChanged), or everything when it
+//   names nothing, so a saved change is read again.
 // - signing in or out forgets it, so no one sees the last user's data.
 // - the answers are also kept in this tab's sessionStorage, so a reload
 //   reuses them while they are fresh instead of asking again: reloading the
@@ -46,12 +47,21 @@ function store() {
         // Storage full or blocked: the answers just aren't kept for a reload.
     }
 }
-// Raised by every write. An answer to a request sent before a write isn't kept.
-let generation = 0;
 
 function entryFor(key) {
     if (!entries.has(key)) entries.set(key, { data: undefined, at: 0, inflight: null });
     return entries.get(key);
+}
+
+// Whether a write changed what this key reads. changed: what the write names,
+// as the start of the keys it touches: [["enrolment", 12], ["enrolments"]] is
+// that enrolment and every list of them. null is everything.
+export function isChanged(key, changed) {
+    if (!changed) return true;
+    const parts = JSON.parse(key);
+    return changed.some((start) =>
+        start.every((part, index) => String(part) === String(parts[index])),
+    );
 }
 
 // The last answer for this key, or undefined.
@@ -71,12 +81,12 @@ export function loadShared(key, load) {
     const entry = entryFor(key);
     if (!entry.inflight) {
         const controller = new AbortController();
-        const sentIn = generation;
         const inflight = { controller, users: 0 };
         inflight.promise = Promise.resolve()
             .then(() => load(controller.signal))
             .then((data) => {
-                if (sentIn === generation) {
+                // An answer to a request sent before a write isn't kept.
+                if (entry.inflight === inflight) {
                     entry.data = data;
                     entry.at = Date.now();
                     store();
@@ -108,10 +118,10 @@ export function loadShared(key, load) {
     return { promise: inflight.promise, release };
 }
 
-// After a write: nothing cached is fresh any more.
-export function clearCache() {
-    generation += 1;
-    for (const entry of entries.values()) {
+// After a write: nothing it changed is fresh any more (isChanged).
+export function clearCache(changed = null) {
+    for (const [key, entry] of entries) {
+        if (!isChanged(key, changed)) continue;
         entry.at = 0;
         entry.inflight = null;
     }
@@ -120,7 +130,7 @@ export function clearCache() {
 
 // Signing in or out: forget every answer.
 export function forgetCache() {
-    generation += 1;
+    for (const entry of entries.values()) entry.inflight = null;
     entries.clear();
     owner = null;
     try {

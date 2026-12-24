@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // useApiData: a screen's read from the API, with loading, errors, cancelling,
 // the slow notice and live reloads after a write.
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyDataChanged } from "@/services/api";
 import { forgetCache } from "@/services/apiCache";
 import { useApiData } from "./useApiData.js";
+import { useStaleReads } from "./useStaleReads.js";
 
 function deferred() {
     let resolve;
@@ -23,6 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    cleanup();
     vi.useRealTimers();
 });
 
@@ -159,5 +161,146 @@ describe("useApiData", () => {
         expect(result.current.isSlow).toBe(true);
         await act(async () => answer.resolve([]));
         expect(result.current.isSlow).toBe(false);
+    });
+});
+
+// spec/api.md §6: a save reads again only what it changed.
+describe("useApiData after a write that names what it changed", () => {
+    const flush = () => act(async () => {});
+    const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
+    const change = (...changed) => act(async () => notifyDataChanged(changed));
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    });
+
+    it("reads again only on the screens that show it", async () => {
+        const mine = vi.fn().mockResolvedValue("mine");
+        const other = vi.fn().mockResolvedValue("other");
+        const profile = vi.fn().mockResolvedValue("profile");
+        renderHook(() => useApiData(["enrolment", 1], mine));
+        renderHook(() => useApiData(["enrolment", 2], other));
+        renderHook(() => useApiData(["profile"], profile));
+        await flush();
+
+        await change(["enrolment", 1]);
+        expect(mine).toHaveBeenCalledTimes(2);
+        expect(other).toHaveBeenCalledTimes(1);
+        expect(profile).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads at once, then at most every 5 seconds, and once more after the last", async () => {
+        const load = vi.fn().mockResolvedValue("data");
+        renderHook(() => useApiData(["enrolments", "current"], load));
+        await flush();
+
+        await change(["enrolments"]);
+        expect(load).toHaveBeenCalledTimes(2);
+        for (let second = 1; second <= 4; second += 1) {
+            await wait(1000);
+            await change(["enrolments"]);
+        }
+        expect(load).toHaveBeenCalledTimes(2);
+
+        await wait(1000);
+        expect(load).toHaveBeenCalledTimes(3);
+        await wait(20_000);
+        expect(load).toHaveBeenCalledTimes(3);
+
+        await change(["enrolments"]);
+        expect(load).toHaveBeenCalledTimes(4);
+    });
+
+    it("reads at once after a write that names nothing", async () => {
+        const load = vi.fn().mockResolvedValue("data");
+        renderHook(() => useApiData(["enrolments"], load));
+        await flush();
+        await change(["enrolments"]);
+
+        await act(async () => notifyDataChanged());
+        expect(load).toHaveBeenCalledTimes(3);
+        await wait(20_000);
+        expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it("doesn't let an older answer undo a later save", async () => {
+        const older = deferred();
+        const load = vi
+            .fn()
+            .mockResolvedValueOnce("first")
+            .mockReturnValueOnce(older.promise)
+            .mockResolvedValueOnce("both saves");
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load));
+        await flush();
+
+        await change(["enrolment", 1]);
+        act(() => result.current.setData("second save on screen"));
+        await change(["enrolment", 1]);
+        await act(async () => older.resolve("only the first save"));
+        expect(result.current.data).toBe("second save on screen");
+
+        await wait(5000);
+        expect(result.current.data).toBe("both saves");
+    });
+
+    it("shows a later save after opening another subject and coming back", async () => {
+        const saved = { 1: "first", 2: "other subject" };
+        const load = (id) => () => Promise.resolve(saved[id]);
+        const { result, rerender } = renderHook(
+            ({ id }) => useApiData(["enrolment", id], load(id)),
+            {
+                initialProps: { id: 1 },
+            },
+        );
+        await flush();
+        await change(["enrolment", 1]);
+        saved[1] = "both saves";
+        await change(["enrolment", 1]);
+
+        rerender({ id: 2 });
+        await flush();
+        expect(result.current.data).toBe("other subject");
+        rerender({ id: 1 });
+        await flush();
+        expect(result.current).toMatchObject({ data: "both saves", isSlow: false });
+        await wait(6000);
+        expect(result.current).toMatchObject({ data: "both saves", isSlow: false });
+    });
+});
+
+describe("useApiData when a screen can't refresh", () => {
+    it("keeps the data and offers the page a retry, until a read works", async () => {
+        const load = vi
+            .fn()
+            .mockResolvedValueOnce("old")
+            .mockRejectedValueOnce(new Error("down"))
+            .mockResolvedValueOnce("new");
+        const stale = renderHook(() => useStaleReads());
+        const { result } = renderHook(() => useApiData(["enrolments"], load));
+        await waitFor(() => expect(result.current.data).toBe("old"));
+        expect(stale.result.current.isStale).toBe(false);
+
+        act(() => notifyDataChanged());
+        await waitFor(() => expect(stale.result.current.isStale).toBe(true));
+        expect(result.current.data).toBe("old");
+
+        act(() => stale.result.current.retry());
+        await waitFor(() => expect(result.current.data).toBe("new"));
+        expect(stale.result.current.isStale).toBe(false);
+    });
+
+    it("says nothing once the screen has closed, or when it never had data", async () => {
+        const load = vi.fn().mockResolvedValueOnce("old").mockRejectedValue(new Error("down"));
+        const stale = renderHook(() => useStaleReads());
+        const { result, unmount } = renderHook(() => useApiData(["enrolments"], load));
+        await waitFor(() => expect(result.current.data).toBe("old"));
+        act(() => notifyDataChanged());
+        await waitFor(() => expect(stale.result.current.isStale).toBe(true));
+        act(() => unmount());
+        expect(stale.result.current.isStale).toBe(false);
+
+        const empty = renderHook(() => useApiData(["rules"], load));
+        await waitFor(() => expect(empty.result.current.error).toBeInstanceOf(Error));
+        expect(stale.result.current.isStale).toBe(false);
     });
 });

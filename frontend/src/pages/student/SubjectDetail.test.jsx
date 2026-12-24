@@ -572,3 +572,27 @@ describe("final grades by status (F27, T-JM-121)", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 });
+
+// spec/api.md §3 and §6 (T-JM-127): 60 requests a minute.
+describe("saving many scores in a row", () => {
+    it("stays inside the limit for ten scores in a minute, each one kept", async () => {
+        const { server, stored } = renderPage();
+        const box = (await screen.findAllByRole("textbox", { name: /score/i })).find(
+            (input) => !input.disabled && input.name !== "taskMaxScore",
+        );
+        await act(async () => {});
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        for (let score = 1; score <= 10; score += 1) {
+            fireEvent.change(box, { target: { value: String(score) } });
+            await act(async () => fireEvent.blur(box));
+            expect(box.value).toBe(String(score));
+            await act(async () => vi.advanceTimersByTime(3000));
+        }
+        await act(async () => vi.advanceTimersByTime(30_000));
+
+        expect(server.calls.filter((call) => call.method === "PUT")).toHaveLength(10);
+        expect(server.calls.length).toBeLessThanOrEqual(60);
+        expect(JSON.stringify(stored().grades.prelim)).toContain('"studentReportedScore":10');
+        expect(box.value).toBe("10");
+    }, 20_000);
+});

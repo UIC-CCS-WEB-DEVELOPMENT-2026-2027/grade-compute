@@ -35,6 +35,18 @@ export function canAsk(taskQuestions, gradeStatus) {
     );
 }
 
+// A class's final grades (the API's counts of its questions) after one of them
+// was acknowledged or answered: before and after are its statuses.
+export function countAnswer(grades, before, after) {
+    const waits = (status) => ["sent", "seen"].includes(status);
+    return {
+        ...grades,
+        unacknowledgedQuestions:
+            grades.unacknowledgedQuestions - (before === "sent" && after !== "sent" ? 1 : 0),
+        unansweredQuestions: grades.unansweredQuestions - (waits(before) && !waits(after) ? 1 : 0),
+    };
+}
+
 // How many of a class's questions its professor hasn't acknowledged.
 export function countUnacknowledged(questions) {
     return (questions ?? []).filter(({ status }) => status === "sent").length;
