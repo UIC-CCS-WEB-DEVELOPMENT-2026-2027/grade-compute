@@ -34,12 +34,16 @@ export function SimpleSubjects() {
     const semestersRead = useApiData(["semesters"], (signal) => fetchStudentSemesters({ signal }));
     const semesters = semestersRead.data ?? [];
     const older = semesters.filter((semester) => !semester.isCurrent);
+    // The semester of a class just joined, which the list may not have yet.
+    const [joinedId, setJoinedId] = useState(null);
     // ?semester=: one of the older ones. Until the list arrives the address is
     // trusted, as in Standard, so a past semester opens at once.
     const requested = parseSemesterId(searchParams.get("semester"));
     const requestedId = requested && toSemesterId(requested);
     const isKnown =
-        !semestersRead.data || older.some((semester) => toSemesterId(semester) === requestedId);
+        !semestersRead.data ||
+        requestedId === joinedId ||
+        older.some((semester) => toSemesterId(semester) === requestedId);
     const past = requested && isKnown ? requested : null;
     const read = useApiData(["enrolments", past ? requestedId : "current"], (signal) =>
         fetchEnrolments(past ?? {}, { signal }),
@@ -56,8 +60,11 @@ export function SimpleSubjects() {
     // A class can be joined after its semester, so show the one it is in.
     function handleAdded(enrolment) {
         const id = toSemesterId(enrolment.class);
-        const isOlder = older.some((semester) => toSemesterId(semester) === id);
-        setSearchParams(isOlder ? { semester: id } : {}, { replace: true });
+        const current = semesters.find((semester) => semester.isCurrent);
+        const isCurrent = current && toSemesterId(current) === id;
+        // Without the list yet, it decides once it's there.
+        if (current && !isCurrent) setJoinedId(id);
+        setSearchParams(isCurrent ? {} : { semester: id }, { replace: true });
     }
 
     let body;

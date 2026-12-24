@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // My Subjects in Simple view (F29): the cards with Remove under More, older
 // subjects, and adding a subject with or without a class code.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RequireStudent } from "@/app/RequireStudent";
@@ -164,6 +164,31 @@ describe("Add a subject with a class code", () => {
         await card("Math");
         expect(address()).toBe("/student/subject");
         expect(server.callsTo("POST", "/enrolments/join")).toHaveLength(1);
+    });
+
+    it("opens the semester of a class joined late, also the student's first in it", async () => {
+        let hasJoined = false;
+        let finishSemesters;
+        const current = { semester: "first", academicYear: "2026-2027", isCurrent: true };
+        renderPage("/student/subject?add=subject", {
+            "GET /classes/join/:code": () => ({ data: PREVIEW }),
+            "POST /enrolments/join": () => {
+                hasJoined = true;
+                return { status: 201, data: { data: OLD } };
+            },
+            "GET /enrolments/semesters": () =>
+                hasJoined
+                    ? new Promise((resolve) => (finishSemesters = resolve))
+                    : { data: [current] },
+        });
+        await findClass();
+        fireEvent.click(await screen.findByRole("button", { name: "Join" }));
+
+        // At once, not only when the semesters are read again.
+        expect(await screen.findByRole("heading", { level: 2, name: "History" })).toBeTruthy();
+        expect(address()).toBe("/student/subject?semester=second-2025-2026");
+        await act(async () => finishSemesters({ data: [current, { ...PAST, isCurrent: false }] }));
+        expect(await screen.findByRole("heading", { level: 2, name: "History" })).toBeTruthy();
     });
 
     it("says teacher, never professor", async () => {
