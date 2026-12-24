@@ -408,6 +408,21 @@ describe("once the grades are released", () => {
         ).toBeTruthy();
     });
 
+    it("says there is nothing to compare without a score of the student's own", async () => {
+        const none = withGradeStatus(
+            makeSubject({ prelim: { Q: [task(1, "Quiz 1", 15, null)] } }),
+            "under_review",
+            { releasedAt: "2026-11-01T00:00:00Z" },
+        );
+        await renderPage(none);
+        expect(
+            screen.getByText(
+                "You didn't add any scores of your own, so there is nothing to compare.",
+            ),
+        ).toBeTruthy();
+        expect(screen.queryByText(/Nothing to check/)).toBeNull();
+    });
+
     it("says when and why the teacher reopened them", async () => {
         await renderPage(
             review({ reopened: { at: "2026-11-09T02:00:00Z", reason: "One quiz was missing." } }),

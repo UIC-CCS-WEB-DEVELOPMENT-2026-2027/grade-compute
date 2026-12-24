@@ -7,7 +7,7 @@ import { GradeGauge } from "@/components/GradeGauge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatDay, formatWhen } from "@/lib/format";
 import { getGradeStage } from "@/lib/gradeStatus";
-import { getReviewItems } from "@/lib/review";
+import { getReviewItems, hasOwnScores } from "@/lib/review";
 import { getShownGrade, getShownStatus } from "@/lib/simpleView";
 import { getTermLabel } from "@/lib/terms";
 import { STATUS_WORDS } from "../lib/simpleText";
@@ -19,7 +19,9 @@ function ToCheck({ enrolment, terms, questions, onRefused }) {
     if (items.length === 0) {
         return (
             <p className="m-0 type-body text-foreground">
-                Nothing to check! None of your scores are different from your teacher&apos;s.
+                {hasOwnScores(enrolment)
+                    ? "Nothing to check! None of your scores are different from your teacher's."
+                    : "You didn't add any scores of your own, so there is nothing to compare."}
             </p>
         );
     }
