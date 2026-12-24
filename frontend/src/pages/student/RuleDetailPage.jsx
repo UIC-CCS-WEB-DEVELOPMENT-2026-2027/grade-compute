@@ -26,13 +26,13 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DeleteRuleButton } from "@/features/grade-rules/components/DeleteRuleButton";
 import { DeleteRuleDialog } from "@/features/grade-rules/components/DeleteRuleDialog";
 import { RuleDialog } from "@/features/grade-rules/components/RuleDialog";
 import { RuleSubjectList } from "@/features/grade-rules/components/RuleSubjectList";
 import { RuleWarning } from "@/features/grade-rules/components/RuleWarning";
 import { LoadError } from "@/components/LoadError";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -50,7 +50,12 @@ const SECTION_TITLE = "m-0 type-section-title text-foreground";
 
 // A saved value shown while not editing.
 const READONLY_VALUE =
-    "flex min-h-control items-center rounded-lg border border-solid border-border bg-muted px-3 py-2 type-small text-foreground";
+    "flex min-h-control items-center rounded-lg border border-border bg-muted px-4 py-2 type-small text-foreground";
+
+const BREAKDOWN_VIEWS = [
+    { value: "pie", label: "Pie chart" },
+    { value: "table", label: "Table" },
+];
 
 // The rule comes from GET /api/rules (with its usage and whether the student
 // may change it), and the student's current subjects from GET
@@ -191,15 +196,6 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                   ? "Not used by any subject yet."
                                   : `Used by ${usage.classes.map((item) => item.subjectCode).join(", ")}.`}
                         </p>
-                        {!canChange && (
-                            <p className="m-0 mt-1.5 type-small text-muted-foreground">
-                                {isLocked
-                                    ? "A finalized class uses this rule. Duplicate it to make changes."
-                                    : rule.isTemplate
-                                      ? "A template rule. Duplicate it to make your own version."
-                                      : "Your professor's rule. Duplicate it to make your own version."}
-                            </p>
-                        )}
                     </div>
                     {!isNew && (
                         <div className="flex flex-wrap gap-2">
@@ -224,11 +220,20 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                         </div>
                     )}
                 </header>
+                {!canChange && (
+                    <p className="m-0 rounded-lg border border-primary/20 bg-secondary px-4 py-3 type-small text-foreground">
+                        {isLocked
+                            ? "A finalized class uses this rule. Duplicate it to make changes."
+                            : rule.isTemplate
+                              ? "A template rule. Duplicate it to make your own version."
+                              : "Your professor's rule. Duplicate it to make your own version."}
+                    </p>
+                )}
                 <ServerStartingNotice show={savingSlow} className="m-0 empty:hidden" />
                 {status && !hasEdits && (
                     <Alert
                         role="status"
-                        className="border-0 border-l-4 border-solid border-primary bg-secondary px-3.5 py-2.5 text-primary"
+                        className="border-primary/20 bg-secondary px-4 py-3 text-primary"
                     >
                         {status}
                     </Alert>
@@ -444,30 +449,14 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                             <h2 id="rule-breakdown-title" className={SECTION_TITLE}>
                                 Breakdown
                             </h2>
-                            <ToggleGroup
-                                aria-label="Breakdown view"
-                                value={[view]}
-                                // Pressing the selected view again keeps it selected.
-                                onValueChange={(value) => {
-                                    if (value[0]) setView(value[0]);
-                                }}
-                                spacing={0.5}
-                                className="rounded-lg border border-border bg-muted p-0.5"
-                            >
-                                {[
-                                    ["pie", "Pie chart"],
-                                    ["table", "Table"],
-                                ].map(([id, label]) => (
-                                    <ToggleGroupItem
-                                        key={id}
-                                        value={id}
-                                        size="sm"
-                                        className="px-3 font-normal text-foreground hover:bg-secondary hover:text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                                    >
-                                        {label}
-                                    </ToggleGroupItem>
-                                ))}
-                            </ToggleGroup>
+                            <SegmentedToggle
+                                label="Breakdown view"
+                                value={view}
+                                onChange={setView}
+                                options={BREAKDOWN_VIEWS}
+                                size="sm"
+                                className="bg-background"
+                            />
                         </div>
                         {view === "pie" ? (
                             <RulePieChart tree={tree} size={240} showLegend />

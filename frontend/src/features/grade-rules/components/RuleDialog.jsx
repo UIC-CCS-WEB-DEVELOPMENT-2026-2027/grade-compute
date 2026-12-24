@@ -34,7 +34,7 @@ export function RuleDialog({
         >
             <DialogContent
                 showCloseButton={false}
-                className="gap-5 border-highlight-strong p-6 type-body max-sm:px-4 sm:max-w-2xl md:px-7.5"
+                className="gap-5 p-6 type-body max-sm:px-4 sm:max-w-2xl md:px-7.5"
             >
                 <DialogHeader>
                     <DialogEyebrowTitle eyebrow={eyebrow} dot={dot}>

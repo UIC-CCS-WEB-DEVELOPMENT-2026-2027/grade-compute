@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { resolveColor } from "@/lib/dom/cssColor";
 import { describeTarget, getChartScale, getCoursesHistory, PASSING_GRADE } from "@/lib/history";
 import { getSubjectColor } from "@/lib/subjects";
@@ -117,24 +117,13 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
             }
             contentClassName="flex flex-col gap-3"
             actions={
-                <ToggleGroup
-                    aria-label="Term shown"
-                    value={[termKey]}
-                    onValueChange={(value) => {
-                        if (value[0]) setTermKey(value[0]);
-                    }}
-                    className="flex-wrap gap-0.5 rounded-full border border-border bg-background p-1"
-                >
-                    {TERMS.map((term) => (
-                        <ToggleGroupItem
-                            key={term.key}
-                            value={term.key}
-                            className="rounded-full px-3.5 font-normal text-muted-foreground hover:text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-button"
-                        >
-                            {term.label}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
+                <SegmentedToggle
+                    label="Term shown"
+                    value={termKey}
+                    onChange={setTermKey}
+                    options={TERMS.map((term) => ({ value: term.key, label: term.label }))}
+                    className="bg-background"
+                />
             }
         >
             {enrolments === undefined ? (

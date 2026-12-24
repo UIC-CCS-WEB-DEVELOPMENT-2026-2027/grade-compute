@@ -4,7 +4,7 @@
 // the newer rule), the API's messages under the fields, new rules (POST),
 // Duplicate, and rules the student can only duplicate. Edits in progress
 // stay when the rules are read again after a write elsewhere.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
@@ -86,6 +86,67 @@ describe("loading the rule", () => {
             await screen.findByRole("heading", { level: 1, name: "Standard IT Rule (70/30)" }),
         ).toBeTruthy();
         expect(screen.getByText("Used by IT101.")).toBeTruthy();
+    });
+
+    it("shows the same shares in the formula, the pie chart and the table", async () => {
+        renderPage();
+        expect(
+            await screen.findByText("Grade = 0.49 × AT + 0.21 × TLA + 0.30 × Exam"),
+        ).toBeTruthy();
+        const pie = screen.getByRole("img", { name: /^Nested pie chart/ });
+        expect(pie.getAttribute("aria-label")).toBe(
+            "Nested pie chart: Classwork 70%, AT 49%, TLA 21%, Exam 30%",
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Table" }));
+        const breakdown = screen.getByRole("region", { name: "Breakdown" });
+        const shares = within(breakdown)
+            .getAllByRole("row")
+            .slice(1)
+            .map((row) => [
+                within(row).getByRole("rowheader").textContent,
+                within(row).getAllByRole("cell").at(-1).textContent,
+            ]);
+        expect(shares).toEqual([
+            ["Classwork", "70%"],
+            ["AT", "49%"],
+            ["TLA", "21%"],
+            ["Exam", "30%"],
+        ]);
+    });
+
+    it("sums up every grading setting", async () => {
+        const [rule] = makeRules();
+        renderPage(undefined, {}, [
+            {
+                ...rule,
+                settings: {
+                    conversion: "linear",
+                    conversionBase: 40,
+                    conversionTable: [],
+                    componentTotals: true,
+                    emptyTasks: "zero",
+                    rounding: "whole",
+                    passingGrade: 60,
+                    gradeScale: [{ min: 0, value: "5.0" }],
+                    descriptors: [{ min: 0, label: "No Credit" }],
+                },
+            },
+        ]);
+        const settings = await screen.findByRole("region", { name: "Grading settings" });
+
+        const shown = within(settings)
+            .getAllByRole("term")
+            .map((term) => [term.textContent, term.nextElementSibling.textContent]);
+        expect(shown).toEqual([
+            ["Score conversion", "Linear base 40"],
+            ["Criterion grade", "Total score ÷ total maximum"],
+            ["Empty tasks", "Counted as zero"],
+            ["Rounding", "To a whole number"],
+            ["Passing grade", "60"],
+            ["Grade scale", "0+ → 5.0"],
+            ["Descriptors", "0+ → No Credit"],
+        ]);
     });
 
     it("shows the page's shape while it loads", () => {
@@ -253,6 +314,44 @@ describe("new rules and copies", () => {
             rounding: "whole",
             passingGrade: 85,
             conversion: "none",
+        });
+    });
+
+    it("saves every grading setting (T-JM-63)", async () => {
+        const server = renderPage("/student/rules/new", {
+            "POST /rules": ({ body }) => ({
+                status: 201,
+                data: { data: { ...makeRules()[0], ...body, id: 7 } },
+            }),
+        });
+        const type = (label, value) =>
+            fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        fireEvent.change(await screen.findByLabelText(/^Rule name/), {
+            target: { value: "Every Setting" },
+        });
+        type("Score conversion", "linear");
+        type("Base", "40");
+        fireEvent.click(screen.getByRole("switch", { name: "Add up each criterion's scores" }));
+        type("Empty tasks", "zero");
+        type("Rounding", "whole");
+        type("Passing grade", "60");
+        fireEvent.click(screen.getAllByRole("button", { name: "Add row" })[0]);
+        type("Shown as", "5.0");
+        fireEvent.click(screen.getAllByRole("button", { name: "Add row" })[1]);
+        type("Word", "No Credit");
+        await click("Create rule");
+
+        await vi.waitFor(() => expect(server.callsTo("POST", "/rules")).toHaveLength(1));
+        expect(server.callsTo("POST", "/rules")[0].body.settings).toEqual({
+            conversion: "linear",
+            conversionBase: 40,
+            conversionTable: [],
+            componentTotals: true,
+            emptyTasks: "zero",
+            rounding: "whole",
+            passingGrade: 60,
+            gradeScale: [{ min: 0, value: "5.0" }],
+            descriptors: [{ min: 0, label: "No Credit" }],
         });
     });
 
