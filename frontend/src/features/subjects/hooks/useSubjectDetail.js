@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useLatestTerm } from "@/hooks/useLatestTerm";
 import { getAchievement, getCelebrationMessage } from "@/lib/celebration";
 import { focusTaskRow } from "@/lib/dom/focusTask";
 import {
@@ -21,7 +22,6 @@ import {
     getOfficialAssessments,
 } from "@/lib/grades";
 import { canPlan, getClosedMessage, showsExpected } from "@/lib/gradeStatus";
-import { getLatestTermKey } from "@/lib/simpleView";
 import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/targets";
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
@@ -42,13 +42,8 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
     const enrolment = enrolmentRead.data;
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolment?.class?.gradingPeriods);
-    // Chosen once for a subject, so a saved or cleared score doesn't move the
-    // page to another term.
-    const [openedOn, setOpenedOn] = useState(null);
-    if (openLatest && enrolment && openedOn?.id !== enrolment.id) {
-        setOpenedOn({ id: enrolment.id, termKey: getLatestTermKey(enrolment, terms) });
-    }
-    const termKey = toTermKey(searchParams.get("term") ?? openedOn?.termKey, terms);
+    const latestTerm = useLatestTerm(openLatest ? enrolment : null, terms);
+    const termKey = toTermKey(searchParams.get("term") ?? latestTerm, terms);
     // For the screen only: grades and targets are stored under the key.
     const term = getTermLabel(termKey, terms);
     const targetSave = useApiAction((termKey, desiredFinalGrade) =>

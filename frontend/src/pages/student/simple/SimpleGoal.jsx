@@ -12,13 +12,15 @@ import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoalAnswer } from "@/features/simple-view/components/GoalAnswer";
+import { GoalNotSaved } from "@/features/simple-view/components/GoalNotSaved";
 import { GoalQuestion } from "@/features/simple-view/components/GoalQuestion";
 import { NeedsRule } from "@/features/simple-view/components/NeedsRule";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useLatestTerm } from "@/hooks/useLatestTerm";
 import { canPlan, getClosedMessage } from "@/lib/gradeStatus";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getGoalAnswer, getLatestTermKey, showGrade } from "@/lib/simpleView";
+import { getGoalAnswer, showGrade } from "@/lib/simpleView";
 import { getTermTarget, setTermTarget } from "@/lib/targets";
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
@@ -39,14 +41,21 @@ function Loading({ isSlow }) {
 }
 
 // The question, then the answer, for one term of a loaded subject.
+// onSaved(termKey, goal): a goal is saved, maybe of a term no longer on screen.
 function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
     const { id, rule, class: schoolClass } = enrolment;
     // The goal just chosen: its answer shows until "Try another goal".
     const [chosen, setChosen] = useState(null);
-    const save = useApiAction((desiredFinalGrade) =>
-        updateTermPlan(id, termKey, { desiredFinalGrade }),
+    const { run } = useApiAction((goalTerm, desiredFinalGrade) =>
+        updateTermPlan(id, goalTerm, { desiredFinalGrade }),
     );
-    const wanted = useRef(null);
+    // Each term's last chosen goal, by term: { goal, isSaving, error }.
+    const [goals, setGoals] = useState({});
+    const { goal: unsavedGoal, isSaving = false, error } = goals[termKey] ?? {};
+    const saveError = error && (error.fieldErrors.desiredFinalGrade ?? error.message);
+    // The goals to send, by term, and whether they're being sent.
+    const waiting = useRef(new Map());
+    const isSending = useRef(false);
     const pageRef = useRef(null);
     const isAnswered = chosen !== null;
 
@@ -61,19 +70,25 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
     }, [isAnswered]);
 
     // One save at a time. A goal chosen while another is on its way goes next,
-    // so the last one chosen is the one that stays.
+    // so the last one chosen for each term is the one that stays.
     async function saveGoal(goal) {
-        wanted.current = goal;
-        let sent;
-        let result;
-        do {
-            sent = wanted.current;
-            result = await save.run(sent);
-            if (result.ok) onSaved(sent);
-            // No error of its own: another save is running, and takes this goal.
-            else if (!result.error) return;
-        } while (wanted.current !== sent);
-        if (result.error?.status === 403) onRefused();
+        const setGoal = (goalTerm, state) =>
+            setGoals((current) => ({ ...current, [goalTerm]: state }));
+        waiting.current.set(termKey, goal);
+        setGoal(termKey, { goal, isSaving: true, error: null });
+        if (isSending.current) return;
+        isSending.current = true;
+        while (waiting.current.size > 0) {
+            const [goalTerm, sent] = waiting.current.entries().next().value;
+            waiting.current.delete(goalTerm);
+            const result = await run(goalTerm, sent);
+            if (result.ok) onSaved(goalTerm, sent);
+            if (!waiting.current.has(goalTerm)) {
+                setGoal(goalTerm, { goal: sent, isSaving: false, error: result.error ?? null });
+            }
+            if (result.error?.status === 403) onRefused();
+        }
+        isSending.current = false;
     }
 
     function choose(goal) {
@@ -94,10 +109,8 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
                 eyebrow={parts.join(" · ")}
                 answer={getGoalAnswer(enrolment, termKey, chosen)}
                 isOwnSubject={!schoolClass.isProfessorsClass}
-                saveError={
-                    save.error && (save.error.fieldErrors.desiredFinalGrade ?? save.error.message)
-                }
-                isSaving={save.pending}
+                saveError={saveError}
+                isSaving={isSaving}
                 onRetry={() => saveGoal(chosen)}
                 onAnother={() => setChosen(null)}
                 subject={{
@@ -122,6 +135,13 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
                         terms={terms}
                         onTermChange={onTermChange}
                         className="mb-0"
+                    />
+                )}
+                {saveError && (
+                    <GoalNotSaved
+                        error={saveError}
+                        onRetry={() => saveGoal(unsavedGoal)}
+                        isSaving={isSaving}
                     />
                 )}
                 <GoalQuestion
@@ -153,10 +173,8 @@ export function SimpleGoal() {
     // The class's own terms (T-JM-68). Without ?term= it opens on the last one
     // with a score, as Subject Detail does.
     const terms = getClassTerms(enrolment?.class?.gradingPeriods);
-    const termKey = toTermKey(
-        searchParams.get("term") ?? (enrolment && getLatestTermKey(enrolment, terms)),
-        terms,
-    );
+    const latestTerm = useLatestTerm(enrolment, terms);
+    const termKey = toTermKey(searchParams.get("term") ?? latestTerm, terms);
 
     let page;
     if (!validId || (!enrolment && read.error?.response?.status === 404)) {
@@ -205,7 +223,9 @@ export function SimpleGoal() {
                 termKey={termKey}
                 terms={terms}
                 onTermChange={(next) => setSearchParams({ term: next }, { replace: true })}
-                onSaved={(goal) => read.setData((record) => setTermTarget(record, termKey, goal))}
+                onSaved={(goalTerm, goal) =>
+                    read.setData((record) => setTermTarget(record, goalTerm, goal))
+                }
                 onRefused={read.reload}
             />
         );
