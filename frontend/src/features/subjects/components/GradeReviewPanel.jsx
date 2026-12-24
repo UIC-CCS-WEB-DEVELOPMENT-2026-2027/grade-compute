@@ -84,7 +84,7 @@ function ReviewList({ title, children }) {
     const titleId = useId();
     return (
         <div>
-            <h3 id={titleId} className="m-0 type-card-title">
+            <h3 id={titleId} className="m-0 type-card-title text-foreground">
                 {title}
             </h3>
             <ul aria-labelledby={titleId} className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
@@ -101,7 +101,7 @@ function ReviewItem({ item, termLabel, official }) {
             ? "No official score"
             : `Official score ${item.officialScore} / ${item.maxScore}`;
     return (
-        <li className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
+        <li className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted p-4">
             <div className="flex min-w-0 flex-col gap-1">
                 <span className="type-body font-semibold wrap-anywhere text-foreground">
                     {item.title}
@@ -205,7 +205,7 @@ export function GradeReviewPanel({ enrolment }) {
     );
     if (isFinal) {
         return (
-            <Card role="region" aria-labelledby={titleId} className="mt-5">
+            <Card role="region" aria-labelledby={titleId} className="mt-6">
                 <Collapsible open={isOpen} onOpenChange={setIsOpen}>
                     <CardHeader>
                         <h2 id={titleId} className="m-0">
@@ -220,7 +220,7 @@ export function GradeReviewPanel({ enrolment }) {
         );
     }
     return (
-        <Card role="region" aria-labelledby={titleId} className="mt-5">
+        <Card role="region" aria-labelledby={titleId} className="mt-6">
             <CardHeader>
                 <h2 id={titleId} className="m-0 type-section-title text-foreground">
                     Your grade review

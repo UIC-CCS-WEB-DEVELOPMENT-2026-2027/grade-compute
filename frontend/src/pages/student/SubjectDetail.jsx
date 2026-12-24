@@ -12,10 +12,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
-import { Separator } from "@/components/ui/separator";
 import { TermNavigation } from "@/components/TermNavigation";
 import { SubjectGradeHistory } from "@/features/history/components/SubjectGradeHistory";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
@@ -124,8 +123,8 @@ export function SubjectDetail() {
             />
 
             {/* Subject Heading */}
-            <section className="mb-8 w-full">
-                <div className="mb-2 type-caption tracking-wide text-muted-foreground">
+            <section className="w-full">
+                <div className="mb-2 type-caption tracking-wide text-primary">
                     {getSemesterName(classItem.semester).toUpperCase()} ·{" "}
                     {formatAcademicYear(classItem.academicYear)}
                 </div>
@@ -154,10 +153,7 @@ export function SubjectDetail() {
                     </div>
                     {canPlan && (
                         <Link
-                            className={cn(
-                                buttonVariants({ variant: "outline" }),
-                                "shrink-0 rounded-full border-primary bg-secondary text-primary no-underline hover:bg-primary hover:text-primary-foreground",
-                            )}
+                            className={cn(buttonVariants(), "shrink-0 no-underline")}
                             to={`/student/subject/${enrolment.id}/sandbox?term=${termKey}`}
                         >
                             <TargetIcon data-icon="inline-start" aria-hidden="true" />
@@ -180,71 +176,74 @@ export function SubjectDetail() {
                         <GradeReviewPanel enrolment={enrolment} />
                     </>
                 ) : (
-                    <Card className="@container grid gap-4 border-highlight bg-highlight-soft px-(--card-spacing) shadow-none md:grid-cols-2 xl:flex xl:flex-row xl:items-center">
-                        <div
-                            className="flex min-w-0 flex-wrap items-center justify-evenly gap-3 md:col-span-2 xl:flex-17 xl:justify-start xl:gap-4"
+                    <Card className="@container gap-5">
+                        <CardContent
+                            className="grid grid-cols-2 items-center gap-x-4 gap-y-6 @xl:grid-cols-3"
                             aria-label={`${term} grades`}
                         >
-                            {closedMessage ? (
-                                <p className="m-0 flex flex-col gap-1.5 type-small text-foreground @max-lg:w-full">
-                                    <span className="font-semibold">Target grade</span>
-                                    <strong className="type-section-title text-highlight-text tabular-nums">
-                                        {formatGrade(targetGrade)}
-                                    </strong>
-                                </p>
-                            ) : (
-                                <Field className="w-auto shrink-0 gap-1.5 @max-lg:w-full">
-                                    <FieldLabel
-                                        htmlFor="subject-target-grade"
-                                        className="font-semibold text-foreground"
-                                    >
-                                        Target grade
-                                    </FieldLabel>
-                                    <InputGroup className="w-24 border-highlight-strong bg-card">
-                                        {/* Saved on blur / Enter, so a half-typed target
-                                        (e.g. "8" on the way to "85") can't trigger
-                                        the celebration. */}
-                                        <DraftInput
-                                            id="subject-target-grade"
-                                            type="number"
-                                            min="0"
-                                            max="100"
-                                            step="1"
-                                            value={targetGrade}
-                                            aria-label={`${term} target grade`}
-                                            onCommit={updateTargetGrade}
-                                            className="font-bold"
-                                        />
-                                        <InputGroupAddon align="inline-end">
-                                            <InputGroupText
-                                                className="text-highlight-text"
-                                                aria-hidden="true"
+                            <div className="flex flex-col gap-2 @max-xl:col-span-2">
+                                {closedMessage ? (
+                                    <p className="m-0 flex flex-col gap-1.5 type-small text-foreground">
+                                        <span className="font-semibold">Target grade</span>
+                                        <strong className="type-section-title tabular-nums">
+                                            {formatGrade(targetGrade)}
+                                        </strong>
+                                    </p>
+                                ) : (
+                                    <Field className="gap-2">
+                                        <FieldLabel
+                                            htmlFor="subject-target-grade"
+                                            className="font-semibold text-foreground"
+                                        >
+                                            Target grade
+                                        </FieldLabel>
+                                        <InputGroup className="max-w-40">
+                                            {/* Saved on blur / Enter, so a half-typed target
+                                            (e.g. "8" on the way to "85") can't trigger
+                                            the celebration. */}
+                                            <DraftInput
+                                                id="subject-target-grade"
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="1"
+                                                value={targetGrade}
+                                                aria-label={`${term} target grade`}
+                                                onCommit={updateTargetGrade}
+                                                className="font-semibold"
+                                            />
+                                            <InputGroupAddon align="inline-end">
+                                                <InputGroupText aria-hidden="true">
+                                                    %
+                                                </InputGroupText>
+                                            </InputGroupAddon>
+                                        </InputGroup>
+                                        <small className="type-small text-highlight-text">
+                                            Yellow marker shows your target
+                                        </small>
+                                        {targetSaving && (
+                                            <small
+                                                className="type-small text-muted-foreground"
+                                                role="status"
                                             >
-                                                %
-                                            </InputGroupText>
-                                        </InputGroupAddon>
-                                    </InputGroup>
-                                    <small className="max-w-32 type-small text-highlight-text max-sm:max-w-none">
-                                        Yellow marker shows your target
-                                    </small>
-                                    {targetSaving && (
-                                        <small
-                                            className="max-w-32 type-small text-muted-foreground max-sm:max-w-none"
-                                            role="status"
-                                        >
-                                            Saving…
-                                        </small>
-                                    )}
-                                    {targetGradeError && (
-                                        <small
-                                            className="max-w-32 type-small text-destructive max-sm:max-w-none"
-                                            role="alert"
-                                        >
-                                            {targetGradeError}
-                                        </small>
-                                    )}
-                                </Field>
-                            )}
+                                                Saving…
+                                            </small>
+                                        )}
+                                        {targetGradeError && (
+                                            <small
+                                                className="type-small text-destructive"
+                                                role="alert"
+                                            >
+                                                {targetGradeError}
+                                            </small>
+                                        )}
+                                    </Field>
+                                )}
+                                <p className="m-0 type-small text-muted-foreground">
+                                    {officialTasks.length} official assessment
+                                    {officialTasks.length === 1 ? "" : "s"} recorded
+                                </p>
+                            </div>
                             <GradeGauge
                                 label={`${term} official`}
                                 grade={officialAverage}
@@ -252,7 +251,7 @@ export function SubjectDetail() {
                                 ariaLabelPrefix="Official grade"
                                 ariaDecimals={2}
                                 focusable
-                                className="shrink-0"
+                                className="justify-self-center"
                                 details="Professor-recorded scores only. These grades are locked."
                             />
                             <GradeGauge
@@ -263,35 +262,21 @@ export function SubjectDetail() {
                                 ariaLabelPrefix="Expected grade"
                                 ariaDecimals={2}
                                 focusable
-                                className="shrink-0"
+                                className="justify-self-center"
                                 details="Includes student-reported draft scores with official scores taking priority."
                             />
-                        </div>
+                        </CardContent>
 
-                        <Separator orientation="vertical" className="hidden h-12 xl:block" />
-
-                        <div className="flex min-w-0 flex-col gap-2 xl:flex-10">
-                            <p className="m-0 flex items-center gap-2 type-small text-muted-foreground">
-                                <span className="size-2 shrink-0 rounded-full bg-self-reported" />
-                                {officialTasks.length} official assessment
-                                {officialTasks.length === 1 ? "" : "s"} recorded
-                            </p>
-
-                            <small className="type-small text-muted-foreground">
-                                Official records never include sandbox drafts.
-                            </small>
-                        </div>
-
-                        <div className="flex min-w-0 flex-col gap-2.5 border-t border-highlight pt-3 type-small text-muted-foreground md:border-0 md:pt-0 xl:flex-10">
+                        <div className="mx-(--card-spacing) flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-4 type-small text-muted-foreground">
                             <span className="flex items-center gap-2">
                                 <i className="size-2 shrink-0 rounded-full bg-official" />
                                 Locked official scores
                             </span>
-
                             <span className="flex items-center gap-2">
                                 <i className="size-2 shrink-0 rounded-full bg-self-reported" />
                                 Private sandbox drafts
                             </span>
+                            <span>Official records never include sandbox drafts.</span>
                         </div>
                     </Card>
                 )}

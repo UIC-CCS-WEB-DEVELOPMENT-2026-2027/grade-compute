@@ -67,8 +67,10 @@ export function useSubjectDetail(subjectId) {
         previousAchievement.current = { key, ...achievement };
     }, [enrolment, subjectId, term]);
 
+    // The rows are there only once the subject has loaded, so ?task= waits for it.
+    const isLoaded = Boolean(enrolment);
     useEffect(() => {
-        if (!focusTaskId) return;
+        if (!focusTaskId || !isLoaded) return;
         focusTaskRow(focusTaskId);
         setSearchParams(
             (params) => {
@@ -78,7 +80,7 @@ export function useSubjectDetail(subjectId) {
             },
             { replace: true },
         );
-    }, [focusTaskId, setSearchParams]);
+    }, [focusTaskId, isLoaded, setSearchParams]);
 
     useEffect(() => {
         if (!celebration) return undefined;

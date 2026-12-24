@@ -9,7 +9,7 @@
 // One of the professor's tasks also has a More menu, to ask the professor
 // about its score, and says where the student's question is (F28).
 import { useRef } from "react";
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon, LockIcon } from "lucide-react";
 import { DraftInput } from "@/components/DraftInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -135,6 +135,7 @@ export function TermTaskRow({
             : name;
     const owner = getOwner(task, group);
     const hasInput = canEdit && group !== "official" && !hasOfficialScore(task);
+    const isLocked = group !== "own" && hasOfficialScore(task);
     const { score, note } = getScoreText(task, { group, zeroEmpty, showsOwn: !hasInput });
     const Heading = group ? "h4" : "h3";
     const hasMenu = Boolean(onAsk || onSeeQuestion);
@@ -142,16 +143,28 @@ export function TermTaskRow({
     return (
         <div
             className={cn(
-                "relative flex min-h-20 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3.5 group-last-of-type/section:border-b-0 task-highlighted:animate-record-highlight max-sm:flex-col max-sm:items-start max-sm:gap-2.5 max-sm:px-2.5 motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft",
-                (task.isCustomTask || group === "own") && "bg-secondary/40",
+                "relative flex min-h-20 items-center justify-between gap-4 border-b border-border bg-card px-(--card-spacing) py-4 group-last-of-type/section:border-b-0 task-highlighted:animate-record-highlight max-sm:flex-col max-sm:items-start max-sm:gap-2.5 motion-reduce:task-highlighted:animate-none motion-reduce:task-highlighted:bg-highlight-soft",
+                (task.isCustomTask || group === "own") && "bg-muted/60",
             )}
             // A professor's task is found by its official row (focusTaskRow).
             data-task-id={group === "own" && !task.isCustomTask ? undefined : task.id}
         >
             <div className={cn("min-w-0 flex-1", hasMenu && "max-sm:pr-12")}>
-                <Heading className="m-0 type-body font-semibold wrap-anywhere text-foreground">
-                    {displayName}
-                </Heading>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                    <span
+                        className={cn(
+                            "max-w-full rounded-md px-2 py-0.5 type-small font-semibold wrap-anywhere",
+                            owner === "official"
+                                ? "bg-muted text-foreground"
+                                : "bg-secondary text-secondary-foreground",
+                        )}
+                    >
+                        {category}
+                    </span>
+                    <Heading className="m-0 type-body font-semibold wrap-anywhere text-foreground">
+                        {displayName}
+                    </Heading>
+                </div>
                 <p className="mt-1.5 type-small text-muted-foreground">
                     <Badge
                         variant="outline"
@@ -174,10 +187,13 @@ export function TermTaskRow({
             </div>
             {!(group === "own" && hasInput) && (
                 <div className="flex min-w-24 shrink-0 flex-col items-end gap-1.5 max-sm:min-w-0 max-sm:items-start">
-                    <strong className="type-body font-semibold text-foreground tabular-nums">
+                    <strong className="type-card-title text-foreground tabular-nums">
                         {score}
                     </strong>
-                    <small className="type-small text-muted-foreground">{note}</small>
+                    <small className="flex items-center gap-1.5 type-small text-muted-foreground">
+                        {isLocked && <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />}
+                        {note}
+                    </small>
                 </div>
             )}
             {hasInput && (

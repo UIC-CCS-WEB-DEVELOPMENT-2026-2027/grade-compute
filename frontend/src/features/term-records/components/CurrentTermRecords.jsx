@@ -43,9 +43,15 @@ function termKey(term) {
 function TaskGroup({ title, description, markClassName, children }) {
     const titleId = useId();
     return (
-        <section aria-labelledby={titleId}>
-            <div className="border-b border-border bg-muted px-4 py-3 max-sm:px-2.5">
-                <h3 id={titleId} className="m-0 flex items-center gap-2 type-card-title">
+        <section
+            aria-labelledby={titleId}
+            className="not-first-of-type:border-t not-first-of-type:border-border"
+        >
+            <div className="border-b border-border bg-card px-(--card-spacing) pt-5 pb-3">
+                <h3
+                    id={titleId}
+                    className="m-0 flex items-center gap-2 type-card-title text-foreground"
+                >
                     <i
                         aria-hidden="true"
                         className={cn("size-2.5 shrink-0 rounded-full", markClassName)}
@@ -87,6 +93,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
     // The message a wrong score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
+    const titleId = useId();
     // The student's questions about their scores, and the one dialog open about
     // them: { kind: "ask" or "see", task, name, button }. The More button that
     // opened it takes the focus back.
@@ -287,7 +294,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                             );
                         })
                     ) : (
-                        <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
+                        <p className="m-0 px-(--card-spacing) py-3.5 type-small text-muted-foreground">
                             No {criterion.name} records for {term}
                             {isReleased || !canEdit ? "." : " yet."}
                         </p>
@@ -339,35 +346,62 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
         });
 
     return (
-        <section className="mt-8 w-full md:mt-10">
-            <header>
-                <h2 className="m-0 type-section-title text-foreground">Current Term Records</h2>
-                <p className="mt-2 mb-4 type-small text-muted-foreground">
-                    Professor records stay locked. Your own entries stay private.
-                </p>
+        <>
+            <Card className="mt-6 gap-0 py-0" role="region" aria-labelledby={titleId}>
+                <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 px-(--card-spacing) pt-(--card-spacing)">
+                    <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1.5">
+                        <h2 id={titleId} className="m-0 type-section-title text-foreground">
+                            Current Term Records
+                        </h2>
+                        <p className="m-0 type-small text-muted-foreground">
+                            Professor records stay locked. Your own entries stay private.
+                        </p>
+                        {canEdit && (
+                            <p className="m-0 type-small text-muted-foreground">
+                                Review official scores, add your own notes, and create custom tasks
+                                for this term.
+                            </p>
+                        )}
+                    </div>
+                    {canEdit && (
+                        <Button
+                            type="button"
+                            variant={showAddTask ? "outline" : "default"}
+                            className="shrink-0"
+                            onClick={() => {
+                                setSaveError("");
+                                setAddTaskError("");
+                                setShowAddTask((shown) => !shown);
+                            }}
+                            aria-expanded={showAddTask}
+                        >
+                            {showAddTask ? "Close" : "+ Add Custom Task"}
+                        </Button>
+                    )}
+                </header>
+
                 {questionsRead.error && !questionsRead.data && (
-                    <p role="alert" className="mt-0 mb-4 type-small text-destructive">
+                    <p
+                        role="alert"
+                        className="m-0 px-(--card-spacing) pt-4 type-small text-destructive"
+                    >
                         Your questions about scores couldn&apos;t be loaded.{" "}
                         <Button type="button" variant="link" onClick={questionsRead.reload}>
                             Try again
                         </Button>
                     </p>
                 )}
-            </header>
 
-            <div className="relative flex flex-wrap items-center justify-between gap-5 rounded-lg border border-border bg-card px-5 py-4 max-sm:gap-2 max-sm:px-3">
-                {topLevel.map((group, index) => (
-                    <div className="flex items-center gap-5 max-sm:gap-2" key={group.id}>
-                        {index > 0 && (
-                            <span className="absolute left-1/2 -translate-x-1/2 type-body text-muted-foreground max-sm:static max-sm:translate-x-0">
-                                +
-                            </span>
-                        )}
-                        <div className="flex items-center gap-3 max-sm:gap-2">
-                            <strong className="type-section-title whitespace-nowrap text-primary">
-                                {formatPercent(group.shareOfParent)}
-                            </strong>
-                            <div className="flex flex-col gap-1">
+                <div className="mx-(--card-spacing) my-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 rounded-lg border border-primary/20 bg-secondary px-4 py-3">
+                    {topLevel.map((group, index) => (
+                        <span className="contents" key={group.id}>
+                            {index > 0 && (
+                                <span className="type-body text-muted-foreground">+</span>
+                            )}
+                            <span className="flex flex-wrap items-baseline gap-x-1.5">
+                                <strong className="type-card-title whitespace-nowrap text-primary">
+                                    {formatPercent(group.shareOfParent)}
+                                </strong>
                                 <span className="type-small font-semibold text-foreground">
                                     {group.name}
                                 </span>
@@ -381,87 +415,15 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                               .join(" + ")
                                         : `${term} tasks`}
                                 </small>
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-
-            {canEdit && (
-                <p className="mt-4 mb-0 type-small text-muted-foreground">
-                    Review official scores, add your own notes, and create custom tasks for this
-                    term.
-                </p>
-            )}
-
-            <Card className="mt-5 gap-0 py-0">
-                <div className="flex min-h-10 items-center justify-between gap-2.5 border-b border-border bg-highlight-soft px-4 py-3 type-small tracking-wide text-muted-foreground">
-                    <span>{term.toUpperCase()} · SCORES &amp; TASKS</span>
-                    <span className="whitespace-nowrap">Score / Max</span>
+                            </span>
+                        </span>
+                    ))}
                 </div>
-
-                {termIsEmpty && (
-                    <div className="p-4">
-                        <EmptyState
-                            title={canEdit ? `No ${term} tasks yet` : `No ${term} tasks`}
-                            description={
-                                canEdit
-                                    ? "Your professor's tasks show here when they're posted. You can also add your own."
-                                    : "This term has no scores or tasks."
-                            }
-                            actions={
-                                canEdit && (
-                                    <Button
-                                        type="button"
-                                        onClick={() => {
-                                            setSaveError("");
-                                            setAddTaskError("");
-                                            setShowAddTask(true);
-                                            setTaskFormFocus((count) => count + 1);
-                                        }}
-                                    >
-                                        Add custom task
-                                    </Button>
-                                )
-                            }
-                        />
-                    </div>
-                )}
-
-                {!termIsEmpty && !isReleased && renderCriteria(tasksFor)}
-                {!termIsEmpty && isReleased && (
-                    <>
-                        <TaskGroup
-                            title="Official grade"
-                            description="Your professor's tasks. Only these make your final grade."
-                            markClassName="bg-official"
-                        >
-                            {renderCriteria(officialTasks, "official")}
-                        </TaskGroup>
-                        {criteria.some((criterion) => ownTasks(criterion.id).length > 0) && (
-                            <TaskGroup
-                                title="Not in the official grade"
-                                description="Your own scores and tasks. They don't change your final grade."
-                                markClassName="bg-self-reported"
-                            >
-                                {renderCriteria(ownTasks, "own")}
-                            </TaskGroup>
-                        )}
-                    </>
-                )}
-
-                {uncountedTasks > 0 && (
-                    <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
-                        {uncountedTasks} task{uncountedTasks === 1 ? "" : "s"} from criteria that
-                        are no longer in this subject&apos;s grading rule{" "}
-                        {uncountedTasks === 1 ? "is" : "are"} hidden and not counted.
-                    </p>
-                )}
 
                 {canEdit && showAddTask && (
                     <form
                         ref={taskFormRef}
-                        className="flex flex-wrap items-start gap-2 border-y border-border bg-muted px-4 py-3.5"
+                        className="flex flex-wrap items-start gap-2 border-t border-border bg-muted px-(--card-spacing) py-4"
                         onSubmit={submitCustomTask}
                         noValidate
                     >
@@ -558,8 +520,71 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     </form>
                 )}
 
+                <div className="flex items-center justify-between gap-2.5 border-y border-border bg-muted px-(--card-spacing) py-3 type-small tracking-wide text-muted-foreground">
+                    <span>{term.toUpperCase()} · SCORES &amp; TASKS</span>
+                    <span className="whitespace-nowrap">Score / Max</span>
+                </div>
+
+                {termIsEmpty && (
+                    <div className="p-(--card-spacing)">
+                        <EmptyState
+                            title={canEdit ? `No ${term} tasks yet` : `No ${term} tasks`}
+                            description={
+                                canEdit
+                                    ? "Your professor's tasks show here when they're posted. You can also add your own."
+                                    : "This term has no scores or tasks."
+                            }
+                            actions={
+                                canEdit && (
+                                    <Button
+                                        type="button"
+                                        onClick={() => {
+                                            setSaveError("");
+                                            setAddTaskError("");
+                                            setShowAddTask(true);
+                                            setTaskFormFocus((count) => count + 1);
+                                        }}
+                                    >
+                                        Add custom task
+                                    </Button>
+                                )
+                            }
+                        />
+                    </div>
+                )}
+
+                {!termIsEmpty && !isReleased && renderCriteria(tasksFor)}
+                {!termIsEmpty && isReleased && (
+                    <>
+                        <TaskGroup
+                            title="Official grade"
+                            description="Your professor's tasks. Only these make your final grade."
+                            markClassName="bg-official"
+                        >
+                            {renderCriteria(officialTasks, "official")}
+                        </TaskGroup>
+                        {criteria.some((criterion) => ownTasks(criterion.id).length > 0) && (
+                            <TaskGroup
+                                title="Not in the official grade"
+                                description="Your own scores and tasks. They don't change your final grade."
+                                markClassName="bg-self-reported"
+                            >
+                                {renderCriteria(ownTasks, "own")}
+                            </TaskGroup>
+                        )}
+                    </>
+                )}
+
+                {uncountedTasks > 0 && (
+                    <p className="m-0 px-(--card-spacing) py-3.5 type-small text-muted-foreground">
+                        {uncountedTasks} task{uncountedTasks === 1 ? "" : "s"} from criteria that
+                        are no longer in this subject&apos;s grading rule{" "}
+                        {uncountedTasks === 1 ? "is" : "are"} hidden and not counted.
+                    </p>
+                )}
+
                 {canEdit && saveError && (
-                    <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+                    <div className="flex flex-wrap items-center gap-2 px-(--card-spacing) pt-3">
                         <p
                             id={saveErrorId}
                             className="m-0 type-small text-destructive"
@@ -587,108 +612,96 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 )}
                 <p
                     role="status"
-                    className="m-0 px-4 pt-3 type-small text-muted-foreground empty:hidden"
+                    className="m-0 px-(--card-spacing) py-3 type-small text-muted-foreground empty:hidden"
                 >
                     {savingScores > 0 ? "Saving…" : ""}
                 </p>
-                {canEdit && (
-                    <div className="p-4">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full border-dashed border-self-reported text-self-reported-foreground hover:bg-secondary/40 hover:text-self-reported-foreground aria-expanded:bg-transparent"
-                            onClick={() => {
-                                setSaveError("");
-                                setAddTaskError("");
-                                setShowAddTask((shown) => !shown);
-                            }}
-                            aria-expanded={showAddTask}
-                        >
-                            {showAddTask ? "Close" : "+ Add Custom Task"}
-                        </Button>
-                    </div>
-                )}
-            </Card>
-
-            <Collapsible open={showBreakdown} onOpenChange={setShowBreakdown} className="mt-3">
-                {/* The label wraps, so the page doesn't scroll sideways at 320 (AX7). */}
-                <DisclosureTrigger className="-ml-2 h-auto min-h-control py-1.5 text-left whitespace-normal">
-                    {showBreakdown
-                        ? "Hide Official Grade Breakdown"
-                        : "View Complete Official Grade Breakdown"}
-                </DisclosureTrigger>
-                <p className="m-0 mt-1 type-small text-muted-foreground">
-                    ⓘ Sandbox edits cannot change these records.
-                </p>
-
-                <CollapsibleContent className="mt-2 flex flex-col gap-4 pt-2 pb-4.5">
-                    <p className="m-0 type-small text-muted-foreground">
-                        All professor-recorded assessments used by the calculator are listed here.
-                        Private task notes above are excluded.
+                <Collapsible
+                    open={showBreakdown}
+                    onOpenChange={setShowBreakdown}
+                    className="border-t border-border px-(--card-spacing) py-4"
+                >
+                    {/* The label wraps, so the page doesn't scroll sideways at 320 (AX7). */}
+                    <DisclosureTrigger className="-ml-2 h-auto min-h-control py-1.5 text-left whitespace-normal">
+                        {showBreakdown
+                            ? "Hide Official Grade Breakdown"
+                            : "View Complete Official Grade Breakdown"}
+                    </DisclosureTrigger>
+                    <p className="m-0 mt-1 type-small text-muted-foreground">
+                        ⓘ Sandbox edits cannot change these records.
                     </p>
-                    {criteria.map((criterion) => {
-                        const tasks = tasksFor(criterion.id).filter((task) => !task.isCustomTask);
-                        return (
-                            <section
-                                className="rounded-lg border border-border bg-card px-4 py-3.5 max-sm:p-3"
-                                key={criterion.id}
-                            >
-                                <div className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2.5 max-sm:gap-1.5">
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted type-small font-semibold text-primary">
-                                            {criterion.name.charAt(0).toUpperCase()}
-                                        </span>
-                                        <h3 className="m-0 type-card-title text-foreground">
-                                            {criterion.path.join(" › ")}
-                                        </h3>
-                                    </div>
-                                    <Badge
-                                        variant="secondary"
-                                        className="shrink-0 bg-muted text-muted-foreground"
-                                    >
-                                        {formatPercent(criterion.effectiveShare)} of term grade
-                                    </Badge>
-                                </div>
-                                {tasks.length ? (
-                                    tasks.map((task) => (
-                                        <div
-                                            className="flex min-h-14 items-center justify-between gap-4 border-b border-border px-0.5 py-2.5 last:border-b-0 max-sm:gap-2.5"
-                                            key={task.id}
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="m-0 type-body wrap-anywhere text-foreground">
-                                                    {term} · {taskName(task, criterion.name)}
-                                                </p>
-                                                <p className="m-0 mt-1 type-small text-muted-foreground">
-                                                    {hasOfficialScore(task)
-                                                        ? "Recorded by professor"
-                                                        : "Awaiting professor score"}
-                                                </p>
-                                            </div>
-                                            <div className="shrink-0 text-right">
-                                                <strong className="block type-body font-semibold text-primary tabular-nums">
-                                                    {hasOfficialScore(task)
-                                                        ? `${task.officialScore} / ${task.maxScore}`
-                                                        : "—"}
-                                                </strong>
-                                                <span className="mt-1 block type-small text-muted-foreground">
-                                                    {hasOfficialScore(task)
-                                                        ? "Locked · Official"
-                                                        : "Not yet recorded"}
-                                                </span>
-                                            </div>
+
+                    <CollapsibleContent className="flex flex-col gap-4 pt-4">
+                        <p className="m-0 type-small text-muted-foreground">
+                            All professor-recorded assessments used by the calculator are listed
+                            here. Private task notes above are excluded.
+                        </p>
+                        {criteria.map((criterion) => {
+                            const tasks = tasksFor(criterion.id).filter(
+                                (task) => !task.isCustomTask,
+                            );
+                            return (
+                                <section
+                                    className="rounded-lg border border-border bg-muted px-4 py-3.5 max-sm:p-3"
+                                    key={criterion.id}
+                                >
+                                    <div className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2.5 max-sm:gap-1.5">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-card type-small font-semibold text-primary">
+                                                {criterion.name.charAt(0).toUpperCase()}
+                                            </span>
+                                            <h3 className="m-0 type-card-title text-foreground">
+                                                {criterion.path.join(" › ")}
+                                            </h3>
                                         </div>
-                                    ))
-                                ) : (
-                                    <p className="m-0 py-3 type-small text-muted-foreground">
-                                        No official {criterion.name} records for {term}.
-                                    </p>
-                                )}
-                            </section>
-                        );
-                    })}
-                </CollapsibleContent>
-            </Collapsible>
+                                        <Badge
+                                            variant="secondary"
+                                            className="shrink-0 bg-card text-muted-foreground"
+                                        >
+                                            {formatPercent(criterion.effectiveShare)} of term grade
+                                        </Badge>
+                                    </div>
+                                    {tasks.length ? (
+                                        tasks.map((task) => (
+                                            <div
+                                                className="flex min-h-14 items-center justify-between gap-4 border-b border-border px-0.5 py-2.5 last:border-b-0 max-sm:gap-2.5"
+                                                key={task.id}
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="m-0 type-body wrap-anywhere text-foreground">
+                                                        {term} · {taskName(task, criterion.name)}
+                                                    </p>
+                                                    <p className="m-0 mt-1 type-small text-muted-foreground">
+                                                        {hasOfficialScore(task)
+                                                            ? "Recorded by professor"
+                                                            : "Awaiting professor score"}
+                                                    </p>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <strong className="block type-body font-semibold text-primary tabular-nums">
+                                                        {hasOfficialScore(task)
+                                                            ? `${task.officialScore} / ${task.maxScore}`
+                                                            : "—"}
+                                                    </strong>
+                                                    <span className="mt-1 block type-small text-muted-foreground">
+                                                        {hasOfficialScore(task)
+                                                            ? "Locked · Official"
+                                                            : "Not yet recorded"}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <p className="m-0 py-3 type-small text-muted-foreground">
+                                            No official {criterion.name} records for {term}.
+                                        </p>
+                                    )}
+                                </section>
+                            );
+                        })}
+                    </CollapsibleContent>
+                </Collapsible>
+            </Card>
 
             {questionDialog?.kind === "ask" && (
                 <AskAboutScoreDialog
@@ -709,6 +722,6 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     onClose={() => setQuestionDialog(null)}
                 />
             )}
-        </section>
+        </>
     );
 }
