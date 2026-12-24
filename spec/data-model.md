@@ -65,7 +65,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `email_notifications` | boolean | The three Settings toggles (F14), with today's defaults |
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | |
-| `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`. Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
+| `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`, and Simple view, `{"view": "simple"}` (F29, `[PLANNED]`). Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
 | timestamps | | |
 
 **`computation_rules`**

@@ -5,6 +5,9 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 ## 3. Features
 
+**Simple view** (F29, `[PLANNED]`) shows F2 to F5, F7 to F9, F12, F13, F27 and F28 in its own simpler
+way. Those sections describe the Standard view.
+
 ### F1. Sign-in and registration — [BUILT]
 
 - **Log in** through the API (`spec/api.md` §5.1), one sign-in page for every role, by email
@@ -471,3 +474,123 @@ grades are finalized, also after the semester has passed (owner decision, 2026-1
 - **Kept:** the question and its reply as long as the task. The files are deleted one year after the
   grades are finalized, or two years after they were sent if they never are (owner decision,
   2026-12-23). "Download account data" (F14) has the questions and the files' names.
+
+### F29. Simple view — [PLANNED] (T-JM-139 to T-JM-142)
+
+A second way to see the student's screens, for younger students or anyone who wants less on the
+screen. The usual screens are called **Standard**. Simple view changes what is shown, never how a
+grade is worked out: the same record has the same teacher's grade in both.
+
+**Turning it on**
+
+- **The student chooses** (owner decision, 2026-12-24). Settings, Display has a second switch,
+  **Simple view**, off by default: "Bigger text and simpler screens, one thing at a time." Only a
+  student has it. It works together with Easier reading (F21).
+- **Creating a student account** asks "How should your screens look?", with **Standard** (chosen) and
+  **Simple**, and "You can change this anytime in Settings."
+- It is saved on the account, and applied before the first screen draws, as F21 says for Easier
+  reading. A professor's or parent's screens ignore it.
+- It changes the open screen at once, and the addresses are the same in both views. Nothing is
+  deleted by switching: draft scores, expected percentages and the sandbox's target are there again
+  in Standard.
+
+**Every Simple screen** has one main task and one main button. Buttons have an icon and words. Text
+is 16px or larger, with 14px only for small labels, and controls are at least 48px tall. Its short,
+kind sentences may end in an exclamation mark, unlike F23's. The API's messages, Settings and
+Standard screens it leads to (a deleted rule opens Grade Rules) keep their own wording.
+
+| Standard says | Simple view says |
+| --- | --- |
+| Official grade | Teacher's grade |
+| Expected grade | Grade with my scores |
+| Target grade | My goal |
+| Passing | Doing well |
+| Below passing | Needs help |
+| No grades yet | No scores yet |
+| Professor | Teacher |
+
+**The grade shown and its status.** A card shows the teacher's grade. With none, it shows the grade
+with the student's own scores, but not once the final grades are released (F27). The status is that
+of the grade shown (owner decision, 2026-12-24), so it can differ from Standard's, which follows the
+expected grade. "No scores yet" means there is no grade to show. If the rule has its own descriptors,
+Subject Detail adds "Your school calls this &lt;descriptor&gt;."
+
+**Left out** (one switch away in Standard): charts, search, filters, weights, draft scores,
+upcoming-task counts, and Grade Rules in the menu.
+
+**Menu:** Home, My Subjects, My Goal, Settings, Help and Log out.
+
+**Home** (`/student/dashboard`): "Hi, &lt;first name&gt;!", one next step, and a card for each subject
+of the current semester with its grade, status and **Open**. The next step is the first that applies:
+
+1. No subjects: "Add your first subject."
+2. A final grade is under review: "Check your grade in &lt;subject&gt;."
+3. The grade shown is below passing in a subject that isn't closed, the lowest first:
+   "&lt;Subject&gt; needs a little help."
+4. No subject has a score: "Add your first score."
+5. Every subject is closed: "You're all done for this semester!" It opens My Subjects.
+6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
+
+**My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove (F5).
+"See older subjects" opens past semesters (F27).
+
+- **Add a subject** asks "What is your class code?", then **Find my class** and **Join**, with F4's
+  linking question and preview when they apply.
+- **I don't have a code** opens a short form: subject name, code, teacher, section and "How is it
+  graded?". It lists only the shared template rules, starting on the one the student used last.
+  With none used before, the student must choose: "Please choose a grading rule." It adds "Not
+  sure? Ask your teacher for a class code."
+
+**Subject Detail** (`/student/subject/:subjectId`)
+
+- Without `?term=` it opens on the last term that has a score, or the first term.
+- A gauge shows the grade, with a marker at my goal. "Grade with my scores" is a small line, shown
+  when it differs from the teacher's grade.
+- **My scores:** tasks under their criterion's name. A teacher's score is locked, "From your
+  teacher". The others have a box and **Save my score**, which answers "Score saved!". Leaving the
+  box saves too (F8).
+- **Ask my teacher** on a teacher's task is F28, with its form, evidence and statuses.
+- **More** holds attendance, changed scores and adding an own task.
+- **Under review:** "Your final grade is ready to check", the date if there is one, and each task to
+  check: "Your teacher has 15. You wrote 18." or "Your teacher has no score. You wrote 18." Where
+  the points come from is under More. **Finalized:** "Final grade" with a lock. A closed subject says
+  why, as F27 does.
+
+**My Goal**, in three steps
+
+1. `/student/goal`, "Which subject?", lists the subjects whose sandbox is open. In Standard this
+   address opens My Subjects.
+2. The sandbox's address asks "What grade do you want?": the rule's passing grade, 80, 85 and 90
+   (none below passing), or **Another number** from 0 to 100.
+3. The answer:
+
+| Result | Says |
+| --- | --- |
+| Needed, 90 or less | "You need 88 or more out of 100 on your next 2 tasks." "You can do this!" |
+| Needed, above 90 | The same first sentence, then "That's a big goal. You can try a smaller one too." |
+| Already reached | "You already reached your goal!" |
+| Can't be reached | "This goal is too far for this term. The highest you can get is 82." |
+| No tasks left | "All your tasks have scores. Your grade is 84." |
+
+- Each open task shows its own number, "Quiz 3: 18 out of 20." Numbers needed are rounded up, so
+  scoring them always reaches the goal. The highest possible grade is rounded down.
+- **My goal is Subject Detail's target** for the term (F7). The sandbox's own target is never read
+  or changed.
+- **The plan uses saved scores alone** (owner decision, 2026-12-24): draft scores, upcoming counts and
+  expected percentages set in Standard are ignored, and kept.
+- A criterion with no task yet counts as one, and the answer says so: "This counts 1 Exam your
+  teacher hasn't added yet."
+
+**Help** (F30) shows about six short questions in place of the full page.
+
+### F30. Help page (`/help`) — [PLANNED] (T-JM-136)
+
+- For a signed-in account of any role, from **Help** in the sidebar and from Settings' "Help &
+  Resources" on every section. It replaces both Help pop-ups.
+- It has a search box, topics, and questions that open to their answers. Each role sees its own:
+  - **Student:** Subjects and tasks, Grades and targets, Account settings
+  - **Professor:** Classes and students, Scores and final grades, Account settings
+  - **Parent:** Linking a student, Reading grades, Account settings
+- A search with no match says "No matching questions", with **Show all questions**.
+- Answers describe only what the app does. The CSV export that the old pop-up promised isn't
+  mentioned.

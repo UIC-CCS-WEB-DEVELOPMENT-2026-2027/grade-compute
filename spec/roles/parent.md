@@ -87,7 +87,8 @@ with no linked student sees how to link one (§2), and any waiting request.
 
 The status is worked out from the official final grade, with the student's thresholds:
 "Passing" at 75 or more, "Below passing" under 75, and "No grades yet" when there is none
-(`spec/grading-rules.md` §4). The student's own status uses the expected grade.
+(`spec/grading-rules.md` §4). The student's own status uses the expected grade;
+in Simple view (`[PLANNED]`) it uses the grade shown on the card (F29).
 
 - **A card for each linked student**, by name: the student's name (opening their subjects, §4),
   "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
