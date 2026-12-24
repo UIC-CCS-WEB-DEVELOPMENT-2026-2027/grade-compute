@@ -8,6 +8,7 @@ import { SimpleSubjectCard } from "@/features/simple-view/components/SimpleSubje
 import { SimpleSubjectsLoading } from "@/features/simple-view/components/SimpleSubjectsLoading";
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
+import { getFirstName } from "@/lib/format";
 import { getNextStep } from "@/lib/simpleView";
 import { fetchEnrolments } from "@/services/enrolments";
 
@@ -15,7 +16,7 @@ export function SimpleHome() {
     const { user } = useSession();
     const read = useApiData(["enrolments", "current"], (signal) => fetchEnrolments({}, { signal }));
     const enrolments = read.data;
-    const firstName = user?.name.trim().split(/\s+/)[0];
+    const firstName = getFirstName(user?.name ?? "");
 
     let body;
     if (read.error && !enrolments) {

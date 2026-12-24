@@ -3,6 +3,7 @@ import {
     formatDay,
     formatGrade,
     formatWhen,
+    getFirstName,
     getGaugeProgress,
     getInitials,
     getSpaceSplitInitials,
@@ -111,5 +112,21 @@ describe("dates", () => {
 
     it("keeps a day without a time on that day", () => {
         expect(formatDay("2026-11-20")).toBe("Nov 20, 2026");
+    });
+});
+
+describe("getFirstName", () => {
+    it.each([
+        ["Ysa Ang", "Ysa"],
+        ["  Ana  Cruz ", "Ana"],
+        ["Prof. Maria Santos", "Maria"],
+        ["prof Maria Santos", "Maria"],
+        ["Prof. Dr. Jose Lim", "Jose"],
+        ["Engr. Ben Uy", "Ben"],
+        ["Ma. Teresa Cruz", "Ma."],
+        ["Dr.", "Dr."],
+        ["Drew Tan", "Drew"],
+    ])("greets %j as %j", (name, first) => {
+        expect(getFirstName(name)).toBe(first);
     });
 });

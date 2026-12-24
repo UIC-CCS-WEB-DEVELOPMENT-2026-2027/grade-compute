@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { getInitials } from "@/lib/format";
+import { getFirstName, getInitials } from "@/lib/format";
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
 import { fetchProfile } from "@/services/profile";
@@ -68,7 +68,7 @@ export function Header({ title, subtitle = "A little progress, every day." }) {
     const profileDescription = profile?.programSection
         ? `${role} · ${profile.programSection}`
         : `${role} · CompUGrade`;
-    const welcomeTitle = title ?? `Welcome back, ${name.split(/\s+/)[0]}!`;
+    const welcomeTitle = title ?? `Welcome back, ${getFirstName(name)}!`;
     const { openMobile, setOpenMobile } = useSidebar();
 
     return (
