@@ -9,6 +9,7 @@ use App\Http\Requests\Professor\UpdateClassRequest;
 use App\Http\Resources\ProfessorClassResource;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Support\GradeStatus;
 use App\Support\Semesters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -84,59 +85,64 @@ class ClassController extends Controller
     /** PATCH /api/classes/{class}: with the updatedAt it was loaded with (409 otherwise). */
     public function update(UpdateClassRequest $request, SchoolClass $class): JsonResponse
     {
-        if ($class->updated_at?->toJSON() !== $request->validated('updatedAt')) {
-            return response()->json([
-                'message' => self::CHANGED,
-                'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))->resolve($request),
-            ], 409);
-        }
-        $data = $request->validated();
-        $changes = array_filter([
-            'program_section' => $data['programSection'] ?? null,
-            'semester' => $data['semester'] ?? null,
-            'academic_year' => $data['academicYear'] ?? null,
-            'units' => $data['units'] ?? null,
-            'computation_rule_id' => $data['computationRuleId'] ?? null,
-            'grading_periods' => $data['gradingPeriods'] ?? null,
-        ], fn ($value) => $value !== null);
-        if (array_key_exists('schoolLevel', $data)) {
-            $changes['school_level'] = $data['schoolLevel'];
-        }
-        if (array_key_exists('courseOutcomes', $data)) {
-            $changes['course_outcomes'] = self::outcomes($data['courseOutcomes']);
-        }
-        if (array_key_exists('attendance', $data)) {
-            $changes['attendance'] = self::attendance($data['attendance']);
-        }
-        if (isset($data['subjectCode']) || isset($data['subjectName'])) {
-            $changes['subject_id'] = Subject::findOrCreateFor(
-                $data['subjectCode'] ?? $class->subject->subject_code,
-                $data['subjectName'] ?? $class->subject->subject_name,
-                $request->user(),
-            )->id;
-        }
-        $class->update($changes);
+        return GradeStatus::whileOpen($class, function () use ($request, $class) {
+            if ($class->updated_at?->toJSON() !== $request->validated('updatedAt')) {
+                return response()->json([
+                    'message' => self::CHANGED,
+                    'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))->resolve($request),
+                ], 409);
+            }
+            $data = $request->validated();
+            $changes = array_filter([
+                'program_section' => $data['programSection'] ?? null,
+                'semester' => $data['semester'] ?? null,
+                'academic_year' => $data['academicYear'] ?? null,
+                'units' => $data['units'] ?? null,
+                'computation_rule_id' => $data['computationRuleId'] ?? null,
+                'grading_periods' => $data['gradingPeriods'] ?? null,
+            ], fn ($value) => $value !== null);
+            if (array_key_exists('schoolLevel', $data)) {
+                $changes['school_level'] = $data['schoolLevel'];
+            }
+            if (array_key_exists('courseOutcomes', $data)) {
+                $changes['course_outcomes'] = self::outcomes($data['courseOutcomes']);
+            }
+            if (array_key_exists('attendance', $data)) {
+                $changes['attendance'] = self::attendance($data['attendance']);
+            }
+            if (isset($data['subjectCode']) || isset($data['subjectName'])) {
+                $changes['subject_id'] = Subject::findOrCreateFor(
+                    $data['subjectCode'] ?? $class->subject->subject_code,
+                    $data['subjectName'] ?? $class->subject->subject_name,
+                    $request->user(),
+                )->id;
+            }
+            $class->update($changes);
 
-        return $this->answer($class->refresh());
+            return $this->answer($class->refresh());
+        });
     }
 
     /** DELETE /api/classes/{class}: only while no student is enrolled. */
     public function destroy(SchoolClass $class): Response|JsonResponse
     {
         Gate::authorize('delete', $class);
-        if ($class->enrolments()->exists()) {
-            return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
-        }
-        $class->delete();
 
-        return response()->noContent();
+        return GradeStatus::whileOpen($class, function () use ($class) {
+            if ($class->enrolments()->exists()) {
+                return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
+            }
+            $class->delete();
+
+            return response()->noContent();
+        });
     }
 
     /** POST /api/classes/{class}/join-code: a new code; the old one stops working. */
     public function newJoinCode(SchoolClass $class): JsonResponse
     {
         Gate::authorize('update', $class);
-        $class->update(['join_code' => SchoolClass::newJoinCode()]);
+        GradeStatus::whileOpen($class, fn () => $class->update(['join_code' => SchoolClass::newJoinCode()]));
 
         return $this->answer($class);
     }
@@ -145,7 +151,7 @@ class ClassController extends Controller
     public function turnOffJoinCode(SchoolClass $class): Response
     {
         Gate::authorize('update', $class);
-        $class->update(['join_code' => null]);
+        GradeStatus::whileOpen($class, fn () => $class->update(['join_code' => null]));
 
         return response()->noContent();
     }

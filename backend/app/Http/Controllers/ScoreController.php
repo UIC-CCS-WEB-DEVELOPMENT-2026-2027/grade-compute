@@ -7,6 +7,8 @@ use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
 use App\Models\Score;
 use App\Models\Task;
+use App\Support\ScoreText;
+use App\Support\StudentEdits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -24,18 +26,25 @@ class ScoreController extends Controller
      */
     public function update(UpdateScoreRequest $request, Enrolment $enrolment, Task $task): JsonResponse
     {
-        $score = Score::firstOrNew(['task_id' => $task->id, 'enrolment_id' => $enrolment->id]);
-        if ($score->official_score !== null) {
-            throw ValidationException::withMessages(['studentReportedScore' => self::HAS_OFFICIAL]);
-        }
+        return StudentEdits::whileOpen($enrolment, function () use ($request, $enrolment, $task) {
+            // The professor may have deleted the task or changed its maximum just now.
+            $task = Task::whereKey($task->id)->firstOrFail();
+            $score = Score::firstOrNew(['task_id' => $task->id, 'enrolment_id' => $enrolment->id]);
+            if ($score->official_score !== null) {
+                throw ValidationException::withMessages(['studentReportedScore' => self::HAS_OFFICIAL]);
+            }
+            $text = (string) $request->validated('studentReportedScore');
+            if (! ScoreText::isValid($text, (int) $task->max_score)) {
+                throw ValidationException::withMessages(['studentReportedScore' => ScoreText::message((int) $task->max_score)]);
+            }
 
-        $text = $request->validated('studentReportedScore');
-        $cleared = $text === null || $text === '';
-        $score->fill([
-            'student_reported_score' => $cleared ? null : (int) $text,
-            'student_scored_at' => $cleared ? null : ($score->student_scored_at ?? now()),
-        ])->save();
+            $cleared = $text === '';
+            $score->fill([
+                'student_reported_score' => $cleared ? null : (int) $text,
+                'student_scored_at' => $cleared ? null : ($score->student_scored_at ?? now()),
+            ])->save();
 
-        return response()->json(['data' => EnrolmentResource::task($task, $score)]);
+            return response()->json(['data' => EnrolmentResource::task($task, $score)]);
+        });
     }
 }

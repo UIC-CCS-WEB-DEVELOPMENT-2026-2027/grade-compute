@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\GradeStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -257,6 +258,25 @@ it('stops a save that was on its way when the class was finalized', function () 
     expect(fn () => GradeStatus::ensureOpen($loaded))
         ->toThrow(HttpException::class, GRADES_CLOSED);
 });
+
+it('refuses a change already past the first check when the class was finalized', function (Closure $write) {
+    $this->class->sessions()->create(['held_on' => '2026-12-08', 'term' => 'prelim']);
+    gradesAre('under_review');
+    [$method, $path, $body] = $write->call($this);
+    // The policy runs after the route's check: another tab finalizes just then.
+    $before = null;
+    Gate::before(function () use (&$before) {
+        if ($before === null) {
+            DB::table('school_classes')->where('id', $this->class->id)->update(['grade_status' => 'finalized']);
+            $before = classRows();
+        }
+    });
+
+    $this->actingAs($this->professor)->{$method.'Json'}('/api'.$path, $body)
+        ->assertForbidden()->assertJsonPath('message', GRADES_CLOSED);
+
+    expect($before)->not->toBeNull()->and(classRows())->toBe($before);
+})->with('class writes');
 
 it("can't be joined once finalized, nor shown by its code", function () {
     $newcomer = User::factory()->create();

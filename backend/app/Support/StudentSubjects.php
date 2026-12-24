@@ -7,6 +7,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Add subject (F4): a student-made class in the current semester with the
@@ -23,6 +24,22 @@ class StudentSubjects
     /** A new student-made class's units, as today. */
     public const DEFAULT_UNITS = 3;
 
+    public const ALREADY_HAS_CODE = 'You already have a subject with that code this semester.';
+
+    /** Whether the student has a subject with this code in the current semester. */
+    public static function hasCode(User $student, string $code): bool
+    {
+        $current = Semesters::current();
+
+        return Enrolment::query()
+            ->where('student_id', $student->id)
+            ->whereHas('schoolClass', fn ($class) => $class
+                ->where('semester', $current['semester'])
+                ->where('academic_year', $current['academicYear'])
+                ->whereHas('subject', fn ($subject) => $subject->where('subject_code', $code)))
+            ->exists();
+    }
+
     /**
      * @param  array{subjectCode: string, subjectName: string, professorName: ?string, programSection: string, computationRuleId: int}  $data
      */
@@ -31,6 +48,10 @@ class StudentSubjects
         $semester = Semesters::current();
 
         return DB::transaction(function () use ($data, $student, $semester) {
+            $student->hold();
+            if (self::hasCode($student, $data['subjectCode'])) {
+                throw ValidationException::withMessages(['subjectCode' => self::ALREADY_HAS_CODE]);
+            }
             $subject = Subject::findOrCreateFor($data['subjectCode'], $data['subjectName'], $student);
             $class = SchoolClass::create([
                 'subject_id' => $subject->id,

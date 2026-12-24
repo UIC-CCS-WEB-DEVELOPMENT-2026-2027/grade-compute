@@ -27,12 +27,24 @@ function toShown(value) {
     return Number(value.toFixed(2));
 }
 
+// Whether the student entered a score that counts under the subject's rule, on
+// one of the professor's tasks or their own.
+export function hasOwnScores(enrolment) {
+    return TERM_KEYS.some((termKey) =>
+        getRuleLeaves(enrolment?.rule).some((criterion) =>
+            toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).some(
+                (task) => toNumber(task.studentReportedScore) !== null,
+            ),
+        ),
+    );
+}
+
 // { own, differences, missing, ownTasks, official }: the final grade with the
 // student's own scores, the three parts that lead from it to the official one
 // (own + the parts = official), and the official one. Null without an official
-// grade, or without any score to compare it with (a rule that counts empty
-// tasks as zero gives an official grade even then).
+// grade, or without a score of the student's own to compare it with.
 export function getGradeGap(enrolment) {
+    if (!hasOwnScores(enrolment)) return null;
     const grades = STEPS.map((counts) =>
         calculateComparedFinalGrade(enrolment, enrolment?.rule, counts),
     );

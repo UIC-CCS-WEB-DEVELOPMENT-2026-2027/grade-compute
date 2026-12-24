@@ -117,6 +117,18 @@ describe("getGradeGap", () => {
         expect(getReviewItems(record)).toEqual([]);
     });
 
+    it("is null when the student entered no scores of their own", () => {
+        const official = makeTask(1, 50, 40);
+        expect(getGradeGap(subject({ AT: [official] }))).toBeNull();
+        // An own task without a score, or a score that no longer counts, is nothing to compare.
+        const unscored = makeTask(2, 10, null, null, { isCustomTask: true });
+        expect(getGradeGap(subject({ AT: [official, unscored] }))).toBeNull();
+        expect(
+            getGradeGap(subject({ AT: [official], Gone: [makeTask(3, 10, null, 9)] })),
+        ).toBeNull();
+        expect(getGradeGap(subject({ AT: [makeTask(1, 50, 40, 0)] }))).not.toBeNull();
+    });
+
     it("is null without an official grade, or with no scores", () => {
         expect(getGradeGap(subject({ AT: [makeTask(1, 10, null, 8)] }))).toBeNull();
         expect(getGradeGap(subject({ AT: [makeTask(1, 10)] }))).toBeNull();

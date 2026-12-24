@@ -15,7 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -87,7 +86,7 @@ class EnrolmentController extends Controller
      */
     public function update(UpdateTargetRequest $request, Enrolment $enrolment): EnrolmentResource
     {
-        $enrolment->update(['desired_final_grade' => $request->validated('desiredFinalGrade')]);
+        StudentEdits::whileOpen($enrolment, fn () => $enrolment->update(['desired_final_grade' => $request->validated('desiredFinalGrade')]));
 
         return new EnrolmentResource($enrolment->loadRecord());
     }
@@ -100,9 +99,8 @@ class EnrolmentController extends Controller
     public function destroy(Enrolment $enrolment): Response
     {
         Gate::authorize('delete', $enrolment);
-        StudentEdits::ensureOpen($enrolment);
 
-        DB::transaction(function () use ($enrolment) {
+        StudentEdits::whileOpen($enrolment, function () use ($enrolment) {
             $class = $enrolment->schoolClass;
             $enrolment->delete();
             if ($class->professor_id === null && ! $class->enrolments()->exists()) {
