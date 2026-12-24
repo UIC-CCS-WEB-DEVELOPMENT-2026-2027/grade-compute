@@ -50,7 +50,7 @@ export function AccountSection({
             <div className="mb-5">
                 <h3 className="m-0 mb-2 type-card-title text-foreground">Account details</h3>
                 <p className="m-0 type-small text-muted-foreground">
-                    Update the information connected to your CompuGrade account.
+                    Update the information connected to your CompUGrade account.
                 </p>
             </div>
 
