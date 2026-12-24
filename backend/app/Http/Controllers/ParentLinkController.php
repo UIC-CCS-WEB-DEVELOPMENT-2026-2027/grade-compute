@@ -70,15 +70,7 @@ class ParentLinkController extends Controller
      */
     public function allow(Request $request, ParentLink $parentLink): ParentLinkResource
     {
-        $this->authorizeAnswer($parentLink);
-        $parentLink->update([
-            'status' => 'approved',
-            'note' => null,
-            'decided_by' => $request->user()->id,
-            'decided_at' => now(),
-        ]);
-
-        return new ParentLinkResource($parentLink->load('parent'));
+        return $this->answer($request->user(), $parentLink, 'approved');
     }
 
     /**
@@ -86,15 +78,7 @@ class ParentLinkController extends Controller
      */
     public function decline(Request $request, ParentLink $parentLink): ParentLinkResource
     {
-        $this->authorizeAnswer($parentLink);
-        $parentLink->update([
-            'status' => 'rejected',
-            'note' => null,
-            'decided_by' => $request->user()->id,
-            'decided_at' => now(),
-        ]);
-
-        return new ParentLinkResource($parentLink->load('parent'));
+        return $this->answer($request->user(), $parentLink, 'rejected');
     }
 
     /**
@@ -119,9 +103,10 @@ class ParentLinkController extends Controller
         if ($code === null || ! $this->isActiveStudent($code->student)) {
             throw ValidationException::withMessages(['code' => self::CODE_NOT_VALID]);
         }
-        abort_if($this->hasOpenLink($parent, $code->student), 409, self::ALREADY_LINKED);
 
         $link = DB::transaction(function () use ($parent, $code, $data) {
+            $parent->hold();
+            abort_if($this->hasOpenLink($parent, $code->student), 409, self::ALREADY_LINKED);
             // A used code stops working. The count is checked, so two parents
             // sending the same code at the same moment can't both be linked.
             if (ParentLinkCode::whereKey($code->id)->delete() === 0) {
@@ -151,11 +136,13 @@ class ParentLinkController extends Controller
             throw ValidationException::withMessages(['details' => self::DETAILS_DONT_MATCH]);
         }
         $student = $matches->first();
-        abort_if($this->hasOpenLink($parent, $student), 409, self::ALREADY_LINKED);
 
-        $link = DB::transaction(fn () => $this->newLink(
-            $parent, $student, $data['relationship'], 'details', ['status' => 'waiting_for_student'],
-        ));
+        $link = DB::transaction(function () use ($parent, $student, $data) {
+            $parent->hold();
+            abort_if($this->hasOpenLink($parent, $student), 409, self::ALREADY_LINKED);
+
+            return $this->newLink($parent, $student, $data['relationship'], 'details', ['status' => 'waiting_for_student']);
+        });
 
         return (new ParentLinkResource($link))->response()->setStatusCode(201);
     }
@@ -167,10 +154,13 @@ class ParentLinkController extends Controller
         $matches = $this->studentsNumbered($data['studentNumber'])
             ->filter(fn (User $student) => mb_strtolower(trim($student->name)) === $name);
         // Only one clear match makes a request; the answer is the same either way.
-        if ($matches->count() === 1 && ! $this->hasOpenLink($parent, $matches->first())) {
-            DB::transaction(fn () => $this->newLink(
-                $parent, $matches->first(), $data['relationship'], 'name_number', ['status' => 'waiting_for_student'],
-            ));
+        if ($matches->count() === 1) {
+            DB::transaction(function () use ($parent, $matches, $data) {
+                $parent->hold();
+                if (! $this->hasOpenLink($parent, $matches->first())) {
+                    $this->newLink($parent, $matches->first(), $data['relationship'], 'name_number', ['status' => 'waiting_for_student']);
+                }
+            });
         }
 
         return response()->noContent(202);
@@ -225,10 +215,24 @@ class ParentLinkController extends Controller
             ->setRelation('parent', $parent);
     }
 
-    /** Only its student answers, and only while the request waits for them (409 otherwise). */
-    private function authorizeAnswer(ParentLink $parentLink): void
+    /**
+     * Only its student answers, and only while the request waits for them (409
+     * otherwise). The request is held, so two tabs can't both answer it.
+     */
+    private function answer(User $student, ParentLink $parentLink, string $status): ParentLinkResource
     {
         Gate::authorize('respond', $parentLink);
-        abort_if($parentLink->status !== 'waiting_for_student', 409, self::NOT_WAITING);
+        DB::transaction(function () use ($student, $parentLink, $status) {
+            $stored = ParentLink::whereKey($parentLink->id)->lockForUpdate()->firstOrFail();
+            abort_if($stored->status !== 'waiting_for_student', 409, self::NOT_WAITING);
+            $parentLink->update([
+                'status' => $status,
+                'note' => null,
+                'decided_by' => $student->id,
+                'decided_at' => now(),
+            ]);
+        });
+
+        return new ParentLinkResource($parentLink->load('parent'));
     }
 }

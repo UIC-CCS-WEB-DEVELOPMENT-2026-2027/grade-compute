@@ -130,4 +130,31 @@ describe("QuestionsCard", () => {
         await renderCard([]);
         expect(screen.getByText("No questions")).toBeTruthy();
     });
+
+    it("shows the reply already sent from another tab, instead of replacing it", async () => {
+        const answered = {
+            ...NEW,
+            status: "answered",
+            reply: "I'll correct it to 18.",
+            repliedAt: "2026-11-11T01:00:00.000000Z",
+        };
+        await renderCard([NEW], {
+            "POST /score-questions/:id/reply": () => ({
+                status: 409,
+                data: { message: "You already replied to this question.", current: answered },
+            }),
+        });
+        await press("Reply");
+        fireEvent.change(within(item()).getByRole("textbox"), {
+            target: { value: "The score stands." },
+        });
+        await press("Send reply");
+
+        expect(within(item()).getByRole("alert").textContent).toBe(
+            "You already replied to this question.",
+        );
+        expect(within(item()).getByText("I'll correct it to 18.")).toBeTruthy();
+        expect(within(item()).queryByRole("textbox")).toBeNull();
+        expect(within(item()).queryByRole("button", { name: "Reply" })).toBeNull();
+    });
 });

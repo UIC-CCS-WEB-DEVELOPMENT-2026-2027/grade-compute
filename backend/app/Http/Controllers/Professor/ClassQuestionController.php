@@ -8,8 +8,8 @@ use App\Http\Resources\ScoreQuestionResource;
 use App\Models\SchoolClass;
 use App\Models\ScoreQuestion;
 use App\Support\GradeStatus;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Gate;
  */
 class ClassQuestionController extends Controller
 {
+    public const ALREADY_REPLIED = 'You already replied to this question.';
+
     /** GET /api/classes/{class}/questions: those not acknowledged first, then the newest */
     public function index(SchoolClass $class): AnonymousResourceCollection
     {
@@ -41,8 +43,11 @@ class ClassQuestionController extends Controller
         return $this->answer($question, []);
     }
 
-    /** POST /api/score-questions/{question}/reply: acknowledges it too */
-    public function reply(ReplyToQuestionRequest $request, ScoreQuestion $question): ScoreQuestionResource
+    /**
+     * POST /api/score-questions/{question}/reply: acknowledges it too. The student
+     * may have read a reply already sent, so it is kept (409, with the question).
+     */
+    public function reply(ReplyToQuestionRequest $request, ScoreQuestion $question): ScoreQuestionResource|JsonResponse
     {
         return $this->answer($question, ['reply' => $request->validated('reply'), 'replied_at' => now()]);
     }
@@ -52,14 +57,18 @@ class ClassQuestionController extends Controller
      *
      * @param  array<string, mixed>  $columns
      */
-    private function answer(ScoreQuestion $question, array $columns): ScoreQuestionResource
+    private function answer(ScoreQuestion $question, array $columns): ScoreQuestionResource|JsonResponse
     {
-        DB::transaction(function () use ($question, $columns) {
-            GradeStatus::ensureOpen($question->enrolment->schoolClass);
+        $isSaved = GradeStatus::whileOpen($question->enrolment->schoolClass, function () use ($question, $columns) {
             $question->refresh();
-            $question->update(['acknowledged_at' => $question->acknowledged_at ?? now(), ...$columns]);
-        });
+            if ($question->replied_at !== null && $columns !== []) {
+                return false;
+            }
 
-        return ScoreQuestionResource::make($question->load(ScoreQuestionResource::RELATIONS));
+            return $question->update(['acknowledged_at' => $question->acknowledged_at ?? now(), ...$columns]);
+        });
+        $answer = ScoreQuestionResource::make($question->load(ScoreQuestionResource::RELATIONS));
+
+        return $isSaved ? $answer : response()->json(['message' => self::ALREADY_REPLIED, 'current' => $answer->resolve()], 409);
     }
 }

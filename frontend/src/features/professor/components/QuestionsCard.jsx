@@ -23,7 +23,8 @@ import { acknowledgeQuestion, replyToQuestion } from "@/services/questions";
 const MAX_REPLY = 1000;
 
 // question: from the API. onChange(question): it was acknowledged or answered,
-// as the API returned it. task: the class's, for its name and maximum. where:
+// here or already from another tab, as the API returned it. task: the class's,
+// for its name and maximum. where:
 // "Prelim · Quiz 1".
 function QuestionItem({ question, onChange, task, where }) {
     const id = useId();
@@ -38,7 +39,9 @@ function QuestionItem({ question, onChange, task, where }) {
     const replyError = missing ? "Write a reply." : send.error?.fieldErrors.reply;
     const otherError =
         acknowledge.error?.message ??
-        (send.error && !send.error.fieldErrors.reply ? send.error.message : null);
+        (send.error && !send.error.fieldErrors.reply
+            ? ((send.error.current && send.error.apiMessage) ?? send.error.message)
+            : null);
 
     // The button that was pressed is gone and the question may have moved in
     // the list, so the question itself takes the focus.
@@ -63,9 +66,11 @@ function QuestionItem({ question, onChange, task, where }) {
             return;
         }
         answeredHere.current = true;
-        const { ok, data } = await send.run(text);
-        if (ok) {
-            onChange(data);
+        const { ok, data, error } = await send.run(text);
+        // Already answered from another tab: that reply shows, with the message.
+        const answered = ok ? data : error?.current;
+        if (answered) {
+            onChange(answered);
             setIsReplying(false);
         } else answeredHere.current = false;
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Enrolment\UpdateTermPlanRequest;
 use App\Models\Enrolment;
 use App\Models\TermPlan;
+use App\Support\StudentEdits;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -18,7 +19,15 @@ class TermPlanController extends Controller
 {
     public function update(UpdateTermPlanRequest $request, Enrolment $enrolment, string $term): JsonResponse
     {
+        $plan = StudentEdits::whileOpen($enrolment, fn () => self::save($request, $enrolment, $term));
+
+        return response()->json(['data' => self::plan($plan)]);
+    }
+
+    private static function save(UpdateTermPlanRequest $request, Enrolment $enrolment, string $term): TermPlan
+    {
         $data = $request->validated();
+        /** @var TermPlan $plan */
         $plan = $enrolment->termPlans()->firstOrNew(['term' => $term]);
 
         foreach (['desiredFinalGrade' => 'desired_final_grade', 'sandboxDesiredFinalGrade' => 'sandbox_desired_final_grade'] as $field => $column) {
@@ -46,7 +55,7 @@ class TermPlanController extends Controller
         }
         $plan->save();
 
-        return response()->json(['data' => self::plan($plan)]);
+        return $plan;
     }
 
     /**

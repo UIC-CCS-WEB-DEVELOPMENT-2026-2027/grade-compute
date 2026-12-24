@@ -74,6 +74,7 @@ class RuleController extends Controller
     {
         return DB::transaction(function () use ($request, $rule) {
             self::ensureUnlocked($rule);
+            $rule = ComputationRule::whereKey($rule->id)->lockForUpdate()->firstOrFail();
             $rule->load(self::usageFor($request->user()));
             if ($rule->updated_at?->toJSON() !== $request->validated('updatedAt')) {
                 return response()->json([

@@ -8,10 +8,11 @@ use App\Http\Requests\Professor\UpdateClassTaskRequest;
 use App\Http\Resources\ClassTaskResource;
 use App\Models\SchoolClass;
 use App\Models\Task;
+use App\Support\GradeStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A class's tasks (spec/api.md §5.6, spec/roles/professor.md §5): every enrolled
@@ -25,7 +26,7 @@ class ClassTaskController extends Controller
     public function store(StoreClassTaskRequest $request, SchoolClass $class): JsonResponse
     {
         $data = $request->validated();
-        $task = DB::transaction(function () use ($data, $class, $request) {
+        $task = GradeStatus::whileOpen($class, function () use ($data, $class, $request) {
             $last = $class->tasks()->whereNull('enrolment_id')->lockForUpdate()
                 ->where('term', $data['term'])->where('criterion_key', $data['criterionKey'])
                 ->max('sequence_number');
@@ -48,16 +49,23 @@ class ClassTaskController extends Controller
     /** PATCH /api/tasks/{task}: with the updatedAt it was loaded with (409 otherwise). */
     public function update(UpdateClassTaskRequest $request, Task $task): JsonResponse
     {
-        if ($task->updated_at?->toJSON() !== $request->validated('updatedAt')) {
-            return response()->json(['message' => self::CHANGED, 'current' => (new ClassTaskResource($task))->resolve($request)], 409);
-        }
-        $data = $request->validated();
-        $task->update(array_filter([
-            'title' => $data['title'] ?? null,
-            'max_score' => $data['maxScore'] ?? null,
-        ], fn ($value) => $value !== null) + (array_key_exists('description', $data) ? ['description' => $data['description']] : []));
+        return GradeStatus::whileOpen($task->schoolClass, function () use ($request, $task) {
+            $task = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            $data = $request->validated();
+            if ($task->updated_at?->toJSON() !== $data['updatedAt']) {
+                return response()->json(['message' => self::CHANGED, 'current' => (new ClassTaskResource($task))->resolve($request)], 409);
+            }
+            // A student may have entered a score since the request was checked.
+            if (isset($data['maxScore']) && UpdateClassTaskRequest::hasScoreAbove($task, $data['maxScore'])) {
+                throw ValidationException::withMessages(['maxScore' => UpdateClassTaskRequest::BELOW_SCORES]);
+            }
+            $task->update(array_filter([
+                'title' => $data['title'] ?? null,
+                'max_score' => $data['maxScore'] ?? null,
+            ], fn ($value) => $value !== null) + (array_key_exists('description', $data) ? ['description' => $data['description']] : []));
 
-        return (new ClassTaskResource($task))->response();
+            return (new ClassTaskResource($task))->response();
+        });
     }
 
     /** DELETE /api/tasks/{task}: with its scores. */
@@ -65,7 +73,7 @@ class ClassTaskController extends Controller
     {
         abort_if($task->enrolment_id !== null, 404);
         Gate::authorize('delete', $task);
-        $task->delete();
+        GradeStatus::whileOpen($task->schoolClass, fn () => $task->delete());
 
         return response()->noContent();
     }

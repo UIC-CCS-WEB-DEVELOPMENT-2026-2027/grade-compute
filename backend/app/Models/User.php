@@ -133,6 +133,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Inside a transaction, holds the account until it ends, so what the user adds
+     * from two tabs is checked and added one after the other.
+     */
+    public function hold(): void
+    {
+        static::whereKey($this->id)->lockForUpdate()->value('id');
+    }
+
+    /**
      * The user's profile, created if it's missing: every account gets one when it
      * is made (registration, the seeder), so this only covers one made by hand.
      */

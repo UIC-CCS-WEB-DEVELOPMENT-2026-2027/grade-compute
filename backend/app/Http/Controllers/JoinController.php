@@ -57,13 +57,14 @@ class JoinController extends Controller
         $student = $request->user();
         $class = $this->classFor($request->validated('joinCode'), $student->id);
         $linkId = $request->integer('linkEnrolmentId') ?: null;
-        $sameCode = ClassLinker::ownSubjectFor($student->id, $class);
-        if ($sameCode !== null && $linkId !== $sameCode->id) {
-            throw ValidationException::withMessages(['linkEnrolmentId' => self::CONFIRM_LINK]);
-        }
 
         $enrolment = DB::transaction(function () use ($request, $student, $class, $linkId) {
             GradeStatus::ensureOpen($class, GradeStatus::CLOSED_TO_JOINING);
+            abort_if($class->enrolments()->where('student_id', $student->id)->exists(), 409, self::ALREADY_IN);
+            $sameCode = ClassLinker::ownSubjectFor($student->id, $class);
+            if ($sameCode !== null && $linkId !== $sameCode->id) {
+                throw ValidationException::withMessages(['linkEnrolmentId' => self::CONFIRM_LINK]);
+            }
             if ($linkId !== null) {
                 $own = ClassLinker::ownSubjects($student->id, $class)->firstWhere('id', $linkId) ?? throw ClassLinker::changed();
 

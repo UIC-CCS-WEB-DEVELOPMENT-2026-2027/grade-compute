@@ -6,6 +6,7 @@ use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * Writing official scores (spec/roles/professor.md §5): the saves of
@@ -43,10 +44,28 @@ class OfficialScores
             ->keyBy(fn (Score $score) => $score->task_id.':'.$score->enrolment_id);
     }
 
-    /** Whether the score changed since it was loaded with `updatedAt` (null: it had none). */
+    /**
+     * Whether the official score changed since the cell was loaded with `updatedAt`
+     * (null: it had no score). The student's own score is in the same row and moves
+     * its `updated_at` too, but it never stops the professor's save.
+     */
     public static function isStale(?Score $score, ?string $updatedAt): bool
     {
-        return $score?->updated_at?->toJSON() !== $updatedAt;
+        if ($score?->updated_at?->toJSON() === $updatedAt) {
+            return false;
+        }
+        if ($score === null) {
+            return true;
+        }
+        $loadedAt = $updatedAt === null ? null : rescue(fn () => Carbon::parse($updatedAt), report: false);
+        if ($updatedAt !== null && $loadedAt === null) {
+            return true;
+        }
+
+        return ($score->official_score !== null && ($loadedAt === null || $score->official_scored_at?->gt($loadedAt) !== false))
+            || ScoreChange::where('score_id', $score->id)
+                ->when($loadedAt, fn ($changes) => $changes->where('created_at', '>', $loadedAt))
+                ->exists();
     }
 
     /**

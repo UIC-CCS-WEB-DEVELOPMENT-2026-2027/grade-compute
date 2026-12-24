@@ -3,8 +3,7 @@
 namespace App\Http\Requests\Enrolment;
 
 use App\Models\ComputationRule;
-use App\Models\Enrolment;
-use App\Support\Semesters;
+use App\Support\StudentSubjects;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -80,8 +79,8 @@ class StoreEnrolmentRequest extends FormRequest
             if ($rule === null || Gate::denies('view', $rule)) {
                 $validator->errors()->add('computationRuleId', 'Choose a grading rule for this subject.');
             }
-            if ($this->alreadyHasCode()) {
-                $validator->errors()->add('subjectCode', 'You already have a subject with that code this semester.');
+            if (StudentSubjects::hasCode($this->user(), $this->input('subjectCode'))) {
+                $validator->errors()->add('subjectCode', StudentSubjects::ALREADY_HAS_CODE);
             }
         }];
     }
@@ -95,18 +94,5 @@ class StoreEnrolmentRequest extends FormRequest
                 $this->merge([$field => $field === 'subjectCode' ? strtoupper($value) : $value]);
             }
         }
-    }
-
-    private function alreadyHasCode(): bool
-    {
-        $current = Semesters::current();
-
-        return Enrolment::query()
-            ->where('student_id', $this->user()->id)
-            ->whereHas('schoolClass', fn ($class) => $class
-                ->where('semester', $current['semester'])
-                ->where('academic_year', $current['academicYear'])
-                ->whereHas('subject', fn ($subject) => $subject->where('subject_code', $this->input('subjectCode'))))
-            ->exists();
     }
 }
