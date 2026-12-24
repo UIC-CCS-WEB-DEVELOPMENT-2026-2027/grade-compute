@@ -527,8 +527,9 @@ recommended one, read on the server).
 | `/professor/classes/:classId` | One class: Students, Class record and Class settings tabs (`?tab=students`, `scores`, `settings`; `?tab=attendance` opens the class record), and a Final grades tab (`?tab=grades`, §15) |
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | The rule pages (F10) |
 | `/settings` | Settings (F14) |
+| `/help` | Help (F30) |
 
-The professor's sidebar has Classes, Grade Rules and Settings, and lists the professor's classes
+The professor's sidebar has Classes, Grade Rules, Settings and Help, and lists the professor's classes
 for the current semester under Classes, as the student's sidebar lists subjects (F13). Every screen
 follows `AGENTS.md` §7.
 

@@ -42,7 +42,7 @@ Goals (from the project details):
 Audience:
 
 - **Primary (Phase 1):** college and graduate students.
-- **Secondary:** professors and faculty, and parents and guardians (`[BUILT]`); high-school and elementary students, with Simple view (F29, `[PLANNED]`); school counsellors (a future phase, `[PLANNED]`).
+- **Secondary:** professors and faculty, and parents and guardians (`[BUILT]`); high-school and elementary students, with Simple view (F29, `[BUILT]`); school counsellors (a future phase, `[PLANNED]`).
 
 ## 2. Scope by phase
 
@@ -107,7 +107,7 @@ specified yet (T-JM-35).
 level changes only the class's settings and its rule's settings (grading periods, score
 conversion, rounding, the grade scale and its descriptors; `spec/grading-rules.md` §4,
 `spec/roles/professor.md` §8), never the app's screens or the grading engine. The Philippine
-public-school rules are those of DepEd Order No. 015, s. 2026. Simple view (F29, `[PLANNED]`) is
+public-school rules are those of DepEd Order No. 015, s. 2026. Simple view (F29, `[BUILT]`) is
 the student's own choice at any school level; a class never turns it on.
 
 **Approved, each built only once its spec is written and approved:**
@@ -126,9 +126,9 @@ the student's own choice at any school level; a class never turns it on.
 - **Semesters:** built (T-4, T-JM-6). Each class stores its semester and academic year, Subject
   Detail shows it (AUDIT B7), and the server works out the current semester in Manila time
   (AUDIT B12).
-- **Features the UI already points to:** the CSV export promised in the sidebar Help, a real
-  "Recent Updates" feed, and the header bell and profile menu (AUDIT B13). Not built yet (T-1 to
-  T-3).
+- **Features the UI already points to:** a real "Recent Updates" feed, and the header bell and
+  profile menu (AUDIT B13). Not built yet (T-1, T-2). The CSV export (T-3) isn't built either; Help
+  no longer mentions it (F30).
 - **Gauge enhancements (F17):** details to be decided then (T-14).
 
 ## 3. Features
@@ -216,7 +216,7 @@ yet (T-JM-125).
 
 **Each role's own addresses (T-JM-62).** After signing in, each role lands on its own page: a
 student on `/student/dashboard`, a professor on `/professor/classes` and a parent on `/parent`.
-Each role opens only its own addresses and `/settings`; another role's address sends them to their
+Each role opens only its own addresses, `/settings` and `/help`; another role's address sends them to their
 own landing page, and a visitor who isn't signed in to the login page, which brings them back
 afterwards. An account that `mustChangePassword` sees only the form to choose a new password, with
 Log Out (F1).
@@ -231,7 +231,7 @@ Log Out (F1).
 - **Supportive mascot:** in empty states and sandbox predictions — `[PLANNED]` (F19).
 - **Empty states:** every list and screen says what's happening and offers the next step — `[BUILT]` (F23).
 - **Checking a grade together:** the grade review and questions about a score explain and suggest ("Check these before your grade is final"). They never call a difference an error or a mistake — `[BUILT]` (F27, F28).
-- **One thing at a time:** Simple view gives younger students bigger text and simpler screens, with the same grades — `[PLANNED]` (F29).
+- **One thing at a time:** Simple view gives younger students bigger text and simpler screens, with the same grades — `[BUILT]` (F29).
 
 ## 8. Long-term vision (approved, on the back burner)
 
@@ -447,3 +447,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-24:** `spec/api.md` §6: the endpoints the student's screens read and write, brought up to date with the code; §5 (`spec/data-model.md`): the account export still reads `verification_requests` (owner approved).
 - **2026-12-24:** §1 and §4 (`spec/grading-rules.md`): professors and parents are built, and tasks have their `createdAt` (owner approved).
 - **2026-12-24:** §1, §2, §7, F29 and F30 (`spec/features.md`), §5 (`spec/data-model.md`), `spec/api.md` §5.1, §5.2 and §6, and `spec/roles/parent.md` §3: Simple view, the Help page, and reading again only what a save changed, all `[PLANNED]` (T-JM-129, owner approved).
+- **2026-12-24:** §1, §2, §6, §7, F1, F13, F14, F21, F29 and F30 (`spec/features.md`), `spec/api.md` §5.1, §5.2 and §6, §5 (`spec/data-model.md`), `spec/roles/professor.md` §13 and `spec/roles/parent.md` §3 and §6: the redesign, Simple view, the Help page, and reading again only what a save changed are built (T-JM-143, owner approved).
