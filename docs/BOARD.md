@@ -1065,13 +1065,14 @@ owner makes its decisions during implementation.
 ### T-JM-147 · Linking a subject to a class with one grading period: the student picks where tasks go
 
 - State: todo
-- Areas: subjects (the join form's link preview, in both views); backend-api (`backend/app/Support/ClassLinker.php`, `backend/app/Http/Requests/Enrolment/JoinClassRequest.php`)
-- Spec: owner decision, 2026-12-24 (the student picks, and it must be easy to understand). `spec/roles/professor.md` §6, F4 (`spec/features.md`) and `spec/api.md` §5.3; the wording and each change through the protocol first (LOCK-spec). Found by the code review: a class with one period shows only "Whole course", but a student linking their own subject can keep Midterm and Finals tasks. Those show nowhere and still change the expected final grade. Proposed, for approval: "This class has one grading period. Where should this task go?", with "Move it to Whole course", "It's the same as my professor's …" and "Remove it", each saying in one line what happens to the score
+- Areas: subjects (the join form's link preview, in both views); backend-api (`backend/app/Support/ClassLinker.php`, `backend/app/Http/Requests/Enrolment/JoinClassRequest.php`, the class settings' save); subject-detail; professor (Class settings)
+- Spec: owner decision, 2026-12-24 (the student picks, and it must be easy to understand). `spec/roles/professor.md` §6 and §8, F4 (`spec/features.md`) and `spec/api.md` §5.3; the wording and each change through the protocol first (LOCK-spec). Found by the code review: a class with one period shows only "Whole course", but a student linking their own subject can keep Midterm and Finals tasks. Those show nowhere and still change the expected final grade. Proposed, for approval: "This class has one grading period. Where should this task go?", with "Move it to Whole course", "It's the same as my professor's …" and "Remove it", each saying in one line what happens to the score
 - Done when:
   - before linking, each unmatched task whose term the class doesn't use asks where it goes; nothing is chosen for the student, and linking waits until every one is answered
   - each choice says in plain words what happens to the task and its score, in Standard and in Simple view, at 375, 768, 1024 and 1440
   - no linked task is left in a term the class doesn't show; the API refuses it too
-  - decided with the owner before work starts: subjects already linked this way, and a professor who changes a class to one period when it already has Midterm or Finals tasks (§8 keeps those scores saved, and they still count)
+  - a subject already linked this way asks the same question the next time the student opens it (owner decision, 2026-12-24)
+  - a professor can't change a class to one period while its Midterm or Finals have tasks, and the message says why (owner decision, 2026-12-24)
   - tests cover a class with one period, one with three, and each choice
 
 ## tooling
