@@ -84,6 +84,8 @@ export function GlobalSettings() {
         toggleNotification,
         easierReading,
         toggleEasierReading,
+        simpleView,
+        toggleSimpleView,
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
@@ -146,6 +148,9 @@ export function GlobalSettings() {
                     <DisplaySection
                         easierReading={easierReading}
                         onToggleEasierReading={toggleEasierReading}
+                        hasSimpleView={user?.role === "student"}
+                        simpleView={simpleView}
+                        onToggleSimpleView={toggleSimpleView}
                     />
                 );
             case "Account Actions":

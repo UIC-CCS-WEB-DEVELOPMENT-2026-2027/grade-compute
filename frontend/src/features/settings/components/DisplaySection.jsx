@@ -1,9 +1,16 @@
-// The Display section of Settings: the reading preferences (F21), saved on
-// the account at once. Easier reading is the only option so far.
+// The Display section of Settings, saved on the account at once: Easier reading
+// (F21), and Simple view (F29) for a student.
 import { SettingSwitchRow } from "./SettingSwitchRow";
 
-// easierReading: whether it is on. onToggleEasierReading(): flips it.
-export function DisplaySection({ easierReading, onToggleEasierReading }) {
+// easierReading, simpleView: whether each is on. onToggle…(): flips it.
+// hasSimpleView: whether the account can use Simple view.
+export function DisplaySection({
+    easierReading,
+    onToggleEasierReading,
+    hasSimpleView,
+    simpleView,
+    onToggleSimpleView,
+}) {
     return (
         <div className="flex flex-col">
             <SettingSwitchRow
@@ -12,6 +19,14 @@ export function DisplaySection({ easierReading, onToggleEasierReading }) {
                 checked={easierReading}
                 onToggle={onToggleEasierReading}
             />
+            {hasSimpleView && (
+                <SettingSwitchRow
+                    title="Simple view"
+                    description="Bigger text and simpler screens, one thing at a time."
+                    checked={simpleView}
+                    onToggle={onToggleSimpleView}
+                />
+            )}
         </div>
     );
 }

@@ -317,6 +317,41 @@ export const HELP_QUESTIONS = Object.keys(HELP_TOPICS).flatMap((role) =>
     })),
 );
 
+// Help in Simple view (F29): a student's six short questions, in Simple view's
+// words. [{ id, question, answer }]
+export const SIMPLE_QUESTIONS = [
+    {
+        id: "teachers-grade",
+        question: "What is my teacher's grade?",
+        answer: "It's your grade from the scores your teacher entered. Your own scores don't change it.",
+    },
+    {
+        id: "my-scores-grade",
+        question: "What is the grade with my scores?",
+        answer: "It also uses the scores you typed and the tasks you added, when your teacher has no score yet. Your teacher doesn't see it.",
+    },
+    {
+        id: "add-score",
+        question: "How do I add a score?",
+        answer: "Open the subject and find the task in My scores. Type your score and choose Save my score. Is the task missing? Choose More, then Add my own task.",
+    },
+    {
+        id: "goal",
+        question: "What is my goal?",
+        answer: "It's the grade you want this term. Open My Goal, pick a subject and choose a grade. You'll see what you need on your next tasks.",
+    },
+    {
+        id: "wrong-score",
+        question: "A score looks wrong. What can I do?",
+        answer: "Open the subject, find the task and choose Ask my teacher. Say what looks wrong. You can add a photo or a PDF.",
+    },
+    {
+        id: "standard",
+        question: "How do I go back to the other screens?",
+        answer: "Open Settings, choose Display and turn off Simple view. Your scores and your goals stay.",
+    },
+];
+
 // The role's questions, in one topic if given, whose question or answer has
 // the words searched for (any case).
 export function findQuestions({ role, topic = null, query = "" }) {

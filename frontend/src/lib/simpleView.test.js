@@ -1,6 +1,9 @@
 // The grade, status and next step Simple view shows (F29).
 import { describe, expect, it } from "vitest";
+import { calculateUnofficialGrade } from "./grades.js";
 import {
+    getGoalAnswer,
+    getGoalChoices,
     getLatestTermKey,
     getMyOtherGrade,
     getNextStep,
@@ -185,5 +188,155 @@ describe("getLatestTermKey", () => {
         expect(latest(subject())).toBe("prelim");
         expect(latest(subject({ midterm: [{ id: 3, maxScore: 10 }] }))).toBe("prelim");
         expect(latest(subject({ midterm: [official(80)] }), "whole-course")).toBe("prelim");
+    });
+});
+
+describe("getGoalChoices", () => {
+    it("offers the passing grade, 80, 85 and 90, and nothing below passing", () => {
+        expect(getGoalChoices(75)).toEqual([75, 80, 85, 90]);
+        expect(getGoalChoices(80)).toEqual([80, 85, 90]);
+        expect(getGoalChoices(60)).toEqual([60, 80, 85, 90]);
+        expect(getGoalChoices(95)).toEqual([95]);
+    });
+});
+
+describe("getGoalAnswer", () => {
+    const open = (id, title, maxScore = 100) => ({ id, title, maxScore, officialScore: null });
+    // Two criteria, 60% and 40%.
+    const split = ({ quizzes = [], exam = [], settings } = {}) => {
+        const enrolment = subject({ settings });
+        enrolment.rule.criteria = [
+            { id: "Q", name: "Quiz", weight: 0.6, children: [] },
+            { id: "E", name: "Exam", weight: 0.4, children: [] },
+        ];
+        enrolment.rule.effectiveMultipliers = { Q: 0.6, E: 0.4 };
+        enrolment.grades.prelim = { Q: quizzes, E: exam };
+        return enrolment;
+    };
+
+    it("says what is needed on each task, rounded up", () => {
+        const enrolment = subject({
+            prelim: [official(80), open(3, "Quiz 3", 20), open(4, null, 50)],
+        });
+        // (80 + 2R) / 3 = 85 needs 87.5.
+        expect(getGoalAnswer(enrolment, "prelim", 85)).toMatchObject({
+            kind: "needed",
+            needed: 88,
+            taskCount: 2,
+            guessed: [],
+            tasks: [
+                { taskId: 3, title: "Quiz 3", needed: 18, maxScore: 20 },
+                { taskId: 4, title: "Tasks 3", needed: 44, maxScore: 50 },
+            ],
+        });
+    });
+
+    it("never asks for more than a task's highest score", () => {
+        const enrolment = subject({ prelim: [open(3, "Quiz 3", 7.5)] });
+        expect(getGoalAnswer(enrolment, "prelim", 99).tasks[0].needed).toBe(7.5);
+        expect(getGoalAnswer(enrolment, "prelim", 100).needed).toBe(100);
+    });
+
+    it("calls more than 90 a big goal", () => {
+        const enrolment = subject({ prelim: [open(3, "Quiz 3")] });
+        expect(getGoalAnswer(enrolment, "prelim", 90)).toMatchObject({
+            kind: "needed",
+            needed: 90,
+        });
+        expect(getGoalAnswer(enrolment, "prelim", 90.01)).toMatchObject({
+            kind: "big",
+            needed: 91,
+        });
+    });
+
+    it("knows a goal that is reached, too far, or has no tasks left", () => {
+        const half = subject({ prelim: [official(65.5), open(3, "Quiz 3")] });
+        expect(getGoalAnswer(half, "prelim", 30).kind).toBe("reached");
+        // The most is (65.5 + 100) / 2 = 82.75.
+        expect(getGoalAnswer(half, "prelim", 90)).toMatchObject({ kind: "tooFar", best: 82 });
+        const all = subject({ prelim: [official(84)] });
+        expect(getGoalAnswer(all, "prelim", 90)).toMatchObject({
+            kind: "complete",
+            grade: 84,
+            tasks: [],
+        });
+    });
+
+    it("has no plan for a rule without criteria", () => {
+        const enrolment = subject();
+        enrolment.rule.criteria = [];
+        enrolment.rule.effectiveMultipliers = {};
+        expect(getGoalAnswer(enrolment, "prelim", 90).kind).toBe("noPlan");
+    });
+
+    it("counts a criterion with no task yet as one, and names it", () => {
+        const answer = getGoalAnswer(split({ quizzes: [open(3, "Quiz 1")] }), "prelim", 85);
+        expect(answer).toMatchObject({ needed: 85, taskCount: 2, guessed: [{ name: "Exam" }] });
+        expect(answer.tasks.map((task) => task.title)).toEqual(["Quiz 1"]);
+    });
+
+    it("uses saved scores alone, whatever Standard's plan has, and keeps that plan", () => {
+        const plain = split({ quizzes: [mine(80), open(3, "Quiz 3")] });
+        const planned = {
+            ...plain,
+            targetGradeSandbox: {
+                terms: {
+                    prelim: {
+                        desiredFinalGrade: 85,
+                        sandboxDesiredFinalGrade: 60,
+                        criteria: { Q: { upcoming: 5 }, E: { expected: 20 } },
+                        draftScores: { 3: "10" },
+                    },
+                },
+            },
+        };
+        const before = structuredClone(planned);
+        expect(getGoalAnswer(planned, "prelim", 85)).toEqual(getGoalAnswer(plain, "prelim", 85));
+        expect(planned).toEqual(before);
+    });
+
+    // Rounded numbers must still get the student there, whatever the rule does.
+    it.each([
+        ["the default rule", {}],
+        ["one passing at 60", { passingGrade: 60 }],
+        ["one that rounds", { rounding: "whole" }],
+        ["one with component totals", { componentTotals: true }],
+        ["one with a linear base", { conversion: "linear", conversionBase: 40 }],
+        [
+            "one with a conversion table",
+            {
+                conversion: "table",
+                conversionTable: [
+                    { min: 0, grade: 60 },
+                    { min: 60, grade: 75 },
+                    { min: 72.5, grade: 83 },
+                    { min: 80.7, grade: 88 },
+                    { min: 90.2, grade: 95 },
+                ],
+            },
+        ],
+    ])("reaches the goal when every task gets its number: %s", (_, settings) => {
+        let checked = 0;
+        for (const goal of [75, 80, 82.5, 85, 90]) {
+            const enrolment = split({
+                quizzes: [mine(71), open(3, "Quiz 3", 15), open(4, "Quiz 4", 40)],
+                exam: [open(5, "Exam 1", 60)],
+                settings,
+            });
+            const { tasks } = getGoalAnswer(enrolment, "prelim", goal);
+            for (const list of Object.values(enrolment.grades.prelim)) {
+                for (const item of list) {
+                    const plan = tasks.find((task) => task.taskId === item.id);
+                    if (plan) item.studentReportedScore = plan.needed;
+                }
+            }
+            if (tasks.length) {
+                checked += 1;
+                expect(
+                    calculateUnofficialGrade(enrolment, "prelim", enrolment.rule),
+                ).toBeGreaterThanOrEqual(goal);
+            }
+        }
+        expect(checked).toBeGreaterThan(1);
     });
 });

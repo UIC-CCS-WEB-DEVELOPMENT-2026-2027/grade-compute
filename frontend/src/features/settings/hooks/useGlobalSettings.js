@@ -215,19 +215,23 @@ export function useGlobalSettings() {
         });
     };
 
-    // Easier reading (F21), saved on the account at once. It changes every
-    // screen only once the API has saved it, so a failed save leaves the
-    // switch as it was, with the API's message.
-    const easierReading = displayPreferences.reading === "easier";
-    const toggleEasierReading = () => {
+    // A display choice, saved on the account at once; the others keep their
+    // value. It changes every screen only once the API has saved it, so a
+    // failed save leaves the switch as it was, with the API's message.
+    const saveDisplay = (choice) =>
         write(async () => {
-            const saved = await saveProfile({
-                displayPreferences: { reading: easierReading ? null : "easier" },
-            });
+            const saved = await saveProfile({ displayPreferences: choice });
             profileRead.setData(saved);
             setDisplayPreferences(saved.displayPreferences);
         });
-    };
+
+    // Easier reading (F21).
+    const easierReading = displayPreferences.reading === "easier";
+    const toggleEasierReading = () => saveDisplay({ reading: easierReading ? null : "easier" });
+
+    // Simple view (F29), for students.
+    const simpleView = displayPreferences.view === "simple";
+    const toggleSimpleView = () => saveDisplay({ view: simpleView ? null : "simple" });
 
     const togglePasswordVisibility = (field) => {
         setVisiblePasswords((prev) => ({ ...prev, [field]: !prev[field] }));
@@ -392,6 +396,8 @@ export function useGlobalSettings() {
         toggleNotification,
         easierReading,
         toggleEasierReading,
+        simpleView,
+        toggleSimpleView,
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
