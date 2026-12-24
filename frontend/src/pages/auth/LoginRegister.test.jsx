@@ -4,7 +4,9 @@
 // and a submit that can't be sent twice.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { StudentView } from "@/app/StudentView";
+import { clearDisplayPreferences, setDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { signOut } from "@/services/auth";
 import { TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -198,5 +200,94 @@ describe("creating an account", () => {
 
         expect(await screen.findByText("Opened /professor/classes")).toBeTruthy();
         expect(server.callsTo("POST", "/register")[0].body.role).toBe("professor");
+    });
+});
+
+describe("how a student's screens look", () => {
+    afterEach(() => clearDisplayPreferences());
+
+    const question = () =>
+        screen.queryByRole("radiogroup", { name: "How should your screens look?" });
+    const pick = (name) => fireEvent.click(screen.getByRole("radio", { name }));
+
+    // The Dashboard's address, noting every view it draws.
+    async function createAccount({ role = "student", choose = () => {} } = {}) {
+        const drawn = [];
+        const View = ({ name }) => {
+            drawn.push(name);
+            return <p>{name}</p>;
+        };
+        const server = fakeApi({
+            "POST /register": () => ({
+                status: 201,
+                data: { data: { ...TEST_STUDENT, role } },
+            }),
+        });
+        render(
+            <MemoryRouter>
+                <Routes>
+                    <Route path="/" element={<LoginRegister />} />
+                    <Route
+                        path="*"
+                        element={
+                            <StudentView
+                                standard={<View name="Standard screen" />}
+                                simple={<View name="Simple screen" />}
+                            />
+                        }
+                    />
+                </Routes>
+            </MemoryRouter>,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        choose();
+        typeInto("Full name", "Ana Lim");
+        typeInto("Email", "ana@student.edu");
+        typeInto("Password", "Secret#123");
+        typeInto("Confirm password", "Secret#123");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+        });
+        await screen.findByText(/screen$/);
+        return { drawn, body: server.callsTo("POST", "/register")[0].body };
+    }
+
+    it("asks a student only, with Standard chosen", () => {
+        renderPage();
+        expect(question()).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        expect(question()).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Standard" }).ariaChecked).toBe("true");
+        expect(screen.getByRole("radio", { name: "Simple" }).ariaChecked).toBe("false");
+        expect(screen.getByText("You can change this anytime in Settings.")).toBeTruthy();
+        for (const role of ["Professor", "Parent"]) {
+            pick(role);
+            expect(question()).toBeNull();
+        }
+    });
+
+    it("opens Simple view at once for a student who chose it", async () => {
+        const { drawn, body } = await createAccount({ choose: () => pick("Simple") });
+        expect(body.displayPreferences).toEqual({ view: "simple" });
+        expect(new Set(drawn)).toEqual(new Set(["Simple screen"]));
+    });
+
+    it("opens Standard for a new student on a browser that remembers Simple view", async () => {
+        setDisplayPreferences({ view: "simple" });
+        const { drawn, body } = await createAccount();
+        expect(body).not.toHaveProperty("displayPreferences");
+        expect(new Set(drawn)).toEqual(new Set(["Standard screen"]));
+    });
+
+    it("sends no choice for a professor, even one who chose Simple first", async () => {
+        const { body } = await createAccount({
+            role: "professor",
+            choose: () => {
+                pick("Simple");
+                pick("Professor");
+            },
+        });
+        expect(body.role).toBe("professor");
+        expect(body).not.toHaveProperty("displayPreferences");
     });
 });

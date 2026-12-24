@@ -84,10 +84,18 @@ export async function signIn({ email, password }) {
 }
 
 // POST /api/register: creates the account and signs it in. Returns the user.
-export async function register({ name, email, password, passwordConfirmation, role }) {
+// displayPreferences: how the screens look ({ view: "simple" }), if chosen.
+export async function register({
+    name,
+    email,
+    password,
+    passwordConfirmation,
+    role,
+    displayPreferences,
+}) {
     const response = await api.post(
         "/register",
-        { name, email, password, passwordConfirmation, role },
+        { name, email, password, passwordConfirmation, role, displayPreferences },
         { skipSessionRedirect: true },
     );
     const user = response.data.data;

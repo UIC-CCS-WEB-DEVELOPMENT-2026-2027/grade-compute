@@ -60,6 +60,32 @@ describe('register', function () {
             ->assertJsonPath('data.status', 'active');
     });
 
+    it('saves how the student wants their screens to look', function () {
+        $this->postJson('/api/register', registration(['displayPreferences' => ['view' => 'simple']]))
+            ->assertCreated();
+        $this->getJson('/api/profile')->assertJsonPath('data.displayPreferences', ['view' => 'simple']);
+    });
+
+    it('keeps no display choice when none was made', function (array $fields) {
+        $this->postJson('/api/register', registration($fields))->assertCreated();
+        expect(User::with('profile')->sole()->profile->display_preferences)->toBeNull();
+    })->with([
+        'none sent' => [[]],
+        'an empty one' => [['displayPreferences' => []]],
+        'a cleared one' => [['displayPreferences' => ['view' => null]]],
+    ]);
+
+    it('refuses a display setting that isn\'t available, and makes no account', function (mixed $preferences, string $field) {
+        $this->postJson('/api/register', registration(['displayPreferences' => $preferences]))
+            ->assertUnprocessable()
+            ->assertJson(['errors' => [$field => ["This display setting isn't available."]]]);
+        expect(User::count())->toBe(0);
+    })->with([
+        'an unknown value' => [['view' => 'huge'], 'displayPreferences.view'],
+        'an unknown setting' => [['colour' => 'red'], 'displayPreferences'],
+        'not a list of settings' => ['simple', 'displayPreferences'],
+    ]);
+
     it('refuses the administrator role', function () {
         $this->postJson('/api/register', registration(['role' => 'admin']))
             ->assertUnprocessable()
