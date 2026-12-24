@@ -1041,6 +1041,39 @@ owner makes its decisions during implementation.
   - when a screen can't refresh, it keeps its data, says it may be out of date and offers Try again
   - tests cover the number of requests a save makes, the screens it updates and the failed refresh
 
+### T-JM-144 · Saving from two tabs at once
+
+- State: claimed by June-05 on 2026-12-24, branch Manla_fix-two-tabs
+- Areas: backend-api; professor (the questions card); subjects (the grade review); shared (`frontend/src/services/auth.js`, `frontend/src/lib/review.js`)
+- Spec: owner request, 2026-12-24, after the code review of PRs #294 to #307. `docs/proposals/two-tab-fixes-spec.md` changes 1 to 3 (`spec/api.md` §5.6, §5.10, §6), through the protocol. Into `main`, after PR #311
+- Done when:
+  - every save is checked against the records as they are at that moment, so a finalized class can't change from an old tab, and a refused save says why instead of answering 500
+  - a second reply to a question is refused and shows the first one; a student typing their own score no longer stops the professor's save
+  - a tab follows when another tab signs in with another account
+  - the grade review says so when the student entered no scores of their own
+
+### T-JM-146 · Attendance changed in two tabs warns before it's replaced
+
+- State: todo
+- Areas: backend-api (`backend/app/Http/Controllers/Professor/AttendanceController.php`, the class record's save); professor (the class record's attendance)
+- Spec: owner request, 2026-12-24. `spec/roles/professor.md` §5 ("Someone else changed it") and §10, `spec/api.md` (`PUT /api/class-sessions/{id}/marks` and `PUT /api/classes/{id}/record`); each change through the protocol first (LOCK-spec). After T-JM-144, which left it: a mark saved from one tab silently replaces the one just saved from another, because marks are sent without what they were when the page loaded. Scores already warn. Marks have `updated_at`, so no migration is expected
+- Done when:
+  - saving a mark that was changed or cleared elsewhere since the page loaded saves nothing, marks that cell and shows the newer mark, as the class record does for scores; the other cells keep what was typed
+  - saving again after looking at it works, and a mark nobody else changed saves as it does now
+  - tests cover a changed, a cleared and a newly added mark, from the class record and from the endpoint
+
+### T-JM-147 · Linking a subject to a class with one grading period: the student picks where tasks go
+
+- State: todo
+- Areas: subjects (the join form's link preview, in both views); backend-api (`backend/app/Support/ClassLinker.php`, `backend/app/Http/Requests/Enrolment/JoinClassRequest.php`)
+- Spec: owner decision, 2026-12-24 (the student picks, and it must be easy to understand). `spec/roles/professor.md` §6, F4 (`spec/features.md`) and `spec/api.md` §5.3; the wording and each change through the protocol first (LOCK-spec). Found by the code review: a class with one period shows only "Whole course", but a student linking their own subject can keep Midterm and Finals tasks. Those show nowhere and still change the expected final grade. Proposed, for approval: "This class has one grading period. Where should this task go?", with "Move it to Whole course", "It's the same as my professor's …" and "Remove it", each saying in one line what happens to the score
+- Done when:
+  - before linking, each unmatched task whose term the class doesn't use asks where it goes; nothing is chosen for the student, and linking waits until every one is answered
+  - each choice says in plain words what happens to the task and its score, in Standard and in Simple view, at 375, 768, 1024 and 1440
+  - no linked task is left in a term the class doesn't show; the API refuses it too
+  - decided with the owner before work starts: subjects already linked this way, and a professor who changes a class to one period when it already has Midterm or Finals tasks (§8 keeps those scores saved, and they still count)
+  - tests cover a class with one period, one with three, and each choice
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1374,6 +1407,18 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
   - the behaviour checklist covers the new screens and has been walked through for each role
   - `SPEC.md` marks F29 and F30 `[BUILT]` through its protocol
   - the owner has tried each role, and the redesign is live
+
+### T-JM-145 · Follow-up fixes from the owner's review
+
+- State: claimed by June-05 on 2026-12-24, branch Manla_fix-redesign-follow-ups
+- Areas: shared (`frontend/src/services/`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/format.js`); layout; subjects; term-records; settings; professor (Class settings); CHANGELOG.md, changelog; docs/; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner request, 2026-12-24. `docs/proposals/two-tab-fixes-spec.md` changes 4 and 5 (`spec/api.md` §6, F8), through the protocol. After T-JM-143 and T-JM-144. Into the redesign branch, after PR #325
+- Done when:
+  - a page reloaded in the middle of a save shows the saved value within a few seconds
+  - a score that isn't allowed saves nothing (25 out of 20 no longer saves the 2)
+  - the add form says "New subject", Settings has no "simulated" or "prototype" wording, Class settings says "Class record tab", and the header greets a professor by first name
+  - Simple view's review says so when the student entered no scores of their own
+  - `docs/proposals/ui-redesign-built-spec.md` is applied
 
 ---
 
