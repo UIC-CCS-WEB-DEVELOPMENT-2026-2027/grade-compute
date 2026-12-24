@@ -21,6 +21,7 @@ import { SimpleGradeReview } from "@/features/simple-view/components/SimpleGrade
 import { SimpleMore } from "@/features/simple-view/components/SimpleMore";
 import { SimpleScores } from "@/features/simple-view/components/SimpleScores";
 import { CELEBRATION_WORDS } from "@/features/simple-view/lib/simpleText";
+import { useScoreSaver } from "@/features/term-records/hooks/useScoreSaver";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import { useApiData } from "@/hooks/useApiData";
@@ -61,7 +62,8 @@ function Subject({ detail }) {
     // Raised to put the focus in the task form.
     const [formFocus, setFormFocus] = useState(0);
     const shared = { enrolment, onRefused: handleRefused };
-    const scoreProps = { ...shared, termKey, criteria, onEnrolmentChange: setEnrolment };
+    const changes = { ...shared, termKey, onEnrolmentChange: setEnrolment };
+    const saver = useScoreSaver(changes);
 
     function openTaskForm() {
         setShowsMore(true);
@@ -124,12 +126,16 @@ function Subject({ detail }) {
                     <SimpleScores
                         // Each term starts afresh: no "Score saved!" from another.
                         key={termKey}
-                        {...scoreProps}
+                        {...shared}
+                        termKey={termKey}
+                        criteria={criteria}
+                        saver={saver}
                         questions={questionsRead.data}
                         onAddTask={openTaskForm}
                     />
                     <SimpleMore
-                        {...scoreProps}
+                        {...changes}
+                        criteria={criteria}
                         open={showsMore}
                         onOpenChange={setShowsMore}
                         isAdding={isAdding}

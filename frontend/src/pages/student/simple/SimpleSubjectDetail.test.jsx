@@ -339,6 +339,161 @@ describe("my scores", () => {
         expect(within(row("Quiz 2")).queryByRole("alert")).toBeNull();
     });
 
+    // Quiz 2's score can't reach the API; the others' can. The page reads the
+    // subject again after each saved one.
+    function serveQuiz2Offline(subject) {
+        let online = false;
+        const stored = structuredClone(subject);
+        const tasks = Object.values(stored.grades).flatMap((term) => Object.values(term).flat());
+        return {
+            goOnline: () => (online = true),
+            routes: {
+                "GET /enrolments/:id": () => ({ data: structuredClone(stored) }),
+                "PUT /enrolments/:id/scores/:taskId": ({ params, body }) => {
+                    if (params.taskId === "2" && !online) return NETWORK_ERROR;
+                    const saved = tasks.find((item) => String(item.id) === params.taskId);
+                    saved.studentReportedScore = Number(body.studentReportedScore);
+                    return { data: { ...saved } };
+                },
+            },
+        };
+    }
+    const typeAndSave = async (name, value) => {
+        fireEvent.change(box(name), { target: { value } });
+        await press(saveButton(name), box(name));
+    };
+
+    it("keeps a score that wasn't saved while another is typed and saved", async () => {
+        const subject = makeSubject({
+            prelim: { Q: [task(2, "Quiz 2", null), task(3, "Quiz 3", null)] },
+        });
+        const { goOnline, routes } = serveQuiz2Offline(subject);
+        const { server } = await renderPage(subject, { routes });
+        await typeAndSave("Quiz 2", "16");
+        await typeAndSave("Quiz 3", "14");
+        expect(within(row("Quiz 3")).getByText("Score saved!")).toBeTruthy();
+        await settle();
+
+        expect(within(row("Quiz 2")).getByRole("alert")).toBeTruthy();
+        expect(box("Quiz 2").value).toBe("16");
+        // Its button sends it again, and doesn't say it's saved.
+        await press(saveButton("Quiz 2"), box("Quiz 2"));
+        expect(puts(server).map((call) => call.params.taskId)).toEqual(["2", "3", "2"]);
+        expect(within(row("Quiz 2")).queryByText("Score saved!")).toBeNull();
+
+        goOnline();
+        fireEvent.click(within(row("Quiz 2")).getByRole("button", { name: "Try again" }));
+        expect(await within(row("Quiz 2")).findByText("Score saved!")).toBeTruthy();
+        expect(puts(server).at(-1).body).toEqual({ studentReportedScore: "16" });
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("keeps a score that wasn't saved while another term is open", async () => {
+        const subject = makeSubject({
+            prelim: { Q: [task(2, "Quiz 2", null)] },
+            midterm: { Q: [task(9, "Quiz 9", null)] },
+        });
+        const { goOnline, routes } = serveQuiz2Offline(subject);
+        const { server } = await renderPage(subject, { url: "?term=prelim", routes });
+        await typeAndSave("Quiz 2", "16");
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        expect(screen.queryByRole("alert")).toBeNull();
+        await typeAndSave("Quiz 9", "12");
+        await settle();
+
+        fireEvent.click(screen.getByRole("button", { name: "Prelim" }));
+        expect(box("Quiz 2").value).toBe("16");
+        goOnline();
+        fireEvent.click(within(row("Quiz 2")).getByRole("button", { name: "Try again" }));
+        expect(await within(row("Quiz 2")).findByText("Score saved!")).toBeTruthy();
+        expect(puts(server).at(-1).body).toEqual({ studentReportedScore: "16" });
+    });
+
+    it("says so after the student comes back when a save fails in another term", async () => {
+        let fail;
+        await renderPage(
+            makeSubject({
+                prelim: { Q: [task(2, "Quiz 2", null)] },
+                midterm: { Q: [task(9, "Quiz 9", null)] },
+            }),
+            {
+                url: "?term=prelim",
+                routes: {
+                    "PUT /enrolments/:id/scores/:taskId": () =>
+                        new Promise((resolve) => (fail = () => resolve(NETWORK_ERROR))),
+                },
+            },
+        );
+        await typeAndSave("Quiz 2", "16");
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        await act(async () => fail());
+        fireEvent.click(screen.getByRole("button", { name: "Prelim" }));
+        expect(within(row("Quiz 2")).getByRole("button", { name: "Try again" })).toBeTruthy();
+        expect(box("Quiz 2").value).toBe("16");
+    });
+
+    it("waits for a score still on its way when the student comes back", async () => {
+        let finish;
+        await renderPage(
+            makeSubject({
+                prelim: { Q: [task(2, "Quiz 2", null)] },
+                midterm: { Q: [task(9, "Quiz 9", null)] },
+            }),
+            {
+                url: "?term=prelim",
+                routes: {
+                    "PUT /enrolments/:id/scores/:taskId": () =>
+                        new Promise((resolve) => (finish = resolve)),
+                },
+            },
+        );
+        await typeAndSave("Quiz 2", "16");
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        fireEvent.click(screen.getByRole("button", { name: "Prelim" }));
+        await press(saveButton("Quiz 2"), box("Quiz 2"));
+        expect(screen.queryByText("Score saved!")).toBeNull();
+        await act(async () => finish({ data: task(2, "Quiz 2", null, 16) }));
+        expect(await screen.findByText("Score saved!")).toBeTruthy();
+    });
+
+    it("goes back to the last saved score when a retried one is refused", async () => {
+        const answers = [
+            NETWORK_ERROR,
+            { status: 422, data: { errors: { studentReportedScore: ["Not this one."] } } },
+        ];
+        await renderPage(makeSubject({ prelim: { Q: [task(2, "Quiz 2", null, 10)] } }), {
+            routes: { "PUT /enrolments/:id/scores/:taskId": () => answers.shift() },
+        });
+        await typeAndSave("Quiz 2", "16");
+        fireEvent.click(within(row("Quiz 2")).getByRole("button", { name: "Try again" }));
+        expect(await within(row("Quiz 2")).findByText("Not this one.")).toBeTruthy();
+        expect(box("Quiz 2").value).toBe("10");
+        expect(within(row("Quiz 2")).queryByRole("button", { name: "Try again" })).toBeNull();
+    });
+
+    it("ignores an older save's answer once a newer score is on its way", async () => {
+        const answers = [];
+        let score = null;
+        const subject = () => makeSubject({ prelim: { Q: [task(2, "Quiz 2", null, score)] } });
+        await renderPage(subject(), {
+            routes: {
+                "GET /enrolments/:id": () => ({ data: subject() }),
+                "PUT /enrolments/:id/scores/:taskId": () =>
+                    new Promise((resolve) => answers.push(resolve)),
+            },
+        });
+        await typeAndSave("Quiz 2", "16");
+        await typeAndSave("Quiz 2", "15");
+        await act(async () => answers[0](NETWORK_ERROR));
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(screen.queryByText("Score saved!")).toBeNull();
+        expect(box("Quiz 2").value).toBe("15");
+        score = 15;
+        await act(async () => answers[1]({ data: task(2, "Quiz 2", null, 15) }));
+        expect(screen.getByText("Score saved!")).toBeTruthy();
+        expect(box("Quiz 2").value).toBe("15");
+    });
+
     it("stays inside the request limit for ten scores in a row", async () => {
         const Q = Array.from({ length: 10 }, (_, index) =>
             task(index + 1, `Quiz ${index + 1}`, null),
