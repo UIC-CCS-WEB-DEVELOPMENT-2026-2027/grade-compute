@@ -71,6 +71,9 @@ class Checkpoints
         'score-question',
         'under-review',
         'finalized',
+        'short-course',
+        'short-course-work',
+        'short-course-goal',
     ];
 
     /** The changes made by tasks with other roles: the roles each needs. */
@@ -126,6 +129,12 @@ class Checkpoints
 
     /** The subject QA-11 adds and QA-35 drops. */
     public const FORGOTTEN_SUBJECT = ['code' => 'QA204', 'name' => 'Art Appreciation', 'professor' => 'Prof. Carla Diaz'];
+
+    /** The subject QA-59 adds in Simple view, on the template. */
+    public const SHORT_COURSE = ['code' => 'QA205', 'name' => 'Basic First Aid', 'professor' => 'Ms. Dina Flores'];
+
+    /** QA-61: My Goal for QA205's Prelim. */
+    public const SHORT_COURSE_GOAL = 80;
 
     public const MIDTERM_TARGET = 88;
 
@@ -247,6 +256,10 @@ class Checkpoints
             ['QA201', 'finals', 'exam', 'Final Exam', 100, 78],
             ['QA202', 'finals', 'Exam', 'Final Exam', 100, 68],
         ],
+        'short-course-work' => [
+            ['QA205', 'prelim', 'AT', 'Worksheet 1', 20, 15],
+            ['QA205', 'prelim', 'TLA', 'Practice 1', 10, 9],
+        ],
     ];
 
     /**
@@ -333,6 +346,11 @@ class Checkpoints
             'score-question' => self::scoreQuestion($tester),
             'under-review' => self::underReview($tester),
             'finalized' => self::finalized($tester),
+            'short-course' => self::addSubject($student, self::SHORT_COURSE['code'], self::SHORT_COURSE['name'], self::SHORT_COURSE['professor'], self::template()),
+            'short-course-goal' => self::enrolment($student, self::SHORT_COURSE['code'])->termPlans()->create([
+                'term' => 'prelim',
+                'desired_final_grade' => self::SHORT_COURSE_GOAL,
+            ]),
             default => null, // start and signed-up: the student as just registered
         };
     }

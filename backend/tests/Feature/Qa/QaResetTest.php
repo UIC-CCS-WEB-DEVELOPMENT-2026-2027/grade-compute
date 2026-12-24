@@ -83,7 +83,8 @@ it('builds the whole term up to the finals', function () {
         ->and(qaCodes($this->student))->toBe(['QA201', 'QA202']);
 
     $enrolments = $this->student->enrolments()->pluck('id');
-    $kept = collect(Checkpoints::SCORES)->flatten(1)->reject(fn (array $task) => $task[0] === 'QA204');
+    // Neither the dropped subject nor the short course added after the finals.
+    $kept = collect(Checkpoints::SCORES)->flatten(1)->reject(fn (array $task) => in_array($task[0], ['QA204', 'QA205'], true));
     expect(Task::whereIn('enrolment_id', $enrolments)->count())->toBe($kept->count())
         ->and((int) Score::whereIn('enrolment_id', $enrolments)->sum('student_reported_score'))
         ->toBe($kept->sum(fn (array $task) => $task[5]) + Checkpoints::QUIZ_2_FIXED - 16);
@@ -402,6 +403,28 @@ it("leaves out the end of the professor's class for a tester who tests only the 
     qaReset('reyes', 'finalized')->assertSuccessful();
 
     expect(qaCodes($this->student))->toBe(['QA201', 'QA202']);
+});
+
+it('adds the short course, its scores and its goal after the term, one change at a time', function () {
+    qaReset('reyes', 'short-course')->assertSuccessful();
+    $course = qaEnrolment($this->student, 'QA205');
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA205'])
+        ->and($course->schoolClass->subject->subject_name)->toBe('Basic First Aid')
+        ->and($course->schoolClass->computationRule->rule_name)->toBe(ComputationRuleSeeder::TEMPLATE_NAME)
+        ->and($course->customTasks()->count())->toBe(0);
+
+    qaReset('reyes', 'short-course-work')->assertSuccessful();
+    $course = qaEnrolment($this->student, 'QA205');
+    $scores = $course->customTasks()->with('scores')->get()
+        ->mapWithKeys(fn (Task $task) => [$task->title => [$task->term, $task->criterion_key, $task->max_score, $task->scores->sole()->student_reported_score]]);
+    expect($scores->all())->toBe(['Worksheet 1' => ['prelim', 'AT', 20, 15], 'Practice 1' => ['prelim', 'TLA', 10, 9]])
+        ->and($course->termPlans()->count())->toBe(0);
+
+    qaReset('reyes', 'short-course-goal')->assertSuccessful();
+    $course = qaEnrolment($this->student, 'QA205');
+    expect((float) $course->termPlans()->where('term', 'prelim')->sole()->desired_final_grade)->toBe(80.0)
+        // The sandbox's draft of the finals is still there to go back to.
+        ->and(array_values(qaEnrolment($this->student, 'QA201')->termPlans()->where('term', 'finals')->sole()->draft_scores))->toBe(['20']);
 });
 
 it('builds the whole term for a tester who tests every role', function () {

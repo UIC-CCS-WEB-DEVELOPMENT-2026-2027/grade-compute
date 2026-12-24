@@ -39,7 +39,7 @@ You can sign in to CompUGrade as a student with your QA student email (yourlastn
 
 ### Expected result (reviewer only)
 
-The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student".
+The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back.
 
 ## QA-2 · Complete your student details
 
@@ -766,7 +766,7 @@ CompUGrade's text is set to be easier to read on every device you use, and on yo
 
 ### Expected result (reviewer only)
 
-The profile's display preferences have reading "easier": more space between letters, words and lines, and headings in the body font, on every screen, without a reload. On a phone-sized window nothing scrolls sideways and the navigation opens as a phone menu. QA202's Midterm grade is 81.44 (81 on the gauge).
+The profile's display preferences have reading "easier": more space between letters, words and lines, and headings in the body font, on every screen, without a reload. Simple view, beside it, stays off (QA-58 turns it on). On a phone-sized window nothing scrolls sideways and the navigation opens as a phone menu. QA202's Midterm grade is 81.44 (81 on the gauge).
 
 ## QA-38 · Your parent's details
 
@@ -1182,3 +1182,198 @@ After the grades were final, your professor found that the Final Exam's bonus it
 ### Expected result (reviewer only)
 
 Reopening without a reason says "Give the reason. Your students see it." Reopened, the class is "Under review" again, without a date to check by, and its history shows the reason. The student's QA203 says "Final grade, under review" and "Your professor reopened these grades on <date and time>", with the reason. After the correction and finalizing again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has four lines, newest first: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review.
+
+## QA-58 · Less at once
+
+- Roles: student
+- Starts from: finalized
+- Opens: the next day
+
+### Goal
+
+Your student account shows CompUGrade in its simpler view, with bigger words and less to look at, and still does when you leave and come back. In that view, on your phone, you know QA201's and QA202's grades so far, and the one thing CompUGrade suggests you do next.
+
+### Steps
+
+1. Sign in as your student on your phone, or make the browser window as narrow as a phone.
+2. Find where you choose how CompUGrade looks, and turn on the simpler view.
+3. Leave CompUGrade and come back, and check that it still looks that way.
+4. Read what it suggests you do next, and the grades of Data Structures (QA201) and Technical Writing (QA202).
+
+### Expected result (reviewer only)
+
+Settings' Display has "Simple view" ("Bigger text and simpler screens, one thing at a time."); turning it on changes the open screen at once, and a reload keeps it, without the usual screens showing first. The menu has only Home, My Subjects, My Goal, Settings, Help and Log out. Home says "Hi, <first name>!" and, under "Your next step", "You're doing well! See what you need for your goal." with "Plan my goal". Its cards show a subject's name, not its code: Data Structures "Grade with my scores: 84%" and Technical Writing "Grade with my scores: 82%", both "Doing well". With the professor role, Web Development's card says "Teacher's grade: 88%" (87.7% after a reset, or if QA-57 was skipped), and opening it shows "Final grade" with a lock and nothing to type. The grades are the usual view's, 83.97 and 82.01, to one decimal. Nothing scrolls sideways on a phone.
+
+## QA-59 · A short course
+
+- Roles: student
+- Starts from: finalized
+
+### Goal
+
+In the simpler view, you added a short course you're taking this semester: Basic First Aid, code QA205, with Ms. Dina Flores, section BSIT-2A, graded by the template rule "Standard IT Rule (70/30)". You have no class code for it. You also know what CompUGrade says about a class code that doesn't work, ZZZZ2222.
+
+### Steps
+
+1. Sign in as your student. If CompUGrade isn't in its simpler view, turn it on.
+2. Start adding a subject, try the class code ZZZZ2222, and read what CompUGrade says.
+3. Say that you have no code, and fill in the course's details as the goal gives them.
+4. Add it, and check that it is listed with your subjects.
+
+### Expected result (reviewer only)
+
+The code is asked for first ("What is your class code?"). ZZZZ2222 says "This code isn't valid. Ask your teacher for a new one."; an empty code says "Please enter your class code." After "I don't have a code", the form asks for the subject's name, code, teacher, section (already filled with the student's own) and "How is it graded?", which lists only the template rules: neither My Lecture Rule nor the professor's Web Lab Rule. In the end QA205 Basic First Aid is a subject of the student's own in the current semester, on the template, with no tasks, and its card says "No scores yet". Adding QA201 again would say "You already have a subject with that code this semester."
+
+## QA-60 · First scores in the short course
+
+- Roles: student
+- Starts from: short-course
+
+### Goal
+
+In the simpler view, Basic First Aid's first two Prelim scores are recorded: Worksheet 1, under AT, 15 out of 20, and Practice 1, under TLA, 9 out of 10. You also tried 25 for Worksheet 1 and saw what CompUGrade says, and you know the subject's grade with your scores.
+
+### Steps
+
+1. Sign in as your student. If CompUGrade isn't in its simpler view, turn it on.
+2. Open Basic First Aid, and add Worksheet 1 as a task of your own with its kind and highest score.
+3. Enter 25 as its score and read what CompUGrade says, then enter 15 and save it.
+4. Add Practice 1 the same way, and save its score.
+5. Read the subject's grade.
+
+### Expected result (reviewer only)
+
+The subject opens on its Prelim. The task form asks "What kind of task is it?", "What is it called?" and "What is the highest score?". 25 says "Enter a score between 0 and 20." at the box, and isn't saved. Each saved score says "Score saved!". QA205 has two Prelim tasks, both self-reported and marked "My own task": Worksheet 1 (AT, 15/20) and Practice 1 (TLA, 9/10). The grade with the student's scores is 79.5% (AT 75%, TLA 90%, weighted 49/21), "Doing well", with "My goal: 90%" beside it. The task has no way to ask a teacher about its score, because the subject is the student's own.
+
+## QA-61 · A goal you can reach
+
+- Roles: student
+- Starts from: short-course-work
+- Opens: the next day
+
+### Goal
+
+In the simpler view, you found out whether a Prelim grade of 90 is still possible in Basic First Aid, and the highest grade you can still get. Then you set your goal there to 80, and you know the score you need on the exam to reach it.
+
+### Steps
+
+1. Sign in as your student. If CompUGrade isn't in its simpler view, turn it on.
+2. Plan a goal of 90 for Basic First Aid's Prelim, and read the answer.
+3. Try 85, and compare the answer.
+4. Set the goal to 80, and read the score you need.
+
+### Expected result (reviewer only)
+
+"Which subject?" lists Data Structures, Technical Writing and Basic First Aid, but not Web Development, whose grades are final. The goals offered are 75, 80, 85 and 90, or another number. For 90: "This goal is too far for this term." and "The highest you can get is 85." For 85: "You need 98 or more out of 100 on your next task." and "That's a big goal. You can try a smaller one too." For 80: "You need 82 or more out of 100 on your next task." and "You can do this!" (49% × 75 + 21% × 90 + 30% × 82 = 80.25; numbers needed are rounded up). Each answer adds "This counts 1 Exam you haven't added yet." and "Your goal is saved." The last goal chosen stays: QA205's Prelim target is 80, and the subject says "My goal: 80%". A number outside 0 to 100 says "Enter a target grade from 0 to 100."
+
+## QA-62 · Back to the usual view
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+You found, in CompUGrade's own answers, how to leave the simpler view, and did it. Your student account is back in the usual view, and nothing was lost on the way: Basic First Aid's Prelim target is the 80 you chose, and QA201's Finals plan still has your draft score of 20 for Quiz 5, while your real score is still 16.
+
+### Steps
+
+1. Sign in as your student. If CompUGrade isn't in its simpler view, turn it on.
+2. Look through CompUGrade's answers to common questions, and find how to go back to the other view.
+3. Do what the answer says.
+4. Open QA205's Prelim and read its target grade.
+5. Open QA201's Finals and read your score for Quiz 5, then open its plan and read the draft score.
+
+### Expected result (reviewer only)
+
+In Simple view, Help has six short questions; "How do I go back to the other screens?" says "Open Settings, choose Display and turn off Simple view. Your scores and your goals stay." Turning it off changes the screen at once: the usual sidebar, table and charts are back. QA205's Prelim target is 80, and its expected Prelim grade is 79.5 (80% on the gauge) with no official one. QA201's Finals sandbox still has the draft 20 for Quiz 5, so with the Final Exam recorded it says 84.2% (25% × 100 + 35% × 80 + 40% × 78) and "No task is left to plan." Subject Detail still has 16/20, and the Finals grade is still 79.2. A tester who skipped QA-44, or removed the draft since, sees 16 in both.
+
+## QA-63 · Ask CompUGrade first
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+Without asking anyone, you found CompUGrade's own answers to three questions: whether the scores you try out while planning change your grades, how to sign out on another device, and what to do when a score from your professor looks wrong. You also know what CompUGrade says when no answer has the word you look for, such as zzz.
+
+### Steps
+
+1. Sign in as your student, in the usual view.
+2. Find where CompUGrade answers common questions.
+3. Find the first answer by looking through the subject it belongs to, and the other two by searching for a word.
+4. Search for zzz and read what it says, then bring all the questions back.
+
+### Expected result (reviewer only)
+
+Help, in the sidebar, opens a page with a search and three topics: "Subjects and tasks", "Grades and targets" and "Account settings". The answers: "No. Draft scores stay in the Target Grade Sandbox. Your official and expected grades don't use them."; "Open Settings, then Security, and choose Login Activity. You can sign out one device, or all the others at once."; and, for the score that looks wrong, the More menu beside the professor's task, then "Ask about this score". A search looks in the questions and the answers, in any case, and says how many it found. A topic that is still chosen narrows the search too. zzz says "No matching questions", with "Show all questions". Nothing is changed.
+
+## QA-64 · Answers for your professor and your parent
+
+- Roles: professor, parent
+- Starts from: short-course-goal
+
+### Goal
+
+Your professor and parent accounts each found an answer written for them, without asking anyone. Your professor knows what to do when a score is wrong after the grades were finalized. Your parent knows why a subject may have no grade yet, and which grades a parent can see.
+
+### Parts
+
+1. As your professor: find what to do about a wrong score after finalizing the grades.
+2. As your parent: find why there may be no grade yet, and which grades you can see.
+
+### Steps
+
+1. Sign in as your professor and find where CompUGrade answers common questions.
+2. Look for the question about finalized grades and a wrong score, and read its answer.
+3. Sign in as your parent and find the same place.
+4. Look for the questions about a grade that isn't there yet and about which grades you can see, and read their answers.
+
+### Expected result (reviewer only)
+
+Each role has its own topics and questions. The professor's are "Classes and students", "Scores and final grades" and "Account settings"; the answer is to choose Reopen on the Final grades tab, give a reason, which the students see, correct the score in the class record, then finalize again (what QA-57 did). The parent's are "Linking a student", "Reading grades" and "Account settings"; the answers: "The professor hasn't entered a score in that subject yet. A subject shows only once the student has joined the professor's class." and "Official grades only: scores that professors entered. Scores the student typed, their own tasks and their targets stay private." Neither sees the student's questions, and neither has Simple view in their settings. Nothing is changed.
+
+## QA-65 · Your other accounts on your phone
+
+- Roles: professor, parent
+- Starts from: short-course-goal
+
+### Goal
+
+On your phone, without changing anything, your professor account found how many students QA203 BSIT-2A has and where its final grades stand, and your parent account found your student's final grade in QA203 and their score in the Final Exam. On the way you looked for anything cut off, overlapping or hard to read, to say in your feedback on this task.
+
+### Parts
+
+1. As your professor: on your phone, find your class's number of students and where its final grades stand.
+2. As your parent: on your phone, find your student's final grade in QA203 and their Final Exam score.
+
+### Steps
+
+1. On your phone, sign in as your professor and find QA203 BSIT-2A among your classes.
+2. Read how many students it has, then find where its final grades stand.
+3. Sign in as your parent and find your student.
+4. Open QA203's grades and read the final grade, then the Final Exam's score in the Finals.
+5. If anything is cut off, overlaps or is hard to read, write where it is and what is wrong when you finish this task.
+
+### Expected result (reviewer only)
+
+On a phone, both open the navigation as a phone menu, and nothing scrolls sideways except the class record's sheet. The professor's BSIT-2A has 1 student, or 41 with the 40 made-up students (qa:roster), and its final grades are "Finalized". The parent sees QA203 at 88%, marked "Final", with the Final Exam at 86 / 100 in the Finals (87.73% and 84 / 100 after a reset, or if QA-57 was skipped). Text is 14px or larger except small labels, and what can be pressed is at least 44px tall. Nothing is changed.
+
+## QA-66 · A simple start
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+You made a spare student account that starts in the simpler view from its first moment, with a made-up email that isn't one of your QA emails (for example yourlastname.simple@example.com) and a made-up name. You know what CompUGrade suggests a new student does first. Then you deleted the spare account, and your QA student account is untouched.
+
+### Steps
+
+1. Sign out, and register a spare student account with a made-up email, choosing the simpler view as you do.
+2. Read what CompUGrade suggests you do first.
+3. Delete the spare account, confirming with its password.
+4. Sign in as your student and check that your subjects are still there.
+
+### Expected result (reviewer only)
+
+Registering as a student asks "How should your screens look?", with Standard chosen and Simple beside it, and "You can change this anytime in Settings."; registering as a professor or a parent doesn't ask. With Simple, the first screen is already Simple view's Home: "Hi, <first name>!", "Your next step" and "Add your first subject." with "Add a subject". Settings works the same in Simple view, so the account is deleted as in QA-52, and signing in with it says "The email or password is incorrect." The tester's own student account keeps its own view, the usual one after QA-62. The spare account never belonged to the tester, so it had no QA task panel.
