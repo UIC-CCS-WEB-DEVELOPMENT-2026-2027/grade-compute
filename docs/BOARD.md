@@ -210,6 +210,13 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: F14's planned "Parents and guardians" section; spec/roles/parent.md §2; spec/api.md §5.2 and §5.7 (`guardians`, `parent-link-codes`, `parent-links` with allow, decline and remove). Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: a student's Settings has a "Parents and guardians" section: their guardian details (add, change, remove), a parent link code, and their parents' links and requests with Allow, Decline and Remove. `SPEC.md` F14 marks it built through its protocol
 
+### T-JM-151 · Spell the product name "CompUGrade" in Settings
+
+- State: todo
+- Areas: settings
+- Spec: owner request, 2026-12-25. docs/AUDIT.md (the spellings of the name). Wording only. The page title in `frontend/index.html` has the same mistake, but it is branding (T-16) and stays as it is here. On branch `Manla_fix-product-name`, waiting for its pull request
+- Done when: Settings' account details and "Log out" say "CompUGrade", not "CompuGrade"
+
 ## auth
 
 ### T-12 · Interactive homepage hero
@@ -1269,6 +1276,17 @@ owner makes its decisions during implementation.
 - Done when:
   - run locally, `npx playwright test` starts the API on a database of its own, made fresh with the seed data before each run, as CI does (`DB_CONNECTION=sqlite`, a separate file, `migrate:fresh --seed`), and never reads or writes the developer's database; an API already running on port 8000 isn't reused for it
   - the e2e suite passes twice in a row locally, and in CI; `AGENTS.md` §4's Test row says where the local runs keep their data
+
+### T-JM-150 · QA tasks for Simple view, My Goal and Help
+
+- State: todo
+- Areas: docs/qa/; backend-api (`backend/app/Support/Qa/`); tooling (`backend/tests/Feature/Qa/`)
+- Spec: F29 and F30; M18 (`docs/proposals/README.md`); `docs/qa/WRITING_TASKS.md`. Owner request, 2026-12-25, after the redesign's launch. No spec change and no app behaviour change. Written on branch `Manla_docs-qa-redesign` (pushed), waiting for its pull request
+- Done when:
+  - `docs/qa/TASKS.md` has QA-58 to QA-66 after QA-57, with no task renumbered: Simple view turned on, a subject, its scores and a goal in it, back to Standard, Help for each role, the professor's and parent's screens on a phone, and registering with Simple
+  - `qa:reset` restores the three new checkpoints they start from, each with a test
+  - `docs/qa/COVERAGE.md` covers F29 and F30, and the older tasks' expected results match the redesigned app
+  - after the merge, the owner loads the list on the test site (`qa:tasks-load`, 62 tasks)
 
 ## redesign
 
