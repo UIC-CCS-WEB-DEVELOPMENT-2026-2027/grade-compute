@@ -48,10 +48,7 @@ export function SandboxSubjectPicker({
             // Like before, only Escape and Cancel close it, not a click outside.
             disablePointerDismissal
         >
-            <DialogContent
-                showCloseButton={false}
-                className="gap-5 border-highlight-strong p-6 max-sm:px-4 sm:max-w-xl"
-            >
+            <DialogContent showCloseButton={false} className="gap-5 p-6 max-sm:px-4 sm:max-w-xl">
                 <DialogHeader className="gap-4">
                     <DialogEyebrowTitle eyebrow="Target Grade Sandbox">
                         Which subject do you want to plan?
@@ -87,7 +84,7 @@ export function SandboxSubjectPicker({
                                 {/* The whole card opens the subject's sandbox. */}
                                 <Item
                                     variant="outline"
-                                    className="flex-nowrap gap-3.5 rounded-xl border-highlight-strong bg-highlight-soft px-4 py-3.5 text-foreground no-underline hover:border-primary focus-visible:border-primary focus-visible:bg-secondary max-sm:gap-2.5 max-sm:p-3 [a]:hover:bg-secondary"
+                                    className="flex-nowrap gap-3.5 rounded-xl border-border bg-card px-4 py-3.5 text-foreground no-underline hover:border-primary focus-visible:border-primary focus-visible:bg-secondary max-sm:gap-2.5 max-sm:p-3 [a]:hover:bg-secondary"
                                     render={
                                         <Link
                                             to={`/student/subject/${row.enrolmentId}/sandbox${query}`}
@@ -96,12 +93,12 @@ export function SandboxSubjectPicker({
                                     }
                                 >
                                     <ItemContent className="min-w-0 gap-0.5">
-                                        <span className="flex items-center gap-2 type-caption tracking-wide text-muted-foreground">
+                                        <span className="flex items-center gap-2 type-caption tracking-wide text-primary">
                                             {row.subjectCode}
                                             {row.enrolmentId === currentEnrolmentId && (
                                                 <Badge
                                                     variant="outline"
-                                                    className="border-highlight-strong bg-card font-normal tracking-normal text-foreground"
+                                                    className="border-transparent bg-highlight-soft font-normal tracking-normal text-highlight-text"
                                                 >
                                                     Viewing now
                                                 </Badge>
