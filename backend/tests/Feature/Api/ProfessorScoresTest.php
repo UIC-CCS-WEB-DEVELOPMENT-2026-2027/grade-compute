@@ -165,6 +165,37 @@ describe('official scores', function () {
         expect(Score::count())->toBe(0);
     });
 
+    it("isn't stopped by the student's own score, typed since the grid loaded", function (string $loaded) {
+        $lab = addTask();
+        if ($loaded === 'a score') {
+            saveScores([cell($lab, '40')])->assertOk();
+        }
+        $entry = cell($lab, '45');
+        $this->travel(1)->minutes();
+        // Typed before there was an official one, or left under it.
+        Score::updateOrCreate(['task_id' => $lab->id, 'enrolment_id' => $this->enrolment->id], ['student_reported_score' => 30]);
+
+        saveScores([$entry])->assertOk()->assertJsonPath('data.0.officialScore', 45);
+        expect(Score::firstOrFail()->only('official_score', 'student_reported_score'))
+            ->toBe(['official_score' => 45, 'student_reported_score' => 30]);
+    })->with(['no score', 'a score']);
+
+    it('is stopped by an official score entered, changed or cleared since the grid loaded', function (?string $first, ?string $elsewhere) {
+        $lab = addTask();
+        if ($first !== null) {
+            saveScores([cell($lab, $first)])->assertOk();
+        }
+        $entry = cell($lab, '45');
+        $this->travel(1)->minutes();
+        if ($first === null && $elsewhere === null) {
+            saveScores([cell($lab, '20')])->assertOk();
+        }
+        saveScores([cell($lab, $elsewhere)])->assertOk();
+
+        saveScores([$entry])->assertConflict();
+        expect(Score::firstOrFail()->official_score)->toBe($elsewhere === null ? null : (int) $elsewhere);
+    })->with(['entered' => [null, '20'], 'changed' => ['10', '20'], 'cleared' => ['10', null], 'entered and cleared' => [null, null]]);
+
     it('saves nothing when a cell was saved elsewhere since the grid loaded (409)', function () {
         $lab = addTask();
         $exam = addTask(['criterionKey' => 'exam', 'maxScore' => 100]);
