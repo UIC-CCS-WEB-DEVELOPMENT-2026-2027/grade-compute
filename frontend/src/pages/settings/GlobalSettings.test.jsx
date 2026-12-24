@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+// The Settings page (F14): its sections open one at a time, a student's
+// Account has Parents and guardians, and deleting the account asks for the
+// password. The saving is tested in useGlobalSettings.test.js.
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it } from "vitest";
+import { RequireRole } from "@/app/RequireRole";
+import { clearDisplayPreferences } from "@/hooks/useDisplayPreferences";
+import { loadSession } from "@/services/auth";
+import { TEST_PROFILE, TEST_STUDENT, fakeApi } from "@/test/api";
+import { studentRoutes } from "@/test/apiFixtures.js";
+import { setupBrowserTests } from "@/test/browser.js";
+import { RequireStudent } from "@/app/RequireStudent";
+import { GlobalSettings } from "./GlobalSettings";
+
+setupBrowserTests();
+
+function renderPage(routes = {}) {
+    const server = fakeApi({
+        ...studentRoutes(),
+        "GET /profile": () => ({ data: TEST_PROFILE }),
+        "GET /sessions": () => ({ data: [] }),
+        "GET /parent-links": () => ({ data: [] }),
+        "GET /guardians": () => ({ data: [] }),
+        ...routes,
+    });
+    render(
+        <MemoryRouter initialEntries={["/settings"]}>
+            <Routes>
+                <Route
+                    path="/settings"
+                    element={
+                        <RequireStudent>
+                            <GlobalSettings />
+                        </RequireStudent>
+                    }
+                />
+                <Route path="*" element={<p>Opened another page</p>} />
+            </Routes>
+        </MemoryRouter>,
+    );
+    return server;
+}
+
+async function open(section) {
+    const tab = await screen.findByRole("tab", { name: section });
+    await act(async () => {
+        fireEvent.click(tab);
+    });
+}
+
+describe("the sections", () => {
+    it.each([
+        ["Account", "Full name"],
+        ["Notifications", "Email notifications"],
+        ["Display", "Easier reading"],
+    ])("opens %s", async (section, control) => {
+        renderPage();
+        await open(section);
+        expect(await screen.findByLabelText(control)).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 2, name: section })).toBeTruthy();
+    });
+
+    it("opens Security with the password and the sessions", async () => {
+        renderPage();
+        await open("Security");
+        expect(await screen.findByRole("button", { name: /^Password/ })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /^Login Activity/ })).toBeTruthy();
+    });
+
+    it("has Parents and guardians in a student's Account", async () => {
+        renderPage();
+        await open("Account");
+        expect(await screen.findByRole("region", { name: "Parents and guardians" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Create a link code" })).toBeTruthy();
+    });
+});
+
+describe("Help & Resources", () => {
+    it.each(["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"])(
+        "opens the Help page from %s",
+        async (section) => {
+            renderPage();
+            await open(section);
+            const help = await screen.findByRole("link", { name: /Help & Resources/ });
+            expect(help.getAttribute("href")).toBe("/help");
+        },
+    );
+});
+
+describe("Simple view", () => {
+    afterEach(() => clearDisplayPreferences());
+
+    it("changes the menu at once and stays on Settings", async () => {
+        renderPage({
+            "PATCH /profile": ({ body }) => ({ data: { ...TEST_PROFILE, ...body } }),
+        });
+        await open("Display");
+        expect(
+            screen.getByText("Bigger text and simpler screens, one thing at a time."),
+        ).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "My Goal" })).toBeNull();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("switch", { name: "Simple view" }));
+        });
+        expect(screen.getByRole("switch", { name: "Simple view" }).ariaChecked).toBe("true");
+        expect(screen.getByRole("link", { name: "My Goal" })).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 2, name: "Display" })).toBeTruthy();
+    });
+
+    it.each(["professor", "parent"])("isn't offered to a %s", async (role) => {
+        fakeApi({
+            "GET /user": () => ({ data: { ...TEST_STUDENT, role } }),
+            "GET /profile": () => ({ data: TEST_PROFILE }),
+            "GET /sessions": () => ({ data: [] }),
+            "GET /classes": () => ({ data: [] }),
+            "GET /parent-links": () => ({ data: [] }),
+        });
+        await loadSession({ force: true });
+        render(
+            <MemoryRouter initialEntries={["/settings"]}>
+                <RequireRole roles={[role]}>
+                    <GlobalSettings />
+                </RequireRole>
+            </MemoryRouter>,
+        );
+        await open("Display");
+        expect(screen.getByRole("switch", { name: "Easier reading" })).toBeTruthy();
+        expect(screen.queryByRole("switch", { name: "Simple view" })).toBeNull();
+    });
+});
+
+describe("deleting the account", () => {
+    it("asks for the password first, and says so when it's empty", async () => {
+        const server = renderPage({ "DELETE /user": () => ({ status: 204 }) });
+        await open("Account Actions");
+        fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+        const password = screen.getByLabelText("Type your password to delete your account");
+        expect(password.type).toBe("password");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+        });
+        expect(screen.getByText("Enter your password to delete your account.")).toBeTruthy();
+        expect(server.callsTo("DELETE", "/user")).toHaveLength(0);
+
+        fireEvent.change(password, { target: { value: "password123" } });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+        });
+        expect(server.callsTo("DELETE", "/user")[0].body).toEqual({ password: "password123" });
+    });
+});

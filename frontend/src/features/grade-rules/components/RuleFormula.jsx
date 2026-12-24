@@ -10,7 +10,7 @@ export function RuleFormula({ tree, rule, className }) {
     return (
         <p
             className={cn(
-                "m-0 border-0 border-l-4 border-solid border-primary bg-secondary px-4.5 py-3.5 type-body text-foreground tabular-nums",
+                "m-0 rounded-lg border border-primary/20 bg-secondary px-4 py-3 type-body text-foreground tabular-nums",
                 className,
             )}
         >

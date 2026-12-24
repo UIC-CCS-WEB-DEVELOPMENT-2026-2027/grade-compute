@@ -44,12 +44,12 @@ export function ParentLinkCode() {
             {made && (
                 <div
                     role="status"
-                    className="flex flex-col gap-1 rounded-lg border border-highlight bg-highlight-soft p-4"
+                    className="flex flex-col gap-1 rounded-lg border border-primary/20 bg-secondary px-4 py-3"
                 >
                     <span className="type-small text-muted-foreground">
                         Your link code. It shows only now, so note it down.
                     </span>
-                    <span className="type-section-title tracking-widest break-all text-foreground tabular-nums">
+                    <span className="type-section-title tracking-widest break-all text-primary tabular-nums">
                         {made.code}
                     </span>
                     <span className="type-small text-muted-foreground">
@@ -66,12 +66,7 @@ export function ParentLinkCode() {
                 </Alert>
             )}
             <div>
-                <Button
-                    variant="outline"
-                    className="bg-card"
-                    onClick={handleCreate}
-                    disabled={create.pending}
-                >
+                <Button variant="outline" onClick={handleCreate} disabled={create.pending}>
                     {create.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
                     {create.pending
                         ? "Creating…"

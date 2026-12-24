@@ -27,8 +27,8 @@ class UpdateProfileRequest extends FormRequest
     /** The three notification toggles. */
     public const TOGGLES = ['emailNotifications', 'systemNotifications', 'gradeNotifications'];
 
-    /** F21's display options and the values each may be saved with. Null clears one. */
-    public const DISPLAY_PREFERENCES = ['reading' => ['easier']];
+    /** The display options (F21, F29) and the values each may be saved with. Null clears one. */
+    public const DISPLAY_PREFERENCES = ['reading' => ['easier'], 'view' => ['simple']];
 
     /** The message for a display option or value that doesn't exist (spec/api.md §5.2). */
     public const DISPLAY_PREFERENCE_MESSAGE = "This display setting isn't available.";
@@ -57,13 +57,8 @@ class UpdateProfileRequest extends FormRequest
         foreach (self::TOGGLES as $toggle) {
             $rules[$toggle] = ['sometimes', 'boolean'];
         }
-        $options = array_keys(self::DISPLAY_PREFERENCES);
-        $rules['displayPreferences'] = ['sometimes', 'array:'.implode(',', $options)];
-        foreach (self::DISPLAY_PREFERENCES as $option => $values) {
-            $rules["displayPreferences.$option"] = ['sometimes', 'nullable', Rule::in($values)];
-        }
 
-        return $rules;
+        return [...$rules, ...self::displayPreferenceRules()];
     }
 
     /**
@@ -78,7 +73,34 @@ class UpdateProfileRequest extends FormRequest
         foreach (self::LENGTHS as $field => $length) {
             $messages["$field.max"] = "Use $length characters or fewer.";
         }
-        $messages['displayPreferences.array'] = self::DISPLAY_PREFERENCE_MESSAGE;
+
+        return [...$messages, ...self::displayPreferenceMessages()];
+    }
+
+    /**
+     * The rules for `displayPreferences`, shared with POST /api/register.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function displayPreferenceRules(): array
+    {
+        $options = array_keys(self::DISPLAY_PREFERENCES);
+        $rules = ['displayPreferences' => ['sometimes', 'array:'.implode(',', $options)]];
+        foreach (self::DISPLAY_PREFERENCES as $option => $values) {
+            $rules["displayPreferences.$option"] = ['sometimes', 'nullable', Rule::in($values)];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * The messages for displayPreferenceRules().
+     *
+     * @return array<string, string>
+     */
+    public static function displayPreferenceMessages(): array
+    {
+        $messages = ['displayPreferences.array' => self::DISPLAY_PREFERENCE_MESSAGE];
         foreach (array_keys(self::DISPLAY_PREFERENCES) as $option) {
             $messages["displayPreferences.$option.in"] = self::DISPLAY_PREFERENCE_MESSAGE;
         }

@@ -9,11 +9,13 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { useApiData } from "@/hooks/useApiData";
+import { useSimpleView } from "@/hooks/useSimpleView";
 import { fetchScoreChanges } from "@/services/enrolments";
 import { ScoreChangeItem } from "./ScoreChangeItem";
 
 // enrolmentId: the enrolment whose official score changes are listed.
 export function ScoreChangeHistory({ enrolmentId }) {
+    const isSimple = useSimpleView();
     const read = useApiData(["score-changes", enrolmentId], (signal) =>
         fetchScoreChanges(enrolmentId, { signal }),
     );
@@ -37,7 +39,11 @@ export function ScoreChangeHistory({ enrolmentId }) {
         body = (
             <EmptyState
                 title="No score changes"
-                description="When your professor changes one of your official scores, the change and its reason show here."
+                description={
+                    isSimple
+                        ? "When your teacher changes a score, you see it here with the reason."
+                        : "When your professor changes one of your official scores, the change and its reason show here."
+                }
             />
         );
     } else {
@@ -51,14 +57,15 @@ export function ScoreChangeHistory({ enrolmentId }) {
     }
 
     return (
-        <Card className="mt-8 gap-6" role="region" aria-labelledby="score-changes-title">
+        <Card className="mt-6 gap-5" role="region" aria-labelledby="score-changes-title">
             <CardHeader>
                 <h2 id="score-changes-title" className="m-0 type-section-title text-foreground">
-                    Official score changes
+                    {isSimple ? "Changed scores" : "Official score changes"}
                 </h2>
                 <p className="mt-1.5 type-small text-muted-foreground">
-                    Every change your professor made to an official score in this subject, newest
-                    first.
+                    {isSimple
+                        ? "Every score your teacher changed, newest first."
+                        : "Every change your professor made to an official score in this subject, newest first."}
                 </p>
             </CardHeader>
             <CardContent>{body}</CardContent>

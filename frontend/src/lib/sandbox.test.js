@@ -11,6 +11,7 @@ import {
     taskPercent,
     updateSandboxSettings,
     withDraftScores,
+    withoutPlanSettings,
     toUpcomingCount,
 } from "./sandbox.js";
 
@@ -473,5 +474,42 @@ describe("toUpcomingCount", () => {
     it("counts empty or invalid text as 0", () => {
         expect(toUpcomingCount("")).toBe(0);
         expect(toUpcomingCount("abc")).toBe(0);
+    });
+});
+
+describe("withoutPlanSettings", () => {
+    const settings = {
+        desiredFinalGrade: 85,
+        sandboxDesiredFinalGrade: 95,
+        criteria: { AT: { upcoming: 3, expected: 80 } },
+        draftScores: { a: "10" },
+        upcomingAT: 2,
+        upcomingTLA: 4,
+        expectedExamScore: 70,
+    };
+
+    it("leaves out one term's drafts, counts and expected percentages, and keeps the targets", () => {
+        const record = {
+            targetGradeSandbox: {
+                desiredFinalGrade: 90,
+                terms: { prelim: settings, midterm: settings },
+            },
+        };
+        const before = structuredClone(record);
+        const plain = withoutPlanSettings(record, "prelim");
+        expect(plain.targetGradeSandbox).toEqual({
+            desiredFinalGrade: 90,
+            terms: {
+                prelim: { desiredFinalGrade: 85, sandboxDesiredFinalGrade: 95 },
+                midterm: settings,
+            },
+        });
+        expect(record).toEqual(before);
+    });
+
+    it("leaves a record without a plan as it is", () => {
+        expect(withoutPlanSettings({ grades: {} }, "prelim")).toEqual({ grades: {} });
+        const other = { targetGradeSandbox: { terms: { midterm: settings } } };
+        expect(withoutPlanSettings(other, "prelim")).toEqual(other);
     });
 });

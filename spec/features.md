@@ -5,7 +5,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 
 ## 3. Features
 
-**Simple view** (F29, `[PLANNED]`) shows F2 to F5, F7 to F9, F12, F13, F27 and F28 in its own simpler
+**Simple view** (F29) shows F2 to F5, F7 to F9, F12, F13, F27 and F28 in its own simpler
 way. Those sections describe the Standard view.
 
 ### F1. Sign-in and registration — [BUILT]
@@ -16,13 +16,14 @@ way. Those sections describe the Standard view.
   redirected away from `/`. Opening the page starts waking a sleeping host (`spec/api.md` §6).
 - **Register** as Student, Professor or Parent ("Choose Student, Professor or Parent."); the new
   account is active and signed in. Passwords are hashed on the server. The API's messages show
-  under the fields, and the button shows that it's working while the request is on its way.
+  under the fields, and the button shows that it's working while the request is on its way. A
+  student also answers "How should your screens look?" (F29).
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
 - **Route guards:** every route except `/` and `/changelog` needs a signed-in account of the
   route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
-  `/settings` any of them. While the API is asked, the page's shape shows. Anyone not
+  `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
   419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
   to its own landing page.
@@ -149,7 +150,9 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   - an official breakdown is shown
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - A student can ask the professor about a score from the task's **More** menu (F28).
-- **Validation:** see §4. A score is a whole number, as the API takes it.
+- **Validation:** see §4. A score is a whole number, as the API takes it. A score that isn't allowed
+  stays in its box with the message while the student corrects it. Leaving the box then saves
+  nothing and brings back the saved score.
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
   if the API refuses it, it goes back to the saved one with the API's message, and if the API
@@ -220,18 +223,19 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
 
 - **Desktop sidebar:** collapsible to icons, with its toggle or Ctrl/⌘+B. The minimised state is remembered in `compugrade-sidebar-minimized`.
 - **Widths:** the sidebar starts minimised from 768 to 1023px and expanded at 1024px and wider, and becomes a phone menu at 767px or less (owner-approved change).
-- **Contents:** for a student, enrolled subjects by semester, the sandbox button, and a Help
-  popup. Each other role has its own menu (T-JM-62, `frontend/src/components/layout/RoleMenu.jsx`):
-  a professor Classes and Grade Rules ("YOUR TEACHING"); a parent Students ("YOUR STUDENTS").
-  Settings and Logout are everyone's; Help is the student's.
+- **Contents:** for a student, enrolled subjects by semester and the sandbox button
+  (`frontend/src/components/layout/StudentMenu.jsx`), or Simple view's menu (F29). Each other role
+  has its own menu (T-JM-62, `frontend/src/components/layout/RoleMenu.jsx`): a professor Classes and
+  Grade Rules ("YOUR TEACHING"); a parent Students ("YOUR STUDENTS"). Settings, Help (F30) and
+  Logout are everyone's.
 - **Header:** user initials.
-- **Known issues (AUDIT B13):** the Help text promises a CSV export that doesn't exist. The header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
+- **Known issues (AUDIT B13):** the header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
 - **Footer:** not shown on the Grade Rules pages. Links to What's new (F26).
 - **Files:** `frontend/src/components/layout/{Sidebar,Header,PageFooter}.jsx`, `frontend/src/hooks/useSidebarState.js`, `frontend/src/components/layout/AppSidebarProvider.jsx`, `frontend/src/components/ui/sidebar.jsx`
 
 ### F14. Account settings (`/settings`) — [PARTIAL]
 
-- **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and Settings' own "Help & Resources" button beside them. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
+- **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and a "Help & Resources" link to the Help page (F30) on every one. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
   - Profile (read-only; the username line shows only when there is one)
   - Account (edit details and photo; the email is the sign-in name and is read-only). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
@@ -252,13 +256,11 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
       valid email address."). With none: "No guardian details yet", with "Add a guardian".
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
-  - Display: the reading preferences (F21), saved at once
+  - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
   (Student, Professor or Parent); the student ID, program and year level, in
   Profile and Account, are a student's only. Back goes to the role's landing page.
-- **Missing or not working:**
-  - Help opens only from Security (B2)
 - **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/profile.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection,GuardiansSection,ParentLinks,ParentLinkCode,GuardianDetails,ConfirmRemoveDialog}.jsx`
 
 ### F15. Stored-data upgrade — removed
@@ -299,7 +301,7 @@ its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` an
 - **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
 - **Before the first screen draws,** the app applies the copy this browser last saved (`compugrade-display`), the sign-in page included. Once the account loads, the account's value replaces that copy. Signing out keeps the copy, so the same person's sign-in page still reads the same way; another account that signs in replaces it. Delete my account removes it.
 - **Planned** (`docs/archive/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
-- **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/features/settings/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)
+- **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)
 
 ### F22. When a screen fails — [BUILT]
 
@@ -475,7 +477,7 @@ grades are finalized, also after the semester has passed (owner decision, 2026-1
   grades are finalized, or two years after they were sent if they never are (owner decision,
   2026-12-23). "Download account data" (F14) has the questions and the files' names.
 
-### F29. Simple view — [PLANNED] (T-JM-139 to T-JM-142)
+### F29. Simple view — [BUILT] (T-JM-139 to T-JM-142)
 
 A second way to see the student's screens, for younger students or anyone who wants less on the
 screen. The usual screens are called **Standard**. Simple view changes what is shown, never how a
@@ -513,7 +515,9 @@ Standard screens it leads to (a deleted rule opens Grade Rules) keep their own w
 with the student's own scores, but not once the final grades are released (F27). The status is that
 of the grade shown (owner decision, 2026-12-24), so it can differ from Standard's, which follows the
 expected grade. "No scores yet" means there is no grade to show. If the rule has its own descriptors,
-Subject Detail adds "Your school calls this &lt;descriptor&gt;."
+Subject Detail adds "Your school calls this &lt;descriptor&gt;." While scores are entered, the
+teacher's grade shows only once the teacher has given a score, so a rule that counts empty tasks as
+zero doesn't show a grade before there is one.
 
 **Left out** (one switch away in Standard): charts, search, filters, weights, draft scores,
 upcoming-task counts, and Grade Rules in the menu.
@@ -572,6 +576,8 @@ of the current semester with its grade, status and **Open**. The next step is th
 | Can't be reached | "This goal is too far for this term. The highest you can get is 82." |
 | No tasks left | "All your tasks have scores. Your grade is 84." |
 
+The answer says "Saving your goal…", then "Your goal is saved."
+
 - Each open task shows its own number, "Quiz 3: 18 out of 20." Numbers needed are rounded up, so
   scoring them always reaches the goal. The highest possible grade is rounded down.
 - **My goal is Subject Detail's target** for the term (F7). The sandbox's own target is never read
@@ -579,11 +585,15 @@ of the current semester with its grade, status and **Open**. The next step is th
 - **The plan uses saved scores alone** (owner decision, 2026-12-24): draft scores, upcoming counts and
   expected percentages set in Standard are ignored, and kept.
 - A criterion with no task yet counts as one, and the answer says so: "This counts 1 Exam your
-  teacher hasn't added yet."
+  teacher hasn't added yet." In a subject the student added, it says "you haven't added yet".
 
 **Help** (F30) shows about six short questions in place of the full page.
 
-### F30. Help page (`/help`) — [PLANNED] (T-JM-136)
+- **Files:** `frontend/src/app/StudentView.jsx`, `frontend/src/hooks/useSimpleView.js`,
+  `frontend/src/lib/simpleView.js`, `frontend/src/features/simple-view/`,
+  `frontend/src/pages/student/simple/`
+
+### F30. Help page (`/help`) — [BUILT] (T-JM-136)
 
 - For a signed-in account of any role, from **Help** in the sidebar and from Settings' "Help &
   Resources" on every section. It replaces both Help pop-ups.
@@ -594,3 +604,4 @@ of the current semester with its grade, status and **Open**. The next step is th
 - A search with no match says "No matching questions", with **Show all questions**.
 - Answers describe only what the app does. The CSV export that the old pop-up promised isn't
   mentioned.
+- **Files:** `frontend/src/pages/{Help,SimpleHelp}.jsx`, `frontend/src/features/help/`

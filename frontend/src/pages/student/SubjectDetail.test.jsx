@@ -446,6 +446,35 @@ describe("a class's grading periods (T-JM-68)", () => {
                 .map((button) => button.textContent),
         ).toEqual(["Whole course"]);
     });
+
+    // Their names aren't the keys the grades are stored under.
+    it.each([
+        ["three-terms", "Term 1"],
+        ["whole-course", "Whole course"],
+    ])("reads and saves a %s class's grades like any other's", async (gradingPeriods, label) => {
+        const [enrolment] = makeApiEnrolments();
+        const { server } = renderPage({
+            ...enrolment,
+            class: { ...enrolment.class, gradingPeriods },
+        });
+
+        expect(await screen.findByLabelText("Official grade: 90.00 percent")).toBeTruthy();
+        const score = screen.getByLabelText("Private score for TLA 1 - Lab Exercise 1");
+        fireEvent.change(score, { target: { value: "70" } });
+        await act(async () => {
+            fireEvent.blur(score);
+        });
+        await vi.waitFor(() => expect(score.value).toBe("70"));
+        expect(server.callsTo("PUT", "/enrolments/101/scores/TLA-1")).toHaveLength(1);
+
+        const target = screen.getByLabelText(`${label} target grade`);
+        fireEvent.change(target, { target: { value: "95" } });
+        await act(async () => {
+            fireEvent.blur(target);
+        });
+        expect(server.callsTo("PATCH", "/enrolments/101/terms/prelim")).toHaveLength(1);
+        expect(target.value).toBe("95");
+    });
 });
 
 describe("final grades by status (F27, T-JM-121)", () => {
@@ -595,4 +624,64 @@ describe("saving many scores in a row", () => {
         expect(JSON.stringify(stored().grades.prelim)).toContain('"studentReportedScore":10');
         expect(box.value).toBe("10");
     }, 20_000);
+});
+
+// The redesign's keep-list (docs/proposals/ui-redesign.md §4): what the page
+// did without a test of its own.
+describe("what the page keeps", () => {
+    it("lists every attendance session with its date and mark, and the status (T-JM-69)", async () => {
+        renderPage(undefined, undefined, {
+            "GET /enrolments/:id/attendance": () => ({
+                data: {
+                    settings: { absentWeight: 1, lateWeight: 0.5, consultAfter: 1, dropAfter: 6 },
+                    sessions: [
+                        { heldOn: "2026-11-02", status: "present" },
+                        { heldOn: "2026-11-04", status: "late" },
+                        { heldOn: "2026-11-06", status: "absent" },
+                        { heldOn: "2026-11-09", status: null },
+                    ],
+                },
+            }),
+        });
+
+        expect(await screen.findByText("1.5 absences")).toBeTruthy();
+        expect(screen.getByText("Consult")).toBeTruthy();
+        expect(
+            screen.getByText(/past the class's limit before a consultation/).textContent,
+        ).toContain("An absence counts 1 and a late 0.5.");
+        for (const [date, mark] of [
+            ["Nov 2, 2026", "Present"],
+            ["Nov 4, 2026", "Late"],
+            ["Nov 6, 2026", "Absent"],
+            ["Nov 9, 2026", "Not marked"],
+        ]) {
+            const session = screen.getByText(date).closest("li");
+            expect(within(session).getByText(mark)).toBeTruthy();
+        }
+    });
+
+    it("opens the official grade breakdown with each criterion's share and scores", async () => {
+        renderPage();
+        const button = await screen.findByRole("button", {
+            name: "View Complete Official Grade Breakdown",
+        });
+        expect(screen.queryByText("Recorded by professor")).toBeNull();
+        fireEvent.click(button);
+
+        expect(screen.getByRole("button", { name: "Hide Official Grade Breakdown" })).toBeTruthy();
+        expect(screen.getAllByText("Recorded by professor").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Awaiting professor score").length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/% of term grade$/).length).toBeGreaterThan(1);
+    });
+
+    it("highlights the task the address names, once the subject has loaded", async () => {
+        const [enrolment] = makeApiEnrolments();
+        const [quiz] = enrolment.grades.prelim.AT;
+        renderPage(enrolment, `/student/subject/101?term=prelim&task=${quiz.id}`);
+
+        await targetInput();
+        const row = document.querySelector(`[data-task-id="${quiz.id}"]`);
+        expect(row.classList.contains("is-highlighted")).toBe(true);
+        expect(document.activeElement).toBe(row);
+    });
 });

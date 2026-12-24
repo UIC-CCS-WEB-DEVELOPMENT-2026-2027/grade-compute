@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useLatestTerm } from "@/hooks/useLatestTerm";
 import { getAchievement, getCelebrationMessage } from "@/lib/celebration";
 import { focusTaskRow } from "@/lib/dom/focusTask";
 import {
@@ -25,7 +26,10 @@ import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/t
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
-export function useSubjectDetail(subjectId) {
+// openLatest: without ?term=, open on the last term that has a score, as
+// Simple view does (F29), not the first. celebrationMessages: the screen's own
+// words (lib/celebration.js).
+export function useSubjectDetail(subjectId, { openLatest = false, celebrationMessages } = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const focusTaskId = searchParams.get("task");
     const [celebration, setCelebration] = useState("");
@@ -38,7 +42,9 @@ export function useSubjectDetail(subjectId) {
     const enrolment = enrolmentRead.data;
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolment?.class?.gradingPeriods);
-    const termKey = toTermKey(searchParams.get("term"), terms);
+    const latestTerm = useLatestTerm(openLatest ? enrolment : null, terms);
+    const termKey = toTermKey(searchParams.get("term") ?? latestTerm, terms);
+    // For the screen only: grades and targets are stored under the key.
     const term = getTermLabel(termKey, terms);
     const targetSave = useApiAction((termKey, desiredFinalGrade) =>
         updateTermPlan(enrolmentId, termKey, { desiredFinalGrade }),
@@ -51,24 +57,29 @@ export function useSubjectDetail(subjectId) {
         const currentRule = enrolment?.rule;
         if (!currentRecord) return;
 
-        const currentTerm = term.toLowerCase();
-        const currentTarget = getSubjectDetailTarget(currentRecord, currentTerm);
-        const officialGrade = calculateOfficialGrade(currentRecord, term, currentRule);
+        const currentTarget = getSubjectDetailTarget(currentRecord, termKey);
+        const officialGrade = calculateOfficialGrade(currentRecord, termKey, currentRule);
         const expectedGrade = showsExpected(currentRecord)
-            ? calculateUnofficialGrade(currentRecord, term, currentRule)
+            ? calculateUnofficialGrade(currentRecord, termKey, currentRule)
             : null;
         const achievement = getAchievement(officialGrade, expectedGrade, currentTarget);
-        const key = `${subjectId}:${currentTerm}`;
+        const key = `${subjectId}:${termKey}`;
         const previous = previousAchievement.current;
 
-        const message = getCelebrationMessage(previous?.key === key ? previous : null, achievement);
+        const message = getCelebrationMessage(
+            previous?.key === key ? previous : null,
+            achievement,
+            celebrationMessages,
+        );
         if (message) setCelebration(message);
 
         previousAchievement.current = { key, ...achievement };
-    }, [enrolment, subjectId, term]);
+    }, [enrolment, subjectId, termKey, celebrationMessages]);
 
+    // The rows are there only once the subject has loaded, so ?task= waits for it.
+    const isLoaded = Boolean(enrolment);
     useEffect(() => {
-        if (!focusTaskId) return;
+        if (!focusTaskId || !isLoaded) return;
         focusTaskRow(focusTaskId);
         setSearchParams(
             (params) => {
@@ -78,7 +89,7 @@ export function useSubjectDetail(subjectId) {
             },
             { replace: true },
         );
-    }, [focusTaskId, setSearchParams]);
+    }, [focusTaskId, isLoaded, setSearchParams]);
 
     useEffect(() => {
         if (!celebration) return undefined;
@@ -122,13 +133,14 @@ export function useSubjectDetail(subjectId) {
     const classItem = enrolment?.class;
     const professor = classItem?.professorName || "Awaiting professor assignment";
 
-    const selectedTermKey = term.toLowerCase();
-    const officialTasks = found ? getOfficialAssessments(enrolment.grades?.[selectedTermKey]) : [];
-    const officialAverage = found ? calculateOfficialGrade(enrolment, term, enrolment.rule) : null;
-    const expectedAverage = found
-        ? calculateUnofficialGrade(enrolment, term, enrolment.rule)
+    const officialTasks = found ? getOfficialAssessments(enrolment.grades?.[termKey]) : [];
+    const officialAverage = found
+        ? calculateOfficialGrade(enrolment, termKey, enrolment.rule)
         : null;
-    const targetGrade = found ? getSubjectDetailTarget(enrolment, selectedTermKey) : null;
+    const expectedAverage = found
+        ? calculateUnofficialGrade(enrolment, termKey, enrolment.rule)
+        : null;
+    const targetGrade = found ? getSubjectDetailTarget(enrolment, termKey) : null;
 
     // A change was refused because the subject has just closed (403, F27): show
     // it as it is now, and don't celebrate a score or target that wasn't saved,
@@ -149,9 +161,9 @@ export function useSubjectDetail(subjectId) {
         }
 
         const saved = enrolment;
-        enrolmentRead.setData((record) => setTermTarget(record, selectedTermKey, nextGrade));
+        enrolmentRead.setData((record) => setTermTarget(record, termKey, nextGrade));
         setTargetGradeError("");
-        const result = await targetSave.run(selectedTermKey, nextGrade);
+        const result = await targetSave.run(termKey, nextGrade);
         if (result.ok || !result.error) return;
         // The API said no: back to the saved target. Otherwise keep what
         // was typed on screen, with the reason.

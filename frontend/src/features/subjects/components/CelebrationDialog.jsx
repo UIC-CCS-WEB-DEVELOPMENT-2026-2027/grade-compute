@@ -27,8 +27,8 @@ const CONFETTI_PIECES = Array.from(
         `confetti-left-${(index * 37) % 100} confetti-delay-${(index % 11) * 80} confetti-duration-${2300 + (index % 7) * 220} ${CONFETTI_COLORS[index % CONFETTI_COLORS.length]}`,
 );
 
-// message: the text under "Congratulations!". onClose(): closes it.
-export function CelebrationDialog({ message, onClose }) {
+// message: the text under "Congratulations!". eyebrow: the small line above it. onClose(): closes it.
+export function CelebrationDialog({ message, eyebrow = "TARGET ACHIEVED", onClose }) {
     return (
         <Dialog
             open
@@ -71,7 +71,7 @@ export function CelebrationDialog({ message, onClose }) {
                         ✦
                     </span>
                     <p className="mt-3.5 mb-1 type-caption font-extrabold tracking-widest text-highlight-text">
-                        TARGET ACHIEVED
+                        {eyebrow}
                     </p>
                     <DialogTitle className="m-0 type-section-title text-primary">
                         Congratulations!

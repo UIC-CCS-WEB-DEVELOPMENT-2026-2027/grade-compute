@@ -2,24 +2,46 @@
 // §4, T-JM-77): the class's terms, the official term and final grades with
 // their status, and each criterion's tasks with their official scores, or
 // "No score yet". Nothing the student entered themselves is here.
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TermNavigation } from "@/components/TermNavigation";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
 import { getSubjectTerm } from "@/features/parent/lib/portal";
 import { formatGrade } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";
+import { cn } from "@/lib/utils";
 
-// stage: only for the final grade (GradeStageBadge).
-function GradeTile({ label, grade, status, stage = "entering" }) {
+// A grade below passing is on coral; its badge says so in words. stage: only
+// for the final grade (GradeStageBadge). isFinal: the final grade's own blue.
+function GradeTile({ label, grade, status, stage = "entering", isFinal = false }) {
+    const below = status.key === "below";
     return (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
-            <span className="type-small text-muted-foreground">{label}</span>
-            <span className="type-section-title tabular-nums text-foreground">
+        <div
+            className={cn(
+                "flex flex-col gap-2 rounded-xl border p-5 shadow-card",
+                below && "border-warning/35 bg-warning-soft",
+                !below && (isFinal ? "border-primary/20 bg-secondary" : "border-border bg-card"),
+            )}
+        >
+            <span
+                className={cn(
+                    "type-small font-semibold",
+                    below ? "text-destructive" : "text-muted-foreground",
+                )}
+            >
+                {label}
+            </span>
+            <span
+                className={cn(
+                    "type-page-title tabular-nums",
+                    below && "text-destructive",
+                    !below && (isFinal ? "text-primary" : "text-foreground"),
+                )}
+            >
                 {formatGrade(grade, { decimals: 2 })}
             </span>
             <span className="flex flex-wrap gap-2">
-                <GradeStatusBadge status={status} />
+                <GradeStatusBadge status={status} className="bg-card" />
                 <GradeStageBadge stage={stage} />
             </span>
         </div>
@@ -63,17 +85,16 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                     grade={view.finalGrade}
                     status={view.finalStatus}
                     stage={view.finalStage}
+                    isFinal
                 />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
                 {view.criteria.map((criterion) => (
                     <Card key={criterion.id}>
                         <CardHeader>
-                            <CardTitle>
-                                <h3 className="m-0 type-card-title">
-                                    {criterion.name} · {formatPercent(criterion.share)}
-                                </h3>
-                            </CardTitle>
+                            <h3 className="m-0 type-card-title wrap-anywhere text-foreground">
+                                {criterion.name} · {formatPercent(criterion.share)}
+                            </h3>
                         </CardHeader>
                         <CardContent>
                             {criterion.tasks.length === 0 ? (
@@ -81,11 +102,11 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                                     No tasks yet.
                                 </p>
                             ) : (
-                                <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
+                                <ul className="m-0 flex list-none flex-col divide-y divide-border border-0 border-t border-solid border-border p-0">
                                     {criterion.tasks.map((task) => (
                                         <li
                                             key={task.id}
-                                            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0"
+                                            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 last:pb-0"
                                         >
                                             <span className="type-body wrap-anywhere text-foreground">
                                                 {task.title}

@@ -1,9 +1,11 @@
+import { Link } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/components/BackLink";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountActionsSection } from "@/features/settings/components/AccountActionsSection";
@@ -17,14 +19,39 @@ import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { useSession } from "@/hooks/useSession";
 import { homeFor } from "@/app/roles";
+import { cn } from "@/lib/utils";
 
-const sidebarItems = [
-    { label: "Profile", icon: "profile" },
-    { label: "Account", icon: "account" },
-    { label: "Security", icon: "security" },
-    { label: "Notifications", icon: "notifications" },
-    { label: "Display", icon: "display" },
-    { label: "Account Actions", icon: "actions" },
+const SECTIONS = [
+    {
+        label: "Profile",
+        icon: "profile",
+        description: "Read-only details for your academic identity.",
+    },
+    {
+        label: "Account",
+        icon: "account",
+        description: "Manage your personal account information and profile picture settings.",
+    },
+    {
+        label: "Security",
+        icon: "security",
+        description: "Protect your account with password and session controls.",
+    },
+    {
+        label: "Notifications",
+        icon: "notifications",
+        description: "Choose which alerts and updates you want to receive.",
+    },
+    {
+        label: "Display",
+        icon: "display",
+        description: "Choose how text looks on every screen.",
+    },
+    {
+        label: "Account Actions",
+        icon: "actions",
+        description: "Review account data and take higher-risk actions carefully.",
+    },
 ];
 
 export function GlobalSettings() {
@@ -57,11 +84,12 @@ export function GlobalSettings() {
         toggleNotification,
         easierReading,
         toggleEasierReading,
+        simpleView,
+        toggleSimpleView,
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
         security,
-        setHelpDialog,
         statusMessage,
     } = useGlobalSettings();
 
@@ -93,21 +121,18 @@ export function GlobalSettings() {
                 );
             case "Account":
                 return (
-                    <>
-                        <AccountSection
-                            role={user?.role}
-                            profile={profile}
-                            initials={profileInitials}
-                            selectedImage={selectedImage}
-                            isEditing={isAccountEditing}
-                            onFieldChange={handleAccountInput}
-                            onImageSelect={handleImageSelect}
-                            onSavePhoto={saveProfilePicture}
-                            onSave={saveAccountChanges}
-                            onEditAgain={() => setIsAccountEditing(true)}
-                        />
-                        {user?.role === "student" && <GuardiansSection />}
-                    </>
+                    <AccountSection
+                        role={user?.role}
+                        profile={profile}
+                        initials={profileInitials}
+                        selectedImage={selectedImage}
+                        isEditing={isAccountEditing}
+                        onFieldChange={handleAccountInput}
+                        onImageSelect={handleImageSelect}
+                        onSavePhoto={saveProfilePicture}
+                        onSave={saveAccountChanges}
+                        onEditAgain={() => setIsAccountEditing(true)}
+                    />
                 );
             case "Security":
                 return <SecuritySection security={security} />;
@@ -123,6 +148,9 @@ export function GlobalSettings() {
                     <DisplaySection
                         easierReading={easierReading}
                         onToggleEasierReading={toggleEasierReading}
+                        hasSimpleView={user?.role === "student"}
+                        simpleView={simpleView}
+                        onToggleSimpleView={toggleSimpleView}
                     />
                 );
             case "Account Actions":
@@ -149,6 +177,8 @@ export function GlobalSettings() {
         }
     };
 
+    const section = SECTIONS.find((item) => item.label === activeSection);
+
     return (
         <PageShell>
             <div className="flex flex-col gap-6">
@@ -156,38 +186,13 @@ export function GlobalSettings() {
                     <BackLink to={homeFor(user)}>Back</BackLink>
                 </div>
 
-                <header>
-                    <p className="m-0 mb-2 type-caption tracking-widest text-muted-foreground">
-                        YOUR ACCOUNT
-                    </p>
-                    <h1 className="m-0 type-page-title text-foreground">Settings</h1>
-                </header>
-
-                <Tabs value={activeSection} onValueChange={setActiveSection} className="gap-6">
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                        <TabsList
-                            variant="line"
-                            aria-label="Global settings navigation"
-                            className="h-auto min-w-0 flex-1 flex-wrap justify-start group-data-horizontal/tabs:h-auto gap-x-6 gap-y-1 rounded-none border-0 border-b border-solid border-border p-0"
-                        >
-                            {sidebarItems.map(({ label, icon }) => (
-                                <TabsTrigger
-                                    key={label}
-                                    value={label}
-                                    className="h-auto flex-none rounded-none border-0 px-0 pt-1 pb-2.5 type-small font-normal text-muted-foreground group-data-horizontal/tabs:after:-bottom-px after:bg-primary hover:text-primary data-active:text-primary tap:min-h-11"
-                                >
-                                    <SettingsIcon name={icon} />
-                                    {label}
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
-                        {/* Opens the Settings help, which only shows while the
-                            Security section is open (docs/AUDIT.md B2). Hidden
-                            below lg, as before (900px and narrower). */}
-                        <Button
-                            variant="outline"
-                            className="hidden bg-card lg:inline-flex"
-                            onClick={() => setHelpDialog("support")}
+                <PageHeading
+                    eyebrow="YOUR ACCOUNT"
+                    title="Settings"
+                    actions={
+                        <Link
+                            to="/help"
+                            className={cn(buttonVariants({ variant: "outline" }), "no-underline")}
                         >
                             <span
                                 className="inline-grid size-4.5 place-items-center rounded-full border border-solid border-current type-caption"
@@ -196,43 +201,65 @@ export function GlobalSettings() {
                                 ?
                             </span>
                             Help &amp; Resources
-                        </Button>
-                    </div>
+                        </Link>
+                    }
+                />
 
-                    <TabsContent value={activeSection} className="type-body">
+                {/* The sections in a list beside the open one; in a grid above
+                    it where there's no room beside. */}
+                <Tabs
+                    orientation="vertical"
+                    value={activeSection}
+                    onValueChange={setActiveSection}
+                    className="@container flex-col gap-5 xl:flex-row xl:items-start"
+                >
+                    <TabsList
+                        aria-label="Global settings navigation"
+                        className="grid w-full grid-cols-1 items-stretch gap-1 rounded-xl border border-border bg-card p-3 shadow-card @xs:grid-cols-2 @lg:grid-cols-3 reading-easier:@max-sm:grid-cols-1 simple-view:@max-sm:grid-cols-1 xl:sticky xl:top-5 xl:flex xl:w-60 xl:shrink-0"
+                    >
+                        {SECTIONS.map(({ label, icon }) => (
+                            <TabsTrigger
+                                key={label}
+                                value={label}
+                                className="h-control flex-none gap-2 rounded-lg px-2.5 group-data-[variant=default]/tabs-list:data-active:shadow-none after:hidden hover:bg-muted data-active:bg-secondary"
+                            >
+                                <SettingsIcon name={icon} />
+                                {label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+
+                    <TabsContent
+                        value={activeSection}
+                        className="flex w-full min-w-0 flex-col gap-5 rounded-xl type-body"
+                    >
                         <Card className="gap-0 type-body">
                             <CardContent className="flex flex-col">
-                                <h2 className="m-0 mb-2 type-section-title text-foreground">
-                                    {activeSection}
-                                </h2>
-
-                                <p className="m-0 mb-6 type-small text-muted-foreground">
-                                    {activeSection === "Profile" &&
-                                        "Read-only details for your academic identity."}
-                                    {activeSection === "Account" &&
-                                        "Manage your personal account information and profile picture settings."}
-                                    {activeSection === "Security" &&
-                                        "Protect your account with password, verification, and session controls."}
-                                    {activeSection === "Notifications" &&
-                                        "Choose which alerts and updates you want to receive."}
-                                    {activeSection === "Display" &&
-                                        "Choose how text looks on every screen."}
-                                    {activeSection === "Account Actions" &&
-                                        "Review account data and take higher-risk actions carefully."}
-                                </p>
+                                <header className="mb-5 border-0 border-b border-solid border-border pb-4">
+                                    <h2 className="m-0 type-section-title text-foreground">
+                                        {section.label}
+                                    </h2>
+                                    <p className="m-0 mt-1 type-small text-muted-foreground">
+                                        {section.description}
+                                    </p>
+                                </header>
 
                                 {renderSectionContent()}
 
                                 {statusMessage && (
                                     <div
                                         role="status"
-                                        className="mt-4.5 rounded-lg border border-solid border-highlight bg-highlight-soft px-3.5 py-3 type-small font-semibold text-primary"
+                                        className="mt-5 rounded-lg border border-primary/20 bg-secondary px-4 py-3 type-small font-semibold text-primary"
                                     >
                                         {statusMessage}
                                     </div>
                                 )}
                             </CardContent>
                         </Card>
+                        {activeSection === "Account" &&
+                            user?.role === "student" &&
+                            !loading &&
+                            !loadError && <GuardiansSection />}
                     </TabsContent>
                 </Tabs>
             </div>

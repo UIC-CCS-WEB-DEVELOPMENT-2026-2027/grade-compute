@@ -80,7 +80,7 @@ function QuestionItem({ question, onChange, task, where }) {
             ref={itemRef}
             tabIndex={-1}
             aria-label={`${question.studentName}, ${where}`}
-            className="flex flex-col gap-3 border-t border-border pt-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
             <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -173,7 +173,10 @@ function QuestionItem({ question, onChange, task, where }) {
                     </Button>
                 </div>
             )}
-            <ServerStartingNotice show={acknowledge.isSlow || send.isSlow} className="m-0" />
+            <ServerStartingNotice
+                show={acknowledge.isSlow || send.isSlow}
+                className="m-0 empty:-mt-3"
+            />
             {otherError && (
                 <p role="alert" className="m-0 type-small text-destructive">
                     {otherError}
@@ -246,7 +249,9 @@ export function QuestionsCard({ schoolClass, read, onAnswer }) {
         <Card>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                    <h2 className="m-0 type-card-title text-foreground">Questions about scores</h2>
+                    <h2 className="m-0 type-section-title text-foreground">
+                        Questions about scores
+                    </h2>
                     <p className="m-0 type-small text-muted-foreground">
                         {waiting > 0
                             ? `${countQuestions(waiting)} to acknowledge. The grades can move on once you've read ${waiting === 1 ? "it" : "them"}.`

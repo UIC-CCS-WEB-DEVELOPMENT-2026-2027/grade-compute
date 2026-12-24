@@ -47,22 +47,52 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
         <Card>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                    <h2 className="m-0 type-card-title text-foreground">Class code</h2>
+                    <h2 className="m-0 type-section-title text-foreground">Class code</h2>
                     <p className="m-0 type-small text-muted-foreground">{about}</p>
                 </div>
-                {code && (
-                    <div className="flex flex-wrap items-center gap-3">
-                        <output
-                            aria-label="Class code"
-                            className="rounded-lg border border-border bg-muted px-4 py-2 font-mono type-section-title tracking-widest text-foreground"
-                        >
-                            {code}
-                        </output>
+                {(code || !closed) && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-secondary px-4 py-3">
+                        {code && (
+                            <output
+                                aria-label="Class code"
+                                className="mr-auto font-mono type-section-title tracking-widest text-primary"
+                            >
+                                {code}
+                            </output>
+                        )}
                         {!closed && (
-                            <Button type="button" variant="outline" onClick={copy}>
-                                <CopyIcon data-icon="inline-start" aria-hidden="true" />
-                                Copy
-                            </Button>
+                            <div className="flex flex-wrap gap-2">
+                                {code && (
+                                    <Button type="button" variant="outline" onClick={copy}>
+                                        <CopyIcon data-icon="inline-start" aria-hidden="true" />
+                                        Copy
+                                    </Button>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => run(renew)}
+                                    disabled={busy}
+                                >
+                                    {renew.pending && (
+                                        <Spinner data-icon="inline-start" aria-hidden="true" />
+                                    )}
+                                    New code
+                                </Button>
+                                {code && (
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        onClick={() => run(turnOff)}
+                                        disabled={busy}
+                                    >
+                                        {turnOff.pending && (
+                                            <Spinner data-icon="inline-start" aria-hidden="true" />
+                                        )}
+                                        Turn off
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </div>
                 )}
@@ -70,35 +100,10 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
                     {copied}
                 </p>
                 {!closed && (
-                    <div className="flex flex-wrap gap-3">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => run(renew)}
-                            disabled={busy}
-                        >
-                            {renew.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            New code
-                        </Button>
-                        {code && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => run(turnOff)}
-                                disabled={busy}
-                            >
-                                {turnOff.pending && (
-                                    <Spinner data-icon="inline-start" aria-hidden="true" />
-                                )}
-                                Turn off
-                            </Button>
-                        )}
-                    </div>
-                )}
-                {!closed && (
-                    <ServerStartingNotice show={renew.isSlow || turnOff.isSlow} className="m-0" />
+                    <ServerStartingNotice
+                        show={renew.isSlow || turnOff.isSlow}
+                        className="m-0 empty:-mt-4"
+                    />
                 )}
                 {error && (
                     <p role="alert" className="m-0 type-small text-destructive">

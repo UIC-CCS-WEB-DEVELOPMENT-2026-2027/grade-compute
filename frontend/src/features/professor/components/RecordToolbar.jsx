@@ -151,7 +151,7 @@ export function RecordToolbar({
                         </Button>
                         <div
                             className={cn(
-                                "order-last basis-full sm:order-none sm:w-40 sm:shrink-0 sm:basis-auto lg:w-48",
+                                "order-last basis-full sm:order-none sm:w-40 sm:min-w-24 sm:basis-auto lg:w-48",
                                 !reasonShown && "hidden sm:block",
                             )}
                         >

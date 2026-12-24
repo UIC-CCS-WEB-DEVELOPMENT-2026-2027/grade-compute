@@ -3,9 +3,8 @@
 // API (spec/api.md §5.2), the status line, notifications, the logout
 // confirmation, and the Security flow (password and sessions). The state
 // lives here, above the sections, so a half-done password change survives a
-// switch to another section and the page's Help button can open the
-// Security help (docs/AUDIT.md B2). Two-factor sign-in and the simulated
-// verification code aren't offered with the back end (F14).
+// switch to another section. Two-factor sign-in and a
+// code by email aren't offered with the back end (F14).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
@@ -14,7 +13,7 @@ import {
     clearDisplayPreferences,
     setDisplayPreferences,
     useDisplayPreferences,
-} from "@/features/settings/hooks/useDisplayPreferences";
+} from "@/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
 import { signOut } from "@/services/auth";
@@ -112,7 +111,6 @@ export function useGlobalSettings() {
     const [sessionDetails, setSessionDetails] = useState(null);
     const [confirmCurrentLogout, setConfirmCurrentLogout] = useState(false);
     const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-    const [helpDialog, setHelpDialog] = useState(null);
     const [deletePassword, setDeletePassword] = useState("");
     const [showDeleteAccount, setShowDeleteAccount] = useState(false);
     const [deleteError, setDeleteError] = useState("");
@@ -217,19 +215,23 @@ export function useGlobalSettings() {
         });
     };
 
-    // Easier reading (F21), saved on the account at once. It changes every
-    // screen only once the API has saved it, so a failed save leaves the
-    // switch as it was, with the API's message.
-    const easierReading = displayPreferences.reading === "easier";
-    const toggleEasierReading = () => {
+    // A display choice, saved on the account at once; the others keep their
+    // value. It changes every screen only once the API has saved it, so a
+    // failed save leaves the switch as it was, with the API's message.
+    const saveDisplay = (choice) =>
         write(async () => {
-            const saved = await saveProfile({
-                displayPreferences: { reading: easierReading ? null : "easier" },
-            });
+            const saved = await saveProfile({ displayPreferences: choice });
             profileRead.setData(saved);
             setDisplayPreferences(saved.displayPreferences);
         });
-    };
+
+    // Easier reading (F21).
+    const easierReading = displayPreferences.reading === "easier";
+    const toggleEasierReading = () => saveDisplay({ reading: easierReading ? null : "easier" });
+
+    // Simple view (F29), for students.
+    const simpleView = displayPreferences.view === "simple";
+    const toggleSimpleView = () => saveDisplay({ view: simpleView ? null : "simple" });
 
     const togglePasswordVisibility = (field) => {
         setVisiblePasswords((prev) => ({ ...prev, [field]: !prev[field] }));
@@ -343,8 +345,7 @@ export function useGlobalSettings() {
     const passwordStrength = passwordRequirements.filter(({ met }) => met).length;
 
     // Everything the Security section shows and changes. It stays here, so
-    // it lives on while another section is open, and the page's Help button
-    // can open the help (B2).
+    // it lives on while another section is open.
     const security = {
         profile,
         sessionsLoading: sessionsRead.isLoading,
@@ -368,8 +369,6 @@ export function useGlobalSettings() {
         setConfirmCurrentLogout,
         confirmLogoutAll,
         setConfirmLogoutAll,
-        helpDialog,
-        setHelpDialog,
         beginPasswordFlow,
         continuePasswordChange,
         logoutSession,
@@ -397,6 +396,8 @@ export function useGlobalSettings() {
         toggleNotification,
         easierReading,
         toggleEasierReading,
+        simpleView,
+        toggleSimpleView,
         showLogoutConfirm,
         setShowLogoutConfirm,
         confirmLogout,
@@ -408,7 +409,6 @@ export function useGlobalSettings() {
         deleteError,
         confirmDeleteAccount,
         security,
-        setHelpDialog,
         statusMessage,
     };
 }

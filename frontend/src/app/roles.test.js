@@ -25,6 +25,7 @@ describe("canOpen", () => {
         for (const role of ["student", "professor", "parent"]) {
             expect(canOpen(role, "/settings")).toBe(true);
             expect(canOpen(role, "/settings?section=account")).toBe(true);
+            expect(canOpen(role, "/help")).toBe(true);
         }
     });
 

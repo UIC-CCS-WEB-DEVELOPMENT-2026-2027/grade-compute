@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
@@ -6,46 +6,35 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
-import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Spinner } from "@/components/ui/spinner";
-import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { toTaskList, updateTermTasks, withStudentScore } from "@/lib/grades";
+import { toTaskList, updateTermTasks } from "@/lib/grades";
 import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { validateScore } from "@/lib/scores";
 import { canAsk, questionsAbout } from "@/lib/questions";
-import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
-import { describeApiError } from "@/services/apiErrors";
-import { addCustomTask, saveScore } from "@/services/enrolments";
 import { fetchMyQuestions } from "@/services/questions";
 import { cn } from "@/lib/utils";
+import { AddTaskForm } from "./AddTaskForm";
 import { AskAboutScoreDialog } from "./AskAboutScoreDialog";
 import { QuestionDialog } from "./QuestionDialog";
 import { TermTaskRow } from "./TermTaskRow";
+import { useScoreSaver } from "../hooks/useScoreSaver";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
-
-// The API's field names for a custom task, and the form's messages.
-const TASK_FIELD_MESSAGES = {
-    title: "Please enter a task name.",
-    maxScore: "Please enter a whole-number maximum score greater than zero.",
-};
-
-function termKey(term) {
-    return term.toLowerCase();
-}
 
 // One of a released subject's two groups of tasks (F27), named in words as well
 // as by its mark's color.
 function TaskGroup({ title, description, markClassName, children }) {
     const titleId = useId();
     return (
-        <section aria-labelledby={titleId}>
-            <div className="border-b border-border bg-muted px-4 py-3 max-sm:px-2.5">
-                <h3 id={titleId} className="m-0 flex items-center gap-2 type-card-title">
+        <section
+            aria-labelledby={titleId}
+            className="not-first-of-type:border-t not-first-of-type:border-border"
+        >
+            <div className="border-b border-border bg-card px-(--card-spacing) pt-5 pb-3">
+                <h3
+                    id={titleId}
+                    className="m-0 flex items-center gap-2 type-card-title text-foreground"
+                >
                     <i
                         aria-hidden="true"
                         className={cn("size-2.5 shrink-0 rounded-full", markClassName)}
@@ -62,31 +51,23 @@ function TaskGroup({ title, description, markClassName, children }) {
 // Sections come from the subject's grading rule: one per deepest criterion
 // (e.g. AT, TLA, Exam, or any custom criterion). Tasks are stored under the
 // criterion's id in each term.
-// enrolment: the subject's record from the API. onEnrolmentChange(update):
+// enrolment: the subject's record from the API. termKey: the term its tasks are
+// stored under. term: the class's own name for it. onEnrolmentChange(update):
 // changes the page's copy, so the gauges and the chart follow at once.
-// A score shows as soon as it's committed and is then saved; if the API
-// says no (422) it goes back, and if the API can't be reached it stays, with
-// Try again.
+// Scores are checked and saved by useScoreSaver.
 // Once the final grades are released the tasks are in two groups, and a closed
 // subject has nothing to type in or add (F27). onRefused(): a change was
 // refused because the subject has just closed (403), so the page reads it again.
 // In a professor's class the student can ask about each of the professor's
 // tasks until its grades are finalized, also after the semester (F28).
-export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, term = "Prelim" }) {
-    const [taskNameInput, setTaskNameInput] = useState("");
-    const [taskMaxScore, setTaskMaxScore] = useState("");
-    const [taskCategory, setTaskCategory] = useState("");
+export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, termKey, term }) {
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
-    const [saveError, setSaveError] = useState("");
-    const [addTaskError, setAddTaskError] = useState("");
-    const [invalidScoreId, setInvalidScoreId] = useState("");
-    // Score saves on their way, and the last one that couldn't reach the API.
-    const [savingScores, setSavingScores] = useState(0);
-    const [unsavedScore, setUnsavedScore] = useState(null);
-    const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
-    // The message a wrong score box points to (aria-describedby, AX15).
-    const saveErrorId = useId();
+    const saver = useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused });
+    // The messages wrong score boxes point to (aria-describedby, AX15).
+    const errorIds = useId();
+    const errorIdOf = (task) => `${errorIds}-${task.id}`;
+    const titleId = useId();
     // The student's questions about their scores, and the one dialog open about
     // them: { kind: "ask" or "see", task, name, button }. The More button that
     // opened it takes the focus back.
@@ -98,24 +79,27 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const [questionDialog, setQuestionDialog] = useState(null);
     // Raised by the empty term's "Add custom task" to put focus in the form.
     const [taskFormFocus, setTaskFormFocus] = useState(0);
-    const taskFormRef = useRef(null);
-    useEffect(() => {
-        if (taskFormFocus) taskFormRef.current?.elements.namedItem("taskName")?.focus();
-    }, [taskFormFocus]);
-
     const studentRecord = enrolment;
     const rule = enrolment?.rule;
     const criteria = getRuleLeaves(rule);
     const criteriaIds = new Set(criteria.map((criterion) => criterion.id));
-    const selectedCategory = criteriaIds.has(taskCategory) ? taskCategory : (criteria[0]?.id ?? "");
-    const currentTerm = studentRecord?.grades?.[termKey(term)] ?? {};
-    const tasksFor = (criterionId) => toTaskList(currentTerm[criterionId]);
+    const currentTerm = studentRecord?.grades?.[termKey] ?? {};
+    const tasksFor = (criterionId) =>
+        toTaskList(currentTerm[criterionId]).map((task) => saver.withUnsaved(criterionId, task));
     // A term with no tasks at all shows one message instead of one per criterion (F23).
     const termIsEmpty = criteria.every((criterion) => tasksFor(criterion.id).length === 0);
 
     // By the class's grade status, and whether the student can still change it.
     const isReleased = !showsExpected(enrolment);
     const canEdit = getClosedMessage(enrolment) === null;
+
+    // What is wrong with the scores of this term, task by task.
+    const problems = criteria.flatMap((criterion) =>
+        tasksFor(criterion.id).flatMap((task) => {
+            const problem = saver.getProblem(criterion.id, task);
+            return problem ? [{ ...problem, criterion, task }] : [];
+        }),
+    );
 
     // Tasks stored under criteria that are no longer in this rule.
     const uncountedTasks = Object.entries(currentTerm)
@@ -124,107 +108,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
 
     // Changes one criterion's tasks in this term, on the page's copy.
     function changeTasks(criterionId, update) {
-        onEnrolmentChange((record) => updateTermTasks(record, termKey(term), criterionId, update));
-    }
-
-    function replaceTask(criterionId, taskId, task) {
-        changeTasks(criterionId, (tasks) =>
-            tasks.map((item) => (item.id === taskId ? task : item)),
-        );
-    }
-
-    // Checks a typed score. Shows the problem and returns false if it is not
-    // valid, so the keystroke is rejected (or the save is skipped).
-    function checkScore(criterionId, taskId, value) {
-        const selectedAssessment = tasksFor(criterionId).find((task) => task.id === taskId);
-        const scoreId = `${criterionId}-${taskId}`;
-
-        if (hasOfficialScore(selectedAssessment)) {
-            setInvalidScoreId(scoreId);
-            setSaveError("This score is locked because it was recorded by a professor.");
-            return false;
-        }
-
-        const check = validateScore(value, selectedAssessment?.maxScore);
-        if (!check.ok) {
-            setInvalidScoreId(scoreId);
-            setSaveError(`Enter a score between 0 and ${check.maxScore}.`);
-            return false;
-        }
-
-        setInvalidScoreId("");
-        setSaveError("");
-        return true;
-    }
-
-    // Saves a score. Called by DraftInput when the box loses focus (or on
-    // Enter), not on every keystroke, so the grade and the target
-    // celebration only update once the student has finished typing.
-    async function saveTaskScore(criterionId, taskId, text) {
-        if (!checkScore(criterionId, taskId, text)) return;
-        const saved = tasksFor(criterionId).find((task) => task.id === taskId);
-        replaceTask(criterionId, taskId, withStudentScore(saved, text));
-        setUnsavedScore(null);
-        setSavingScores((count) => count + 1);
-        try {
-            replaceTask(criterionId, taskId, await saveScore(enrolment.id, taskId, text));
-        } catch (failure) {
-            const problem = describeApiError(failure);
-            if (!problem) return;
-            setInvalidScoreId(`${criterionId}-${taskId}`);
-            if (problem.status === 422 || problem.status === 403) {
-                // The API said no: back to the saved score, with its reason.
-                replaceTask(criterionId, taskId, saved);
-                setSaveError(problem.fieldErrors.studentReportedScore ?? problem.message);
-                if (problem.status === 403) onRefused?.();
-            } else {
-                setSaveError(problem.message);
-                if (problem.canRetry) setUnsavedScore({ criterionId, taskId, text });
-            }
-        } finally {
-            setSavingScores((count) => count - 1);
-        }
-    }
-
-    async function submitCustomTask(event) {
-        event.preventDefault();
-        if (taskSave.pending) return;
-        const name = taskNameInput.trim();
-        const maxScore = Number(taskMaxScore);
-        if (!selectedCategory) {
-            setAddTaskError("This subject's grading rule has no criteria to add tasks to.");
-            return;
-        }
-        if (!name) {
-            setAddTaskError("Please enter a task name.");
-            event.currentTarget.elements.namedItem("taskName")?.focus();
-            return;
-        }
-        if (!taskMaxScore || !Number.isInteger(maxScore) || maxScore <= 0) {
-            setAddTaskError("Please enter a whole-number maximum score greater than zero.");
-            event.currentTarget.elements.namedItem("taskMaxScore")?.focus();
-            return;
-        }
-
-        setAddTaskError("");
-        const criterionKey = selectedCategory;
-        const result = await taskSave.run({
-            term: termKey(term),
-            criterionKey,
-            title: name,
-            maxScore,
-        });
-        if (result.ok) {
-            changeTasks(criterionKey, (tasks) => [...tasks, result.data]);
-            setTaskNameInput("");
-            setTaskMaxScore("");
-            setShowAddTask(false);
-            return;
-        }
-        if (!result.error) return;
-        if (result.error.status === 403) onRefused?.();
-        const field = Object.keys(result.error.fieldErrors)[0];
-        setAddTaskError(TASK_FIELD_MESSAGES[field] ?? result.error.message);
+        onEnrolmentChange((record) => updateTermTasks(record, termKey, criterionId, update));
     }
 
     // The two groups of a released subject (F27): every task of the professor's,
@@ -269,7 +153,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     <h3 className="hidden">{criterion.path.join(" › ")}</h3>
                     {tasks.length ? (
                         tasks.map((task) => {
-                            const isInvalid = invalidScoreId === `${criterion.id}-${task.id}`;
+                            const isInvalid = saver.getProblem(criterion.id, task) !== null;
                             return (
                                 <TermTaskRow
                                     key={task.id}
@@ -279,15 +163,19 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                     canEdit={canEdit}
                                     zeroEmpty={getRuleSettings(rule).emptyTasks === "zero"}
                                     isInvalid={isInvalid}
-                                    errorId={isInvalid && saveError ? saveErrorId : undefined}
-                                    acceptTyping={(text) => checkScore(criterion.id, task.id, text)}
-                                    onCommit={(text) => saveTaskScore(criterion.id, task.id, text)}
+                                    errorId={isInvalid ? errorIdOf(task) : undefined}
+                                    acceptTyping={(text) =>
+                                        saver.checkScore(criterion.id, task.id, text)
+                                    }
+                                    onCommit={(text) =>
+                                        saver.saveTaskScore(criterion.id, task.id, text)
+                                    }
                                     {...questionProps(task, criterion.name, group)}
                                 />
                             );
                         })
                     ) : (
-                        <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
+                        <p className="m-0 px-(--card-spacing) py-3.5 type-small text-muted-foreground">
                             No {criterion.name} records for {term}
                             {isReleased || !canEdit ? "." : " yet."}
                         </p>
@@ -339,35 +227,62 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
         });
 
     return (
-        <section className="mt-8 w-full md:mt-10">
-            <header>
-                <h2 className="m-0 type-section-title text-foreground">Current Term Records</h2>
-                <p className="mt-2 mb-4 type-small text-muted-foreground">
-                    Professor records stay locked. Your own entries stay private.
-                </p>
+        <>
+            <Card className="mt-6 gap-0 py-0" role="region" aria-labelledby={titleId}>
+                <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 px-(--card-spacing) pt-(--card-spacing)">
+                    <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1.5">
+                        <h2 id={titleId} className="m-0 type-section-title text-foreground">
+                            Current Term Records
+                        </h2>
+                        <p className="m-0 type-small text-muted-foreground">
+                            Professor records stay locked. Your own entries stay private.
+                        </p>
+                        {canEdit && (
+                            <p className="m-0 type-small text-muted-foreground">
+                                Review official scores, add your own notes, and create custom tasks
+                                for this term.
+                            </p>
+                        )}
+                    </div>
+                    {canEdit && (
+                        <Button
+                            type="button"
+                            variant={showAddTask ? "outline" : "default"}
+                            className="shrink-0"
+                            onClick={() => {
+                                saver.clearError();
+
+                                setShowAddTask((shown) => !shown);
+                            }}
+                            aria-expanded={showAddTask}
+                        >
+                            {showAddTask ? "Close" : "+ Add Custom Task"}
+                        </Button>
+                    )}
+                </header>
+
                 {questionsRead.error && !questionsRead.data && (
-                    <p role="alert" className="mt-0 mb-4 type-small text-destructive">
+                    <p
+                        role="alert"
+                        className="m-0 px-(--card-spacing) pt-4 type-small text-destructive"
+                    >
                         Your questions about scores couldn&apos;t be loaded.{" "}
                         <Button type="button" variant="link" onClick={questionsRead.reload}>
                             Try again
                         </Button>
                     </p>
                 )}
-            </header>
 
-            <div className="relative flex flex-wrap items-center justify-between gap-5 rounded-lg border border-border bg-card px-5 py-4 max-sm:gap-2 max-sm:px-3">
-                {topLevel.map((group, index) => (
-                    <div className="flex items-center gap-5 max-sm:gap-2" key={group.id}>
-                        {index > 0 && (
-                            <span className="absolute left-1/2 -translate-x-1/2 type-body text-muted-foreground max-sm:static max-sm:translate-x-0">
-                                +
-                            </span>
-                        )}
-                        <div className="flex items-center gap-3 max-sm:gap-2">
-                            <strong className="type-section-title whitespace-nowrap text-primary">
-                                {formatPercent(group.shareOfParent)}
-                            </strong>
-                            <div className="flex flex-col gap-1">
+                <div className="mx-(--card-spacing) my-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 rounded-lg border border-primary/20 bg-secondary px-4 py-3">
+                    {topLevel.map((group, index) => (
+                        <span className="contents" key={group.id}>
+                            {index > 0 && (
+                                <span className="type-body text-muted-foreground">+</span>
+                            )}
+                            <span className="flex flex-wrap items-baseline gap-x-1.5">
+                                <strong className="type-card-title whitespace-nowrap text-primary">
+                                    {formatPercent(group.shareOfParent)}
+                                </strong>
                                 <span className="type-small font-semibold text-foreground">
                                     {group.name}
                                 </span>
@@ -381,27 +296,34 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                               .join(" + ")
                                         : `${term} tasks`}
                                 </small>
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
+                            </span>
+                        </span>
+                    ))}
+                </div>
 
-            {canEdit && (
-                <p className="mt-4 mb-0 type-small text-muted-foreground">
-                    Review official scores, add your own notes, and create custom tasks for this
-                    term.
-                </p>
-            )}
+                {canEdit && (
+                    <AddTaskForm
+                        enrolment={enrolment}
+                        termKey={termKey}
+                        criteria={criteria}
+                        open={showAddTask}
+                        focusRequest={taskFormFocus}
+                        onAdded={(criterionId, task) => {
+                            changeTasks(criterionId, (tasks) => [...tasks, task]);
+                            setShowAddTask(false);
+                        }}
+                        onRefused={onRefused}
+                        onCancel={() => setShowAddTask(false)}
+                    />
+                )}
 
-            <Card className="mt-5 gap-0 py-0">
-                <div className="flex min-h-10 items-center justify-between gap-2.5 border-b border-border bg-highlight-soft px-4 py-3 type-small tracking-wide text-muted-foreground">
+                <div className="flex items-center justify-between gap-2.5 border-y border-border bg-muted px-(--card-spacing) py-3 type-small tracking-wide text-muted-foreground">
                     <span>{term.toUpperCase()} · SCORES &amp; TASKS</span>
                     <span className="whitespace-nowrap">Score / Max</span>
                 </div>
 
                 {termIsEmpty && (
-                    <div className="p-4">
+                    <div className="p-(--card-spacing)">
                         <EmptyState
                             title={canEdit ? `No ${term} tasks yet` : `No ${term} tasks`}
                             description={
@@ -414,8 +336,8 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                     <Button
                                         type="button"
                                         onClick={() => {
-                                            setSaveError("");
-                                            setAddTaskError("");
+                                            saver.clearError();
+
                                             setShowAddTask(true);
                                             setTaskFormFocus((count) => count + 1);
                                         }}
@@ -451,244 +373,132 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 )}
 
                 {uncountedTasks > 0 && (
-                    <p className="m-0 px-4 py-3.5 type-small text-muted-foreground">
+                    <p className="m-0 px-(--card-spacing) py-3.5 type-small text-muted-foreground">
                         {uncountedTasks} task{uncountedTasks === 1 ? "" : "s"} from criteria that
                         are no longer in this subject&apos;s grading rule{" "}
                         {uncountedTasks === 1 ? "is" : "are"} hidden and not counted.
                     </p>
                 )}
 
-                {canEdit && showAddTask && (
-                    <form
-                        ref={taskFormRef}
-                        className="flex flex-wrap items-start gap-2 border-y border-border bg-muted px-4 py-3.5"
-                        onSubmit={submitCustomTask}
-                        noValidate
-                    >
-                        <NativeSelect
-                            value={selectedCategory}
-                            onChange={(event) => setTaskCategory(event.target.value)}
-                            aria-label="Sandbox task category"
-                            className="max-w-full bg-card"
+                {canEdit &&
+                    problems.map(({ criterion, task, message, canRetry }) => (
+                        <div
+                            key={errorIdOf(task)}
+                            className="flex flex-wrap items-center gap-2 px-(--card-spacing) py-3"
                         >
-                            {criteria.map((criterion) => (
-                                <NativeSelectOption key={criterion.id} value={criterion.id}>
-                                    {criterion.path.join(" › ")}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
-                        <Field
-                            data-invalid={addTaskError === "Please enter a task name."}
-                            className="min-w-45 flex-1 gap-1"
-                        >
-                            <Input
-                                type="text"
-                                name="taskName"
-                                placeholder="Task name"
-                                value={taskNameInput}
-                                aria-invalid={addTaskError === "Please enter a task name."}
-                                onChange={(event) => {
-                                    setTaskNameInput(event.target.value);
-                                    setAddTaskError("");
-                                }}
-                                aria-label="Sandbox task name"
-                                className="bg-card"
-                            />
-                            {addTaskError === "Please enter a task name." && (
-                                <FieldError>{addTaskError}</FieldError>
-                            )}
-                        </Field>
-                        <Field
-                            data-invalid={addTaskError.startsWith("Please enter a whole-number")}
-                            className="w-32 gap-1"
-                        >
-                            <Input
-                                type="text"
-                                name="taskMaxScore"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                placeholder="Max score"
-                                value={taskMaxScore}
-                                onChange={(event) => {
-                                    const value = event.target.value;
-                                    if (/^\d*$/.test(value)) {
-                                        setTaskMaxScore(value);
-                                        setAddTaskError("");
-                                    }
-                                }}
-                                aria-invalid={addTaskError.startsWith(
-                                    "Please enter a whole-number",
-                                )}
-                                aria-label="Maximum score"
-                                className="bg-card"
-                            />
-                            {addTaskError.startsWith("Please enter a whole-number") && (
-                                <FieldError>{addTaskError}</FieldError>
-                            )}
-                        </Field>
-                        <Button type="submit" disabled={taskSave.pending}>
-                            {taskSave.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            {taskSave.pending ? "Adding…" : "Add"}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="bg-card"
-                            onClick={() => {
-                                setShowAddTask(false);
-                                setTaskNameInput("");
-                                setTaskMaxScore("");
-                                setAddTaskError("");
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                        {/* Anything that isn't about one field: no criteria, or the API's message. */}
-                        {addTaskError &&
-                            addTaskError !== "Please enter a task name." &&
-                            !addTaskError.startsWith("Please enter a whole-number") && (
-                                <FieldError className="basis-full">{addTaskError}</FieldError>
-                            )}
-                        <ServerStartingNotice
-                            show={taskSave.isSlow}
-                            className="m-0 basis-full empty:hidden"
-                        />
-                    </form>
-                )}
-
-                {canEdit && saveError && (
-                    <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
-                        <p
-                            id={saveErrorId}
-                            className="m-0 type-small text-destructive"
-                            role="alert"
-                        >
-                            {saveError}
-                        </p>
-                        {unsavedScore && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                    saveTaskScore(
-                                        unsavedScore.criterionId,
-                                        unsavedScore.taskId,
-                                        unsavedScore.text,
-                                    )
-                                }
+                            <p
+                                id={errorIdOf(task)}
+                                className="m-0 type-small wrap-anywhere text-destructive"
+                                role="alert"
                             >
-                                Try again
-                            </Button>
-                        )}
-                    </div>
-                )}
+                                {/* One message is about the one marked box; more need names. */}
+                                {problems.length > 1 && `${taskName(task, criterion.name)}: `}
+                                {message}
+                            </p>
+                            {canRetry && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => saver.retry(criterion.id, task.id)}
+                                >
+                                    Try again
+                                </Button>
+                            )}
+                        </div>
+                    ))}
                 <p
                     role="status"
-                    className="m-0 px-4 pt-3 type-small text-muted-foreground empty:hidden"
+                    className="m-0 px-(--card-spacing) py-3 type-small text-muted-foreground empty:hidden"
                 >
-                    {savingScores > 0 ? "Saving…" : ""}
+                    {saver.savingScores > 0 ? "Saving…" : ""}
                 </p>
-                {canEdit && (
-                    <div className="p-4">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full border-dashed border-self-reported text-self-reported-foreground hover:bg-secondary/40 hover:text-self-reported-foreground aria-expanded:bg-transparent"
-                            onClick={() => {
-                                setSaveError("");
-                                setAddTaskError("");
-                                setShowAddTask((shown) => !shown);
-                            }}
-                            aria-expanded={showAddTask}
-                        >
-                            {showAddTask ? "Close" : "+ Add Custom Task"}
-                        </Button>
-                    </div>
-                )}
-            </Card>
-
-            <Collapsible open={showBreakdown} onOpenChange={setShowBreakdown} className="mt-3">
-                {/* The label wraps, so the page doesn't scroll sideways at 320 (AX7). */}
-                <DisclosureTrigger className="-ml-2 h-auto min-h-control py-1.5 text-left whitespace-normal">
-                    {showBreakdown
-                        ? "Hide Official Grade Breakdown"
-                        : "View Complete Official Grade Breakdown"}
-                </DisclosureTrigger>
-                <p className="m-0 mt-1 type-small text-muted-foreground">
-                    ⓘ Sandbox edits cannot change these records.
-                </p>
-
-                <CollapsibleContent className="mt-2 flex flex-col gap-4 pt-2 pb-4.5">
-                    <p className="m-0 type-small text-muted-foreground">
-                        All professor-recorded assessments used by the calculator are listed here.
-                        Private task notes above are excluded.
+                <Collapsible
+                    open={showBreakdown}
+                    onOpenChange={setShowBreakdown}
+                    className="border-t border-border px-(--card-spacing) py-4"
+                >
+                    {/* The label wraps, so the page doesn't scroll sideways at 320 (AX7). */}
+                    <DisclosureTrigger className="-ml-2 h-auto min-h-control py-1.5 text-left whitespace-normal">
+                        {showBreakdown
+                            ? "Hide Official Grade Breakdown"
+                            : "View Complete Official Grade Breakdown"}
+                    </DisclosureTrigger>
+                    <p className="m-0 mt-1 type-small text-muted-foreground">
+                        ⓘ Sandbox edits cannot change these records.
                     </p>
-                    {criteria.map((criterion) => {
-                        const tasks = tasksFor(criterion.id).filter((task) => !task.isCustomTask);
-                        return (
-                            <section
-                                className="rounded-lg border border-border bg-card px-4 py-3.5 max-sm:p-3"
-                                key={criterion.id}
-                            >
-                                <div className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2.5 max-sm:gap-1.5">
-                                    <div className="flex min-w-0 items-center gap-2">
-                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted type-small font-semibold text-primary">
-                                            {criterion.name.charAt(0).toUpperCase()}
-                                        </span>
-                                        <h3 className="m-0 type-card-title text-foreground">
-                                            {criterion.path.join(" › ")}
-                                        </h3>
-                                    </div>
-                                    <Badge
-                                        variant="secondary"
-                                        className="shrink-0 bg-muted text-muted-foreground"
-                                    >
-                                        {formatPercent(criterion.effectiveShare)} of term grade
-                                    </Badge>
-                                </div>
-                                {tasks.length ? (
-                                    tasks.map((task) => (
-                                        <div
-                                            className="flex min-h-14 items-center justify-between gap-4 border-b border-border px-0.5 py-2.5 last:border-b-0 max-sm:gap-2.5"
-                                            key={task.id}
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="m-0 type-body wrap-anywhere text-foreground">
-                                                    {term} · {taskName(task, criterion.name)}
-                                                </p>
-                                                <p className="m-0 mt-1 type-small text-muted-foreground">
-                                                    {hasOfficialScore(task)
-                                                        ? "Recorded by professor"
-                                                        : "Awaiting professor score"}
-                                                </p>
-                                            </div>
-                                            <div className="shrink-0 text-right">
-                                                <strong className="block type-body font-semibold text-primary tabular-nums">
-                                                    {hasOfficialScore(task)
-                                                        ? `${task.officialScore} / ${task.maxScore}`
-                                                        : "—"}
-                                                </strong>
-                                                <span className="mt-1 block type-small text-muted-foreground">
-                                                    {hasOfficialScore(task)
-                                                        ? "Locked · Official"
-                                                        : "Not yet recorded"}
-                                                </span>
-                                            </div>
+
+                    <CollapsibleContent className="flex flex-col gap-4 pt-4">
+                        <p className="m-0 type-small text-muted-foreground">
+                            All professor-recorded assessments used by the calculator are listed
+                            here. Private task notes above are excluded.
+                        </p>
+                        {criteria.map((criterion) => {
+                            const tasks = tasksFor(criterion.id).filter(
+                                (task) => !task.isCustomTask,
+                            );
+                            return (
+                                <section
+                                    className="rounded-lg border border-border bg-muted px-4 py-3.5 max-sm:p-3"
+                                    key={criterion.id}
+                                >
+                                    <div className="mb-2 flex items-center justify-between gap-3 border-b border-border pb-2.5 max-sm:gap-1.5">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-card type-small font-semibold text-primary">
+                                                {criterion.name.charAt(0).toUpperCase()}
+                                            </span>
+                                            <h3 className="m-0 type-card-title text-foreground">
+                                                {criterion.path.join(" › ")}
+                                            </h3>
                                         </div>
-                                    ))
-                                ) : (
-                                    <p className="m-0 py-3 type-small text-muted-foreground">
-                                        No official {criterion.name} records for {term}.
-                                    </p>
-                                )}
-                            </section>
-                        );
-                    })}
-                </CollapsibleContent>
-            </Collapsible>
+                                        <Badge
+                                            variant="secondary"
+                                            className="shrink-0 bg-card text-muted-foreground"
+                                        >
+                                            {formatPercent(criterion.effectiveShare)} of term grade
+                                        </Badge>
+                                    </div>
+                                    {tasks.length ? (
+                                        tasks.map((task) => (
+                                            <div
+                                                className="flex min-h-14 items-center justify-between gap-4 border-b border-border px-0.5 py-2.5 last:border-b-0 max-sm:gap-2.5"
+                                                key={task.id}
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="m-0 type-body wrap-anywhere text-foreground">
+                                                        {term} · {taskName(task, criterion.name)}
+                                                    </p>
+                                                    <p className="m-0 mt-1 type-small text-muted-foreground">
+                                                        {hasOfficialScore(task)
+                                                            ? "Recorded by professor"
+                                                            : "Awaiting professor score"}
+                                                    </p>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <strong className="block type-body font-semibold text-primary tabular-nums">
+                                                        {hasOfficialScore(task)
+                                                            ? `${task.officialScore} / ${task.maxScore}`
+                                                            : "—"}
+                                                    </strong>
+                                                    <span className="mt-1 block type-small text-muted-foreground">
+                                                        {hasOfficialScore(task)
+                                                            ? "Locked · Official"
+                                                            : "Not yet recorded"}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <p className="m-0 py-3 type-small text-muted-foreground">
+                                            No official {criterion.name} records for {term}.
+                                        </p>
+                                    )}
+                                </section>
+                            );
+                        })}
+                    </CollapsibleContent>
+                </Collapsible>
+            </Card>
 
             {questionDialog?.kind === "ask" && (
                 <AskAboutScoreDialog
@@ -709,6 +519,6 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     onClose={() => setQuestionDialog(null)}
                 />
             )}
-        </section>
+        </>
     );
 }

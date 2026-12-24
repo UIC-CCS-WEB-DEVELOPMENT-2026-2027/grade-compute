@@ -1,5 +1,5 @@
-// The box both grade-history charts share (AUDIT G21): the plot box with
-// its tooltip, the legend, and the "Show as a table" fallback. Each chart
+// The box both grade-history charts share (AUDIT G21): the plot with
+// its tooltip and the legend in one box, and the "Show as a table" fallback. Each chart
 // passes its plot (HistoryPlot with its own series), legend and table.
 // The plots are loaded on their own (T-JM-50): until one arrives, a
 // placeholder of the same height holds its place, so nothing moves.
@@ -27,29 +27,31 @@ export function HistoryChartFrame({
 }) {
     return (
         <>
-            {emptyMessage ? (
-                <HistoryEmpty>{emptyMessage}</HistoryEmpty>
-            ) : (
-                <div
-                    ref={plotRef}
-                    role="img"
-                    aria-label={ariaLabel}
-                    className="relative min-w-0 rounded-lg border border-border bg-linear-to-b from-muted to-card to-45% pt-3 pr-1"
-                >
-                    <Suspense
-                        fallback={
-                            <Skeleton
-                                data-slot="history-plot-placeholder"
-                                className={cn("w-full motion-reduce:animate-none", heightClass)}
-                            />
-                        }
+            <div className="min-w-0 rounded-xl border border-border bg-linear-to-b from-background to-card to-45%">
+                {emptyMessage ? (
+                    <HistoryEmpty>{emptyMessage}</HistoryEmpty>
+                ) : (
+                    <div
+                        ref={plotRef}
+                        role="img"
+                        aria-label={ariaLabel}
+                        className="relative min-w-0 pt-3 pr-1"
                     >
-                        {plot}
-                    </Suspense>
-                    {overlay}
-                </div>
-            )}
-            {legend}
+                        <Suspense
+                            fallback={
+                                <Skeleton
+                                    data-slot="history-plot-placeholder"
+                                    className={cn("w-full motion-reduce:animate-none", heightClass)}
+                                />
+                            }
+                        >
+                            {plot}
+                        </Suspense>
+                        {overlay}
+                    </div>
+                )}
+                {legend}
+            </div>
             {table && (
                 <Collapsible>
                     <CollapsibleTrigger

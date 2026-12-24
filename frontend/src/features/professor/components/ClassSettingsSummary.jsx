@@ -1,6 +1,6 @@
 // A finalized class's settings as values, in the same cards as Class settings
 // but without their forms (spec/roles/professor.md §15, T-JM-120): the
-// details, attendance, grading and course outcomes.
+// details, grading, course outcomes and attendance.
 import { Card, CardContent } from "@/components/ui/card";
 import { ValueList } from "@/features/professor/components/ValueList";
 import {
@@ -15,7 +15,7 @@ function SettingsCard({ title, note, items = [] }) {
     return (
         <Card>
             <CardContent className="flex flex-col gap-4">
-                <h2 className="m-0 type-card-title text-foreground">{title}</h2>
+                <h2 className="m-0 type-section-title text-foreground">{title}</h2>
                 {note && <p className="m-0 type-small text-muted-foreground">{note}</p>}
                 {items.length > 0 && <ValueList items={items} />}
             </CardContent>
@@ -47,18 +47,6 @@ export function ClassSettingsSummary({ schoolClass }) {
                 ]}
             />
             <SettingsCard
-                title="Attendance"
-                note={attendance ? null : "This class doesn't take attendance."}
-                items={
-                    attendance
-                        ? Object.entries(ATTENDANCE_LABELS).map(([name, label]) => [
-                              label,
-                              attendance[name],
-                          ])
-                        : []
-                }
-            />
-            <SettingsCard
                 title="Grading"
                 items={[
                     ["Grading periods", GRADING_PERIOD_LABELS[schoolClass.gradingPeriods] ?? "—"],
@@ -72,6 +60,18 @@ export function ClassSettingsSummary({ schoolClass }) {
                     outcome.label,
                     `${names.get(outcome.criterionKey) ?? "A removed criterion"} · passing mark ${outcome.passingMark} · target ${outcome.target}% of students`,
                 ])}
+            />
+            <SettingsCard
+                title="Attendance"
+                note={attendance ? null : "This class doesn't take attendance."}
+                items={
+                    attendance
+                        ? Object.entries(ATTENDANCE_LABELS).map(([name, label]) => [
+                              label,
+                              attendance[name],
+                          ])
+                        : []
+                }
             />
         </div>
     );

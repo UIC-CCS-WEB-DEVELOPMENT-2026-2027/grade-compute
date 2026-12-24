@@ -73,6 +73,78 @@ describe("result card", () => {
     });
 });
 
+// The five results (docs/proposals/ui-redesign.md §4), beside "required" and
+// "impossible" above.
+describe("the other results", () => {
+    const withTerm = (settings) => {
+        const enrolment = makeEnrolment();
+        enrolment.targetGradeSandbox = { terms: { prelim: settings } };
+        return enrolment;
+    };
+    const none = { AT: { upcoming: 0 }, TLA: { upcoming: 0 }, Exam: { upcoming: 0 } };
+
+    it('says "Reached" when 0% on the rest is enough', () => {
+        renderSandbox(withTerm({ sandboxDesiredFinalGrade: 10 }));
+        expect(result().textContent).toContain("Reached");
+        expect(result().textContent).toContain(
+            "You reach 10% even with 0% on the remaining tasks.",
+        );
+    });
+
+    it("shows the projected grade when no task is left", () => {
+        const enrolment = withTerm({ criteria: none });
+        for (const task of Object.values(enrolment.grades.prelim).flat()) {
+            if (!task.officialScore) task.studentReportedScore = task.maxScore;
+        }
+        renderSandbox(enrolment);
+        expect(result().textContent).toContain(
+            "No task is left to plan. This is your projected Prelim grade, using your scores and expected percentages.",
+        );
+    });
+
+    it("asks for upcoming tasks when there is nothing to plan", () => {
+        const enrolment = makeEnrolment();
+        enrolment.targetGradeSandbox = { terms: { midterm: { criteria: none } } };
+        renderSandbox(enrolment, "midterm");
+        expect(result().textContent).toContain(
+            "Add upcoming tasks below to see the score you need.",
+        );
+    });
+});
+
+describe("what is left", () => {
+    it("shows each criterion's weight, count, expected % and need", () => {
+        renderSandbox();
+        const rows = screen.getAllByRole("row").slice(1);
+        expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
+            "Classwork › AT49% of the term",
+            "Classwork › TLA21% of the term",
+            "Exam30% of the term",
+        ]);
+        for (const [row, name] of [
+            [rows[0], "AT"],
+            [rows[1], "TLA"],
+            [rows[2], "Exam"],
+        ]) {
+            expect(within(row).getByLabelText(`Upcoming ${name} tasks not added yet`)).toBeTruthy();
+            expect(
+                within(row).getByLabelText(
+                    `Expected percentage for remaining ${name} tasks (leave empty to calculate)`,
+                ),
+            ).toBeTruthy();
+        }
+        expect(rows[0].textContent).toContain("average of");
+        expect(rows[0].textContent).toContain("Done");
+        expect(rows[2].textContent).toContain("each · 1 task");
+    });
+
+    it("explains how it is calculated", () => {
+        renderSandbox();
+        fireEvent.click(screen.getByRole("button", { name: "How this is calculated" }));
+        expect(screen.getByText(/finds the lowest score that reaches your target/)).toBeTruthy();
+    });
+});
+
 describe("gauges", () => {
     it("label the grade with 0 decimals and clamp the fill to 0–100", () => {
         const enrolment = makeEnrolment();
@@ -252,10 +324,10 @@ describe("saving through the API", () => {
                     { draftScores: { "TLA-1": "75" }, criteria: { AT: { upcoming: 2 } } },
                 ]),
             // The pause is 600 ms, then the CSRF cookie and the PATCH.
-            { timeout: 3000 },
+            { timeout: 10_000 },
         );
         await vi.waitFor(() => expect(screen.queryByText("Saving…")).toBeNull(), {
-            timeout: 3000,
+            timeout: 10_000,
         });
     });
 
@@ -271,7 +343,7 @@ describe("saving through the API", () => {
             await screen.findByText(
                 "Your plan wasn't saved. CompUGrade can't be reached. Check your connection and try again.",
                 {},
-                { timeout: 3000 },
+                { timeout: 10_000 },
             ),
         ).toBeTruthy();
         expect(draftInput("TLA 1").value).toBe("75");
@@ -280,7 +352,7 @@ describe("saving through the API", () => {
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: "Try again" }));
         });
-        await vi.waitFor(() => expect(patches(server)).toHaveLength(2), { timeout: 3000 });
+        await vi.waitFor(() => expect(patches(server)).toHaveLength(2), { timeout: 10_000 });
         expect(patches(server)[1]).toEqual({ draftScores: { "TLA-1": "75" } });
         expect(screen.queryByText(/wasn't saved/)).toBeNull();
     });

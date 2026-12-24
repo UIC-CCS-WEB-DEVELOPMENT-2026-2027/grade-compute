@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
     Field,
     FieldError,
@@ -95,9 +95,7 @@ export function LinkStudentForm() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>
-                    <h2 className="m-0 type-card-title">Link a student</h2>
-                </CardTitle>
+                <h2 className="m-0 type-section-title text-foreground">Link a student</h2>
             </CardHeader>
             <CardContent>
                 <form
@@ -154,7 +152,7 @@ export function LinkStudentForm() {
                             );
                         })}
                     </FieldGroup>
-                    <ServerStartingNotice show={send.isSlow} className="m-0" />
+                    <ServerStartingNotice show={send.isSlow} className="m-0 empty:-mt-4" />
                     {formError && (
                         <Alert variant="destructive" aria-live="assertive">
                             <AlertDescription className="text-destructive">
@@ -162,7 +160,10 @@ export function LinkStudentForm() {
                             </AlertDescription>
                         </Alert>
                     )}
-                    <p role="status" className="m-0 type-small font-semibold text-foreground">
+                    <p
+                        role="status"
+                        className="m-0 type-small font-semibold text-foreground empty:-mt-4"
+                    >
                         {status}
                     </p>
                     <div>

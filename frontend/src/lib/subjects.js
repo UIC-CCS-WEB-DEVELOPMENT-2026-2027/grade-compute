@@ -11,9 +11,19 @@ import {
     getGradeStatus,
     getRuleSettings,
 } from "./ruleSettings.js";
+import { getCriteriaColor } from "./rules.js";
 
 // The passing grade of a rule without settings (spec/grading-rules.md §4).
 export const PASSING_GRADE = DEFAULT_RULE_SETTINGS.passingGrade;
+
+// Strong colours first, so the first subjects read well on white.
+const SUBJECT_COLOR_ORDER = [1, 4, 3, 5, 2, 8, 7, 6];
+
+// The colour of the student's nth subject (from 0), in the order the API lists
+// them: its chart line and its mark in the subjects table.
+export function getSubjectColor(index) {
+    return getCriteriaColor(SUBJECT_COLOR_ORDER[index % SUBJECT_COLOR_ORDER.length]);
+}
 
 // One row per enrolment (the API returns one semester's).
 // grades: official = professor scores only; expected = official scores with
@@ -56,14 +66,18 @@ export function getEnrolledSubjects(enrolments) {
     });
 }
 
-// The rule the Add Subject form starts on: the rule of the student's most
-// recently added subject (students usually add several subjects from the
-// same school), if they can still use it, or the first rule.
+// Of these rules, the one the student's most recently added subject uses
+// (students usually add several subjects from the same school), or null.
 // enrolments: GET /api/enrolments. rules: GET /api/rules.
-export function getInitialRuleId(enrolments, rules) {
+export function getLastUsedRuleId(enrolments, rules) {
     const usable = new Set((rules ?? []).map((rule) => rule.id));
-    const lastUsed = [...(enrolments ?? [])]
+    const latest = [...(enrolments ?? [])]
         .sort((a, b) => b.id - a.id)
-        .find((enrolment) => usable.has(enrolment.rule?.id))?.rule.id;
-    return lastUsed ?? rules?.[0]?.id ?? null;
+        .find((enrolment) => usable.has(enrolment.rule?.id));
+    return latest?.rule.id ?? null;
+}
+
+// The rule the Add Subject form starts on: the last one used, or the first.
+export function getInitialRuleId(enrolments, rules) {
+    return getLastUsedRuleId(enrolments, rules) ?? rules?.[0]?.id ?? null;
 }

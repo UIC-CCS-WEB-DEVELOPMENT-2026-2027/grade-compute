@@ -29,6 +29,16 @@ export function getGaugeProgress(grade) {
     return grade === null ? 0 : clamp(grade, 0, 100);
 }
 
+// What can stand before a person's name.
+const TITLES = /^(prof|professor|dr|dra|mr|mrs|ms|engr|atty|arch|fr|sr|rev)\.?$/i;
+
+// The name a greeting uses: the first one after any titles ("Prof. Maria
+// Santos" -> "Maria").
+export function getFirstName(name) {
+    const parts = name.split(/\s+/).filter(Boolean);
+    return parts.find((part) => !TITLES.test(part)) ?? parts[0] ?? "";
+}
+
 // Avatar initials: the first letters of the first two words, upper-cased.
 // There are two versions because they treat extra spaces differently, and
 // merging them would change what some typed names show (AUDIT G5):

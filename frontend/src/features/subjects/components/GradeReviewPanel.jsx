@@ -9,14 +9,6 @@ import { DisclosureTrigger } from "@/components/DisclosureTrigger";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import {
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableRow,
-} from "@/components/ui/table";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
 import { calculateOfficialFinalGrade } from "@/lib/grades";
@@ -25,66 +17,15 @@ import { getGradeGap, getReviewItems } from "@/lib/review";
 import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 import { fetchScoreChanges } from "@/services/enrolments";
+import { GapTable } from "./GapTable";
 import { ScoreChangeItem } from "./ScoreChangeItem";
-
-// The parts of the difference, in the order that leads to the official grade.
-const PARTS = [
-    { key: "differences", label: "Official score differs from yours" },
-    { key: "missing", label: "No official score" },
-    { key: "ownTasks", label: "Your own tasks" },
-];
-
-// Points with their sign: "+5", "−3.33".
-function formatPoints(points) {
-    return `${points > 0 ? "+" : "−"}${Math.abs(points)}`;
-}
-
-function GapRow({ label, value, isTotal = false }) {
-    return (
-        <TableRow className="hover:bg-transparent">
-            <TableHead
-                scope="row"
-                className={cn(
-                    "h-auto px-0 py-2.5 whitespace-normal",
-                    isTotal ? "text-foreground" : "font-normal text-muted-foreground",
-                )}
-            >
-                {label}
-            </TableHead>
-            <TableCell
-                className={cn(
-                    "px-0 py-2.5 text-right text-foreground tabular-nums",
-                    isTotal && "font-semibold",
-                )}
-            >
-                {value}
-            </TableCell>
-        </TableRow>
-    );
-}
-
-// Where the points between the two grades come from.
-function GapTable({ gap, parts }) {
-    return (
-        <Table className="max-w-lg">
-            <TableCaption className="sr-only">Where the difference comes from</TableCaption>
-            <TableBody>
-                <GapRow label="With your own scores" value={formatGrade(gap.own)} isTotal />
-                {parts.map(({ key, label }) => (
-                    <GapRow key={key} label={label} value={formatPoints(gap[key])} />
-                ))}
-                <GapRow label="Official final grade" value={formatGrade(gap.official)} isTotal />
-            </TableBody>
-        </Table>
-    );
-}
 
 // A titled list. title names it for screen readers too.
 function ReviewList({ title, children }) {
     const titleId = useId();
     return (
         <div>
-            <h3 id={titleId} className="m-0 type-card-title">
+            <h3 id={titleId} className="m-0 type-card-title text-foreground">
                 {title}
             </h3>
             <ul aria-labelledby={titleId} className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
@@ -101,7 +42,7 @@ function ReviewItem({ item, termLabel, official }) {
             ? "No official score"
             : `Official score ${item.officialScore} / ${item.maxScore}`;
     return (
-        <li className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
+        <li className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted p-4">
             <div className="flex min-w-0 flex-col gap-1">
                 <span className="type-body font-semibold wrap-anywhere text-foreground">
                     {item.title}
@@ -137,12 +78,12 @@ function ReviewBody({ enrolment, isFinal }) {
     const gap = getGradeGap(enrolment);
     if (!gap) return <p className="m-0 type-body">You entered no scores of your own to compare.</p>;
 
-    const parts = PARTS.filter(({ key }) => gap[key] !== 0);
+    const hasDifference = Boolean(gap.differences || gap.missing || gap.ownTasks);
     const items = getReviewItems(enrolment);
     const terms = getClassTerms(enrolment.class.gradingPeriods);
     return (
         <>
-            {parts.length > 0 && <GapTable gap={gap} parts={parts} />}
+            <GapTable gap={gap} />
             {items.length > 0 ? (
                 <ReviewList
                     title={
@@ -162,7 +103,7 @@ function ReviewBody({ enrolment, isFinal }) {
                 </ReviewList>
             ) : (
                 <p className="m-0 type-body">
-                    {parts.length > 0
+                    {hasDifference
                         ? "Every official score matches yours. Nothing to check."
                         : "Your official grade matches your own scores. Nothing to check."}
                 </p>
@@ -205,7 +146,7 @@ export function GradeReviewPanel({ enrolment }) {
     );
     if (isFinal) {
         return (
-            <Card role="region" aria-labelledby={titleId} className="mt-5">
+            <Card role="region" aria-labelledby={titleId} className="mt-6">
                 <Collapsible open={isOpen} onOpenChange={setIsOpen}>
                     <CardHeader>
                         <h2 id={titleId} className="m-0">
@@ -220,7 +161,7 @@ export function GradeReviewPanel({ enrolment }) {
         );
     }
     return (
-        <Card role="region" aria-labelledby={titleId} className="mt-5">
+        <Card role="region" aria-labelledby={titleId} className="mt-6">
             <CardHeader>
                 <h2 id={titleId} className="m-0 type-section-title text-foreground">
                     Your grade review

@@ -49,7 +49,12 @@ export function AddStudentForm({ classId, onAdded }) {
             <CardContent>
                 <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
                     <Field data-invalid={Boolean(error)}>
-                        <FieldLabel htmlFor={`${id}-email`}>Add a student by email</FieldLabel>
+                        <FieldLabel
+                            htmlFor={`${id}-email`}
+                            className="font-heading type-section-title"
+                        >
+                            Add a student by email
+                        </FieldLabel>
                         <div className="flex flex-wrap gap-3">
                             <Input
                                 id={`${id}-email`}
@@ -76,7 +81,7 @@ export function AddStudentForm({ classId, onAdded }) {
                         </FieldDescription>
                         {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
                     </Field>
-                    <ServerStartingNotice show={add.isSlow} className="m-0" />
+                    <ServerStartingNotice show={add.isSlow} className="m-0 empty:-mt-3" />
                     <p role="status" className="m-0 type-small text-muted-foreground empty:hidden">
                         {added}
                     </p>

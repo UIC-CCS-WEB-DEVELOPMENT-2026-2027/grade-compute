@@ -4,6 +4,7 @@
 // sandbox. Clicking a point scrolls to that task.
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { TargetIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
@@ -64,19 +65,14 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
                             variant="outline"
                             pressed={showPlan}
                             onPressedChange={setShowPlan}
-                            className="rounded-full bg-card px-3.5 text-primary aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-primary"
+                            className="bg-card px-3.5 text-primary aria-pressed:bg-secondary aria-pressed:text-primary"
                         >
                             {showPlan ? "Hide plan" : "Show plan"}
                         </Toggle>
                     )}
                     {hasSandbox && (
-                        <Link
-                            className={cn(
-                                buttonVariants({ variant: "outline", size: "sm" }),
-                                "rounded-full border-primary bg-secondary px-3.5 text-primary no-underline hover:bg-primary hover:text-primary-foreground",
-                            )}
-                            to={sandboxLink}
-                        >
+                        <Link className={cn(buttonVariants(), "no-underline")} to={sandboxLink}>
+                            <TargetIcon data-icon="inline-start" aria-hidden="true" />
                             Plan in sandbox
                         </Link>
                     )}

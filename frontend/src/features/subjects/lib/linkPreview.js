@@ -48,12 +48,13 @@ function joinNames(names) {
     return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-// What else linking changes, one sentence each.
-export function getLinkEffects(ruleTo, ownSubject, outcomes) {
+// What else linking changes, one sentence each. teacherWord: "professor" or, in
+// Simple view, "teacher".
+export function getLinkEffects(ruleTo, ownSubject, outcomes, teacherWord = "professor") {
     const lines = [
         // Two rules can share a name, such as a template and a copy of it.
         ownSubject.ruleFrom === ruleTo
-            ? `The grading rule becomes your professor's ${ruleTo}.`
+            ? `The grading rule becomes your ${teacherWord}'s ${ruleTo}.`
             : `The grading rule changes from ${ownSubject.ruleFrom} to ${ruleTo}.`,
         "Your targets carry over.",
     ];
@@ -68,7 +69,7 @@ export function getLinkEffects(ruleTo, ownSubject, outcomes) {
     if (notCounted.length > 0) {
         const names = joinNames(notCounted.map((task) => task.title));
         const them = notCounted.length === 1 ? "it" : "them";
-        lines.push(`${names} won't count: your professor's rule has no part for ${them}.`);
+        lines.push(`${names} won't count: your ${teacherWord}'s rule has no part for ${them}.`);
     }
     return lines;
 }

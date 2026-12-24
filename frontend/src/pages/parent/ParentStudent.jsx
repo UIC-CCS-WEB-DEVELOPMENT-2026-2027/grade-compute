@@ -19,6 +19,7 @@ import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjec
 import { getOfficialSubjects, getPortalSemesters } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
+import { getSubjectColor } from "@/lib/subjects";
 import { cn } from "@/lib/utils";
 import { fetchStudentSubjects } from "@/services/parent";
 import { fetchParentLinks } from "@/services/profile";
@@ -30,7 +31,7 @@ function Loading({ what, isSlow }) {
             <span role="status" className="sr-only">
                 Loading {what}…
             </span>
-            <ServerStartingNotice show={isSlow} className="m-0" />
+            <ServerStartingNotice show={isSlow} className="m-0 empty:-mt-3" />
             <Skeleton className="h-20 w-full rounded-xl" />
             <Skeleton className="h-20 w-full rounded-xl" />
         </div>
@@ -146,21 +147,28 @@ export function ParentStudent() {
                 />
             ) : (
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                    {subjects.map((subject) => (
+                    {subjects.map((subject, index) => (
                         <li
                             key={subject.id}
-                            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
+                            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-card"
                         >
-                            <span className="flex min-w-0 flex-1 basis-60 flex-col">
-                                <span className="type-body font-semibold wrap-anywhere text-foreground">
-                                    {subject.code} {subject.name}
-                                </span>
-                                <span className="type-small wrap-anywhere text-muted-foreground">
-                                    {subject.professor} · {subject.section}
+                            <span className="flex min-w-0 flex-1 basis-60 items-stretch gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className="w-1 shrink-0 rounded-full bg-(--subject-color)"
+                                    style={{ "--subject-color": getSubjectColor(index) }}
+                                />
+                                <span className="flex min-w-0 flex-col gap-0.5">
+                                    <span className="type-card-title wrap-anywhere text-foreground">
+                                        {subject.code} {subject.name}
+                                    </span>
+                                    <span className="type-small wrap-anywhere text-muted-foreground">
+                                        {subject.professor} · {subject.section}
+                                    </span>
                                 </span>
                             </span>
                             <span className="flex flex-wrap items-center gap-3">
-                                <span className="type-body font-semibold tabular-nums text-foreground">
+                                <span className="type-section-title tabular-nums text-foreground">
                                     {formatGrade(subject.finalGrade, { decimals: 1 })}
                                 </span>
                                 <GradeStatusBadge status={subject.status} />

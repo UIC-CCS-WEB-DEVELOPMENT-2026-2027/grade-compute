@@ -104,6 +104,16 @@ function PasswordField({ id, label, value, onChange, visible, onToggle, error, i
     );
 }
 
+// One choice of a row of them, as a button with its radio.
+function RadioChoice({ value, label }) {
+    return (
+        <Label className="min-h-9 min-w-fit flex-1 cursor-pointer justify-center gap-2 rounded-lg border border-input px-2 py-1 font-normal text-muted-foreground transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary has-data-checked:font-semibold has-data-checked:text-primary tap:min-h-11">
+            <RadioGroupItem value={value} />
+            {label}
+        </Label>
+    );
+}
+
 export function LoginRegister() {
     const {
         activeTab,
@@ -111,6 +121,8 @@ export function LoginRegister() {
         setFullName,
         registrationRole,
         setRegistrationRole,
+        registrationView,
+        setRegistrationView,
         identifier,
         setIdentifier,
         password,
@@ -202,15 +214,12 @@ export function LoginRegister() {
                 <Tabs
                     value={activeTab}
                     onValueChange={changeAuthMode}
-                    className={cn(
-                        "relative mx-auto mb-3 w-full max-w-91 shrink-0 animate-auth-enter animate-delay-120 gap-0 motion-reduce:animate-none lg:px-4 xl:px-0",
-                        isRegister ? "mt-1 mb-1 max-lg:mt-0" : "mt-0 lg:mt-16",
-                    )}
+                    className="relative mx-auto mb-4 w-full max-w-110 shrink-0 animate-auth-enter animate-delay-120 gap-0 motion-reduce:animate-none lg:my-auto lg:px-4 lg:py-4"
                 >
                     <TabsList
                         variant="line"
                         aria-label="Account access"
-                        className="h-auto w-full justify-start gap-8 rounded-none border-b border-border p-0 max-lg:gap-0 lg:mt-12"
+                        className="h-auto w-full gap-0 rounded-none border-b border-border p-0 group-data-horizontal/tabs:h-auto"
                     >
                         {[
                             ["login", "Log In"],
@@ -219,7 +228,7 @@ export function LoginRegister() {
                             <TabsTrigger
                                 key={value}
                                 value={value}
-                                className="h-auto flex-none rounded-none border-0 px-0 pt-0 pb-2 type-small font-normal text-muted-foreground data-active:text-primary group-data-horizontal/tabs:after:-bottom-px after:bg-primary tap:min-h-11 tap:min-w-11 max-lg:flex-1 max-lg:py-0"
+                                className="h-11 flex-1 rounded-none border-0 px-0 py-0 type-body font-semibold text-muted-foreground group-data-horizontal/tabs:after:-bottom-px after:bg-primary data-active:text-primary"
                             >
                                 {label}
                             </TabsTrigger>
@@ -229,7 +238,7 @@ export function LoginRegister() {
                         <div
                             className={cn(
                                 "animate-auth-content-enter motion-reduce:animate-auth-fade-in",
-                                isRegister ? "my-2" : "my-4",
+                                isRegister ? "my-5" : "my-6",
                             )}
                             key={`intro-${activeTab}`}
                         >
@@ -238,7 +247,7 @@ export function LoginRegister() {
                                     ? "YOUR NEXT CHAPTER STARTS HERE"
                                     : "GOOD TO SEE YOU AGAIN"}
                             </p>
-                            <h2 id="auth-title" className="m-0 type-section-title text-foreground">
+                            <h2 id="auth-title" className="m-0 type-page-title text-foreground">
                                 {isRegister ? "Create your account." : "Welcome back."}
                             </h2>
                             <p className="mt-1.5 type-small text-muted-foreground">
@@ -262,18 +271,43 @@ export function LoginRegister() {
                                         setRegistrationRole(role);
                                         setErrorMessage("");
                                     }}
-                                    className="mb-2 grid-cols-3 gap-2"
+                                    className="mb-4 flex flex-wrap gap-2"
                                 >
                                     {ACCOUNT_ROLES.map((role) => (
-                                        <Label
+                                        <RadioChoice
                                             key={role}
-                                            className="min-h-9 cursor-pointer justify-center gap-2 rounded-md border border-input px-2 py-1 font-normal text-muted-foreground transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary has-data-checked:font-semibold has-data-checked:text-primary tap:min-h-11"
-                                        >
-                                            <RadioGroupItem value={role} />
-                                            {ROLE_LABELS[role]}
-                                        </Label>
+                                            value={role}
+                                            label={ROLE_LABELS[role]}
+                                        />
                                     ))}
                                 </RadioGroup>
+                            )}
+                            {isRegister && registrationRole === "student" && (
+                                <div className="mb-4 flex flex-col gap-1.5">
+                                    <p
+                                        id="view-question"
+                                        className="m-0 type-small font-semibold text-foreground"
+                                    >
+                                        How should your screens look?
+                                    </p>
+                                    <RadioGroup
+                                        name="view"
+                                        aria-labelledby="view-question"
+                                        aria-describedby="view-hint"
+                                        value={registrationView}
+                                        onValueChange={setRegistrationView}
+                                        className="flex flex-wrap gap-2"
+                                    >
+                                        <RadioChoice value="standard" label="Standard" />
+                                        <RadioChoice value="simple" label="Simple" />
+                                    </RadioGroup>
+                                    <p
+                                        id="view-hint"
+                                        className="m-0 type-small text-muted-foreground"
+                                    >
+                                        You can change this anytime in Settings.
+                                    </p>
+                                </div>
                             )}
                             <div className={isRegister ? "grid-cols-2 gap-3 md:grid" : undefined}>
                                 {isRegister && (
@@ -379,12 +413,7 @@ export function LoginRegister() {
                                     </Alert>
                                 )}
                             </div>
-                            <Button
-                                type="submit"
-                                size="lg"
-                                className="w-full rounded-full"
-                                disabled={pending}
-                            >
+                            <Button type="submit" size="lg" className="w-full" disabled={pending}>
                                 {pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
                                 {pending
                                     ? isRegister
@@ -421,7 +450,7 @@ export function LoginRegister() {
                         )}
                     </TabsContent>
                 </Tabs>
-                <small className="mt-auto flex items-center gap-2 self-end type-small text-muted-foreground lg:pr-4">
+                <small className="mt-auto flex items-center gap-2 self-center type-small text-muted-foreground lg:mt-0">
                     <Link to="/changelog" className="inline-flex items-center tap:min-h-11">
                         What's new
                     </Link>

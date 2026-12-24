@@ -30,6 +30,7 @@ function Harness({ initial, term }) {
             <CurrentTermRecords
                 enrolment={enrolment}
                 onEnrolmentChange={setEnrolment}
+                termKey={term.toLowerCase()}
                 term={term}
             />
         </MemoryRouter>
@@ -159,14 +160,14 @@ describe("entering a self-reported score", () => {
         }
     });
 
-    it("rejects the keystroke and explains why when the text is not a valid score", () => {
+    it("keeps what was typed and explains why when the text is not a valid score", () => {
         renderRecords();
         const input = screen.getByLabelText(TLA_1);
         type(input, "50");
 
         for (const text of ["101", "50.5", "5.", "-1", "abc", "1e1", "5 ", "0100", "1,5"]) {
             type(input, text);
-            expect(input.value).toBe("50");
+            expect(input.value).toBe(text);
             expect(input.getAttribute("aria-invalid")).toBe("true");
             expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 100.");
             // The box points to its message, so it's read out again on return (AX15).
@@ -180,15 +181,38 @@ describe("entering a self-reported score", () => {
         expect(input.hasAttribute("aria-describedby")).toBe(false);
     });
 
+    it("saves nothing when the last keystroke was refused, not even what was typed before it", async () => {
+        const server = renderRecords();
+        const input = screen.getByLabelText(AT_2);
+        // 75 out of 50: the 7 is taken, the 75 refused.
+        type(input, "7");
+        type(input, "75");
+        await act(async () => fireEvent.blur(input));
+
+        expect(server.callsTo("PUT", "/enrolments/101/scores/AT-2")).toHaveLength(0);
+        expect(input.value).toBe("45");
+        expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 50.");
+
+        // Corrected before leaving, it's saved.
+        type(input, "7");
+        type(input, "75");
+        await commit(input, "35");
+        await vi.waitFor(() =>
+            expect(server.callsTo("PUT", "/enrolments/101/scores/AT-2")[0]?.body).toEqual({
+                studentReportedScore: "35",
+            }),
+        );
+    });
+
     it("uses the task’s own max score and digit count", () => {
         renderRecords();
         const input = screen.getByLabelText(AT_2);
         type(input, "51");
-        expect(input.value).toBe("45");
         expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 50.");
         type(input, "050");
-        expect(input.value).toBe("45");
+        expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 50.");
         type(input, "50");
+        expect(screen.queryByRole("alert")).toBeNull();
         expect(input.value).toBe("50");
     });
 
@@ -237,6 +261,38 @@ describe("entering a self-reported score", () => {
         await vi.waitFor(() => expect(task("TLA", "TLA-1").studentReportedScore).toBe(70));
         expect(server.callsTo("PUT", "/enrolments/101/scores/TLA-1")).toHaveLength(2);
         expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("keeps each score that wasn't saved, with its own Try again", async () => {
+        let reachable = false;
+        const server = renderRecords({
+            routes: {
+                "PUT /enrolments/:id/scores/:taskId": (request) =>
+                    reachable ? answerScore(request) : NETWORK_ERROR,
+            },
+        });
+        await commit(screen.getByLabelText(TLA_1), "70");
+        await commit(screen.getByLabelText(AT_2), "44");
+
+        const alerts = await screen.findAllByRole("alert");
+        expect(alerts.map((alert) => alert.textContent)).toEqual([
+            "AT 2 - Pop Quiz: CompUGrade can't be reached. Check your connection and try again.",
+            "TLA 1 - Lab Exercise 1: CompUGrade can't be reached. Check your connection and try again.",
+        ]);
+        const describedBy = screen.getByLabelText(TLA_1).getAttribute("aria-describedby");
+        expect(describedBy).toBe(alerts[1].id);
+
+        reachable = true;
+        await act(async () => {
+            fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[1]);
+        });
+        await vi.waitFor(() =>
+            expect(server.callsTo("PUT", "/enrolments/101/scores/TLA-1")).toHaveLength(2),
+        );
+        expect(server.callsTo("PUT", "/enrolments/101/scores/AT-2")).toHaveLength(1);
+        expect(screen.getByRole("alert").textContent).toBe(
+            "CompUGrade can't be reached. Check your connection and try again.",
+        );
     });
 });
 

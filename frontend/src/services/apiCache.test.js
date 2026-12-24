@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 // The reads shared between open screens (spec/api.md §3's 60 a minute).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCache, forgetCache, isFresh, loadShared, ownCache, peekCached } from "./apiCache.js";
+import {
+    clearCache,
+    finishWrite,
+    forgetCache,
+    isFresh,
+    loadShared,
+    ownCache,
+    peekCached,
+    startWrite,
+} from "./apiCache.js";
 
 beforeEach(() => {
     forgetCache();
@@ -110,6 +119,41 @@ describe("apiCache", () => {
         reloaded.ownCache(2);
         expect(reloaded.peekCached("k")).toBeUndefined();
         expect(sessionStorage.getItem("compugrade-api-cache")).toBeNull();
+    });
+
+    it("doesn't count a reload's answers as fresh while a write was on its way", async () => {
+        ownCache(1);
+        await loadShared("k", async () => "old").promise;
+        startWrite();
+        startWrite();
+        finishWrite();
+
+        vi.resetModules();
+        const reloaded = await import("./apiCache.js");
+        expect(reloaded.wasWriteCutOff()).toBe(true);
+        expect(reloaded.peekCached("k")).toBe("old");
+        expect(reloaded.isFresh("k")).toBe(false);
+
+        // Until it has been read again after a moment, in case the server was
+        // still saving at the first read.
+        vi.resetModules();
+        expect((await import("./apiCache.js")).wasWriteCutOff()).toBe(true);
+        reloaded.forgetCutOffWrite();
+        vi.resetModules();
+        expect((await import("./apiCache.js")).wasWriteCutOff()).toBe(false);
+        finishWrite();
+    });
+
+    it("counts them as fresh once the write has its answer", async () => {
+        ownCache(1);
+        await loadShared("k", async () => "data").promise;
+        startWrite();
+        finishWrite();
+
+        vi.resetModules();
+        const reloaded = await import("./apiCache.js");
+        expect(reloaded.wasWriteCutOff()).toBe(false);
+        expect(reloaded.isFresh("k")).toBe(true);
     });
 
     it("keeps nothing in the tab after signing out", async () => {

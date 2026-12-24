@@ -309,3 +309,19 @@ export function setDraftScore(studentRecord, termKey, taskId, value) {
 export function toUpcomingCount(value) {
     return clamp(Math.round(Number(value) || 0), 0, MAX_UPCOMING);
 }
+
+// The record without one term's plan settings (draft scores, upcoming counts,
+// expected percentages), for a plan from the saved scores alone: My Goal in
+// Simple view (F29). Both targets stay, and the record given isn't changed.
+export function withoutPlanSettings(studentRecord, termKey) {
+    const config = studentRecord?.targetGradeSandbox;
+    if (!config?.terms?.[termKey]) return studentRecord;
+    const kept = { ...config.terms[termKey] };
+    ["criteria", "draftScores", "upcomingAT", "upcomingTLA", "expectedExamScore"].forEach(
+        (setting) => delete kept[setting],
+    );
+    return {
+        ...studentRecord,
+        targetGradeSandbox: { ...config, terms: { ...config.terms, [termKey]: kept } },
+    };
+}

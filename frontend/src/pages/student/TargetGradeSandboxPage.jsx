@@ -25,10 +25,8 @@ function SandboxLoading({ isSlow }) {
             <Skeleton className="h-control w-24" />
             <Skeleton className="h-9 w-full max-w-lg" />
             <ServerStartingNotice show={isSlow} className="m-0" />
-            <div className="flex flex-col gap-4 lg:flex-row">
-                <Skeleton className="h-96 flex-1 rounded-xl" />
-                <Skeleton className="h-64 w-full rounded-xl lg:w-80" />
-            </div>
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-72 w-full rounded-xl" />
         </div>
     );
 }
@@ -109,25 +107,22 @@ export function TargetGradeSandboxPage() {
                         </BackLink>
                     </div>
 
-                    <section className="mb-5 w-full">
-                        <div className="mb-2 type-caption tracking-wide text-muted-foreground">
+                    <section className="w-full">
+                        <div className="mb-2 type-caption tracking-wide text-primary">
                             TARGET GRADE SANDBOX
                             {rule ? ` · ${rule.ruleName.toUpperCase()}` : ""}
                         </div>
-                        <div className="flex w-full items-start justify-between gap-6 max-md:flex-col max-md:gap-4 md:gap-10 xl:gap-16">
-                            <h1 className="m-0 min-w-0 flex-auto type-page-title text-foreground">
-                                {enrolment.class.subjectCode} - {enrolment.class.subjectName}
-                            </h1>
-                            <TermNavigation
-                                className="mb-0 ml-auto flex-none flex-col items-end gap-1.5"
-                                termKey={termKey}
-                                terms={terms}
-                                onTermChange={(nextTerm) =>
-                                    setSearchParams({ term: nextTerm }, { replace: true })
-                                }
-                                note="Private planning space. Official records stay untouched."
-                            />
-                        </div>
+                        <h1 className="m-0 mb-5 type-page-title text-foreground">
+                            {enrolment.class.subjectCode} - {enrolment.class.subjectName}
+                        </h1>
+                        <TermNavigation
+                            termKey={termKey}
+                            terms={terms}
+                            onTermChange={(nextTerm) =>
+                                setSearchParams({ term: nextTerm }, { replace: true })
+                            }
+                            note="Private planning space. Official records stay untouched."
+                        />
                     </section>
 
                     <TargetGradeSandbox
@@ -137,17 +132,16 @@ export function TargetGradeSandboxPage() {
                     />
                 </>
             ) : (
-                <Empty className="mb-8 rounded-xl border border-solid border-border bg-muted p-4 md:p-6">
+                <Empty className="mb-8 rounded-xl border border-dashed border-border bg-card p-4 md:p-6">
                     <EmptyHeader>
-                        <h2 className="m-0 type-section-title text-primary">Sandbox unavailable</h2>
+                        <h2 className="m-0 type-section-title text-foreground">
+                            Sandbox unavailable
+                        </h2>
                         <p className="m-0 type-small text-muted-foreground">
                             This subject is not available for your account.
                         </p>
                     </EmptyHeader>
-                    <Link
-                        to="/student/subject"
-                        className={cn(buttonVariants(), "rounded-full no-underline")}
-                    >
+                    <Link to="/student/subject" className={cn(buttonVariants(), "no-underline")}>
                         Back to My Subjects
                     </Link>
                 </Empty>

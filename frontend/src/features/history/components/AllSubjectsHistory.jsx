@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { resolveColor } from "@/lib/dom/cssColor";
-import { getCriteriaColor } from "@/lib/rules";
 import { describeTarget, getChartScale, getCoursesHistory, PASSING_GRADE } from "@/lib/history";
+import { getSubjectColor } from "@/lib/subjects";
 import { TERMS, getTermLabel } from "@/lib/terms";
 import { HistoryTooltip } from "@/components/history-chart/HistoryTooltip";
 import { usePointHover } from "@/hooks/usePointHover";
@@ -31,13 +31,6 @@ const AllSubjectsPlot = lazy(() =>
 
 const PLOT_HEIGHT = "h-80";
 
-// Strong colors first so the first lines read well on white.
-const LINE_COLOR_ORDER = [1, 4, 3, 5, 2, 8, 7, 6];
-
-function lineColor(index) {
-    return resolveColor(getCriteriaColor(LINE_COLOR_ORDER[index % LINE_COLOR_ORDER.length]));
-}
-
 // enrolments: this semester's (GET /api/enrolments); undefined while they
 // load, which shows the chart's shape. initialTerm: "prelim" etc.
 // onAddSubject(): opens the add-subject form (the empty state's button).
@@ -52,7 +45,7 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
 
     const courses = getCoursesHistory(enrolments, termKey).map((course, index) => ({
         ...course,
-        color: lineColor(index),
+        color: resolveColor(getSubjectColor(index)),
     }));
     const visible = courses.filter((course) => !hiddenIds.has(course.enrolmentId));
     const plotted = visible.filter((course) => course.points.length > 0);
@@ -124,24 +117,13 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
             }
             contentClassName="flex flex-col gap-3"
             actions={
-                <ToggleGroup
-                    aria-label="Term shown"
-                    value={[termKey]}
-                    onValueChange={(value) => {
-                        if (value[0]) setTermKey(value[0]);
-                    }}
-                    className="flex-wrap gap-0.5 rounded-full border border-border bg-muted p-0.5"
-                >
-                    {TERMS.map((term) => (
-                        <ToggleGroupItem
-                            key={term.key}
-                            value={term.key}
-                            className="rounded-full px-3.5 font-normal text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                        >
-                            {term.label}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
+                <SegmentedToggle
+                    label="Term shown"
+                    value={termKey}
+                    onChange={setTermKey}
+                    options={TERMS.map((term) => ({ value: term.key, label: term.label }))}
+                    className="bg-background"
+                />
             }
         >
             {enrolments === undefined ? (
@@ -188,11 +170,11 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
                                 pressed={!hiddenIds.has(course.enrolmentId)}
                                 onPressedChange={() => toggle(course.enrolmentId)}
                                 title={course.subjectName}
-                                className="group/chip rounded-full bg-card px-3 font-normal text-muted-foreground aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-foreground"
+                                style={{ "--chip-color": course.color }}
+                                className="group/chip rounded-full bg-card px-3 font-normal text-muted-foreground aria-pressed:border-(--chip-color) aria-pressed:bg-card aria-pressed:text-foreground"
                             >
                                 <i
                                     className="size-2.5 rounded-full bg-(--chip-color) opacity-35 group-aria-pressed/chip:opacity-100"
-                                    style={{ "--chip-color": course.color }}
                                     aria-hidden="true"
                                 />
                                 {course.subjectCode}

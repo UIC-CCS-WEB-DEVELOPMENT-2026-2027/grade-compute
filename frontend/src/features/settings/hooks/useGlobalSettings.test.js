@@ -12,7 +12,7 @@ import {
     DISPLAY_STORAGE_KEY,
     clearDisplayPreferences,
     setDisplayPreferences,
-} from "@/features/settings/hooks/useDisplayPreferences";
+} from "@/hooks/useDisplayPreferences";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { NETWORK_ERROR, TEST_PROFILE, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -194,6 +194,47 @@ describe("Easier reading (F21)", () => {
         await act(() => result.current.toggleEasierReading());
         expect(result.current.easierReading).toBe(false);
         expect(document.documentElement.hasAttribute("data-reading")).toBe(false);
+        expect(result.current.statusMessage).not.toBe("");
+    });
+});
+
+describe("Simple view (F29)", () => {
+    afterEach(() => clearDisplayPreferences());
+
+    it("saves only the view, so Easier reading keeps its value", async () => {
+        setDisplayPreferences({ reading: "easier" });
+        const { server, result } = await renderSettings({
+            "PATCH /profile": ({ body }) => ({
+                data: {
+                    ...TEST_PROFILE,
+                    displayPreferences: { reading: "easier", ...body.displayPreferences },
+                },
+            }),
+        });
+        expect(result.current.simpleView).toBe(false);
+
+        await act(() => result.current.toggleSimpleView());
+        expect(server.callsTo("PATCH", "/profile")[0].body).toEqual({
+            displayPreferences: { view: "simple" },
+        });
+        expect(result.current.simpleView).toBe(true);
+        expect(result.current.easierReading).toBe(true);
+    });
+
+    it("turns it off with null", async () => {
+        setDisplayPreferences({ view: "simple" });
+        const { server, result } = await renderSettings();
+        await act(() => result.current.toggleSimpleView());
+        expect(server.callsTo("PATCH", "/profile")[0].body).toEqual({
+            displayPreferences: { view: null },
+        });
+        expect(result.current.simpleView).toBe(false);
+    });
+
+    it("stays as it was when the save fails, with the API's message", async () => {
+        const { result } = await renderSettings({ "PATCH /profile": () => NETWORK_ERROR });
+        await act(() => result.current.toggleSimpleView());
+        expect(result.current.simpleView).toBe(false);
         expect(result.current.statusMessage).not.toBe("");
     });
 });

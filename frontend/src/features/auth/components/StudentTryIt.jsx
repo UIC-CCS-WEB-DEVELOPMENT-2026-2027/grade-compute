@@ -91,7 +91,7 @@ export function StudentTryIt({ criteria, target, onCriterionChange, onTargetChan
                 />
             </Field>
             <dl
-                className="m-0 grid gap-3 rounded-lg bg-muted p-3 sm:grid-cols-2"
+                className="m-0 grid gap-3 rounded-lg border border-primary/20 bg-secondary px-4 py-3 sm:grid-cols-2"
                 aria-live="polite"
             >
                 <div className="flex flex-col gap-0.5">

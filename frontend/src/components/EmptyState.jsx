@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 // smaller padding inside a table).
 export function EmptyState({ title, description, actions, icon: Icon, className }) {
     return (
-        <Empty className={cn("border border-border", className)}>
+        <Empty className={cn("border border-dashed border-border", className)}>
             <EmptyHeader>
                 {Icon && (
                     <EmptyMedia variant="icon">

@@ -66,6 +66,7 @@ async function renderRecords({ enrolment = makeEnrolment(), questions = [], rout
                 enrolment={enrolment}
                 onEnrolmentChange={() => {}}
                 onRefused={onRefused}
+                termKey="prelim"
                 term="Prelim"
             />
         </MemoryRouter>,

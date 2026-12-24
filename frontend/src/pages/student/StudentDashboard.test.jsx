@@ -3,7 +3,7 @@
 // their loading and couldn't-load states, its empty states (F23, F2a;
 // T-JM-20), and adding a subject.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
@@ -13,12 +13,18 @@ import { StudentDashboard } from "./StudentDashboard";
 
 setupBrowserTests();
 
+function ShowAddress() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="address">{pathname + search}</p>;
+}
+
 function renderPage(routes = studentRoutes()) {
     const server = fakeApi(routes);
     render(
         <MemoryRouter>
             <RequireStudent>
                 <StudentDashboard />
+                <ShowAddress />
             </RequireStudent>
         </MemoryRouter>,
     );
@@ -61,6 +67,38 @@ describe("the current semester's subjects", () => {
     });
 });
 
+describe("the grade history chart", () => {
+    it("shows the same data as a table, whose tasks open", async () => {
+        renderPage();
+        fireEvent.click(await screen.findByRole("button", { name: "Show as a table" }));
+        const table = await screen.findByRole("table", { name: /^IT101 Computer Systems/ });
+        fireEvent.click(within(table).getAllByRole("button", { name: "Open task" })[0]);
+        expect(screen.getByTestId("address").textContent).toMatch(
+            /^\/student\/subject\/101\?term=prelim&task=/,
+        );
+    });
+
+    it("shows and hides each subject with its chip, and all at once", async () => {
+        renderPage();
+        const chips = await screen.findByRole("group", { name: "Subjects shown in the chart" });
+        const chip = within(chips).getByRole("button", { name: /^IT101/ });
+        expect(chip.getAttribute("aria-pressed")).toBe("true");
+        fireEvent.click(chip);
+        expect(chip.getAttribute("aria-pressed")).toBe("false");
+        fireEvent.click(within(chips).getByRole("button", { name: "Show all" }));
+        expect(chip.getAttribute("aria-pressed")).toBe("true");
+        fireEvent.click(within(chips).getByRole("button", { name: "Hide all" }));
+        expect(chip.getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("switches the term", async () => {
+        renderPage();
+        const terms = await screen.findByRole("group", { name: "Term shown" });
+        fireEvent.click(within(terms).getByRole("button", { name: "Finals" }));
+        expect(screen.getByRole("heading", { name: "Finals Grade History" })).toBeTruthy();
+    });
+});
+
 describe("Recent Updates", () => {
     it("shows that there are no updates yet instead of sample ones", () => {
         renderPage();
@@ -86,12 +124,12 @@ describe("grade history for a new student", () => {
     it("opens the add-subject form with focus on its first field", async () => {
         renderPage(newStudent());
         await screen.findByText("No grade history yet");
-        expect(screen.queryByText("New Subject Request")).toBeNull();
+        expect(screen.queryByText("New subject")).toBeNull();
 
         const history = screen.getByRole("region", { name: "Prelim Grade History" });
         fireEvent.click(within(history).getByRole("button", { name: "Add subject" }));
 
-        expect(screen.getByText("New Subject Request")).toBeTruthy();
+        expect(screen.getByText("New subject")).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
     });
 
@@ -101,7 +139,7 @@ describe("grade history for a new student", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "+ Add subject" }));
 
-        expect(screen.getByText("New Subject Request")).toBeTruthy();
+        expect(screen.getByText("New subject")).toBeTruthy();
         expect(document.activeElement).not.toBe(screen.getByLabelText("Subject code"));
     });
 });
@@ -138,7 +176,7 @@ describe("adding a subject (F4)", () => {
             programSection: "BSIT-2A",
             computationRuleId: 1,
         });
-        expect(screen.queryByText("New Subject Request")).toBeNull();
+        expect(screen.queryByText("New subject")).toBeNull();
     });
 
     it("shows the API's message under its field", async () => {

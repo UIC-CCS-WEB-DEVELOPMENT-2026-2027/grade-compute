@@ -42,10 +42,14 @@ class AuthController extends Controller
                 'role' => $data['role'],
                 'status' => 'active',
             ]);
-            $user->profile()->create(match ($data['role']) {
-                'student' => ['program_section' => self::NEW_STUDENT_SECTION],
-                default => [],
-            });
+            $user->profile()->create([
+                ...match ($data['role']) {
+                    'student' => ['program_section' => self::NEW_STUDENT_SECTION],
+                    default => [],
+                },
+                // Only real choices, as PATCH /api/profile keeps them.
+                'display_preferences' => array_filter($data['displayPreferences'] ?? []) ?: null,
+            ]);
 
             return $user;
         });

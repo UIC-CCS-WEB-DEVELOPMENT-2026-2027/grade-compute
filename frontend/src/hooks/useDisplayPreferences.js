@@ -1,4 +1,4 @@
-// The display choices of F21 (spec/features.md), shared by every screen.
+// The display choices of F21 and F29 (spec/features.md), shared by every screen.
 // They are saved on the account (profiles.display_preferences, spec/api.md
 // §5.2), and this browser keeps a copy (compugrade-display) so the first
 // screen, the sign-in page included, draws with them:
@@ -8,7 +8,8 @@
 // - Signing out keeps the copy; Delete my account removes it
 //   (clearDisplayPreferences).
 // Each option is an attribute on <html> that index.css switches on, for
-// example data-reading="easier" (Easier reading).
+// example data-reading="easier" (Easier reading) or data-view="simple" (Simple
+// view, which only a student's screens follow: isSimpleView).
 import { useSyncExternalStore } from "react";
 import { isFresh, loadShared, peekCached } from "@/services/apiCache";
 import { getSession, subscribeSession } from "@/services/auth";
@@ -27,9 +28,18 @@ function readProfile() {
 
 export const DISPLAY_STORAGE_KEY = "compugrade-display";
 
-// Each option, the attribute it sets and the values it may have.
+// Simple view is for students. While the session loads nobody knows the role
+// yet, so this browser's copy counts: a student's reload doesn't change view.
+function isStudentScreen() {
+    const { status, user } = getSession();
+    return user ? user.role === "student" : status === "loading";
+}
+
+// Each option, the attribute it sets, the values it may have and, if it isn't
+// for every screen, when it applies.
 const OPTIONS = {
     reading: { attribute: "data-reading", values: ["easier"] },
+    view: { attribute: "data-view", values: ["simple"], applies: isStudentScreen },
 };
 
 // Only the options and values that exist; anything else is the default.
@@ -56,8 +66,9 @@ const listeners = new Set();
 
 function applyToPage() {
     const root = document.documentElement;
-    for (const [option, { attribute }] of Object.entries(OPTIONS)) {
-        if (preferences[option]) root.setAttribute(attribute, preferences[option]);
+    for (const [option, { attribute, applies }] of Object.entries(OPTIONS)) {
+        if (preferences[option] && (applies?.() ?? true))
+            root.setAttribute(attribute, preferences[option]);
         else root.removeAttribute(attribute);
     }
 }
@@ -88,6 +99,7 @@ export function clearDisplayPreferences() {
 let readFor = null;
 
 function onSessionChange() {
+    applyToPage();
     const { status, user } = getSession();
     if (status !== "signedIn") {
         if (status === "signedOut") readFor = null;
@@ -130,7 +142,20 @@ function getPreferences() {
     return preferences;
 }
 
-// { reading } — re-renders when a choice changes.
+// Whether the screens are in Simple view (F29) now. useSimpleView re-renders
+// with it.
+export function isSimpleView() {
+    return preferences.view === "simple" && isStudentScreen();
+}
+
+// Calls listener after a choice or the session changes. Returns a function
+// that stops it.
+export function subscribeDisplay(listener) {
+    const stops = [subscribe(listener), subscribeSession(listener)];
+    return () => stops.forEach((stop) => stop());
+}
+
+// { reading, view } — re-renders when a choice changes.
 export function useDisplayPreferences() {
     return useSyncExternalStore(subscribe, getPreferences, getPreferences);
 }

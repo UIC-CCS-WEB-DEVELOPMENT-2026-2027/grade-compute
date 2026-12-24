@@ -25,7 +25,7 @@ export function PageShell({
     bare = false,
 }) {
     return (
-        <div className={cn("flex w-full bg-muted", fill || bare ? "h-dvh" : "min-h-screen")}>
+        <div className={cn("flex w-full bg-background", fill || bare ? "h-dvh" : "min-h-screen")}>
             {!bare && <Sidebar />}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 {showHeader && !bare && <Header {...headerProps} />}
