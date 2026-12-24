@@ -34,6 +34,8 @@ export const RELEASES = [
                     "Working in two tabs is safer: a save is checked against the latest records, and a tab follows when you sign in with another account.",
                     "A professor can save an official score while the student is typing their own.",
                     "Typing a score over the maximum no longer saves its first digit.",
+                    "Subjects with Term 1 to Term 3, or one period for the whole course, show their grades and tasks.",
+                    "A score that couldn't be saved stays on the page, with its own Try again, while you type other scores.",
                     "Reloading a page in the middle of a save shows the saved score after a few seconds.",
                     "The grade review tells you when you entered no scores of your own to compare.",
                 ],

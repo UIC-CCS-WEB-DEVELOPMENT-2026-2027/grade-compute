@@ -21,10 +21,6 @@ import { TermTaskRow } from "./TermTaskRow";
 import { useScoreSaver } from "../hooks/useScoreSaver";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
-function termKey(term) {
-    return term.toLowerCase();
-}
-
 // One of a released subject's two groups of tasks (F27), named in words as well
 // as by its mark's color.
 function TaskGroup({ title, description, markClassName, children }) {
@@ -55,7 +51,8 @@ function TaskGroup({ title, description, markClassName, children }) {
 // Sections come from the subject's grading rule: one per deepest criterion
 // (e.g. AT, TLA, Exam, or any custom criterion). Tasks are stored under the
 // criterion's id in each term.
-// enrolment: the subject's record from the API. onEnrolmentChange(update):
+// enrolment: the subject's record from the API. termKey: the term its tasks are
+// stored under. term: the class's own name for it. onEnrolmentChange(update):
 // changes the page's copy, so the gauges and the chart follow at once.
 // Scores are checked and saved by useScoreSaver.
 // Once the final grades are released the tasks are in two groups, and a closed
@@ -63,21 +60,13 @@ function TaskGroup({ title, description, markClassName, children }) {
 // refused because the subject has just closed (403), so the page reads it again.
 // In a professor's class the student can ask about each of the professor's
 // tasks until its grades are finalized, also after the semester (F28).
-export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, term = "Prelim" }) {
+export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, termKey, term }) {
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
-    const {
-        saveError,
-        invalidScoreId,
-        savingScores,
-        unsavedScore,
-        checkScore,
-        saveTaskScore,
-        retry,
-        clearError,
-    } = useScoreSaver({ enrolment, termKey: termKey(term), onEnrolmentChange, onRefused });
-    // The message a wrong score box points to (aria-describedby, AX15).
-    const saveErrorId = useId();
+    const saver = useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused });
+    // The messages wrong score boxes point to (aria-describedby, AX15).
+    const errorIds = useId();
+    const errorIdOf = (task) => `${errorIds}-${task.id}`;
     const titleId = useId();
     // The student's questions about their scores, and the one dialog open about
     // them: { kind: "ask" or "see", task, name, button }. The More button that
@@ -94,14 +83,23 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const rule = enrolment?.rule;
     const criteria = getRuleLeaves(rule);
     const criteriaIds = new Set(criteria.map((criterion) => criterion.id));
-    const currentTerm = studentRecord?.grades?.[termKey(term)] ?? {};
-    const tasksFor = (criterionId) => toTaskList(currentTerm[criterionId]);
+    const currentTerm = studentRecord?.grades?.[termKey] ?? {};
+    const tasksFor = (criterionId) =>
+        toTaskList(currentTerm[criterionId]).map((task) => saver.withUnsaved(criterionId, task));
     // A term with no tasks at all shows one message instead of one per criterion (F23).
     const termIsEmpty = criteria.every((criterion) => tasksFor(criterion.id).length === 0);
 
     // By the class's grade status, and whether the student can still change it.
     const isReleased = !showsExpected(enrolment);
     const canEdit = getClosedMessage(enrolment) === null;
+
+    // What is wrong with the scores of this term, task by task.
+    const problems = criteria.flatMap((criterion) =>
+        tasksFor(criterion.id).flatMap((task) => {
+            const problem = saver.getProblem(criterion.id, task);
+            return problem ? [{ ...problem, criterion, task }] : [];
+        }),
+    );
 
     // Tasks stored under criteria that are no longer in this rule.
     const uncountedTasks = Object.entries(currentTerm)
@@ -110,7 +108,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
 
     // Changes one criterion's tasks in this term, on the page's copy.
     function changeTasks(criterionId, update) {
-        onEnrolmentChange((record) => updateTermTasks(record, termKey(term), criterionId, update));
+        onEnrolmentChange((record) => updateTermTasks(record, termKey, criterionId, update));
     }
 
     // The two groups of a released subject (F27): every task of the professor's,
@@ -155,7 +153,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     <h3 className="hidden">{criterion.path.join(" › ")}</h3>
                     {tasks.length ? (
                         tasks.map((task) => {
-                            const isInvalid = invalidScoreId === `${criterion.id}-${task.id}`;
+                            const isInvalid = saver.getProblem(criterion.id, task) !== null;
                             return (
                                 <TermTaskRow
                                     key={task.id}
@@ -165,9 +163,13 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                     canEdit={canEdit}
                                     zeroEmpty={getRuleSettings(rule).emptyTasks === "zero"}
                                     isInvalid={isInvalid}
-                                    errorId={isInvalid && saveError ? saveErrorId : undefined}
-                                    acceptTyping={(text) => checkScore(criterion.id, task.id, text)}
-                                    onCommit={(text) => saveTaskScore(criterion.id, task.id, text)}
+                                    errorId={isInvalid ? errorIdOf(task) : undefined}
+                                    acceptTyping={(text) =>
+                                        saver.checkScore(criterion.id, task.id, text)
+                                    }
+                                    onCommit={(text) =>
+                                        saver.saveTaskScore(criterion.id, task.id, text)
+                                    }
                                     {...questionProps(task, criterion.name, group)}
                                 />
                             );
@@ -248,7 +250,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                             variant={showAddTask ? "outline" : "default"}
                             className="shrink-0"
                             onClick={() => {
-                                clearError();
+                                saver.clearError();
 
                                 setShowAddTask((shown) => !shown);
                             }}
@@ -302,7 +304,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                 {canEdit && (
                     <AddTaskForm
                         enrolment={enrolment}
-                        termKey={termKey(term)}
+                        termKey={termKey}
                         criteria={criteria}
                         open={showAddTask}
                         focusRequest={taskFormFocus}
@@ -334,7 +336,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                                     <Button
                                         type="button"
                                         onClick={() => {
-                                            clearError();
+                                            saver.clearError();
 
                                             setShowAddTask(true);
                                             setTaskFormFocus((count) => count + 1);
@@ -378,27 +380,38 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     </p>
                 )}
 
-                {canEdit && saveError && (
-                    <div className="flex flex-wrap items-center gap-2 px-(--card-spacing) py-3">
-                        <p
-                            id={saveErrorId}
-                            className="m-0 type-small text-destructive"
-                            role="alert"
+                {canEdit &&
+                    problems.map(({ criterion, task, message, canRetry }) => (
+                        <div
+                            key={errorIdOf(task)}
+                            className="flex flex-wrap items-center gap-2 px-(--card-spacing) py-3"
                         >
-                            {saveError}
-                        </p>
-                        {unsavedScore && (
-                            <Button type="button" variant="outline" size="sm" onClick={retry}>
-                                Try again
-                            </Button>
-                        )}
-                    </div>
-                )}
+                            <p
+                                id={errorIdOf(task)}
+                                className="m-0 type-small wrap-anywhere text-destructive"
+                                role="alert"
+                            >
+                                {/* One message is about the one marked box; more need names. */}
+                                {problems.length > 1 && `${taskName(task, criterion.name)}: `}
+                                {message}
+                            </p>
+                            {canRetry && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => saver.retry(criterion.id, task.id)}
+                                >
+                                    Try again
+                                </Button>
+                            )}
+                        </div>
+                    ))}
                 <p
                     role="status"
                     className="m-0 px-(--card-spacing) py-3 type-small text-muted-foreground empty:hidden"
                 >
-                    {savingScores > 0 ? "Saving…" : ""}
+                    {saver.savingScores > 0 ? "Saving…" : ""}
                 </p>
                 <Collapsible
                     open={showBreakdown}

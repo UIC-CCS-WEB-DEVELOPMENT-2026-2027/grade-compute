@@ -1,11 +1,11 @@
 // My Goal's third step (F29): what the goal needs, in one sentence, with each
 // open task's own number.
 import { Link } from "react-router-dom";
-import { BookOpenIcon, RotateCcwIcon, TargetIcon } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { BookOpenIcon, TargetIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getGoalText, getGuessedText } from "../lib/simpleText";
+import { GoalNotSaved } from "./GoalNotSaved";
 
 // eyebrow: "Ethics · My goal 85%". answer: getGoalAnswer's. isOwnSubject: no
 // teacher's class. saveError: why the goal wasn't saved, or null. onRetry():
@@ -54,25 +54,7 @@ export function GoalAnswer({
                     </Link>
                 </div>
             </section>
-            {saveError && (
-                <Alert variant="destructive" className="p-4">
-                    <AlertDescription className="flex flex-wrap items-center gap-3">
-                        <span>
-                            <strong className="font-semibold">Your goal wasn&apos;t saved.</strong>{" "}
-                            {saveError}
-                        </span>
-                        <Button
-                            variant="outline"
-                            onClick={onRetry}
-                            disabled={isSaving}
-                            className="text-foreground"
-                        >
-                            <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-                            Try again
-                        </Button>
-                    </AlertDescription>
-                </Alert>
-            )}
+            {saveError && <GoalNotSaved error={saveError} onRetry={onRetry} isSaving={isSaving} />}
             {answer.tasks.length > 0 && (
                 <section aria-labelledby="goal-tasks" className="flex flex-col gap-4">
                     <h2 id="goal-tasks" className="m-0 type-section-title text-foreground">

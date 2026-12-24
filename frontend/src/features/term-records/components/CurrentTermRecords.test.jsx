@@ -30,6 +30,7 @@ function Harness({ initial, term }) {
             <CurrentTermRecords
                 enrolment={enrolment}
                 onEnrolmentChange={setEnrolment}
+                termKey={term.toLowerCase()}
                 term={term}
             />
         </MemoryRouter>
@@ -260,6 +261,38 @@ describe("entering a self-reported score", () => {
         await vi.waitFor(() => expect(task("TLA", "TLA-1").studentReportedScore).toBe(70));
         expect(server.callsTo("PUT", "/enrolments/101/scores/TLA-1")).toHaveLength(2);
         expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("keeps each score that wasn't saved, with its own Try again", async () => {
+        let reachable = false;
+        const server = renderRecords({
+            routes: {
+                "PUT /enrolments/:id/scores/:taskId": (request) =>
+                    reachable ? answerScore(request) : NETWORK_ERROR,
+            },
+        });
+        await commit(screen.getByLabelText(TLA_1), "70");
+        await commit(screen.getByLabelText(AT_2), "44");
+
+        const alerts = await screen.findAllByRole("alert");
+        expect(alerts.map((alert) => alert.textContent)).toEqual([
+            "AT 2 - Pop Quiz: CompUGrade can't be reached. Check your connection and try again.",
+            "TLA 1 - Lab Exercise 1: CompUGrade can't be reached. Check your connection and try again.",
+        ]);
+        const describedBy = screen.getByLabelText(TLA_1).getAttribute("aria-describedby");
+        expect(describedBy).toBe(alerts[1].id);
+
+        reachable = true;
+        await act(async () => {
+            fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[1]);
+        });
+        await vi.waitFor(() =>
+            expect(server.callsTo("PUT", "/enrolments/101/scores/TLA-1")).toHaveLength(2),
+        );
+        expect(server.callsTo("PUT", "/enrolments/101/scores/AT-2")).toHaveLength(1);
+        expect(screen.getByRole("alert").textContent).toBe(
+            "CompUGrade can't be reached. Check your connection and try again.",
+        );
     });
 });
 

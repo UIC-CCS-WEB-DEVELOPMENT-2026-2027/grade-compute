@@ -3,7 +3,6 @@
 import { PlusIcon } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
-import { useScoreSaver } from "@/features/term-records/hooks/useScoreSaver";
 import { taskName } from "@/features/term-records/lib/taskText";
 import { toTaskList } from "@/lib/grades";
 import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
@@ -12,24 +11,29 @@ import { AskTeacher } from "./AskTeacher";
 import { SimpleScoreRow } from "./SimpleScoreRow";
 
 // criteria: the rule's deepest ones. questions: the student's about this
-// subject. onEnrolmentChange(update) and onRefused(): as useScoreSaver's.
+// subject. saver: the page's useScoreSaver, so a score that wasn't saved is
+// still there after another term. onRefused(): the subject has just closed.
 // onAddTask(): opens the form for a task of the student's own.
 export function SimpleScores({
     enrolment,
     termKey,
     criteria,
     questions,
-    onEnrolmentChange,
+    saver,
     onRefused,
     onAddTask,
 }) {
-    const saver = useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused });
     const canEdit = getClosedMessage(enrolment) === null;
     const isReleased = !showsExpected(enrolment);
     const zeroEmpty = getRuleSettings(enrolment.rule).emptyTasks === "zero";
     const termGrades = enrolment.grades?.[termKey] ?? {};
     const groups = criteria
-        .map((criterion) => ({ criterion, tasks: toTaskList(termGrades[criterion.id]) }))
+        .map((criterion) => ({
+            criterion,
+            tasks: toTaskList(termGrades[criterion.id]).map((task) =>
+                saver.withUnsaved(criterion.id, task),
+            ),
+        }))
         .filter(({ tasks }) => tasks.length > 0);
     // Tasks stored under criteria that are no longer in this rule.
     const counted = new Set(criteria.map(({ id }) => id));
@@ -70,8 +74,7 @@ export function SimpleScores({
                     <ul className="m-0 flex list-none flex-col gap-3 p-0">
                         {tasks.map((task) => {
                             const name = taskName(task, criterion.name);
-                            const isWrong = saver.invalidScoreId === `${criterion.id}-${task.id}`;
-                            const isUnsaved = isWrong && saver.unsavedScore?.taskId === task.id;
+                            const problem = saver.getProblem(criterion.id, task);
                             return (
                                 <SimpleScoreRow
                                     key={task.id}
@@ -80,14 +83,19 @@ export function SimpleScores({
                                     canEdit={canEdit}
                                     isReleased={isReleased}
                                     zeroEmpty={zeroEmpty}
-                                    error={isWrong ? saver.saveError : ""}
+                                    error={problem?.message ?? ""}
                                     acceptTyping={(text) =>
                                         saver.checkScore(criterion.id, task.id, text)
                                     }
                                     onSave={(text) =>
                                         saver.saveTaskScore(criterion.id, task.id, text)
                                     }
-                                    onRetry={isUnsaved ? saver.retry : null}
+                                    whenSaved={() => saver.whenSaved(criterion.id, task.id)}
+                                    onRetry={
+                                        problem?.canRetry
+                                            ? () => saver.retry(criterion.id, task.id)
+                                            : null
+                                    }
                                 >
                                     <AskTeacher
                                         enrolment={enrolment}

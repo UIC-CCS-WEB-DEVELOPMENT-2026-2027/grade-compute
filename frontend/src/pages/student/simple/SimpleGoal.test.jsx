@@ -350,6 +350,81 @@ describe("saving", () => {
         expect(screen.getByText("Ethics · My goal 90%")).toBeTruthy();
     });
 
+    const twoTerms = () =>
+        makeSubject({
+            gradingPeriods: null,
+            midterm: { Q: [task(9, "Quiz 9", 15), task(10, "Quiz 10", null)] },
+        });
+    // Prelim's goal is on its way when Midterm's is chosen. The two can be the
+    // same number.
+    async function chooseInBothTerms(goal) {
+        const answers = [];
+        const server = await renderAt(GOAL, {
+            enrolments: [twoTerms()],
+            routes: {
+                "PATCH /enrolments/:id/terms/:term": ({ body }) =>
+                    new Promise((resolve) =>
+                        answers.push((answer = { data: body }) => resolve(answer)),
+                    ),
+            },
+        });
+        await choose(85);
+        fireEvent.click(screen.getByRole("button", { name: "Try another goal" }));
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        await choose(goal);
+        return { server, answers };
+    }
+
+    it.each([85, 90])("saves the goals of two terms, each in its own (%i)", async (goal) => {
+        const { server, answers } = await chooseInBothTerms(goal);
+        const status = () => main().getByRole("status").textContent;
+        expect(status()).toBe("Saving your goal…");
+        await act(async () => answers[0]());
+        expect(status()).toBe("Saving your goal…");
+        await waitFor(() => expect(patches(server)).toHaveLength(2));
+        await act(async () => answers[1]());
+        expect(status()).toBe("Your goal is saved.");
+        expect(patches(server).map(({ url, body }) => [url, body.desiredFinalGrade])).toEqual([
+            ["/enrolments/7/terms/prelim", 85],
+            ["/enrolments/7/terms/midterm", goal],
+        ]);
+    });
+
+    it("doesn't show another term's error, and still has it in that term", async () => {
+        const { answers } = await chooseInBothTerms(90);
+        await act(async () => answers[0](NETWORK_ERROR));
+        await waitFor(() => expect(answers).toHaveLength(2));
+        await act(async () => answers[1]());
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(main().getByRole("status").textContent).toBe("Your goal is saved.");
+
+        fireEvent.click(screen.getByRole("button", { name: "Try another goal" }));
+        expect(screen.getByRole("button", { pressed: true, name: /goal/ }).textContent).toContain(
+            "90",
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Prelim" }));
+        expect(screen.getByRole("alert").textContent).toContain("Your goal wasn't saved.");
+    });
+
+    it("stays in its term when another one gets a score", async () => {
+        let hasMidterm = false;
+        await renderAt("/student/subject/7/sandbox", {
+            enrolments: [{ ...twoTerms(), grades: { prelim: { Q: QUIZZES } } }],
+            routes: {
+                "GET /enrolments/:id": () => ({
+                    data: hasMidterm
+                        ? twoTerms()
+                        : { ...twoTerms(), grades: { prelim: { Q: QUIZZES } } },
+                }),
+            },
+        });
+        expect(screen.getByRole("button", { name: "Prelim", pressed: true })).toBeTruthy();
+        hasMidterm = true;
+        await choose(90);
+        await settle();
+        expect(screen.getByText("Ethics · Prelim · My goal 90%")).toBeTruthy();
+    });
+
     it("shows the subject closed when it closes meanwhile", async () => {
         let isClosed = false;
         await renderAt(GOAL, {

@@ -25,7 +25,8 @@ function getNote(task, { canEdit, isReleased, zeroEmpty }) {
 // isReleased and zeroEmpty: how a missing teacher's score counts.
 // error: what is wrong with this task's score, if anything. acceptTyping(text):
 // false for a text that can't be saved. onSave(text): resolves to true once saved.
-// onRetry: for a score that couldn't reach the API. children: Ask my teacher.
+// whenSaved(): resolves to true if the score in the box is saved. onRetry: for a
+// score that couldn't reach the API. children: Ask my teacher.
 export function SimpleScoreRow({
     task,
     name,
@@ -35,22 +36,26 @@ export function SimpleScoreRow({
     error,
     acceptTyping,
     onSave,
+    whenSaved,
     onRetry,
     children,
 }) {
     const errorId = useId();
     const boxRef = useRef(null);
-    const isSaving = useRef(false);
+    // The save on its way, if any: only the latest one's answer counts.
+    const saving = useRef(null);
     // "typing" (nothing to say), "saving" or "saved".
     const [status, setStatus] = useState("typing");
     const isLocked = hasOfficialScore(task);
     const hasBox = canEdit && !isLocked;
 
     async function save(send) {
-        isSaving.current = true;
+        const current = {};
+        saving.current = current;
         setStatus("saving");
         const ok = await send();
-        isSaving.current = false;
+        if (saving.current !== current) return;
+        saving.current = null;
         setStatus(ok ? "saved" : "typing");
     }
 
@@ -59,10 +64,10 @@ export function SimpleScoreRow({
         // saves what was typed.
         const box = boxRef.current?.querySelector("input");
         if (document.activeElement === box) box.blur();
-        if (isSaving.current) return;
+        if (saving.current) return;
         if (onRetry) save(onRetry);
         else if (error || !hasOwnScore(task)) box?.focus();
-        else setStatus("saved");
+        else save(whenSaved);
     }
 
     return (
