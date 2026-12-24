@@ -27,6 +27,17 @@ a Help page.
 - Saving many scores, or acknowledging many questions, within a minute no longer reaches the API's
   request limit; a page that couldn't refresh says it may be out of date
 - Opening a task from a chart highlights it the first time too
+- Two tabs or two people changing the same thing at once: every save is checked again against what
+  is saved at that moment, so a finalized class can't change, a reply isn't written over, and the
+  second save gets a message instead of an error
+- A student typing their own score no longer makes the professor's save of that task fail
+- A tab follows when another tab signs in with a different account, so nothing is saved to the
+  wrong one
+- A score over the maximum saves nothing: 25 out of 20 no longer saves the 2
+- A page reloaded in the middle of a save shows the saved value after a few seconds
+- The grade review says so when a student entered no scores of their own to compare
+- The greeting uses a professor's first name, not "Prof.", and old wording about requests,
+  verification and simulated sessions is gone
 
 <details>
 <summary><b>[1.4.0] – 2026-12-24</b> — A semester that ends properly</summary>

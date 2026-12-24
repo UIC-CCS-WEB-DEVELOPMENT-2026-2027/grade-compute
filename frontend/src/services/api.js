@@ -11,14 +11,24 @@
 //   server…" after 5 seconds (useApiData, useApiAction).
 // - A read is retried once after a network error or a 502, 503 or 504. A
 //   write never is: it may have reached the server and lost its answer.
+// - A reload while a write is on its way: the page reads everything again, and
+//   once more after 3 seconds, when the server has finished saving.
 // - 401 and 419 call the handler the app registers with onSessionExpired,
 //   which sends the user to sign in and back (spec/api.md §4).
 import axios from "axios";
-import { clearCache } from "@/services/apiCache";
+import {
+    clearCache,
+    finishWrite,
+    forgetCutOffWrite,
+    startWrite,
+    wasWriteCutOff,
+} from "@/services/apiCache";
 
 const API_TIMEOUT_MS = 20_000;
 const WAKING_TIMEOUT_MS = 90_000;
 export const SLOW_AFTER_MS = 5_000;
+
+const REREAD_AFTER_MS = 3_000;
 
 // The free host sleeps after about 15 minutes without traffic.
 const HOST_AWAKE_FOR_MS = 10 * 60 * 1000;
@@ -80,22 +90,34 @@ export function notifyDataChanged(changed = null) {
     window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT, { detail: { changed } }));
 }
 
+if (wasWriteCutOff()) {
+    setTimeout(() => {
+        forgetCutOffWrite();
+        notifyDataChanged();
+    }, REREAD_AFTER_MS);
+}
+
 function isHostAwake(now = Date.now()) {
     return lastAnswerAt !== null && now - lastAnswerAt < HOST_AWAKE_FOR_MS;
 }
 
 api.interceptors.request.use(async (config) => {
     if (!config.timeout) config.timeout = isHostAwake() ? API_TIMEOUT_MS : WAKING_TIMEOUT_MS;
-    if (!isRead(config)) await ensureCsrfCookie();
+    if (!isRead(config)) {
+        await ensureCsrfCookie();
+        startWrite();
+    }
     return config;
 });
 
 api.interceptors.response.use(
     (response) => {
         lastAnswerAt = Date.now();
+        if (!isRead(response.config)) finishWrite();
         return response;
     },
     async (error) => {
+        if (error.config && !isRead(error.config)) finishWrite();
         if (axios.isCancel(error) || !error.config) throw error;
         if (error.response) lastAnswerAt = Date.now();
 

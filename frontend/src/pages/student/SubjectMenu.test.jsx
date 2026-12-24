@@ -39,7 +39,7 @@ describe("SubjectMenu", () => {
     it("opens the form with focus in it, then drops the query", () => {
         renderPage("/student/subject?add=subject");
 
-        expect(screen.getByText("New Subject Request")).toBeTruthy();
+        expect(screen.getByText("New subject")).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
         expect(screen.getByTestId("search").textContent).toBe("");
     });
@@ -56,7 +56,7 @@ describe("SubjectMenu", () => {
         renderPage("/student/subject");
 
         await screen.findByRole("link", { name: "Open IT101" });
-        expect(screen.queryByText("New Subject Request")).toBeNull();
+        expect(screen.queryByText("New subject")).toBeNull();
     });
 
     describe("semesters (F27, T-JM-121)", () => {

@@ -267,9 +267,22 @@ describe("my scores", () => {
         fireEvent.change(box("Quiz 2"), { target: { value: "25" } });
         const alert = within(row("Quiz 2")).getByRole("alert");
         expect(alert.textContent).toBe("Enter a score between 0 and 20.");
-        expect(box("Quiz 2").value).toBe("");
+        expect(box("Quiz 2").value).toBe("25");
         expect(box("Quiz 2").getAttribute("aria-describedby")).toContain(alert.id);
         expect(puts(server)).toHaveLength(0);
+    });
+
+    it("doesn't save the 2 of a refused 25", async () => {
+        const { server } = await renderPage(makeSubject({ prelim: QUIZZES }));
+        fireEvent.change(box("Quiz 2"), { target: { value: "2" } });
+        fireEvent.change(box("Quiz 2"), { target: { value: "25" } });
+        await press(saveButton("Quiz 2"), box("Quiz 2"));
+
+        expect(puts(server)).toHaveLength(0);
+        expect(within(row("Quiz 2")).getByRole("alert").textContent).toBe(
+            "Enter a score between 0 and 20.",
+        );
+        expect(screen.queryByText("Score saved!")).toBeNull();
     });
 
     it("goes back to the old score when the API refuses it", async () => {
@@ -406,6 +419,21 @@ describe("once the grades are released", () => {
                 "Nothing to check! None of your scores are different from your teacher's.",
             ),
         ).toBeTruthy();
+    });
+
+    it("says there is nothing to compare without a score of the student's own", async () => {
+        const none = withGradeStatus(
+            makeSubject({ prelim: { Q: [task(1, "Quiz 1", 15, null)] } }),
+            "under_review",
+            { releasedAt: "2026-11-01T00:00:00Z" },
+        );
+        await renderPage(none);
+        expect(
+            screen.getByText(
+                "You didn't add any scores of your own, so there is nothing to compare.",
+            ),
+        ).toBeTruthy();
+        expect(screen.queryByText(/Nothing to check/)).toBeNull();
     });
 
     it("says when and why the teacher reopened them", async () => {

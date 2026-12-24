@@ -31,6 +31,11 @@ export const RELEASES = [
                 [
                     "Saving many scores within a minute no longer shows a message about too many requests.",
                     "Clicking a point on the Dashboard's chart highlights its task the first time too.",
+                    "Working in two tabs is safer: a save is checked against the latest records, and a tab follows when you sign in with another account.",
+                    "A professor can save an official score while the student is typing their own.",
+                    "Typing a score over the maximum no longer saves its first digit.",
+                    "Reloading a page in the middle of a save shows the saved score after a few seconds.",
+                    "The grade review tells you when you entered no scores of your own to compare.",
                 ],
             ],
         ],

@@ -47,6 +47,25 @@ test("a subject from adding it to removing it", async ({ page }) => {
     await expect(page.getByLabel(/^Private score for .*Recitation$/)).toHaveValue("20");
     await expect(page.getByLabel("Prelim target grade")).toHaveValue("85");
 
+    // Reloaded while a score is still being saved, the page shows it once the
+    // server is done: here it gets the save only after the new page has read
+    // the old score.
+    let savedLate;
+    await page.route("**/api/enrolments/*/scores/*", (route) => {
+        savedLate = new Promise((resolve) => {
+            setTimeout(() => resolve(route.fetch()), 2_000);
+        });
+    });
+    await score.fill("23");
+    const sent = page.waitForRequest((request) => request.method() === "PUT");
+    await score.press("Enter");
+    await sent;
+    await page.reload();
+    await expect(score).toHaveValue("20");
+    expect((await savedLate).status()).toBe(200);
+    await expect(score).toHaveValue("23", { timeout: 6_000 });
+    await page.unroute("**/api/enrolments/*/scores/*");
+
     // The sandbox keeps its plan across a reload.
     await page.getByRole("link", { name: "Target grade sandbox" }).click();
     const upcoming = page.getByLabel(/^Upcoming AT tasks/);

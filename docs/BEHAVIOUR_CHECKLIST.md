@@ -162,8 +162,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | H1 | Weight summary | "70% Classwork (70% AT + 30% TLA)" + "30% Exam (Prelim tasks)" |
 | H2 | AT 1 - Chapter 4 Quiz | "18 / 20", "Locked · Official". No input |
 | H3 | TLA 1: type 55, then blur | Saved as the self-reported score. The expected gauge and chart update. Nothing is saved while typing |
-| H4 | Type 101, -1, abc or 0100 into a /100 task | The keystroke is rejected. "Enter a score between 0 and 100." The box is marked invalid |
-| H5 | AT 2 (/50): type 50.5 | Rejected: scores are whole numbers. "Enter a score between 0 and 50." |
+| H4 | Type 101, -1, abc or 0100 into a /100 task | What was typed stays in the box, marked invalid: "Enter a score between 0 and 100." Leaving the box saves nothing (not the 10 of 101 either) and brings the saved score back |
+| H5 | AT 2 (/50): type 50.5 | Refused the same way: scores are whole numbers. "Enter a score between 0 and 50." |
 | H6 | Clear AT 2 and blur | The score is cleared. The expected grade changes |
 | H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits |
 | H8 | Add "Recitation", max 25, criterion AT | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |

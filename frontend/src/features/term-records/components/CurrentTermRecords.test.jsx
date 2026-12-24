@@ -159,14 +159,14 @@ describe("entering a self-reported score", () => {
         }
     });
 
-    it("rejects the keystroke and explains why when the text is not a valid score", () => {
+    it("keeps what was typed and explains why when the text is not a valid score", () => {
         renderRecords();
         const input = screen.getByLabelText(TLA_1);
         type(input, "50");
 
         for (const text of ["101", "50.5", "5.", "-1", "abc", "1e1", "5 ", "0100", "1,5"]) {
             type(input, text);
-            expect(input.value).toBe("50");
+            expect(input.value).toBe(text);
             expect(input.getAttribute("aria-invalid")).toBe("true");
             expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 100.");
             // The box points to its message, so it's read out again on return (AX15).
@@ -180,15 +180,38 @@ describe("entering a self-reported score", () => {
         expect(input.hasAttribute("aria-describedby")).toBe(false);
     });
 
+    it("saves nothing when the last keystroke was refused, not even what was typed before it", async () => {
+        const server = renderRecords();
+        const input = screen.getByLabelText(AT_2);
+        // 75 out of 50: the 7 is taken, the 75 refused.
+        type(input, "7");
+        type(input, "75");
+        await act(async () => fireEvent.blur(input));
+
+        expect(server.callsTo("PUT", "/enrolments/101/scores/AT-2")).toHaveLength(0);
+        expect(input.value).toBe("45");
+        expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 50.");
+
+        // Corrected before leaving, it's saved.
+        type(input, "7");
+        type(input, "75");
+        await commit(input, "35");
+        await vi.waitFor(() =>
+            expect(server.callsTo("PUT", "/enrolments/101/scores/AT-2")[0]?.body).toEqual({
+                studentReportedScore: "35",
+            }),
+        );
+    });
+
     it("uses the task’s own max score and digit count", () => {
         renderRecords();
         const input = screen.getByLabelText(AT_2);
         type(input, "51");
-        expect(input.value).toBe("45");
         expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 50.");
         type(input, "050");
-        expect(input.value).toBe("45");
+        expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 50.");
         type(input, "50");
+        expect(screen.queryByRole("alert")).toBeNull();
         expect(input.value).toBe("50");
     });
 

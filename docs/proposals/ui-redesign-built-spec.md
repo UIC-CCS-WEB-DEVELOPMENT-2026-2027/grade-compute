@@ -1,8 +1,7 @@
-# The redesign is built: spec text to approve (T-JM-143)
+# The redesign is built: spec text (T-JM-143)
 
-**None of this is the spec yet.** It is written into `SPEC.md` and `spec/` only through the protocol
-in `AGENTS.md` §2: the owner approves it, then confirms once more. It should go in before the
-redesign branch is merged into `main`, so the spec and the live app say the same thing.
+**Applied on 2026-12-24**, after the owner approved and confirmed it (`AGENTS.md` §2). Kept as the
+record of the change.
 
 Nothing here changes what the app does. Part 1 turns `[PLANNED]` into `[BUILT]`, part 2 corrects
 lines the redesign made untrue, and part 3 adds three details that were settled while building.

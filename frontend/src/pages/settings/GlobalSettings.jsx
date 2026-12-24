@@ -35,7 +35,7 @@ const SECTIONS = [
     {
         label: "Security",
         icon: "security",
-        description: "Protect your account with password, verification, and session controls.",
+        description: "Protect your account with password and session controls.",
     },
     {
         label: "Notifications",

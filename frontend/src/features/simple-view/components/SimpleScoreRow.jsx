@@ -24,7 +24,7 @@ function getNote(task, { canEdit, isReleased, zeroEmpty }) {
 // name: the task's. canEdit: whether the student can still type a score.
 // isReleased and zeroEmpty: how a missing teacher's score counts.
 // error: what is wrong with this task's score, if anything. acceptTyping(text):
-// false refuses a keystroke. onSave(text): resolves to true once saved.
+// false for a text that can't be saved. onSave(text): resolves to true once saved.
 // onRetry: for a score that couldn't reach the API. children: Ask my teacher.
 export function SimpleScoreRow({
     task,

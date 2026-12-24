@@ -88,7 +88,7 @@ with no linked student sees how to link one (§2), and any waiting request.
 The status is worked out from the official final grade, with the student's thresholds:
 "Passing" at 75 or more, "Below passing" under 75, and "No grades yet" when there is none
 (`spec/grading-rules.md` §4). The student's own status uses the expected grade;
-in Simple view (`[PLANNED]`) it uses the grade shown on the card (F29).
+in Simple view it uses the grade shown on the card (F29).
 
 - **A card for each linked student**, by name: the student's name (opening their subjects, §4),
   "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
@@ -154,11 +154,12 @@ in Simple view (`[PLANNED]`) it uses the grade shown on the card (F29).
 | `/parent` | Linked students, and "Link a student" |
 | `/parent/students/:studentId` | One student's subjects, and a subject's official grades |
 | `/settings` | Settings (F14) |
+| `/help` | Help (F30) |
 
 Every screen follows `AGENTS.md` §7.
 
 After signing in, a parent lands on `/parent`. The sidebar has Students (with the linked
-students listed under it, T-JM-77) and Settings. Every list and screen follows F23's pattern,
+students listed under it, T-JM-77), Settings and Help. Every list and screen follows F23's pattern,
 with the wording in §2 to §4.
 
 ## 7. Not in this version

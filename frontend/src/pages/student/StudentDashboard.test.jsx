@@ -124,12 +124,12 @@ describe("grade history for a new student", () => {
     it("opens the add-subject form with focus on its first field", async () => {
         renderPage(newStudent());
         await screen.findByText("No grade history yet");
-        expect(screen.queryByText("New Subject Request")).toBeNull();
+        expect(screen.queryByText("New subject")).toBeNull();
 
         const history = screen.getByRole("region", { name: "Prelim Grade History" });
         fireEvent.click(within(history).getByRole("button", { name: "Add subject" }));
 
-        expect(screen.getByText("New Subject Request")).toBeTruthy();
+        expect(screen.getByText("New subject")).toBeTruthy();
         expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
     });
 
@@ -139,7 +139,7 @@ describe("grade history for a new student", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "+ Add subject" }));
 
-        expect(screen.getByText("New Subject Request")).toBeTruthy();
+        expect(screen.getByText("New subject")).toBeTruthy();
         expect(document.activeElement).not.toBe(screen.getByLabelText("Subject code"));
     });
 });
@@ -176,7 +176,7 @@ describe("adding a subject (F4)", () => {
             programSection: "BSIT-2A",
             computationRuleId: 1,
         });
-        expect(screen.queryByText("New Subject Request")).toBeNull();
+        expect(screen.queryByText("New subject")).toBeNull();
     });
 
     it("shows the API's message under its field", async () => {

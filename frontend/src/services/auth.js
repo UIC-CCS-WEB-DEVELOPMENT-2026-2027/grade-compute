@@ -14,6 +14,24 @@ let session = { status: "loading", user: null, error: null, isSlow: false };
 let loading = null;
 const listeners = new Set();
 
+// The tabs of a browser share the sign-in cookie: once another tab signs in
+// with another account, whatever this one saves would go into that account.
+// So a tab that signs in tells the others, and one showing another account
+// asks the API who is signed in now.
+const tabs =
+    typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("compugrade-account");
+
+if (tabs) {
+    tabs.onmessage = ({ data }) => {
+        if (session.user && session.user.id !== data.userId) loadSession({ force: true });
+    };
+}
+
+function setSignedIn(user) {
+    setSession({ status: "signedIn", user, error: null, isSlow: false });
+    tabs?.postMessage({ userId: user.id });
+}
+
 function setSession(next) {
     // Nothing read for another account, or for none, may show. On a reload
     // the answers this tab kept for the same account stay (apiCache.js).
@@ -79,7 +97,7 @@ export function loadSession({ force = false } = {}) {
 export async function signIn({ email, password }) {
     const response = await api.post("/login", { email, password }, { skipSessionRedirect: true });
     const user = response.data.data;
-    setSession({ status: "signedIn", user, error: null, isSlow: false });
+    setSignedIn(user);
     return user;
 }
 
@@ -99,7 +117,7 @@ export async function register({
         { skipSessionRedirect: true },
     );
     const user = response.data.data;
-    setSession({ status: "signedIn", user, error: null, isSlow: false });
+    setSignedIn(user);
     return user;
 }
 

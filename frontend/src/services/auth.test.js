@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Who is signed in, through the API (spec/api.md §5.1).
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/services/api";
 import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
 import { getSession, loadSession, register, removeOldStorage, signIn, signOut } from "./auth.js";
@@ -106,5 +106,45 @@ describe("removeOldStorage", () => {
         expect(localStorage.getItem("activeUserId")).toBeNull();
         expect(localStorage.getItem("compugrade-account")).toBeNull();
         expect(localStorage.getItem("compugrade-sidebar-minimized")).toBe("1");
+    });
+});
+
+// The tabs of a browser share the sign-in cookie, so a tab still showing one
+// account would save into the other's.
+describe("another tab", () => {
+    let otherTab;
+    beforeEach(() => (otherTab = new BroadcastChannel("compugrade-account")));
+    afterEach(() => otherTab.close());
+
+    it("that signs in with another account changes this one too", async () => {
+        const other = { ...TEST_STUDENT, id: 99, name: "Ben Cruz" };
+        fakeApi({ "GET /user": () => ({ data: other }) });
+        otherTab.postMessage({ userId: 99 });
+        await vi.waitFor(() =>
+            expect(getSession()).toMatchObject({ status: "signedIn", user: other }),
+        );
+    });
+
+    it("that signs in changes nothing here while nobody is signed in", async () => {
+        const server = fakeApi({ "POST /logout": () => ({ status: 204 }) });
+        await signOut();
+        otherTab.postMessage({ userId: 99 });
+        await new Promise((done) => setTimeout(done, 50));
+        expect(server.callsTo("GET", "/user")).toHaveLength(0);
+    });
+
+    it("with the same account changes nothing", async () => {
+        const server = fakeApi();
+        otherTab.postMessage({ userId: TEST_STUDENT.id });
+        await new Promise((done) => setTimeout(done, 50));
+        expect(server.callsTo("GET", "/user")).toHaveLength(0);
+    });
+
+    it("hears about signing in here", async () => {
+        const heard = [];
+        otherTab.onmessage = ({ data }) => heard.push(data.userId);
+        fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
+        await signIn({ email: "ysa@student.edu", password: "pw" });
+        await vi.waitFor(() => expect(heard).toEqual([TEST_STUDENT.id]));
     });
 });

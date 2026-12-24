@@ -182,3 +182,46 @@ describe("notifyDataChanged", () => {
         expect(listener).toHaveBeenCalledTimes(1);
     });
 });
+
+describe("a reload while a write is on its way", () => {
+    const KEY = "compugrade-api-writing";
+    beforeEach(() => sessionStorage.removeItem(KEY));
+
+    it("is noted from the write's start to its answer, whatever it is", async () => {
+        const seen = [];
+        const during = (answer) => () => {
+            seen.push(sessionStorage.getItem(KEY));
+            return answer;
+        };
+        serve({
+            "GET /user": during({ data: {} }),
+            "PATCH /profile": during({ data: {} }),
+            "DELETE /user": during({ status: 422, data: { message: "No" } }),
+            "POST /logout": during(NETWORK_ERROR),
+        });
+        await apiModule.api.get("/user");
+        for (const [method, path] of [
+            ["patch", "/profile"],
+            ["delete", "/user"],
+            ["post", "/logout"],
+        ]) {
+            await apiModule.api[method](path).catch(() => {});
+            expect(sessionStorage.getItem(KEY)).toBeNull();
+        }
+        expect(seen).toEqual([null, "1", "1", "1"]);
+    });
+
+    it("has the screens read again a moment after the reload, once", async () => {
+        sessionStorage.setItem(KEY, "1");
+        vi.useFakeTimers();
+        const heard = vi.fn();
+        window.addEventListener("compugrade-data-changed", heard);
+        vi.resetModules();
+        await import("@/services/api");
+        expect(heard).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(3000);
+        expect(heard).toHaveBeenCalledTimes(1);
+        expect(sessionStorage.getItem(KEY)).toBeNull();
+        window.removeEventListener("compugrade-data-changed", heard);
+    });
+});

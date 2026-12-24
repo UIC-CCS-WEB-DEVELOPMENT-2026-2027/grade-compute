@@ -14,9 +14,57 @@
 //   page over and over stays inside the limit too. They belong to one
 //   account (ownCache), go when the tab closes, and are never shared with
 //   another tab.
+// - a page reloaded while a write was on its way can't know what the server
+//   saved, so nothing kept counts as fresh then (startWrite, wasWriteCutOff).
 // Keys are the JSON text of useApiData's keys.
 const FRESH_FOR_MS = 30_000;
 const STORAGE_KEY = "compugrade-api-cache";
+const WRITING_KEY = "compugrade-api-writing";
+
+// The writes on their way. The tab's sessionStorage notes that there are
+// some, and the note outlives a reload that cuts them off.
+let writing = 0;
+let writeCutOff = false;
+try {
+    writeCutOff = sessionStorage.getItem(WRITING_KEY) !== null;
+} catch {
+    // Storage blocked: no answers are kept for a reload either.
+}
+
+export function startWrite() {
+    writing += 1;
+    try {
+        sessionStorage.setItem(WRITING_KEY, "1");
+    } catch {
+        // As above.
+    }
+}
+
+// Once a write has its answer, or failed.
+export function finishWrite() {
+    writing = Math.max(0, writing - 1);
+    if (!writeCutOff) forgetWriting();
+}
+
+function forgetWriting() {
+    if (writing > 0) return;
+    try {
+        sessionStorage.removeItem(WRITING_KEY);
+    } catch {
+        // As above.
+    }
+}
+
+// Whether the page was reloaded before a write had its answer.
+export function wasWriteCutOff() {
+    return writeCutOff;
+}
+
+// Once the server has had time to finish that write.
+export function forgetCutOffWrite() {
+    writeCutOff = false;
+    forgetWriting();
+}
 
 // The saved answers ({ owner, entries: { key: { data, at } } }), or none.
 function readStored() {
@@ -31,7 +79,7 @@ let owner = readStored().owner;
 const entries = new Map(
     Object.entries(readStored().entries).map(([key, saved]) => [
         key,
-        { data: saved.data, at: saved.at, inflight: null },
+        { data: saved.data, at: writeCutOff ? 0 : saved.at, inflight: null },
     ]),
 );
 

@@ -1,4 +1,4 @@
-// The Security section of Settings: password change with a simulated code,
+// The Security section of Settings: password change,
 // two-factor authentication and login sessions.
 // All state and handlers stay in GlobalSettings (they live on when another
 // section is open) and arrive as one `security` object. Known behaviour kept
@@ -437,8 +437,7 @@ export function SecuritySection({ security }) {
                         </dl>
                         {sessionDetails.isCurrent && confirmCurrentLogout && (
                             <p className={ERROR}>
-                                Logging out the current simulated session will end this prototype
-                                session. Continue?
+                                You&apos;ll be signed out on this device. Continue?
                             </p>
                         )}
                         <DialogFooter className="-mx-6 -mb-6 px-6">
@@ -488,8 +487,8 @@ export function SecuritySection({ security }) {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Log Out All Other Sessions?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Other simulated active sessions will be marked as signed out. Your
-                            current session will remain active.
+                            Your other devices and browsers will be signed out. You stay signed in
+                            here.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

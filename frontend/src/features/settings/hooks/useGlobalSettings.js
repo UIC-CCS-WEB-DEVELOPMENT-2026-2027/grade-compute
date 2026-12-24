@@ -3,8 +3,8 @@
 // API (spec/api.md §5.2), the status line, notifications, the logout
 // confirmation, and the Security flow (password and sessions). The state
 // lives here, above the sections, so a half-done password change survives a
-// switch to another section. Two-factor sign-in and the simulated
-// verification code aren't offered with the back end (F14).
+// switch to another section. Two-factor sign-in and a
+// code by email aren't offered with the back end (F14).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";

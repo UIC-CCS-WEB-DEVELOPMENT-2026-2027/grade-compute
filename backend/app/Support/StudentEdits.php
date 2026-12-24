@@ -3,6 +3,9 @@
 namespace App\Support;
 
 use App\Models\Enrolment;
+use App\Models\SchoolClass;
+use Closure;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Whether a student can still change a subject (spec/features.md F27). A
@@ -34,5 +37,22 @@ class StudentEdits
     {
         $reason = self::reasonClosed($enrolment);
         abort_if($reason !== null, 403, (string) $reason);
+    }
+
+    /**
+     * Makes a student's change to a subject unless it has closed by now (403) or
+     * was removed (404), and returns what $write returns. The class is held
+     * meanwhile: two tabs, or the student and the professor, can't change the
+     * same score or plan at once.
+     */
+    public static function whileOpen(Enrolment $enrolment, Closure $write): mixed
+    {
+        return DB::transaction(function () use ($enrolment, $write) {
+            $enrolment->setRelation('schoolClass', SchoolClass::whereKey($enrolment->school_class_id)->lockForUpdate()->firstOrFail());
+            Enrolment::whereKey($enrolment->id)->lockForUpdate()->firstOrFail();
+            self::ensureOpen($enrolment);
+
+            return $write();
+        });
     }
 }
