@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Enrolment\StoreCustomTaskRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
+use App\Support\StudentEdits;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -16,7 +17,7 @@ class CustomTaskController extends Controller
     public function store(StoreCustomTaskRequest $request, Enrolment $enrolment): JsonResponse
     {
         $data = $request->validated();
-        $task = $enrolment->customTasks()->create([
+        $task = StudentEdits::whileOpen($enrolment, fn () => $enrolment->customTasks()->create([
             'school_class_id' => $enrolment->school_class_id,
             'term' => $data['term'],
             'criterion_key' => $data['criterionKey'],
@@ -25,7 +26,7 @@ class CustomTaskController extends Controller
             'description' => null,
             'max_score' => $data['maxScore'],
             'created_by' => $request->user()->id,
-        ]);
+        ]));
 
         return response()->json(['data' => EnrolmentResource::task($task, null)], 201);
     }

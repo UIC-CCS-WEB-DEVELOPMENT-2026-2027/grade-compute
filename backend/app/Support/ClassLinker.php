@@ -43,7 +43,8 @@ class ClassLinker
     public static function link(Enrolment $own, SchoolClass $professorsClass, array $outcomes): Enrolment
     {
         return DB::transaction(function () use ($own, $professorsClass, $outcomes) {
-            $ownClass = $own->schoolClass;
+            // Held, so a task or score saved in another tab isn't lost with the subject.
+            $ownClass = SchoolClass::whereKey($own->school_class_id)->lockForUpdate()->first() ?? throw self::changed();
             $ownTasks = self::ownTasks($own)->lockForUpdate()->get()->keyBy('id');
             $classTasks = self::classTasks($professorsClass)->lockForUpdate()->get()->keyBy('id');
             self::checkOutcomes($outcomes, $ownTasks, $classTasks);

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\SchoolClass;
 use App\Models\Task;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -59,6 +60,22 @@ class GradeStatus
     {
         $status = SchoolClass::whereKey($class->id)->lockForUpdate()->value('grade_status');
         abort_if($status === 'finalized', 403, $message);
+    }
+
+    /**
+     * Makes a professor's change to a class unless its grades are finalized by
+     * now, and returns what $write returns. The class is held meanwhile, so its
+     * changes are made one after the other, and $class is as it is now.
+     */
+    public static function whileOpen(SchoolClass $class, Closure $write): mixed
+    {
+        return DB::transaction(function () use ($class, $write) {
+            $stored = SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
+            abort_if($stored->isFinalized(), 403, self::CLOSED);
+            $class->setRawAttributes($stored->getAttributes(), true)->setRelations([]);
+
+            return $write();
+        });
     }
 
     /**

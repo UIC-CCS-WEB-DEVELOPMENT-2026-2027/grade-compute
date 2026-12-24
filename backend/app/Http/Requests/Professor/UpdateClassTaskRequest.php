@@ -44,6 +44,14 @@ class UpdateClassTaskRequest extends StoreClassTaskRequest
         return [...parent::messages(), 'updatedAt.required' => 'Reload the class, then save again.'];
     }
 
+    /** Whether the task has a score, official or a student's own, higher than this. */
+    public static function hasScoreAbove(Task $task, int $max): bool
+    {
+        return $task->scores()
+            ->where(fn ($scores) => $scores->where('official_score', '>', $max)->orWhere('student_reported_score', '>', $max))
+            ->exists();
+    }
+
     /**
      * @return array<int, callable>
      */
@@ -52,9 +60,7 @@ class UpdateClassTaskRequest extends StoreClassTaskRequest
         return [function (Validator $validator) {
             $max = $this->input('maxScore');
             if (! $validator->errors()->has('maxScore') && is_int($max)
-                && $this->route('task')->scores()
-                    ->where(fn ($scores) => $scores->where('official_score', '>', $max)->orWhere('student_reported_score', '>', $max))
-                    ->exists()) {
+                && self::hasScoreAbove($this->route('task'), $max)) {
                 $validator->errors()->add('maxScore', self::BELOW_SCORES);
             }
         }];

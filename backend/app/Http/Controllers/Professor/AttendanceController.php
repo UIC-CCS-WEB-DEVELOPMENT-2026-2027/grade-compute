@@ -7,10 +7,10 @@ use App\Models\AttendanceMark;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
+use App\Support\GradeStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -52,13 +52,16 @@ class AttendanceController extends Controller
             'term.required' => self::NO_TERM,
             'term.in' => self::NO_TERM,
         ]);
-        if ($class->attendance === null) {
-            throw ValidationException::withMessages(['heldOn' => self::OFF]);
-        }
-        if ($class->sessions()->whereDate('held_on', $data['heldOn'])->exists()) {
-            throw ValidationException::withMessages(['heldOn' => self::TAKEN]);
-        }
-        $session = $class->sessions()->create(['held_on' => $data['heldOn'], 'term' => $data['term']]);
+        $session = GradeStatus::whileOpen($class, function () use ($class, $data) {
+            if ($class->attendance === null) {
+                throw ValidationException::withMessages(['heldOn' => self::OFF]);
+            }
+            if ($class->sessions()->whereDate('held_on', $data['heldOn'])->exists()) {
+                throw ValidationException::withMessages(['heldOn' => self::TAKEN]);
+            }
+
+            return $class->sessions()->create(['held_on' => $data['heldOn'], 'term' => $data['term']]);
+        });
 
         return response()->json(['data' => self::session($session->load('marks'))], 201);
     }
@@ -67,7 +70,7 @@ class AttendanceController extends Controller
     public function destroySession(ClassSession $session): Response
     {
         Gate::authorize('update', $session->schoolClass);
-        $session->delete();
+        GradeStatus::whileOpen($session->schoolClass, fn () => $session->delete());
 
         return response()->noContent();
     }
@@ -89,7 +92,8 @@ class AttendanceController extends Controller
             'marks.*.enrolmentId.in' => 'This student is not in this class.',
             'marks.*.status.in' => 'Choose present, late or absent.',
         ]);
-        DB::transaction(function () use ($data, $session) {
+        GradeStatus::whileOpen($session->schoolClass, function () use ($data, $session) {
+            ClassSession::whereKey($session->id)->firstOrFail();
             foreach ($data['marks'] as $mark) {
                 if ($mark['status'] === null) {
                     $session->marks()->where('enrolment_id', $mark['enrolmentId'])->delete();

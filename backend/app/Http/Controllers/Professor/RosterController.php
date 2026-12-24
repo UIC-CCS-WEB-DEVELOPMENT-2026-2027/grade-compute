@@ -9,6 +9,7 @@ use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\ClassLinker;
+use App\Support\GradeStatus;
 use App\Support\StudentSubjects;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -46,13 +47,16 @@ class RosterController extends Controller
     {
         $student = User::where('email', $request->validated('email'))->where('role', 'student')->first();
         abort_if($student === null, 404, self::NO_STUDENT);
-        abort_if($class->enrolments()->where('student_id', $student->id)->exists(), 409, self::ALREADY_IN);
-        abort_if(ClassLinker::ownSubjectFor($student->id, $class->load('subject')) !== null, 409, self::OWN_SUBJECT);
 
-        $enrolment = $class->enrolments()->create([
-            'student_id' => $student->id,
-            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
-        ]);
+        $enrolment = GradeStatus::whileOpen($class, function () use ($class, $student) {
+            abort_if($class->enrolments()->where('student_id', $student->id)->exists(), 409, self::ALREADY_IN);
+            abort_if(ClassLinker::ownSubjectFor($student->id, $class->load('subject')) !== null, 409, self::OWN_SUBJECT);
+
+            return $class->enrolments()->create([
+                'student_id' => $student->id,
+                'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
+            ]);
+        });
         $enrolment->load(['student.profile', 'scores'])
             ->setRelation('schoolClass', $class->load(['tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')]));
 
@@ -65,7 +69,7 @@ class RosterController extends Controller
         Gate::authorize('update', $class);
         $enrolment = $class->enrolments()->where('student_id', $student)->first();
         abort_if($enrolment === null, 404);
-        $enrolment->delete();
+        GradeStatus::whileOpen($class, fn () => $enrolment->delete());
 
         return response()->noContent();
     }
