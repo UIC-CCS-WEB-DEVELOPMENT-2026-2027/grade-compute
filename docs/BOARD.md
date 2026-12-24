@@ -1075,6 +1075,17 @@ owner makes its decisions during implementation.
   - a professor can't change a class to one period while its Midterm or Finals have tasks, and the message says why (owner decision, 2026-12-24)
   - tests cover a class with one period, one with three, and each choice
 
+### T-JM-149 · A class's own term names in the missing tasks and the link preview
+
+- State: todo
+- Areas: professor (`frontend/src/features/professor/lib/roster.js`, the class's Missing tasks card and roster); subjects (`frontend/src/features/subjects/components/LinkPreview.jsx`); backend-api (the class preview for a join code, if it has to send the class's grading periods)
+- Spec: owner request, 2026-12-24. `spec/roles/professor.md` §8 (a class's grading periods). Found while fixing T-JM-148: for a class with Term 1 to Term 3, or one period, these two places still say "Prelim", "Midterm" or "Finals". Only the wording is wrong. A new field in the API's answer goes in `spec/api.md` first, through the protocol (LOCK-spec). T-JM-147 changes the link preview too, so do them one after the other
+- Done when:
+  - the professor's missing tasks, by task and by student, name the term as the class does ("Term 1", "Whole course")
+  - the link preview names the professor's tasks by the class's terms, and the student's own tasks by their own subject's terms
+  - classes with Prelim, Midterm and Finals look as they do now
+  - tests cover a class with three terms and one with one period
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1420,6 +1431,17 @@ redesign branch `Manla_feat-ui-redesign`, stacked and merged in order.
   - the add form says "New subject", Settings has no "simulated" or "prototype" wording, Class settings says "Class record tab", and the header greets a professor by first name
   - Simple view's review says so when the student entered no scores of their own
   - `docs/proposals/ui-redesign-built-spec.md` is applied
+
+### T-JM-148 · Fixes from the code review before the launch
+
+- State: claimed by June-05 on 2026-12-24, branch Manla_fix-redesign-review
+- Areas: term-records; subject-detail; simple-view (`frontend/src/features/simple-view/`, `frontend/src/pages/student/simple/`); shared (`frontend/src/hooks/useLatestTerm.js`); CHANGELOG.md, changelog; AGENTS.md (the test count); docs/BEHAVIOUR_CHECKLIST.md
+- Spec: owner request, 2026-12-24, after the code review of `Manla_fix-redesign-follow-ups`. F8, F29 and `spec/roles/professor.md` §8; no spec text changes. After T-JM-145. Into the redesign branch, before the launch (PR #329)
+- Done when:
+  - a score that couldn't be saved keeps its number, message and Try again while other scores are typed or another term is opened, and "Score saved!" shows only for a saved score
+  - in My Goal, goals chosen for two terms are each saved to their own term, and the page stays on the term it opened with
+  - Subject Detail shows the grades, tasks and target of a class with Term 1 to Term 3 or one period
+  - joining a class from another semester in Simple view opens that semester
 
 ---
 
