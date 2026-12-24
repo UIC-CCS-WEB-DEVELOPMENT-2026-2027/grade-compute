@@ -31,7 +31,7 @@ export function ParentStudents() {
                 <span role="status" className="sr-only">
                     Loading your students…
                 </span>
-                <ServerStartingNotice show={read.isSlow} className="m-0" />
+                <ServerStartingNotice show={read.isSlow} className="m-0 empty:-mt-3" />
                 <Skeleton className="h-24 w-full rounded-xl" />
             </div>
         );

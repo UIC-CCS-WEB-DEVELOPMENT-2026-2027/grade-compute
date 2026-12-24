@@ -144,6 +144,27 @@ describe("ParentStudent (T-JM-77)", () => {
         expect(screen.getByText("No grades yet")).toBeTruthy();
     });
 
+    // The API leaves these out for a parent; the screen must not show them either.
+    it("never shows or counts a score the student entered themselves", async () => {
+        const withOwnScores = {
+            ...SUBJECT,
+            grades: {
+                ...SUBJECT.grades,
+                midterm: { quizzes: [{ ...task(4, "Quiz 3", null), ownScore: 7 }] },
+            },
+        };
+        await renderAt("/parent/students/3?subject=7&term=midterm", {
+            "GET /parent/students/:id/enrolments": () => ({ data: [withOwnScores] }),
+        });
+
+        expect(await screen.findByText("Midterm grade")).toBeTruthy();
+        expect(screen.getByText("No score yet")).toBeTruthy();
+        expect(screen.queryByText("7 / 20")).toBeNull();
+        // The final grade is still the official 82%.
+        expect(screen.getByText("No grades yet")).toBeTruthy();
+        expect(screen.getByText("82%")).toBeTruthy();
+    });
+
     it("says a subject that isn't the student's isn't available", async () => {
         await renderAt("/parent/students/3?subject=99");
         expect(await screen.findByText("This subject isn't available")).toBeTruthy();

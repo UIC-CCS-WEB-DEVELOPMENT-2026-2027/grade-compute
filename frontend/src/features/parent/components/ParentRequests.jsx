@@ -2,24 +2,28 @@
 // (spec/roles/parent.md §2, T-JM-76): where each one stands, and its note when
 // it has one.
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { REQUEST_STATUS_LABELS } from "@/features/parent/lib/linkRequest";
+import { cn } from "@/lib/utils";
 
 // requests: the parent's links that aren't approved, newest first.
 export function ParentRequests({ requests }) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>
-                    <h2 className="m-0 type-card-title">Requests</h2>
-                </CardTitle>
+                <h2 className="m-0 type-section-title text-foreground">Requests</h2>
             </CardHeader>
             <CardContent>
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
                     {requests.map((request) => (
                         <li
                             key={request.id}
-                            className="flex flex-col gap-2 rounded-lg border border-border p-4"
+                            className={cn(
+                                "flex flex-col gap-2 rounded-lg border px-4 py-3",
+                                request.status === "rejected"
+                                    ? "border-border bg-muted"
+                                    : "border-highlight-strong bg-highlight-soft",
+                            )}
                         >
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="flex min-w-0 flex-col">
@@ -31,10 +35,12 @@ export function ParentRequests({ requests }) {
                                     </span>
                                 </div>
                                 <Badge
-                                    variant={
-                                        request.status === "rejected" ? "outline" : "secondary"
-                                    }
-                                    className="h-auto px-3 py-1 whitespace-normal"
+                                    variant="outline"
+                                    className={cn(
+                                        "h-auto bg-card px-2.5 py-1 whitespace-normal",
+                                        request.status !== "rejected" &&
+                                            "border-highlight-strong text-highlight-text",
+                                    )}
                                 >
                                     {REQUEST_STATUS_LABELS[request.status]}
                                 </Badge>
