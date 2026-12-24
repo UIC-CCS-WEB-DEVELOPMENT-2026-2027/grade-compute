@@ -210,12 +210,12 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: F14's planned "Parents and guardians" section; spec/roles/parent.md §2; spec/api.md §5.2 and §5.7 (`guardians`, `parent-link-codes`, `parent-links` with allow, decline and remove). Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: a student's Settings has a "Parents and guardians" section: their guardian details (add, change, remove), a parent link code, and their parents' links and requests with Allow, Decline and Remove. `SPEC.md` F14 marks it built through its protocol
 
-### T-JM-151 · Spell the product name "CompUGrade" in Settings
+### T-JM-151 · Spell the product name "CompUGrade" in Settings and the page title
 
 - State: todo
-- Areas: settings
-- Spec: owner request, 2026-12-25. docs/AUDIT.md (the spellings of the name). Wording only. The page title in `frontend/index.html` has the same mistake, but it is branding (T-16) and stays as it is here. On branch `Manla_fix-product-name`, waiting for its pull request
-- Done when: Settings' account details and "Log out" say "CompUGrade", not "CompuGrade"
+- Areas: settings; `frontend/index.html`
+- Spec: owner request, 2026-12-25. docs/AUDIT.md (the spellings of the name). Wording only. The page title is branding (T-16), but the owner decided to fix its spelling here (2026-12-25). On branch `Manla_fix-product-name`, waiting for its pull request
+- Done when: Settings' account details and "Log out", and the browser tab's title, say "CompUGrade", not "CompuGrade"
 
 ## auth
 
