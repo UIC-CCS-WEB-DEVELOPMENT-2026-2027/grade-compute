@@ -47,6 +47,15 @@ async function logIn(email = "ysa@student.edu", password = "password123") {
 }
 
 describe("logging in", () => {
+    it("shows a demo account to try, only on Log In", () => {
+        renderPage();
+        expect(screen.getByText(/Demo student: ysa@student.edu/)).toBeTruthy();
+        expect(screen.getByText("password123")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("tab", { name: "Create Account" }));
+        expect(screen.queryByText(/Demo student/)).toBeNull();
+    });
+
     it("opens the Dashboard for a student", async () => {
         fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
         renderPage();

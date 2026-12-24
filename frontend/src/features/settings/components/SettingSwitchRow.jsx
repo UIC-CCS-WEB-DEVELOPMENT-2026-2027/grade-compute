@@ -1,6 +1,5 @@
 // A Settings row with a switch: the setting's name and a line about it, and
 // the switch with its On or Off. Used by Notifications and Display.
-import { ChevronRightIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { SettingText } from "./SettingText";
 
@@ -10,7 +9,7 @@ export function SettingSwitchRow({ title, description, checked, onToggle }) {
         // A click anywhere on the row flips its switch, as before. The switch
         // is the keyboard control; the row only widens the mouse target.
         <div
-            className="relative flex min-h-19 cursor-pointer items-center justify-between gap-4.5 rounded-lg border-0 border-b border-solid border-border py-4 pr-8 pl-1 transition last:border-b-0 hover:-translate-y-px hover:bg-muted motion-reduce:transition-none max-lg:flex-col max-lg:items-start max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:pr-1"
+            className="flex cursor-pointer items-center justify-between gap-4 border-0 border-b border-solid border-border py-4 first:pt-0 last:border-b-0 last:pb-0 max-sm:gap-3"
             onClick={(event) => {
                 if (event.target.closest("button, [role='switch'], input, label, a")) {
                     return;
@@ -31,10 +30,6 @@ export function SettingSwitchRow({ title, description, checked, onToggle }) {
                     className="tap:after:-inset-y-3.5"
                 />
             </span>
-            <ChevronRightIcon
-                aria-hidden="true"
-                className="absolute top-1/2 right-2 size-5 -translate-y-1/2 text-muted-foreground max-sm:hidden"
-            />
         </div>
     );
 }

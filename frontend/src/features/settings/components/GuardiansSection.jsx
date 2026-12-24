@@ -9,10 +9,13 @@ import { ParentLinks } from "@/features/settings/components/ParentLinks";
 
 export function GuardiansSection() {
     return (
-        <Card className="mt-6 gap-0" role="region" aria-labelledby="guardians-title">
+        <Card className="gap-0" role="region" aria-labelledby="guardians-title">
             <CardContent className="flex flex-col gap-6">
                 <div>
-                    <h3 id="guardians-title" className="m-0 mb-2 type-card-title text-primary">
+                    <h3
+                        id="guardians-title"
+                        className="m-0 mb-1 type-section-title text-foreground"
+                    >
                         Parents and guardians
                     </h3>
                     <p className="m-0 type-small text-muted-foreground">
