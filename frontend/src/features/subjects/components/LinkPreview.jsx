@@ -8,6 +8,7 @@ import {
     NativeSelectOptGroup,
     NativeSelectOption,
 } from "@/components/ui/native-select";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { TERM_LABELS } from "@/lib/terms";
 import { getLinkEffects, getPairOptions, getPairWarning } from "../lib/linkPreview";
 
@@ -88,6 +89,7 @@ function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
 // its ownSubjects. outcomes: what happens to each of its tasks
 // (lib/linkPreview.js). onChange(ownTaskId, outcome): the student chose.
 export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
+    const teacherWord = useTeacherWord();
     const tasksById = new Map(found.tasks.map((task) => [task.id, task]));
     const merged = ownSubject.tasks.filter((task) => task.matchId !== null);
     const unmatched = ownSubject.tasks.filter((task) => task.matchId === null);
@@ -137,9 +139,11 @@ export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
             <div className="flex flex-col gap-1.5">
                 <Heading>Also changes</Heading>
                 <ul className="m-0 flex list-disc flex-col gap-1 pl-5 wrap-anywhere text-muted-foreground">
-                    {getLinkEffects(found.ruleName, ownSubject, outcomes).map((line) => (
-                        <li key={line}>{line}</li>
-                    ))}
+                    {getLinkEffects(found.ruleName, ownSubject, outcomes, teacherWord).map(
+                        (line) => (
+                            <li key={line}>{line}</li>
+                        ),
+                    )}
                 </ul>
             </div>
         </section>

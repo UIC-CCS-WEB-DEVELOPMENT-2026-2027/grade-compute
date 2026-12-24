@@ -17,6 +17,7 @@ import { RemoveSubjectDialog } from "@/features/subjects/components/RemoveSubjec
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
 import { useSidebarState } from "@/hooks/useSidebarState";
+import { useSimpleView } from "@/hooks/useSimpleView";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { toTermKey } from "@/lib/terms";
 import { cn } from "@/lib/utils";
@@ -25,9 +26,11 @@ import { fetchEnrolments } from "@/services/enrolments";
 import { MenuIcon } from "./MenuIcon";
 import { MENU_LINK } from "./menuLink";
 import { RoleMenu } from "./RoleMenu";
+import { SimpleMenu } from "./SimpleMenu";
 import { StudentMenu } from "./StudentMenu";
 
-// The app's sidebar. A student's menu is StudentMenu; a professor or a
+// The app's sidebar. A student's menu is StudentMenu, or SimpleMenu in Simple
+// view (F29); a professor or a
 // parent gets their own (RoleMenu, T-JM-62). Settings, Help and
 // Logout are everyone's.
 export function Sidebar() {
@@ -36,8 +39,11 @@ export function Sidebar() {
     const { user } = useSession();
     const role = user?.role ?? "student";
     const isStudent = role === "student";
+    const isSimple = useSimpleView();
+    // StudentMenu's list and dialogs. Simple view's menu has neither.
+    const hasSubjectList = isStudent && !isSimple;
     // The current semester's subjects, read again after any write in the app.
-    const enrolmentsRead = useApiData(isStudent ? ["enrolments", "current"] : null, (signal) =>
+    const enrolmentsRead = useApiData(hasSubjectList ? ["enrolments", "current"] : null, (signal) =>
         fetchEnrolments({}, { signal }),
     );
     const [subjectToRemove, setSubjectToRemove] = useState(null);
@@ -130,7 +136,9 @@ export function Sidebar() {
                     onClick={closeMenuOnLink}
                 >
                     <nav aria-label="Sidebar navigation">
-                        {isStudent ? (
+                        {isSimple ? (
+                            <SimpleMenu />
+                        ) : isStudent ? (
                             <StudentMenu
                                 enrolmentsRead={enrolmentsRead}
                                 isSubjectsOpen={isSubjectsOpen}
@@ -222,7 +230,7 @@ export function Sidebar() {
                                         }}
                                     />
                                 }
-                                tooltip="Logout"
+                                tooltip={isSimple ? "Log out" : "Logout"}
                                 className={cn(
                                     MENU_LINK,
                                     "mt-2 min-h-11 justify-center bg-warning text-warning-foreground hover:bg-warning/90 hover:text-warning-foreground",
@@ -243,7 +251,7 @@ export function Sidebar() {
                                         strokeLinejoin="round"
                                     />
                                 </MenuIcon>
-                                <span>Logout</span>
+                                <span>{isSimple ? "Log out" : "Logout"}</span>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>

@@ -27,8 +27,8 @@ class UpdateProfileRequest extends FormRequest
     /** The three notification toggles. */
     public const TOGGLES = ['emailNotifications', 'systemNotifications', 'gradeNotifications'];
 
-    /** F21's display options and the values each may be saved with. Null clears one. */
-    public const DISPLAY_PREFERENCES = ['reading' => ['easier']];
+    /** The display options (F21, F29) and the values each may be saved with. Null clears one. */
+    public const DISPLAY_PREFERENCES = ['reading' => ['easier'], 'view' => ['simple']];
 
     /** The message for a display option or value that doesn't exist (spec/api.md §5.2). */
     public const DISPLAY_PREFERENCE_MESSAGE = "This display setting isn't available.";

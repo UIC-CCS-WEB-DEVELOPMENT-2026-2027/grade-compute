@@ -11,6 +11,7 @@ import { RequireStudent } from "./RequireStudent";
 import { RethrowRouteError } from "./RethrowRouteError";
 import { RouteChangeFocus } from "./RouteChangeFocus";
 import { ROLES } from "./roles";
+import { StudentView } from "./StudentView";
 
 // The roles each workspace's addresses are for (SPEC.md §6, T-JM-62).
 const PROFESSOR = ["professor"];
@@ -58,6 +59,14 @@ const GradeRules = lazy(() =>
 );
 const RuleDetailPage = lazy(() =>
     import("@/pages/student/RuleDetailPage").then((m) => ({ default: m.RuleDetailPage })),
+);
+
+// Student Workspace in Simple view (F29), at the same addresses
+const SimpleHome = lazy(() =>
+    import("@/pages/student/simple/SimpleHome").then((m) => ({ default: m.SimpleHome })),
+);
+const SimpleSubjects = lazy(() =>
+    import("@/pages/student/simple/SimpleSubjects").then((m) => ({ default: m.SimpleSubjects })),
 );
 
 // Any other address (T-JM-21)
@@ -138,7 +147,7 @@ const routes = createRoutesFromElements(
             path="/student/dashboard"
             element={
                 <RequireStudent>
-                    <StudentDashboard />
+                    <StudentView standard={<StudentDashboard />} simple={<SimpleHome />} />
                 </RequireStudent>
             }
         />
@@ -146,7 +155,7 @@ const routes = createRoutesFromElements(
             path="/student/subject"
             element={
                 <RequireStudent>
-                    <SubjectMenu />
+                    <StudentView standard={<SubjectMenu />} simple={<SimpleSubjects />} />
                 </RequireStudent>
             }
         />
