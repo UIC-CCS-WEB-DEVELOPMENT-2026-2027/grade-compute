@@ -105,7 +105,7 @@ export function AccountActionsSection({
             )}
 
             <div className={ROW}>
-                <SettingText title="Log out" description="Sign out of your CompuGrade account." />
+                <SettingText title="Log out" description="Sign out of your CompUGrade account." />
                 <Button className="shrink-0 max-sm:w-29" onClick={onLogout}>
                     Log Out
                 </Button>
