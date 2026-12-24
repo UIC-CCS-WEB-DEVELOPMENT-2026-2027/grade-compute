@@ -242,6 +242,30 @@ describe("useApiData after a write that names what it changed", () => {
         await wait(5000);
         expect(result.current.data).toBe("both saves");
     });
+
+    it("shows a later save after opening another subject and coming back", async () => {
+        const saved = { 1: "first", 2: "other subject" };
+        const load = (id) => () => Promise.resolve(saved[id]);
+        const { result, rerender } = renderHook(
+            ({ id }) => useApiData(["enrolment", id], load(id)),
+            {
+                initialProps: { id: 1 },
+            },
+        );
+        await flush();
+        await change(["enrolment", 1]);
+        saved[1] = "both saves";
+        await change(["enrolment", 1]);
+
+        rerender({ id: 2 });
+        await flush();
+        expect(result.current.data).toBe("other subject");
+        rerender({ id: 1 });
+        await flush();
+        expect(result.current).toMatchObject({ data: "both saves", isSlow: false });
+        await wait(6000);
+        expect(result.current).toMatchObject({ data: "both saves", isSlow: false });
+    });
 });
 
 describe("useApiData when a screen can't refresh", () => {

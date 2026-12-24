@@ -6,6 +6,36 @@
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
+        version: "1.5.0",
+        date: "2026-12-24",
+        summary:
+            "A new look on every screen, and Simple view for students who want less on the screen.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Simple view for students: bigger text and simpler screens, one thing at a time. Turn it on in Settings, Display, or choose it when you create your account. Your grades are the same in both views.",
+                    "My Goal, in Simple view: choose a subject and the grade you want, and see the score you need on each task.",
+                    "A Help page for students, professors and parents, with topics and a search.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "Every screen has new colours and a cleaner layout. Everything you could do before is still there.",
+                    "The button to add your own task is now at the top of a subject's task list, and template grade rules are labelled.",
+                ],
+            ],
+            [
+                "Fixed",
+                [
+                    "Saving many scores within a minute no longer shows a message about too many requests.",
+                    "Clicking a point on the Dashboard's chart highlights its task the first time too.",
+                ],
+            ],
+        ],
+    },
+    {
         version: "1.4.0",
         date: "2026-12-24",
         summary:

@@ -2,9 +2,10 @@
 
 A manual click-through of every flow, for every role, with the result the app gives **today**: the
 student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's and
-parent's workspaces (sections P and R, T-JM-79), and the end of a semester (section S, T-JM-124).
-Section Q, the administrator's, went with that
-role (T-JM-116). Walk through it before a release, and for
+parent's workspaces (sections P and R, T-JM-79), the end of a semester (section S, T-JM-124), and
+Simple view and the Help page (sections T and U, T-JM-143). Sections A to M are the student's
+**Standard** screens, with the look of T-JM-130 to T-JM-138. Section Q, the administrator's, went
+with that role (T-JM-116). Walk through it before a release, and for
 any flow a task touches. Behaviour changes only as a task describes; when one does, update the
 item in the same pull request.
 
@@ -53,7 +54,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password." |
 | A7 | Create Account with a bad email, a short password, a password with no uppercase, number or special character, and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Include an uppercase letter, a number, and a special character." / "Passwords do not match." |
 | A8 | Create Account with `ysa@student.edu` | "This email is already registered. Please log in." |
-| A9 | Create a **Student** account with valid details | Signed in and sent to `/student/dashboard`, with no subjects |
+| A9 | Create a **Student** account with valid details | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
 | A10 | Create a **Professor** account | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
 | A11 | Create a **Parent** account | Signed in and sent to `/parent`: "No linked students yet" |
 | A12 | Log in as `maria@faculty.edu` / `password123` | Goes to `/professor/classes` |
@@ -69,18 +70,18 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| B1 | Click Dashboard, My Subjects, Grade Rules and Settings in the sidebar | Each opens its page: `/student/dashboard`, `/student/subject`, `/student/rules`, `/settings` |
+| B1 | Click Dashboard, My Subjects, Grade Rules, Settings and Help in the sidebar | Each opens its page: `/student/dashboard`, `/student/subject`, `/student/rules`, `/settings`, `/help` |
 | B2 | At 1440 wide, click the minimise toggle, then reload | The sidebar becomes icon-only and stays minimised after the reload (`compugrade-sidebar-minimized` = `"1"`) |
 | B3 | Clear `compugrade-sidebar-minimized` and reload at 768 wide, then at 1024 | Starts minimised at 768 (tablets, 768–1023) and expanded at 1024 and wider. Below 768 it is the phone menu |
 | B4 | At 375 wide, tap ☰ in the header | The sidebar slides in as a menu. Escape or a tap on the backdrop closes it |
 | B5 | Expanded sidebar: click the My Subjects chevron | Lists IT101 and GE101. Clicking one opens its Subject Detail |
 | B6 | Minimised sidebar: click My Subjects | A pop-out lists the subjects. Escape or a click outside closes it |
-| B7 | Click Help & Resources | A Help popup opens. Its close button and the backdrop close it. The text mentions a CSV export, which doesn't exist yet (B13, T-3) |
+| B7 | Click Help in the sidebar | Opens the Help page, `/help` (section U). There is no Help popup any more |
 | B8 | Click Target Grade Sandbox | The subject picker lists each subject. Choosing one opens its sandbox. On a subject's page, that subject is marked "Viewing now" |
 | B9 | Sandbox picker with no subjects (a new student) | "No subjects yet", "Add a subject to plan its target grade here.", and Add subject, which opens the add form on My Subjects |
 | B10 | Click Logout | Goes to `/` and signs out. Opening `/student/dashboard` then sends you to `/` |
 | B11 | Header bell and profile chevron | Nothing happens (B13, T-2) |
-| B12 | Footer | Shown on the Dashboard, My Subjects, Subject Detail, the Sandbox and Settings. Not on the Grade Rules pages, or on Subject Detail's "isn't available" state |
+| B12 | Footer | Shown on the Dashboard, My Subjects, Subject Detail, the Sandbox, Settings and Help. Not on the Grade Rules pages, or on Subject Detail's "isn't available" state |
 | B13 | Stop the API, then open a page | "CompUGrade can't be reached" (or "You're offline"), with Try again. Start it again and press Try again: the page loads |
 
 ## C. Dashboard (`/student/dashboard`)
@@ -238,10 +239,11 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L9 | Security › Two-factor | Not offered: marked as planned |
 | L10 | Notifications: toggle, then reload | Saved at once; kept after the reload |
 | L11 | Display: turn Easier reading on, then reload | Wider letter, word and line spacing everywhere (headings about half as much). Kept after the reload, and applied before the first screen draws |
+| L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
 | L13 | Account Actions: Delete my account (type the password) | The account and its data are deleted and you're signed out. A wrong password: "The current password is incorrect." |
 | L14 | Account Actions: Log Out (confirm) | Signed out, back on `/` |
-| L15 | Settings' "Help & Resources" | Opens only from Security (B2) |
+| L15 | "Help & Resources", from every section | Opens `/help` |
 
 ## M. Parents and guardians (Settings › Account)
 
@@ -357,3 +359,38 @@ may still show what it read before. The end-to-end test for this section is
 | S10 | Ysa: IT101 | "Final grade" with a lock and 81% (AT 90%, TLA 60%); "The grades of this subject are finalized, so it can't be changed."; nothing to type or add; "Your grade review" folded; the reply in See your question |
 | S11 | Liza (`parent@compugrade.edu`) | IT101's final grade is marked "Final" (and "Under review" before that); no question, review or reason shows |
 | S12 | Maria: Reopen grades with no reason, then with one | "Give the reason. Your students see it."; then "Under review", with the reason in History and on Ysa's IT101: "Your professor reopened these grades on &lt;date and time&gt;" |
+
+## T. Simple view (student)
+
+The same student, `ysa@student.edu`, on the seed data. The end-to-end test for this section is
+`frontend/e2e/simpleView.spec.js`. Do T1 first, and T17 at the end. Try it at 375 wide too: one
+column, big buttons, and nothing to scroll sideways.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| T1 | Settings › Display: turn Simple view on, then reload | Bigger text at once, and the menu becomes Home, My Subjects, My Goal, Settings, Help and Log out. Kept after the reload, with no flash of the Standard screens |
+| T2 | Register a student with "Simple" chosen | Home opens in Simple view: "Your next step", "Add your first subject." |
+| T3 | Home | "Hi, Ysa!", one next step with one button, and a card for IT101 (Teacher's grade 90%, "Doing well") and GE101 ("No scores yet"), each with Open |
+| T4 | My Subjects: More on a card | Remove, with the same confirmation as in Standard (F2). With a past semester **(setup)**, "See older subjects" opens it; the demo student has none |
+| T5 | Add a subject: press Find my class with nothing typed, then type `ZZZZ2222` | "Please enter your class code." / "This code isn't valid. Ask your teacher for a new one." |
+| T6 | I don't have a code: press Add my subject with nothing filled in, then fill it in | A message at each empty box, and "Please choose a grading rule." on a first subject. Only template rules are listed. The subject then shows among the cards |
+| T7 | Open IT101 with no `?term=` | The last term with a score (Prelim): the gauge at 90% with a marker at My goal, "Teacher's grade", then My scores |
+| T8 | My scores: AT 1, then type 80 in TLA 1 and press Save my score | AT 1 is locked, "From your teacher". TLA 1: "Score saved!" once, and "Grade with my scores" shows when it differs from the teacher's grade. Kept after a reload |
+| T9 | Type `abc`, or a score over the maximum | A message at the box, and nothing wrong is saved |
+| T10 | Ask my teacher on AT 1 or TLA 1 | The same form, evidence and statuses as S1 to S3. AT 2, Ysa's own task, doesn't have it |
+| T11 | More | Attendance, changed scores and Add my own task. A task added there shows in My scores |
+| T12 | My Goal: choose IT101, then 85, then Another number | "What grade do you want?" offers 75, 80, 85 and 90. The answer is one sentence with the number needed, and each task still open shows its own number ("18 out of 20"). "Your goal is saved." |
+| T13 | Turn Simple view off and open IT101 | The target is the goal chosen in T12. The sandbox's own target, draft scores and expected percentages are as they were |
+| T14 | **(setup)** The class under review, then finalized (section S) | "Your final grade is ready to check" with the date and each task to check; then "Final grade" with a lock, and nothing to type. My Goal doesn't list the subject |
+| T15 | Help | About six short questions instead of the full page |
+| T16 | Sign out, then sign in as `maria@faculty.edu` in the same browser | The usual professor's screens and text size |
+| T17 | As Ysa again: Settings › Display, turn Simple view off. Then open `/student/goal` | The Standard screens are back. `/student/goal` opens My Subjects |
+
+## U. Help (`/help`, every role)
+
+| # | Do | Expect |
+| --- | --- | --- |
+| U1 | Open Help from the sidebar as the student, the professor and the parent | Each sees its own three topics: Subjects and tasks, Grades and targets, Account settings / Classes and students, Scores and final grades, Account settings / Linking a student, Reading grades, Account settings |
+| U2 | Choose a topic, then a question | The topic's questions show, and the question opens to its answer |
+| U3 | Search "target" (student), "attendance" (professor) or "code" (parent), then "zzz" | Only matching questions. "zzz": "No matching questions", with Show all questions |
+| U4 | Signed out, open `/help` | Sent to `/`; after logging in, lands on `/help` |

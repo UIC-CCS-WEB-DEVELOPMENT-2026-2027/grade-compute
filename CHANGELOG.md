@@ -8,7 +8,29 @@ app went live with its back end. Items with no `(#n)` were committed straight to
 spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
 [`/changelog`](https://grade-compute.vercel.app/changelog).
 
-## [1.4.0] – 2026-12-24
+## [1.5.0] – 2026-12-24
+**Summary:** A new look on every screen, Simple view for students who want less on the screen, and
+a Help page.
+
+#### Added
+- Simple view: bigger text and simpler student screens, one thing at a time, turned on in Settings,
+  Display or when registering: Home with one next step, My Subjects, Subject Detail, and My Goal in
+  three steps. Grades are worked out the same way in both views
+- A Help page (`/help`) for every role, with topics and a search, in place of the Help pop-ups
+
+#### Changed
+- Every screen has the redesign's colours, cards and layout; no feature was removed
+- "+ Add Custom Task" is at the top of Current Term Records, and template rules have a "Template"
+  label
+
+#### Fixed
+- Saving many scores, or acknowledging many questions, within a minute no longer reaches the API's
+  request limit; a page that couldn't refresh says it may be out of date
+- Opening a task from a chart highlights it the first time too
+
+<details>
+<summary><b>[1.4.0] – 2026-12-24</b> — A semester that ends properly</summary>
+
 **Summary:** A semester now ends properly: grades go under review, students check them, and the
 professor makes them final.
 
@@ -28,6 +50,8 @@ professor makes them final.
 - A professor's class is read-only for its students after its semester (#303)
 - Evidence files are deleted one year after the grades are final, or two years after they were sent
   (#305)
+
+</details>
 
 <details>
 <summary><b>[1.3.0] – 2026-12-23</b> — Merged tasks, and no administrator</summary>
