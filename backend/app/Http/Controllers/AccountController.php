@@ -29,15 +29,22 @@ class AccountController extends Controller
         'parentLinksAsParent' => 'linksAsParent',
     ];
 
+    /** What the export holds of a class the student is in: what their screens show of it. */
+    private const CLASS_COLUMNS = [
+        'id', 'subject_id', 'subject', 'professor_name', 'program_section', 'semester', 'academic_year', 'units',
+        'grading_periods', 'school_level', 'computation_rule_id', 'status', 'grade_status', 'released_at',
+        'review_until', 'finalized_at', 'created_at', 'updated_at',
+    ];
+
     /**
      * GET /api/user/export: a JSON file of the account and everything it owns,
      * with each enrolment's class, scores, custom tasks, term plans and questions
      * (their files by name, without the content). Records keep
      * their database column names: turning every key into camelCase would also
-     * rewrite data such as a rule's criterion ids. Two things the screens never
-     * show stay out: the join code of a class the student is in, which is the
-     * professor's to give, and the student's id on a parent's link that isn't
-     * approved.
+     * rewrite data such as a rule's criterion ids. What the screens never show
+     * stays out: of a class the student is in, everything but CLASS_COLUMNS (its
+     * join code is the professor's to give); other people's account ids; and the
+     * student's id on a parent's link that isn't approved.
      */
     public function export(Request $request): JsonResponse
     {
@@ -49,8 +56,16 @@ class AccountController extends Controller
             'enrolments.termPlans',
             'enrolments.scoreQuestions.files',
         ]);
-        $user->enrolments->each(fn (Enrolment $enrolment) => $enrolment->schoolClass->makeHidden('join_code'));
+        $user->enrolments->each(function (Enrolment $enrolment) {
+            $enrolment->schoolClass->setVisible(self::CLASS_COLUMNS);
+            $enrolment->schoolClass->subject->makeHidden('created_by');
+            $enrolment->scores->each->makeHidden('official_scored_by');
+        });
+        // Who answered a link is its student, whose id a parent sees only once it's approved.
+        $user->linksAsParent->each->makeHidden('decided_by');
         $user->linksAsParent->where('status', '!=', 'approved')->each->makeHidden('student_id');
+        $user->linksAsStudent->each->makeHidden(['parent_id', 'decided_by']);
+        $user->verificationRequests->each->makeHidden(['proposed_class_id', 'decided_by']);
 
         $file = [
             'exportedAt' => now()->toJSON(),
