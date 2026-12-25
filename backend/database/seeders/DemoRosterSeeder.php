@@ -239,7 +239,8 @@ class DemoRosterSeeder extends Seeder
             $student->qa_tester_id = $qaTesterId;
             $student->save();
             $student->profile()->create($profile);
-        } elseif ($class->enrolments()->where('student_id', $student->id)->exists()) {
+        } elseif ($class->enrolments()->withEnded()->where('student_id', $student->id)->exists()) {
+            // One who left or was removed stays out, with the records they have.
             return null;
         }
 

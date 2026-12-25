@@ -266,3 +266,11 @@ it('tells the professor a student deleted their account, without the name', func
         ->assertJsonPath('data.deletedAccounts', [now()->startOfSecond()->toJSON()]);
     expect($answer->getContent())->not->toContain('Ana');
 })->with(['still in the class' => false, 'had left' => true]);
+
+it('deletes an old account with everything, or changes nothing', function () {
+    $own = SchoolClass::factory()->create(['created_by' => $this->student->id]);
+    User::deleting(fn () => throw new RuntimeException('The database stopped.'));
+
+    expect(fn () => $this->student->prune())->toThrow(RuntimeException::class);
+    expect($own->fresh())->not->toBeNull()->and(DeletedStudentAccount::count())->toBe(0);
+});
