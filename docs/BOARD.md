@@ -964,7 +964,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-169 · Parent requests reach the right student and reveal less
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-parent-links
 - Areas: parent; settings; backend-api; backend-data (LOCK-data); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decisions, 2026-12-25 (T-JM-44, RT-4, RT-5 and RT-10, and its follow-up). `spec/roles/parent.md` §2; `spec/api.md` §5.7; `spec/data-model.md` §5. The spec text is approved. The details are in the owner's private report, not here
 - Done when:
