@@ -99,12 +99,13 @@ class RegisterRequest extends FormRequest
     }
 
     /**
-     * Emails are compared in lowercase, as they are stored.
+     * Emails are compared in lowercase, as they are stored; a name is one line.
      */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('email'))) {
             $this->merge(['email' => strtolower(trim($this->input('email')))]);
         }
+        $this->merge(UpdateProfileRequest::onOneLine($this->only('name')));
     }
 }

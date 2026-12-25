@@ -29,6 +29,7 @@ import {
     getSheetColumns,
     getSummaryRow,
     mapRecordErrors,
+    formatCopy,
     parsePaste,
     placeholderRef,
     restoreTask,
@@ -272,6 +273,27 @@ describe("editing", () => {
             ["7", "8", "9"],
             ["6", "5", "4"],
         ]);
+    });
+
+    it("copies every cell as one cell of plain text, and pastes it back as it was", () => {
+        expect(
+            formatCopy([
+                ["Ana Cruz", "45", ""],
+                ["Ben Lim", "8.5", "-3"],
+            ]),
+        ).toBe("Ana Cruz\t45\t\nBen Lim\t8.5\t-3");
+        // One name can't fill two cells or two rows.
+        expect(formatCopy([["Ana\tCruz\r\nLim", "1"]])).toBe("Ana Cruz Lim\t1");
+
+        const names = ["=1+1", "+cmd", "-2+3", "@SUM(A1)", '"=1+1"', "＝1+1", " =1+1", "\t=1+1"];
+        for (const name of names) {
+            const copied = formatCopy([[name, "7"]]);
+            expect(copied.trimStart().startsWith("'")).toBe(true);
+            expect(copied.split("\t")).toHaveLength(2);
+            expect(parsePaste(copied)[0]).toEqual([name.trim(), "7"]);
+        }
+        // An apostrophe someone typed stays.
+        expect(parsePaste("'Aho Tui")).toEqual([["'Aho Tui"]]);
     });
 });
 

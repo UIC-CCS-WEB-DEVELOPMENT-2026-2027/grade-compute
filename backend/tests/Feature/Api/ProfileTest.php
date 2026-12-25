@@ -113,6 +113,15 @@ describe('PATCH /api/profile', function () {
             ->assertJsonPath('errors.name.0', 'Full name is required.');
     });
 
+    it('keeps a name and every other field but the bio on one line', function () {
+        $this->actingAs($this->user)->patchJson('/api/profile', [
+            'name' => "Ana\t=1+1\r\n  Reyes", 'programSection' => "BSIT\u{2028}2A", 'bio' => "Line one\nLine two",
+        ])->assertOk()
+            ->assertJsonPath('data.name', 'Ana =1+1 Reyes')
+            ->assertJsonPath('data.programSection', 'BSIT 2A')
+            ->assertJsonPath('data.bio', "Line one\nLine two");
+    });
+
     it('refuses a username someone else has, but keeps the user\'s own', function () {
         Profile::factory()->create(['username' => 'taken']);
         $this->profile->update(['username' => 'mine']);
