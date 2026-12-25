@@ -1,9 +1,8 @@
 // "Link a student" on the parent's landing page (spec/roles/parent.md §2,
-// T-JM-76, T-JM-115). The parent chooses one of three ways and fills in its
+// T-JM-76, T-JM-115). The parent chooses one of two ways and fills in its
 // fields, checked in the browser with the API's own messages; then it says
-// what happens next. A link code links at once; the student answers the other
-// two. The answer to a name and number is the same whether or not a student
-// matches.
+// what happens next. A link code links at once; the student answers a request
+// made with the guardian details.
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -79,7 +78,7 @@ export function LinkStudentForm() {
     }
 
     // A refusal that isn't about one field: guardian details that don't match, a
-    // request that already exists (409), or too many tries (429).
+    // request that already exists or was declined (409), or too many tries (429).
     let formError = "";
     if (send.error) {
         const fieldMessages = send.error.fieldErrors;
@@ -110,7 +109,7 @@ export function LinkStudentForm() {
                         </FieldLegend>
                         <RadioGroup
                             aria-labelledby="link-method"
-                            className="lg:grid-cols-3"
+                            className="md:grid-cols-2"
                             value={method}
                             disabled={send.pending}
                             onValueChange={changeMethod}

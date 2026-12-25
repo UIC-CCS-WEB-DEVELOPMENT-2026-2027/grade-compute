@@ -1,19 +1,17 @@
 // "Link a student"'s fields and checks (spec/roles/parent.md §2, T-JM-76).
 import { describe, expect, it } from "vitest";
-import { LINK_METHODS, checkLinkRequest, linkRequestValues } from "./linkRequest.js";
+import { LINK_METHODS, checkLinkRequest, linkRequestValues, requestTitle } from "./linkRequest.js";
 
 const names = (method) => LINK_METHODS[method].fields.map((field) => field.name);
 
 describe("linkRequest (T-JM-76)", () => {
-    it("offers three ways, the link code first, each with its own fields", () => {
+    it("offers two ways, the link code first, each with its own fields", () => {
         expect(Object.values(LINK_METHODS).map(({ label }) => label)).toEqual([
             "Link code",
             "Guardian details",
-            "Name and student number",
         ]);
         expect(names("code")).toEqual(["relationship", "code"]);
         expect(names("details")).toEqual(["relationship", "studentNumber", "name", "email"]);
-        expect(names("name_number")).toEqual(["relationship", "studentName", "studentNumber"]);
     });
 
     it("says what happens next: linked with a code, else the student checks it", () => {
@@ -21,10 +19,8 @@ describe("linkRequest (T-JM-76)", () => {
             "Linked. You can now follow this student's official grades.",
         );
         expect(LINK_METHODS.details.sent).toBe("Request sent. The student will check it.");
-        expect(LINK_METHODS.name_number.sent).toBe(LINK_METHODS.details.sent);
         expect(Object.values(LINK_METHODS).map(({ button }) => button)).toEqual([
             "Link student",
-            "Send request",
             "Send request",
         ]);
     });
@@ -60,11 +56,19 @@ describe("linkRequest (T-JM-76)", () => {
             email: "Enter a valid email address.",
         });
         expect(
-            checkLinkRequest("name_number", {
+            checkLinkRequest("details", {
                 relationship: "Father",
-                studentName: "Ana Reyes",
                 studentNumber: "2026-00123",
+                name: "Ramon Reyes",
+                email: "ramon@mail.com",
             }),
         ).toEqual({});
+    });
+
+    it("names a request by the student number the parent typed", () => {
+        expect(requestTitle({ typedStudentNumber: "2026-00123" })).toBe(
+            "Student number 2026-00123",
+        );
+        expect(requestTitle({ typedStudentNumber: null })).toBe("A student");
     });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The parent's landing page (spec/roles/parent.md §2, §3, T-JM-76, T-JM-77):
-// "Link a student" in one of three ways, where each request stands,
+// "Link a student" in one of two ways, where each request stands,
 // and a card per linked student with their official subjects.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -28,11 +28,9 @@ function link(id, status, extra = {}) {
         status,
         note: null,
         createdAt: "2026-11-10T02:00:00.000000Z",
-        student: {
-            id: status === "approved" ? 100 + id : null,
-            name: `Student ${id}`,
-            programSection: status === "approved" ? "BSIT-2A" : null,
-        },
+        ...(status === "approved"
+            ? { student: { id: 100 + id, name: `Student ${id}`, programSection: "BSIT-2A" } }
+            : { typedStudentNumber: `2026-0000${id}` }),
         ...extra,
     };
 }
@@ -110,7 +108,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
             "POST /parent-links": () => ({ status: 201, data: { data: link(4, "approved") } }),
         });
         const ways = screen.getByRole("radiogroup", { name: "How do you want to link?" });
-        expect(within(ways).getAllByRole("radio")).toHaveLength(3);
+        expect(within(ways).getAllByRole("radio")).toHaveLength(2);
         expect(screen.getByRole("radio", { name: "Link code" }).getAttribute("aria-checked")).toBe(
             "true",
         );
@@ -207,16 +205,25 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         ).toBeTruthy();
     });
 
-    it("answers a name and number the same way whatever the API found", async () => {
-        await renderPage({
-            "POST /parent-links": () => ({ status: 202, data: "" }),
-        });
-        choose("Name and student number");
-        type("Relationship", "Father");
-        type("Student's full name", "Ana Reyes");
-        type("Student number", "2026-00123");
+    it("sends the guardian details, and says a declined request needs a link code", async () => {
+        const DECLINED = "This student didn't approve your request. Ask them for a link code.";
+        let answer = { status: 201, data: { data: link(1, "waiting_for_student") } };
+        await renderPage({ "POST /parent-links": () => answer });
+        const fill = () => {
+            type("Relationship", "Mother");
+            type("Student number", "2026-00001");
+            type("Your full name", "Rosa Reyes");
+            type("Your email", "rosa@mail.com");
+        };
+        choose("Guardian details");
+        fill();
         await send();
         expect(screen.getByText("Request sent. The student will check it.")).toBeTruthy();
+
+        answer = { status: 409, data: { message: DECLINED } };
+        fill();
+        await send();
+        expect(screen.getByText(DECLINED)).toBeTruthy();
     });
 
     it("shows the API's words for a request that exists, and the limit's", async () => {
@@ -252,6 +259,7 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
                 data: [
                     link(1, "waiting_for_student"),
                     link(3, "rejected", { note: "Ask the student for a new link." }),
+                    link(4, "waiting_for_student", { typedStudentNumber: null }),
                     link(5, "approved"),
                 ],
             }),
@@ -262,8 +270,9 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         );
         const items = within(requests).getAllByRole("listitem");
         expect(items.map((item) => item.textContent)).toEqual([
-            "Student 1as MotherWaiting for the student to confirm",
-            "Student 3as MotherNot approvedThis request wasn't approved. Note: Ask the student for a new link.",
+            "Student number 2026-00001as MotherWaiting for the student to confirm",
+            "Student number 2026-00003as MotherNot approvedThis request wasn't approved. Note: Ask the student for a new link.",
+            "A studentas MotherWaiting for the student to confirm",
         ]);
     });
 

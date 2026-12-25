@@ -1,4 +1,4 @@
-// "Link a student" (spec/roles/parent.md §2): the three ways, the fields each asks
+// "Link a student" (spec/roles/parent.md §2): the two ways, the fields each asks
 // for, the browser's checks with the API's own messages
 // (StoreParentLinkRequest), and what the parent sees once it's sent.
 
@@ -16,8 +16,6 @@ const STUDENT_NUMBER = {
     maxLength: 30,
     required: "Student number is required.",
 };
-
-const SENT = "Request sent. The student will check it.";
 
 // Each way's label, line, fields in the order they're asked, button, and what
 // the parent sees once it's sent. The link code is first: it links at once.
@@ -58,23 +56,7 @@ export const LINK_METHODS = {
             },
         ],
         button: "Send request",
-        sent: SENT,
-    },
-    name_number: {
-        label: "Name and student number",
-        line: "Give the student's full name and student number. The student checks every request.",
-        fields: [
-            RELATIONSHIP,
-            {
-                name: "studentName",
-                label: "Student's full name",
-                maxLength: 255,
-                required: "Full name is required.",
-            },
-            STUDENT_NUMBER,
-        ],
-        button: "Send request",
-        sent: SENT,
+        sent: "Request sent. The student will check it.",
     },
 };
 
@@ -103,6 +85,15 @@ export function checkLinkRequest(method, values) {
         } else if (name === "email" && !EMAIL_PATTERN.test(value)) errors[name] = INVALID_EMAIL;
     }
     return errors;
+}
+
+// What the parent calls a request the student hasn't agreed to: the student number
+// they typed, since the student's name shows only once they agree (T-JM-169). A
+// request from before that has none.
+export function requestTitle(request) {
+    return request.typedStudentNumber
+        ? `Student number ${request.typedStudentNumber}`
+        : "A student";
 }
 
 // What the parent sees about each request that isn't approved.

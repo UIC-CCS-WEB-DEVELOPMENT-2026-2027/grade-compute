@@ -1,9 +1,10 @@
 // The parent's requests that aren't approved yet, or weren't approved
 // (spec/roles/parent.md §2, T-JM-76): where each one stands, and its note when
-// it has one.
+// it has one. A request names the student number the parent typed, not the student
+// (T-JM-169).
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { REQUEST_STATUS_LABELS } from "@/features/parent/lib/linkRequest";
+import { REQUEST_STATUS_LABELS, requestTitle } from "@/features/parent/lib/linkRequest";
 import { cn } from "@/lib/utils";
 
 // requests: the parent's links that aren't approved, newest first.
@@ -28,7 +29,7 @@ export function ParentRequests({ requests }) {
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="flex min-w-0 flex-col">
                                     <span className="type-body font-semibold wrap-anywhere text-foreground">
-                                        {request.student.name}
+                                        {requestTitle(request)}
                                     </span>
                                     <span className="type-small text-muted-foreground">
                                         as {request.relationship}

@@ -19,12 +19,6 @@ describe("parent service (T-JM-76)", () => {
         });
     });
 
-    it("returns null for the name and number's answer with no body", async () => {
-        fakeApi({ "POST /parent-links": () => ({ status: 202, data: "" }) });
-
-        expect(await requestParentLink({ relationship: "Father" })).toBeNull();
-    });
-
     it("reads a linked student's subjects for a semester", async () => {
         const server = fakeApi({
             "GET /parent/students/:id/enrolments": () => ({ data: [{ id: 7 }] }),
