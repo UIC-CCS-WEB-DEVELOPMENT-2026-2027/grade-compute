@@ -116,7 +116,7 @@ describe('the list of links', function () {
             ->assertJsonMissingPath('data.0.student');
     });
 
-    it('shows a parent the student\'s id and section only once approved, and a rejection\'s note', function () {
+    it('shows a parent who the student is only once approved, and a rejection\'s note', function () {
         $approved = ParentLink::factory()->approved()->create([
             'parent_id' => $this->parent->id, 'student_id' => $this->student->id,
         ]);
@@ -126,13 +126,19 @@ describe('the list of links', function () {
             'parent_id' => $this->parent->id, 'student_id' => $other->id,
             'status' => 'rejected', 'note' => 'Ask the student for a new link.',
         ]);
+        ParentLink::factory()->create(['parent_id' => $this->parent->id, 'typed_student_number' => '2026-00123']);
 
         $this->actingAs($this->parent)->getJson('/api/parent-links')
             ->assertOk()
-            ->assertJsonPath('data.0.student', ['id' => null, 'name' => 'Ben Cruz', 'programSection' => null])
-            ->assertJsonPath('data.0.note', 'Ask the student for a new link.')
-            ->assertJsonPath('data.1.id', $approved->id)
-            ->assertJsonPath('data.1.student', ['id' => $this->student->id, 'name' => 'Ana Reyes', 'programSection' => 'BSIT-2A'])
+            ->assertJsonPath('data.0.typedStudentNumber', '2026-00123')
+            ->assertJsonMissingPath('data.0.student')
+            // From before T-JM-169: nothing typed was kept.
+            ->assertJsonPath('data.1.typedStudentNumber', null)
+            ->assertJsonMissingPath('data.1.student')
+            ->assertJsonPath('data.1.note', 'Ask the student for a new link.')
+            ->assertDontSee('Ben Cruz')
+            ->assertJsonPath('data.2.id', $approved->id)
+            ->assertJsonPath('data.2.student', ['id' => $this->student->id, 'name' => 'Ana Reyes', 'programSection' => 'BSIT-2A'])
             ->assertJsonMissingPath('data.0.parent');
     });
 
@@ -205,6 +211,17 @@ describe('removing a link', function () {
 
         $this->actingAs($this->{$who})->deleteJson("/api/parent-links/{$link->id}")->assertNoContent();
         expect(ParentLink::find($link->id))->toBeNull();
+    })->with(['student', 'parent']);
+
+    it('lets either remove a waiting request, but neither a declined one', function (string $who) {
+        $waiting = ParentLink::factory()->create(['parent_id' => $this->parent->id, 'student_id' => $this->student->id]);
+        $this->actingAs($this->{$who})->deleteJson("/api/parent-links/{$waiting->id}")->assertNoContent();
+
+        $declined = ParentLink::factory()->declined()->create([
+            'parent_id' => $this->parent->id, 'student_id' => $this->student->id,
+        ]);
+        $this->actingAs($this->{$who})->deleteJson("/api/parent-links/{$declined->id}")->assertForbidden();
+        expect(ParentLink::find($declined->id))->not->toBeNull();
     })->with(['student', 'parent']);
 
     it('hides someone else\'s link as 404', function () {

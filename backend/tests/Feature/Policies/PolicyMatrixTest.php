@@ -98,6 +98,10 @@ beforeEach(function () {
         'parent_id' => $w['parentA']->id,
         'student_id' => $w['studentA']->id,
     ]);
+    $w['declinedLink'] = ParentLink::factory()->declined()->create([
+        'parent_id' => $w['parentA']->id,
+        'student_id' => $w['studentB']->id,
+    ]);
     ParentLink::factory()->create([
         'parent_id' => $w['parentB']->id,
         'student_id' => $w['studentA']->id,
@@ -171,6 +175,8 @@ dataset('policies', function () {
         ['view', 'approvedLink', 'A444A4'],
         ['delete', 'approvedLink', 'A444A4'],
         ['respond', 'approvedLink', 'A44434'],
+        ['view', 'declinedLink', '4A44A4'],
+        ['delete', 'declinedLink', '434434'],
         ['create', ParentLinkCode::class, 'AA3333'],
         ['view', 'linkCode', 'A44444'],
     ];

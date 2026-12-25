@@ -17,7 +17,8 @@ class ParentLink extends Model
     use HasFactory;
 
     /**
-     * The ways a parent can link (spec/roles/parent.md §2): `parent_links.method`.
+     * The ways a parent has linked (spec/roles/parent.md §2): `parent_links.method`.
+     * `name_number` is only on links from before T-JM-169.
      */
     public const METHODS = ['code', 'details', 'name_number'];
 
@@ -34,6 +35,7 @@ class ParentLink extends Model
         'student_id',
         'relationship',
         'method',
+        'typed_student_number',
         'status',
         'note',
         'decided_by',
@@ -50,6 +52,15 @@ class ParentLink extends Model
         return [
             'decided_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether the student declined it, unlike a request rejected when the school's
+     * approval step was removed, which no student decided.
+     */
+    public function isDeclined(): bool
+    {
+        return $this->status === 'rejected' && (int) $this->decided_by === (int) $this->student_id;
     }
 
     public function parent(): BelongsTo

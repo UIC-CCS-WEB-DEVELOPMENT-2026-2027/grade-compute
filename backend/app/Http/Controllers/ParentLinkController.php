@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Parent links (spec/api.md §5.7, spec/roles/parent.md §2): a parent's request
- * in one of the three ways, the student's answer, and the list each of them sees.
+ * in one of the two ways, the student's answer, and the list each of them sees.
  * Only the student approves a link.
  */
 class ParentLinkController extends Controller
@@ -32,14 +32,14 @@ class ParentLinkController extends Controller
 
     public const ALREADY_LINKED = "You're already linked to this student, or waiting for them to confirm.";
 
+    public const DECLINED = "This student didn't approve your request. Ask them for a link code.";
+
     /**
      * POST /api/parent-links: a parent asks to be linked to a student. A link code
      * is the student's agreement already, so it links at once; guardian details
-     * and the student's name and number wait for the student. The last answers the
-     * same whether or not a student matches, so it can't be used to find out who
-     * is a student.
+     * wait for the student.
      */
-    public function store(StoreParentLinkRequest $request): JsonResponse|Response
+    public function store(StoreParentLinkRequest $request): JsonResponse
     {
         $parent = $request->user();
         $data = $request->validated();
@@ -47,7 +47,6 @@ class ParentLinkController extends Controller
         return match ($data['method']) {
             'code' => $this->requestWithCode($parent, $data),
             'details' => $this->requestWithDetails($parent, $data),
-            'name_number' => $this->requestWithNameAndNumber($parent, $data),
         };
     }
 
@@ -83,12 +82,16 @@ class ParentLinkController extends Controller
 
     /**
      * DELETE /api/parent-links/{parentLink}: its student or its parent removes a
-     * link or a waiting request.
+     * link or a waiting request. A declined one stays (ParentLinkPolicy), so the
+     * request is held: a decline at the same moment is seen.
      */
     public function destroy(ParentLink $parentLink): Response
     {
-        Gate::authorize('delete', $parentLink);
-        $parentLink->delete();
+        DB::transaction(function () use ($parentLink) {
+            $stored = ParentLink::whereKey($parentLink->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('delete', $stored);
+            $stored->delete();
+        });
 
         return response()->noContent();
     }
@@ -140,30 +143,16 @@ class ParentLinkController extends Controller
         $link = DB::transaction(function () use ($parent, $student, $data) {
             $parent->hold();
             abort_if($this->hasOpenLink($parent, $student), 409, self::ALREADY_LINKED);
+            // After a decline, only a link code from the student works.
+            abort_if($this->declinedLink($parent, $student), 409, self::DECLINED);
 
-            return $this->newLink($parent, $student, $data['relationship'], 'details', ['status' => 'waiting_for_student']);
+            return $this->newLink($parent, $student, $data['relationship'], 'details', [
+                'typed_student_number' => $data['studentNumber'],
+                'status' => 'waiting_for_student',
+            ]);
         });
 
         return (new ParentLinkResource($link))->response()->setStatusCode(201);
-    }
-
-    /** @param  array<string, string>  $data */
-    private function requestWithNameAndNumber(User $parent, array $data): Response
-    {
-        $name = mb_strtolower($data['studentName']);
-        $matches = $this->studentsNumbered($data['studentNumber'])
-            ->filter(fn (User $student) => mb_strtolower(trim($student->name)) === $name);
-        // Only one clear match makes a request; the answer is the same either way.
-        if ($matches->count() === 1) {
-            DB::transaction(function () use ($parent, $matches, $data) {
-                $parent->hold();
-                if (! $this->hasOpenLink($parent, $matches->first())) {
-                    $this->newLink($parent, $matches->first(), $data['relationship'], 'name_number', ['status' => 'waiting_for_student']);
-                }
-            });
-        }
-
-        return response()->noContent(202);
     }
 
     /**
@@ -194,11 +183,16 @@ class ParentLinkController extends Controller
             ->exists();
     }
 
+    private function declinedLink(User $parent, User $student): bool
+    {
+        return (bool) $parent->linksAsParent()->where('student_id', $student->id)->first()?->isDeclined();
+    }
+
     /**
      * A new link or request (in the caller's transaction); a rejected one between
      * the two is replaced.
      *
-     * @param  array<string, mixed>  $state  the status, and who decided and when
+     * @param  array<string, mixed>  $state  the status, who decided and when, and what was typed
      */
     private function newLink(User $parent, User $student, string $relationship, string $method, array $state): ParentLink
     {
