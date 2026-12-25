@@ -92,7 +92,7 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::get('/enrolments/{enrolment}', [EnrolmentController::class, 'show'])->whereNumber('enrolment');
         Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy'])->whereNumber('enrolment');
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware('throttle:join');
-        Route::post('/enrolments/join', [JoinController::class, 'join']);
+        Route::post('/enrolments/join', [JoinController::class, 'join'])->middleware('throttle:join-class');
 
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
