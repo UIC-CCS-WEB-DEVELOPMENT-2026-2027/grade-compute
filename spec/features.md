@@ -173,6 +173,10 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - **Validation:** see §4. A score is a whole number, as the API takes it. A score that isn't allowed
   stays in its box with the message while the student corrects it. Leaving the box then saves
   nothing and brings back the saved score.
+- **A lowered maximum** (T-JM-165, owner decision, 2026-12-25): when the professor lowers a task's
+  maximum below the student's own score, the score stays in its box with "Your score is above the
+  new maximum of &lt;max&gt;. Check it." It counts in no grade, chart or plan, and can't be included
+  in a question (F28), until the student changes it. The professor isn't told.
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
   if the API refuses it, it goes back to the saved one with the API's message, and if the API
