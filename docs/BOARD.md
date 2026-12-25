@@ -1497,7 +1497,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-172 · The site deploys only after CI passes
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_chore-deploy-after-ci
 - Areas: `render.yaml`, `render.qa.yaml`; docs (`docs/DEVELOPER_GUIDE.md` or `docs/qa/SETUP.md`); GitHub branch settings (the owner)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. No spec change
 - Done when:
