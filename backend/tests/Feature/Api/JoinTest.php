@@ -211,6 +211,22 @@ describe('GET /api/classes/join/{code}', function () {
 });
 
 describe('POST /api/enrolments/join', function () {
+    it('allows 5 codes a minute, counted apart from the preview', function () {
+        foreach (range(1, 5) as $n) {
+            $this->actingAs($this->student)->postJson('/api/enrolments/join', ['joinCode' => 'ZZZZ999'.$n])
+                ->assertNotFound();
+        }
+
+        $this->actingAs($this->student)->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345'])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+        expect(Enrolment::count())->toBe(0);
+        $this->actingAs($this->student)->getJson('/api/classes/join/ABCD2345')->assertOk();
+        // Another student isn't held back by those tries.
+        $this->actingAs(User::factory()->create())->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345'])
+            ->assertCreated();
+    });
+
     it('enrols the student in the class', function () {
         $this->actingAs($this->student)->postJson('/api/enrolments/join', ['joinCode' => 'ABCD2345'])
             ->assertCreated()
