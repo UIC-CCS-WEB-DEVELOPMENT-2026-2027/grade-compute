@@ -11,7 +11,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { useApiData } from "@/hooks/useApiData";
 import { useSimpleView } from "@/hooks/useSimpleView";
 import { fetchScoreChanges } from "@/services/enrolments";
-import { ScoreChangeItem } from "./ScoreChangeItem";
+import { ScoreChangeItem } from "@/components/ScoreChangeItem";
 
 // enrolmentId: the enrolment whose official score changes are listed.
 export function ScoreChangeHistory({ enrolmentId }) {
