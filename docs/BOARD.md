@@ -931,7 +931,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-163 · Official scores always fit their task's maximum
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-scores-fit-maximum
 - Areas: backend-api (`SaveClassRecordRequest`, `SaveOfficialScoresRequest`, their controllers, `backend/app/Support/OfficialScores.php`, `JoinController`, `RosterController`)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §5.6; `spec/roles/professor.md` §5. No spec change expected
 - Done when:
