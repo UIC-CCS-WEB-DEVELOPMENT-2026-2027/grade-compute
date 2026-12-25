@@ -352,6 +352,65 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: spec/api.md §5.3 (each enrolment carries its own verification request); spec/roles/professor.md §6 step 5. Bug found in T-JM-53 (owner decision, 2026-12-01). No migration, no spec change
 - Done when: after a student's own subject is linked to a professor's class, the other students in that class get `verificationRequest: null` in `GET /api/enrolments` and `GET /api/enrolments/{id}`, and the linked student still gets their own request; Pest tests cover both
 
+### T-JM-152 · Rate limits count each visitor correctly
+
+- State: blocked: waiting for the owner's check of production (T-JM-44, RT-1 and RT-7)
+- Areas: backend-config (`backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`); SPEC.md, spec/ (LOCK-spec)
+- Spec: T-JM-44, RT-1 and RT-7 (owner approved, 2026-12-25). `spec/api.md` §3 changes through the protocol, since sign-in gains a limit of its own per account. The details are in the owner's private report, not here. T-JM-155 and T-JM-157 change the same files, so do them one after the other
+- Done when: the limits per IP address count the visitor's real address behind Vercel and Render, two visitors never share one, sign-in also has a limit per account, and Pest tests cover each
+
+### T-JM-153 · Deactivating an account signs it out everywhere
+
+- State: todo
+- Areas: backend-api (`backend/app/Support/AccountActions.php`, `backend/app/Http/Middleware/EnsureAccountIsUsable.php`)
+- Spec: T-JM-44, RT-2 (owner approved, 2026-12-25). `SPEC.md` §6 (server commands), `spec/api.md` §2. No spec change expected. The details are in the owner's private report, not here
+- Done when:
+  - `account:deactivate` and `account:temporary-password` end every way the account stays signed in
+  - a deactivated account can use nothing but sign-out, and the React app still shows its deactivated message
+  - Pest tests cover both commands
+
+### T-JM-154 · Move the API to a supported PHP version
+
+- State: todo
+- Areas: backend-config (`backend/Dockerfile`, `backend/composer.json`, `backend/composer.lock`); tooling (`.github/workflows/ci.yml`); AGENTS.md §4 and the other docs that name PHP 8.2
+- Spec: T-JM-44, RT-6 (owner approved, 2026-12-25). PHP 8.2's security support ends on 2026-12-31 (php.net). The owner picks the version before it starts
+- Done when: the Docker image, CI and Composer's platform setting use the chosen version; Pint, Pest and the end-to-end tests pass on it; the image starts and signs in locally; the docs name the new version
+
+### T-JM-155 · Sign-in answers a malformed email with a normal error
+
+- State: todo
+- Areas: backend-config (`backend/app/Providers/AppServiceProvider.php`)
+- Spec: T-JM-44, RT-8 (owner approved, 2026-12-25). `spec/api.md` §3 and §4. No spec change
+- Done when: `POST /api/login` answers 422 when the email isn't text, the attempt counts toward the sign-in limit, and Pest tests cover it
+
+### T-JM-156 · Joining a class uses the join-code limit
+
+- State: todo
+- Areas: backend-api (`backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec)
+- Spec: T-JM-44, RT-9 (owner approved, 2026-12-25). `spec/api.md` §3: `POST /api/enrolments/join` joins the 5-a-minute row, through the protocol
+- Done when: `POST /api/enrolments/join` is limited to 5 a minute per user, like the class preview, and a Pest test covers it
+
+### T-JM-157 · Passwords that start or end with a space work
+
+- State: todo
+- Areas: backend-config (`backend/bootstrap/app.php`)
+- Spec: T-JM-44, RT-13 (owner approved, 2026-12-25). F1 and F14 (`spec/features.md`). No spec change
+- Done when: registering and changing a password both work when the password starts or ends with a space, and Pest tests cover both
+
+### T-JM-158 · Safer headers and start steps in the API's image
+
+- State: todo
+- Areas: backend-config (`backend/Dockerfile`, `backend/docker/`)
+- Spec: T-JM-44, RT-11, RT-16 and RT-17 (owner approved, 2026-12-25). No spec change
+- Done when: the API's answers no longer name the PHP and Apache versions; answers sent straight from the API carry `X-Content-Type-Options: nosniff` and `Referrer-Policy`; the start steps run as `www-data` where they can; all checked on the image locally
+
+### T-JM-159 · Account export matches the screens, and ids are numbers on every route
+
+- State: todo
+- Areas: backend-api (`backend/app/Http/Controllers/AccountController.php`, `backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec, only if the export's description changes)
+- Spec: T-JM-44, RT-14 and RT-15 (owner approved, 2026-12-25). `spec/api.md` §5.2 (the export), through the protocol if its text changes. T-JM-156 changes the routes file too, so do them one after the other
+- Done when: the export has only what the account's own screens show, every route that takes a record's id accepts only numbers, and Pest tests cover both
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -1287,6 +1346,13 @@ owner makes its decisions during implementation.
   - `qa:reset` restores the three new checkpoints they start from, each with a test
   - `docs/qa/COVERAGE.md` covers F29 and F30, and the older tasks' expected results match the redesigned app
   - after the merge, the owner loads the list on the test site (`qa:tasks-load`, 62 tasks)
+
+### T-JM-160 · Update axios for GHSA-26pv-57r2-4g6r
+
+- State: todo
+- Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps)
+- Spec: T-JM-44, RT-12 (owner approved, 2026-12-25). An approved package updated; no new dependency and no spec change
+- Done when: `npm audit` reports nothing in `frontend/`, and lint, format check, build, the bundle check, the tests and the end-to-end tests pass
 
 ## redesign
 
