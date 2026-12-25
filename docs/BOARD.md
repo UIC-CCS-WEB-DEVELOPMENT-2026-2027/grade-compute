@@ -385,7 +385,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-156 · Joining a class uses the join-code limit
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-join-code-limit
 - Areas: backend-api (`backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec)
 - Spec: T-JM-44, RT-9 (owner approved, 2026-12-25). `spec/api.md` §3: `POST /api/enrolments/join` joins the 5-a-minute row, through the protocol
 - Done when: `POST /api/enrolments/join` is limited to 5 a minute per user, like the class preview, and a Pest test covers it
