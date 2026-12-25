@@ -918,7 +918,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-161 · Students accept an invitation to a class, and leaving one keeps its records
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_feat-class-invitations
 - Areas: professor; subjects; backend-api; backend-data (LOCK-data); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F4, F5 and F27 (`spec/features.md`); `spec/roles/professor.md` §3 and §15; `spec/api.md` §5.1 and §5.6; `spec/data-model.md` §5. All through the protocol. Do this one first
 - Done when:
