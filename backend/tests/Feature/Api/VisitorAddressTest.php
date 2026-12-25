@@ -3,7 +3,9 @@
 // The hosted API answers only through Vercel, and counts by the visitor's own
 // address (spec/api.md §3; App\Http\Middleware\OnlyThroughVercel).
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -66,3 +68,47 @@ it('checks nothing without an origin secret', function (?string $secret) {
     $this->getJson('/api/user')->assertUnauthorized();
     $this->get('/sanctum/csrf-cookie')->assertNoContent();
 })->with(['not set' => [null], 'empty' => ['']]);
+
+describe('sign-in tries for one account', function () {
+    beforeEach(function () {
+        $this->withHeader('Origin', 'http://localhost:5173');
+        User::factory()->create(['email' => 'ana@student.edu', 'password' => 'Secret#123']);
+        $this->signIn = fn (int $address, string $email, string $password = 'Wrong#123') => $this
+            ->withServerVariables(['REMOTE_ADDR' => "203.0.113.$address"])
+            ->postJson('/api/login', ['email' => $email, 'password' => $password]);
+    });
+
+    it('allows 20 every 15 minutes, from any address', function (string $email) {
+        foreach (range(1, 20) as $n) {
+            ($this->signIn)($n, $email)->assertUnprocessable();
+        }
+
+        ($this->signIn)(21, $email)->assertTooManyRequests()->assertHeader('Retry-After');
+        // Nor with the right password, or other capitals.
+        ($this->signIn)(22, Str::upper($email), 'Secret#123')->assertTooManyRequests();
+        // Another account isn't held back.
+        ($this->signIn)(21, 'other@student.edu')->assertUnprocessable();
+
+        $this->travel(14)->minutes();
+        ($this->signIn)(23, $email)->assertTooManyRequests();
+        $this->travel(2)->minutes();
+        ($this->signIn)(23, $email)->assertUnprocessable();
+    })->with(['an account' => 'ana@student.edu', 'an email with no account' => 'nobody@student.edu']);
+
+    it('answers with the longer wait when both limits are used up', function () {
+        foreach (range(1, 4) as $address) {
+            foreach (range(1, 5) as $n) {
+                ($this->signIn)($address, 'ana@student.edu')->assertUnprocessable();
+            }
+        }
+
+        $wait = ($this->signIn)(4, 'ana@student.edu')->assertTooManyRequests()->headers->get('Retry-After');
+        expect((int) $wait)->toBeGreaterThan(14 * 60)->toBeLessThanOrEqual(15 * 60);
+    });
+
+    it('does not count tries with no email together', function () {
+        foreach (range(1, 21) as $n) {
+            ($this->signIn)($n, '')->assertUnprocessable();
+        }
+    });
+});
