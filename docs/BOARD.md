@@ -371,7 +371,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-154 · Move the API to Laravel 13 and PHP 8.6
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_chore-laravel-13-php-8-6
 - Areas: backend-config (`backend/Dockerfile`, `backend/composer.json`, `backend/composer.lock`, `backend/config/`); tooling (`.github/workflows/ci.yml`); AGENTS.md §4 and the other docs that name PHP 8.2 or Laravel 12; SPEC.md, spec/ (LOCK-spec)
 - Spec: T-JM-44, RT-6. Owner decision, 2026-12-25: PHP 8.6 with Laravel 13, together, because Laravel 12 supports only PHP 8.2 to 8.5. PHP 8.2's security support ends on 2026-12-31 (php.net) and Laravel 12's on 2027-02-24 (laravel.com). `SPEC.md` and `spec/api.md` name Laravel 12, so they change through the protocol
 - Done when: the Docker image and CI use PHP 8.6 and the API runs on Laravel 13; Pint, Pest and the end-to-end tests pass; the image starts and signs in locally; the docs and the spec name the new versions
