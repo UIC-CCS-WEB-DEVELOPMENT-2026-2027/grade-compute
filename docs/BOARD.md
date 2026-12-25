@@ -425,7 +425,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-167 · Sign-in follow-ups: limits, sessions and temporary passwords
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-sign-in-sessions-passwords
 - Areas: backend-config (`AppServiceProvider.php`, `bootstrap/app.php`); backend-api (`AuthController`, `SessionController`, `PasswordController`, `UpdatePasswordRequest`, `routes/api.php`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 to §3 and §5.1; F1 and F14. The limits change through the protocol. After T-JM-152 is merged
 - Done when:
