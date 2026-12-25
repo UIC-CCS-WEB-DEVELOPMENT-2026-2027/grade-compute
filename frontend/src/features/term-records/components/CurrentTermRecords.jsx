@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
+import { RuleProblem } from "@/components/RuleProblem";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -189,6 +190,14 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
         return (
             <section className="mt-8 w-full type-body text-primary md:mt-10" role="alert">
                 This subject has no student record to display.
+            </section>
+        );
+    }
+
+    if (enrolment.ruleProblem) {
+        return (
+            <section className="mt-8 w-full md:mt-10">
+                <RuleProblem reader={enrolment.class.isProfessorsClass ? "member" : "owner"} />
             </section>
         );
     }

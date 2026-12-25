@@ -6,7 +6,12 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
+import {
+    UNREADABLE_CRITERIA,
+    makeApiEnrolments,
+    studentRoutes,
+    withCriteria,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { StudentDashboard } from "./StudentDashboard";
@@ -44,6 +49,26 @@ describe("the current semester's subjects", () => {
         expect(link.getAttribute("href")).toBe("/student/subject/101");
         expect(screen.getAllByText(/^90/).length).toBeGreaterThan(0);
     });
+
+    it.each(Object.entries(UNREADABLE_CRITERIA))(
+        "keeps the other subjects when one has %s (T-JM-162)",
+        async (_, criteria) => {
+            const [good] = makeApiEnrolments();
+            const bad = {
+                ...good,
+                id: 102,
+                class: { ...good.class, id: 102, subjectCode: "IT102" },
+            };
+            bad.grades = { ...good.grades, prelim: { constructor: good.grades.prelim.AT } };
+            renderPage(studentRoutes({ enrolments: [good, withCriteria(bad, criteria)] }));
+
+            const broken = (await screen.findByRole("link", { name: "Open IT102" })).closest("tr");
+            expect(within(broken).getByText("Grading rule can't be read")).toBeTruthy();
+            expect(within(broken).getAllByText("Can't be worked out")).toHaveLength(2);
+            const fine = screen.getByRole("link", { name: "Open IT101" }).closest("tr");
+            expect(within(fine).getAllByText(/^90/).length).toBeGreaterThan(0);
+        },
+    );
 
     it("shows the table's shape while the subjects load", () => {
         renderPage({

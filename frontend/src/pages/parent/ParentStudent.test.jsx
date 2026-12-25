@@ -100,6 +100,26 @@ describe("ParentStudent (T-JM-77)", () => {
         });
     });
 
+    it("keeps the other subjects when one's rule can't be read (T-JM-162)", async () => {
+        const criteria = { a: { id: "exam", name: "Exam", weight: 1, children: [] } };
+        const bad = {
+            ...SUBJECT,
+            id: 8,
+            class: { ...SUBJECT.class, subjectCode: "QA204" },
+            rule: { ...SUBJECT.rule, criteria },
+        };
+        const routes = {
+            "GET /parent/students/:id/enrolments": () => ({ data: [SUBJECT, bad] }),
+        };
+        await renderAt("/parent/students/3", routes);
+        const item = (await screen.findByText("QA204 Web Development")).closest("li");
+        expect(within(item).getByText("Grading rule can't be read")).toBeTruthy();
+        expect(screen.getByText("82%")).toBeTruthy();
+
+        fireEvent.click(within(item).getByRole("link"));
+        expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
+    });
+
     it("reads another semester from the picker", async () => {
         const server = await renderAt("/parent/students/3", {
             "GET /parent/students/:id/enrolments": ({ query }) => ({

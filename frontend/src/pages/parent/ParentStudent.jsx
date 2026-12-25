@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackLink } from "@/components/BackLink";
+import { DotBadge } from "@/components/DotBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
@@ -19,6 +20,7 @@ import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjec
 import { getOfficialSubjects, getPortalSemesters } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
+import { RULE_PROBLEM_SHORT } from "@/lib/rules";
 import { getSubjectColor } from "@/lib/subjects";
 import { cn } from "@/lib/utils";
 import { fetchStudentSubjects } from "@/services/parent";
@@ -171,7 +173,11 @@ export function ParentStudent() {
                                 <span className="type-section-title tabular-nums text-foreground">
                                     {formatGrade(subject.finalGrade, { decimals: 1 })}
                                 </span>
-                                <GradeStatusBadge status={subject.status} />
+                                {subject.ruleProblem ? (
+                                    <DotBadge tone="warning">{RULE_PROBLEM_SHORT}</DotBadge>
+                                ) : (
+                                    <GradeStatusBadge status={subject.status} />
+                                )}
                                 <GradeStageBadge stage={subject.stage} />
                                 <Link
                                     to={`${studentPath}?${new URLSearchParams({

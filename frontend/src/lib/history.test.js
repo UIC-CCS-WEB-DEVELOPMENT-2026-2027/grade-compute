@@ -219,6 +219,15 @@ describe("getGradeHistory", () => {
     });
 });
 
+it("reads tasks under any criterion id", () => {
+    const odd = {
+        criteria: [{ id: "constructor", name: "Quizzes", weight: 1, children: [] }],
+        effectiveMultipliers: { constructor: 1 },
+    };
+    const record = { grades: { prelim: { constructor: [makeTask("a", 20, 18)] } } };
+    expect(getGradeHistory(record, odd, "prelim").map((point) => point.grade)).toEqual([90]);
+});
+
 describe("getEntryAccuracy", () => {
     it("is null when no entry was replaced", () => {
         expect(getEntryAccuracy([])).toBeNull();

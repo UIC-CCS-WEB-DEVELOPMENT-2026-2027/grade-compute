@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChevronRightIcon, LockIcon, SearchIcon } from "lucide-react";
 import { AddSubjectForm } from "./AddSubjectForm";
 import { JoinClassForm } from "./JoinClassForm";
+import { DotBadge } from "@/components/DotBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { Badge } from "@/components/ui/badge";
@@ -27,10 +28,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { formatGrade } from "@/lib/format";
+import { RULE_PROBLEM_SHORT } from "@/lib/rules";
 import { PASSING_GRADE, getSubjectColor } from "@/lib/subjects";
 
 // The line under the official grade: whether the final grade is released (F27).
-function describeOfficialGrade({ stage, officialGrade }) {
+function describeOfficialGrade({ stage, officialGrade, ruleProblem }) {
+    if (ruleProblem) return "Can't be worked out";
     if (stage === "review") return "Final grade, under review";
     if (stage === "final") {
         return (
@@ -366,15 +369,24 @@ export function EnrolledSubjectsTable({
                                         <span className="block type-small text-muted-foreground">
                                             {isReleased
                                                 ? "Replaced by your final grade"
-                                                : row.expectedGrade === null
-                                                  ? "No scores yet"
-                                                  : "With your scores"}
+                                                : row.ruleProblem
+                                                  ? "Can't be worked out"
+                                                  : row.expectedGrade === null
+                                                    ? "No scores yet"
+                                                    : "With your scores"}
                                         </span>
                                     </TableCell>
                                     <TableCell className="py-4.5 @max-2xl:order-2 @max-2xl:col-span-3 @max-2xl:p-0 @max-2xl:whitespace-normal">
-                                        <GradeStatusBadge
-                                            status={{ key: row.status, label: row.statusLabel }}
-                                        />
+                                        {row.ruleProblem ? (
+                                            <DotBadge tone="warning">{RULE_PROBLEM_SHORT}</DotBadge>
+                                        ) : (
+                                            <GradeStatusBadge
+                                                status={{
+                                                    key: row.status,
+                                                    label: row.statusLabel,
+                                                }}
+                                            />
+                                        )}
                                     </TableCell>
                                     <TableCell className="py-4.5 text-right @max-2xl:self-center @max-2xl:p-0 @max-2xl:whitespace-normal">
                                         <Link

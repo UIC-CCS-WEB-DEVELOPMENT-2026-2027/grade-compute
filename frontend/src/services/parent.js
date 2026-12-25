@@ -1,6 +1,7 @@
 // The parent's calls (spec/api.md §5.7, spec/roles/parent.md §2). The list of
 // links and requests is the same call a student's Settings makes
 // (fetchParentLinks in services/profile.js).
+import { withReadableRule } from "@/lib/rules";
 import { api, notifyDataChanged } from "@/services/api";
 
 // POST /api/parent-links: relationship and the chosen way's (method) fields
@@ -22,5 +23,5 @@ export async function fetchStudentSubjects(studentId, semester = {}, { signal } 
         params: semester,
         signal,
     });
-    return response.data.data;
+    return response.data.data.map(withReadableRule);
 }

@@ -556,3 +556,26 @@ describe("acknowledging many questions in a row", () => {
         expect(screen.getByRole("alertdialog")).toBeTruthy();
     }, 20_000);
 });
+
+it("says so when the class's rule can't be read, and still opens its settings (T-JM-162)", async () => {
+    const bad = {
+        ...CLASS,
+        tasks: [],
+        rule: {
+            ...RULES[0],
+            criteria: { a: { id: "labs", name: "Labs", weight: 1, children: [] } },
+            effectiveMultipliers: { labs: 1 },
+        },
+    };
+    await renderPage(
+        {
+            "GET /classes/:id": () => ({ data: bad }),
+            "GET /classes/:id/students": () => ({ data: [] }),
+        },
+        "?tab=scores",
+    );
+    expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Class settings" }));
+    expect(await screen.findByLabelText("Grading rule")).toBeTruthy();
+});

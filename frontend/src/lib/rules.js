@@ -34,6 +34,8 @@ export const CRITERIA_COLOR_COUNT = 8;
 export const DEFAULT_TAGS = ["Graduate", "Undergraduate"];
 // A rule name is at most 100 characters (computation_rules.rule_name).
 const MAX_RULE_NAME = 100;
+// The most schools a rule may list, as the API checks (StoreRuleRequest).
+const MAX_SCHOOLS = 20;
 
 const ROOT_ID = "grade";
 
@@ -563,6 +565,45 @@ export function ruleToTree(rule) {
     return buildStandardTree(clamp(classwork, MIN_SHARE, maxShare), clamp(at, MIN_SHARE, maxShare));
 }
 
+// The status of a subject whose rule can't be read.
+export const RULE_PROBLEM_SHORT = "Grading rule can't be read";
+
+// Whether a saved rule can be worked with. The API refuses a rule this can't
+// read, but one saved before it did may still be there. A rule in the old
+// format, without criteria, is read by ruleToTree.
+export function isReadableRule(rule) {
+    if (rule.criteria === undefined || rule.criteria === null) return true;
+    const multipliers = rule.effectiveMultipliers;
+    if (!multipliers || typeof multipliers !== "object") return false;
+
+    const seenIds = new Set([ROOT_ID]);
+    const isReadable = (criterion) => {
+        const id = String(criterion?.id ?? "");
+        // A name every object already has ("constructor") can't be a key.
+        if (!id || id in Object.prototype || seenIds.has(id)) return false;
+        seenIds.add(id);
+        if (typeof criterion.name !== "string") return false;
+        if (fractionToShare(criterion.weight) === null) return false;
+
+        const children = criterion.children ?? [];
+        if (!Array.isArray(children)) return false;
+        return children.length > 0
+            ? children.every(isReadable)
+            : fractionToShare(multipliers[id]) !== null;
+    };
+    return (
+        Array.isArray(rule.criteria) && rule.criteria.length > 0 && rule.criteria.every(isReadable)
+    );
+}
+
+// A record from the API (an enrolment or a class), with a rule that can't be
+// read taken out: rule null and ruleProblem true, so the screens say so there
+// and everything else keeps working.
+export function withReadableRule(record) {
+    if (!record?.rule || isReadableRule(record.rule)) return record;
+    return { ...record, rule: null, ruleProblem: true };
+}
+
 // Returns an error message for the first problem in the tree, or "".
 // The editor already prevents these; this guards saved data.
 export function validateTree(tree) {
@@ -926,6 +967,9 @@ export function validateRuleDetails(rules, { ruleName, tags = [], schools = [] }
             seenSchools.add(key);
             return true;
         });
+    if (cleanSchools.length > MAX_SCHOOLS) {
+        errors.schools = `Add ${MAX_SCHOOLS} schools or fewer.`;
+    }
 
     return {
         ok: Object.keys(errors).length === 0,

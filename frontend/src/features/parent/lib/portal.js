@@ -29,6 +29,8 @@ export function getOfficialSubjects(enrolments) {
             finalGrade,
             status: getGradeStatus(getRuleSettings(enrolment.rule), finalGrade),
             stage: getGradeStage(enrolment),
+            // Its rule can't be read, so there is no grade to work out.
+            ruleProblem: Boolean(enrolment.ruleProblem),
         };
     });
 }

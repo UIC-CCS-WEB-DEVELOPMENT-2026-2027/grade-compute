@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
+import { RuleProblem } from "@/components/RuleProblem";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -71,7 +72,8 @@ export function ProfessorClassDetail() {
     const onRecord = tab === "scores";
     const [unsavedCount, setUnsavedCount] = useState(0);
     const openTab = (key) => setSearchParams({ tab: key }, { replace: true });
-    const fullScreen = onRecord && Boolean(schoolClass) && fullScreenChoice === "on";
+    const problem = schoolClass?.ruleProblem ? <RuleProblem reader="professor" /> : null;
+    const fullScreen = onRecord && Boolean(schoolClass) && !problem && fullScreenChoice === "on";
 
     let body;
     if (classRead.error?.response?.status === 404) {
@@ -110,7 +112,7 @@ export function ProfessorClassDetail() {
                         title={schoolClass.subjectName}
                         description={`${getSemesterName(schoolClass.semester)} ${formatAcademicYear(
                             schoolClass.academicYear,
-                        )} · ${schoolClass.units} units · ${schoolClass.rule?.ruleName ?? ""}`}
+                        )} · ${schoolClass.units} units${schoolClass.rule ? ` · ${schoolClass.rule.ruleName}` : ""}`}
                     />
                 </div>
                 <Tabs
@@ -147,6 +149,7 @@ export function ProfessorClassDetail() {
                     </TabsList>
                     <TabsContent value="students" className="flex flex-col gap-6">
                         {notice}
+                        {problem}
                         <ClassStudents
                             schoolClass={schoolClass}
                             joinCode={
@@ -162,16 +165,18 @@ export function ProfessorClassDetail() {
                         keepMounted={recordOpened}
                         className="flex min-h-80 flex-1 flex-col"
                     >
-                        <ClassRecord
-                            schoolClass={schoolClass}
-                            fullScreen={fullScreen}
-                            onFullScreenChange={(on) => setFullScreenChoice(on ? "on" : "off")}
-                            onOpenPart={openTab}
-                            readOnly={closed}
-                            onUnsavedChange={setUnsavedCount}
-                            onRefused={classRead.reload}
-                            questions={questionsRead.data}
-                        />
+                        {problem ?? (
+                            <ClassRecord
+                                schoolClass={schoolClass}
+                                fullScreen={fullScreen}
+                                onFullScreenChange={(on) => setFullScreenChoice(on ? "on" : "off")}
+                                onOpenPart={openTab}
+                                readOnly={closed}
+                                onUnsavedChange={setUnsavedCount}
+                                onRefused={classRead.reload}
+                                questions={questionsRead.data}
+                            />
+                        )}
                     </TabsContent>
                     <TabsContent value="settings">
                         {closed ? (
@@ -206,7 +211,8 @@ export function ProfessorClassDetail() {
                             <Skeleton className="h-64 w-full" />
                         )}
                     </TabsContent>
-                    <TabsContent value="grades">
+                    <TabsContent value="grades" className="flex flex-col gap-6">
+                        {problem}
                         <FinalGradesTab
                             schoolClass={schoolClass}
                             questionsRead={questionsRead}

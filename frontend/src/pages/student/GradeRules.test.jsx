@@ -7,7 +7,12 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, makeApiRules, studentRoutes } from "@/test/apiFixtures.js";
+import {
+    UNREADABLE_CRITERIA,
+    makeApiEnrolments,
+    makeApiRules,
+    studentRoutes,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { GradeRules } from "./GradeRules";
@@ -199,3 +204,13 @@ describe("with no rules (F23)", () => {
         );
     });
 });
+
+it.each(Object.entries(UNREADABLE_CRITERIA))(
+    "still lists the rules when one has %s (T-JM-162)",
+    async (_, criteria) => {
+        const [standard, template] = makeRules();
+        renderPage({}, [{ ...standard, criteria }, template]);
+        expect(await screen.findByRole("link", { name: standard.ruleName })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "School Template" })).toBeTruthy();
+    },
+);

@@ -57,6 +57,8 @@ export function getEnrolledSubjects(enrolments) {
             canPlan: canPlan(enrolment),
             officialGrade,
             expectedGrade,
+            // Its rule can't be read, so there is no grade to work out.
+            ruleProblem: Boolean(enrolment.ruleProblem),
             // The grades on the rule's other scale, or null (T-JM-63).
             officialScale: getGradeScaleValue(settings, officialGrade),
             expectedScale: getGradeScaleValue(settings, expectedGrade),

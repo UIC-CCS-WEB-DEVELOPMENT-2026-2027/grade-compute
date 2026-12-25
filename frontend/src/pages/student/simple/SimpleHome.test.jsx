@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RequireStudent } from "@/app/RequireStudent";
 import { clearDisplayPreferences, setDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes } from "@/test/apiFixtures.js";
+import {
+    UNREADABLE_CRITERIA,
+    makeApiEnrolments,
+    studentRoutes,
+    withCriteria,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { SimpleHome } from "./SimpleHome";
 
@@ -59,6 +64,22 @@ describe("SimpleHome", () => {
             ["Help", "/help"],
             ["Log out", "/"],
         ]);
+    });
+
+    it("keeps the other subjects when one's rule can't be read (T-JM-162)", async () => {
+        const bad = withCriteria(
+            subject(1, "Math", { maxScore: 100, officialScore: 90 }),
+            UNREADABLE_CRITERIA["named criteria"],
+        );
+        renderHome(studentRoutes({ enrolments: [bad, subject(2, "Science", null)] }));
+        await screen.findByRole("heading", { level: 3, name: "Math" });
+
+        expect(within(card("Math")).getByText("Grading rule can't be read")).toBeTruthy();
+        expect(within(card("Science")).queryByText("Grading rule can't be read")).toBeNull();
+        // The next step is one the student can take.
+        expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toContain(
+            "/student/subject/2",
+        );
     });
 
     it("shows a card for each subject with the grade, whose it is, and its status", async () => {
