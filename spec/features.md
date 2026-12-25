@@ -18,6 +18,10 @@ way. Those sections describe the Standard view.
   account is active and signed in. Passwords are hashed on the server. The API's messages show
   under the fields, and the button shows that it's working while the request is on its way. A
   student also answers "How should your screens look?" (F29).
+- **Passwords:** at least 8 characters, with an uppercase letter, a number and a special character. At
+  most 72 ("Use 72 characters or fewer."), because the server's hash reads no more. The most common
+  ones, also with numbers or signs added, are refused: "This password is too common. Choose another
+  one." Passwords set before T-JM-167 keep working.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.

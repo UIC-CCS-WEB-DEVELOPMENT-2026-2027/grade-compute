@@ -24,7 +24,10 @@ in `backend/routes/api.php`.
      header (`withXSRFToken`) on every request.
   - `bootstrap/app.php` calls `$middleware->statefulApi()`, and `SANCTUM_STATEFUL_DOMAINS` lists
     `localhost:5173` and the hosted domain.
-  - A session lasts 120 minutes without activity (`SESSION_LIFETIME`), or until sign-out.
+  - A session lasts 120 minutes without activity (`SESSION_LIFETIME`), or until sign-out. There is no
+    longer "remember me" sign-in (T-JM-167).
+  - Signing in and registering work only from the app's own site; any other request gets 403, and
+    nothing is saved (T-JM-167).
 - **Responses:** one record is `{ "data": { … } }`; a list is `{ "data": [ … ] }`. Lists have no
   pages: each holds one user's own data. Create answers 201,
   and delete 204 with no body.
@@ -52,14 +55,20 @@ Too many requests answer 429 with a `Retry-After` header.
 | Limit | Applies to |
 | --- | --- |
 | 5 a minute per email and IP address, and 20 every 15 minutes per email from any address | `POST /api/login` |
+| 100 wrong tries every 15 minutes per IP address (T-JM-167) | `POST /api/login` |
 | 5 a minute per IP address | `POST /api/register` |
+| 5 a minute per user, counted together with `PUT /api/user/password` (T-JM-167) | `DELETE /api/user` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
 | 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[BUILT]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
 
+A try is counted before it is checked, so tries sent at the same moment can't pass a limit. The answers
+of `POST /api/login` don't say how many tries are left (T-JM-167).
+
 The IP address is the visitor's, as Vercel reports it. The hosted API answers only requests that came
-through Vercel, except `GET /up`; any other gets 403.
+through Vercel, except `GET /up`; any other gets 403. It doesn't start without the secret that shows
+this (T-JM-167).
 
 ## 4. Errors
 
@@ -95,7 +104,7 @@ are caught before a request is sent.
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
 | `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent." |
-| `POST /api/login` | guest | `email`, `password`, `remember` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school." |
+| `POST /api/login` | guest | `email`, `password` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school." |
 | `POST /api/logout` | signed in | — | 204 | — |
 | `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto` | — |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
@@ -109,7 +118,7 @@ are caught before a request is sent.
 | `PUT /api/profile/photo` | signed in | `photo`: a data URL (JPEG, PNG or WebP), at most 300 KB | the profile | 422: "That image couldn't be read. Try another file." or "This photo is too large." |
 | `GET /api/profile/photo` | signed in | — | `{ "data": { "photo": "<data URL>" } }` | 404 if there is none |
 | `DELETE /api/profile/photo` | signed in | — | 204 | — |
-| `PUT /api/user/password` | signed in, any status | `currentPassword`, `password`, `passwordConfirmation` | 204. Every other session is signed out, and `mustChangePassword` is cleared | 422: "The current password is incorrect."; F1's password rules |
+| `PUT /api/user/password` | signed in, any status | `currentPassword`, `password`, `passwordConfirmation` | 204. Every other session is signed out, the current one gets a new id, and `mustChangePassword` is cleared | 422: "The current password is incorrect."; "Choose a password that is different from the current one." (T-JM-167); F1's password rules |
 | `GET /api/sessions` | signed in | — | each session's `id` (a SHA-256 hash of the session id, never the id itself), `browser`, `device`, `lastActiveAt`, `current` | — |
 | `DELETE /api/sessions/{id}` | signed in | — | 204, that session signed out | 404 |
 | `DELETE /api/sessions` | signed in | — | 204, every other session signed out | — |
