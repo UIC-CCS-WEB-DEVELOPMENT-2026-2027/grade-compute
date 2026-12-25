@@ -57,8 +57,9 @@ test("a professor creates a class and manages its code", async ({ page }) => {
     );
 });
 
-test("the roster adds a student by email, shows missing tasks, and removes them", async ({
+test("a student invited by email joins, shows missing tasks, and is removed until allowed back", async ({
     page,
+    browser,
 }) => {
     const professor = createAccount("professor", "Prof. Roster Keeper");
     const student = createStudent("Rhea Roster");
@@ -71,13 +72,27 @@ test("the roster adds a student by email, shows missing tasks, and removes them"
     await page.goto(`/professor/classes/${classId}?tab=students`);
     await expect(page.getByText("No students yet")).toBeVisible();
 
-    const email = page.getByLabel("Add a student by email");
-    await email.fill("nobody-here@student.edu");
-    await page.getByRole("button", { name: "Add student" }).click();
-    await expect(page.getByText("No student account uses this email.")).toBeVisible();
-    await email.fill(student);
-    await page.getByRole("button", { name: "Add student" }).click();
-    await expect(page.getByText("Rhea Roster was added to the class.")).toBeVisible();
+    // An email no one has gets the same answer as the student's.
+    const nobody = `nobody-${student}`;
+    await page.getByLabel("Invite students by email").fill(`${student}\n${nobody}`);
+    await page.getByRole("button", { name: "Send 2 invitations" }).click();
+    await expect(page.getByText("2 invitations sent.")).toBeVisible();
+    const waiting = page.getByRole("list", { name: "Invitations waiting" });
+    await expect(waiting.getByRole("listitem")).toHaveCount(2);
+    await waiting.getByRole("button", { name: `Cancel the invitation to ${nobody}` }).click();
+    await expect(waiting.getByRole("listitem")).toHaveCount(1);
+
+    const theirs = await browser.newPage();
+    await signInTo(theirs, student, "/student/dashboard");
+    const invitation = theirs.getByRole("list", { name: "Class invitations" });
+    await expect(invitation).toContainText("Prof. Roster Keeper invited you to E2E302");
+    await invitation.getByRole("button", { name: "Review" }).click();
+    await invitation.getByRole("button", { name: "Join class" }).click();
+    await expect(theirs.getByText("You joined Roster Subject.")).toBeVisible();
+
+    // The tab reuses its last answers for 30 seconds, a reload included.
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
 
     await page.getByRole("button", { name: "1 missing tasks for Rhea Roster" }).click();
     await expect(page.getByRole("dialog")).toContainText("Lab 1");
@@ -86,6 +101,11 @@ test("the roster adds a student by email, shows missing tasks, and removes them"
     await page.getByRole("button", { name: "Remove Rhea Roster" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remove student" }).click();
     await expect(page.getByText("No students yet")).toBeVisible();
+    await page.getByRole("button", { name: "No longer in this class" }).click();
+    await expect(page.getByText(/^Removed on /)).toBeVisible();
+    await page.getByRole("button", { name: "Allow Rhea Roster to rejoin" }).click();
+    await expect(page.getByText("Rhea Roster can use the class code again.")).toBeVisible();
+    await theirs.close();
 });
 
 // What a cell shows, without the words only screen readers hear.
