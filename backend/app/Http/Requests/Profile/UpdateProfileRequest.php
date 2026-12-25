@@ -42,6 +42,26 @@ class UpdateProfileRequest extends FormRequest
     }
 
     /**
+     * Each text with its tabs, line breaks and other control characters made one
+     * space: a name is one line on every screen and one cell in a spreadsheet.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    public static function onOneLine(array $fields): array
+    {
+        return array_map(fn (mixed $value) => is_string($value)
+            ? trim(preg_replace('/[\s\p{Cc}\p{Zl}\p{Zp}]*[\p{Cc}\p{Zl}\p{Zp}][\s\p{Cc}\p{Zl}\p{Zp}]*/u', ' ', $value) ?? '')
+            : $value, $fields);
+    }
+
+    /** Every text field but the bio is one line. */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(self::onOneLine($this->only(array_diff(array_keys(self::LENGTHS), ['bio']))));
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
