@@ -32,6 +32,9 @@ in `backend/routes/api.php`.
   pages: each holds one user's own data. Create answers 201,
   and delete 204 with no body.
 - **Ids** are numbers (`spec/data-model.md` §5).
+- **Size:** a request is at most 5 MB (413). A list longer than its endpoint allows is refused before its
+  items are checked (T-JM-168).
+- **Other sites** can't read the API's answers: it allows no other origin (T-JM-168).
 
 ## 2. Who may call what
 
@@ -83,7 +86,8 @@ of `docs/archive/LARAVEL_PLAN.md` §7, plus the API's own cases):
 | 403 | Not allowed (§2) | `message` | "You don't have access to this", or the status message in §2 |
 | 404 | No such record, or not the caller's (§2) | `message` | "This doesn't exist any more", with a way back (T-JM-21's page) |
 | 409 | Changed by someone else since it was loaded (the saves in §5 that send `updatedAt`) | `message`, `current` | "This was changed since you opened it", with the newer data |
-| 422 | Invalid input | `message`, `errors` | Each field's message under the field |
+| 413 | The request is larger than 5 MB (T-JM-168) | `message` | "This is too large to send. Send less at once." |
+| 422 | Invalid input, also a value of the wrong kind or text that can't be read (T-JM-168) | `message`, `errors` | Each field's message under the field |
 | 429 | Too many attempts (§3) | `message` | "Too many attempts. Try again in 45 seconds." or "… in 12 minutes.", from `Retry-After`; "… in a minute." when the answer has none |
 | 500 | A fault in the API | `message` only | "Something went wrong on our side. Try again.", with "Try again". The details go to Laravel's log, never to the screen (`APP_DEBUG=false`) |
 
@@ -158,7 +162,7 @@ changes.
 | `GET /api/enrolments/{id}/score-changes` | its student | — | the history of the official scores in this enrolment: each change's task, old and new score, who made it, when, and the reason | 404 |
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: a whole number as digits in text, or null or "" to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
 | `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target grade from 0 to 100." |
-| `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
+| `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168) | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
 | `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
 
 ### 5.5 Rules (F10)
@@ -301,7 +305,7 @@ createdAt, files: [{id, name, type, size}]}`, `status` being `sent`, `seen`, `an
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `GET /api/enrolments/{id}/questions` | its student | — | their questions, newest first | 404 |
-| `POST /api/enrolments/{id}/tasks/{taskId}/questions` | its student | `details` (1 to 1000 characters), `includeScore`, `files`: up to 3 of `{name, dataUrl}` | 201, the question | 403 once finalized; 404 for a custom task, the student's own subject or another class's task; 409: "You already have a question about this score."; 422: "Use a JPG, PNG or PDF of up to 1 MB." (the file's content is checked, not only its name) |
+| `POST /api/enrolments/{id}/tasks/{taskId}/questions` | its student | `details` (1 to 1000 characters), `includeScore`, `files`: up to 3 of `{name, dataUrl}` | 201, the question | 403 once finalized; 404 for a custom task, the student's own subject or another class's task; 409: "You already have a question about this score."; 422: "Use a JPG, PNG or PDF of up to 1 MB." (the file's content is checked, not only its name), "Use a photo of up to 4096 pixels on each side." or "Your evidence files have reached 20 MB. Send this question without a file." (T-JM-168) |
 | `GET /api/classes/{id}/questions` | its professor | — | the class's questions, those not acknowledged first | 404 |
 | `POST /api/score-questions/{id}/acknowledge` | the class's professor | — | the question; the first time is kept | 403 once finalized; 404 |
 | `POST /api/score-questions/{id}/reply` | the class's professor | `reply` (1 to 1000 characters) | the question, acknowledged too | 403 once finalized; 404; 409 "You already replied to this question." with `current`, the question as it is now; 422 |
