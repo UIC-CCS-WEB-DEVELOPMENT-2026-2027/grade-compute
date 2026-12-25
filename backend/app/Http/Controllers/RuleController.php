@@ -11,6 +11,7 @@ use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\GradeStatus;
 use App\Support\RuleCopies;
+use App\Support\RuleMath;
 use App\Support\RuleSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -154,19 +155,22 @@ class RuleController extends Controller
     }
 
     /**
-     * The request's fields as columns.
+     * The request's fields as columns: only the parts of a rule the app knows, with
+     * the multipliers worked out here.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private static function fields(array $data): array
     {
+        $criteria = RuleMath::normalize($data['criteria']);
+
         return [
             'rule_name' => $data['ruleName'],
             'tags' => $data['tags'],
             'schools' => $data['schools'],
-            'criteria' => $data['criteria'],
-            'effective_multipliers' => $data['effectiveMultipliers'],
+            'criteria' => $criteria,
+            'effective_multipliers' => RuleMath::effectiveMultipliers($criteria),
             'settings' => RuleSettings::normalize($data['settings'] ?? null),
         ];
     }

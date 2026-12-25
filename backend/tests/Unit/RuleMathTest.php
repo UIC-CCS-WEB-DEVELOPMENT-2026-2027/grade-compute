@@ -5,6 +5,8 @@
 
 use App\Support\RuleMath;
 
+const SHAPE_MESSAGE = 'Each criterion needs an id, a name, a weight and its sub-criteria.';
+
 function criterion(string $id, float $weight, array $children = [], ?string $name = null): array
 {
     return ['id' => $id, 'name' => $name ?? $id, 'weight' => $weight, 'children' => $children];
@@ -53,5 +55,34 @@ it('gives the editor\'s message for a tree it wouldn\'t make', function (array $
     'an id twice' => [[criterion('AT', 0.7), criterion('AT', 0.3, name: 'Other')], 'Two criteria share the same id.'],
     'nine at one level' => [array_map(fn ($i) => criterion("c$i", $i === 8 ? 0.2 : 0.1), range(1, 9)), 'A level can have at most 8 criteria.'],
     'four levels' => [[criterion('a', 1, [criterion('b', 1, [criterion('c', 1, [criterion('d', 1)])])])], 'Criteria can only be nested 3 levels deep.'],
-    'not a criterion' => [[['id' => 'AT']], 'Each criterion needs an id, a name, a weight and its sub-criteria.'],
+    'not a criterion' => [[['id' => 'AT']], SHAPE_MESSAGE],
+    'named criteria instead of a list' => [['x' => criterion('AT', 1)], SHAPE_MESSAGE],
+    'named sub-criteria instead of a list' => [[criterion('A', 1, ['x' => criterion('AT', 1)])], SHAPE_MESSAGE],
+    'a number as an id' => [[['id' => 5, 'name' => 'AT', 'weight' => 1, 'children' => []]], SHAPE_MESSAGE],
+    'text as a weight' => [[['id' => 'AT', 'name' => 'AT', 'weight' => '1', 'children' => []]], SHAPE_MESSAGE],
+    'weights beyond 0 to 1' => [[criterion('AT', 1.5), criterion('Exam', -0.5)], SHAPE_MESSAGE],
 ]);
+
+it('refuses an id the app couldn\'t use', function (string $id) {
+    expect(RuleMath::error([criterion($id, 1, name: 'Quizzes')]))
+        ->toBe('"Quizzes" can\'t be saved as it is. Delete it and add it again.');
+})->with([
+    'an object\'s own name' => 'constructor',
+    'another' => 'toString',
+    'the tree\'s root' => 'grade',
+    'underscores' => '__proto__',
+    'a number' => '12',
+    'a dot' => 'a.b',
+    'a line break' => "crit\n",
+    'too long' => str_repeat('a', 61),
+]);
+
+it('accepts the ids the editor and the seed data make', function (string $id) {
+    expect(RuleMath::error([criterion($id, 1, name: 'Quizzes')]))->toBeNull();
+})->with(['crit-a1b2c3', 'AT', 'co1-at', 'st1', str_repeat('a', 60)]);
+
+it('keeps only the parts a criterion has', function () {
+    $criteria = [[...criterion('A', 1, [[...criterion('B', 1), 'note' => 'x']], ' Quiz '), 'color' => 'red']];
+
+    expect(RuleMath::normalize($criteria))->toBe([criterion('A', 1, [criterion('B', 1)], 'Quiz')]);
+});

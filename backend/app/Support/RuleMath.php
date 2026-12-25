@@ -24,6 +24,20 @@ class RuleMath
     /** The tree's root, named as the editor names it in its messages. */
     public const ROOT_NAME = 'Grade';
 
+    /** A criterion's id is what tasks are filed under (tasks.criterion_key). */
+    public const MAX_ID_LENGTH = 60;
+
+    /**
+     * Ids with another meaning in the browser: the tree's root, and the names every
+     * JavaScript object already has (frontend/src/lib/rules.js isReadableRule).
+     */
+    public const RESERVED_IDS = [
+        'grade', 'constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
+        'toLocaleString', 'toString', 'valueOf',
+    ];
+
+    private const SHAPE = 'Each criterion needs an id, a name, a weight and its sub-criteria.';
+
     /**
      * The editor's first error for these criteria (validateTree), or null.
      *
@@ -37,6 +51,22 @@ class RuleMath
         $seenIds = [];
 
         return self::checkLevel(self::ROOT_NAME, $criteria, 0, $seenIds);
+    }
+
+    /**
+     * Criteria that passed error(), with only the parts a rule has.
+     *
+     * @param  list<array<string, mixed>>  $criteria
+     * @return list<array{id: string, name: string, weight: float|int, children: array<mixed>}>
+     */
+    public static function normalize(array $criteria): array
+    {
+        return array_map(fn (array $criterion) => [
+            'id' => $criterion['id'],
+            'name' => trim($criterion['name']),
+            'weight' => $criterion['weight'],
+            'children' => self::normalize($criterion['children'] ?? []),
+        ], $criteria);
     }
 
     /**
@@ -76,10 +106,20 @@ class RuleMath
         return true;
     }
 
-    /** A weight as a share, or null if it isn't a number. */
+    /** A weight as a share, or null if it isn't a number from 0 to 1. */
     private static function share(mixed $weight): ?int
     {
-        return is_numeric($weight) ? (int) round((float) $weight * self::TOTAL_SHARE) : null;
+        return (is_int($weight) || is_float($weight)) && $weight >= 0 && $weight <= 1
+            ? (int) round($weight * self::TOTAL_SHARE)
+            : null;
+    }
+
+    /** Whether the editor could have made this id, or the seed data. */
+    private static function isUsableId(string $id): bool
+    {
+        return strlen($id) <= self::MAX_ID_LENGTH
+            && preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/D', $id) === 1
+            && ! in_array($id, self::RESERVED_IDS, true);
     }
 
     /**
@@ -98,14 +138,18 @@ class RuleMath
             return 'A level can have at most '.self::MAX_CRITERIA_PER_LEVEL.' criteria.';
         }
 
+        if (! array_is_list($children)) {
+            return self::SHAPE;
+        }
+
         $total = 0;
         $names = [];
         foreach ($children as $child) {
-            if (! is_array($child) || ! isset($child['id']) || ! is_scalar($child['id']) || (string) $child['id'] === ''
-                || ! isset($child['name']) || ! is_string($child['name'])
+            if (! is_array($child) || ! is_string($child['id'] ?? null) || $child['id'] === ''
+                || ! is_string($child['name'] ?? null)
                 || self::share($child['weight'] ?? null) === null
                 || ! is_array($child['children'] ?? [])) {
-                return 'Each criterion needs an id, a name, a weight and its sub-criteria.';
+                return self::SHAPE;
             }
             $total += self::share($child['weight']);
         }
@@ -114,7 +158,7 @@ class RuleMath
         }
 
         foreach ($children as $child) {
-            $id = (string) $child['id'];
+            $id = $child['id'];
             $name = trim($child['name']);
             if (isset($seenIds[$id])) {
                 return 'Two criteria share the same id.';
@@ -133,6 +177,9 @@ class RuleMath
                 return "\"$name\" is already used in this level.";
             }
             $names[mb_strtolower($name)] = true;
+            if (! self::isUsableId($id)) {
+                return "\"$name\" can't be saved as it is. Delete it and add it again.";
+            }
 
             $error = self::checkLevel($name, $child['children'] ?? [], $depth + 1, $seenIds);
             if ($error !== null) {

@@ -138,12 +138,13 @@ class StoreClassRequest extends FormRequest
 
     /**
      * Each outcome is a criterion of the class's rule (the one sent, or the
-     * class's), once, with a name used once.
+     * class's), once, with a name used once. Not checked against a rule that was
+     * just refused, which may be someone else's.
      */
     private function checkOutcomes(Validator $validator): void
     {
         $outcomes = $this->input('courseOutcomes');
-        if (! is_array($outcomes) || ($validator->errors()->has('courseOutcomes') || $validator->errors()->has('courseOutcomes.*'))) {
+        if (! is_array($outcomes) || $validator->errors()->hasAny(['courseOutcomes', 'courseOutcomes.*', 'computationRuleId'])) {
             return;
         }
         $rule = ComputationRule::find($this->input('computationRuleId') ?? $this->route('class')?->computation_rule_id);
