@@ -20,8 +20,8 @@ function qaRegistration(string $email, string $role = 'student'): array
     return [
         'name' => 'Rica Reyes',
         'email' => $email,
-        'password' => 'Secret#123',
-        'passwordConfirmation' => 'Secret#123',
+        'password' => 'Maroon#123',
+        'passwordConfirmation' => 'Maroon#123',
         'role' => $role,
     ];
 }

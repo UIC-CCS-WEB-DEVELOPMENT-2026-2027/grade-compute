@@ -58,9 +58,8 @@ describe('PUT /api/user/password', function () {
         $current = sessionOf($this->user);
         $other = sessionOf($this->user, SAFARI_IPHONE);
         $someoneElse = sessionOf(User::factory()->create());
-        $rememberToken = $this->user->fresh()->remember_token;
 
-        fromSession($this, $current)->actingAs($this->user)->putJson('/api/user/password', [
+        $response = fromSession($this, $current)->actingAs($this->user)->putJson('/api/user/password', [
             'currentPassword' => 'Secret#123',
             'password' => 'Better#456',
             'passwordConfirmation' => 'Better#456',
@@ -69,9 +68,33 @@ describe('PUT /api/user/password', function () {
         $user = $this->user->fresh();
         expect(Hash::check('Better#456', $user->password))->toBeTrue()
             ->and($user->must_change_password)->toBeFalse()
-            ->and($user->remember_token)->not->toBe($rememberToken)
-            ->and(DB::table('sessions')->where('id', $other)->exists())->toBeFalse()
             ->and(DB::table('sessions')->where('id', $someoneElse)->exists())->toBeTrue();
+        // The browser that asked stays signed in, in a session with a new id.
+        $left = DB::table('sessions')->where('user_id', $user->id)->pluck('id')->all();
+        expect($left)->toBe([$response->getCookie(config('session.cookie'))->getValue()])
+            ->and($left)->not->toContain($current)->not->toContain($other);
+    });
+
+    it('refuses the current password as the new one', function () {
+        $this->user->update(['password' => 'Recover#2026', 'must_change_password' => true]);
+
+        $this->actingAs($this->user)->putJson('/api/user/password', [
+            'currentPassword' => 'Recover#2026',
+            'password' => 'Recover#2026',
+            'passwordConfirmation' => 'Recover#2026',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'Choose a password that is different from the current one.');
+        expect($this->user->fresh()->must_change_password)->toBeTrue();
+    });
+
+    it('does not say that the new password is the current one when the current one was wrong', function () {
+        $this->user->update(['password' => 'Better#456']);
+
+        $this->actingAs($this->user)->putJson('/api/user/password', [
+            'currentPassword' => 'Wrong#123',
+            'password' => 'Better#456',
+            'passwordConfirmation' => 'Better#456',
+        ])->assertUnprocessable()->assertJsonMissingPath('errors.password');
     });
 
     it('keeps the spaces around both passwords', function () {
@@ -293,6 +316,21 @@ describe('DELETE /api/user', function () {
         $this->actingAs($this->user)->deleteJson('/api/user', ['password' => 'Wrong#123'])
             ->assertUnprocessable()
             ->assertJsonPath('errors.password.0', 'The current password is incorrect.');
+        expect(User::find($this->user->id))->not->toBeNull();
+    });
+
+    it('allows 5 tries a minute, together with changing the password', function () {
+        foreach (range(1, 3) as $n) {
+            $this->actingAs($this->user)->deleteJson('/api/user', ['password' => 'Wrong#123'])->assertUnprocessable();
+        }
+        foreach (range(1, 2) as $n) {
+            $this->actingAs($this->user)->putJson('/api/user/password', ['currentPassword' => 'Wrong#123'])
+                ->assertUnprocessable();
+        }
+
+        $this->actingAs($this->user)->deleteJson('/api/user', ['password' => 'Secret#123'])->assertTooManyRequests();
+        $this->actingAs($this->user)->putJson('/api/user/password', ['currentPassword' => 'Secret#123'])
+            ->assertTooManyRequests();
         expect(User::find($this->user->id))->not->toBeNull();
     });
 

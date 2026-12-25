@@ -101,31 +101,21 @@ it('reactivates an account', function () {
     expect(AuditLog::count())->toBe(1);
 });
 
-describe('a browser that chose "remember me"', function () {
-    // Signs in with "remember me", then keeps only that cookie, as a browser does
-    // once its session has ended.
+describe('a browser still holding a "remember me" cookie', function () {
+    // The cookie such a sign-in left before T-JM-167, once its session has ended.
     beforeEach(function () {
         $this->student->update(['password' => 'Secret#123']);
-        $cookie = Auth::guard('web')->getRecallerName();
-        $value = $this->withHeader('Origin', 'http://localhost:5173')
-            ->postJson('/api/login', ['email' => 'ysa@student.edu', 'password' => 'Secret#123', 'remember' => true])
-            ->assertOk()
-            ->getCookie($cookie)->getValue();
-        $this->withCredentials()->withCookie($cookie, $value);
-        $this->endSession = function () {
-            $this->flushSession();
-            Auth::forgetGuards();
-        };
-        ($this->endSession)();
+        DB::table('users')->where('id', $this->student->id)->update(['remember_token' => 'the-token']);
+        $guard = Auth::guard('web');
+        $hash = $guard->hashPasswordForCookie($this->student->fresh()->password);
+        $this->withHeader('Origin', 'http://localhost:5173')->withCredentials()
+            ->withCookie($guard->getRecallerName(), $this->student->id.'|the-token|'.$hash);
     });
 
-    it('stays signed in while the account is active', function () {
-        $this->getJson('/api/user')->assertOk()->assertJsonPath('data.email', 'ysa@student.edu');
-    });
+    it('is not signed in, whatever the account\'s status', function () {
+        $this->getJson('/api/user')->assertUnauthorized();
 
-    it('is signed out by account:deactivate, and stays out once reactivated', function () {
         $this->artisan('account:deactivate', ['email' => 'ysa@student.edu', '--force' => true])->assertSuccessful();
-
         $this->getJson('/api/user')->assertUnauthorized();
         $this->putJson('/api/user/password', [
             'currentPassword' => 'Secret#123',
@@ -133,19 +123,6 @@ describe('a browser that chose "remember me"', function () {
             'passwordConfirmation' => 'Another#2026',
         ])->assertUnauthorized();
         expect(Hash::check('Secret#123', $this->student->fresh()->password))->toBeTrue();
-
-        $this->artisan('account:reactivate', ['email' => 'ysa@student.edu', '--force' => true])->assertSuccessful();
-        ($this->endSession)();
-        $this->getJson('/api/user')->assertUnauthorized();
-    });
-
-    it('is signed out by account:temporary-password', function () {
-        $this->artisan('account:temporary-password', ['email' => 'ysa@student.edu'])
-            ->expectsQuestion('Temporary password', 'Recover#2026')
-            ->expectsQuestion('The same password again', 'Recover#2026')
-            ->assertSuccessful();
-
-        $this->getJson('/api/user')->assertUnauthorized();
     });
 });
 

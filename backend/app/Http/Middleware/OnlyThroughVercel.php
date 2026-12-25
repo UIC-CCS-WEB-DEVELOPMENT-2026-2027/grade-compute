@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  * one Vercel reports, so the rate limits and the session list use the visitor's
  * own address, not a proxy's.
  *
- * With no ORIGIN_SECRET (on a developer's machine, in CI) nothing is checked.
+ * With no ORIGIN_SECRET (on a developer's machine, in CI) nothing is checked. The
+ * hosted API doesn't start without one (`php artisan app:check-hosting`).
  * Render's health check, GET /up, doesn't come through Vercel and always answers.
  */
 class OnlyThroughVercel

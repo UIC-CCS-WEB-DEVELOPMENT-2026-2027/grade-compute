@@ -176,11 +176,15 @@ everyone.
      `SELECT ip_address, COUNT(*) FROM sessions GROUP BY ip_address;`. Your own address (search
      "what is my IP") is in the list. If it isn't, stop here and don't go on to production
 
-**If the site answers 403 after step 5,** delete `ORIGIN_SECRET` in Render: the API answers as before.
-The values differ, or the front end was deployed before step 2.
+**Since T-JM-167 the hosted API doesn't start without `ORIGIN_SECRET`:** the deploy fails with
+"ORIGIN_SECRET is not set", and Render keeps the version that was running. So do steps 1 to 6 for both
+sites before that change is merged, and don't delete the variable in Render afterwards.
 
-**To change the secret,** delete it in Render, change it in Vercel, redeploy the front end, then add
-the new value in Render.
+**If the site answers 403 after step 5,** the two values differ, or the front end was deployed before
+step 2. Compare them, and redeploy the front end.
+
+**To change the secret,** change it in Vercel, redeploy the front end, then change it in Render straight
+away. The site answers 403 from the front end's deploy until Render's is done, a few minutes.
 
 ## 10. Deploys wait for CI (T-JM-172)
 

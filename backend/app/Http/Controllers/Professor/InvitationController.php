@@ -99,14 +99,17 @@ class InvitationController extends Controller
     /** Refuses more invitations than the professor has left today (429), or counts them. */
     private static function useDailyLimit(User $professor, int $count): void
     {
+        if ($count === 0) {
+            return;
+        }
+        // Counted before it is checked, so two lists sent at once can't both fit.
         $key = "invitations:$professor->id";
-        $left = RateLimiter::remaining($key, self::A_DAY);
-        if ($count > $left) {
+        $sent = RateLimiter::increment($key, 24 * 60 * 60, $count);
+        if ($sent > self::A_DAY) {
+            RateLimiter::decrement($key, 24 * 60 * 60, $count);
+            $left = max(0, self::A_DAY - ($sent - $count));
             $invitations = $left === 1 ? '1 more invitation' : "$left more invitations";
             abort(429, "You can send $invitations today.", ['Retry-After' => (string) RateLimiter::availableIn($key)]);
-        }
-        if ($count > 0) {
-            RateLimiter::increment($key, 24 * 60 * 60, $count);
         }
     }
 

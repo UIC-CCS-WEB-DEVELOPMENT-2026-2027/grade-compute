@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CountTriesFirst;
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\EnsureGradesAreOpen;
 use App\Http\Middleware\EnsureSameAccount;
@@ -42,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'account' => EnsureAccountIsUsable::class,
             'grades.open' => EnsureGradesAreOpen::class,
             'role' => EnsureUserHasRole::class,
+            // Laravel's own rate limiting, counting each try before it is let through.
+            'throttle' => CountTriesFirst::class,
         ]);
         // They come before the record is looked up, so an account the route isn't
         // for gets the same answer whether or not the record exists.

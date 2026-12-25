@@ -48,4 +48,5 @@ Hosted on Render in Docker (`Dockerfile`, `docker/start.sh`, and `render.yaml` a
 root) with a TiDB Cloud database. Each start runs `php artisan optimize`, `migrate --force`, the
 seed data once, and the clean-up of old records. Secrets live only in Render's settings, never in
 the repository. The QA test site runs the same image (`render.qa.yaml`, `docs/qa/SETUP.md`). With
-`ORIGIN_SECRET` set, the API answers only requests that came through Vercel (`docs/qa/SETUP.md` §9).
+`ORIGIN_SECRET` set, the API answers only requests that came through Vercel; hosted, it doesn't
+start without it (`docs/qa/SETUP.md` §9).

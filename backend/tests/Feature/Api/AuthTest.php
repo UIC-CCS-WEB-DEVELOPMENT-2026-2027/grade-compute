@@ -5,6 +5,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
@@ -18,8 +19,8 @@ function registration(array $overrides = []): array
     return array_merge([
         'name' => 'Ana Reyes',
         'email' => 'Ana@Student.edu',
-        'password' => 'Secret#123',
-        'passwordConfirmation' => 'Secret#123',
+        'password' => 'Maroon#123',
+        'passwordConfirmation' => 'Maroon#123',
         'role' => 'student',
     ], $overrides);
 }
@@ -39,8 +40,8 @@ describe('register', function () {
             ]]);
 
         $user = User::with('profile')->sole();
-        expect($user->password)->not->toBe('Secret#123')
-            ->and(Hash::check('Secret#123', $user->password))->toBeTrue()
+        expect($user->password)->not->toBe('Maroon#123')
+            ->and(Hash::check('Maroon#123', $user->password))->toBeTrue()
             ->and($user->profile->program_section)->toBe('New Student');
         $this->assertAuthenticatedAs($user);
     });
@@ -93,20 +94,20 @@ describe('register', function () {
 
     it('keeps the spaces around a password', function () {
         $this->postJson('/api/register', registration([
-            'password' => ' Secret#123 ',
-            'passwordConfirmation' => ' Secret#123 ',
+            'password' => ' Maroon#123 ',
+            'passwordConfirmation' => ' Maroon#123 ',
         ]))->assertCreated();
-        expect(Hash::check(' Secret#123 ', User::sole()->password))->toBeTrue();
+        expect(Hash::check(' Maroon#123 ', User::sole()->password))->toBeTrue();
 
         $this->postJson('/api/logout')->assertNoContent();
-        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Maroon#123'])
             ->assertUnprocessable();
-        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => ' Secret#123 '])
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => ' Maroon#123 '])
             ->assertOk();
     });
 
     it('refuses a confirmation that differs only by a space', function () {
-        $this->postJson('/api/register', registration(['passwordConfirmation' => 'Secret#123 ']))
+        $this->postJson('/api/register', registration(['passwordConfirmation' => 'Maroon#123 ']))
             ->assertUnprocessable()
             ->assertJsonPath('errors.passwordConfirmation.0', 'Passwords do not match.');
     });
@@ -132,10 +133,20 @@ describe('register', function () {
         'no uppercase' => [['password' => 'secret#123'], 'password', 'Include an uppercase letter, a number, and a special character.'],
         'no number' => [['password' => 'Secret#abc'], 'password', 'Include an uppercase letter, a number, and a special character.'],
         'no special character' => [['password' => 'Secret1234'], 'password', 'Include an uppercase letter, a number, and a special character.'],
+        'more than the hash reads' => [['password' => 'Maroon#1'.str_repeat('a', 65)], 'password', 'Use 72 characters or fewer.'],
+        'more than the hash reads, with accents' => [['password' => 'Maroon#1'.str_repeat('ñ', 33)], 'password', 'Use 72 characters or fewer.'],
+        'a common one' => [['password' => 'Password123!'], 'password', 'This password is too common. Choose another one.'],
         'no confirmation' => [['passwordConfirmation' => ''], 'passwordConfirmation', 'Please confirm your password.'],
         'a different confirmation' => [['passwordConfirmation' => 'Other#123'], 'passwordConfirmation', 'Passwords do not match.'],
         'no role' => [['role' => ''], 'role', 'Choose Student, Professor or Parent.'],
     ]);
+
+    it('takes a password as long as the hash reads', function () {
+        $password = 'Maroon#1'.str_repeat('a', 64);
+
+        $this->postJson('/api/register', registration(['password' => $password, 'passwordConfirmation' => $password]))
+            ->assertCreated();
+    });
 
     it('refuses an email that is already registered, in any case', function () {
         User::factory()->create(['email' => 'ana@student.edu']);
@@ -158,18 +169,39 @@ describe('register', function () {
     });
 });
 
+describe('from another site', function () {
+    it('refuses to register or sign in, and saves nothing', function (array $headers) {
+        $user = User::factory()->create(['email' => 'ysa@student.edu', 'password' => 'Maroon#123']);
+        $this->flushHeaders()->withHeaders($headers);
+
+        $this->postJson('/api/register', registration())
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Open CompUGrade from its website.');
+        $this->postJson('/api/login', ['email' => 'ysa@student.edu', 'password' => 'Maroon#123'])
+            ->assertForbidden();
+
+        expect(User::pluck('id')->all())->toBe([$user->id]);
+        $this->assertGuest('web');
+    })->with([
+        'no address' => [[]],
+        'another address' => [['Origin' => 'http://elsewhere.test']],
+        'an address that starts like the app\'s' => [['Origin' => 'http://localhost:5173.elsewhere.test']],
+        'another page, whatever the origin says' => [['Referer' => 'http://elsewhere.test/', 'Origin' => 'http://localhost:5173']],
+    ]);
+});
+
 describe('login', function () {
     beforeEach(function () {
         $this->user = User::factory()->create([
             'email' => 'ana@student.edu',
-            'password' => 'Secret#123',
+            'password' => 'Maroon#123',
             'role' => 'student',
             'status' => 'active',
         ]);
     });
 
     it('signs in with the email in any case', function () {
-        $this->postJson('/api/login', ['email' => 'ANA@student.edu', 'password' => 'Secret#123'])
+        $this->postJson('/api/login', ['email' => 'ANA@student.edu', 'password' => 'Maroon#123'])
             ->assertOk()
             ->assertJsonPath('data.id', $this->user->id);
         $this->assertAuthenticatedAs($this->user);
@@ -182,8 +214,34 @@ describe('login', function () {
         $this->assertGuest();
     })->with([
         'a wrong password' => ['ana@student.edu', 'Wrong#123'],
-        'an unknown email' => ['nobody@student.edu', 'Secret#123'],
+        'an unknown email' => ['nobody@student.edu', 'Maroon#123'],
     ]);
+
+    it('does as much work for an unknown email as for a wrong password', function () {
+        $checked = 0;
+        $hasher = Hash::driver();
+        Hash::shouldReceive('check')->andReturnUsing(function (...$with) use (&$checked, $hasher) {
+            $checked++;
+
+            return $hasher->check(...$with);
+        });
+        Hash::shouldReceive('make')->andReturnUsing(function (...$with) use (&$checked, $hasher) {
+            $checked++;
+
+            return $hasher->make(...$with);
+        });
+
+        foreach (['ana@student.edu', 'nobody@student.edu'] as $n => $email) {
+            $this->postJson('/api/login', ['email' => $email, 'password' => 'Wrong#123'])->assertUnprocessable();
+            expect($checked)->toBe($n + 1);
+        }
+    });
+
+    it('doesn\'t remember the browser', function () {
+        $response = $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Maroon#123', 'remember' => true])
+            ->assertOk();
+        expect($response->getCookie(Auth::guard('web')->getRecallerName()))->toBeNull();
+    });
 
     it('asks for both fields', function () {
         $this->postJson('/api/login', [])
@@ -195,7 +253,7 @@ describe('login', function () {
     it('refuses a deactivated account, after checking its password', function () {
         $this->user->update(['status' => 'deactivated']);
 
-        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Maroon#123'])
             ->assertForbidden()
             ->assertJsonPath('message', 'This account is deactivated. Contact your school.');
         $this->assertGuest();
@@ -210,7 +268,7 @@ describe('login', function () {
                 ->assertUnprocessable();
         }
 
-        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Maroon#123'])
             ->assertTooManyRequests()
             ->assertHeader('Retry-After');
         // Another email isn't held back by those tries.
@@ -220,12 +278,12 @@ describe('login', function () {
 
     it('refuses an email that isn\'t text, and counts those tries too', function (mixed $email) {
         foreach (range(1, 5) as $n) {
-            $this->postJson('/api/login', ['email' => $email, 'password' => 'Secret#123'])
+            $this->postJson('/api/login', ['email' => $email, 'password' => 'Maroon#123'])
                 ->assertUnprocessable()
                 ->assertJsonValidationErrorFor('email');
         }
 
-        $this->postJson('/api/login', ['email' => $email, 'password' => 'Secret#123'])
+        $this->postJson('/api/login', ['email' => $email, 'password' => 'Maroon#123'])
             ->assertTooManyRequests();
         $this->assertGuest();
     })->with([

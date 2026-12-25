@@ -31,6 +31,15 @@ class User extends Authenticatable
     public const PRUNABLE_ROLES = ['student', 'parent'];
 
     /**
+     * No "remember me" (spec/api.md §1): without a token's name Laravel neither
+     * makes such a sign-in nor accepts the cookie of an older one, so ending a
+     * session always signs its browser out.
+     *
+     * @var string
+     */
+    protected $rememberTokenName = '';
+
+    /**
      * The database's defaults, so a new user has them before it is reloaded.
      *
      * @var array<string, mixed>

@@ -206,7 +206,8 @@ describe('with the seed data', function () {
                 expect(Auth::validate(['email' => $student->email, 'password' => $password]))->toBeFalse();
             }
         }
-        $this->postJson('/api/login', ['email' => 'student01@demo.test', 'password' => 'password123'])
+        $this->withHeader('Origin', 'http://localhost:5173')
+            ->postJson('/api/login', ['email' => 'student01@demo.test', 'password' => 'password123'])
             ->assertStatus(422);
         expect($students->pluck('password')->unique())->toHaveCount(40);
     });
