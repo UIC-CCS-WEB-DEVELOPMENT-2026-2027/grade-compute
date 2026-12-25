@@ -143,6 +143,18 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: owner decision, 2026-11-28, after T-23 (docs/archive/ERROR_HANDLING_REVIEW.md E9). Builds on T-23's branch
 - Done when: Grade Rules and the rule editor re-read the data when it is saved elsewhere on the page (the Sidebar), so their subject counts, "used by" line and delete dialogs are current; a rule-page save whose stored data can't be read saves nothing and says "Your changes could not be saved because local data is unavailable."; tests cover both
 
+### T-JM-162 · Grading rules are checked fully before they're saved
+
+- State: todo
+- Areas: grade-rules; history (`frontend/src/lib/history.js`); dashboard; backend-api (`StoreRuleRequest`, `backend/app/Support/RuleMath.php`, `RuleController`)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/grading-rules.md`; `spec/data-model.md` §5. A spec change only if the limits are written there, through the protocol
+- Done when:
+  - the API saves only the known parts of a rule, as lists, with limits on ids, names and the number of schools, and refuses the rest with a message
+  - a subject whose rule can't be read shows a message in its own place, and the Dashboard and the other subjects still work
+  - rules already saved are checked, and the owner is told of any that don't fit
+  - after a student leaves a class, their own subjects no longer depend on that professor's rule
+  - Pest and Vitest tests cover each
+
 ## history
 
 ### T-7 · GPA growth and category trends
@@ -410,6 +422,31 @@ T-JM-3 to T-JM-5, which follow in order.
 - Areas: backend-api (`backend/app/Http/Controllers/AccountController.php`, `backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec, only if the export's description changes)
 - Spec: T-JM-44, RT-14 and RT-15 (owner approved, 2026-12-25). `spec/api.md` §5.2 (the export), through the protocol if its text changes. T-JM-156 changes the routes file too, so do them one after the other
 - Done when: the export has only what the account's own screens show, every route that takes a record's id accepts only numbers, and Pest tests cover both
+
+### T-JM-167 · Sign-in follow-ups: limits, sessions and temporary passwords
+
+- State: todo
+- Areas: backend-config (`AppServiceProvider.php`, `bootstrap/app.php`); backend-api (`AuthController`, `SessionController`, `PasswordController`, `UpdatePasswordRequest`, `routes/api.php`); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 to §3 and §5.1; F1 and F14. The limits change through the protocol. After T-JM-152 is merged
+- Done when:
+  - signing out other sessions, or one session, ends every way that browser stays signed in
+  - changing the password renews the current session, and a temporary password can't be kept as the new one
+  - wrong sign-ins are also limited per address, sized for a class behind one school address; tries made at the same moment can't pass a limit; deleting an account has the password form's limit
+  - sign-in answers don't show whether an account exists, and registering or signing in needs the app's own site
+  - once both sites send Vercel's secret, the hosted API doesn't start without it
+  - passwords have a longest length, and the most common ones are refused; Pest tests cover each
+
+### T-JM-168 · The API refuses requests that are too large or have the wrong shape
+
+- State: todo
+- Areas: backend-api (Form Requests, `backend/app/Support/EvidenceFile.php`); backend-config (`backend/Dockerfile`, `backend/config/`); SPEC.md, spec/ (LOCK-spec, for the new limits)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §3 and §4; F28. New limits go in the spec through the protocol
+- Done when:
+  - a list that is too long is refused before it is read in full, and a request that is too large gets a clear error in the API's format
+  - the image uses PHP's production settings
+  - evidence images have a largest width and height, and file names are cleaned
+  - a sandbox plan keeps only its rule's criteria, and each account has a limit on stored evidence
+  - malformed values answer 422 instead of 500, and other sites can't read the API's answers; Pest tests cover each
 
 ## roles
 
@@ -879,6 +916,72 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: owner decision, 2026-12-24 (`docs/proposals/ui-redesign.md` §10): Simple view invites younger students, and the privacy review (T-JM-27) covers minors only for parent links. Related to T-JM-48. Before Simple view is promoted to elementary schools
 - Done when: to be specified with the owner, checked against the Data Privacy Act and the National Privacy Commission's guidance: whether a student under 18 can agree to the privacy notice themselves or a parent or the school must, how the app learns that a student is under 18 without collecting more than it needs, and what happens to accounts that already exist
 
+### T-JM-161 · Students accept an invitation to a class, and leaving one keeps its records
+
+- State: todo
+- Areas: professor; subjects; backend-api; backend-data (LOCK-data); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F4, F5 and F27 (`spec/features.md`); `spec/roles/professor.md` §3 and §15; `spec/api.md` §5.1 and §5.6; `spec/data-model.md` §5. All through the protocol. Do this one first
+- Done when:
+  - adding a student by email sends an invitation. The student accepts or declines it; until they accept, they aren't in the class, no parent sees it, and the professor sees only the email they typed
+  - the professor gets the same answer for every email
+  - a student can leave a professor's class until its grades are finalized or its semester has passed. The professor keeps the official scores, their history, the questions and the attendance, and joining again brings them back
+  - a student the professor removed can't come back with the same code unless the professor allows it
+  - a deactivated student can't be invited, their linked parents don't see their grades until the account is active again, and a deactivated professor's class can't be joined
+  - Pest and component tests cover each; the screens were checked at 375, 768, 1024 and 1440
+
+### T-JM-163 · Official scores always fit their task's maximum
+
+- State: todo
+- Areas: backend-api (`SaveClassRecordRequest`, `SaveOfficialScoresRequest`, their controllers, `backend/app/Support/OfficialScores.php`, `JoinController`, `RosterController`)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §5.6; `spec/roles/professor.md` §5. No spec change expected
+- Done when:
+  - every save of scores or tasks checks the maximum again inside its transaction, so two saves at the same moment can't leave a score above it
+  - a task or a cell listed twice in one save is refused with a message, and the score history always shows the changes in order
+  - a save based on an older version of a score is always refused, whatever date it sends
+  - a student can't end up with two subjects with the same code in one semester when two requests arrive together
+  - wrong types in a class-record save answer 422, not 500; Pest tests cover each
+
+### T-JM-164 · Terms a class doesn't show don't count in the final grade
+
+- State: todo
+- Areas: professor; term-records (`frontend/src/lib/grades.js`); subjects; parent; backend-api; SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-25. `spec/roles/professor.md` §8; `spec/grading-rules.md`. Through the protocol. Found in T-JM-44's follow-up; a professor can meet it in normal use. Nothing is deleted: switching the periods back shows the terms again
+- Done when:
+  - after a class changes to one period for the whole course, the final grade uses only the terms the class shows, the same for students, parents and professors
+  - before the change is saved, the warning says how many tasks with scores it hides, that they won't count, and that switching back shows them again
+  - the Final grades tab reminds the professor of hidden tasks before the grades are released
+  - a new task can only be added to a term the class shows; tests cover each
+
+### T-JM-165 · A professor never learns a student's own scores
+
+- State: todo
+- Areas: backend-api (`UpdateClassTaskRequest`, `SaveClassRecordRequest`, `RosterEntryResource`); professor; SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; `spec/roles/professor.md` §5, whose maximum check changes through the protocol
+- Done when:
+  - nothing the API sends a professor depends on a student's own scores, except a score the student included in a question
+  - when a professor lowers a task's maximum below a student's own score, the student is told and the professor isn't
+  - Pest tests cover the class record, the task edit and the roster
+
+### T-JM-169 · Parent requests reach the right student and reveal less
+
+- State: proposed
+- Areas: parent; settings; backend-api; backend-data (LOCK-data if student numbers change); SPEC.md, spec/ (LOCK-spec)
+- Spec: T-JM-44, RT-4, RT-5 and RT-10, and its follow-up. `spec/roles/parent.md` §2; `spec/data-model.md` §5; F14. Needs the owner's decisions first, then the protocol. The details are in the owner's private report, not here
+- Done when:
+  - to be decided with the owner: what a parent's list shows for a name-and-number request, what happens when two accounts have the same student number, and how soon a declined parent can ask again
+  - a declined request's export and list show nothing more about the student than the parent typed; Pest tests cover each
+
+### T-JM-171 · Students and parents see whether a professor is verified
+
+- State: proposed
+- Areas: professor; subjects; parent; backend-data (LOCK-data); backend-api; settings; auth; SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F1; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md` where a professor's name shows. Through the protocol. Verifying needs neither an administrator role nor a server command (owner decision, 2026-12-25); how it works is still to be decided with the owner
+- Done when:
+  - a professor becomes verified the way the owner chooses, without an administrator role or a server command, and the change is written to `audit_logs`
+  - until then the professor can use everything, and students and linked parents see "Not verified" beside their name on the invitation, the class preview, the subject and its grades (exact wording with the spec text)
+  - a professor who changes their name has to be verified again
+  - the seeded professor is verified; the steps are written down; Pest and component tests cover them
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
@@ -1152,6 +1255,28 @@ owner makes its decisions during implementation.
   - classes with Prelim, Midterm and Finals look as they do now
   - tests cover a class with three terms and one with one period
 
+### T-JM-166 · Logging out and switching accounts always do what the screen says
+
+- State: todo
+- Areas: shared (`frontend/src/services/auth.js`, `apiCache.js`); layout; settings; SPEC.md, spec/ (LOCK-spec, if the kept answers' wording changes)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 and §6; `spec/data-model.md` §5 (the two describe the kept answers differently, so the owner picks one)
+- Done when:
+  - when logging out fails, the user is told they may still be signed in and can try again; while it runs, their data is no longer on screen
+  - an answer that arrives late never replaces a newer sign-in
+  - a tab that shows one account can't save into another one
+  - answers kept in the tab go away when the spec says so; tests cover each
+
+### T-JM-170 · Smaller privacy fixes: messages, exports and copied cells
+
+- State: todo
+- Areas: professor (`ClassRecord.jsx`'s copy); backend-config (`backend/bootstrap/app.php`); backend-api (`AccountController`, names in registration and profile); backend-data (`Subject`)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §2 and §5.2; `spec/roles/professor.md` §11. No spec change expected
+- Done when:
+  - every 404 under /api reads the same, whether the record is missing or hidden
+  - the account export holds only what the app shows its owner
+  - names can't hold tabs or line breaks, and cells copied from the class record paste into a spreadsheet as plain text
+  - a class keeps the subject name its professor typed, accents included; tests cover each
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1353,6 +1478,16 @@ owner makes its decisions during implementation.
 - Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps)
 - Spec: T-JM-44, RT-12 (owner approved, 2026-12-25). An approved package updated; no new dependency and no spec change
 - Done when: `npm audit` reports nothing in `frontend/`, and lint, format check, build, the bundle check, the tests and the end-to-end tests pass
+
+### T-JM-172 · The site deploys only after CI passes
+
+- State: todo
+- Areas: `render.yaml`, `render.qa.yaml`; docs (`docs/DEVELOPER_GUIDE.md` or `docs/qa/SETUP.md`); GitHub branch settings (the owner)
+- Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. No spec change
+- Done when:
+  - Render deploys `main` only after its checks pass, on production and the test site
+  - `main` requires the CI checks before a merge (set by the owner in GitHub), and the steps are written down
+  - Dependabot also checks the Docker image
 
 ## redesign
 
