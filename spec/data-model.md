@@ -134,10 +134,36 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `desired_final_grade` | decimal(5,2), null | The record-level target (`targetGradeSandbox.desiredFinalGrade`) |
 | timestamps | | |
 
+Two more columns record that a student is no longer in a professor's class (T-JM-161): `ended_at`
+(timestamp, null) and `ended_by` (string(10), null: `student` when they left, `professor` when they
+were removed, which stops the class code for them). Both are null while the student is in the class,
+and joining again clears them. An ended enrolment keeps its scores, changes, questions, attendance,
+custom tasks and plans, and counts nowhere.
+
 Unique on (`school_class_id`, `student_id`). A student may be in two classes of the same subject in
 different semesters (a retake, or an irregular schedule). Add subject refuses a second class with
 the same subject code in the same semester and academic year; that check is the API's, not a
 unique index (`spec/api.md` §5.3).
+
+**`class_invitations`** (T-JM-161; a professor's invitation to a student, by email)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `email` | string | Stored in lowercase, whether or not an account has it |
+| `declined_at` | timestamp, null | Hides it from the student. The professor isn't told |
+| timestamps | | `created_at` is when it was sent |
+
+Unique on (`school_class_id`, `email`). Accepting or cancelling deletes the row.
+
+**`deleted_student_accounts`** (T-JM-161; tells a professor that a student's account is gone)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | One row for each class of a professor the student was or had been in |
+| timestamps | | `created_at` is when the account was deleted. Nothing says whose it was |
 
 **`term_plans`** (a student's targets and sandbox settings for one term:
 `targetGradeSandbox.terms[term]`)

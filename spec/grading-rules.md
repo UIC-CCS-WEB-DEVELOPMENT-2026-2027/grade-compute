@@ -51,7 +51,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 **Rule maths** (`rules.js`)
 
 - **Units:** shares are integer hundredths of a percent (10000 = 100%). A typed percentage is rounded to 2 decimals.
-- **Limits:** each criterion is at least 1%. A level holds at most 8 criteria, and a rule is at most 3 levels deep. Names are at most 30 characters and unique within their level (case-insensitive).
+- **Limits:** each criterion is at least 1%. A level holds at most 8 criteria, and a rule is at most 3 levels deep. Names are at most 30 characters and unique within their level (case-insensitive). A rule lists at most 20 schools. Only the parts of a rule described here are saved, and a criterion's id has the form the editor gives it (T-JM-162).
 - **Effective shares:** apportioned per level by largest remainder, with ties going to the leftmost criterion. `effectiveMultipliers[leaf] = effective / 10000`.
 - **Changing a percentage** trades with the right-hand neighbour, or the left-hand one for the last criterion.
 - **Deleting a criterion** gives its share to the left neighbour, or the right-hand one if it was first.

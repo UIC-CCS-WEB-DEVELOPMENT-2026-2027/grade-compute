@@ -132,6 +132,9 @@ in Simple view it uses the grade shown on the card (F29).
   (`spec/roles/professor.md` §15), the official final grade has a badge, "Under review" or "Final", here,
   in the list and on the student's card (§3). The student can still ask about a score while it says
   "Under review", so the grade may change.
+- **A deactivated student** (T-JM-161): here and on the student's card (§3), "This student's account is
+  deactivated, so their grades aren't shown." The link stays, and the grades come back when the
+  account is active again.
 - A student who isn't linked to the parent (or whose link was removed, or isn't approved yet):
   "This student isn't available" ("The link may have been removed, or it isn't approved yet."),
   with **Back to Students**. A subject that isn't theirs: "This subject isn't available" ("It

@@ -12,8 +12,9 @@ professor works only on their own classes.
 ## 1. Account
 
 - **Register** as Professor on the sign-in page (F1). The account is `active` at once and opens the
-  professor workspace, starting at `/professor/classes` (`SPEC.md` §6). Trust comes from the class
-  code: a student joins a class only with the code their professor gave them (§3).
+  professor workspace, starting at `/professor/classes` (`SPEC.md` §6). Trust comes from the
+  student: they join a class only with the code their professor gave them, or by accepting the
+  professor's invitation (§3).
 - **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions,
   notifications. A professor's profile has no student number or year level.
 
@@ -50,7 +51,8 @@ A class is one section of one subject in one semester, taught by the professor.
   version." **Delete this class** ("Only a class with no students can be deleted.") asks "Delete
   &lt;code&gt; &lt;section&gt;?" ("The class, its tasks and its join code are deleted. This can't
   be undone.", **Keep it** or **Delete class**), and shows the API's "Remove the students first,
-  then delete the class." when it has students.
+  then delete the class." when it has students. When students left it, the question adds "So are the
+  records of &lt;n&gt; students who left." (T-JM-161).
 - **The sidebar** lists the current semester's classes under Classes ("&lt;code&gt;
   &lt;section&gt;"), each opening its class.
 
@@ -71,20 +73,19 @@ A class is one section of one subject in one semester, taught by the professor.
 
 ## 3. Students (`/professor/classes/:classId`, Students tab) — `[BUILT]` (T-JM-65, T-JM-66)
 
-Below the class code: **Add a student by email** ("The email of a student who already has a
-CompUGrade account.", **Add student**, then "&lt;name&gt; was added to the class."), each
-student as a card, and **Missing tasks** for the whole class. The browser checks the email first
-("Enter the student's email.", "Enter a valid email address."); the API's messages below show
-under it. With no students: "No students yet" ("Students show here once they join with the class
-code, or once you add them by email."); if the roster can't be read, "The students couldn't be
-loaded" with Try again.
+Below the class code: **Invite students by email** ("Paste one email or a whole list. They join once
+they accept. CompUGrade doesn't send an email: they see the invitation when they sign in."), the
+invitations still waiting, each student as a card, **Missing tasks** for the whole class, and **No
+longer in this class** (T-JM-161). With no students: "No students yet" ("Students show here once they
+join with the class code or accept your invitation."); if the roster can't be read, "The students
+couldn't be loaded" with Try again.
 
 - **A student's card:** name, email and section; the official Prelim, Midterm, Finals and Final
   grades (1 decimal); "&lt;n&gt; missing", which lists that student's tasks with no official score
   ("&lt;term&gt; · &lt;criterion&gt; · &lt;task&gt;"; disabled at 0); and **Remove**, which asks
-  "Remove &lt;name&gt; from &lt;code&gt; &lt;section&gt;?" ("Their official scores in this class,
-  and their own tasks, scores, targets and plans for it, are deleted. This can't be undone.",
-  **Keep them** or **Remove student**).
+  "Remove &lt;name&gt; from &lt;code&gt; &lt;section&gt;?" ("They and their parents stop seeing this
+  class. Their official scores, questions and attendance stay here. They can't use the class code
+  again unless you allow it.", **Keep them** or **Remove student**).
 - **Missing tasks:** each task some student has no official score for, in term, criterion and
   task order, with "&lt;n&gt; students: &lt;names&gt;"; with none, "Every student has an official
   score for every task."
@@ -100,13 +101,37 @@ loaded" with Try again.
   characters such as 0 and O, with **Copy** ("Code copied."). **New code** makes another and stops
   the old one working. **Turn off** stops anyone joining until a new code is made ("Joining is
   off. Make a new code to let students join again.").
-- **Add by email:** the email of a registered student. If no student has it: "No student account
-  uses this email." If that student already added a subject with the same code themselves in the
-  same semester (compared as in §6), they aren't added:
-  "This student added this subject themselves. Ask them to join with the class code, so they can
-  link it." (a link needs the student's confirmation, §6).
-- **Remove a student** after a confirmation. It removes that student's enrolment in this class:
-  their official scores, and their own tasks, scores, targets and sandbox plans for it.
+- **Invite by email** (T-JM-161, owner decision, 2026-12-25): every email gets the same answer, so
+  the professor doesn't learn who has an account. The student sees the invitation once they sign in
+  with that email, also when they register later (F4).
+  - **One or many:** the box takes up to 100 emails at a time, separated by lines, commas, semicolons
+    or spaces, so a column copied from a spreadsheet works, and so does "Ana Cruz
+    &lt;ana@school.edu&gt;". It counts them as they are pasted ("38 emails"), a repeated one once,
+    and the button says **Send 38 invitations**. An empty box: "Enter at least one email." More than
+    100: "Send 100 emails or fewer at a time."
+  - **After sending:** "36 invitations sent.", then each email that was skipped with its reason:
+    "Already in this class", "Already invited" or "Not a valid email address". The ones that aren't
+    valid stay in the box to be corrected; the others are cleared.
+  - **Waiting:** how many, then each invitation with the email, "Waiting for the student", the date
+    and **Cancel**. **Cancel all** asks "Cancel &lt;n&gt; invitations?" ("These students can no
+    longer accept them. You can invite them again.", **Keep them** or **Cancel all**). An invitation
+    has no end date, and it stays "Waiting" when the student declines or no student
+    has the email. The section says so: "An invitation stays here until the student joins or you
+    cancel it."
+  - When the student accepts, the invitation goes and they show on the roster.
+  - "Already in this class" is said only of an email the roster shows. A professor can send 500
+    invitations a day: "You can send &lt;n&gt; more invitations today." sends none of the list.
+- **Remove a student** after a confirmation (T-JM-161). The student leaves the class, and what the
+  professor recorded is kept. They can't come back with the class code until the professor presses
+  **Allow to rejoin** or invites them again.
+- **No longer in this class** (T-JM-161), folded, with how many: each student who left or was
+  removed, with the date ("Left on &lt;date&gt;" or "Removed on &lt;date&gt;"), their official
+  grades, and **See records**: their official scores with every change, and their attendance. It is
+  read-only, and these students count nowhere else: not in the class record, the missing scores or
+  the student count. If they join again, they are back on the roster with everything they had.
+- **Deleted accounts** (T-JM-161): when a student of the class deletes their account, or it is
+  deleted (`SPEC.md` §6), the Students and Final grades tabs say "&lt;n&gt; students deleted their
+  accounts", with the dates and no names.
 - A student joins with the code in Add subject (F4). If they already track the subject themselves,
   they link it as §6 says.
 
@@ -232,8 +257,8 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
 ## 6. Linking a student's own subject to a professor's class (T-JM-113)
 
 Before the professor's class existed, a student may have added the same subject themselves (F4).
-They link it when they join the professor's class with its code; there is no other way (owner
-decision, 2026-12-23).
+They link it when they join the professor's class, with its code or an invitation; there is no
+other way (owner decisions, 2026-12-23 and 2026-12-25).
 
 **Which subject.** Among the student's own subjects in the class's semester and academic year, one
 with the same subject code, or else the same title, both compared ignoring capitals, spaces and
@@ -590,6 +615,8 @@ Submitting grades to the registrar happens outside CompUGrade (T-JM-35).
 What a student sends is in F28. The professor answers on the Final grades tab, which shows how many
 questions aren't acknowledged.
 
+- **A student who left** (§3): their questions stay in the list, marked "No longer in this class".
+  They can't be answered while the student is away, and they don't hold up releasing or finalizing.
 - **The list**, questions not yet acknowledged first: the student, the task, the details, the
   student's own score if they included it, the evidence, and the date. A photo opens in a viewer, and
   a PDF opens in its own tab or downloads.
