@@ -974,7 +974,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-171 · Students and parents see a professor's email and whether they're verified
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_feat-verified-professors
 - Areas: professor; subjects; parent; backend-data (LOCK-data); backend-api; settings; auth; backend-config; `render.yaml`, `render.qa.yaml`; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F1; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md` where a professor's name shows. Through the protocol. Verifying needs neither an administrator role nor a server command (owner decision, 2026-12-25); a professor code does it, and the professor's email always shows (owner decision, 2026-12-25)
 - Done when:
