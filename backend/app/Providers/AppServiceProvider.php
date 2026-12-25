@@ -32,8 +32,13 @@ class AppServiceProvider extends ServiceProvider
         // with a Retry-After header.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)
             ->by($request->user()?->id ?: $request->ip()));
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
-            ->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
+        // An email that isn't text counts as an empty one: LoginRequest refuses it.
+        RateLimiter::for('login', function (Request $request) {
+            $email = $request->input('email');
+
+            return Limit::perMinute(5)
+                ->by((is_string($email) ? Str::lower($email) : '').'|'.$request->ip());
+        });
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip()));
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)

@@ -192,6 +192,23 @@ describe('login', function () {
         $this->postJson('/api/login', ['email' => 'other@student.edu', 'password' => 'Wrong#123'])
             ->assertUnprocessable();
     });
+
+    it('refuses an email that isn\'t text, and counts those tries too', function (mixed $email) {
+        foreach (range(1, 5) as $n) {
+            $this->postJson('/api/login', ['email' => $email, 'password' => 'Secret#123'])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrorFor('email');
+        }
+
+        $this->postJson('/api/login', ['email' => $email, 'password' => 'Secret#123'])
+            ->assertTooManyRequests();
+        $this->assertGuest();
+    })->with([
+        'a list' => [['ana@student.edu']],
+        'an object' => [['address' => 'ana@student.edu']],
+        'a list in a list' => [[['ana@student.edu']]],
+        'a number' => [12],
+    ]);
 });
 
 describe('the signed-in user', function () {
