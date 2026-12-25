@@ -15,6 +15,12 @@
 //   once more after 3 seconds, when the server has finished saving.
 // - 401 and 419 call the handler the app registers with onSessionExpired,
 //   which sends the user to sign in and back (spec/api.md §4).
+// - Every request names the account this tab shows (X-Account-Id). When
+//   another one is signed in by now, the API saves nothing and answers 409,
+//   and the handler registered with onAccountChanged shows that account
+//   (spec/api.md §6, T-JM-166).
+// - A refusal of a request sent before a newer sign-in or sign-out says
+//   nothing about the account now on screen, so it calls no handler.
 import axios from "axios";
 import {
     clearCache,
@@ -23,6 +29,7 @@ import {
     startWrite,
     wasWriteCutOff,
 } from "@/services/apiCache";
+import { ACCOUNT_CHANGED } from "@/services/apiErrors";
 
 const API_TIMEOUT_MS = 20_000;
 const WAKING_TIMEOUT_MS = 90_000;
@@ -49,6 +56,9 @@ export const api = axios.create({
 let lastAnswerAt = null;
 let csrfReady = false;
 let sessionExpiredHandler = null;
+let accountChangedHandler = null;
+// The account this tab shows, and how often that changed.
+let account = { id: null, changes: 0 };
 
 function isRead(config) {
     return READ_METHODS.has((config.method ?? "get").toLowerCase());
@@ -70,6 +80,18 @@ export function onSessionExpired(handler) {
     return () => {
         if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
     };
+}
+
+// handler({ isWrite }) runs when the API refused a request because another
+// account is signed in on this browser.
+export function onAccountChanged(handler) {
+    accountChangedHandler = handler;
+}
+
+// The account this tab shows from now on (its id), or null for none
+// (services/auth.js).
+export function setAccount(id) {
+    if (id !== account.id) account = { id, changes: account.changes + 1 };
 }
 
 // Called as soon as the sign-in page opens, so a sleeping host starts waking
@@ -102,6 +124,11 @@ function isHostAwake(now = Date.now()) {
 }
 
 api.interceptors.request.use(async (config) => {
+    // A retried read keeps the account it was first sent for.
+    if (config.accountChanges === undefined) {
+        config.accountChanges = account.changes;
+        if (account.id !== null) config.headers.set("X-Account-Id", String(account.id));
+    }
     if (!config.timeout) config.timeout = isHostAwake() ? API_TIMEOUT_MS : WAKING_TIMEOUT_MS;
     if (!isRead(config)) {
         await ensureCsrfCookie();
@@ -129,10 +156,18 @@ api.interceptors.response.use(
             return api.request(config);
         }
 
+        const isForThisAccount = config.accountChanges === account.changes;
         if (status === 401 || status === 419) {
             // A 419 means the CSRF token expired with the session.
             csrfReady = false;
-            if (!config.skipSessionRedirect) sessionExpiredHandler?.();
+            if (!config.skipSessionRedirect && isForThisAccount) sessionExpiredHandler?.();
+        }
+        if (
+            status === 409 &&
+            isForThisAccount &&
+            error.response.data?.message === ACCOUNT_CHANGED
+        ) {
+            accountChangedHandler?.({ isWrite: !isRead(config) });
         }
         throw error;
     },

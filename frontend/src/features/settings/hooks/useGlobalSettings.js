@@ -286,8 +286,7 @@ export function useGlobalSettings() {
 
     const logoutSession = async (session) => {
         if (session.isCurrent) {
-            await signOut();
-            navigate("/");
+            if (await signOut()) navigate("/");
             return;
         }
         const ended = await write(() => endSession(session.id), "Session signed out.");
@@ -318,8 +317,7 @@ export function useGlobalSettings() {
         try {
             await deleteAccount(deletePassword);
             clearDisplayPreferences();
-            await signOut();
-            navigate("/");
+            if (await signOut()) navigate("/");
         } catch (failure) {
             const problem = describeApiError(failure);
             if (problem) setDeleteError(problem.fieldErrors.password ?? problem.message);
@@ -331,8 +329,7 @@ export function useGlobalSettings() {
     // The confirmed Log Out signs out and opens the login page (AUDIT B1).
     const confirmLogout = async () => {
         setShowLogoutConfirm(false);
-        await signOut();
-        navigate("/");
+        if (await signOut()) navigate("/");
     };
 
     const profileInitials = getSpaceSplitInitials(profile.fullName);

@@ -3,15 +3,19 @@
 // about it, shared by every screen (read it with useSession).
 //
 // status: "loading" (not known yet), "signedIn" (user is the account from
-// GET /api/user), "signedOut", or "error" (the API couldn't be asked; error
-// says why). isSlow: no answer after 5 seconds.
-import { SLOW_AFTER_MS, api, onSessionExpired } from "@/services/api";
+// GET /api/user), "signedOut", "error" (the API couldn't be asked; error
+// says why), "signingOut" or "signOutFailed" (the user may still be signed in).
+// isSlow: no answer after 5 seconds. wasRefused: the account changed because the
+// API refused a save from this tab, so the user is told (T-JM-166).
+import { SLOW_AFTER_MS, api, onAccountChanged, onSessionExpired, setAccount } from "@/services/api";
 import { forgetCache, ownCache } from "@/services/apiCache";
 
 const SIGNED_OUT = { status: "signedOut", user: null, error: null, isSlow: false };
 
 let session = { status: "loading", user: null, error: null, isSlow: false };
 let loading = null;
+// Whether the API refused a save since the account on screen was read.
+let saveWasRefused = false;
 const listeners = new Set();
 
 // The tabs of a browser share the sign-in cookie: once another tab signs in
@@ -27,7 +31,17 @@ if (tabs) {
     };
 }
 
+// A check still on its way is about the account before this one.
+function stopLoading() {
+    loading?.controller.abort();
+    loading = null;
+}
+
 function setSignedIn(user) {
+    stopLoading();
+    // Even the same account: this is a new sign-in, and an answer to a request
+    // sent before it can't end it.
+    setAccount(null);
     setSession({ status: "signedIn", user, error: null, isSlow: false });
     tabs?.postMessage({ userId: user.id });
 }
@@ -35,8 +49,16 @@ function setSignedIn(user) {
 function setSession(next) {
     // Nothing read for another account, or for none, may show. On a reload
     // the answers this tab kept for the same account stay (apiCache.js).
-    if (next.status === "signedIn") ownCache(next.user?.id ?? null);
-    else if (next.status === "signedOut") forgetCache();
+    if (next.status === "signedIn") {
+        ownCache(next.user.id);
+        setAccount(next.user.id);
+    } else if (next.status === "signedOut") {
+        forgetCache();
+        setAccount(null);
+        saveWasRefused = false;
+    } else if (next.status === "signingOut") {
+        forgetCache();
+    }
     session = next;
     listeners.forEach((listener) => listener());
 }
@@ -57,25 +79,30 @@ export function loadSession({ force = false } = {}) {
     if (loading && !force) return loading.promise;
     if (!force && session.status !== "loading") return Promise.resolve(session);
 
-    loading?.controller.abort();
+    stopLoading();
     const controller = new AbortController();
+    const current = { controller };
+    loading = current;
     setSession({ ...session, status: "loading", error: null, isSlow: false });
     const timer = setTimeout(() => {
-        if (session.status === "loading") setSession({ ...session, isSlow: true });
+        if (loading === current) setSession({ ...session, isSlow: true });
     }, SLOW_AFTER_MS);
-    const current = { controller };
     current.promise = api
         .get("/user", { skipSessionRedirect: true, signal: controller.signal })
         .then(
-            (response) =>
+            (response) => {
+                if (loading !== current) return;
                 setSession({
                     status: "signedIn",
                     user: response.data.data,
                     error: null,
                     isSlow: false,
-                }),
+                    wasRefused: saveWasRefused,
+                });
+                saveWasRefused = false;
+            },
             (error) => {
-                if (controller.signal.aborted) return;
+                if (loading !== current) return;
                 setSession(
                     error.response?.status === 401
                         ? SIGNED_OUT
@@ -88,7 +115,6 @@ export function loadSession({ force = false } = {}) {
             clearTimeout(timer);
             if (loading === current) loading = null;
         });
-    loading = current;
     return current.promise;
 }
 
@@ -121,21 +147,54 @@ export async function register({
     return user;
 }
 
-// POST /api/logout. The screens count the user as signed out even if the
-// answer is lost: the session then ends on its own (SESSION_LIFETIME).
+// POST /api/logout. The account's data leaves the screen at once
+// (SignOutGate). Resolves to true once the API has signed the user out, or
+// says nobody is signed in; otherwise the screen says it failed and calls this
+// again to try again, or shows the other account that is signed in by now.
 export async function signOut() {
+    stopLoading();
+    setSession({ status: "signingOut", user: null, error: null, isSlow: false });
+    // Something else may take over meanwhile (onAccountChanged).
+    const isStill = () => session.status === "signingOut";
+    const timer = setTimeout(() => {
+        if (isStill()) setSession({ ...session, isSlow: true });
+    }, SLOW_AFTER_MS);
+    const send = () =>
+        api.post("/logout", undefined, { skipSessionRedirect: true }).catch((error) => {
+            if (error.response?.status !== 401) throw error;
+        });
     try {
-        await api.post("/logout", undefined, { skipSessionRedirect: true });
-    } catch {
-        // Nothing to show: the user asked to leave, and they have.
-    } finally {
+        // A 419 only says that the CSRF token expired: once more, with a new one.
+        await send().catch((error) => {
+            if (error.response?.status !== 419) throw error;
+            return send();
+        });
+        if (!isStill()) return false;
         setSession(SIGNED_OUT);
+        return true;
+    } catch (error) {
+        if (isStill()) setSession({ status: "signOutFailed", user: null, error, isSlow: false });
+        return false;
+    } finally {
+        clearTimeout(timer);
     }
+}
+
+// Once the user has read that a save was refused (wasRefused).
+export function dismissRefusal() {
+    setSession({ ...session, wasRefused: false });
 }
 
 // A 401 or 419 from any other request: the session has ended, so the guard
 // (RequireStudent) sends the user to sign in and back.
 onSessionExpired(() => setSession(SIGNED_OUT));
+
+// The API refused a request because another account is signed in by now: this
+// tab shows that one.
+onAccountChanged(({ isWrite }) => {
+    if (isWrite) saveWasRefused = true;
+    if (!loading) loadSession({ force: true });
+});
 
 // Keys the browser database used to keep (spec/data-model.md §5). Nothing
 // reads them now, so they are deleted wherever they are still found.

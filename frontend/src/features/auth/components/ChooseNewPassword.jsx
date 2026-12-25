@@ -145,7 +145,7 @@ export function ChooseNewPassword() {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => signOut().then(() => navigate("/"))}
+                                onClick={() => signOut().then((ok) => ok && navigate("/"))}
                             >
                                 Log Out
                             </Button>

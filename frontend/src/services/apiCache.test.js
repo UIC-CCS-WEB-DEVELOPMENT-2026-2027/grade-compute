@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The reads shared between open screens (spec/api.md §3's 60 a minute).
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     clearCache,
     finishWrite,
@@ -154,6 +154,48 @@ describe("apiCache", () => {
         const reloaded = await import("./apiCache.js");
         expect(reloaded.wasWriteCutOff()).toBe(false);
         expect(reloaded.isFresh("k")).toBe(true);
+    });
+
+    // T-JM-166: nobody opening the tab later finds them there.
+    describe("the tab's own copy", () => {
+        const kept = () =>
+            Object.keys(JSON.parse(sessionStorage.getItem("compugrade-api-cache"))?.entries ?? {});
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        it("is deleted after 30 seconds, each answer in its time", async () => {
+            ownCache(1);
+            await loadShared("one", async () => 1).promise;
+            await vi.advanceTimersByTimeAsync(20_000);
+            await loadShared("two", async () => 2).promise;
+            expect(kept()).toEqual(["one", "two"]);
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(kept()).toEqual(["two"]);
+            await vi.advanceTimersByTimeAsync(20_000);
+            expect(sessionStorage.getItem("compugrade-api-cache")).toBeNull();
+            // The open screens still have theirs, to show while a newer one loads.
+            expect(peekCached("one")).toBe(1);
+        });
+
+        it("loses what a write changed at once", async () => {
+            ownCache(1);
+            await loadShared('["profile"]', async () => 1).promise;
+            await loadShared('["rules"]', async () => 2).promise;
+            clearCache([["profile"]]);
+            expect(kept()).toEqual(['["rules"]']);
+        });
+
+        it("isn't used, and goes, when the tab opens again later", async () => {
+            ownCache(1);
+            await loadShared("k", async () => "data").promise;
+            vi.clearAllTimers();
+            vi.setSystemTime(Date.now() + 30_000);
+
+            vi.resetModules();
+            const reopened = await import("./apiCache.js");
+            expect(reopened.peekCached("k")).toBeUndefined();
+            expect(sessionStorage.getItem("compugrade-api-cache")).toBeNull();
+        });
     });
 
     it("keeps nothing in the tab after signing out", async () => {
