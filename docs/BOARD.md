@@ -392,7 +392,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-157 · Passwords that start or end with a space work
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-password-spaces
 - Areas: backend-config (`backend/bootstrap/app.php`)
 - Spec: T-JM-44, RT-13 (owner approved, 2026-12-25). F1 and F14 (`spec/features.md`). No spec change
 - Done when: registering and changing a password both work when the password starts or ends with a space, and Pest tests cover both
