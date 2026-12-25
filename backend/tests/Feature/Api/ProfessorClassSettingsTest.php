@@ -110,6 +110,47 @@ it('counts the official scores, which the screen uses to ask before a change', f
     $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.officialScoreCount', 1);
 });
 
+it('counts the scored tasks of each term, whichever terms the class shows (T-JM-164)', function () {
+    $enrolment = Enrolment::factory()->create(['school_class_id' => $this->class->id]);
+    $former = Enrolment::factory()->create(['school_class_id' => $this->class->id, 'ended_at' => now(), 'ended_by' => 'student']);
+    $task = fn (string $term, array $extra = []) => Task::factory()->create(['school_class_id' => $this->class->id, 'created_by' => $this->professor->id, 'term' => $term, ...$extra]);
+    $score = fn (Task $task, Enrolment $of, array $values) => Score::factory()->create(['task_id' => $task->id, 'enrolment_id' => $of->id, ...$values]);
+    $score($task('prelim'), $enrolment, ['official_score' => 4]);
+    $score($task('midterm'), $enrolment, ['official_score' => 0]);
+    $score($task('midterm'), $enrolment, ['official_score' => 5]);
+    // None of these counts: no official score, a student's own task, a student who left.
+    $score($task('finals'), $enrolment, ['official_score' => null, 'student_reported_score' => 5]);
+    $score($task('finals', ['enrolment_id' => $enrolment->id]), $enrolment, ['official_score' => null, 'student_reported_score' => 5]);
+    $score($task('finals'), $former, ['official_score' => 5]);
+
+    $expected = ['prelim' => 1, 'midterm' => 2, 'finals' => 0];
+    patchClass(['gradingPeriods' => 'whole-course'])->assertOk()->assertJsonPath('data.scoredTasks', $expected);
+    $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.scoredTasks', $expected);
+});
+
+it('only adds a new task to a term the class shows (T-JM-164)', function () {
+    $student = User::factory()->create();
+    $enrolment = Enrolment::factory()->create(['school_class_id' => $this->class->id, 'student_id' => $student->id]);
+    $hidden = Task::factory()->create(['school_class_id' => $this->class->id, 'created_by' => $this->professor->id, 'term' => 'midterm', 'criterion_key' => 'exam', 'max_score' => 10]);
+    $task = fn (string $term) => ['term' => $term, 'criterionKey' => 'exam', 'title' => 'Quiz', 'maxScore' => 20];
+    $record = fn (array $task) => $this->actingAs($this->professor)->putJson("/api/classes/{$this->class->id}/record", [
+        'tasks' => [['id' => null, 'key' => 'new-a', 'updatedAt' => null, ...$task]], 'scores' => [],
+    ]);
+    $this->class->update(['grading_periods' => 'whole-course']);
+
+    $message = "Choose one of the class's terms.";
+    $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/tasks", $task('midterm'))
+        ->assertUnprocessable()->assertJsonValidationErrors(['term' => $message]);
+    $record($task('finals'))->assertUnprocessable()->assertJsonValidationErrors(['tasks.0.term' => $message]);
+    $this->actingAs($student)->postJson("/api/enrolments/{$enrolment->id}/tasks", $task('midterm'))
+        ->assertUnprocessable()->assertJsonValidationErrors(['term' => $message]);
+    expect($this->class->tasks()->pluck('id')->all())->toBe([$hidden->id]);
+
+    $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/tasks", $task('prelim'))->assertCreated();
+    $record($task('prelim'))->assertOk();
+    $this->actingAs($student)->postJson("/api/enrolments/{$enrolment->id}/tasks", $task('prelim'))->assertCreated();
+});
+
 it("tells the student the class's grading periods", function () {
     $this->class->update(['grading_periods' => 'whole-course']);
     $student = User::factory()->create();
