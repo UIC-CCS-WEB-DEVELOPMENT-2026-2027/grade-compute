@@ -128,6 +128,26 @@ describe("ClassStudents", () => {
         expect(await screen.findByRole("region", { name: "Invitations waiting" })).toBeTruthy();
     });
 
+    it("clears the last try's error when the next one works", async () => {
+        const answers = [
+            { status: 429, data: { message: "You can send 0 more invitations today." } },
+            { status: 201, data: { data: { sent: [{ id: 1 }], skipped: [] } } },
+        ];
+        fakeApi({
+            "GET /classes/:id/students": () => ({ data: [] }),
+            "POST /classes/:id/invitations": () => answers.shift(),
+        });
+        render(<ClassStudents schoolClass={CLASS} />);
+        const field = await screen.findByLabelText("Invite students by email");
+        fireEvent.change(field, { target: { value: "ana@school.edu" } });
+        await press("Send 1 invitation");
+        expect(await screen.findByText("You can send 0 more invitations today.")).toBeTruthy();
+
+        await press("Send 1 invitation");
+        expect(await screen.findByText("1 invitation sent.")).toBeTruthy();
+        expect(screen.queryByText("You can send 0 more invitations today.")).toBeNull();
+    });
+
     it("refuses more than 100 emails, and shows how many are left today", async () => {
         const server = fakeApi({
             "GET /classes/:id/students": () => ({ data: [] }),
@@ -181,6 +201,7 @@ describe("ClassStudents", () => {
 
         await press("Cancel the invitation to s1@school.edu", within(region));
         await waitFor(() => expect(within(region).queryByText("s1@school.edu")).toBeNull());
+        expect(document.activeElement.textContent).toBe("Invitations waiting");
 
         await press("Cancel all", within(region));
         const dialog = await screen.findByRole("alertdialog");
