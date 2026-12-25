@@ -17,11 +17,14 @@ const INVITATION = {
     subjectName: "Data Structures",
     professorName: "Prof. Maria Santos",
     professorEmail: "maria@faculty.edu",
+    professorVerified: false,
     programSection: "BSIT-2A",
     semester: "first",
     academicYear: "2026-2027",
     sentAt: "2026-11-10T02:00:00Z",
 };
+const NOT_CONFIRMED =
+    "CompUGrade hasn't confirmed that this person is a professor. If you don't know this email, ask your school.";
 const PREVIEW = {
     ...INVITATION,
     classId: 7,
@@ -79,13 +82,17 @@ describe("ClassInvitations", () => {
                 name: "Prof. Maria Santos invited you to IT102 Data Structures",
             }),
         ).toBeTruthy();
-        expect(
-            screen.getByText("maria@faculty.edu · BSIT-2A · First Semester 2026–2027"),
-        ).toBeTruthy();
+        expect(screen.getByText("BSIT-2A · First Semester 2026–2027")).toBeTruthy();
+        expect(screen.getByText("maria@faculty.edu")).toBeTruthy();
+        expect(screen.getByText("Not verified")).toBeTruthy();
+        expect(screen.getByText(NOT_CONFIRMED)).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Join class" })).toBeNull();
 
         await press("Review");
         expect(await screen.findByText("Lecture rule")).toBeTruthy();
+        // On the invitation and on its class, explained once.
+        expect(screen.getAllByText("Not verified")).toHaveLength(2);
+        expect(screen.getAllByText(NOT_CONFIRMED)).toHaveLength(1);
         await press("Join class");
 
         await waitFor(() => expect(onJoined).toHaveBeenCalledWith({ id: 55 }));

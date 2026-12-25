@@ -4,6 +4,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRightIcon, EllipsisIcon, LogOutIcon, Trash2Icon } from "lucide-react";
 import { DotBadge } from "@/components/DotBadge";
+import { NotVerifiedBadge } from "@/components/NotVerifiedBadge";
 import { RULE_PROBLEM_SHORT } from "@/lib/rules";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -44,6 +45,11 @@ export function SimpleSubjectCard({ enrolment, index, as: Heading = "h2", onRemo
                             <p className="m-0 type-small wrap-anywhere text-muted-foreground">
                                 {professorName}
                             </p>
+                        )}
+                        {enrolment.class.professorVerified === false && (
+                            <span className="mt-1">
+                                <NotVerifiedBadge />
+                            </span>
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

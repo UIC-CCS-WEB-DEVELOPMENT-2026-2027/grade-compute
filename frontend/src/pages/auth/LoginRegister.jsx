@@ -42,7 +42,8 @@ function FieldErrorLine({ id, error }) {
     );
 }
 
-function TextField({ id, label, error, ...inputProps }) {
+// hint: a line under the field, instead of the space kept for its error.
+function TextField({ id, label, error, hint, ...inputProps }) {
     return (
         <Field data-invalid={Boolean(error)} className="gap-1.5">
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -51,10 +52,16 @@ function TextField({ id, label, error, ...inputProps }) {
                 name={id}
                 required
                 aria-invalid={Boolean(error)}
-                aria-describedby={error ? `${id}-error` : undefined}
+                aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
                 {...inputProps}
             />
-            <FieldErrorLine id={id} error={error} />
+            {hint && !error ? (
+                <p id={`${id}-hint`} className="m-0 min-h-5 type-small text-muted-foreground">
+                    {hint}
+                </p>
+            ) : (
+                <FieldErrorLine id={id} error={error} />
+            )}
         </Field>
     );
 }
@@ -123,6 +130,9 @@ export function LoginRegister() {
         setRegistrationRole,
         registrationView,
         setRegistrationView,
+        asksProfessorCode,
+        professorCode,
+        setProfessorCode,
         identifier,
         setIdentifier,
         password,
@@ -368,6 +378,23 @@ export function LoginRegister() {
                                     visible={showConfirmPassword}
                                     onToggle={() => setShowConfirmPassword((value) => !value)}
                                     error={fieldErrors.confirmPassword}
+                                />
+                            )}
+                            {asksProfessorCode && (
+                                <TextField
+                                    id="professorCode"
+                                    label="Professor code (optional)"
+                                    required={false}
+                                    error={fieldErrors.professorCode}
+                                    hint="Your school gives you this code. You can also add it later in Settings."
+                                    value={professorCode}
+                                    autoComplete="off"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    onChange={(event) => {
+                                        setProfessorCode(event.target.value);
+                                        clearFieldError("professorCode");
+                                    }}
                                 />
                             )}
                             <div

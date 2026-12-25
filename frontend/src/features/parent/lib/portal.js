@@ -19,8 +19,8 @@ export function isGradesHidden(error) {
     return error?.response?.status === 403;
 }
 
-// One row per official subject: { id, code, name, professor, section,
-// finalGrade, status: { key, label }, stage }, stage being whether the final
+// One row per official subject: { id, code, name, professor, professorEmail,
+// professorVerified, section, finalGrade, status: { key, label }, stage }, stage being whether the final
 // grade is under review or final (getGradeStage).
 export function getOfficialSubjects(enrolments) {
     return (enrolments ?? []).map((enrolment) => {
@@ -30,6 +30,8 @@ export function getOfficialSubjects(enrolments) {
             code: enrolment.class.subjectCode,
             name: enrolment.class.subjectName,
             professor: enrolment.class.professorName,
+            professorEmail: enrolment.class.professorEmail,
+            professorVerified: enrolment.class.professorVerified,
             section: enrolment.class.programSection,
             finalGrade,
             status: getGradeStatus(getRuleSettings(enrolment.rule), finalGrade),

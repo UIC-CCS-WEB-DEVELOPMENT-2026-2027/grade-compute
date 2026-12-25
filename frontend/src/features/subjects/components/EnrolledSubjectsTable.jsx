@@ -11,6 +11,7 @@ import { JoinClassForm } from "./JoinClassForm";
 import { DotBadge } from "@/components/DotBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
+import { NotVerifiedBadge } from "@/components/NotVerifiedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -329,6 +330,11 @@ export function EnrolledSubjectsTable({
                                                 <span className="type-small text-muted-foreground">
                                                     {row.professor}
                                                 </span>
+                                                {row.professorVerified === false && (
+                                                    <span className="mt-1">
+                                                        <NotVerifiedBadge />
+                                                    </span>
+                                                )}
                                                 {row.isOwnSubject && (
                                                     <Badge variant="outline" className="mt-1">
                                                         Your own subject

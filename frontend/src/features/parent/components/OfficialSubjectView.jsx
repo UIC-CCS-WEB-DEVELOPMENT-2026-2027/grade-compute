@@ -3,6 +3,7 @@
 // their status, and each criterion's tasks with their official scores, or
 // "No score yet". Nothing the student entered themselves is here.
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ProfessorContact } from "@/components/ProfessorContact";
 import { RuleProblem } from "@/components/RuleProblem";
 import { TermNavigation } from "@/components/TermNavigation";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
@@ -66,6 +67,7 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                 <p className="m-0 type-small text-muted-foreground">
                     {schoolClass.professorName} · {schoolClass.programSection} · {semesterLabel}
                 </p>
+                <ProfessorContact of={schoolClass} />
             </div>
             {enrolment.ruleProblem && <RuleProblem reader="parent" />}
             {view.terms.length > 1 && (

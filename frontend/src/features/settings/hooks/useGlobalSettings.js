@@ -16,7 +16,7 @@ import {
 } from "@/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
-import { signOut } from "@/services/auth";
+import { getSession, signOut, updateUser } from "@/services/auth";
 import {
     changePassword,
     deleteAccount,
@@ -96,6 +96,8 @@ export function useGlobalSettings() {
     // What the student has typed in Account, over the saved profile.
     const [edits, setEdits] = useState({});
     const [isAccountEditing, setIsAccountEditing] = useState(true);
+    // Whether a verified professor is asked about their new name (T-JM-171).
+    const [asksAboutName, setAsksAboutName] = useState(false);
     const [selectedImage, setSelectedImage] = useState("");
     // The photo just saved, shown before (or without) reading it back.
     const [savedPhoto, setSavedPhoto] = useState(null);
@@ -188,7 +190,15 @@ export function useGlobalSettings() {
         }
     };
 
-    const saveAccountChanges = async () => {
+    const saveAccountChanges = async ({ hasAgreed = false } = {}) => {
+        const newName = edits.fullName?.trim();
+        const losesVerification =
+            Boolean(newName) && newName !== apiProfile?.name && getSession().user?.isVerified;
+        if (losesVerification && !hasAgreed) {
+            setAsksAboutName(true);
+            return;
+        }
+        setAsksAboutName(false);
         const changes = Object.fromEntries(
             Object.entries(edits)
                 .filter(([name]) => API_FIELDS[name])
@@ -205,7 +215,16 @@ export function useGlobalSettings() {
         if (saved) {
             setEdits({});
             setIsAccountEditing(false);
+            if (losesVerification) updateUser({ isVerified: false });
         }
+    };
+
+    // "Keep my name": what else was typed stays, to save next.
+    const keepName = () => {
+        setEdits((prev) =>
+            Object.fromEntries(Object.entries(prev).filter(([name]) => name !== "fullName")),
+        );
+        setAsksAboutName(false);
     };
 
     const toggleNotification = (key) => {
@@ -389,6 +408,9 @@ export function useGlobalSettings() {
         handleImageSelect,
         saveProfilePicture,
         saveAccountChanges,
+        asksAboutName,
+        setAsksAboutName,
+        keepName,
         notifications,
         toggleNotification,
         easierReading,

@@ -2,6 +2,7 @@
 // student already tracks it in a subject of their own, and what linking that
 // subject does. The buttons under it are the form's own.
 import { useId } from "react";
+import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
@@ -47,6 +48,7 @@ export function FoundClass({ joining }) {
                         <span className="type-small text-muted-foreground">
                             {found.professorName}
                         </span>
+                        <ProfessorContact of={found} />
                     </div>
                     <dl className="m-0 flex flex-col gap-1 type-small">
                         {[

@@ -201,6 +201,62 @@ describe("creating an account", () => {
         expect(await screen.findByText("Opened /professor/classes")).toBeTruthy();
         expect(server.callsTo("POST", "/register")[0].body.role).toBe("professor");
     });
+
+    describe("with a professor code (T-JM-171)", () => {
+        const CODE = "Professor code (optional)";
+        const WRONG = "This professor code isn't right. Check it, or leave it empty.";
+
+        async function register({ hasCode, code }) {
+            const server = fakeApi({
+                "GET /register/options": () => ({ data: { professorCode: hasCode } }),
+                "POST /register": ({ body }) =>
+                    body.professorCode === "wrong"
+                        ? {
+                              status: 422,
+                              data: { message: WRONG, errors: { professorCode: [WRONG] } },
+                          }
+                        : { status: 201, data: { data: { ...TEST_STUDENT, role: "professor" } } },
+            });
+            renderPage();
+            fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+            expect(screen.queryByLabelText(CODE)).toBeNull();
+            await act(async () => {
+                fireEvent.click(screen.getByRole("radio", { name: "Professor" }));
+            });
+            typeInto("Full name", "Ana Lim");
+            typeInto("Email", "ana@faculty.edu");
+            typeInto("Password", "Maroon#123");
+            typeInto("Confirm password", "Maroon#123");
+            if (code !== undefined) typeInto(CODE, code);
+            await act(async () => {
+                fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+            });
+            return server.callsTo("POST", "/register").map(({ body }) => body);
+        }
+
+        it("sends the code a professor typed", async () => {
+            const [body] = await register({ hasCode: true, code: " Kape-Barako-2026 " });
+            expect(body.professorCode).toBe("Kape-Barako-2026");
+            expect(await screen.findByText("Opened /professor/classes")).toBeTruthy();
+        });
+
+        it("goes on without one", async () => {
+            const [body] = await register({ hasCode: true });
+            expect(body).not.toHaveProperty("professorCode");
+            expect(await screen.findByText("Opened /professor/classes")).toBeTruthy();
+        });
+
+        it("shows a wrong one under the field and stays", async () => {
+            await register({ hasCode: true, code: "wrong" });
+            expect(screen.getByText(WRONG)).toBeTruthy();
+            expect(document.activeElement).toBe(screen.getByLabelText(CODE));
+        });
+
+        it("doesn't ask when the site has no code", async () => {
+            await register({ hasCode: false });
+            expect(screen.queryByLabelText(CODE)).toBeNull();
+        });
+    });
 });
 
 describe("how a student's screens look", () => {

@@ -30,6 +30,17 @@ function renderTable(props = {}) {
     );
 }
 
+describe("EnrolledSubjectsTable professor (T-JM-171)", () => {
+    it.each([
+        [false, 1],
+        [true, 0],
+        [null, 0],
+    ])("marks one who isn't verified (%s)", (professorVerified, badges) => {
+        renderTable({ subjects: [row({ professorVerified })] });
+        expect(screen.queryAllByText("Not verified")).toHaveLength(badges);
+    });
+});
+
 describe("EnrolledSubjectsTable empty states", () => {
     it("offers to add the first subject, with focus in the form", () => {
         renderTable({ subjects: [] });
