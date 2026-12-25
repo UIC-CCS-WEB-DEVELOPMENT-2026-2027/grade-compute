@@ -145,7 +145,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-162 · Grading rules are checked fully before they're saved
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-rule-checks
 - Areas: grade-rules; history (`frontend/src/lib/history.js`); dashboard; backend-api (`StoreRuleRequest`, `backend/app/Support/RuleMath.php`, `RuleController`)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/grading-rules.md`; `spec/data-model.md` §5. A spec change only if the limits are written there, through the protocol
 - Done when:
