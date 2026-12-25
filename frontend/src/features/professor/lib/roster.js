@@ -8,14 +8,21 @@ import { TERM_KEYS, TERM_LABELS, getClassTermKeys, getClassTerms } from "@/lib/t
 
 // Every task of the class, in term, criterion and task order: { task, term,
 // termLabel, criterionName }. schoolClass: with its rule and gradingPeriods.
-// termKeys: the terms to list, by default those the class shows.
-function classTasks(entry, { rule, gradingPeriods }, termKeys = getClassTermKeys(gradingPeriods)) {
+// keepsAll: with the tasks that count nowhere now, in a term the class doesn't
+// show or under a criterion the rule no longer has.
+function classTasks(entry, { rule, gradingPeriods }, { keepsAll = false } = {}) {
     const leaves = getRuleLeaves(rule);
+    const leafIds = new Set(leaves.map(({ id }) => id));
+    const termKeys = keepsAll ? TERM_KEYS : getClassTermKeys(gradingPeriods);
+    const getOldLeaves = (term) =>
+        Object.keys(entry?.grades?.[term] ?? {})
+            .filter((id) => !leafIds.has(id))
+            .map((id) => ({ id, name: "No longer in the rule" }));
     const labels = Object.fromEntries(
         getClassTerms(gradingPeriods).map(({ key, label }) => [key, label]),
     );
     return termKeys.flatMap((term) =>
-        leaves.flatMap((leaf) =>
+        (keepsAll ? [...leaves, ...getOldLeaves(term)] : leaves).flatMap((leaf) =>
             toTaskList(entry?.grades?.[term]?.[leaf.id]).map((task) => ({
                 task,
                 term,
@@ -43,10 +50,10 @@ export function getMissingTasks(entry, schoolClass) {
         }));
 }
 
-// One student's official scores, those of a hidden term too: { taskId, title,
+// One student's official scores, those that no longer count too: { taskId, title,
 // term, termLabel, criterionName, score, maxScore }.
 export function getOfficialScores(entry, schoolClass) {
-    return classTasks(entry, schoolClass, TERM_KEYS)
+    return classTasks(entry, schoolClass, { keepsAll: true })
         .filter(({ task }) => hasOfficialScore(task))
         .map(({ task, term, termLabel, criterionName }) => ({
             taskId: task.id,
