@@ -70,11 +70,11 @@ jobs:
             - name: Check out the code
               uses: actions/checkout@v7
 
-            # The lowest PHP version the back end supports (composer.json).
+            # The PHP version production runs (backend/Dockerfile).
             - name: Set up PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: "8.2"
+                  php-version: "8.6"
                   tools: composer:v2
                   coverage: none
 
@@ -111,7 +111,7 @@ jobs:
             - name: Set up PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: "8.2"
+                  php-version: "8.6"
                   tools: composer:v2
                   coverage: none
 
