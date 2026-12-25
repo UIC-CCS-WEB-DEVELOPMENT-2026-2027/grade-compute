@@ -47,8 +47,10 @@ describe('the size of a request', function () {
 
         sendJson('PUT', "/api/classes/{$this->class->id}/record", '{"tasks":['.implode(',', array_fill(0, 200_000, $item)).']}')
             ->assertStatus(413);
-        // Asked before Laravel reads the body, which is what would take the memory.
-        expect(file_get_contents(public_path('index.php')))->toMatch('/LimitRequestSize::tooLarge\(.*Request::capture\(\)/s');
+        // Asked before Laravel reads the body, which is what would take the memory, and
+        // without reading more of a huge one than shows its size.
+        expect(file_get_contents(public_path('index.php')))
+            ->toMatch('/php:\/\/input\', length: LimitRequestSize::MAX_BYTES \+ 1\).*LimitRequestSize::tooLarge\(.*Request::capture\(\)/s');
     })->with(['0', '[]', '{"a":{}}']);
 });
 
