@@ -51,11 +51,14 @@ Too many requests answer 429 with a `Retry-After` header.
 
 | Limit | Applies to |
 | --- | --- |
-| 5 a minute per email and IP address | `POST /api/login` |
+| 5 a minute per email and IP address, and 20 every 15 minutes per email from any address | `POST /api/login` |
 | 5 a minute per IP address | `POST /api/register` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[BUILT]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
+
+The IP address is the visitor's, as Vercel reports it. The hosted API answers only requests that came
+through Vercel, except `GET /up`; any other gets 403.
 
 ## 4. Errors
 

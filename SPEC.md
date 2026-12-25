@@ -451,3 +451,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-24:** two tabs and saving: a second reply is refused (`spec/api.md` §5.10), only a changed official score stops a professor's save (§5.6), a tab follows another account's sign-in and a reload during a save reads again (§6), and a score that isn't allowed saves nothing (F8) (T-JM-144, T-JM-145, owner approved).
 - **2026-12-25:** `spec/api.md` §3: joining a class by code is limited to 5 a minute per user, like the class preview (T-JM-156, owner approved).
 - **2026-12-25:** "The back end" and `spec/api.md`'s references: the API runs on Laravel 13 (T-JM-154, owner approved).
+- **2026-12-25:** `spec/api.md` §3: a sign-in limit per account, the visitor's address as Vercel reports it, and the hosted API answers only through Vercel (T-JM-152, owner approved).
