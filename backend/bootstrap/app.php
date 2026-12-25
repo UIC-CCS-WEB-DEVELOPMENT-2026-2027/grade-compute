@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // proxy, which say in X-Forwarded-* headers that the visitor used HTTPS
         // (T-JM-8). Only those proxies can reach the app on Render.
         $middleware->trustProxies(at: '*');
+        // A password keeps the spaces around it. Laravel already leaves `password`
+        // as typed; these are the API's names for the other two password fields.
+        $middleware->trimStrings(except: ['passwordConfirmation', 'currentPassword']);
         // 60 requests a minute per user on every /api route (spec/api.md §3);
         // the limiters are in AppServiceProvider.
         $middleware->throttleApi();
