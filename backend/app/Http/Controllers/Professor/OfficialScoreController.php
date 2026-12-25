@@ -10,7 +10,6 @@ use App\Support\GradeStatus;
 use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -27,8 +26,7 @@ class OfficialScoreController extends Controller
         $professor = $request->user();
         $entries = $request->validated('entries');
 
-        return DB::transaction(function () use ($class, $entries, $professor) {
-            GradeStatus::ensureOpen($class);
+        return GradeStatus::whileOpen($class, function () use ($request, $entries, $professor) {
             $scores = [];
             $conflicts = [];
             foreach ($entries as $entry) {
@@ -42,6 +40,8 @@ class OfficialScoreController extends Controller
                 // Nothing has been written: the grid shows each newer score.
                 return response()->json(['message' => OfficialScores::CHANGED, 'current' => $conflicts], 409);
             }
+            // A task's maximum may have changed since the request was checked.
+            $request->checkAgain();
 
             $saved = [];
             foreach ($scores as [$entry, $score]) {
@@ -61,7 +61,7 @@ class OfficialScoreController extends Controller
             ->when($request->integer('taskId'), fn ($query, $taskId) => $query->whereHas('score', fn ($score) => $score->where('task_id', $taskId)))
             ->when($request->integer('enrolmentId'), fn ($query, $id) => $query->whereHas('score', fn ($score) => $score->where('enrolment_id', $id)))
             ->with(['score.task', 'score.enrolment.student', 'changer'])
-            ->latest('id')
+            ->latest()->latest('id')
             ->get();
 
         return response()->json(['data' => $changes->map(fn (ScoreChange $change) => [

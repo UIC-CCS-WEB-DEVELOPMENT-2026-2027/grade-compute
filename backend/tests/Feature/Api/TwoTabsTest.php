@@ -15,8 +15,10 @@ use App\Models\Subject;
 use App\Models\Task;
 use App\Models\TermPlan;
 use App\Models\User;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 uses(RefreshDatabase::class);
 
@@ -109,6 +111,32 @@ describe('a class', function () {
             ->assertUnprocessable()->assertJsonValidationErrors(['maxScore' => 'Some scores are higher than this maximum.']);
         expect($this->task->fresh()->max_score)->toBe(20);
     });
+
+    it("doesn't save an official score above a maximum just lowered", function (string $path, string $list, string $error) {
+        $cell = ['taskId' => $this->task->id, 'enrolmentId' => $this->enrolment->id, 'officialScore' => '18', 'updatedAt' => null];
+        meanwhile('enrolments', fn () => DB::table('tasks')->where('id', $this->task->id)->update(['max_score' => 10]));
+
+        $this->actingAs($this->professor)->putJson("/api/classes/{$this->class->id}/$path", ['tasks' => [], $list => [$cell]])
+            ->assertUnprocessable()->assertJsonValidationErrors([$error => 'Enter a score between 0 and 10.']);
+        expect(Score::count())->toBe(0);
+    })->with([
+        'the official scores' => ['official-scores', 'entries', 'entries.0.officialScore'],
+        'the class record' => ['record', 'scores', 'scores.0.officialScore'],
+    ]);
+
+    it("doesn't lower a maximum in the class record below a score just entered", function () {
+        $task = [
+            'id' => $this->task->id, 'key' => null, 'term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'Quiz 1', 'maxScore' => 10,
+            'updatedAt' => $this->task->fresh()->updated_at->toJSON(),
+        ];
+        meanwhile('scores', fn () => Score::factory()->create([
+            'task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'student_reported_score' => 18, 'official_score' => null,
+        ]));
+
+        $this->actingAs($this->professor)->putJson("/api/classes/{$this->class->id}/record", ['tasks' => [$task], 'scores' => []])
+            ->assertUnprocessable()->assertJsonValidationErrors(['tasks.0.maxScore' => 'Some scores are higher than this maximum.']);
+        expect($this->task->fresh()->max_score)->toBe(20);
+    });
 });
 
 describe("a student's subject", function () {
@@ -194,6 +222,41 @@ describe("a student's subject", function () {
         $this->actingAs($newcomer)->postJson('/api/enrolments/join', ['joinCode' => $this->class->join_code])
             ->assertConflict()->assertJsonPath('message', "You're already in this class.");
     });
+
+    it("isn't joined with a code just replaced", function () {
+        $newcomer = User::factory()->create();
+        $code = $this->class->join_code;
+        meanwhile('enrolments', fn () => DB::table('school_classes')->where('id', $this->class->id)->update(['join_code' => 'NEWCODE9']));
+
+        $this->actingAs($newcomer)->postJson('/api/enrolments/join', ['joinCode' => $code])->assertNotFound();
+        expect(Enrolment::where('student_id', $newcomer->id)->exists())->toBeFalse();
+    });
+
+    it('is added one at a time, however it is added', function (Closure $add) {
+        // SQLite ignores the lock itself, so this checks that each way of adding a
+        // subject takes the student's first, before anything else it reads.
+        $newcomer = User::factory()->create();
+        ComputationRule::whereKey($this->rule->id)->update(['user_id' => $newcomer->id]);
+        $reads = null;
+        DB::listen(function ($query) use (&$reads) {
+            if ($reads !== null) {
+                $reads[] = [$query->sql, $query->bindings];
+            }
+        });
+        Event::listen(function (TransactionBeginning $event) use (&$reads) {
+            $reads ??= [];
+        });
+
+        $add->call($this, $newcomer)->assertCreated();
+        expect($reads[0][0])->toStartWith('select "id" from "users"')->and($reads[0][1])->toBe([$newcomer->id]);
+    })->with([
+        'Add subject' => [fn (User $student) => $this->actingAs($student)->postJson('/api/enrolments', [
+            'subjectCode' => 'CS777', 'subjectName' => 'Networks', 'professorName' => 'Prof. X', 'programSection' => 'BSCS 1', 'computationRuleId' => $this->rule->id,
+        ])],
+        'the join code' => [fn (User $student) => $this->actingAs($student)->postJson('/api/enrolments/join', ['joinCode' => $this->class->join_code])],
+        "the professor's roster" => [fn (User $student) => $this->actingAs($this->professor)
+            ->postJson("/api/classes/{$this->class->id}/students", ['email' => $student->email])],
+    ]);
 });
 
 it('uses the subject two people add at the same moment', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Professor;
 
+use App\Http\Requests\Concerns\ChecksAgain;
 use App\Models\SchoolClass;
 use App\Support\ScoreText;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -18,7 +19,11 @@ use Illuminate\Validation\Validator;
  */
 class SaveOfficialScoresRequest extends FormRequest
 {
+    use ChecksAgain;
+
     public const MAX_ENTRIES = 500;
+
+    public const SCORE_TWICE = 'This score is in this save twice.';
 
     public function authorize(): bool
     {
@@ -34,8 +39,8 @@ class SaveOfficialScoresRequest extends FormRequest
     {
         return [
             'entries' => ['required', 'array', 'max:'.self::MAX_ENTRIES],
-            'entries.*.taskId' => ['required', 'integer'],
-            'entries.*.enrolmentId' => ['required', 'integer'],
+            'entries.*.taskId' => ['required', 'integer:strict'],
+            'entries.*.enrolmentId' => ['required', 'integer:strict'],
             'entries.*.officialScore' => ['present', 'nullable', 'string'],
             'entries.*.updatedAt' => ['present', 'nullable', 'string'],
             'entries.*.reason' => ['sometimes', 'nullable', 'string', 'max:200'],
@@ -55,7 +60,7 @@ class SaveOfficialScoresRequest extends FormRequest
     }
 
     /**
-     * Each cell is this class's task and student, and its score fits the task.
+     * Each cell is this class's task and student, once, and its score fits the task.
      *
      * @return array<int, callable>
      */
@@ -69,6 +74,7 @@ class SaveOfficialScoresRequest extends FormRequest
             $class = $this->route('class');
             $tasks = $class->tasks()->whereNull('enrolment_id')->get()->keyBy('id');
             $enrolments = $class->enrolments()->pluck('id')->flip();
+            $seen = [];
             foreach ($this->input('entries') as $index => $entry) {
                 $task = $tasks->get($entry['taskId']);
                 if ($task === null || ! $enrolments->has($entry['enrolmentId'])) {
@@ -76,6 +82,10 @@ class SaveOfficialScoresRequest extends FormRequest
 
                     continue;
                 }
+                if (isset($seen[$entry['taskId']][$entry['enrolmentId']])) {
+                    $validator->errors()->add("entries.$index.officialScore", self::SCORE_TWICE);
+                }
+                $seen[$entry['taskId']][$entry['enrolmentId']] = true;
                 $text = trim((string) ($entry['officialScore'] ?? ''));
                 if (! ScoreText::isValid($text, $task->max_score)) {
                     $validator->errors()->add("entries.$index.officialScore", ScoreText::message($task->max_score));

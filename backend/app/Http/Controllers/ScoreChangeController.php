@@ -20,7 +20,7 @@ class ScoreChangeController extends Controller
         $changes = ScoreChange::query()
             ->whereHas('score', fn ($score) => $score->where('enrolment_id', $enrolment->id))
             ->with(['score.task', 'changer'])
-            ->latest('id')
+            ->latest()->latest('id')
             ->get();
 
         return response()->json(['data' => $changes->map(fn (ScoreChange $change) => [

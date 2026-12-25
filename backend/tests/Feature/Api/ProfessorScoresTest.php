@@ -212,6 +212,45 @@ describe('official scores', function () {
             ->and(Score::where('task_id', $lab->id)->sole()->official_score)->toBe(42);
     });
 
+    it('is stopped by a newer score whatever time the save sends', function (string $updatedAt) {
+        $lab = addTask();
+        saveScores([cell($lab, '42')])->assertOk();
+
+        saveScores([cell($lab, '45', ['updatedAt' => $updatedAt])])->assertConflict();
+        expect(Score::sole()->official_score)->toBe(42);
+    })->with(['9999-12-31T00:00:00.000000Z', 'tomorrow', '2000-01-01T00:00:00.000000Z', 'not a time']);
+
+    it('refuses a score listed twice, and saves neither', function () {
+        $lab = addTask();
+
+        saveScores([cell($lab, '10'), cell($lab, '20')])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['entries.1.officialScore' => 'This score is in this save twice.']);
+        expect(Score::count())->toBe(0);
+    });
+
+    it('refuses ids of the wrong type', function (mixed $id) {
+        $lab = addTask();
+
+        saveScores([cell($lab, '10', ['taskId' => $id])])->assertUnprocessable()->assertJsonValidationErrors('entries.0.taskId');
+        saveScores([cell($lab, '10', ['enrolmentId' => $id])])->assertUnprocessable()->assertJsonValidationErrors('entries.0.enrolmentId');
+    })->with(['a list' => [[1]], 'text' => ['1'], 'true' => [true], 'a decimal' => [1.5]]);
+
+    it('lists the changes by their time, newest first, also when their ids are out of order', function () {
+        // TiDB gives each of its servers its own range of ids.
+        $lab = addTask();
+        saveScores([cell($lab, '10')]);
+        $score = Score::sole();
+        foreach (['2026-12-02' => 30, '2026-12-01' => 20] as $day => $new) {
+            (new ScoreChange)->forceFill(['score_id' => $score->id, 'old_score' => 10, 'new_score' => $new, 'changed_by' => $this->professor->id, 'created_at' => $day, 'updated_at' => $day])->save();
+        }
+
+        $this->getJson("/api/classes/{$this->class->id}/score-changes")
+            ->assertJsonPath('data.0.newScore', 30)->assertJsonPath('data.1.newScore', 20);
+        $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}/score-changes")
+            ->assertJsonPath('data.0.newScore', 30)->assertJsonPath('data.1.newScore', 20);
+    });
+
     it('refuses a cell of another class, and keeps other professors out', function () {
         $other = SchoolClass::factory()->forProfessor($this->professor)->create();
         $foreign = Task::factory()->create(['school_class_id' => $other->id, 'created_by' => $this->professor->id]);
