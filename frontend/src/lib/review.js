@@ -11,6 +11,7 @@ import {
 import { taskLabel } from "./history.js";
 import { toNumber } from "./number.js";
 import { getRuleLeaves } from "./rules.js";
+import { countedOwnScore } from "./scores.js";
 import { getClassTermKeys } from "./terms.js";
 
 // From the grade with the student's own scores to the official one. Each part
@@ -33,7 +34,7 @@ export function hasOwnScores(enrolment) {
     return getClassTermKeys(enrolment?.class?.gradingPeriods).some((termKey) =>
         getRuleLeaves(enrolment?.rule).some((criterion) =>
             toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).some(
-                (task) => toNumber(task.studentReportedScore) !== null,
+                (task) => countedOwnScore(task) !== null,
             ),
         ),
     );
@@ -72,7 +73,7 @@ export function getReviewItems(enrolment) {
     const items = getClassTermKeys(enrolment.class?.gradingPeriods).flatMap((termKey) =>
         getRuleLeaves(rule).flatMap((criterion) =>
             toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).flatMap((task, index) => {
-                const ownScore = toNumber(task.studentReportedScore);
+                const ownScore = countedOwnScore(task);
                 const officialScore = toNumber(task.officialScore);
                 if (task.isCustomTask || ownScore === null || ownScore === officialScore) return [];
 

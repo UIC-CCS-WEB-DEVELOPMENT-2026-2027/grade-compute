@@ -275,6 +275,24 @@ describe("my scores", () => {
         expect(document.activeElement).toBe(box("Quiz 2"));
     });
 
+    it("says so when the teacher lowered the maximum below my score (T-JM-165)", async () => {
+        const subject = makeSubject({ prelim: { Q: [task(1, "Quiz 1", null, 25)] } });
+        const { server } = await renderPage(subject);
+        const note = "Your score is above the new maximum of 20. Check it.";
+        expect(within(row("Quiz 1")).getByText(note)).toBeTruthy();
+        const input = box("Quiz 1");
+        expect(input.value).toBe("25");
+        // The score as it is can't be saved, so the button leads to the box.
+        await press(saveButton("Quiz 1"), input);
+        expect(document.activeElement).toBe(input);
+        expect(puts(server)).toHaveLength(0);
+
+        fireEvent.change(input, { target: { value: "18" } });
+        await press(saveButton("Quiz 1"), input);
+        expect(screen.queryByText(note)).toBeNull();
+        expect(puts(server)).toHaveLength(1);
+    });
+
     it("refuses a score over the task's as it is typed", async () => {
         const { server } = await renderPage(makeSubject({ prelim: QUIZZES }));
         fireEvent.change(box("Quiz 2"), { target: { value: "25" } });

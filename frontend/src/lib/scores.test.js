@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateScore } from "./scores.js";
+import { countedOwnScore, describeAboveMaximum, isAboveMaximum, validateScore } from "./scores.js";
 
 const ok = (text, maxScore) => validateScore(text, maxScore).ok;
 
@@ -53,5 +53,31 @@ describe("validateScore", () => {
         expect(validateScore("", "50")).toEqual({ ok: true, maxScore: 50 });
         expect(validateScore("7", 100)).toEqual({ ok: true, maxScore: 100 });
         expect(validateScore("7", undefined)).toMatchObject({ maxScore: NaN });
+    });
+});
+
+describe("an own score above a lowered maximum (F8, T-JM-165)", () => {
+    const task = (studentReportedScore, maxScore) => ({ studentReportedScore, maxScore });
+
+    it("is above only over the maximum", () => {
+        expect(isAboveMaximum(task(45, 40))).toBe(true);
+        expect(isAboveMaximum(task("45", "40"))).toBe(true);
+        expect(isAboveMaximum(task(40, 40))).toBe(false);
+        expect(isAboveMaximum(task(null, 40))).toBe(false);
+        expect(isAboveMaximum(task(45, null))).toBe(false);
+        expect(isAboveMaximum(undefined)).toBe(false);
+    });
+
+    it("doesn't count, and any other own score does", () => {
+        expect(countedOwnScore(task(45, 40))).toBeNull();
+        expect(countedOwnScore(task("38", 40))).toBe(38);
+        expect(countedOwnScore(task(0, 40))).toBe(0);
+        expect(countedOwnScore(task("", 40))).toBeNull();
+    });
+
+    it("says what to do", () => {
+        expect(describeAboveMaximum(task(45, 40))).toBe(
+            "Your score is above the new maximum of 40. Check it.",
+        );
     });
 });

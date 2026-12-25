@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { hasOfficialScore, hasOwnScore } from "@/features/term-records/lib/taskText";
+import { describeAboveMaximum, isAboveMaximum } from "@/lib/scores";
 
 // What a task without a teacher's score says under its name.
 function getNote(task, { canEdit, isReleased, zeroEmpty }) {
@@ -18,7 +19,10 @@ function getNote(task, { canEdit, isReleased, zeroEmpty }) {
             ? "Your teacher has no score for this, so it counts as zero."
             : "Your teacher has no score for this, so it isn't counted.";
     }
-    return canEdit ? `Type your score out of ${task.maxScore}.` : "No teacher's score.";
+    if (canEdit) return `Type your score out of ${task.maxScore}.`;
+    return isAboveMaximum(task)
+        ? "Your score is above the new maximum, so it isn't counted."
+        : "No teacher's score.";
 }
 
 // name: the task's. canEdit: whether the student can still type a score.
@@ -48,6 +52,9 @@ export function SimpleScoreRow({
     const [status, setStatus] = useState("typing");
     const isLocked = hasOfficialScore(task);
     const hasBox = canEdit && !isLocked;
+    // Says why the student's score stopped counting (T-JM-165), unless
+    // something else is wrong with what they typed.
+    const isAbove = hasBox && !error && isAboveMaximum(task);
 
     async function save(send) {
         const current = {};
@@ -66,7 +73,7 @@ export function SimpleScoreRow({
         if (document.activeElement === box) box.blur();
         if (saving.current) return;
         if (onRetry) save(onRetry);
-        else if (error || !hasOwnScore(task)) box?.focus();
+        else if (error || isAbove || !hasOwnScore(task)) box?.focus();
         else save(whenSaved);
     }
 
@@ -110,8 +117,8 @@ export function SimpleScoreRow({
                                 type="text"
                                 inputMode="numeric"
                                 aria-label={`My score for ${name}, out of ${task.maxScore}`}
-                                aria-invalid={Boolean(error)}
-                                aria-describedby={error ? errorId : undefined}
+                                aria-invalid={Boolean(error) || isAbove}
+                                aria-describedby={error || isAbove ? errorId : undefined}
                                 value={task.studentReportedScore}
                                 acceptTyping={(text) => {
                                     setStatus("typing");
@@ -142,6 +149,11 @@ export function SimpleScoreRow({
                     </div>
                 )}
             </div>
+            {isAbove && (
+                <p id={errorId} className="m-0 type-body text-foreground">
+                    {describeAboveMaximum(task)}
+                </p>
+            )}
             {hasBox && error && (
                 <div className="flex flex-wrap items-center gap-3">
                     <p id={errorId} role="alert" className="m-0 type-body text-destructive">

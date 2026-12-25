@@ -8,7 +8,7 @@
 //
 // One of the professor's tasks also has a More menu, to ask the professor
 // about its score, and says where the student's question is (F28).
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { EllipsisIcon, LockIcon } from "lucide-react";
 import { DraftInput } from "@/components/DraftInput";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { describeStudentStatus } from "@/lib/questions";
+import { describeAboveMaximum, isAboveMaximum } from "@/lib/scores";
 import { cn } from "@/lib/utils";
 import { hasOfficialScore, hasOwnScore, taskName } from "../lib/taskText";
 
@@ -61,7 +62,7 @@ function getScoreText(task, { group, zeroEmpty, showsOwn }) {
     if (showsOwn && hasOwnScore(task)) {
         return {
             score: `${task.studentReportedScore} / ${task.maxScore}`,
-            note: group === "own" ? "Not counted" : "No official score",
+            note: group === "own" || isAboveMaximum(task) ? "Not counted" : "No official score",
         };
     }
     return { score: "—", note: "No official score" };
@@ -139,6 +140,10 @@ export function TermTaskRow({
     const { score, note } = getScoreText(task, { group, zeroEmpty, showsOwn: !hasInput });
     const Heading = group ? "h4" : "h3";
     const hasMenu = Boolean(onAsk || onSeeQuestion);
+    const noteId = useId();
+    // Says why the student's score stopped counting, unless something else is
+    // wrong with what they typed.
+    const isAbove = hasInput && !isInvalid && isAboveMaximum(task);
 
     return (
         <div
@@ -197,7 +202,7 @@ export function TermTaskRow({
                 </div>
             )}
             {hasInput && (
-                <div className="shrink-0">
+                <div className="flex shrink-0 flex-col items-end gap-1.5 max-sm:items-start">
                     <InputGroup className="w-36 border-self-reported bg-card has-aria-invalid:bg-warning-soft max-md:w-44">
                         <DraftInput
                             type="text"
@@ -206,8 +211,8 @@ export function TermTaskRow({
                             max={task.maxScore}
                             placeholder="Add Score"
                             aria-label={`Private score for ${displayName}`}
-                            aria-invalid={isInvalid}
-                            aria-describedby={errorId}
+                            aria-invalid={isInvalid || isAbove}
+                            aria-describedby={isAbove ? noteId : errorId}
                             value={task.studentReportedScore}
                             acceptTyping={acceptTyping}
                             onCommit={onCommit}
@@ -221,6 +226,14 @@ export function TermTaskRow({
                             <span className="min-w-8 text-center">{task.maxScore ?? "Max"}</span>
                         </InputGroupAddon>
                     </InputGroup>
+                    {isAbove && (
+                        <p
+                            id={noteId}
+                            className="m-0 max-w-56 text-right type-small text-foreground max-sm:max-w-none max-sm:text-left"
+                        >
+                            {describeAboveMaximum(task)}
+                        </p>
+                    )}
                 </div>
             )}
             {hasMenu ? (
