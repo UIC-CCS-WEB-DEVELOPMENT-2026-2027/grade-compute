@@ -330,7 +330,16 @@ and plans stay where they are: one period shows only the first term, named "Whol
 to Term 3 renames the three. Subject Detail, the sandbox, the professor's roster and class record
 show the class's terms, and an address with a term the class doesn't use opens its first term
 (the class record: its latest term with a task, §5).
-The final grade is still the mean of the terms that have a grade. Once the class has official
+The final grade is the mean of the shown terms that have a grade.
+
+**Hidden terms** (T-JM-164, owner decision, 2026-12-25). A change that hides terms with scored tasks
+first says so: "&lt;n&gt; tasks with scores are in &lt;terms&gt;, which this class won't show any
+more. They won't count in the final grade. Nothing is deleted: switch back, and they show and count
+again." (**Keep it as it is** or **Change it**). While tasks are hidden, the Grading card and the
+Final grades tab (§15) say "&lt;n&gt; tasks with scores are hidden and don't count." A new task can
+only be added to a term the class shows.
+
+Once the class has official
 scores, saving its grading or its outcomes first asks "Change how this class is graded?" ("It
 already has &lt;n&gt; official scores. Your students see the change at once; their scores stay
 saved under the same terms and criteria.", **Keep it as it is** or **Change it**).
@@ -583,6 +592,8 @@ Entering scores ──[Release for review]──▶ Under review ──[Finalize
   history of every move: from, to, who, when, and the reason.
 - **Release for review** lets the students check their final grades before they are final (F27). It
   is for the whole class at once.
+  - Hidden tasks (§8) are a warning, not a block: "3 tasks with scores are hidden and won't count.
+    Release anyway?" (T-JM-164)
   - Missing scores are a warning, not a block: "4 students have no score for Finals Exam. Release
     anyway?"
   - **Review until** (optional) is a date, today or later ("Choose today or a later date."). Students
