@@ -61,17 +61,24 @@ export async function fetchRoster(classId, { signal } = {}) {
     return response.data.data;
 }
 
-// POST /api/classes/{id}/students: a registered student, by email. 404 when
-// no student has it; 409 when they're in the class or made the subject
-// themselves. Returns their roster entry.
-export async function addStudent(classId, email) {
-    const response = await api.post(`/classes/${classId}/students`, { email });
-    notifyDataChanged();
+// GET /api/classes/{id}/former-students (T-JM-161): { students: those who left
+// or were removed, each a roster entry with endedAt, endedBy ("student" or
+// "professor"), scoreChanges and attendance; deletedAccounts: when students
+// deleted their accounts, newest first }.
+export async function fetchFormerStudents(classId, { signal } = {}) {
+    const response = await api.get(`/classes/${classId}/former-students`, { signal });
     return response.data.data;
 }
 
-// DELETE /api/classes/{id}/students/{studentId}: their enrolment and
-// everything in it.
+// POST /api/classes/{id}/former-students/{studentId}/allow: the class code
+// works again for a student the professor removed.
+export async function allowToRejoin(classId, studentId) {
+    await api.post(`/classes/${classId}/former-students/${studentId}/allow`);
+    notifyDataChanged([["former-students", classId]]);
+}
+
+// DELETE /api/classes/{id}/students/{studentId}: the student is no longer in the
+// class; what the professor recorded is kept.
 export async function removeStudent(classId, studentId) {
     await api.delete(`/classes/${classId}/students/${studentId}`);
     notifyDataChanged();

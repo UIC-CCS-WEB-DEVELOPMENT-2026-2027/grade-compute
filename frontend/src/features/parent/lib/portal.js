@@ -14,6 +14,11 @@ import {
     toSemesterId,
 } from "@/services/semesters";
 
+// The API refuses a deactivated student's subjects (403, T-JM-161).
+export function isGradesHidden(error) {
+    return error?.response?.status === 403;
+}
+
 // One row per official subject: { id, code, name, professor, section,
 // finalGrade, status: { key, label }, stage }, stage being whether the final
 // grade is under review or final (getGradeStage).

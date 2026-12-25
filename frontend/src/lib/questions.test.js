@@ -53,4 +53,11 @@ it("counts questions in words, and those not acknowledged", () => {
     expect([1, 2].map(countQuestions)).toEqual(["1 question", "2 questions"]);
     expect(countUnacknowledged(["sent", "seen", "sent"].map((s, i) => question(i, 7, s)))).toBe(2);
     expect(countUnacknowledged(undefined)).toBe(0);
+
+    // Not one of a student who left the class (T-JM-161).
+    const all = [
+        { ...question(1, 7, "sent"), enrolmentId: 10 },
+        { ...question(2, 7, "sent"), enrolmentId: 11 },
+    ];
+    expect(countUnacknowledged(all, new Set([10]))).toBe(1);
 });

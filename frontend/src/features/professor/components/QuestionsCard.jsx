@@ -1,7 +1,8 @@
 // The students' questions about their scores, on the Final grades tab
 // (spec/roles/professor.md §16, T-JM-123): those not acknowledged first, each
 // with what the student sent. Acknowledging says the professor has read it;
-// a reply answers it. Once the grades are finalized they can only be read.
+// a reply answers it. Once the grades are finalized they can only be read, and
+// so can those of a student who left the class (T-JM-161).
 import { useEffect, useId, useRef, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
@@ -25,8 +26,8 @@ const MAX_REPLY = 1000;
 // question: from the API. onChange(question): it was acknowledged or answered,
 // here or already from another tab, as the API returned it. task: the class's,
 // for its name and maximum. where:
-// "Prelim · Quiz 1".
-function QuestionItem({ question, onChange, task, where }) {
+// "Prelim · Quiz 1". hasLeft: the student is no longer in the class.
+function QuestionItem({ question, onChange, task, where, hasLeft }) {
     const id = useId();
     const itemRef = useRef(null);
     const answeredHere = useRef(false);
@@ -87,9 +88,10 @@ function QuestionItem({ question, onChange, task, where }) {
                     <h3 className="m-0 type-body font-semibold wrap-anywhere text-foreground">
                         {question.studentName}
                     </h3>
-                    <Badge variant={question.status === "sent" ? "default" : "outline"}>
+                    <Badge variant={question.status === "sent" && !hasLeft ? "default" : "outline"}>
                         {PROFESSOR_STATUS[question.status]}
                     </Badge>
+                    {hasLeft && <Badge variant="secondary">No longer in this class</Badge>}
                 </div>
                 <p className="m-0 type-small wrap-anywhere text-muted-foreground">
                     {where} · {formatWhen(question.createdAt)}
@@ -101,7 +103,7 @@ function QuestionItem({ question, onChange, task, where }) {
                 scoreLabel="The student's own score"
                 replyLabel="Your reply"
             />
-            {isReplying && (
+            {isReplying && !hasLeft && (
                 <form className="flex flex-col gap-3" onSubmit={handleReply} noValidate>
                     <Field data-invalid={Boolean(replyError)}>
                         <FieldLabel htmlFor={`${id}-reply`}>
@@ -150,7 +152,7 @@ function QuestionItem({ question, onChange, task, where }) {
                     </div>
                 </form>
             )}
-            {!isReplying && ["sent", "seen"].includes(question.status) && (
+            {!hasLeft && !isReplying && ["sent", "seen"].includes(question.status) && (
                 <div className="flex flex-wrap gap-2">
                     {question.status === "sent" && (
                         <Button type="button" disabled={pending} onClick={handleAcknowledge}>
@@ -187,12 +189,13 @@ function QuestionItem({ question, onChange, task, where }) {
 }
 
 // schoolClass: the class, with its tasks. read: useApiData's read of its
-// questions. onAnswer(before, after): a question's status changed here.
-export function QuestionsCard({ schoolClass, read, onAnswer }) {
+// questions. formerIds: the enrolments (a Set) of the students who left the
+// class. onAnswer(before, after): a question's status changed here.
+export function QuestionsCard({ schoolClass, read, formerIds, onAnswer }) {
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const tasks = new Map((schoolClass.tasks ?? []).map((task) => [task.id, task]));
     const questions = read.data;
-    const waiting = countUnacknowledged(questions);
+    const waiting = countUnacknowledged(questions, formerIds);
 
     // Shown at once; the list is read again a moment later (spec/api.md §6).
     function showChange(changed) {
@@ -233,6 +236,7 @@ export function QuestionsCard({ schoolClass, read, onAnswer }) {
                             question={question}
                             onChange={showChange}
                             task={task}
+                            hasLeft={Boolean(formerIds?.has(question.enrolmentId))}
                             where={
                                 task
                                     ? `${getTermLabel(task.term, terms)} · ${task.title}`

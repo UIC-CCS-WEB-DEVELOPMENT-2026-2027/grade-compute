@@ -71,8 +71,25 @@ function renderPage(url = "/student/subject", routes = {}) {
 const card = async (name) => (await screen.findByRole("heading", { level: 2, name })).closest("li");
 
 describe("the cards", () => {
+    it("leaves a teacher's class from More, after asking (T-JM-161)", async () => {
+        const server = renderPage("/student/subject", {
+            "DELETE /enrolments/:id": () => ({ status: 204 }),
+        });
+        fireEvent.click(within(await card("Math")).getByRole("button", { name: "More for Math" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Leave" }));
+
+        const dialog = await screen.findByRole("alertdialog");
+        expect(within(dialog).getByText("Leave MATH?")).toBeTruthy();
+        expect(dialog.textContent).toContain("Your teacher keeps your official scores");
+        fireEvent.click(within(dialog).getByRole("button", { name: "Leave class" }));
+        await waitFor(() => expect(server.callsTo("DELETE", "/enrolments/1")).toHaveLength(1));
+    });
+
     it("removes a subject from More, after asking", async () => {
         const server = renderPage("/student/subject", {
+            "GET /enrolments": () => ({
+                data: [{ ...OPEN, class: { ...OPEN.class, isProfessorsClass: false } }],
+            }),
             "DELETE /enrolments/:id": () => ({ status: 204 }),
         });
         const math = await card("Math");

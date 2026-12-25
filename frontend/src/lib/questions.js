@@ -52,7 +52,10 @@ export function countAnswer(grades, before, after) {
     };
 }
 
-// How many of a class's questions its professor hasn't acknowledged.
-export function countUnacknowledged(questions) {
-    return (questions ?? []).filter(({ status }) => status === "sent").length;
+// How many of a class's questions its professor hasn't acknowledged. formerIds:
+// the enrolments (a Set) of the students who left the class; theirs don't wait.
+export function countUnacknowledged(questions, formerIds) {
+    return (questions ?? []).filter(
+        ({ status, enrolmentId }) => status === "sent" && !formerIds?.has(enrolmentId),
+    ).length;
 }

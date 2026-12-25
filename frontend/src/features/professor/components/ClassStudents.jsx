@@ -1,14 +1,17 @@
 // A class's Students tab below its class code (spec/roles/professor.md §3,
-// T-JM-66): add a student by email, the roster, and the class's missing tasks.
-// The roster is read again after any change. A finalized class's roster can
+// T-JM-66): invite students by email and the invitations still waiting
+// (T-JM-161), the roster, the class's missing tasks, and the students no longer
+// in the class. The roster is read again after any change. A finalized class's roster can
 // only be read (§15, T-JM-120).
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AddStudentForm } from "@/features/professor/components/AddStudentForm";
+import { FormerStudents } from "@/features/professor/components/FormerStudents";
+import { InviteStudentsCard } from "@/features/professor/components/InviteStudentsCard";
 import { MissingTasksCard } from "@/features/professor/components/MissingTasksCard";
 import { RosterList } from "@/features/professor/components/RosterList";
+import { WaitingInvitations } from "@/features/professor/components/WaitingInvitations";
 import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchRoster } from "@/services/classes";
@@ -20,6 +23,7 @@ export function ClassStudents({ schoolClass, joinCode }) {
         fetchRoster(schoolClass.id, { signal }),
     );
     const roster = read.data;
+    const isOpen = !isFinalized(schoolClass);
 
     let list;
     if (read.error && !roster) {
@@ -40,9 +44,9 @@ export function ClassStudents({ schoolClass, joinCode }) {
             <EmptyState
                 title="No students yet"
                 description={
-                    isFinalized(schoolClass)
-                        ? "This class was finalized without students."
-                        : "Students show here once they join with the class code, or once you add them by email."
+                    isOpen
+                        ? "Students show here once they join with the class code or accept your invitation."
+                        : "This class was finalized without students."
                 }
             />
         );
@@ -59,11 +63,11 @@ export function ClassStudents({ schoolClass, joinCode }) {
         <div className="flex flex-col gap-6">
             <div className="grid gap-6 xl:grid-cols-2">
                 {joinCode}
-                {!isFinalized(schoolClass) && (
-                    <AddStudentForm classId={schoolClass.id} onAdded={read.reload} />
-                )}
+                {isOpen && <InviteStudentsCard classId={schoolClass.id} />}
             </div>
+            {isOpen && <WaitingInvitations classId={schoolClass.id} />}
             {list}
+            <FormerStudents schoolClass={schoolClass} />
         </div>
     );
 }

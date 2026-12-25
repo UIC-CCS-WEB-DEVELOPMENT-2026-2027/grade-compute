@@ -62,6 +62,8 @@ const SUBJECT = {
     },
 };
 
+const HIDDEN = "This student's account is deactivated, so their grades aren't shown.";
+
 async function renderPage(routes = {}) {
     const server = fakeApi({
         "GET /user": () => ({ data: PARENT }),
@@ -309,6 +311,19 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         expect(within(row("QA204")).getByText("Under review")).toBeTruthy();
         expect(within(row("QA205")).getByText("Final")).toBeTruthy();
         expect(within(row("QA203")).queryByText(/^(Under review|Final)$/)).toBeNull();
+    });
+
+    it("says why a deactivated student's grades aren't shown, and keeps the link (T-JM-161)", async () => {
+        await renderPage({
+            "GET /parent-links": () => ({ data: [link(1, "approved")] }),
+            "GET /parent/students/:id/enrolments": () => ({
+                status: 403,
+                data: { message: HIDDEN },
+            }),
+        });
+        expect(await screen.findByText(HIDDEN)).toBeTruthy();
+        expect(screen.getAllByText("Student 1").length).toBeGreaterThan(0);
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     });
 
     it("says when a linked student has no official subjects this semester", async () => {

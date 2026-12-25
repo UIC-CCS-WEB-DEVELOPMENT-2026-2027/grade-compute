@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { SimpleAddSubject } from "@/features/simple-view/components/SimpleAddSubject";
 import { SimpleSubjectCard } from "@/features/simple-view/components/SimpleSubjectCard";
 import { SimpleSubjectsLoading } from "@/features/simple-view/components/SimpleSubjectsLoading";
+import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
 import { RemoveSubjectDialog } from "@/features/subjects/components/RemoveSubjectDialog";
 import { useApiData } from "@/hooks/useApiData";
 import { cn } from "@/lib/utils";
@@ -130,6 +131,7 @@ export function SimpleSubjects() {
                         )
                     }
                 />
+                {!past && !isAdding && <ClassInvitations onJoined={handleAdded} />}
                 {body}
                 {!past && !isAdding && older.length > 0 && (
                     <section className="flex flex-col items-start gap-3">

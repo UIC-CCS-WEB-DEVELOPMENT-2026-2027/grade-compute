@@ -3,13 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
 import {
-    addStudent,
+    allowToRejoin,
     createClass,
     deleteClass,
     fetchAttendance,
     fetchClass,
     fetchClassScoreChanges,
     fetchClasses,
+    fetchFormerStudents,
     fetchRoster,
     makeJoinCode,
     removeStudent,
@@ -64,20 +65,27 @@ describe("classes service", () => {
         await expect(turnOffJoinCode(4)).resolves.toBeUndefined();
     });
 
-    it("reads the roster, adds a student by email and removes one (T-JM-66)", async () => {
+    it("reads the roster and removes a student (T-JM-66)", async () => {
         const server = fakeApi({
             "GET /classes/:id/students": () => ({ data: [{ id: 1, name: "Ana" }] }),
-            "POST /classes/:id/students": ({ body }) => ({
-                status: 201,
-                data: { data: { id: 2, email: body.email } },
-            }),
             "DELETE /classes/:id/students/:studentId": () => ({ status: 204 }),
         });
 
         expect(await fetchRoster(4)).toEqual([{ id: 1, name: "Ana" }]);
-        expect((await addStudent(4, "ben@student.edu")).email).toBe("ben@student.edu");
         await removeStudent(4, 101);
         expect(server.callsTo("DELETE", "/classes/4/students/101")).toHaveLength(1);
+    });
+
+    it("reads the former students and allows one to rejoin (T-JM-161)", async () => {
+        const former = { students: [{ id: 1 }], deletedAccounts: ["2026-11-10T02:00:00Z"] };
+        const server = fakeApi({
+            "GET /classes/:id/former-students": () => ({ data: former }),
+            "POST /classes/:id/former-students/:studentId/allow": () => ({ data: {} }),
+        });
+
+        expect(await fetchFormerStudents(4)).toEqual(former);
+        await allowToRejoin(4, 101);
+        expect(server.callsTo("POST", "/classes/4/former-students/101/allow")).toHaveLength(1);
     });
 
     it("saves the class record, deletions included, and reads the score changes (T-JM-86, T-JM-96)", async () => {

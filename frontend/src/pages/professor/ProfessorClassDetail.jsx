@@ -35,6 +35,7 @@ import { FinalGradesTab } from "@/features/professor/components/FinalGradesTab";
 import { FinalizedNotice } from "@/features/professor/components/FinalizedNotice";
 import { ClassSettingsCard } from "@/features/professor/components/ClassSettingsCard";
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
+import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
@@ -61,8 +62,12 @@ export function ProfessorClassDetail() {
     const questionsRead = useApiData(["class-questions", classId], (signal) =>
         fetchClassQuestions(classId, { signal }),
     );
-    const waitingQuestions = countUnacknowledged(questionsRead.data);
     const schoolClass = classRead.data;
+    const formerRead = useFormerStudents(schoolClass?.id ?? null);
+    const waitingQuestions = countUnacknowledged(
+        questionsRead.data,
+        new Set(formerRead.data?.students.map(({ id }) => id)),
+    );
     // Attendance is on the class record's sheets (T-JM-87): its old address opens them.
     const asked = searchParams.get("tab") === "attendance" ? "scores" : searchParams.get("tab");
     const tab = TABS.some(([key]) => key === asked) ? asked : "students";

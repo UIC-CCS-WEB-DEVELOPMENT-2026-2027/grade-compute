@@ -1,6 +1,7 @@
 // "Do you already track this class yourself?" (F4): asked while joining a
 // class when the student has subjects of their own this semester and none of
 // them has the class's code.
+import { useId } from "react";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -13,6 +14,7 @@ const describeSubject = (subject) => `${subject.subjectCode} ${subject.subjectNa
 // otherId: the subject picked for "other", or null. error: shown when "other"
 // has no subject yet. onChange({ choice, otherId }).
 export function OwnSubjectQuestion({ suggested, others, choice, otherId, error, onChange }) {
+    const id = useId();
     const options = [
         suggested && {
             value: "suggested",
@@ -25,11 +27,11 @@ export function OwnSubjectQuestion({ suggested, others, choice, otherId, error, 
 
     return (
         <FieldSet className="gap-3 border-t border-border pt-3">
-            <FieldLegend variant="label" id="own-subject-question" className="contents">
+            <FieldLegend variant="label" id={`${id}-subject-question`} className="contents">
                 Do you already track this class yourself?
             </FieldLegend>
             <RadioGroup
-                aria-labelledby="own-subject-question"
+                aria-labelledby={`${id}-subject-question`}
                 value={choice}
                 onValueChange={(value) => onChange({ choice: value, otherId })}
             >
@@ -48,14 +50,17 @@ export function OwnSubjectQuestion({ suggested, others, choice, otherId, error, 
             </RadioGroup>
             {choice === "other" && (
                 <Field data-invalid={Boolean(error)} className="gap-1.5">
-                    <FieldLabel htmlFor="own-subject" className="font-normal text-muted-foreground">
+                    <FieldLabel
+                        htmlFor={`${id}-subject`}
+                        className="font-normal text-muted-foreground"
+                    >
                         Your subject
                     </FieldLabel>
                     <NativeSelect
-                        id="own-subject"
+                        id={`${id}-subject`}
                         value={otherId ?? ""}
                         aria-invalid={Boolean(error)}
-                        aria-describedby={error ? "own-subject-error" : undefined}
+                        aria-describedby={error ? `${id}-subject-error` : undefined}
                         onChange={(event) =>
                             onChange({ choice, otherId: Number(event.target.value) || null })
                         }
@@ -71,7 +76,7 @@ export function OwnSubjectQuestion({ suggested, others, choice, otherId, error, 
                             </NativeSelectOption>
                         ))}
                     </NativeSelect>
-                    {error && <FieldError id="own-subject-error">{error}</FieldError>}
+                    {error && <FieldError id={`${id}-subject-error`}>{error}</FieldError>}
                 </Field>
             )}
         </FieldSet>

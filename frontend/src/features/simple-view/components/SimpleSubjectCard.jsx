@@ -1,8 +1,8 @@
 // One subject in Simple view (F29): its name, the grade to show and whose it
 // is, its status in words, and Open. In My Subjects it also has More, with
-// Remove, unless the subject is closed.
+// Remove, or Leave for a professor's class, unless the subject is closed.
 import { Link } from "react-router-dom";
-import { ArrowRightIcon, EllipsisIcon, Trash2Icon } from "lucide-react";
+import { ArrowRightIcon, EllipsisIcon, LogOutIcon, Trash2Icon } from "lucide-react";
 import { DotBadge } from "@/components/DotBadge";
 import { RULE_PROBLEM_SHORT } from "@/lib/rules";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,10 +19,10 @@ import { cn } from "@/lib/utils";
 import { GRADE_WORDS, STATUS_WORDS } from "../lib/simpleText";
 
 // enrolment: the API's. index: its place in the list, for its colour. as: the
-// name's heading level. onRemove({ enrolmentId, subjectCode, subjectName }):
-// asks to remove it; without it there is no More.
+// name's heading level. onRemove({ enrolmentId, subjectCode, subjectName,
+// isOwnSubject }): asks to remove or leave it; without it there is no More.
 export function SimpleSubjectCard({ enrolment, index, as: Heading = "h2", onRemove }) {
-    const { subjectCode, subjectName, professorName } = enrolment.class;
+    const { subjectCode, subjectName, professorName, isProfessorsClass } = enrolment.class;
     const { grade, source } = getShownGrade(enrolment);
     const { key } = getShownStatus(enrolment);
     const canRemove = onRemove && getClosedMessage(enrolment) === null;
@@ -80,11 +80,16 @@ export function SimpleSubjectCard({ enrolment, index, as: Heading = "h2", onRemo
                                         enrolmentId: enrolment.id,
                                         subjectCode,
                                         subjectName,
+                                        isOwnSubject: !isProfessorsClass,
                                     })
                                 }
                             >
-                                <Trash2Icon aria-hidden="true" />
-                                Remove
+                                {isProfessorsClass ? (
+                                    <LogOutIcon aria-hidden="true" />
+                                ) : (
+                                    <Trash2Icon aria-hidden="true" />
+                                )}
+                                {isProfessorsClass ? "Leave" : "Remove"}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

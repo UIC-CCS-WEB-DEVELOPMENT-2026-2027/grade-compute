@@ -82,6 +82,16 @@ async function renderAt(path, routes = {}) {
 }
 
 describe("ParentStudent (T-JM-77)", () => {
+    it("says why a deactivated student's grades aren't shown (T-JM-161)", async () => {
+        const message = "This student's account is deactivated, so their grades aren't shown.";
+        await renderAt("/parent/students/3", {
+            "GET /parent/students/:id/enrolments": () => ({ status: 403, data: { message } }),
+        });
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+        expect(screen.getByRole("heading", { level: 1, name: "Ana Reyes" })).toBeTruthy();
+    });
+
     it("lists the student's official subjects for the current semester", async () => {
         const server = await renderAt("/parent/students/3");
 

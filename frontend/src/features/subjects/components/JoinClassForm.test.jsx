@@ -75,6 +75,14 @@ describe("JoinClassForm", () => {
         expect(server.calls.some((call) => call.url.startsWith("/classes/join"))).toBe(false);
     });
 
+    it("says why a student the professor removed can't join (T-JM-161)", async () => {
+        const message = "Your professor removed you from this class. Ask them to let you back in.";
+        renderForm({ "GET /classes/join/:code": () => ({ status: 403, data: { message } }) });
+        findClass();
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Join class" })).toBeNull();
+    });
+
     it("shows the class the code opens, then joins it", async () => {
         const { server, onJoined } = renderForm({
             "GET /classes/join/:code": () => ({ data: PREVIEW }),

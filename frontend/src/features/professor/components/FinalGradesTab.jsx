@@ -1,7 +1,7 @@
 // A class's Final grades tab (spec/roles/professor.md §15, T-JM-120): whether
 // its grades are being entered, under review or finalized, with the dates, the
 // one next action (each asks first), the students' questions (§16, T-JM-123),
-// the scores still missing, and every move so far. The grades move forward only
+// the scores still missing, the accounts deleted since (T-JM-161), and every move so far. The grades move forward only
 // once every question is acknowledged. If another tab moved the grades first, it says so and shows them as
 // they are now.
 import { useState } from "react";
@@ -11,11 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DeletedAccountsNote } from "@/features/professor/components/DeletedAccountsNote";
 import { FinalizeGradesDialog } from "@/features/professor/components/FinalizeGradesDialog";
 import { QuestionsCard } from "@/features/professor/components/QuestionsCard";
 import { ReleaseGradesDialog } from "@/features/professor/components/ReleaseGradesDialog";
 import { ReopenGradesDialog } from "@/features/professor/components/ReopenGradesDialog";
 import { ValueList } from "@/features/professor/components/ValueList";
+import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { STATUS_LABELS, missingText } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
@@ -134,6 +136,8 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
     const finalize = useApiAction(() => finalizeGrades(schoolClass.id));
     const reopen = useApiAction((reason) => reopenGrades(schoolClass.id, reason));
     const grades = read.data;
+    const former = useFormerStudents(schoolClass.id).data;
+    const formerIds = new Set(former?.students.map(({ id }) => id));
 
     if (read.error && !grades) {
         return <LoadError what="The final grades" error={read.error} onRetry={read.reload} />;
@@ -220,11 +224,13 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
             <QuestionsCard
                 schoolClass={schoolClass}
                 read={questionsRead}
+                formerIds={formerIds}
                 onAnswer={(before, after) =>
                     read.setData((current) => countAnswer(current, before, after))
                 }
             />
             <MissingScores missingScores={grades.missingScores} schoolClass={schoolClass} />
+            <DeletedAccountsNote dates={former?.deletedAccounts ?? []} />
             <History history={grades.history} />
 
             {isAsking && grades.status === "entering" && (

@@ -31,12 +31,12 @@ const NEW = {
     files: [{ id: 9, name: "quiz.jpg", type: "image/jpeg", size: 4 }],
 };
 
-function Card() {
+function Card({ formerIds }) {
     const read = useApiData(["class-questions", 4], (signal) => fetchClassQuestions(4, { signal }));
-    return <QuestionsCard schoolClass={CLASS} read={read} />;
+    return <QuestionsCard schoolClass={CLASS} read={read} formerIds={formerIds} />;
 }
 
-async function renderCard(questions, routes = {}) {
+async function renderCard(questions, routes = {}, props = {}) {
     let current = questions;
     const change = (id, columns) => {
         current = current.map((item) => (item.id === Number(id) ? { ...item, ...columns } : item));
@@ -54,7 +54,7 @@ async function renderCard(questions, routes = {}) {
             }),
         ...routes,
     });
-    render(<Card />);
+    render(<Card {...props} />);
     await act(async () => {});
     return server;
 }
@@ -66,6 +66,20 @@ const press = (name) =>
     });
 
 describe("QuestionsCard", () => {
+    it("only shows the question of a student who left the class (T-JM-161)", async () => {
+        const other = { ...NEW, id: 6, enrolmentId: 11, studentName: "Ben Uy" };
+        await renderCard([NEW, other], {}, { formerIds: new Set([10]) });
+
+        expect(within(item()).getByText("No longer in this class")).toBeTruthy();
+        expect(within(item()).getByText("Item 4 is right.")).toBeTruthy();
+        expect(within(item()).queryByRole("button", { name: "Acknowledge" })).toBeNull();
+        expect(within(item()).queryByRole("button", { name: "Reply" })).toBeNull();
+        const ben = item("Ben Uy, Prelim · Quiz 1");
+        expect(within(ben).getByRole("button", { name: "Acknowledge" })).toBeTruthy();
+        expect(within(ben).queryByText("No longer in this class")).toBeNull();
+        expect(screen.getByText(/^1 question to acknowledge/)).toBeTruthy();
+    });
+
     it("shows what the student sent and how many wait", async () => {
         await renderCard([NEW]);
         expect(screen.getByText(/^1 question to acknowledge\./)).toBeTruthy();

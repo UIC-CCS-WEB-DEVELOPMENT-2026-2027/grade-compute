@@ -1,7 +1,7 @@
 // A class roster's official grades and missing tasks (spec/roles/professor.md
 // §3, T-JM-66).
 import { describe, expect, it } from "vitest";
-import { getMissingByTask, getMissingTasks, getRosterRow } from "./roster.js";
+import { getMissingByTask, getMissingTasks, getOfficialScores, getRosterRow } from "./roster.js";
 
 const RULE = {
     criteria: [
@@ -36,6 +36,20 @@ function entry(id, name, labScore, examScore) {
         },
     };
 }
+
+it("lists a student's official scores, without the tasks the rule no longer has", () => {
+    expect(getOfficialScores(entry(1, "Ana", 45, null), RULE)).toEqual([
+        {
+            taskId: 1,
+            title: "Lab 1",
+            term: "prelim",
+            termLabel: "Prelim",
+            criterionName: "Labs",
+            score: 45,
+            maxScore: 50,
+        },
+    ]);
+});
 
 describe("getMissingTasks", () => {
     it("lists the class's tasks with no official score, under the rule's criteria only", () => {
