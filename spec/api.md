@@ -63,6 +63,7 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 a minute per user, counted together with `PUT /api/user/password` (T-JM-167) | `DELETE /api/user` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
+| 5 a minute and 20 a day per user | `POST /api/user/verification` (T-JM-171) |
 | 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[BUILT]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
 
@@ -107,10 +108,12 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent." |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty." |
+| `GET /api/register/options` | anyone | — | `{professorCode}`: whether the site has a professor code (T-JM-171) | — |
 | `POST /api/login` | guest | `email`, `password` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school." |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto` | — |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
+| `POST /api/user/verification` | professor | `professorCode` | the user, now verified (T-JM-171) | 404 when the site has no code; 422: "This professor code isn't right." |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
 
 ### 5.2 Settings (F14)
@@ -150,6 +153,9 @@ are caught before a request is sent.
 
 An enrolment that has ended (T-JM-161) is in no answer of the API, except the class's former
 students (§5.6).
+
+Wherever a student or parent gets a professor's name (§5.3, §5.7), `professorEmail` and
+`professorVerified` come with it. Both are null for a student's own subject (T-JM-171).
 
 Joining with a link runs in one database transaction: either the whole link happens, or nothing
 changes.

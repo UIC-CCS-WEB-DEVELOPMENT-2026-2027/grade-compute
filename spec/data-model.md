@@ -42,6 +42,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `status` | enum: `active`, `deactivated` | Every new account is `active`. `pending` is no longer used, and stays in the enum as `admin` does |
 | `deactivated_at` | timestamp, null | Set when a server command deactivates the account, cleared on reactivation. The two-year deletion counts from it (`SPEC.md` §6) |
 | `must_change_password` | boolean, default false | Set by a temporary password (`SPEC.md` §6, Server commands) |
+| `verified_at` | timestamp, null | Professors only (T-JM-171): when they typed the right professor code. Cleared when they change their name |
 | `privacy_accepted_at` | timestamp, null | When the person accepted the Privacy Notice and the Terms and Conditions (owner decision, 2026-11-29). Set by registration once T-JM-48 adds them; null for accounts made before |
 | `privacy_notice_version` | string(20), null | The version of the Privacy Notice they accepted |
 | `qa_tester_id` | foreign key to `qa_testers`, null, set null on delete | Test site only (`SPEC.md` §2): the QA tester the account belongs to. Set when the account is made, if its email is `<lastname>.<role>@qa.test` for a tester who tests that role, or one of the tester's roster students made by `qa:roster` (`<lastname>.s01@qa.test` …). Always null with `APP_ENV=production` |
@@ -364,7 +365,7 @@ Unique on (`parent_id`, `student_id`). A declined request's row stays, so the pa
 | --- | --- | --- |
 | `id` | id | |
 | `user_id` | foreign key to `users`, null, set null on delete | The administrator who acted, for old entries; null for a server command, and once that account was deleted |
-| `source` | string(20), default `admin` | `command` for a server command, `admin` for the old entries |
+| `source` | string(20), default `admin` | `command` for a server command, `app` for a professor's verification (`professor.verified`, `professor.unverified`, with the professor as `user_id`; T-JM-171), `admin` for the old entries |
 | `action` | string(60) | `user.deactivated`, `user.reactivated`, `user.temporary_password` or `subject.updated`; old entries also have others, such as `professor.approved` |
 | `subject_type` | string(60) | The kind of record, for example `user` or `subject` |
 | `subject_id` | unsignedBigInteger | The record's id |

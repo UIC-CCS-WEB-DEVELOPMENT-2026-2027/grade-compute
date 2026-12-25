@@ -166,6 +166,14 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
+- **Verified professors** (T-JM-171, owner decision, 2026-12-25). Whoever runs the site sets a
+  professor code (`PROFESSOR_CODE`, at least 12 characters) and gives it to the school's professors.
+  A professor who types it, when registering or in Settings, is verified at once.
+  - Until then they can use everything, but students and linked parents see **Not verified** beside
+    their name. The professor's email always shows beside it, verified or not.
+  - Changing the code stops the old one and leaves verified professors as they are. With no code
+    set, the app doesn't offer the field.
+  - A professor who changes their name has to be verified again.
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
@@ -173,7 +181,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Record | Student | Professor | Parent |
 | --- | --- | --- | --- |
 | Their own account and Settings | read, write | read, write | read, write |
-| Other accounts | no | the names and emails of students in their classes, and of those who left | no |
+| Other accounts | their professors' names, emails and whether they are verified | the names and emails of students in their classes, and of those who left | the same as a student, for a linked student's professors |
 | Class invitations (T-JM-161) | their own: read, accept, decline | their classes': send, read, cancel | no |
 | Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | no |
 | A student-made class (one student's own subject) | its student: read, write, remove | no | no |
@@ -466,3 +474,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-25:** F1 and `spec/api.md` §1, §3, §5.1 and §5.2: a sign-in limit per address, sign-in only from the app's own site, no "remember me", a new session id after a password change, and the longest and most common passwords (T-JM-167, owner approved).
 - **2026-12-25:** F28 and `spec/api.md` §1, §4, §5.4 and §5.10: the largest request, photo and evidence storage, and clear errors for malformed requests (T-JM-168, owner approved).
 - **2026-12-25:** `spec/roles/parent.md` §2, `spec/api.md` §5.7 and `spec/data-model.md` §5: linking by name and student number removed, only a link code works after a decline, and a request shows only what the parent typed (T-JM-169, owner approved).
+- **2026-12-25:** §6, F1, F3, F14, `spec/roles/professor.md` §1, `spec/roles/parent.md` §4, `spec/api.md` §3, §5.1 and §5.3, and `spec/data-model.md` §5: a professor's email shows to students and parents, with "Not verified" until they type the school's professor code (T-JM-171, owner approved).
