@@ -16,7 +16,7 @@ import { taskLabel } from "./history.js";
 import { getGradeStatus, getRuleSettings } from "./ruleSettings.js";
 import { toNumber } from "./number.js";
 import { getSandboxPlan, requiredScore, withoutPlanSettings } from "./sandbox.js";
-import { TERM_KEYS } from "./terms.js";
+import { getClassTermKeys } from "./terms.js";
 
 // A grade as Simple view writes it: "72.4%".
 export function showGrade(grade) {
@@ -27,7 +27,7 @@ export function showGrade(grade) {
 // counts empty tasks as zero gives an official grade before that, which would
 // tell a student they need help before anything was marked.
 function hasTeachersScore(enrolment, termKey) {
-    const terms = termKey ? [termKey] : TERM_KEYS;
+    const terms = termKey ? [termKey] : getClassTermKeys(enrolment.class?.gradingPeriods);
     return terms.some((term) => getOfficialAssessments(enrolment.grades?.[term]).length > 0);
 }
 

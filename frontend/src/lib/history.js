@@ -18,7 +18,7 @@ import { getRuleLeaves } from "./rules.js";
 import { getSandboxPlan } from "./sandbox.js";
 import { PASSING_GRADE } from "./subjects.js";
 import { getTermTarget } from "./targets.js";
-import { TERM_LABELS } from "./terms.js";
+import { TERM_LABELS, getClassTermKeys } from "./terms.js";
 
 export { PASSING_GRADE };
 
@@ -278,15 +278,16 @@ export function getPlanPoints(studentRecord, rule, termKey, target, startStep = 
 
 // One history line per enrolment (GET /api/enrolments, one semester's), for
 // one term. A subject whose final grades are released has official scores only
-// and no target (F27).
+// and no target (F27). A term its class doesn't show has no points (T-JM-164).
 // Each entry: { enrolmentId, subjectCode, subjectName, target, points, reachedIndex }
 export function getCoursesHistory(enrolments, termKey) {
     return (enrolments ?? []).map((enrolment) => {
         const isEntering = showsExpected(enrolment);
         const target = isEntering ? getTermTarget(enrolment, termKey) : null;
-        const points = getGradeHistory(enrolment, enrolment.rule, termKey, {
-            officialOnly: !isEntering,
-        });
+        const isShown = getClassTermKeys(enrolment.class.gradingPeriods).includes(termKey);
+        const points = isShown
+            ? getGradeHistory(enrolment, enrolment.rule, termKey, { officialOnly: !isEntering })
+            : [];
         return {
             enrolmentId: enrolment.id,
             subjectCode: enrolment.class.subjectCode,

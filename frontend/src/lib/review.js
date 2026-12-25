@@ -11,7 +11,7 @@ import {
 import { taskLabel } from "./history.js";
 import { toNumber } from "./number.js";
 import { getRuleLeaves } from "./rules.js";
-import { TERM_KEYS } from "./terms.js";
+import { getClassTermKeys } from "./terms.js";
 
 // From the grade with the student's own scores to the official one. Each part
 // of the difference is the change from the step before.
@@ -30,7 +30,7 @@ function toShown(value) {
 // Whether the student entered a score that counts under the subject's rule, on
 // one of the professor's tasks or their own.
 export function hasOwnScores(enrolment) {
-    return TERM_KEYS.some((termKey) =>
+    return getClassTermKeys(enrolment?.class?.gradingPeriods).some((termKey) =>
         getRuleLeaves(enrolment?.rule).some((criterion) =>
             toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).some(
                 (task) => toNumber(task.studentReportedScore) !== null,
@@ -69,7 +69,7 @@ export function getReviewItems(enrolment) {
     const official = calculateOfficialFinalGrade(enrolment, rule);
     if (official === null) return [];
 
-    const items = TERM_KEYS.flatMap((termKey) =>
+    const items = getClassTermKeys(enrolment.class?.gradingPeriods).flatMap((termKey) =>
         getRuleLeaves(rule).flatMap((criterion) =>
             toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).flatMap((task, index) => {
                 const ownScore = toNumber(task.studentReportedScore);

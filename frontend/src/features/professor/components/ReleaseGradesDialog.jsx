@@ -1,6 +1,6 @@
 // "Release for review" on the Final grades tab (spec/roles/professor.md §15,
-// T-JM-120): the scores still missing, which only warn, an optional date to
-// review until, and what changes for the students. There is no way back.
+// T-JM-120): the scores still missing and the tasks in hidden terms (T-JM-164),
+// which only warn, an optional date to review until, and what changes for the students. There is no way back.
 import { useId, useState } from "react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -19,10 +19,18 @@ import { Spinner } from "@/components/ui/spinner";
 import { UnsavedNote } from "@/features/professor/components/UnsavedNote";
 import { missingText } from "@/features/professor/lib/gradeStatus";
 
-// missingScores: the class's, by task. unsavedCount: the class record's
+// missingScores: the class's, by task. hiddenWarning: hiddenTerms.js's, or "".
+// unsavedCount: the class record's
 // unsaved changes. action: useApiAction's release. onConfirm(reviewUntil or
 // null). onClose().
-export function ReleaseGradesDialog({ missingScores, unsavedCount, action, onConfirm, onClose }) {
+export function ReleaseGradesDialog({
+    missingScores,
+    hiddenWarning = "",
+    unsavedCount,
+    action,
+    onConfirm,
+    onClose,
+}) {
     const id = useId();
     const [reviewUntil, setReviewUntil] = useState("");
     const dateError = action.error?.fieldErrors.reviewUntil;
@@ -39,9 +47,10 @@ export function ReleaseGradesDialog({ missingScores, unsavedCount, action, onCon
                         you can't go back to entering scores.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                {missingScores.length > 0 && (
+                {(missingScores.length > 0 || hiddenWarning) && (
                     <div className="flex flex-col gap-1 rounded-lg bg-warning-soft p-3 type-small text-foreground">
                         <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                            {hiddenWarning && <li>{hiddenWarning}</li>}
                             {missingScores.map((missing) => (
                                 <li key={missing.taskId}>
                                     {missingText(missing.count)} for {missing.title}.

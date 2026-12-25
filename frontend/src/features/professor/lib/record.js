@@ -19,7 +19,7 @@ import {
 import { getGradeScaleValue, getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
 import { ruleToTree } from "@/lib/rules";
 import { validateScore } from "@/lib/scores";
-import { TERM_KEYS } from "@/lib/terms";
+import { TERM_KEYS, getClassTermKeys } from "@/lib/terms";
 import { getAttainment, getOutcomeGrade } from "@/features/professor/lib/outcomes";
 
 // newSessions and marks: the attendance block's (recordAttendance.js, T-JM-87).
@@ -467,8 +467,9 @@ export function getOutcomeFooters(entries, rule, outcomes, term, termKeys) {
 
 // One student's row of the Summary sheet: each term's grade, the final grade
 // (each with its grade-scale value and descriptor) and each outcome's grade
-// for the course.
-export function getSummaryRow(recordEntry, rule, termKeys, outcomes) {
+// for the course. gradingPeriods: the class's.
+export function getSummaryRow(recordEntry, rule, gradingPeriods, outcomes) {
+    const termKeys = getClassTermKeys(gradingPeriods);
     const settings = getRuleSettings(rule);
     const withWords = (grade) => ({
         grade,
@@ -482,7 +483,7 @@ export function getSummaryRow(recordEntry, rule, termKeys, outcomes) {
                 withWords(calculateOfficialGrade(recordEntry, term, rule)),
             ]),
         ),
-        final: withWords(calculateOfficialFinalGrade(recordEntry, rule)),
+        final: withWords(calculateOfficialFinalGrade(recordEntry, rule, gradingPeriods)),
         outcomes: (outcomes ?? []).map((outcome) =>
             getOutcomeGrade(recordEntry, rule, outcome.criterionKey, "course", termKeys),
         ),
@@ -623,7 +624,10 @@ export function mapRecordErrors(payload, fieldErrors) {
     for (const [path, message] of Object.entries(fieldErrors ?? {})) {
         const task = path.match(/^tasks\.(\d+)\.(\w+)$/);
         const score = path.match(/^scores\.(\d+)\.\w+$/);
-        if (task && payload.tasks[Number(task[1])]) {
+        if (task?.[2] === "term") {
+            // A new task in a term the class no longer shows: it has no cell.
+            other.push(message);
+        } else if (task && payload.tasks[Number(task[1])]) {
             const sent = payload.tasks[Number(task[1])];
             const field = ["title", "description"].includes(task[2]) ? task[2] : "maxScore";
             const ref = sent.id ?? sent.key;

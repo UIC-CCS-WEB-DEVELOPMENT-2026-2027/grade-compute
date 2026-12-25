@@ -69,7 +69,7 @@ export function getLinkEffects(ruleTo, ownSubject, outcomes, teacherWord = "prof
     if (notCounted.length > 0) {
         const names = joinNames(notCounted.map((task) => task.title));
         const them = notCounted.length === 1 ? "it" : "them";
-        lines.push(`${names} won't count: your ${teacherWord}'s rule has no part for ${them}.`);
+        lines.push(`${names} won't count: your ${teacherWord}'s class has no part for ${them}.`);
     }
     return lines;
 }

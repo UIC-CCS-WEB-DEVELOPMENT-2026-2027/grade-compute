@@ -3,7 +3,7 @@
 // Midterm and Finals; one period; or Term 1 to Term 3. The school level only
 // suggests templates. Any criterion of the class's rule can be a course
 // outcome, with a passing mark and a target. Once the class has official
-// scores, a change asks first.
+// scores, a change asks first, and says what it hides (T-JM-164).
 import { useId, useState } from "react";
 import { PlusIcon, XIcon } from "lucide-react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { GRADING_PERIOD_LABELS, SCHOOL_LEVEL_LABELS } from "@/features/professor/lib/classes";
+import { getHiddenNote, getHidingWarning } from "@/features/professor/lib/hiddenTerms";
 import { getCriterionChoices } from "@/features/professor/lib/outcomes";
 import { useApiAction } from "@/hooks/useApiAction";
 import { updateClass } from "@/services/classes";
@@ -116,7 +117,10 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
 
     function submit(part, fields) {
         setStatus({ grading: "", outcomes: "" });
-        if (schoolClass.officialScoreCount > 0) setPending({ part, fields });
+        const hiding = fields.gradingPeriods
+            ? getHidingWarning(schoolClass, fields.gradingPeriods)
+            : "";
+        if (schoolClass.officialScoreCount > 0 || hiding) setPending({ part, fields, hiding });
         else send(part, fields);
     }
 
@@ -141,6 +145,8 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
         );
         setErrors((current) => ({ ...current, [`${index}.${name}`]: undefined }));
     };
+
+    const hiddenNote = getHiddenNote(schoolClass);
 
     return (
         <div className="flex flex-col gap-6">
@@ -192,6 +198,11 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                                 <FieldDescription>{suggestion(level)}</FieldDescription>
                             </Field>
                         </div>
+                        {hiddenNote && (
+                            <p className="m-0 rounded-lg bg-warning-soft p-3 type-small text-foreground">
+                                {hiddenNote}
+                            </p>
+                        )}
                         <div className="flex flex-wrap items-center gap-3">
                             <Button type="submit" disabled={save.pending}>
                                 Save grading
@@ -381,6 +392,11 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                             terms and criteria.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    {pending?.hiding && (
+                        <p className="m-0 rounded-lg bg-warning-soft p-3 type-small text-foreground">
+                            {pending.hiding}
+                        </p>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={save.pending}>
                             Keep it as it is

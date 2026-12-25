@@ -437,12 +437,22 @@ describe("the footer rows and the Summary sheet", () => {
     });
 
     it("gives each student's term grades, final grade and outcome grades for the course", () => {
-        const row = getSummaryRow(entries[0], rule, ["prelim", "midterm", "finals"], outcomes);
+        const row = getSummaryRow(entries[0], rule, "prelim-midterm-finals", outcomes);
         expect(row.terms.prelim.grade).toBeCloseTo(62.82, 3);
         expect(row.terms.prelim.descriptor).toBe("Below passing");
         expect(row.terms.midterm).toEqual({ grade: null, scale: null, descriptor: null });
         expect(row.final.grade).toBeCloseTo(62.82, 3);
         expect(row.outcomes[0]).toBeCloseTo(72.1, 3);
+    });
+});
+
+it("says why a new task in a term the class no longer shows wasn't saved (T-JM-164)", () => {
+    const payload = { tasks: [{ id: null, key: "new-1" }], scores: [] };
+    const message = "Choose one of the class's terms.";
+    expect(mapRecordErrors(payload, { "tasks.0.term": message })).toEqual({
+        tasks: {},
+        cells: {},
+        other: [message],
     });
 });
 

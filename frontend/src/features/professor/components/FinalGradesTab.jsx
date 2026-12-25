@@ -1,9 +1,10 @@
 // A class's Final grades tab (spec/roles/professor.md §15, T-JM-120): whether
 // its grades are being entered, under review or finalized, with the dates, the
 // one next action (each asks first), the students' questions (§16, T-JM-123),
-// the scores still missing, the accounts deleted since (T-JM-161), and every move so far. The grades move forward only
-// once every question is acknowledged. If another tab moved the grades first, it says so and shows them as
-// they are now.
+// the scores still missing, the tasks a hidden term keeps out of the grades
+// (T-JM-164), the accounts deleted since (T-JM-161), and every move so far. The
+// grades move forward only once every question is acknowledged. If another tab
+// moved the grades first, it says so and shows them as they are now.
 import { useState } from "react";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -19,6 +20,7 @@ import { ReopenGradesDialog } from "@/features/professor/components/ReopenGrades
 import { ValueList } from "@/features/professor/components/ValueList";
 import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { STATUS_LABELS, missingText } from "@/features/professor/lib/gradeStatus";
+import { getHiddenNote, getReleaseWarning } from "@/features/professor/lib/hiddenTerms";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { formatDay, formatWhen } from "@/lib/format";
@@ -188,6 +190,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
     }
 
     const { about, action, badge } = STATUSES[grades.status];
+    const hiddenNote = getHiddenNote(schoolClass);
     const dates = [
         grades.releasedAt && ["Released", formatWhen(grades.releasedAt)],
         grades.status === "under_review" && [
@@ -209,6 +212,11 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
                         <p className="m-0 type-body text-muted-foreground">{about}</p>
                     </div>
                     {dates.length > 0 && <ValueList items={dates} />}
+                    {hiddenNote && (
+                        <p className="m-0 rounded-lg bg-warning-soft p-3 type-small text-foreground">
+                            {hiddenNote}
+                        </p>
+                    )}
                     <Button
                         type="button"
                         variant={grades.status === "finalized" ? "outline" : "default"}
@@ -235,6 +243,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 })
 
             {isAsking && grades.status === "entering" && (
                 <ReleaseGradesDialog
+                    hiddenWarning={getReleaseWarning(schoolClass)}
                     missingScores={grades.missingScores}
                     unsavedCount={unsavedCount}
                     action={release}

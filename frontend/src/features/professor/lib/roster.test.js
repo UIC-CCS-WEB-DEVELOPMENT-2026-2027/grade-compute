@@ -10,6 +10,7 @@ const RULE = {
     ],
     effectiveMultipliers: { labs: 0.6, exam: 0.4 },
 };
+const CLASS = { rule: RULE, gradingPeriods: "prelim-midterm-finals" };
 
 const task = (id, title, maxScore, officialScore, extra = {}) => ({
     id,
@@ -38,7 +39,7 @@ function entry(id, name, labScore, examScore) {
 }
 
 it("lists a student's official scores, without the tasks the rule no longer has", () => {
-    expect(getOfficialScores(entry(1, "Ana", 45, null), RULE)).toEqual([
+    expect(getOfficialScores(entry(1, "Ana", 45, null), CLASS)).toEqual([
         {
             taskId: 1,
             title: "Lab 1",
@@ -53,7 +54,7 @@ it("lists a student's official scores, without the tasks the rule no longer has"
 
 describe("getMissingTasks", () => {
     it("lists the class's tasks with no official score, under the rule's criteria only", () => {
-        expect(getMissingTasks(entry(1, "Ana", 42, null), RULE)).toEqual([
+        expect(getMissingTasks(entry(1, "Ana", 42, null), CLASS)).toEqual([
             {
                 taskId: 2,
                 title: "Prelim Exam",
@@ -62,13 +63,13 @@ describe("getMissingTasks", () => {
                 criterionName: "Exam",
             },
         ]);
-        expect(getMissingTasks(entry(1, "Ana", 42, 81), RULE)).toEqual([]);
+        expect(getMissingTasks(entry(1, "Ana", 42, 81), CLASS)).toEqual([]);
     });
 });
 
 describe("getRosterRow", () => {
     it("gives each term's official grade, the final grade and the missing count", () => {
-        const row = getRosterRow(entry(1, "Ana", 42, 81), RULE);
+        const row = getRosterRow(entry(1, "Ana", 42, 81), CLASS);
         expect(row.terms.prelim).toBeCloseTo(82.8);
         expect(row.terms.midterm).toBeNull();
         expect(row.final).toBeCloseTo(82.8);
@@ -83,7 +84,7 @@ describe("getMissingByTask", () => {
             entry(2, "Ben", null, null),
             entry(3, "Cy", 40, 70),
         ];
-        expect(getMissingByTask(roster, RULE)).toEqual([
+        expect(getMissingByTask(roster, CLASS)).toEqual([
             {
                 taskId: 1,
                 title: "Lab 1",
@@ -100,6 +101,36 @@ describe("getMissingByTask", () => {
                 criterionName: "Exam",
                 students: ["Ana", "Ben"],
             },
+        ]);
+    });
+});
+
+// A class that changed to one period keeps the other terms' tasks (T-JM-164).
+describe("a term the class doesn't show", () => {
+    const whole = { ...CLASS, gradingPeriods: "whole-course" };
+    const ana = entry(1, "Ana", 45, 90);
+    ana.grades.midterm = {
+        labs: [task(4, "Lab 2", 50, 5), task(5, "Lab 3", 50, null)],
+    };
+
+    it("counts in no grade, and its tasks aren't missing", () => {
+        const row = getRosterRow(ana, whole);
+        expect(row.final).toBeCloseTo(90, 10);
+        expect(row.terms).toEqual({ prelim: row.final });
+        expect(row.missing).toEqual([]);
+        expect(getMissingByTask([ana], whole)).toEqual([]);
+
+        expect(getRosterRow(ana, CLASS).final).toBeCloseTo(50, 10);
+        expect(getMissingTasks(ana, CLASS).map(({ title }) => title)).toEqual(["Lab 3"]);
+    });
+
+    it("still lists its scores among the student's records, under the term's own name", () => {
+        expect(
+            getOfficialScores(ana, whole).map(({ termLabel, title }) => [termLabel, title]),
+        ).toEqual([
+            ["Whole course", "Lab 1"],
+            ["Whole course", "Prelim Exam"],
+            ["Midterm", "Lab 2"],
         ]);
     });
 });

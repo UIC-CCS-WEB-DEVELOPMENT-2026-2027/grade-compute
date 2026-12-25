@@ -93,7 +93,7 @@ describe("getLinkEffects", () => {
         expect(getLinkEffects("Lecture rule", SUBJECT, getStartingOutcomes(SUBJECT))).toEqual([
             "The grading rule changes from My rule to Lecture rule.",
             "Your targets carry over.",
-            "Lab 1 won't count: your professor's rule has no part for it.",
+            "Lab 1 won't count: your professor's class has no part for it.",
         ]);
     });
 
@@ -107,7 +107,7 @@ describe("getLinkEffects", () => {
             "The grading rule changes from My rule to Lecture rule.",
             "Your targets carry over.",
             "Your sandbox draft scores are cleared, because they belonged to your old tasks.",
-            "Mine 2 and Lab 1 won't count: your professor's rule has no part for them.",
+            "Mine 2 and Lab 1 won't count: your professor's class has no part for them.",
         ]);
     });
 

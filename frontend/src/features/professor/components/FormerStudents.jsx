@@ -90,7 +90,7 @@ export function FormerStudents({ schoolClass }) {
                                         </span>
                                     </div>
                                     <OfficialGrades
-                                        {...getRosterRow(student, schoolClass.rule)}
+                                        {...getRosterRow(student, schoolClass)}
                                         schoolClass={schoolClass}
                                         className="md:order-last md:col-span-2 xl:order-none xl:col-span-5"
                                     />
@@ -148,7 +148,7 @@ export function FormerStudents({ schoolClass }) {
             <FormerStudentRecords
                 student={chosen}
                 open={isOpen}
-                rule={schoolClass.rule}
+                schoolClass={schoolClass}
                 onClose={() => setIsOpen(false)}
             />
         </>

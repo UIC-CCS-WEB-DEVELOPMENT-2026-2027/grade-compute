@@ -4,18 +4,22 @@
 // score for them yet. Pure functions; the grades come from lib/grades.js.
 import { calculateOfficialFinalGrade, calculateOfficialGrade, toTaskList } from "@/lib/grades";
 import { getRuleLeaves } from "@/lib/rules";
-import { TERM_KEYS, getTermLabel } from "@/lib/terms";
+import { TERM_KEYS, TERM_LABELS, getClassTermKeys, getClassTerms } from "@/lib/terms";
 
-// Every task of the class, in term, criterion and task order:
-// { task, term, termLabel, criterionName }.
-function classTasks(entry, rule) {
+// Every task of the class, in term, criterion and task order: { task, term,
+// termLabel, criterionName }. schoolClass: with its rule and gradingPeriods.
+// termKeys: the terms to list, by default those the class shows.
+function classTasks(entry, { rule, gradingPeriods }, termKeys = getClassTermKeys(gradingPeriods)) {
     const leaves = getRuleLeaves(rule);
-    return TERM_KEYS.flatMap((term) =>
+    const labels = Object.fromEntries(
+        getClassTerms(gradingPeriods).map(({ key, label }) => [key, label]),
+    );
+    return termKeys.flatMap((term) =>
         leaves.flatMap((leaf) =>
             toTaskList(entry?.grades?.[term]?.[leaf.id]).map((task) => ({
                 task,
                 term,
-                termLabel: getTermLabel(term),
+                termLabel: labels[term] ?? TERM_LABELS[term],
                 criterionName: leaf.name,
             })),
         ),
@@ -27,8 +31,8 @@ const hasOfficialScore = (task) =>
 
 // One student's tasks with no official score: { taskId, title, term,
 // termLabel, criterionName }.
-export function getMissingTasks(entry, rule) {
-    return classTasks(entry, rule)
+export function getMissingTasks(entry, schoolClass) {
+    return classTasks(entry, schoolClass)
         .filter(({ task }) => !hasOfficialScore(task))
         .map(({ task, term, termLabel, criterionName }) => ({
             taskId: task.id,
@@ -39,10 +43,10 @@ export function getMissingTasks(entry, rule) {
         }));
 }
 
-// One student's official scores: { taskId, title, term, termLabel,
-// criterionName, score, maxScore }.
-export function getOfficialScores(entry, rule) {
-    return classTasks(entry, rule)
+// One student's official scores, those of a hidden term too: { taskId, title,
+// term, termLabel, criterionName, score, maxScore }.
+export function getOfficialScores(entry, schoolClass) {
+    return classTasks(entry, schoolClass, TERM_KEYS)
         .filter(({ task }) => hasOfficialScore(task))
         .map(({ task, term, termLabel, criterionName }) => ({
             taskId: task.id,
@@ -57,27 +61,33 @@ export function getOfficialScores(entry, rule) {
 
 // One roster row: each term's official grade, the final grade, and the
 // missing tasks.
-export function getRosterRow(entry, rule) {
+export function getRosterRow(entry, schoolClass) {
+    const { rule, gradingPeriods } = schoolClass;
     return {
         terms: Object.fromEntries(
-            TERM_KEYS.map((term) => [term, calculateOfficialGrade(entry, term, rule)]),
+            getClassTermKeys(gradingPeriods).map((term) => [
+                term,
+                calculateOfficialGrade(entry, term, rule),
+            ]),
         ),
-        final: calculateOfficialFinalGrade(entry, rule),
-        missing: getMissingTasks(entry, rule),
+        final: calculateOfficialFinalGrade(entry, rule, gradingPeriods),
+        missing: getMissingTasks(entry, schoolClass),
     };
 }
 
 // The class's missing tasks, task by task, with the names of the students who
 // have no score for each. Tasks every student has a score for are left out.
-export function getMissingByTask(roster, rule) {
+export function getMissingByTask(roster, schoolClass) {
     const byTask = new Map();
     for (const entry of roster) {
-        for (const missing of getMissingTasks(entry, rule)) {
+        for (const missing of getMissingTasks(entry, schoolClass)) {
             if (!byTask.has(missing.taskId))
                 byTask.set(missing.taskId, { ...missing, students: [] });
             byTask.get(missing.taskId).students.push(entry.name);
         }
     }
-    const order = roster.length ? classTasks(roster[0], rule).map(({ task }) => task.id) : [];
+    const order = roster.length
+        ? classTasks(roster[0], schoolClass).map(({ task }) => task.id)
+        : [];
     return [...byTask.values()].sort((a, b) => order.indexOf(a.taskId) - order.indexOf(b.taskId));
 }
