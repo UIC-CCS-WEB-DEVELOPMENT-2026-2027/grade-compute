@@ -1284,7 +1284,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-170 · Smaller privacy fixes: messages, exports and copied cells
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-privacy-messages-exports
 - Areas: professor (`ClassRecord.jsx`'s copy); backend-config (`backend/bootstrap/app.php`); backend-api (`AccountController`, names in registration and profile); backend-data (`Subject`)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §2 and §5.2; `spec/roles/professor.md` §11. No spec change expected
 - Done when:
