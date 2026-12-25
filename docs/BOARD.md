@@ -354,7 +354,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-152 · Rate limits count each visitor correctly
 
-- State: blocked: waiting for the owner's check of production (T-JM-44, RT-1 and RT-7)
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-visitor-limits
 - Areas: backend-config (`backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`); SPEC.md, spec/ (LOCK-spec)
 - Spec: T-JM-44, RT-1 and RT-7 (owner approved, 2026-12-25). `spec/api.md` §3 changes through the protocol, since sign-in gains a limit of its own per account. The details are in the owner's private report, not here. T-JM-155 and T-JM-157 change the same files, so do them one after the other
 - Done when: the limits per IP address count the visitor's real address behind Vercel and Render, two visitors never share one, sign-in also has a limit per account, and Pest tests cover each
