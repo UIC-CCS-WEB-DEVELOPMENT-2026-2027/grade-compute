@@ -1542,7 +1542,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: free
+- State: held by June-05 for T-JM-160 since 2026-12-25
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
