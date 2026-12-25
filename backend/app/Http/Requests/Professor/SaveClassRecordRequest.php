@@ -221,8 +221,9 @@ class SaveClassRecordRequest extends FormRequest
     /**
      * Each task is the class's (or new, with a key of its own), each cell is a
      * task of the save or of the class and a student of the class, none of them
-     * is there twice, a new task is in a term the class shows, each score fits its task's maximum as saved, and no
-     * maximum is lowered below a score the task keeps, the students' own included.
+     * is there twice, a new task is in a term the class shows, each score fits its
+     * task's maximum as saved, and no maximum is lowered below an official score the
+     * task keeps.
      *
      * @return array<int, callable>
      */
@@ -350,14 +351,14 @@ class SaveClassRecordRequest extends FormRequest
     }
 
     /**
-     * Whether a task keeps a score above a new maximum after the save: an
-     * official score the save doesn't replace, or a student's own score.
+     * Whether a task keeps an official score above a new maximum after the save: one
+     * the save doesn't replace. The students' own scores aren't checked (T-JM-165).
      *
      * @param  array<int, int|null>  $typed  the save's official scores, by enrolment
      */
     private function keepsScoreAbove(int $taskId, int $max, array $typed): bool
     {
-        return Score::where('task_id', $taskId)->get()->contains(fn (Score $score) => ($score->student_reported_score ?? 0) > $max
-            || (array_key_exists($score->enrolment_id, $typed) ? ($typed[$score->enrolment_id] ?? 0) : ($score->official_score ?? 0)) > $max);
+        return Score::where('task_id', $taskId)->where('official_score', '>', $max)->pluck('enrolment_id')
+            ->contains(fn (int $enrolmentId) => ! array_key_exists($enrolmentId, $typed) || $typed[$enrolmentId] > $max);
     }
 }

@@ -13,6 +13,7 @@ use App\Models\ScoreChange;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -50,7 +51,13 @@ function cell(Task $task, ?string $score, array $extra = []): array
 {
     $row = Score::where('task_id', $task->id)->where('enrolment_id', test()->enrolment->id)->first();
 
-    return ['taskId' => $task->id, 'enrolmentId' => test()->enrolment->id, 'officialScore' => $score, 'updatedAt' => $row?->updated_at?->toJSON(), ...$extra];
+    return ['taskId' => $task->id, 'enrolmentId' => test()->enrolment->id, 'officialScore' => $score, 'updatedAt' => $row?->officialChangedAt()?->toJSON(), ...$extra];
+}
+
+/** The student's own score for a task, saved as they type it. */
+function typeOwnScore(Task $task, string $score): void
+{
+    test()->actingAs(test()->student)->putJson('/api/enrolments/'.test()->enrolment->id."/scores/{$task->id}", ['studentReportedScore' => $score])->assertOk();
 }
 
 describe('tasks', function () {
@@ -74,7 +81,7 @@ describe('tasks', function () {
             ]);
     });
 
-    it('edits a task, refusing a maximum below a score already entered', function () {
+    it('edits a task, refusing a maximum below an official score', function () {
         $task = addTask();
         saveScores([cell($task, '42')])->assertOk();
 
@@ -104,6 +111,75 @@ describe('tasks', function () {
         $this->actingAs(User::factory()->professor()->create())->patchJson("/api/tasks/{$task->id}", ['title' => 'x', 'updatedAt' => 'x'])->assertNotFound();
         $this->deleteJson("/api/tasks/{$task->id}")->assertNotFound();
         $this->postJson("/api/classes/{$this->class->id}/tasks", ['term' => 'prelim', 'criterionKey' => 'labs', 'title' => 'x', 'maxScore' => 5])->assertNotFound();
+    });
+});
+
+describe("a student's own score (T-JM-165)", function () {
+    it('changes nothing the API answers the professor', function (?string $official) {
+        $answers = [];
+        foreach ([null, '45'] as $own) {
+            $this->travelTo('2026-12-10 02:00:00');
+            $task = addTask();
+            if ($official !== null) {
+                saveScores([cell($task, $official)])->assertOk();
+            }
+            $this->travel(1)->minutes();
+            if ($own !== null) {
+                Score::updateOrCreate(['task_id' => $task->id, 'enrolment_id' => $this->enrolment->id], ['student_reported_score' => $own, 'student_scored_at' => now()]);
+            }
+            $this->travel(1)->minutes();
+
+            $this->actingAs($this->professor);
+            $steps = [
+                $this->getJson("/api/classes/{$this->class->id}/students"),
+                $this->patchJson("/api/tasks/{$task->id}", ['maxScore' => 40, 'updatedAt' => $task->fresh()->updated_at->toJSON()]),
+                $this->putJson("/api/classes/{$this->class->id}/record", ['scores' => [], 'tasks' => [[
+                    'id' => $task->id, 'key' => null, 'term' => 'prelim', 'criterionKey' => 'labs', 'title' => 'Lab', 'maxScore' => 30,
+                    'updatedAt' => $task->fresh()->updated_at->toJSON(),
+                ]]]),
+                // A cell loaded before a score elsewhere, then one loaded now.
+                saveScores([cell($task, '20', ['updatedAt' => '2026-12-01T00:00:00.000000Z'])]),
+                saveScores([cell($task, '20')]),
+                saveScores([cell($task, null)]),
+                $this->getJson("/api/classes/{$this->class->id}/students"),
+            ];
+            // The two tasks differ in their ids alone.
+            $answers[] = array_map(fn ($answer) => [
+                $answer->status(), preg_replace('/"(id|taskId)":'.$task->id.',(?!"studentId")/', '"$1":0,', $answer->getContent()),
+            ], $steps);
+            $task->delete();
+        }
+
+        expect($answers[1])->toBe($answers[0])->and(array_column($answers[0], 0))->toBe([200, 200, 200, 409, 200, 200, 200]);
+    })->with(['without an official score' => null, 'under an official score' => '25']);
+
+    it('stays above a lowered maximum, for the student alone', function () {
+        $task = addTask();
+        typeOwnScore($task, '45');
+
+        $this->actingAs($this->professor)->patchJson("/api/tasks/{$task->id}", ['maxScore' => 40, 'updatedAt' => $task->fresh()->updated_at->toJSON()])->assertOk();
+
+        $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")
+            ->assertJsonPath('data.grades.prelim.labs.0.maxScore', 40)
+            ->assertJsonPath('data.grades.prelim.labs.0.studentReportedScore', 45);
+        typeOwnScore($task, '40');
+    });
+
+    it('is read once for a whole roster', function () {
+        $task = addTask();
+        saveScores([cell($task, '42')])->assertOk();
+        $count = function () {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}/students")->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $one = $count();
+        Enrolment::factory()->count(4)->create(['school_class_id' => $this->class->id])
+            ->each(fn (Enrolment $enrolment) => Score::factory()->create(['task_id' => $task->id, 'enrolment_id' => $enrolment->id, 'official_score' => 9]));
+
+        expect($count())->toBe($one);
     });
 });
 

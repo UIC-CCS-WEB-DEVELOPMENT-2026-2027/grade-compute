@@ -11,8 +11,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * One student on a class's roster, as its professor sees it (spec/api.md §5.6,
  * spec/roles/professor.md §3): name, email and section, and the official
  * scores of the class's tasks in the shape frontend/src/lib/ reads. Never a
- * self-reported score, a custom task, a target or a sandbox plan (SPEC.md §6).
- * Load `student.profile`, `scores` and `schoolClass.tasks` (the class's own).
+ * self-reported score, a custom task, a target or a sandbox plan (SPEC.md §6), nor
+ * anything that shows there is one (T-JM-165). Load `student.profile`, `scores`
+ * with their last change (Score::officialChangedAt) and `schoolClass.tasks` (the class's own).
  *
  * @mixin Enrolment
  */
@@ -39,7 +40,7 @@ class RosterEntryResource extends JsonResource
                 'isCustomTask' => false,
                 'officialScore' => $score?->official_score,
                 'officialScoredAt' => $score?->official_scored_at?->toJSON(),
-                'scoreUpdatedAt' => $score?->updated_at?->toJSON(),
+                'scoreUpdatedAt' => $score?->officialChangedAt()?->toJSON(),
                 'createdAt' => $task->created_at?->toJSON(),
             ];
         }

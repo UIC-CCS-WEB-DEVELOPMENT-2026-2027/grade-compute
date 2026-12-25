@@ -75,6 +75,15 @@ function questionWith(array $columns = []): ScoreQuestion
     ]);
 }
 
+it("doesn't include a score above a lowered maximum (T-JM-165)", function () {
+    $this->task->update(['max_score' => 15]);
+
+    ask(['includeScore' => true])->assertUnprocessable()
+        ->assertJsonValidationErrors(['includeScore' => 'Your score is above the new maximum of 15. Check it.']);
+    expect(ScoreQuestion::count())->toBe(0);
+    ask()->assertCreated()->assertJsonPath('data.includedScore', null);
+});
+
 describe('asking', function () {
     it('sends a question with evidence', function () {
         ask(['details' => '  Item 4 is right.  ', 'includeScore' => true, 'files' => [

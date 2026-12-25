@@ -104,7 +104,7 @@ describe('a class', function () {
     it("doesn't lower a task's maximum below a score just entered", function () {
         $body = ['maxScore' => 10, 'updatedAt' => $this->task->fresh()->updated_at->toJSON()];
         meanwhile('scores', fn () => Score::factory()->create([
-            'task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'student_reported_score' => 18, 'official_score' => null,
+            'task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'official_score' => 18,
         ]));
 
         $this->actingAs($this->professor)->patchJson("/api/tasks/{$this->task->id}", $body)
@@ -130,7 +130,7 @@ describe('a class', function () {
             'updatedAt' => $this->task->fresh()->updated_at->toJSON(),
         ];
         meanwhile('scores', fn () => Score::factory()->create([
-            'task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'student_reported_score' => 18, 'official_score' => null,
+            'task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'official_score' => 18,
         ]));
 
         $this->actingAs($this->professor)->putJson("/api/classes/{$this->class->id}/record", ['tasks' => [$task], 'scores' => []])
