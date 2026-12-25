@@ -31,6 +31,8 @@ class AttendanceController extends Controller
 
     public const NO_TERM = "Choose one of the class's terms.";
 
+    private const NO_MARKS = 'Mark at least one student.';
+
     /** GET /api/classes/{class}/attendance: the sessions, oldest first, with their marks. */
     public function index(SchoolClass $class): JsonResponse
     {
@@ -83,12 +85,14 @@ class AttendanceController extends Controller
     {
         Gate::authorize('update', $session->schoolClass);
         $enrolments = $session->schoolClass->enrolments()->pluck('id')->all();
+        // The list first, as ChecksListsFirst does.
+        $list = ['marks' => ['required', 'array', 'max:500']];
+        $request->validate($list, ['marks.required' => self::NO_MARKS]);
         $data = $request->validate([
-            'marks' => ['required', 'array', 'max:500'],
+            ...$list,
             'marks.*.enrolmentId' => ['required', 'integer', Rule::in($enrolments)],
             'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
         ], [
-            'marks.required' => 'Mark at least one student.',
             'marks.*.enrolmentId.in' => 'This student is not in this class.',
             'marks.*.status.in' => 'Choose present, late or absent.',
         ]);

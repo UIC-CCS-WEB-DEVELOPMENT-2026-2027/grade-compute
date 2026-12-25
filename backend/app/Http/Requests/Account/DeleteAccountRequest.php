@@ -25,7 +25,7 @@ class DeleteAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required', 'string', 'current_password:web'],
+            'password' => ['bail', 'required', 'string', 'current_password:web'],
         ];
     }
 
@@ -36,6 +36,7 @@ class DeleteAccountRequest extends FormRequest
     {
         return [
             'password.required' => 'The current password is incorrect.',
+            'password.string' => 'The current password is incorrect.',
             'password.current_password' => 'The current password is incorrect.',
         ];
     }

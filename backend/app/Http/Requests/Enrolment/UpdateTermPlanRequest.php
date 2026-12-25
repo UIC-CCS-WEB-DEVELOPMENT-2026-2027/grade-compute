@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Enrolment;
 
+use App\Http\Requests\ChecksListsFirst;
 use App\Models\Enrolment;
 use App\Support\ScoreText;
 use App\Support\StudentEdits;
@@ -16,8 +17,12 @@ use Illuminate\Validation\Validator;
  */
 class UpdateTermPlanRequest extends FormRequest
 {
+    use ChecksListsFirst;
+
     /** The most upcoming tasks a criterion can plan for (frontend/src/lib/sandbox.js MAX_UPCOMING). */
     public const MAX_UPCOMING = 20;
+
+    private const NOT_A_TASK = "Draft scores are only for this subject's tasks.";
 
     /**
      * Its own student only. Checked before the input, so someone else's enrolment
@@ -32,6 +37,17 @@ class UpdateTermPlanRequest extends FormRequest
     }
 
     /**
+     * Of the criteria, only the leaves of the class's rule are kept.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (is_array($this->input('criteria'))) {
+            $leaves = $this->route('enrolment')->schoolClass->computationRule->leafIds();
+            $this->merge(['criteria' => array_intersect_key($this->input('criteria'), array_flip($leaves))]);
+        }
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -43,7 +59,7 @@ class UpdateTermPlanRequest extends FormRequest
             'criteria.*' => ['array'],
             'criteria.*.upcoming' => ['sometimes', 'integer', 'between:0,'.self::MAX_UPCOMING],
             'criteria.*.expected' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
-            'draftScores' => ['sometimes', 'array'],
+            'draftScores' => ['sometimes', 'array', 'max:'.$this->route('enrolment')->taskQuery()->count()],
         ];
     }
 
@@ -56,6 +72,7 @@ class UpdateTermPlanRequest extends FormRequest
         $expected = 'Enter an expected percentage from 0 to 100, or leave it empty.';
 
         return [
+            'draftScores.max' => self::NOT_A_TASK,
             'desiredFinalGrade.numeric' => UpdateTargetRequest::TARGET_MESSAGE,
             'desiredFinalGrade.between' => UpdateTargetRequest::TARGET_MESSAGE,
             'sandboxDesiredFinalGrade.numeric' => UpdateTargetRequest::TARGET_MESSAGE,
@@ -77,7 +94,7 @@ class UpdateTermPlanRequest extends FormRequest
     {
         return [function (Validator $validator) {
             $drafts = $this->input('draftScores');
-            if (! is_array($drafts) || $drafts === []) {
+            if (! is_array($drafts) || $drafts === [] || $validator->errors()->has('draftScores')) {
                 return;
             }
             /** @var Enrolment $enrolment */
@@ -89,7 +106,7 @@ class UpdateTermPlanRequest extends FormRequest
             foreach ($drafts as $taskId => $text) {
                 $max = $maxScores->get($taskId);
                 if ($max === null) {
-                    $validator->errors()->add("draftScores.$taskId", "Draft scores are only for this subject's tasks.");
+                    $validator->errors()->add("draftScores.$taskId", self::NOT_A_TASK);
                 } elseif ($text !== null && (! is_string($text) || ! ScoreText::isValid($text, (int) $max))) {
                     $validator->errors()->add("draftScores.$taskId", ScoreText::message((int) $max));
                 }

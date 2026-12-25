@@ -84,6 +84,63 @@ it("doesn't include a score above a lowered maximum (T-JM-165)", function () {
     ask()->assertCreated()->assertJsonPath('data.includedScore', null);
 });
 
+/** A PNG of this size, as far as its header says. */
+function pngOf(int $width, int $height): string
+{
+    $header = pack('NN', $width, $height)."\x08\x06\x00\x00\x00";
+
+    return 'data:image/png;base64,'.base64_encode("\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.$header.pack('N', crc32('IHDR'.$header)));
+}
+
+describe('evidence (T-JM-168)', function () {
+    it('takes a photo of up to 4096 pixels on each side', function () {
+        foreach ([[4097, 10], [10, 4097], [20000, 20000]] as [$width, $height]) {
+            ask(['files' => [['name' => 'a.png', 'dataUrl' => pngOf($width, $height)]]])
+                ->assertUnprocessable()
+                ->assertJsonPath('errors.files.0', 'Use a photo of up to 4096 pixels on each side.');
+        }
+        ask(['files' => [['name' => 'a.png', 'dataUrl' => pngOf(4096, 4096)]]])->assertCreated();
+    });
+
+    it('cleans a file\'s name and gives it the ending of its real type', function (string $name, string $dataUrl, string $saved) {
+        ask(['files' => [['name' => $name, 'dataUrl' => $dataUrl]]])
+            ->assertCreated()
+            ->assertJsonPath('data.files.0.name', $saved);
+    })->with([
+        'as it is' => ['Quiz 1 (page-2)_a.png', TINY_PNG, 'Quiz 1 (page-2)_a.png'],
+        'its letters are kept' => ['Pagsusulit ñ.PNG', TINY_PNG, 'Pagsusulit ñ.PNG'],
+        'another kind of ending' => ['quiz.pdf', TINY_PNG, 'quiz.png'],
+        'no ending' => ['quiz', TINY_PNG, 'quiz.png'],
+        'an ending no evidence has' => ['quiz.png.html', TINY_PNG, 'quiz.png.html.png'],
+        'a path' => ['../../etc/<b>quiz</b>.png', TINY_PNG, 'etcbquizb.png'],
+        'a hidden change of direction' => ["quiz\u{202E}gnp.png", TINY_PNG, 'quizgnp.png'],
+        'nothing left' => ['???.png', TINY_PNG, 'evidence.png'],
+        'a long one' => [str_repeat('a', 300).'.png', TINY_PNG, str_repeat('a', 251).'.png'],
+    ]);
+
+    it('keeps up to 20 MB for each student, in every class together', function () {
+        $full = fn (int $bytes) => ScoreQuestionFile::factory()->create([
+            'score_question_id' => ScoreQuestion::factory()->create([
+                'enrolment_id' => Enrolment::factory()->create(['student_id' => $this->student->id, 'ended_at' => now()])->id,
+                'task_id' => $this->task->id,
+            ])->id,
+            'size' => $bytes,
+        ]);
+        $full(20 * 1024 * 1024 - 2000);
+        // Someone else's files don't count.
+        ScoreQuestionFile::factory()->create(['size' => 20 * 1024 * 1024]);
+
+        ask(['files' => [['name' => 'a.pdf', 'dataUrl' => pdfOf(2001)]]])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.files.0', 'Your evidence files have reached 20 MB. Send this question without a file.');
+        expect(ScoreQuestion::where('enrolment_id', $this->enrolment->id)->count())->toBe(0);
+        ask(['files' => [['name' => 'a.pdf', 'dataUrl' => pdfOf(2000)]]])->assertCreated();
+
+        ScoreQuestion::where('enrolment_id', $this->enrolment->id)->delete();
+        ask()->assertCreated();
+    });
+});
+
 describe('asking', function () {
     it('sends a question with evidence', function () {
         ask(['details' => '  Item 4 is right.  ', 'includeScore' => true, 'files' => [

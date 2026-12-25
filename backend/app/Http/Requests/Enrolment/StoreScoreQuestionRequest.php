@@ -80,8 +80,9 @@ class StoreScoreQuestionRequest extends FormRequest
     private function readFiles(string $attribute, mixed $files, Closure $fail): void
     {
         $evidence = array_map(EvidenceFile::read(...), array_values($files));
-        if (in_array(null, $evidence, true)) {
-            $fail(EvidenceFile::MESSAGE);
+        $problem = array_find($evidence, fn (array|string $file) => is_string($file));
+        if ($problem !== null) {
+            $fail($problem);
 
             return;
         }

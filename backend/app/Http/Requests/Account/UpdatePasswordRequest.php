@@ -28,7 +28,7 @@ class UpdatePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'currentPassword' => ['required', 'string', 'current_password:web'],
+            'currentPassword' => ['bail', 'required', 'string', 'current_password:web'],
             ...RegisterRequest::passwordRules(),
         ];
     }
@@ -40,6 +40,7 @@ class UpdatePasswordRequest extends FormRequest
     {
         return [
             'currentPassword.required' => 'The current password is incorrect.',
+            'currentPassword.string' => 'The current password is incorrect.',
             'currentPassword.current_password' => 'The current password is incorrect.',
             ...RegisterRequest::passwordMessages(),
         ];

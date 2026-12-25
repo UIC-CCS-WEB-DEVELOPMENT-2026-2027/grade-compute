@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Enrolment\StoreScoreQuestionRequest;
 use App\Http\Resources\ScoreQuestionResource;
 use App\Models\Enrolment;
+use App\Models\ScoreQuestionFile;
 use App\Models\Task;
+use App\Support\EvidenceFile;
 use App\Support\GradeStatus;
 use App\Support\StudentEdits;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +37,12 @@ class ScoreQuestionController extends Controller
      * POST /api/enrolments/{enrolment}/tasks/{task}/questions: the question with
      * its files, or neither. The class is held meanwhile, so two at once can't
      * both be the task's open question, and its grades can't move on in between.
+     * The student is held first, so their files can't pass their limit either.
      */
     public function store(StoreScoreQuestionRequest $request, Enrolment $enrolment, Task $task): JsonResponse
     {
         $question = DB::transaction(function () use ($request, $enrolment, $task) {
+            $request->user()->hold();
             GradeStatus::ensureOpen($enrolment->schoolClass, StudentEdits::FINALIZED);
             $hasOpenQuestion = $enrolment->scoreQuestions()
                 ->where('task_id', $task->id)->whereNull('replied_at')->exists();
@@ -52,6 +56,11 @@ class ScoreQuestionController extends Controller
                 throw ValidationException::withMessages([
                     'includeScore' => "Your score is above the new maximum of $max. Check it.",
                 ]);
+            }
+
+            $new = array_sum(array_column($request->evidence(), 'size'));
+            if ($new > 0 && $new + ScoreQuestionFile::storedBy($request->user()) > EvidenceFile::STUDENT_BYTES) {
+                throw ValidationException::withMessages(['files' => EvidenceFile::STUDENT_FULL]);
             }
 
             $question = $enrolment->scoreQuestions()->create([
