@@ -327,14 +327,15 @@ professor's class. The rows are kept.
 | `parent_id` | foreign key to `users`, cascade on delete | |
 | `student_id` | foreign key to `users`, cascade on delete | |
 | `relationship` | string(30) | What the parent gave, for example `Mother` or `Guardian` |
-| `method` | enum: `code`, `details`, `name_number` | The way the parent chose |
+| `method` | enum: `code`, `details`, `name_number` | The way the parent chose. `name_number` is no longer used (T-JM-169) |
+| `typed_student_number` | string(30), null | What the parent typed with `details`, shown to them until the student agrees (T-JM-169) |
 | `status` | enum: `waiting_for_student`, `pending`, `approved`, `rejected` | A link code makes it `approved` at once. The other two start `waiting_for_student`; allowing makes it `approved`, declining `rejected`. Only `approved` links show anything (`spec/roles/parent.md` §2). `pending` is no longer used (T-JM-117) |
 | `note` | string(200), null | On requests rejected by an administrator, or by T-JM-117's migration; the parent and the student see it. New rejections have none |
 | `decided_by` | foreign key to `users`, null, set null on delete | The student who agreed or declined |
 | `decided_at` | timestamp, null | |
 | timestamps | | |
 
-Unique on (`parent_id`, `student_id`). A `name_number` request that matches no student makes no row.
+Unique on (`parent_id`, `student_id`). A declined request's row stays, so the parent can't ask again.
 
 **`student_guardians`** (the guardian details a student enters in Settings; the `details` way uses them)
 
