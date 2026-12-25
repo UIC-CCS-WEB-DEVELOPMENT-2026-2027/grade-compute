@@ -438,7 +438,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-168 · The API refuses requests that are too large or have the wrong shape
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-size-limits-bad-requests
 - Areas: backend-api (Form Requests, `backend/app/Support/EvidenceFile.php`); backend-config (`backend/Dockerfile`, `backend/config/`); SPEC.md, spec/ (LOCK-spec, for the new limits)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §3 and §4; F28. New limits go in the spec through the protocol
 - Done when:
