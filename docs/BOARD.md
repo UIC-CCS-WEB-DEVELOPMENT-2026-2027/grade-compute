@@ -964,12 +964,13 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-169 · Parent requests reach the right student and reveal less
 
-- State: proposed
-- Areas: parent; settings; backend-api; backend-data (LOCK-data if student numbers change); SPEC.md, spec/ (LOCK-spec)
-- Spec: T-JM-44, RT-4, RT-5 and RT-10, and its follow-up. `spec/roles/parent.md` §2; `spec/data-model.md` §5; F14. Needs the owner's decisions first, then the protocol. The details are in the owner's private report, not here
+- State: todo
+- Areas: parent; settings; backend-api; backend-data (LOCK-data); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decisions, 2026-12-25 (T-JM-44, RT-4, RT-5 and RT-10, and its follow-up). `spec/roles/parent.md` §2; `spec/api.md` §5.7; `spec/data-model.md` §5. The spec text is approved. The details are in the owner's private report, not here
 - Done when:
-  - to be decided with the owner: what a parent's list shows for a name-and-number request, what happens when two accounts have the same student number, and how soon a declined parent can ask again
-  - a declined request's export and list show nothing more about the student than the parent typed; Pest tests cover each
+  - a parent links with a link code or the guardian details; "Name and student number" is removed, and its existing links and waiting requests still work
+  - after a student declines, that parent can only link with a link code
+  - until the student agrees, the parent's list shows only the student number the parent typed; Pest and component tests cover each
 
 ### T-JM-171 · Students and parents see a professor's email and whether they're verified
 
@@ -1274,7 +1275,7 @@ owner makes its decisions during implementation.
 ### T-JM-166 · Logging out and switching accounts always do what the screen says
 
 - State: todo
-- Areas: shared (`frontend/src/services/auth.js`, `apiCache.js`); layout; settings; SPEC.md, spec/ (LOCK-spec, if the kept answers' wording changes)
+- Areas: shared (`frontend/src/services/auth.js`, `apiCache.js`); layout; settings; backend-api (one check of the account a tab shows); SPEC.md, spec/ (LOCK-spec, if the kept answers' wording changes)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 and §6; `spec/data-model.md` §5 (the two describe the kept answers differently, so the owner picks one)
 - Done when:
   - when logging out fails, the user is told they may still be signed in and can try again; while it runs, their data is no longer on screen
