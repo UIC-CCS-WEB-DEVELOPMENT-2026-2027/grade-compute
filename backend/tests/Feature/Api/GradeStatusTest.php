@@ -12,6 +12,7 @@ use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\ClassMembership;
 use App\Support\GradeStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -176,7 +177,15 @@ dataset('class writes', [
     'deleting the class' => [fn () => ['delete', "/classes/{$this->class->id}", []]],
     'a new join code' => [fn () => ['post', "/classes/{$this->class->id}/join-code", []]],
     'no join code' => [fn () => ['delete', "/classes/{$this->class->id}/join-code", []]],
-    'a new student' => [fn () => ['post', "/classes/{$this->class->id}/students", ['email' => User::factory()->create()->email]]],
+    'new invitations' => [fn () => ['post', "/classes/{$this->class->id}/invitations", ['emails' => ['new@student.edu']]]],
+    'an invitation less' => [fn () => ['delete', "/classes/{$this->class->id}/invitations/{$this->class->invitations()->create(['email' => 'a@student.edu'])->id}", []]],
+    'no invitations' => [fn () => ['delete', "/classes/{$this->class->id}/invitations", []]],
+    'a former student allowed back' => [function () {
+        $former = Enrolment::factory()->create(['school_class_id' => $this->class->id]);
+        ClassMembership::end($former, 'professor');
+
+        return ['post', "/classes/{$this->class->id}/former-students/{$former->student_id}/allow", []];
+    }],
     'a student less' => [fn () => ['delete', "/classes/{$this->class->id}/students/{$this->student->id}", []]],
     'a new task' => [fn () => ['post', "/classes/{$this->class->id}/tasks", ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'Quiz 2', 'maxScore' => 10]]],
     'a changed task' => [fn () => ['patch', "/tasks/{$this->task->id}", ['title' => 'Quiz One', 'updatedAt' => $this->task->fresh()->updated_at->toJSON()]]],
@@ -199,7 +208,7 @@ function classRows(): array
 {
     return array_map(
         fn (string $table) => DB::table($table)->orderBy('id')->get()->toJson(),
-        ['school_classes', 'enrolments', 'tasks', 'scores', 'score_changes', 'class_sessions', 'attendance_marks'],
+        ['school_classes', 'enrolments', 'class_invitations', 'tasks', 'scores', 'score_changes', 'class_sessions', 'attendance_marks'],
     );
 }
 
@@ -234,7 +243,7 @@ it('covers every professor write route', function () {
         ->filter(fn ($route) => preg_match('/\{(class|task|session)\}/', $route->uri()) === 1)
         ->reject(fn ($route) => str_contains($route->uri(), '/grades/'));
 
-    expect($writes)->toHaveCount(14);
+    expect($writes)->toHaveCount(17);
     foreach ($writes as $route) {
         expect($route->gatherMiddleware())->toContain('grades.open');
     }
@@ -245,7 +254,7 @@ it('still hides a finalized class from other professors, and lets its own read i
 
     $this->actingAs(User::factory()->professor()->create())
         ->postJson("/api/classes/{$this->class->id}/join-code")->assertNotFound();
-    foreach (['', '/students', '/attendance', '/score-changes', '/grades'] as $path) {
+    foreach (['', '/students', '/former-students', '/invitations', '/attendance', '/score-changes', '/grades'] as $path) {
         $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}$path")->assertOk();
     }
 });

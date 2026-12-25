@@ -6,6 +6,7 @@ use App\Models\SchoolClass;
 use App\Models\Task;
 use App\Models\User;
 use Closure;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -91,7 +92,8 @@ class GradeStatus
         $students = $class->enrolments()->count();
         $tasks = $class->tasks()->whereNull('enrolment_id')
             ->whereIn('term', $terms)->whereIn('criterion_key', $criteria)
-            ->withCount(['scores as scored_count' => fn ($scores) => $scores->whereNotNull('official_score')])
+            ->withCount(['scores as scored_count' => fn ($scores) => $scores
+                ->whereNotNull('official_score')->whereHas('enrolment')])
             ->get();
 
         return $tasks
@@ -114,13 +116,19 @@ class GradeStatus
     /** How many of the class's questions its professor hasn't acknowledged. */
     public static function unacknowledgedQuestions(SchoolClass $class): int
     {
-        return $class->scoreQuestions()->whereNull('acknowledged_at')->count();
+        return self::openQuestions($class)->whereNull('acknowledged_at')->count();
     }
 
     /** How many of the class's questions have no reply. */
     public static function unansweredQuestions(SchoolClass $class): int
     {
-        return $class->scoreQuestions()->whereNull('replied_at')->count();
+        return self::openQuestions($class)->whereNull('replied_at')->count();
+    }
+
+    /** The questions of the students in the class now: a former student's can't be answered. */
+    private static function openQuestions(SchoolClass $class): HasManyThrough
+    {
+        return $class->scoreQuestions()->whereNull('enrolments.ended_at');
     }
 
     /** The grades move forward only once the professor has read every question (§16). */

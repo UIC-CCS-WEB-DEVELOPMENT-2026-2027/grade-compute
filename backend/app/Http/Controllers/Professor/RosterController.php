@@ -3,90 +3,108 @@
 namespace App\Http\Controllers\Professor;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Professor\AddStudentRequest;
+use App\Http\Resources\FormerStudentResource;
 use App\Http\Resources\RosterEntryResource;
+use App\Models\DeletedStudentAccount;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
-use App\Models\User;
-use App\Support\ClassLinker;
+use App\Support\ClassMembership;
 use App\Support\GradeStatus;
 use App\Support\RuleCopies;
-use App\Support\StudentSubjects;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A professor's class roster (spec/api.md §5.6, spec/roles/professor.md §3):
- * the students with their official scores, adding a registered student by
- * email, and removing one. The class's professor only.
+ * A professor's class roster (spec/api.md §5.6, spec/roles/professor.md §3): the
+ * students with their official scores, removing one, and those who are no longer
+ * in the class. The class's professor only. Students are invited by email
+ * (InvitationController) or join with the class code.
  */
 class RosterController extends Controller
 {
-    public const NO_STUDENT = 'No student account uses this email.';
-
-    public const ALREADY_IN = 'This student is already in this class.';
-
-    public const OWN_SUBJECT = 'This student added this subject themselves. Ask them to join with the class code, so they can link it.';
+    /** What a former student's records read. */
+    private const FORMER_RELATIONS = ['student.profile', 'scores.scoreChanges.changer', 'attendanceMarks.session'];
 
     /** GET /api/classes/{class}/students, ordered by name. */
     public function index(SchoolClass $class): AnonymousResourceCollection
     {
         Gate::authorize('update', $class);
-        $class->load(['tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')]);
-        $roster = $class->enrolments()->with(['student.profile', 'scores'])->get()
-            ->each(fn (Enrolment $enrolment) => $enrolment->setRelation('schoolClass', $class))
-            ->sortBy(fn (Enrolment $enrolment) => mb_strtolower($enrolment->student->name))
-            ->values();
 
-        return RosterEntryResource::collection($roster);
-    }
-
-    /** POST /api/classes/{class}/students: a registered student, by email. */
-    public function store(AddStudentRequest $request, SchoolClass $class): JsonResponse
-    {
-        $student = User::where('email', $request->validated('email'))->where('role', 'student')->first();
-        abort_if($student === null, 404, self::NO_STUDENT);
-
-        $add = function () use ($class, $student) {
-            abort_if($class->enrolments()->where('student_id', $student->id)->exists(), 409, self::ALREADY_IN);
-            abort_if(ClassLinker::ownSubjectFor($student->id, $class->load('subject')) !== null, 409, self::OWN_SUBJECT);
-
-            return $class->enrolments()->create([
-                'student_id' => $student->id,
-                'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
-            ]);
-        };
-        // The student first, then the class, as joining does: a subject they add
-        // at the same moment is seen here, or sees this one.
-        $enrolment = DB::transaction(function () use ($class, $student, $add) {
-            $student->hold();
-
-            return GradeStatus::whileOpen($class, $add);
-        });
-        $enrolment->load(['student.profile', 'scores'])
-            ->setRelation('schoolClass', $class->load(['tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')]));
-
-        return (new RosterEntryResource($enrolment))->response()->setStatusCode(201);
+        return RosterEntryResource::collection(self::entries($class, $class->enrolments()->with(['student.profile', 'scores'])));
     }
 
     /**
-     * DELETE /api/classes/{class}/students/{student}: the enrolment and everything in it.
-     * The student's own subjects keep a rule they can use (RuleCopies).
+     * DELETE /api/classes/{class}/students/{student}: the student leaves the class,
+     * and its records are kept (ClassMembership). The student's own subjects keep a
+     * rule they can use (RuleCopies).
      */
     public function destroy(SchoolClass $class, int $student): Response
     {
         Gate::authorize('update', $class);
-        $enrolment = $class->enrolments()->where('student_id', $student)->first();
-        abort_if($enrolment === null, 404);
-        DB::transaction(function () use ($class, $enrolment) {
-            $enrolment->student->hold();
-            GradeStatus::whileOpen($class, fn () => $enrolment->delete());
-            RuleCopies::keepOwnSubjects($enrolment->student);
+        $user = $class->enrolments()->where('student_id', $student)->firstOrFail()->student()->firstOrFail();
+        DB::transaction(function () use ($class, $user) {
+            $user->hold();
+            GradeStatus::whileOpen($class, fn () => ClassMembership::end(
+                $class->enrolments()->where('student_id', $user->id)->firstOrFail(),
+                'professor',
+            ));
+            RuleCopies::keepOwnSubjects($user);
         });
 
         return response()->noContent();
+    }
+
+    /**
+     * GET /api/classes/{class}/former-students: the students who left or were removed,
+     * with their records, and when students of the class deleted their accounts.
+     */
+    public function former(SchoolClass $class): JsonResponse
+    {
+        Gate::authorize('update', $class);
+        $students = self::entries($class, $class->enrolments()->withEnded()->whereNotNull('ended_at')->with(self::FORMER_RELATIONS));
+
+        return response()->json(['data' => [
+            'students' => FormerStudentResource::collection($students),
+            'deletedAccounts' => $class->deletedStudentAccounts()->latest('id')->get()
+                ->map(fn (DeletedStudentAccount $account) => $account->created_at?->toJSON()),
+        ]]);
+    }
+
+    /**
+     * POST /api/classes/{class}/former-students/{student}/allow: the class code works
+     * again for a student the professor removed.
+     */
+    public function allow(SchoolClass $class, int $student): FormerStudentResource
+    {
+        Gate::authorize('update', $class);
+        $former = GradeStatus::whileOpen($class, function () use ($class, $student) {
+            $former = ClassMembership::former($class, $student) ?? abort(404);
+            ClassMembership::allowBack($former);
+
+            return $former;
+        });
+        $class->load(['tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')]);
+
+        return new FormerStudentResource($former->load(self::FORMER_RELATIONS)->setRelation('schoolClass', $class));
+    }
+
+    /**
+     * The enrolments with the class and its own tasks, ordered by the student's name.
+     *
+     * @return Collection<int, Enrolment>
+     */
+    private static function entries(SchoolClass $class, HasMany $enrolments): Collection
+    {
+        $class->load(['tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')]);
+
+        return $enrolments->get()
+            ->each(fn (Enrolment $enrolment) => $enrolment->setRelation('schoolClass', $class))
+            ->sortBy(fn (Enrolment $enrolment) => mb_strtolower($enrolment->student->name))
+            ->values();
     }
 }

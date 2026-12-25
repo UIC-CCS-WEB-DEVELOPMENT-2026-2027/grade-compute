@@ -57,6 +57,7 @@ class OfficialScoreController extends Controller
     {
         Gate::authorize('update', $class);
         $changes = ScoreChange::query()
+            ->whereHas('score.enrolment')
             ->whereHas('score.task', fn ($task) => $task->where('school_class_id', $class->id)->whereNull('enrolment_id'))
             ->when($request->integer('taskId'), fn ($query, $taskId) => $query->whereHas('score', fn ($score) => $score->where('task_id', $taskId)))
             ->when($request->integer('enrolmentId'), fn ($query, $id) => $query->whereHas('score', fn ($score) => $score->where('enrolment_id', $id)))

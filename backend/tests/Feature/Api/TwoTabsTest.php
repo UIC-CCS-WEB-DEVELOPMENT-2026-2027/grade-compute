@@ -254,8 +254,8 @@ describe("a student's subject", function () {
             'subjectCode' => 'CS777', 'subjectName' => 'Networks', 'professorName' => 'Prof. X', 'programSection' => 'BSCS 1', 'computationRuleId' => $this->rule->id,
         ])],
         'the join code' => [fn (User $student) => $this->actingAs($student)->postJson('/api/enrolments/join', ['joinCode' => $this->class->join_code])],
-        "the professor's roster" => [fn (User $student) => $this->actingAs($this->professor)
-            ->postJson("/api/classes/{$this->class->id}/students", ['email' => $student->email])],
+        'an invitation' => [fn (User $student) => $this->actingAs($student)
+            ->postJson('/api/invitations/'.$this->class->invitations()->create(['email' => $student->email])->id.'/accept')],
     ]);
 });
 

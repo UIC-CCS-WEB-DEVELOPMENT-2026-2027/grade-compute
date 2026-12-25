@@ -46,6 +46,6 @@ class TaskPolicy
 
     private function ownsCustomTask(User $user, Task $task): bool
     {
-        return $user->role === 'student' && $this->is($user, $task->enrolment->student_id);
+        return $user->role === 'student' && $this->is($user, $task->enrolment?->student_id);
     }
 }

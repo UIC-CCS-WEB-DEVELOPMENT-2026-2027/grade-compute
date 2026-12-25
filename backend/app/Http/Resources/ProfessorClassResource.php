@@ -36,6 +36,7 @@ class ProfessorClassResource extends JsonResource
             'attendance' => $this->attendance,
             'officialScoreCount' => Score::whereNotNull('official_score')
                 ->whereHas('task', fn ($tasks) => $tasks->where('school_class_id', $this->id)->whereNull('enrolment_id'))
+                ->whereHas('enrolment')
                 ->count(),
             'status' => $this->status,
             'gradeStatus' => $this->grade_status,

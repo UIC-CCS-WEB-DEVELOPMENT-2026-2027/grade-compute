@@ -42,6 +42,7 @@ function recordsOf(User $professor, User $student): array
         'parentLink' => ParentLink::factory()->create(['student_id' => $student->id])->id,
         'student' => $student->id,
         'studentId' => $student->id,
+        'invitation' => $class->invitations()->create(['email' => User::factory()->create()->email])->id,
     ];
 }
 

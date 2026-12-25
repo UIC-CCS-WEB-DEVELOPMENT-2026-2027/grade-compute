@@ -20,6 +20,8 @@ class ClassQuestionController extends Controller
 {
     public const ALREADY_REPLIED = 'You already replied to this question.';
 
+    public const LEFT = 'This student is no longer in this class.';
+
     /** GET /api/classes/{class}/questions: those not acknowledged first, then the newest */
     public function index(SchoolClass $class): AnonymousResourceCollection
     {
@@ -53,7 +55,8 @@ class ClassQuestionController extends Controller
     }
 
     /**
-     * Saves the answer unless the class's grades are finalized by now.
+     * Saves the answer unless the class's grades are finalized by now, or the student
+     * isn't in the class any more.
      *
      * @param  array<string, mixed>  $columns
      */
@@ -61,6 +64,7 @@ class ClassQuestionController extends Controller
     {
         $isSaved = GradeStatus::whileOpen($question->enrolment->schoolClass, function () use ($question, $columns) {
             $question->refresh();
+            abort_if($question->enrolment->hasEnded(), 403, self::LEFT);
             if ($question->replied_at !== null && $columns !== []) {
                 return false;
             }

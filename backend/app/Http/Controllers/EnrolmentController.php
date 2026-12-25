@@ -8,6 +8,7 @@ use App\Http\Requests\Enrolment\UpdateTargetRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
+use App\Support\ClassMembership;
 use App\Support\RuleCopies;
 use App\Support\Semesters;
 use App\Support\StudentEdits;
@@ -94,8 +95,9 @@ class EnrolmentController extends Controller
     }
 
     /**
-     * DELETE /api/enrolments/{enrolment}, Remove subject (F5). A student-made class
-     * with no other student goes too, with its tasks and its request. A closed
+     * DELETE /api/enrolments/{enrolment}, Remove subject (F5). A professor's class is
+     * left, and its records kept (ClassMembership). A student-made class with no
+     * other student goes with the enrolment, its tasks and its request. A closed
      * subject stays (F27). Their other subjects keep a rule they can use (RuleCopies).
      */
     public function destroy(Request $request, Enrolment $enrolment): Response
@@ -107,8 +109,13 @@ class EnrolmentController extends Controller
             $student->hold();
             StudentEdits::whileOpen($enrolment, function () use ($enrolment) {
                 $class = $enrolment->schoolClass;
+                if ($class->professor_id !== null) {
+                    ClassMembership::end($enrolment, 'student');
+
+                    return;
+                }
                 $enrolment->delete();
-                if ($class->professor_id === null && ! $class->enrolments()->exists()) {
+                if (! $class->enrolments()->exists()) {
                     $class->delete();
                 }
             });

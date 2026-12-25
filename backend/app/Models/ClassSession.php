@@ -40,8 +40,9 @@ class ClassSession extends Model
         return $this->belongsTo(SchoolClass::class);
     }
 
+    /** The marks of the students in the class now, not of those who left it. */
     public function marks(): HasMany
     {
-        return $this->hasMany(AttendanceMark::class);
+        return $this->hasMany(AttendanceMark::class)->whereHas('enrolment');
     }
 }

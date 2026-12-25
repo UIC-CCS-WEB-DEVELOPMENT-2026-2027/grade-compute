@@ -67,9 +67,10 @@ class ScoreQuestion extends Model
         return $this->belongsTo(Task::class);
     }
 
+    /** Also when it has ended: the professor still reads the question (spec/roles/professor.md §16). */
     public function enrolment(): BelongsTo
     {
-        return $this->belongsTo(Enrolment::class);
+        return $this->belongsTo(Enrolment::class)->withEnded();
     }
 
     /** Its evidence, without the content: that is read one file at a time. */

@@ -18,8 +18,10 @@ class ScoreChangePolicy
     public function view(User $user, ScoreChange $change): Response
     {
         $enrolment = $change->score->enrolment;
-        $visible = ($user->role === 'student' && $this->is($user, $enrolment->student_id))
-            || $this->teaches($user, $enrolment->schoolClass);
+        // Null when the student isn't in the class any more: only the class's former
+        // students (GET /api/classes/{class}/former-students) show its history then.
+        $visible = $enrolment !== null && (($user->role === 'student' && $this->is($user, $enrolment->student_id))
+            || $this->teaches($user, $enrolment->schoolClass));
 
         return $visible ? Response::allow() : $this->hidden();
     }
