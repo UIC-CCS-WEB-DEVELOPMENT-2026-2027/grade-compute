@@ -378,7 +378,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-155 · Sign-in answers a malformed email with a normal error
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-login-malformed-email
 - Areas: backend-config (`backend/app/Providers/AppServiceProvider.php`)
 - Spec: T-JM-44, RT-8 (owner approved, 2026-12-25). `spec/api.md` §3 and §4. No spec change
 - Done when: `POST /api/login` answers 422 when the email isn't text, the attempt counts toward the sign-in limit, and Pest tests cover it
