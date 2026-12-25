@@ -1349,7 +1349,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-160 · Update axios for GHSA-26pv-57r2-4g6r
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_chore-update-axios
 - Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps)
 - Spec: T-JM-44, RT-12 (owner approved, 2026-12-25). An approved package updated; no new dependency and no spec change
 - Done when: `npm audit` reports nothing in `frontend/`, and lint, format check, build, the bundle check, the tests and the end-to-end tests pass
