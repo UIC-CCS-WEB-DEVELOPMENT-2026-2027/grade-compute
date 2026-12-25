@@ -3,6 +3,7 @@
 // A professor invites students by email, and they join only by accepting
 // (spec/api.md §5.3 and §5.6, spec/roles/professor.md §3, F4, T-JM-161).
 
+use App\Http\Middleware\CountTriesFirst;
 use App\Models\ClassInvitation;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
@@ -12,7 +13,6 @@ use App\Models\User;
 use App\Support\ClassMembership;
 use App\Support\StudentSubjects;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 
 uses(RefreshDatabase::class);
 
@@ -251,7 +251,7 @@ describe('answering', function () {
     });
 
     it('says when the semester has ended', function () {
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware(CountTriesFirst::class);
         $this->class->update(['semester' => 'first', 'academic_year' => '2025-2026']);
         $this->actingAs($this->student)->getJson("/api/classes/join/{$this->class->join_code}")
             ->assertOk()->assertJsonPath('data.semesterEnded', true);

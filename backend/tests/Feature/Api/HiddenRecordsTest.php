@@ -4,6 +4,7 @@
 // (spec/api.md §2), on every route that takes a record's id: the same status and
 // the same words, so ids can't be tried out to learn what the app holds.
 
+use App\Http\Middleware\CountTriesFirst;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\ParentLink;
@@ -13,7 +14,6 @@ use App\Models\StudentGuardian;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
@@ -47,7 +47,7 @@ function recordsOf(User $professor, User $student): array
 }
 
 it('answers the same for a hidden record as for a missing one', function (string $role) {
-    $this->withHeader('Origin', 'http://localhost:5173')->withoutMiddleware(ThrottleRequests::class);
+    $this->withHeader('Origin', 'http://localhost:5173')->withoutMiddleware(CountTriesFirst::class);
     config(['app.debug' => false]);
     $hidden = recordsOf(User::factory()->professor()->create(), User::factory()->create());
     $caller = User::factory()->create(['role' => $role]);
