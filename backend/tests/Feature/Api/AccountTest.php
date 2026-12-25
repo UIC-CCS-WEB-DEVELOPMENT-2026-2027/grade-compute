@@ -71,6 +71,17 @@ describe('PUT /api/user/password', function () {
             ->and(DB::table('sessions')->where('id', $someoneElse)->exists())->toBeTrue();
     });
 
+    it('keeps the spaces around both passwords', function () {
+        $this->user->update(['password' => ' Secret#123 ']);
+
+        $this->actingAs($this->user)->putJson('/api/user/password', [
+            'currentPassword' => ' Secret#123 ',
+            'password' => ' Better#456 ',
+            'passwordConfirmation' => ' Better#456 ',
+        ])->assertNoContent();
+        expect(Hash::check(' Better#456 ', $this->user->fresh()->password))->toBeTrue();
+    });
+
     it('needs the current password', function () {
         $this->actingAs($this->user)->putJson('/api/user/password', [
             'currentPassword' => 'Wrong#123',
