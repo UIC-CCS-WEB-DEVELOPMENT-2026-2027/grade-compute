@@ -161,6 +161,7 @@ describe('answering', function () {
             'subjectName' => $this->class->subject->subject_name,
             'professorName' => 'Prof. Santos',
             'professorEmail' => 'santos@faculty.edu',
+            'professorVerified' => false,
             'programSection' => $this->class->program_section,
             'semester' => $this->class->semester,
             'academicYear' => $this->class->academic_year,

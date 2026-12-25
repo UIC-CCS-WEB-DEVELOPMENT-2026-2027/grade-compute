@@ -54,6 +54,10 @@ class AppServiceProvider extends ServiceProvider
         // Shared by changing the password and deleting the account: both check it.
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)
             ->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('professor-code', fn (Request $request) => [
+            Limit::perMinute(5)->by('minute|'.$request->user()?->id),
+            Limit::perDay(20)->by('day|'.$request->user()?->id),
+        ]);
         RateLimiter::for('join', fn (Request $request) => Limit::perMinute(5)
             ->by($request->user()?->id ?: $request->ip()));
         // Counted apart from `join`, the preview, so looking at a class doesn't use up a join.

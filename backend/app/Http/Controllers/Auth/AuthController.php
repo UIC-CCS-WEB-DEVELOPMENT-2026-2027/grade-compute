@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Profile;
 use App\Models\User;
+use App\Support\ProfessorVerification;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,10 @@ class AuthController extends Controller
                 // Only real choices, as PATCH /api/profile keeps them.
                 'display_preferences' => array_filter($data['displayPreferences'] ?? []) ?: null,
             ]);
+            // RegisterRequest let only the right code through.
+            if ($data['role'] === 'professor' && filled($data['professorCode'] ?? null)) {
+                ProfessorVerification::verify($user);
+            }
 
             return $user;
         });

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
 use App\Http\Controllers\GuardianController;
@@ -46,12 +47,16 @@ Route::middleware(EnsureFromOwnSite::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
+Route::get('/register/options', [VerificationController::class, 'options']);
+
 // Signed in, as the account the tab shows (EnsureSameAccount) and with a usable
 // account (spec/api.md §2). An account that must change its password can only reach
 // the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
 Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
+    Route::post('/user/verification', [VerificationController::class, 'store'])
+        ->middleware(['role:professor', 'throttle:professor-code']);
 
     // Settings: profile and photo (§5.2)
     Route::get('/profile', [ProfileController::class, 'show']);

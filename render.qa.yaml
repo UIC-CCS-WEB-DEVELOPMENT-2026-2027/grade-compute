@@ -62,6 +62,9 @@ services:
           # first (docs/qa/SETUP.md §9).
           - key: ORIGIN_SECRET
             sync: false
+          # The code that verifies professors; optional (docs/qa/SETUP.md §11).
+          - key: PROFESSOR_CODE
+            sync: false
           - key: SESSION_DRIVER
             value: database
           - key: SESSION_SECURE_COOKIE

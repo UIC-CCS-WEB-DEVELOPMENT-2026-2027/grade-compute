@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
+use App\Support\ProfessorVerification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -39,7 +40,8 @@ class ProfileController extends Controller
     }
 
     /**
-     * PATCH /api/profile: only the fields sent change. The name is the account's.
+     * PATCH /api/profile: only the fields sent change. The name is the account's; a
+     * professor who changes it has to be verified again (SPEC.md §6, T-JM-171).
      */
     public function update(UpdateProfileRequest $request): ProfileResource
     {
@@ -49,7 +51,12 @@ class ProfileController extends Controller
 
         DB::transaction(function () use ($profile, $data) {
             if (array_key_exists('name', $data)) {
-                $profile->user->update(['name' => trim($data['name'])]);
+                $account = $profile->user;
+                $account->hold();
+                $account->refresh()->update(['name' => trim($data['name'])]);
+                if ($account->wasChanged('name')) {
+                    ProfessorVerification::clear($account);
+                }
             }
             $changes = [];
             foreach (self::COLUMNS as $field => $column) {

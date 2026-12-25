@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\User;
+use App\Support\ProfessorVerification;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +29,10 @@ class UserResource extends JsonResource
             'mustChangePassword' => $this->must_change_password,
             // Asked of the database, so the photo itself isn't loaded.
             'hasPhoto' => $this->profile()->whereNotNull('photo')->exists(),
+            ...$this->role === 'professor' ? [
+                'isVerified' => $this->verified_at !== null,
+                'canVerify' => ProfessorVerification::isOffered(),
+            ] : [],
         ];
     }
 }
