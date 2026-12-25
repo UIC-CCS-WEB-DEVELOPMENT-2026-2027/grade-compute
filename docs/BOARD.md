@@ -943,7 +943,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-164 · Terms a class doesn't show don't count in the final grade
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_feat-hidden-terms
 - Areas: professor; term-records (`frontend/src/lib/grades.js`); subjects; parent; backend-api; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-25. `spec/roles/professor.md` §8; `spec/grading-rules.md`. Through the protocol. Found in T-JM-44's follow-up; a professor can meet it in normal use. Nothing is deleted: switching the periods back shows the terms again
 - Done when:
