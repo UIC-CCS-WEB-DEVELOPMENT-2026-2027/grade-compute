@@ -81,6 +81,29 @@ describe('registering', function () {
         ($this->register)(['professorCode' => 'short'])->assertUnprocessable()->assertJsonValidationErrors('professorCode');
     });
 
+    it('allows twenty wrong codes a day from one address, and still registers without one', function () {
+        foreach (range(1, 20) as $n) {
+            ($this->register)(['professorCode' => "wrong-code-$n"])->assertUnprocessable();
+            $this->travel(13)->seconds();
+        }
+        ($this->register)(['professorCode' => PROFESSOR_CODE])->assertTooManyRequests();
+        $this->travel(61)->seconds();
+        ($this->register)(['professorCode' => PROFESSOR_CODE])->assertTooManyRequests();
+        ($this->register)()->assertCreated();
+
+        $this->app['auth']->forgetGuards();
+        $this->travel(1)->days();
+        ($this->register)(['professorCode' => PROFESSOR_CODE, 'email' => 'ana@faculty.edu'])->assertCreated();
+    });
+
+    it('counts only wrong codes toward the day', function () {
+        foreach (range(1, 25) as $n) {
+            ($this->register)(['professorCode' => PROFESSOR_CODE, 'email' => 'not an email'])->assertUnprocessable();
+            $this->travel(13)->seconds();
+        }
+        ($this->register)(['professorCode' => PROFESSOR_CODE])->assertCreated();
+    });
+
     it('ignores it for another role', function (string $role) {
         ($this->register)(['role' => $role, 'professorCode' => PROFESSOR_CODE])
             ->assertCreated()
