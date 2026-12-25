@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\ComputationRule;
 use App\Models\QaAssignment;
 use App\Models\QaTester;
 use App\Models\Subject;
@@ -13,6 +14,7 @@ use App\Support\Qa\QaRoster;
 use App\Support\Qa\QaSite;
 use App\Support\Qa\TaskList;
 use App\Support\Qa\TaskLoader;
+use App\Support\SavedRules;
 use Database\Seeders\DemoRosterSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
@@ -190,6 +192,26 @@ Artisan::command('subject:rename {code} {name} {--new-code= : The right code} {-
 
     return 0;
 })->purpose('Fix the code or name of a subject on every class that uses it');
+
+// Grading rules saved before a check was added (T-JM-162). It only reads: the owner
+// decides what to do with each one it lists.
+Artisan::command('rules:check', function () {
+    $count = 0;
+    $wrong = 0;
+    foreach (ComputationRule::query()->withCount('schoolClasses')->orderBy('id')->lazy() as $rule) {
+        $count++;
+        $problem = SavedRules::problem($rule);
+        if ($problem === null) {
+            continue;
+        }
+        $wrong++;
+        $owner = $rule->user_id === null ? 'a template' : "owned by account {$rule->user_id}";
+        $this->warn("Rule {$rule->id} \"{$rule->rule_name}\" ($owner, used by {$rule->school_classes_count} classes): $problem");
+    }
+    $this->info(($wrong === 0 ? "All $count rules fit" : "$wrong of $count rules don't fit").' in the database '.DB::connection()->getDatabaseName().'.');
+
+    return $wrong === 0 ? 0 : 1;
+})->purpose("List the saved grading rules that the app wouldn't save today");
 
 // Deletes activity log entries and deactivated student and parent accounts
 // two years on (spec/data-model.md §5, SPEC.md §6). Where Laravel's scheduler

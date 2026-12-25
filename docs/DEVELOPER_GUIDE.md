@@ -72,6 +72,10 @@ Each one says whose account and which database it will change, and asks first. T
 typed twice, hidden. Give it to the person privately; they must choose their own when they next
 sign in. Every change goes in the `audit_logs` table.
 
+`php artisan rules:check` changes nothing. It lists the saved grading rules that the app wouldn't
+save today, each with the reason, for example a rule saved before a check was added. A subject with
+a rule that can't be read shows a message instead of its grades until its owner fixes the rule.
+
 **On the live site (the owner only).** Render's free plan has no shell, so the commands run on
 your computer against the hosted database:
 
