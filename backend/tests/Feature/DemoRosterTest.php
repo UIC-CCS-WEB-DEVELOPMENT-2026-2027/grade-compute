@@ -241,7 +241,14 @@ describe('docker/start.sh', function () {
     it('runs it after the seed data', function () {
         $script = file_get_contents(base_path('docker/start.sh'));
 
-        expect(strpos($script, "\nphp artisan app:demo-roster"))->toBeGreaterThan(strpos($script, "\nphp artisan app:seed-if-empty"));
+        expect(strpos($script, "\nartisan app:demo-roster"))->toBeGreaterThan(strpos($script, "\nartisan app:seed-if-empty"));
+    });
+
+    it('runs every step before Apache as www-data, not root', function () {
+        $script = file_get_contents(base_path('docker/start.sh'));
+
+        expect($script)->toContain('runuser -u www-data -- php artisan "$@"')
+            ->and($script)->not->toMatch('/^\s*php artisan/m');
     });
 
     it('adds the roster after an empty database is seeded', function () {

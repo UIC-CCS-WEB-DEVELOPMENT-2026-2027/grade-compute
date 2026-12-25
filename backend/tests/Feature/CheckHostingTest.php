@@ -26,8 +26,8 @@ it('needs no secret on a developer\'s machine', function () {
 });
 
 it('is the first thing the hosted start runs', function () {
-    $commands = array_values(preg_grep('/^php artisan/', file(base_path('docker/start.sh'), FILE_IGNORE_NEW_LINES)));
+    $commands = array_values(preg_grep('/^artisan /', file(base_path('docker/start.sh'), FILE_IGNORE_NEW_LINES)));
 
-    expect($commands[0])->toBe('php artisan app:check-hosting')
+    expect($commands[0])->toBe('artisan app:check-hosting')
         ->and(file_get_contents(base_path('docker/start.sh')))->toContain("\nset -e\n");
 });
