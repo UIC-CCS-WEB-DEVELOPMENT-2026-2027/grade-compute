@@ -971,16 +971,32 @@ spec, and adds React screens and the API endpoints behind them.
   - to be decided with the owner: what a parent's list shows for a name-and-number request, what happens when two accounts have the same student number, and how soon a declined parent can ask again
   - a declined request's export and list show nothing more about the student than the parent typed; Pest tests cover each
 
-### T-JM-171 · Students and parents see whether a professor is verified
+### T-JM-171 · Students and parents see a professor's email and whether they're verified
 
-- State: proposed
-- Areas: professor; subjects; parent; backend-data (LOCK-data); backend-api; settings; auth; SPEC.md, spec/ (LOCK-spec)
-- Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F1; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md` where a professor's name shows. Through the protocol. Verifying needs neither an administrator role nor a server command (owner decision, 2026-12-25); how it works is still to be decided with the owner
+- State: todo
+- Areas: professor; subjects; parent; backend-data (LOCK-data); backend-api; settings; auth; backend-config; `render.yaml`, `render.qa.yaml`; SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F1; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md` where a professor's name shows. Through the protocol. Verifying needs neither an administrator role nor a server command (owner decision, 2026-12-25); a professor code does it, and the professor's email always shows (owner decision, 2026-12-25)
 - Done when:
-  - a professor becomes verified the way the owner chooses, without an administrator role or a server command, and the change is written to `audit_logs`
+  - students and linked parents see the professor's email beside their name, verified or not
+  - the owner sets a professor code in Render's settings. A professor who types it, when registering or in Settings, is verified at once; tries are limited, and the change is written to `audit_logs`
+  - changing the code in Render stops the old one and leaves verified professors as they are; with no code set, the app doesn't offer the field
   - until then the professor can use everything, and students and linked parents see "Not verified" beside their name on the invitation, the class preview, the subject and its grades (exact wording with the spec text)
   - a professor who changes their name has to be verified again
   - the seeded professor is verified; the steps are written down; Pest and component tests cover them
+
+### T-JM-173 · Verified professors vouch for a colleague
+
+- State: proposed
+- Areas: to be set with its spec (likely professor, backend-api, backend-data with LOCK-data; SPEC.md with LOCK-spec)
+- Spec: for later consideration (owner, 2026-12-25). Another way to verify a professor, after T-JM-171's professor code
+- Done when: to be specified with the owner: who can vouch, how it is taken back, and what the record shows
+
+### T-JM-174 · Professors confirm a school email
+
+- State: proposed
+- Areas: to be set with its spec (likely auth, settings, backend-api, backend-config, backend-data with LOCK-data; SPEC.md with LOCK-spec)
+- Spec: for later consideration (owner, 2026-12-25). Another way to verify a professor, after T-JM-171. The app can't send email yet, and the school's students must not share the professors' email domain
+- Done when: to be specified with the owner: the email service, the school domains, and what happens to professors verified by code
 
 ## accessibility
 
