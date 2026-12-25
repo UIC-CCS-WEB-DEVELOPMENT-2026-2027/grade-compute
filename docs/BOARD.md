@@ -361,7 +361,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-153 · Deactivating an account signs it out everywhere
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-deactivation
 - Areas: backend-api (`backend/app/Support/AccountActions.php`, `backend/app/Http/Middleware/EnsureAccountIsUsable.php`)
 - Spec: T-JM-44, RT-2 (owner approved, 2026-12-25). `SPEC.md` §6 (server commands), `spec/api.md` §2. No spec change expected. The details are in the owner's private report, not here
 - Done when:
