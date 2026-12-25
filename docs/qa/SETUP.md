@@ -181,3 +181,27 @@ The values differ, or the front end was deployed before step 2.
 
 **To change the secret,** delete it in Render, change it in Vercel, redeploy the front end, then add
 the new value in Render.
+
+## 10. Deploys wait for CI (T-JM-172)
+
+Production and the test site both deploy from `main`, and nothing should get there with failing
+checks. Two settings see to that:
+
+- **GitHub:** the ruleset `main: CI required` (**Settings → Rules → Rulesets**) takes changes to
+  `main` only through a pull request whose three CI jobs passed: "Lint, format, build and test",
+  "Back end format, test and audit" and "End-to-end tests". It also blocks force pushes and deleting
+  `main`. If a job in `.github/workflows/ci.yml` is renamed or added, change its name here too:
+  otherwise every pull request waits for a check that never comes.
+- **Render:** `autoDeployTrigger: checksPass` in `render.yaml` and `render.qa.yaml`. After a merge,
+  the API deploys only once CI has passed on `main` itself, so it goes live some minutes later than
+  before. If a check fails, the old version keeps running.
+
+**Check it once for each service,** after the pull request that adds this is merged: in Render,
+**Settings → Build & Deploy → Auto-Deploy** says "After CI Checks Pass". If it doesn't, the
+Blueprint hasn't synced: choose it there by hand.
+
+**The front end goes first.** Vercel deploys on the merge and doesn't wait for CI on `main`, so for a
+few minutes the new front end talks to the old API. A change to both still has to work with the API's
+previous version, or be merged in two steps.
+
+**To deploy without waiting,** in an emergency: in Render, **Manual Deploy → Deploy latest commit**.
