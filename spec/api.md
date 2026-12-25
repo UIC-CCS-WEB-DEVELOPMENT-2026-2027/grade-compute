@@ -53,7 +53,7 @@ Too many requests answer 429 with a `Retry-After` header.
 | --- | --- |
 | 5 a minute per email and IP address | `POST /api/login` |
 | 5 a minute per IP address | `POST /api/register` |
-| 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}` |
+| 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[BUILT]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
 
