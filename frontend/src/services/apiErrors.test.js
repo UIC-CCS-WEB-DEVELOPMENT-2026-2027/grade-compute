@@ -81,6 +81,7 @@ describe("describeApiError", () => {
         [419, "Your session has ended. Sign in again to continue."],
         [403, "You don't have access to this."],
         [404, "This doesn't exist any more."],
+        [413, "This is too large to send. Send less at once."],
         [429, "Too many attempts. Try again in a minute."],
         [500, "Something went wrong on our side. Try again."],
         [503, "Something went wrong on our side. Try again."],
