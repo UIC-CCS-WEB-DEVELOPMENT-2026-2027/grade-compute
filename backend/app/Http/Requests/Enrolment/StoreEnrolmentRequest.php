@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests\Enrolment;
 
-use App\Models\ComputationRule;
 use App\Support\StudentSubjects;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 /**
@@ -75,9 +73,8 @@ class StoreEnrolmentRequest extends FormRequest
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
-            $rule = ComputationRule::find($this->input('computationRuleId'));
-            if ($rule === null || Gate::denies('view', $rule)) {
-                $validator->errors()->add('computationRuleId', 'Choose a grading rule for this subject.');
+            if (! StudentSubjects::canUseRule($this->user(), $this->input('computationRuleId'))) {
+                $validator->errors()->add('computationRuleId', StudentSubjects::CHOOSE_RULE);
             }
             if (StudentSubjects::hasCode($this->user(), $this->input('subjectCode'))) {
                 $validator->errors()->add('subjectCode', StudentSubjects::ALREADY_HAS_CODE);
