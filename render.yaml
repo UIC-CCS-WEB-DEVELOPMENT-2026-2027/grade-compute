@@ -11,7 +11,8 @@ services:
       rootDir: backend
       region: singapore
       plan: free
-      autoDeployTrigger: commit
+      # A commit on main deploys only once its CI checks have all passed.
+      autoDeployTrigger: checksPass
       healthCheckPath: /up
       envVars:
           # Laravel in production: no error details on screen (OWASP A02),
