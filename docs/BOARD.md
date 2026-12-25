@@ -954,7 +954,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-165 · A professor never learns a student's own scores
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-private-scores
 - Areas: backend-api (`UpdateClassTaskRequest`, `SaveClassRecordRequest`, `RosterEntryResource`); professor; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; `spec/roles/professor.md` §5, whose maximum check changes through the protocol
 - Done when:
