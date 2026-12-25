@@ -1274,7 +1274,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-166 · Logging out and switching accounts always do what the screen says
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-logout-and-accounts
 - Areas: shared (`frontend/src/services/auth.js`, `apiCache.js`); layout; settings; backend-api (one check of the account a tab shows); SPEC.md, spec/ (LOCK-spec, if the kept answers' wording changes)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 and §6; `spec/data-model.md` §5 (the two describe the kept answers differently, so the owner picks one)
 - Done when:
