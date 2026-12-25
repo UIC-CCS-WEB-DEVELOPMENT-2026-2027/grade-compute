@@ -220,7 +220,12 @@ onSessionExpired(() => setSession(SIGNED_OUT));
 
 // The API refused a request because another account is signed in by now: this
 // tab shows that one.
-onAccountChanged(({ isWrite }) => {
+onAccountChanged(({ isWrite, isLate }) => {
+    // The new account is already on screen: only a save still has to be told.
+    if (isLate) {
+        if (isWrite && session.user) setSession({ ...session, wasRefused: true });
+        return;
+    }
     if (isWrite) saveWasRefused = true;
     if (!loading) loadSession({ force: true });
 });

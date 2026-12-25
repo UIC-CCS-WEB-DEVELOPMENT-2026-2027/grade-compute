@@ -206,6 +206,25 @@ describe("a tab that shows another account", () => {
         expect(getSession()).toMatchObject({ user: other, wasRefused: false });
     });
 
+    it("says so too when the refusal comes after the other account shows", async () => {
+        let answer;
+        fakeApi({
+            "GET /user": () => ({ data: other }),
+            "GET /rules": refusal,
+            "PATCH /profile": () => new Promise((done) => (answer = () => done(refusal()))),
+        });
+        const save = api.patch("/profile", {});
+        await vi.waitFor(() => expect(answer).toBeTruthy());
+        await expect(api.get("/rules")).rejects.toThrow();
+        await vi.waitFor(() =>
+            expect(getSession()).toMatchObject({ user: other, wasRefused: false }),
+        );
+
+        answer();
+        await expect(save).rejects.toThrow();
+        expect(getSession()).toMatchObject({ user: other, wasRefused: true });
+    });
+
     it("says nothing after a refused read", async () => {
         fakeApi({ "GET /rules": refusal, "GET /user": () => ({ data: other }) });
         await expect(api.get("/rules")).rejects.toThrow();

@@ -1,6 +1,6 @@
 // One class invitation (F4, T-JM-161): who sent it and for which class. Review
 // opens the class as its code would, to join it or decline.
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { EyeIcon, MailIcon, XIcon } from "lucide-react";
 import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -28,7 +28,7 @@ import { JoinButton } from "./JoinButton";
 const GONE = "This invitation isn't there any more.";
 
 // invitation: GET /api/invitations' entry. isOpen: the one being looked at;
-// onOpen() asks for it. onJoined(enrolment), onDeclined().
+// onOpen() asks for it. onJoined(enrolment, semesterEnded), onDeclined().
 export function InvitationCard({ invitation, isOpen, onOpen, onJoined, onDeclined }) {
     const id = useId();
     const isSimple = useSimpleView();
@@ -39,7 +39,7 @@ export function InvitationCard({ invitation, isOpen, onOpen, onJoined, onDecline
     const joining = useJoinClass({
         read: previewInvitation,
         send: acceptInvitation,
-        onJoined,
+        onJoined: (enrolment) => onJoined(enrolment, joining.found.semesterEnded),
         // Cancelled, or the student joined with the code meanwhile.
         onRefused: (error) => {
             if (error.status !== 404 && error.status !== 409) return false;
@@ -48,6 +48,13 @@ export function InvitationCard({ invitation, isOpen, onOpen, onJoined, onDecline
         },
     });
     const found = isOpen ? joining.found : null;
+    const titleRef = useRef(null);
+    const isFound = Boolean(found);
+
+    // Review is gone once the class shows, so the keyboard's place moves to it.
+    useEffect(() => {
+        if (isFound) titleRef.current?.focus();
+    }, [isFound]);
 
     async function handleDecline() {
         const result = await decline.run();
@@ -108,7 +115,7 @@ export function InvitationCard({ invitation, isOpen, onOpen, onJoined, onDecline
                 )}
             </div>
 
-            {isOpen && <FoundClass joining={joining} />}
+            {isOpen && <FoundClass joining={joining} titleRef={titleRef} />}
             {refusal && (
                 <p role="alert" className="m-0 type-small text-destructive">
                     {refusal}

@@ -20,7 +20,8 @@
 //   and the handler registered with onAccountChanged shows that account
 //   (spec/api.md §6, T-JM-166).
 // - A refusal of a request sent before a newer sign-in or sign-out says
-//   nothing about the account now on screen, so it calls no handler.
+//   nothing about the account now on screen, so it calls no handler. Only a
+//   save refused for another account does (isLate): the user still has to know.
 import axios from "axios";
 import {
     clearCache,
@@ -82,8 +83,8 @@ export function onSessionExpired(handler) {
     };
 }
 
-// handler({ isWrite }) runs when the API refused a request because another
-// account is signed in on this browser.
+// handler({ isWrite, isLate }) runs when the API refused a request because
+// another account is signed in on this browser. isLate: that account shows by now.
 export function onAccountChanged(handler) {
     accountChangedHandler = handler;
 }
@@ -162,12 +163,8 @@ api.interceptors.response.use(
             csrfReady = false;
             if (!config.skipSessionRedirect && isForThisAccount) sessionExpiredHandler?.();
         }
-        if (
-            status === 409 &&
-            isForThisAccount &&
-            error.response.data?.message === ACCOUNT_CHANGED
-        ) {
-            accountChangedHandler?.({ isWrite: !isRead(config) });
+        if (status === 409 && error.response.data?.message === ACCOUNT_CHANGED) {
+            accountChangedHandler?.({ isWrite: !isRead(config), isLate: !isForThisAccount });
         }
         throw error;
     },
