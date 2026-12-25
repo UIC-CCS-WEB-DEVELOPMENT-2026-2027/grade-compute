@@ -399,7 +399,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-158 · Safer headers and start steps in the API's image
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-api-image-headers
 - Areas: backend-config (`backend/Dockerfile`, `backend/docker/`)
 - Spec: T-JM-44, RT-11, RT-16 and RT-17 (owner approved, 2026-12-25). No spec change
 - Done when: the API's answers no longer name the PHP and Apache versions; answers sent straight from the API carry `X-Content-Type-Options: nosniff` and `Referrer-Policy`; the start steps run as `www-data` where they can; all checked on the image locally
