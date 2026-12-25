@@ -10,6 +10,7 @@ use App\Models\ComputationRule;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\GradeStatus;
+use App\Support\RuleCopies;
 use App\Support\RuleSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -90,23 +91,13 @@ class RuleController extends Controller
 
     /**
      * POST /api/rules/{rule}/duplicate: a copy owned by the caller, named as
-     * getCopyName does: "Name (Copy)", then "(Copy 2)" and on.
+     * getCopyName does (App\Support\RuleCopies).
      */
     public function duplicate(Request $request, ComputationRule $rule): JsonResponse
     {
         Gate::authorize('duplicate', $rule);
         $user = $request->user();
-
-        $copy = ComputationRule::create([
-            'user_id' => $user->id,
-            'rule_name' => self::copyName($user, $rule->rule_name),
-            'tags' => $rule->tags,
-            'schools' => $rule->schools,
-            'criteria' => $rule->criteria,
-            'effective_multipliers' => $rule->effective_multipliers,
-            'settings' => $rule->settings,
-            'copied_from_rule_id' => $rule->id,
-        ]);
+        $copy = RuleCopies::make($user, $rule);
 
         return (new RuleResource($copy->load(self::usageFor($user))))->response()->setStatusCode(201);
     }
@@ -178,20 +169,5 @@ class RuleController extends Controller
             'effective_multipliers' => $data['effectiveMultipliers'],
             'settings' => RuleSettings::normalize($data['settings'] ?? null),
         ];
-    }
-
-    /**
-     * "Name (Copy)", or the first "(Copy n)" the user doesn't already see. The name
-     * is shortened if need be, so the copy's fits the column's 100 characters.
-     */
-    private static function copyName(User $user, string $name): string
-    {
-        $named = fn (string $suffix) => mb_substr($name, 0, 100 - mb_strlen($suffix)).$suffix;
-        $candidate = $named(' (Copy)');
-        for ($number = 2; ComputationRule::nameTaken($user, $candidate); $number++) {
-            $candidate = $named(" (Copy $number)");
-        }
-
-        return $candidate;
     }
 }
