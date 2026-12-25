@@ -50,7 +50,7 @@ class RosterController extends Controller
         $student = User::where('email', $request->validated('email'))->where('role', 'student')->first();
         abort_if($student === null, 404, self::NO_STUDENT);
 
-        $enrolment = GradeStatus::whileOpen($class, function () use ($class, $student) {
+        $add = function () use ($class, $student) {
             abort_if($class->enrolments()->where('student_id', $student->id)->exists(), 409, self::ALREADY_IN);
             abort_if(ClassLinker::ownSubjectFor($student->id, $class->load('subject')) !== null, 409, self::OWN_SUBJECT);
 
@@ -58,6 +58,13 @@ class RosterController extends Controller
                 'student_id' => $student->id,
                 'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
             ]);
+        };
+        // The student first, then the class, as joining does: a subject they add
+        // at the same moment is seen here, or sees this one.
+        $enrolment = DB::transaction(function () use ($class, $student, $add) {
+            $student->hold();
+
+            return GradeStatus::whileOpen($class, $add);
         });
         $enrolment->load(['student.profile', 'scores'])
             ->setRelation('schoolClass', $class->load(['tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')]));

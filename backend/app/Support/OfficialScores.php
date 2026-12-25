@@ -47,7 +47,8 @@ class OfficialScores
     /**
      * Whether the official score changed since the cell was loaded with `updatedAt`
      * (null: it had no score). The student's own score is in the same row and moves
-     * its `updated_at` too, but it never stops the professor's save.
+     * its `updated_at` too, but it never stops the professor's save. A time later
+     * than the row's own never came from the cell, so it counts as changed.
      */
     public static function isStale(?Score $score, ?string $updatedAt): bool
     {
@@ -58,7 +59,7 @@ class OfficialScores
             return true;
         }
         $loadedAt = $updatedAt === null ? null : rescue(fn () => Carbon::parse($updatedAt), report: false);
-        if ($updatedAt !== null && $loadedAt === null) {
+        if ($updatedAt !== null && ($loadedAt === null || $score->updated_at?->lt($loadedAt) !== false)) {
             return true;
         }
 

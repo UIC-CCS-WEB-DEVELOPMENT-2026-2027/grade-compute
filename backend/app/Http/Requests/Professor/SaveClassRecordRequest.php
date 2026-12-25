@@ -3,12 +3,14 @@
 namespace App\Http\Requests\Professor;
 
 use App\Http\Controllers\Professor\AttendanceController;
+use App\Http\Requests\Concerns\ChecksAgain;
 use App\Http\Requests\Enrolment\StoreCustomTaskRequest;
 use App\Models\AttendanceMark;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Support\ScoreText;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
@@ -33,13 +35,21 @@ use Illuminate\Validation\Validator;
  */
 class SaveClassRecordRequest extends FormRequest
 {
+    use ChecksAgain;
+
     public const MAX_TASKS = 100;
 
     public const NOT_IN_CLASS = 'This score is not in this class.';
 
     public const TASK_NOT_IN_CLASS = 'This task is not in this class.';
 
+    public const TASK_TWICE = 'This task is in this save twice.';
+
     public const TASK_DELETED = 'This task is deleted in this save.';
+
+    public const SESSION_NOT_IN_CLASS = 'This session is not in this class.';
+
+    public const MARK_TWICE = 'This mark is in this save twice.';
 
     public const SESSION_DELETED = 'This session is deleted in this save.';
 
@@ -70,7 +80,7 @@ class SaveClassRecordRequest extends FormRequest
 
         return [
             'tasks' => ['present', 'array', 'max:'.self::MAX_TASKS],
-            'tasks.*.id' => ['present', 'nullable', 'integer'],
+            'tasks.*.id' => ['present', 'nullable', 'integer:strict'],
             'tasks.*.key' => ['nullable', 'string', 'max:60'],
             'tasks.*.term' => ['required', Rule::in(Task::TERMS)],
             'tasks.*.criterionKey' => ['required', 'string', Rule::in($class->computationRule->leafIds())],
@@ -79,13 +89,13 @@ class SaveClassRecordRequest extends FormRequest
             'tasks.*.maxScore' => ['required', 'integer', 'min:1', 'max:'.StoreCustomTaskRequest::MAX_SCORE_LIMIT],
             'tasks.*.updatedAt' => ['present', 'nullable', 'string'],
             'deletedTasks' => ['sometimes', 'array', 'max:'.$class->tasks()->whereNull('enrolment_id')->count()],
-            'deletedTasks.*.id' => ['required', 'integer'],
+            'deletedTasks.*.id' => ['required', 'integer:strict', 'distinct'],
             'deletedTasks.*.updatedAt' => ['present', 'nullable', 'string'],
             'deletedSessions' => ['sometimes', 'array', 'max:'.$class->sessions()->count()],
-            'deletedSessions.*.id' => ['required', 'integer'],
+            'deletedSessions.*.id' => ['required', 'integer:strict'],
             'scores' => ['present', 'array', 'max:'.$this->sheetCells($class)],
-            'scores.*.taskId' => ['required'],
-            'scores.*.enrolmentId' => ['required', 'integer'],
+            'scores.*.taskId' => ['required', $this->idOrKey(self::NOT_IN_CLASS)],
+            'scores.*.enrolmentId' => ['required', 'integer:strict'],
             'scores.*.officialScore' => ['present', 'nullable', 'string'],
             'scores.*.updatedAt' => ['present', 'nullable', 'string'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
@@ -94,8 +104,8 @@ class SaveClassRecordRequest extends FormRequest
             'sessions.*.term' => ['required', Rule::in($class->terms())],
             'sessions.*.heldOn' => ['required', 'date_format:Y-m-d'],
             'marks' => ['sometimes', 'array', 'max:'.$this->sheetMarks($class)],
-            'marks.*.sessionId' => ['required'],
-            'marks.*.enrolmentId' => ['required', 'integer'],
+            'marks.*.sessionId' => ['required', $this->idOrKey(self::SESSION_NOT_IN_CLASS)],
+            'marks.*.enrolmentId' => ['required', 'integer:strict'],
             'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
         ];
     }
@@ -115,6 +125,7 @@ class SaveClassRecordRequest extends FormRequest
             'tasks.*.title.required' => 'Please enter a task name.',
             'tasks.*.title.max' => 'Use 100 characters or fewer.',
             'tasks.*.description.max' => 'Use 255 characters or fewer.',
+            'deletedTasks.*.id.distinct' => self::TASK_TWICE,
             'deletedTasks.max' => self::TOO_MANY_DELETED_TASKS,
             'deletedSessions.max' => self::TOO_MANY_DELETED_SESSIONS,
             'tasks.*.maxScore.required' => $max,
@@ -130,6 +141,16 @@ class SaveClassRecordRequest extends FormRequest
             'marks.max' => self::TOO_MANY_MARKS,
             'marks.*.status.in' => 'Choose present, late or absent.',
         ];
+    }
+
+    /** A saved record's id, or a new one's key: text that isn't a number, so the two can't be mixed up. */
+    private function idOrKey(string $message): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($message) {
+            if (! is_int($value) && (! is_string($value) || ctype_digit($value))) {
+                $fail($message);
+            }
+        };
     }
 
     /**
@@ -199,9 +220,9 @@ class SaveClassRecordRequest extends FormRequest
 
     /**
      * Each task is the class's (or new, with a key of its own), each cell is a
-     * task of the save or of the class and a student of the class, each score
-     * fits its task's maximum as saved, and no maximum is lowered below a score
-     * the task keeps, the students' own included.
+     * task of the save or of the class and a student of the class, none of them
+     * is there twice, each score fits its task's maximum as saved, and no
+     * maximum is lowered below a score the task keeps, the students' own included.
      *
      * @return array<int, callable>
      */
@@ -225,6 +246,8 @@ class SaveClassRecordRequest extends FormRequest
                         $validator->errors()->add("tasks.$index.id", self::TASK_NOT_IN_CLASS);
                     } elseif (isset($deleted[$task['id']])) {
                         $validator->errors()->add("tasks.$index.id", self::TASK_DELETED);
+                    } elseif (isset($maxima[$task['id']])) {
+                        $validator->errors()->add("tasks.$index.id", self::TASK_TWICE);
                     }
                     $maxima[$task['id']] = $task['maxScore'];
                 } elseif (! is_string($task['key'] ?? null) || $task['key'] === '' || ctype_digit($task['key']) || isset($maxima[$task['key']])) {
@@ -247,6 +270,9 @@ class SaveClassRecordRequest extends FormRequest
                     $validator->errors()->add("scores.$index.officialScore", self::NOT_IN_CLASS);
 
                     continue;
+                }
+                if (array_key_exists($entry['enrolmentId'], $typed[$taskId] ?? [])) {
+                    $validator->errors()->add("scores.$index.officialScore", SaveOfficialScoresRequest::SCORE_TWICE);
                 }
                 $text = trim((string) ($entry['officialScore'] ?? ''));
                 if (! ScoreText::isValid($text, $max)) {
@@ -302,16 +328,21 @@ class SaveClassRecordRequest extends FormRequest
             }
             $dates[] = $session['heldOn'];
         }
+        $marked = [];
         foreach ($marks as $index => $mark) {
             $sessionId = $mark['sessionId'];
             if (! (is_int($sessionId) ? $saved->has($sessionId) : isset($keys[$sessionId]))) {
-                $validator->errors()->add("marks.$index.sessionId", 'This session is not in this class.');
+                $validator->errors()->add("marks.$index.sessionId", self::SESSION_NOT_IN_CLASS);
             } elseif (is_int($sessionId) && isset($deleted[$sessionId])) {
                 $validator->errors()->add("marks.$index.sessionId", self::SESSION_DELETED);
             }
             if (! $enrolments->has($mark['enrolmentId'])) {
                 $validator->errors()->add("marks.$index.enrolmentId", 'This student is not in this class.');
             }
+            if (isset($marked[$sessionId][$mark['enrolmentId']])) {
+                $validator->errors()->add("marks.$index.status", self::MARK_TWICE);
+            }
+            $marked[$sessionId][$mark['enrolmentId']] = true;
         }
     }
 
