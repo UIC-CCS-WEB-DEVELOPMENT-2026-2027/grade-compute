@@ -114,4 +114,16 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | The classes that may be read back from the cache as objects. The app only
+    | keeps numbers and text there (the rate limits), so none are allowed.
+    |
+    */
+
+    'serializable_classes' => false,
+
 ];
