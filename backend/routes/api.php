@@ -66,17 +66,17 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::middleware('role:student')->group(function () {
         Route::get('/guardians', [GuardianController::class, 'index']);
         Route::post('/guardians', [GuardianController::class, 'store']);
-        Route::patch('/guardians/{guardian}', [GuardianController::class, 'update']);
-        Route::delete('/guardians/{guardian}', [GuardianController::class, 'destroy']);
+        Route::patch('/guardians/{guardian}', [GuardianController::class, 'update'])->whereNumber('guardian');
+        Route::delete('/guardians/{guardian}', [GuardianController::class, 'destroy'])->whereNumber('guardian');
         Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store']);
-        Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow']);
-        Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline']);
+        Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow'])->whereNumber('parentLink');
+        Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline'])->whereNumber('parentLink');
     });
     Route::post('/parent-links', [ParentLinkController::class, 'store'])
         ->middleware(['role:parent', 'throttle:parent-link']);
     Route::middleware('role:student,parent')->group(function () {
         Route::get('/parent-links', [ParentLinkController::class, 'index']);
-        Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy']);
+        Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy'])->whereNumber('parentLink');
     });
 
     // The parent portal (§5.7)
@@ -89,24 +89,26 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::get('/enrolments', [EnrolmentController::class, 'index']);
         Route::post('/enrolments', [EnrolmentController::class, 'store']);
         Route::get('/enrolments/semesters', [EnrolmentController::class, 'semesters']);
-        Route::get('/enrolments/{enrolment}', [EnrolmentController::class, 'show']);
-        Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy']);
+        Route::get('/enrolments/{enrolment}', [EnrolmentController::class, 'show'])->whereNumber('enrolment');
+        Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy'])->whereNumber('enrolment');
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware('throttle:join');
         Route::post('/enrolments/join', [JoinController::class, 'join']);
 
         // Tasks, scores, targets and the sandbox (§5.4)
-        Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update']);
-        Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store']);
-        Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index']);
-        Route::get('/enrolments/{enrolment}/attendance', [AttendanceController::class, 'mine']);
-        Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update']);
+        Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
+        Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store'])->whereNumber('enrolment');
+        Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index'])->whereNumber('enrolment');
+        Route::get('/enrolments/{enrolment}/attendance', [AttendanceController::class, 'mine'])->whereNumber('enrolment');
+        Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update'])->whereNumber(['enrolment', 'task']);
         Route::patch('/enrolments/{enrolment}/terms/{term}', [TermPlanController::class, 'update'])
-            ->whereIn('term', Task::TERMS);
+            ->whereIn('term', Task::TERMS)
+            ->whereNumber('enrolment');
 
         // Questions about a score (§5.10)
-        Route::get('/enrolments/{enrolment}/questions', [ScoreQuestionController::class, 'index']);
+        Route::get('/enrolments/{enrolment}/questions', [ScoreQuestionController::class, 'index'])->whereNumber('enrolment');
         Route::post('/enrolments/{enrolment}/tasks/{task}/questions', [ScoreQuestionController::class, 'store'])
-            ->middleware('throttle:question');
+            ->middleware('throttle:question')
+            ->whereNumber(['enrolment', 'task']);
     });
     Route::get('/score-question-files/{file}', [ScoreQuestionFileController::class, 'show'])
         ->whereNumber('file');
@@ -165,9 +167,9 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
     Route::middleware('role:student,professor')->group(function () {
         Route::get('/rules', [RuleController::class, 'index']);
         Route::post('/rules', [RuleController::class, 'store']);
-        Route::get('/rules/{rule}', [RuleController::class, 'show']);
-        Route::put('/rules/{rule}', [RuleController::class, 'update']);
-        Route::delete('/rules/{rule}', [RuleController::class, 'destroy']);
-        Route::post('/rules/{rule}/duplicate', [RuleController::class, 'duplicate']);
+        Route::get('/rules/{rule}', [RuleController::class, 'show'])->whereNumber('rule');
+        Route::put('/rules/{rule}', [RuleController::class, 'update'])->whereNumber('rule');
+        Route::delete('/rules/{rule}', [RuleController::class, 'destroy'])->whereNumber('rule');
+        Route::post('/rules/{rule}/duplicate', [RuleController::class, 'duplicate'])->whereNumber('rule');
     });
 });

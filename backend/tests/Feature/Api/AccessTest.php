@@ -52,6 +52,19 @@ describe('account status', function () {
     });
 });
 
+it('takes only numbers for a record\'s id, on every route', function () {
+    // A join code, a session's hash and a term aren't ids.
+    $notIds = ['code', 'id', 'term'];
+    $open = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'api/') && ! str_starts_with($route->uri(), 'api/test-access'))
+        ->flatMap(fn ($route) => collect($route->parameterNames())
+            ->reject(fn (string $name) => in_array($name, $notIds, true) || ($route->wheres[$name] ?? null) === '[0-9]+')
+            ->map(fn (string $name) => implode('|', $route->methods())." {$route->uri()}: {$name}"));
+
+    expect($open->values()->all())->toBe([]);
+    $this->actingAs(account())->getJson('/api/rules/1x')->assertNotFound();
+});
+
 describe('role', function () {
     it('lets only the roles a route names call it', function (string $role, bool $students, bool $teachers) {
         $user = account(['role' => $role]);
