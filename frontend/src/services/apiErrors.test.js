@@ -90,6 +90,22 @@ describe("describeApiError", () => {
         );
     });
 
+    it.each([
+        ["1", "1 second"],
+        ["45", "45 seconds"],
+        ["60", "1 minute"],
+        ["61", "2 minutes"],
+        ["900", "15 minutes"],
+        ["0", "1 second"],
+        ["Fri, 25 Dec 2026 07:00:00 GMT", "a minute"],
+        ["", "a minute"],
+        [undefined, "a minute"],
+    ])("says how long to wait after too many attempts (Retry-After: %s)", (header, wait) => {
+        const error = failed(429, { message: "Too Many Attempts." });
+        error.response.headers = { "retry-after": header };
+        expect(describeApiError(error).message).toBe(`Too many attempts. Try again in ${wait}.`);
+    });
+
     it("words Laravel's own 403 as no access", () => {
         const error = failed(403, { message: "This action is unauthorized." });
         expect(describeApiError(error).message).toBe("You don't have access to this.");

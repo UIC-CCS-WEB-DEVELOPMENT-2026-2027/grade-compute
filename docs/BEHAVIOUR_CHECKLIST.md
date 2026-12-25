@@ -64,7 +64,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A16 | Open an unknown address such as `/nope` | "This page doesn't exist", "The link may be wrong, or the page has moved.", and Go to the login page (or Go to the Dashboard when signed in). No sidebar |
 | A17 | While signed in, open `/` | The login page is shown. No redirect away |
 | A18 | Show / hide the password (eye button) | The password toggles between hidden and visible |
-| A19 | Ten or more failed sign-ins for one email within a minute | From the sixth: "Too many attempts. Try again in a minute." (5 a minute per email) |
+| A19 | Ten or more failed sign-ins for one email within a minute | From the sixth: "Too many attempts. Try again in" and the time left, e.g. "45 seconds." (5 a minute per email from one address; 20 every 15 minutes from any address) |
 
 ## B. Navigation, sidebar and header
 
