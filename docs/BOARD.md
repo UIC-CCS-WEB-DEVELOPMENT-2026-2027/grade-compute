@@ -406,7 +406,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-159 · Account export matches the screens, and ids are numbers on every route
 
-- State: todo
+- State: claimed by June-05 on 2026-12-25, branch Manla_fix-export-and-ids
 - Areas: backend-api (`backend/app/Http/Controllers/AccountController.php`, `backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec, only if the export's description changes)
 - Spec: T-JM-44, RT-14 and RT-15 (owner approved, 2026-12-25). `spec/api.md` §5.2 (the export), through the protocol if its text changes. T-JM-156 changes the routes file too, so do them one after the other
 - Done when: the export has only what the account's own screens show, every route that takes a record's id accepts only numbers, and Pest tests cover both
