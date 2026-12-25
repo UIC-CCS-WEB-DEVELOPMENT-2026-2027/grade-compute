@@ -32,6 +32,7 @@ use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
 use App\Http\Middleware\EnsureQaTester;
+use App\Http\Middleware\EnsureSameAccount;
 use App\Models\Task;
 use Illuminate\Support\Facades\Route;
 
@@ -42,9 +43,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-// Signed in, with a usable account (spec/api.md §2). An account that must change
-// its password can only reach the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
-Route::middleware(['auth:sanctum', 'account'])->group(function () {
+// Signed in, as the account the tab shows (EnsureSameAccount) and with a usable
+// account (spec/api.md §2). An account that must change its password can only reach
+// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
+Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
 

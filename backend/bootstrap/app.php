@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\EnsureGradesAreOpen;
+use App\Http\Middleware\EnsureSameAccount;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\OnlyThroughVercel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -42,8 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'grades.open' => EnsureGradesAreOpen::class,
             'role' => EnsureUserHasRole::class,
         ]);
-        // Both come before the record is looked up, so an account the route isn't
-        // for gets the same 403 whether or not the record exists.
+        // They come before the record is looked up, so an account the route isn't
+        // for gets the same answer whether or not the record exists.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureSameAccount::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureAccountIsUsable::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureUserHasRole::class);
         // The API has no sign-in page to send guests to: they get a 401.
