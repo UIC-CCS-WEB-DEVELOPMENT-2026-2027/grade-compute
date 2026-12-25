@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\EnsureGradesAreOpen;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\OnlyThroughVercel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         // Hosted, requests reach the API through Vercel's rewrite and Render's
         // proxy, which say in X-Forwarded-* headers that the visitor used HTTPS
-        // (T-JM-8). Only those proxies can reach the app on Render.
+        // (T-JM-8). Render's address is public, so OnlyThroughVercel first turns
+        // away what didn't come through Vercel, and keeps the visitor's address.
+        $middleware->prepend(OnlyThroughVercel::class);
         $middleware->trustProxies(at: '*');
         // A password keeps the spaces around it. Laravel already leaves `password`
         // as typed; these are the API's names for the other two password fields.

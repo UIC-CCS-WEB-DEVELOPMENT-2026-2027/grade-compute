@@ -138,7 +138,7 @@ backend/          The Laravel API. Run php, composer and artisan commands here
     Http/Controllers/ Controllers
     Http/Requests/  Form Requests (validation and messages)
     Http/Resources/ API Resources (the JSON each endpoint returns)
-    Http/Middleware/ The account status, role and QA checks
+    Http/Middleware/ The account status, role, QA and came-through-Vercel checks
     Policies/       Who may use each record
     Support/        Shared logic that isn't a model or controller (Qa/ for QA)
     Models/         Eloquent models

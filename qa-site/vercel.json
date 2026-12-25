@@ -10,6 +10,48 @@
             "main": true
         }
     },
+    "routes": [
+        {
+            "src": "/(api|sanctum)/(.*)",
+            "headers": {
+                "x-vercel-enable-rewrite-caching": "0",
+                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "strict-origin-when-cross-origin"
+            },
+            "continue": true
+        },
+        {
+            "src": "/api/(.*)",
+            "dest": "https://compugrade-qa-api.onrender.com/api/$1",
+            "transforms": [
+                {
+                    "type": "request.headers",
+                    "op": "set",
+                    "target": {
+                        "key": "x-origin-secret"
+                    },
+                    "args": "$ORIGIN_SECRET",
+                    "env": ["ORIGIN_SECRET"]
+                }
+            ]
+        },
+        {
+            "src": "/sanctum/(.*)",
+            "dest": "https://compugrade-qa-api.onrender.com/sanctum/$1",
+            "transforms": [
+                {
+                    "type": "request.headers",
+                    "op": "set",
+                    "target": {
+                        "key": "x-origin-secret"
+                    },
+                    "args": "$ORIGIN_SECRET",
+                    "env": ["ORIGIN_SECRET"]
+                }
+            ]
+        }
+    ],
     "rewrites": [
         {
             "source": "/api/:path*",

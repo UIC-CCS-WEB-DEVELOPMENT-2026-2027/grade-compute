@@ -21,13 +21,14 @@ testers meet cold starts and redeploys as real users will. Its start script runs
 
 1. In Render, **New → Blueprint**, choose this repository and branch `main`.
 2. Set **Blueprint Path** to `render.qa.yaml` (not `render.yaml`).
-3. Render asks for the three secrets:
+3. Render asks for four secrets:
    - `APP_KEY`: a new one, from `php artisan key:generate --show` in `backend/`. Don't reuse
      production's
    - `DB_USERNAME` and `DB_PASSWORD`: from step 1
+   - `ORIGIN_SECRET`: leave it empty for now; §9 sets it once the front end is up
 4. Create it. The service is `compugrade-qa-api` in Singapore, at
-   `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change the two
-   rewrites in `qa-site/vercel.json` to match (a small pull request).
+   `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change it
+   everywhere in `qa-site/vercel.json` to match (a small pull request).
 5. **TiDB allow list:** add the new service's outbound IP addresses (Render, the service,
    **Connect → Outbound**) to the cluster's IP allow list, as for production.
 6. The first deploy migrates the empty database and loads the demo seed data, as production's
@@ -39,8 +40,9 @@ testers meet cold starts and redeploys as real users will. Its start script runs
 2. Project name `grade-compute-qa-site`, so the address is `https://grade-compute-qa-site.vercel.app`.
 3. **Root Directory:** `qa-site`. Keep **Include files outside the Root Directory in the Build
    Step** on: the build uses `frontend/`.
-4. Framework preset **Other**. No environment variables are needed: `qa-site/vercel.json` builds
-   the app with `VITE_QA_PANEL=true` and rewrites `/api` and `/sanctum` to the test site's API.
+4. Framework preset **Other**. The only environment variable is `ORIGIN_SECRET` (§9).
+   `qa-site/vercel.json` builds the app with `VITE_QA_PANEL=true` and passes `/api` and `/sanctum`
+   on to the test site's API.
 5. Deploy. If Vercel gives another address, set `APP_URL` and `SANCTUM_STATEFUL_DOMAINS` in the
    Render service (step 2) to it.
 
@@ -136,3 +138,46 @@ Production and the test site also have the demo class of their own: `docker/star
 `php artisan app:demo-roster` on every start, which adds Prof. Maria Santos's CS301 BSCS-3A with
 the same 40 students (`maria@faculty.edu`; `spec/data-model.md` §5). It only adds what is
 missing, so scores someone typed stay.
+
+## 9. The API answers only through Vercel (T-JM-152)
+
+Vercel adds a secret header to every `/api` and `/sanctum` request it passes on, and the API refuses
+requests without it (`GET /up`, Render's health check, still answers). The API can then trust the
+visitor's address Vercel reports, which the rate limits and the session list use.
+
+Do the whole list on the test site first. Then do it on production, with production's names and a
+**different** secret. The order matters: an API that has the secret before Vercel sends it refuses
+everyone.
+
+| | Test site | Production |
+| --- | --- | --- |
+| Vercel project | `grade-compute-qa-site` | `grade-compute` |
+| Its settings file | `qa-site/vercel.json` | `frontend/vercel.json` |
+| Render service | `compugrade-qa-api` | `compugrade-api` |
+| Database | `compugrade_qa` | `compugrade` |
+
+1. **Make the secret:** `openssl rand -hex 32` in Git Bash. Keep it in your password manager, never
+   in a file of the repository or a chat.
+2. **Vercel:** in the project, **Settings → Environment Variables**, add `ORIGIN_SECRET` with that
+   value for **Production**, marked sensitive.
+3. **Deploy the front end with it:** merge the pull request that adds `routes` to the settings file.
+   If it is already merged, **Deployments → the latest → Redeploy**: a deployment only knows the
+   variables that existed when it was made.
+4. Open the site and sign in. Nothing should have changed yet.
+5. **Render:** in the service, **Environment**, add `ORIGIN_SECRET` with the same value and save. It
+   deploys again.
+6. **Check it:**
+   - sign in on the site, open a few screens and save something
+   - in the browser's developer tools (F12, **Network**), an `/api` answer has the
+     `Content-Security-Policy` header, and its `x-vercel-cache` is never `HIT`
+   - open `https://<the Render service>.onrender.com/api/user`: it answers 403, "Open CompUGrade from
+     its website."
+   - in TiDB's SQL Editor, in the site's database, run
+     `SELECT ip_address, COUNT(*) FROM sessions GROUP BY ip_address;`. Your own address (search
+     "what is my IP") is in the list. If it isn't, stop here and don't go on to production
+
+**If the site answers 403 after step 5,** delete `ORIGIN_SECRET` in Render: the API answers as before.
+The values differ, or the front end was deployed before step 2.
+
+**To change the secret,** delete it in Render, change it in Vercel, redeploy the front end, then add
+the new value in Render.

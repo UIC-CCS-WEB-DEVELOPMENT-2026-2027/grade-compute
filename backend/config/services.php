@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // The secret Vercel adds to each request it passes to the hosted API
+    // (App\Http\Middleware\OnlyThroughVercel). Empty: nothing is checked.
+    'vercel' => [
+        'origin_secret' => env('ORIGIN_SECRET'),
+    ],
+
 ];
