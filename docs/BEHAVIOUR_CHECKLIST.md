@@ -52,7 +52,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A4 | Log in with `nobody@x.edu`, then with `ysa@student.edu` and a wrong password | Both say "The email or password is incorrect.", so the page doesn't tell whether an account exists |
 | A5 | The demo hint below the form | "Demo student: ysa@student.edu", "Password: password123" |
 | A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password." |
-| A7 | Create Account with a bad email, a short password, a password with no uppercase, number or special character, and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Include an uppercase letter, a number, and a special character." / "Passwords do not match." |
+| A7 | Create Account with a bad email, a short password, a password over 72 characters, one with no uppercase, number or special character, a common one (`Password123!`), and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Use 72 characters or fewer." / "Include an uppercase letter, a number, and a special character." / "This password is too common. Choose another one." / "Passwords do not match." |
 | A8 | Create Account with `ysa@student.edu` | "This email is already registered. Please log in." |
 | A9 | Create a **Student** account with valid details | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
 | A10 | Create a **Professor** account | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
@@ -234,7 +234,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L3 | Account: change a field and save | "Account details updated." Kept after a reload. The email is read-only (it's the sign-in name) |
 | L4 | Account: upload a GIF, then a PNG | "Please choose a JPG, JPEG, or PNG image." The PNG is cropped to a square: "Profile picture saved." |
 | L5 | Account: a photo still over 300 KB after resizing, or a file that isn't an image | "This photo is too large." / "That image couldn't be read. Try another file." |
-| L6 | Security › Password: wrong current password, then a new one breaking the password rules or not matching | "The current password is incorrect." / F1's password messages / "Passwords do not match." |
+| L6 | Security › Password: wrong current password, then a new one that is the same as the current one, breaks the password rules or doesn't match | "The current password is incorrect." / "Choose a password that is different from the current one." / F1's password messages / "Passwords do not match." |
 | L7 | Security › Password: a valid change | "Your password was changed successfully.", and your other sessions are signed out |
 | L8 | Security › Login Activity | Lists your real sessions (browser, device, last active, this one marked). Signing out one, or all the others, removes them |
 | L9 | Security › Two-factor | Not offered: marked as planned |

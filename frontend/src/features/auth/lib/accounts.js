@@ -1,6 +1,7 @@
 // Sign-in and registration: the field checks the browser makes before it
 // asks the API. They use the API's words (spec/api.md §4), so a message
-// reads the same whichever caught it. Pure functions.
+// reads the same whichever caught it. Only the API knows the most common
+// passwords. Pure functions.
 export const PASSWORD_REQUIREMENTS = [
     { label: "At least 8 characters", test: (value) => value.length >= 8 },
     { label: "Special character", test: (value) => /[^A-Za-z0-9\s]/.test(value) },
@@ -8,12 +9,18 @@ export const PASSWORD_REQUIREMENTS = [
     { label: "Number", test: (value) => /[0-9]/.test(value) },
 ];
 
+// The server's hash reads 72 bytes: 72 plain characters, fewer with accents or emoji.
+const PASSWORD_MAX_BYTES = 72;
+
 // The roles someone can register as (F1).
 export const ACCOUNT_ROLES = ["student", "professor", "parent"];
 
 export function getPasswordError(password) {
     if (!password.trim()) return "Password is required.";
     if (password.length < 8) return "Use at least 8 characters.";
+    if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) {
+        return "Use 72 characters or fewer.";
+    }
     if (!PASSWORD_REQUIREMENTS.every((requirement) => requirement.test(password))) {
         return "Include an uppercase letter, a number, and a special character.";
     }
