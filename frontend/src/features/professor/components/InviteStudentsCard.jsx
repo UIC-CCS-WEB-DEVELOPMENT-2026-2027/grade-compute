@@ -69,6 +69,8 @@ export function InviteStudentsCard({ classId }) {
                         <FieldDescription id={`${id}-help`}>
                             Paste one email or a whole list. They join once they accept. CompUGrade
                             doesn&apos;t send an email: they see the invitation when they sign in.
+                            Check each email with your student first. Anyone who registers with it
+                            can accept.
                         </FieldDescription>
                         <Textarea
                             id={`${id}-emails`}

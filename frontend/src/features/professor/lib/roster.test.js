@@ -1,7 +1,13 @@
 // A class roster's official grades and missing tasks (spec/roles/professor.md
 // §3, T-JM-66).
 import { describe, expect, it } from "vitest";
-import { getMissingByTask, getMissingTasks, getOfficialScores, getRosterRow } from "./roster.js";
+import {
+    getFormerGrades,
+    getMissingByTask,
+    getMissingTasks,
+    getOfficialScores,
+    getRosterRow,
+} from "./roster.js";
 
 const RULE = {
     criteria: [
@@ -111,6 +117,25 @@ describe("getMissingByTask", () => {
                 students: ["Ana", "Ben"],
             },
         ]);
+    });
+});
+
+// The professor lowered Lab 2's maximum after this student left (T-JM-175).
+describe("a former student's score above its task's maximum", () => {
+    const zeroEmpty = { ...CLASS, rule: { ...RULE, settings: { emptyTasks: "zero" } } };
+    const ana = entry(1, "Ana", 45, 90);
+    ana.grades.prelim.labs.push(task(6, "Lab 2", 40, 48));
+
+    it("doesn't count in their grades, not as empty either", () => {
+        for (const schoolClass of [CLASS, zeroEmpty]) {
+            const { terms } = getFormerGrades(ana, schoolClass);
+            expect(terms.prelim).toBeCloseTo(90, 10);
+        }
+        expect(getRosterRow(ana, CLASS).terms.prelim).toBeGreaterThan(90);
+    });
+
+    it("stays among their records", () => {
+        expect(getOfficialScores(ana, CLASS).at(1)).toMatchObject({ title: "Lab 2", score: 48 });
     });
 });
 

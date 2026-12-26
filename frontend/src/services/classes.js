@@ -62,8 +62,8 @@ export async function fetchRoster(classId, { signal } = {}) {
 }
 
 // GET /api/classes/{id}/former-students (T-JM-161): { students: those who left
-// or were removed, each a roster entry with endedAt, endedBy ("student" or
-// "professor"), scoreChanges and attendance; deletedAccounts: when students
+// or were removed, each a roster entry with endedAt, endedBy ("student",
+// "professor", or "allowed" once the professor lets them rejoin), scoreChanges and attendance; deletedAccounts: when students
 // deleted their accounts, newest first }.
 export async function fetchFormerStudents(classId, { signal } = {}) {
     const response = await api.get(`/classes/${classId}/former-students`, { signal });
