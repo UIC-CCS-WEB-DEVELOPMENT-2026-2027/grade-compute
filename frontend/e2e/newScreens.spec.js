@@ -125,6 +125,7 @@ test("Settings manages parents and guardians", async ({ page }) => {
     await expect(request("Rosa Allowed").getByText("Linked", { exact: true })).toBeVisible();
     await request("Ben Declined").getByRole("button", { name: "Decline" }).click();
     await expect(request("Ben Declined").getByText("Not approved")).toBeVisible();
+    await expect(request("Ben Declined").getByRole("button")).toHaveCount(0);
     await request("Lito Removed")
         .getByRole("button", { name: "Remove Lito Removed's link" })
         .click();

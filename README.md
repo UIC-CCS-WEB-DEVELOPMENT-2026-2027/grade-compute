@@ -115,7 +115,7 @@ You can also register a new account from the sign-in page. Each student only see
 ### Built: professors and parents
 Each role signs in to its own landing page and sidebar.
 * **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, final grades that go under review and are then finalized, students' questions about a score, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
-* **Parent portal:** link a student with a code, guardian details or a name and student number, once the student agrees, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
+* **Parent portal:** link a student with a code or with guardian details once the student agrees, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
 
 **Public**
 * **What's new** (`/changelog`): every version of the app, in words for users, linked from the page footer and the login page.

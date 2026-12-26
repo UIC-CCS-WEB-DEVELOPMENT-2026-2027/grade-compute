@@ -211,7 +211,7 @@ const QUESTIONS = {
             "linking",
             "link",
             "How do I link a student?",
-            "Open Students and use “Link a student”. The quickest way is a link code: the student creates it in their Settings and gives it to you. You can also use their guardian details, or their name and student number.",
+            "Open Students and use “Link a student”. The quickest way is a link code: the student creates it in their Settings and gives it to you. You can also use their guardian details.",
         ],
         [
             "linking",

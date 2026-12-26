@@ -9,7 +9,8 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * A link between a parent and a student (SPEC.md §6, spec/roles/parent.md).
- * - Its student and its parent read and remove it; a parent requests one.
+ * - Its student and its parent read it, and remove it unless the student declined it
+ *   (T-JM-169); a parent requests one.
  * - Its student allows or declines a request waiting for them (`respond`).
  */
 class ParentLinkPolicy
@@ -28,7 +29,9 @@ class ParentLinkPolicy
 
     public function delete(User $user, ParentLink $link): Response
     {
-        return $this->view($user, $link);
+        $visible = $this->visible($user, $link);
+
+        return $this->allowIf($visible && ! $link->isDeclined(), $visible);
     }
 
     public function respond(User $user, ParentLink $link): Response

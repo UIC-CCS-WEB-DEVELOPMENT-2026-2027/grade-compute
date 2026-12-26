@@ -18,7 +18,9 @@ grades, read-only (`SPEC.md` §1, §8). They can't change anything of the studen
 ## 2. Linking (owner decisions, CP3, 2026-11-29, and 2026-12-23) — `[BUILT]` (T-JM-55, T-JM-76, T-JM-115)
 
 **Every link is approved by the student, and only by the student.** A parent starts it in one of
-three ways, whichever suits them. Every parent can use all three.
+two ways, whichever suits them. A third way, by the student's name and student number, was removed
+(T-JM-169, owner decision, 2026-12-25); links made with it stay, and a request still waiting can be
+answered.
 
 **The student's side.** In Settings, Account, "Parents and guardians", the student can:
 
@@ -30,7 +32,7 @@ three ways, whichever suits them. Every parent can use all three.
   linked
 
 **The parent's side.** On `/parent`, a "Link a student" card starts with **How do you want to
-link?**, a choice of three ways with the link code first. The fields under it follow the choice;
+link?**, a choice of two ways with the link code first. The fields under it follow the choice;
 changing it keeps the relationship. All fields are required, and are checked in the browser with
 the API's own messages:
 
@@ -38,36 +40,37 @@ the API's own messages:
 | --- | --- | --- |
 | **Link code** | "Ask the student to create a link code in their CompUGrade settings and give it to you." | **Relationship**, **Link code** |
 | **Guardian details** | "Use the student's student number, and your name and email exactly as the student entered them in their guardian details." | **Relationship**, **Student number**, **Your full name**, **Your email** |
-| **Name and student number** | "Give the student's full name and student number. The student checks every request." | **Relationship**, **Student's full name**, **Student number** |
 
 - **A link code** that is wrong, expired or used: "This code isn't valid. Ask the student for a new
   one." A used code stops working.
 - **Guardian details** that don't match: "These details don't match a student's guardian details.
   Ask the student to check their Settings."
-- **Name and student number** always answers "Request sent. The student will check it.", whether or
-  not a student matches, so the answer can't be used to find out who is a student. A request that
-  matched does show in the parent's list, with the student's name (T-JM-81).
+- **After a decline** (T-JM-169, owner decision, 2026-12-25), the same parent can't send that student
+  another request: "This student didn't approve your request. Ask them for a link code." A link code
+  from the student still links at once.
 - **Relationship** suggests "e.g. Mother, Guardian". Empty fields: "Relationship is required.",
   "Enter the link code.", "Student number is required.", "Full name is required.", "Email is
   required."; a wrong email: "Enter a valid email address."; anything too long: "Use
   &lt;n&gt; characters or fewer."
 - **Send request** sends it (**Link student** with a link code). Once sent, the form empties and
   says "Linked. You can now follow this student's official grades." (a link code) or "Request sent.
-  The student will check it." (the other two). Refusals show under the form, and so do "You're
+  The student will check it." (guardian details). Refusals show under the form, and so do "You're
   already linked to this student, or waiting for them to confirm." and the five-a-minute limit's
   "Too many attempts. Try again in 45 seconds.", with the time left.
-- **Requests** lists the parent's requests that aren't approved, newest first: the student's
-  name, "as &lt;relationship&gt;", and "Waiting for the student to confirm" or "Not approved" with
-  "This request wasn't approved." and, when it has a note, "Note: &lt;note&gt;". The list shows
-  only when there is a request.
+- **Requests** lists the parent's requests that aren't approved, newest first: "Student number
+  &lt;number&gt;", as the parent typed it ("A student" for a request from before T-JM-169), "as
+  &lt;relationship&gt;", and "Waiting for the student to confirm" or "Not approved" with "This
+  request wasn't approved." and, when it has a note, "Note: &lt;note&gt;". The student's name shows
+  only once they agree. A request the student declined stays in both lists and can't be removed. The
+  list shows only when there is a request.
 
 **Then:**
 
 1. **The student agrees.** Making a link code and giving it to the parent is the student's
-   agreement, so a right code links at once. A request made the other two ways waits for the
+   agreement, so a right code links at once. A request made with the guardian details waits for the
    student, in Settings, "Parents and guardians": "*Name* asks to see your official grades as your
    *relationship*.", with **Allow** and **Decline**. **Allow** links them at once. **Decline** ends
-   the request, and the parent sees "This request wasn't approved."; they can send a new one.
+   the request, and the parent sees "This request wasn't approved."; only a link code works after that.
 2. **Once linked**, the parent sees the student, and the student sees the parent under "Parents
    and guardians".
 3. **Removing:** the student can remove a linked parent, and a parent can remove a linked student

@@ -196,6 +196,22 @@ describe("GuardiansSection links and requests", () => {
 
         expect(await screen.findByText("Not approved")).toBeTruthy();
         expect(server.callsTo("POST", "/parent-links/9/decline")).toHaveLength(1);
+        // It stays, so the parent can't ask again (T-JM-169).
+        expect(screen.queryByRole("button", { name: /Remove Rosa Ang's/ })).toBeNull();
+    });
+
+    it("lets the student remove a request that the old approval step ended", async () => {
+        const server = serve({
+            links: [link({ status: "rejected", note: "Ask the student for a new link." })],
+        });
+
+        fireEvent.click(await screen.findByRole("button", { name: "Remove Rosa Ang's request" }));
+        fireEvent.click(
+            within(screen.getByRole("alertdialog")).getByRole("button", { name: "Yes, remove" }),
+        );
+
+        await waitFor(() => expect(screen.getByText("No parents linked yet")).toBeTruthy());
+        expect(server.callsTo("DELETE", "/parent-links/9")).toHaveLength(1);
     });
 
     it("says when a request no longer waits for an answer", async () => {

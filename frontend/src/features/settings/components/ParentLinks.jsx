@@ -1,8 +1,8 @@
 // The student's parent links and requests in Settings, "Parents and
 // guardians" (spec/roles/parent.md §2, spec/api.md §5.7). A request made with
-// guardian details or the student's name and number waits for the student:
-// Allow links them at once, Decline ends it. The student can remove a
-// link or a request, after a confirmation.
+// guardian details waits for the student: Allow links them at once, Decline ends
+// it for good (only a link code works after that, T-JM-169), so a declined request
+// can't be removed. The student can remove a link, after a confirmation.
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +44,9 @@ function LinkItem({ link, onRemove }) {
     const pending = allow.pending || decline.pending;
     const error = allow.error ?? decline.error;
     const waiting = link.status === "waiting_for_student";
+    // A request the student declined stays; only one rejected when the school's
+    // approval step was removed has a note, and can go.
+    const removable = link.status === "approved" || Boolean(link.note);
 
     function answer(action, other) {
         if (pending) return;
@@ -101,7 +104,7 @@ function LinkItem({ link, onRemove }) {
                     </AlertDescription>
                 </Alert>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 empty:hidden">
                 {waiting && (
                     <>
                         <Button disabled={pending} onClick={() => answer(allow, decline)}>
@@ -122,7 +125,7 @@ function LinkItem({ link, onRemove }) {
                         </Button>
                     </>
                 )}
-                {!waiting && (
+                {!waiting && removable && (
                     <Button
                         variant="destructive"
                         disabled={pending}

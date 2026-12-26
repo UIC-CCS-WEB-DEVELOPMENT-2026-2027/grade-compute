@@ -294,4 +294,13 @@ describe('a parent link', function () {
             ->assertConflict()->assertJsonPath('message', "This request isn't waiting for your answer.");
         expect($link->fresh()->status)->toBe($other);
     })->with([['allow', 'rejected'], ['decline', 'approved']]);
+
+    it('stays when its parent removes it as the student declines', function () {
+        $link = ParentLink::factory()->create(['student_id' => $this->student->id, 'status' => 'waiting_for_student']);
+        meanwhile('parent_links', fn () => DB::table('parent_links')->where('id', $link->id)
+            ->update(['status' => 'rejected', 'decided_by' => $this->student->id]));
+
+        $this->actingAs($link->parent)->deleteJson("/api/parent-links/{$link->id}")->assertForbidden();
+        expect($link->fresh()->isDeclined())->toBeTrue();
+    });
 });

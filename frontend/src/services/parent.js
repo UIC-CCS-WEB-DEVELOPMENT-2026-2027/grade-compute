@@ -5,13 +5,11 @@ import { withReadableRule } from "@/lib/rules";
 import { api, notifyDataChanged } from "@/services/api";
 
 // POST /api/parent-links: relationship and the chosen way's (method) fields
-// (code: code; details: studentNumber, name, email; name_number: studentName,
-// studentNumber). Returns the link or request, or null when the API answers 202
-// with no body (name_number, whether or not a student matched).
+// (code: code; details: studentNumber, name, email). Returns the link or request.
 export async function requestParentLink(values) {
     const response = await api.post("/parent-links", values);
     notifyDataChanged();
-    return response.status === 202 ? null : response.data.data;
+    return response.data.data;
 }
 
 // GET /api/parent/students/{studentId}/enrolments: a linked student's official

@@ -8,9 +8,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A parent link or request, as its student or its parent sees it (spec/api.md §5.7):
- * a student sees the parent's name and email; a parent sees the student's name,
- * and their id and section only once the link is approved. A rejected one carries its
- * note, if there is one.
+ * a student sees the parent's name and email; a parent sees the student's id, name
+ * and section once the link is approved, and until then only the student number they
+ * typed (T-JM-169). A rejected one carries its note, if there is one.
  *
  * @mixin ParentLink
  */
@@ -29,19 +29,19 @@ class ParentLinkResource extends JsonResource
             'status' => $this->status,
             'note' => $this->status === 'rejected' ? $this->note : null,
             'createdAt' => $this->created_at?->toJSON(),
-            ...($viewerIsParent
-                ? ['student' => [
-                    // The portal opens an approved link's student by their id (T-JM-77).
-                    'id' => $this->status === 'approved' ? $this->student_id : null,
-                    'name' => $this->student->name,
-                    'programSection' => $this->status === 'approved'
-                        ? $this->student->profile?->program_section
-                        : null,
-                ]]
-                : ['parent' => [
+            ...match (true) {
+                ! $viewerIsParent => ['parent' => [
                     'name' => $this->parent->name,
                     'email' => $this->parent->email,
-                ]]),
+                ]],
+                // The portal opens an approved link's student by their id (T-JM-77).
+                $this->status === 'approved' => ['student' => [
+                    'id' => $this->student_id,
+                    'name' => $this->student->name,
+                    'programSection' => $this->student->profile?->program_section,
+                ]],
+                default => ['typedStudentNumber' => $this->typed_student_number],
+            },
         ];
     }
 }

@@ -1,7 +1,7 @@
 <?php
 
 // A parent's side of linking (spec/api.md §5.1, §5.7; spec/roles/parent.md §2):
-// POST /api/parent-links by each of the three ways.
+// POST /api/parent-links by each of the two ways.
 
 use App\Http\Controllers\ParentLinkController;
 use App\Models\ParentLink;
@@ -47,9 +47,6 @@ describe('the way of linking', function () {
         $post = fn (array $fields) => $this->actingAs($parent)
             ->postJson('/api/parent-links', ['relationship' => 'Mother', ...$fields]);
 
-        $post(['method' => 'name_number', 'studentName' => 'Ana Reyes', 'studentNumber' => '2026-00123'])
-            ->assertNoContent(202);
-        ParentLink::query()->delete();
         $post(['method' => 'details', 'studentNumber' => '2026-00123', 'name' => 'Rosa Reyes', 'email' => 'rosa@mail.com'])
             ->assertCreated();
         ParentLink::query()->delete();
@@ -58,14 +55,14 @@ describe('the way of linking', function () {
         expect(ParentLink::sole()->method)->toBe('code');
     });
 
-    it('must be one of the three', function (mixed $method) {
+    it('must be one of the two', function (mixed $method) {
         $this->actingAs(User::factory()->parent()->create())->postJson('/api/parent-links', array_filter([
             'relationship' => 'Mother', 'method' => $method, 'code' => 'ABCD2345',
         ]))
             ->assertUnprocessable()
             ->assertJsonPath('errors.method.0', 'Choose how to link.')
             ->assertJsonMissingPath('errors.code');
-    })->with(['none' => [null], 'an unknown one' => ['email'], 'a list' => [['code']]]);
+    })->with(['none' => [null], 'an unknown one' => ['email'], 'the removed one' => ['name_number'], 'a list' => [['code']]]);
 
     it('ignores another way\'s fields', function () {
         $code = ParentLinkCode::issueFor($this->student)['code'];
@@ -149,6 +146,15 @@ describe('a link code', function () {
         expect(ParentLink::sole()->status)->toBe('approved');
     });
 
+    it('links after the student declined a request', function () {
+        ParentLink::factory()->declined()->create(['parent_id' => $this->parent->id, 'student_id' => $this->student->id]);
+
+        $this->actingAs($this->parent)->postJson('/api/parent-links', [
+            'relationship' => 'Mother', 'method' => 'code', 'code' => $this->code,
+        ])->assertCreated()->assertJsonPath('data.student.name', 'Ana Reyes');
+        expect(ParentLink::sole()->status)->toBe('approved');
+    });
+
     it('checks the fields', function (array $fields, string $field, string $message) {
         $this->actingAs($this->parent)->postJson('/api/parent-links', array_merge([
             'relationship' => 'Mother', 'method' => 'code', 'code' => $this->code,
@@ -178,8 +184,12 @@ describe('guardian details', function () {
         $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)
             ->assertCreated()
             ->assertJsonPath('data.status', 'waiting_for_student')
-            ->assertJsonPath('data.student.name', 'Ana Reyes');
+            // Only what the parent typed, until the student agrees.
+            ->assertJsonPath('data.typedStudentNumber', '2026-00123')
+            ->assertJsonMissingPath('data.student')
+            ->assertDontSee('Ana Reyes');
         expect(ParentLink::sole()->method)->toBe('details')
+            ->and(ParentLink::sole()->typed_student_number)->toBe('2026-00123')
             ->and(ParentLink::sole()->decided_by)->toBeNull();
         $this->getJson("/api/parent/students/{$this->student->id}/enrolments")->assertNotFound();
     });
@@ -208,6 +218,34 @@ describe('guardian details', function () {
             ->assertJsonPath('message', ParentLinkController::ALREADY_LINKED);
     });
 
+    it('refuses another request after the student declined one, and keeps the declined one', function () {
+        $declined = ParentLink::factory()->declined()->create([
+            'parent_id' => $this->parent->id, 'student_id' => $this->student->id,
+        ]);
+
+        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)
+            ->assertConflict()
+            ->assertJsonPath('message', "This student didn't approve your request. Ask them for a link code.");
+        expect(ParentLink::sole()->id)->toBe($declined->id)
+            ->and(ParentLink::sole()->status)->toBe('rejected');
+    });
+
+    it('still lets another parent of the same student ask', function () {
+        ParentLink::factory()->declined()->create(['student_id' => $this->student->id]);
+
+        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)->assertCreated();
+    });
+
+    it('replaces a request rejected when the approval step was removed', function () {
+        ParentLink::factory()->create([
+            'parent_id' => $this->parent->id, 'student_id' => $this->student->id,
+            'status' => 'rejected', 'note' => 'The school approval step was removed. Ask the student for a new link.',
+        ]);
+
+        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)->assertCreated();
+        expect(ParentLink::sole()->status)->toBe('waiting_for_student');
+    });
+
     it('checks the fields', function (array $fields, string $field, string $message) {
         $this->actingAs($this->parent)->postJson('/api/parent-links', array_merge($this->fields, $fields))
             ->assertUnprocessable()
@@ -219,50 +257,6 @@ describe('guardian details', function () {
         'not an email' => [['email' => 'rosa'], 'email', 'Enter a valid email address.'],
         'a long name' => [['name' => str_repeat('a', 101)], 'name', 'Use 100 characters or fewer.'],
     ]);
-});
-
-describe('the student\'s name and number', function () {
-    beforeEach(function () {
-        $this->parent = User::factory()->parent()->create();
-        $this->fields = ['relationship' => 'Father', 'method' => 'name_number', 'studentName' => ' ana reyes ', 'studentNumber' => '2026-00123'];
-    });
-
-    it('sends a request that waits for the student', function () {
-        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)
-            ->assertStatus(202)
-            ->assertNoContent(202);
-        $link = ParentLink::sole();
-        expect($link->status)->toBe('waiting_for_student')
-            ->and($link->method)->toBe('name_number')
-            ->and($link->relationship)->toBe('Father');
-    });
-
-    it('answers the same when no student matches, and makes nothing', function () {
-        $this->actingAs($this->parent)->postJson('/api/parent-links', [...$this->fields, 'studentName' => 'Nobody Here'])
-            ->assertNoContent(202);
-        expect(ParentLink::count())->toBe(0);
-    });
-
-    it('makes nothing when two students match', function () {
-        $twin = User::factory()->create(['name' => 'Ana Reyes']);
-        Profile::factory()->create(['user_id' => $twin->id, 'student_number' => '2026-00123']);
-
-        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)->assertNoContent(202);
-        expect(ParentLink::count())->toBe(0);
-    });
-
-    it('answers the same to a second request, and keeps one', function () {
-        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)->assertNoContent(202);
-        $this->actingAs($this->parent)->postJson('/api/parent-links', $this->fields)->assertNoContent(202);
-        expect(ParentLink::count())->toBe(1);
-    });
-
-    it('checks the fields', function () {
-        $this->actingAs($this->parent)->postJson('/api/parent-links', ['relationship' => 'Father', 'method' => 'name_number'])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.studentName.0', 'Full name is required.')
-            ->assertJsonPath('errors.studentNumber.0', 'Student number is required.');
-    });
 });
 
 describe('who may ask', function () {

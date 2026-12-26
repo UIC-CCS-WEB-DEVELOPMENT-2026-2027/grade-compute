@@ -28,6 +28,7 @@ class ParentLinkSeeder extends Seeder
             'student_id' => $student->id,
             'relationship' => 'Mother',
             'method' => 'details',
+            'typed_student_number' => $student->profile?->student_number,
             'status' => 'approved',
             'decided_by' => $student->id,
             'decided_at' => now(),

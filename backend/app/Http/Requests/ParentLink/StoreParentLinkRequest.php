@@ -19,7 +19,6 @@ class StoreParentLinkRequest extends FormRequest
     public const FIELDS = [
         'code' => ['code'],
         'details' => ['studentNumber', 'name', 'email'],
-        'name_number' => ['studentName', 'studentNumber'],
     ];
 
     /**
@@ -31,7 +30,6 @@ class StoreParentLinkRequest extends FormRequest
         'studentNumber' => 30,
         'name' => 100,
         'email' => 255,
-        'studentName' => 255,
     ];
 
     /** Parents only: the route's role check. */
@@ -73,7 +71,6 @@ class StoreParentLinkRequest extends FormRequest
             'code.required' => 'Enter the link code.',
             'studentNumber.required' => 'Student number is required.',
             'name.required' => 'Full name is required.',
-            'studentName.required' => 'Full name is required.',
             'email.required' => 'Email is required.',
             'email.email' => 'Enter a valid email address.',
         ];

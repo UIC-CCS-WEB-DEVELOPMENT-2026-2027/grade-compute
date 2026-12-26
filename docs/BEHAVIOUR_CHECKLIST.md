@@ -255,7 +255,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved" |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
 
 ## N. QA panel (test site build only)
@@ -328,7 +328,7 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | # | Do | Expect |
 | --- | --- | --- |
 | R1 | Log in | Lands on `/parent`, "Students". Ysa Ang's card: "BSIT-2A · your mother", First Semester 2026–2027: IT101 Computer Systems Servicing, 90%, Passing. GE101 is Ysa's own subject and doesn't show. The sidebar lists Ysa Ang under Students |
-| R2 | Link a student: each of "How do you want to link?", with empty fields | Link code: Relationship and Link code. Guardian details: Relationship, Student number, Your full name and Your email. Name and student number: Relationship, Student's full name and Student number. "Relationship is required." and the others' messages |
+| R2 | Link a student: each of "How do you want to link?", with empty fields | Link code: Relationship and Link code. Guardian details: Relationship, Student number, Your full name and Your email. Only these two ways. "Relationship is required." and the others' messages |
 | R3 | Guardian details: Mother, 2026-0004, a name Ysa didn't enter, any email | "These details don't match a student's guardian details. Ask the student to check their Settings." |
 | R4 | Guardian details: Mother, 2026-0004, Liza Ang, `parent@compugrade.edu` | "You're already linked to this student, or waiting for them to confirm." |
 | R5 | Open Ysa Ang | `/parent/students/<id>`: the Semester picker (last academic year's and this one's), IT101 with "Prof. Maria Santos · BSIT-2A", 90%, Passing, and View grades |
@@ -336,7 +336,7 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R7 | Choose Second Semester 2025–2026 | "No official subjects in Second Semester 2025–2026" |
 | R8 | Open `/parent/students/999999` | "This student isn't available" ("The link may have been removed, or it isn't approved yet.") with Back to Students |
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
-| R10 | **(setup)** Link code, with a code a student made; then the other two ways | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." The other two: "Request sent. The student will check it.", and Requests: "Waiting for the student to confirm" until the student's Allow |
+| R10 | **(setup)** Link code, with a code a student made; then the guardian details | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." Guardian details: "Request sent. The student will check it.", and Requests: "Student number" with what you typed, not the student's name, and "Waiting for the student to confirm" until the student's Allow. After a Decline: "Not approved", and another request says "This student didn't approve your request. Ask them for a link code."; a link code still links |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
 
 ## S. The end of a semester (professor and student)

@@ -27,6 +27,16 @@ class ParentLinkFactory extends Factory
         ];
     }
 
+    /** Declined by its student, unlike one rejected when the approval step was removed. */
+    public function declined(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'rejected',
+            'decided_by' => fn (array $link) => $link['student_id'],
+            'decided_at' => now(),
+        ]);
+    }
+
     public function approved(): static
     {
         return $this->state(fn (array $attributes) => [

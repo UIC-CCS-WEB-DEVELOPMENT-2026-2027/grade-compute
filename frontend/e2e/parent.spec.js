@@ -66,9 +66,11 @@ test("a guardian-details request opens the portal once the student allows it", a
     await form.getByLabel("Your email").fill(parent);
     await form.getByRole("button", { name: "Send request" }).click();
     await expect(form.getByText("Request sent. The student will check it.")).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: student })).toContainText(
-        "Waiting for the student to confirm",
-    );
+    // Until the student agrees: the number the parent typed, not the student's name.
+    await expect(
+        page.getByRole("listitem").filter({ hasText: `Student number N-${RUN}` }),
+    ).toContainText("Waiting for the student to confirm");
+    await expect(page.getByText(student)).toHaveCount(0);
     await expect(page.getByText("No linked students yet")).toBeVisible();
 
     const theirs = await (await browser.newContext()).newPage();
