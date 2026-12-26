@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Professor;
 
+use App\Http\Requests\ChecksListsFirst;
 use App\Http\Requests\Concerns\ChecksAgain;
 use App\Models\SchoolClass;
 use App\Support\ScoreText;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Validator;
  */
 class SaveOfficialScoresRequest extends FormRequest
 {
-    use ChecksAgain;
+    use ChecksAgain, ChecksListsFirst;
 
     public const MAX_ENTRIES = 500;
 

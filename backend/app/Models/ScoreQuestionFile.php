@@ -54,6 +54,13 @@ class ScoreQuestionFile extends Model
         return $this->belongsTo(ScoreQuestion::class, 'score_question_id');
     }
 
+    /** The bytes of all the student's evidence, in classes they have left too. */
+    public static function storedBy(User $student): int
+    {
+        return (int) static::whereHas('question.enrolment', fn (Builder $enrolments) => $enrolments
+            ->withEnded()->where('student_id', $student->id))->sum('size');
+    }
+
     /**
      * Evidence is kept for one year after its class's grades are finalized, or
      * two years after it was sent while they aren't. The question and its reply stay.

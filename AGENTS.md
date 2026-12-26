@@ -150,7 +150,8 @@ backend/          The Laravel API. Run php, composer and artisan commands here
   tests/          Pest: Feature/ (requests to the app), Unit/; Pest.php, TestCase.php
   public/, storage/  Laravel's own: the entry point, logs and caches
   resources/views/  Empty: the API has no pages, but `php artisan optimize` needs the folder
-  Dockerfile, docker/  The hosted image: docker/ holds start.sh and apache.conf
+  Dockerfile, docker/  The hosted image: docker/ holds start.sh, apache.conf
+                  and php.ini
 
 qa-site/          The QA test site's Vercel project (vercel.json); builds frontend/
 render.yaml, render.qa.yaml  The Render Blueprints: production's API, and the QA test site's

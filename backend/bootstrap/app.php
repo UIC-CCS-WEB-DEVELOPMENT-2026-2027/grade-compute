@@ -5,11 +5,14 @@ use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\EnsureGradesAreOpen;
 use App\Http\Middleware\EnsureSameAccount;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\OnlyThroughVercel;
+use App\Http\Middleware\RefuseMalformedInput;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\ValidatePostSize;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -31,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // away what didn't come through Vercel, and keeps the visitor's address.
         $middleware->prepend(OnlyThroughVercel::class);
         $middleware->trustProxies(at: '*');
+        // The size of a request, before anything reads its body, and then text and
+        // record numbers that can't be read (spec/api.md §1, §4).
+        $middleware->replace(ValidatePostSize::class, LimitRequestSize::class);
+        $middleware->api(append: [RefuseMalformedInput::class]);
         // A password keeps the spaces around it. Laravel already leaves `password`
         // as typed; these are the API's names for the other two password fields.
         $middleware->trimStrings(except: ['passwordConfirmation', 'currentPassword']);

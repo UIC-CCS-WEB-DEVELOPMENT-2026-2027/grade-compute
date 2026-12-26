@@ -14,6 +14,10 @@ RUN apt-get update \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# PHP's production settings: errors go to the log, never into an answer.
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+COPY docker/php.ini "$PHP_INI_DIR/conf.d/compugrade.ini"
+
 # Apache serves public/ and sends every path that isn't a file to index.php.
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf

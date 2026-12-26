@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Rule;
 
+use App\Http\Requests\ChecksListsFirst;
 use App\Models\ComputationRule;
 use App\Support\RuleMath;
 use App\Support\RuleSettings;
@@ -19,6 +20,8 @@ use Illuminate\Validation\Validator;
  */
 class StoreRuleRequest extends FormRequest
 {
+    use ChecksListsFirst;
+
     /** The tags a rule may have (frontend/src/lib/rules.js DEFAULT_TAGS). */
     public const TAGS = ['Graduate', 'Undergraduate'];
 
@@ -45,7 +48,7 @@ class StoreRuleRequest extends FormRequest
     {
         return [
             'ruleName' => ['required', 'string', 'max:'.self::NAME_LENGTH],
-            'tags' => ['present', 'array'],
+            'tags' => ['present', 'array', 'max:'.count(self::TAGS)],
             'tags.*' => ['string', Rule::in(self::TAGS)],
             'schools' => ['present', 'array', 'max:'.self::MAX_SCHOOLS],
             'schools.*' => ['string', 'max:'.self::NAME_LENGTH],
@@ -63,6 +66,7 @@ class StoreRuleRequest extends FormRequest
         return [
             'ruleName.required' => 'Enter a rule name.',
             'ruleName.max' => 'Use 100 characters or fewer.',
+            'tags.max' => 'Use each tag once.',
             'tags.*.in' => 'Unknown tag: :input.',
             'schools.max' => 'Add '.self::MAX_SCHOOLS.' schools or fewer.',
             'schools.*.max' => 'Use 100 characters or fewer.',

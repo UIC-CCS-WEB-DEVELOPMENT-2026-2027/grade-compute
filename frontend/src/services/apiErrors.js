@@ -13,6 +13,7 @@ const MESSAGES = {
     forbidden: "You don't have access to this.",
     notFound: "This doesn't exist any more.",
     conflict: "This was changed since you opened it.",
+    tooLarge: "This is too large to send. Send less at once.",
     invalid: "Check the highlighted fields.",
     tooMany: "Too many attempts.",
     serverError: "Something went wrong on our side. Try again.",
@@ -53,6 +54,7 @@ function messageFor(status, body, headers) {
     if (status === 409) {
         return body?.message === ACCOUNT_CHANGED ? ACCOUNT_CHANGED : MESSAGES.conflict;
     }
+    if (status === 413) return MESSAGES.tooLarge;
     if (status === 429) return `${MESSAGES.tooMany} Try again in ${waitText(headers)}.`;
     return MESSAGES.serverError;
 }

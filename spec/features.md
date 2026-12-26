@@ -500,6 +500,9 @@ grades are finalized, also after the semester has passed (owner decision, 2026-1
   - **Evidence** (optional): up to 3 files, JPG, PNG or PDF, up to 1 MB each. Photos are made smaller
     in the browser first (at most 1600 px on the longest side and about 500 KB). Above it: "Check that
     the photo shows only your own work. Cover other students' names or scores."
+- **Limits** (T-JM-168): a photo is at most 4096 pixels on each side, and one student's evidence files
+  together at most 20 MB. A file's name is saved with only letters, digits, spaces and `. - _ ( )`,
+  and with the ending of its real type.
 - A photo the browser can't open: "This photo can't be opened. Save it as a JPG or PNG and try
   again." If sending fails, the details and the files stay.
 - **One open question per task.** After the professor replies, the student can ask again. While there

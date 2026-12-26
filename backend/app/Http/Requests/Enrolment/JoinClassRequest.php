@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Enrolment;
 
+use App\Http\Requests\ChecksListsFirst;
 use App\Support\ClassLinker;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +14,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class JoinClassRequest extends FormRequest
 {
+    use ChecksListsFirst;
+
     /**
      * Students only (the route's role check).
      */

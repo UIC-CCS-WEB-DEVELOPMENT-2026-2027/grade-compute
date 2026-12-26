@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Professor;
 
+use App\Http\Requests\ChecksListsFirst;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Validator;
  */
 class InviteStudentsRequest extends FormRequest
 {
+    use ChecksListsFirst;
+
     /** The most emails in one request. */
     public const MAX_EMAILS = 100;
 

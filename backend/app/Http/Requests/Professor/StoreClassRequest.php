@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Professor;
 
+use App\Http\Requests\ChecksListsFirst;
 use App\Models\ComputationRule;
 use App\Models\SchoolClass;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,6 +17,8 @@ use Illuminate\Validation\Validator;
  */
 class StoreClassRequest extends FormRequest
 {
+    use ChecksListsFirst;
+
     /** Each text field, its column's length and the form's name for it. */
     public const FIELDS = [
         'subjectCode' => [20, 'subject code'],

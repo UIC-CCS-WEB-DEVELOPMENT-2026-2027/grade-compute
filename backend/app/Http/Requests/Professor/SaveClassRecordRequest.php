@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Professor;
 
 use App\Http\Controllers\Professor\AttendanceController;
+use App\Http\Requests\ChecksListsFirst;
 use App\Http\Requests\Concerns\ChecksAgain;
 use App\Http\Requests\Enrolment\StoreCustomTaskRequest;
 use App\Models\AttendanceMark;
@@ -35,7 +36,7 @@ use Illuminate\Validation\Validator;
  */
 class SaveClassRecordRequest extends FormRequest
 {
-    use ChecksAgain;
+    use ChecksAgain, ChecksListsFirst;
 
     public const MAX_TASKS = 100;
 

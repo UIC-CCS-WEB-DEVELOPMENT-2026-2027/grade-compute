@@ -40,7 +40,9 @@ class TermPlanController extends Controller
             foreach ($data['criteria'] as $leafId => $values) {
                 $criteria[$leafId] = array_replace($criteria[$leafId] ?? [], $values);
             }
-            $plan->criteria = $criteria;
+            // A criterion the class's rule no longer has goes with the next save.
+            $leaves = $enrolment->schoolClass->computationRule->leafIds();
+            $plan->criteria = array_intersect_key($criteria, array_flip($leaves));
         }
         if ($request->has('draftScores')) {
             $drafts = $plan->draft_scores ?? [];
