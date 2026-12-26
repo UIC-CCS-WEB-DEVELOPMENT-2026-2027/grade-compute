@@ -448,6 +448,16 @@ T-JM-3 to T-JM-5, which follow in order.
   - a sandbox plan keeps only its rule's criteria, and each account has a limit on stored evidence
   - malformed values answer 422 instead of 500, and other sites can't read the API's answers; Pest tests cover each
 
+### T-JM-176 · A known browser has its own sign-in limit
+
+- State: todo
+- Areas: backend-config (`AppServiceProvider.php`); backend-api (`AuthController`, the limit middleware, `AuditLog`); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner approved, 2026-12-26. `spec/api.md` §3; `spec/data-model.md` §5 (`audit_logs`). After T-JM-175; no migration
+- Done when:
+  - a browser that has signed in to an account before is counted apart from every other browser when it signs in to that account again
+  - reaching an email's limit is written to `audit_logs` once per block, and deleted after 90 days
+  - Pest tests cover them
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -998,6 +1008,25 @@ spec, and adds React screens and the API endpoints behind them.
 - Areas: to be set with its spec (likely auth, settings, backend-api, backend-config, backend-data with LOCK-data; SPEC.md with LOCK-spec)
 - Spec: for later consideration (owner, 2026-12-25). Another way to verify a professor, after T-JM-171. The app can't send email yet, and the school's students must not share the professors' email domain
 - Done when: to be specified with the owner: the email service, the school domains, and what happens to professors verified by code
+
+### T-JM-175 · Follow-ups of the class membership and invitation changes
+
+- State: todo
+- Areas: backend-api (`ClassMembership`, `UpdateClassTaskRequest`, `SaveClassRecordRequest`); professor (the former students' list, the invite form); subjects (`InvitationCard.jsx`); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner approved, 2026-12-26. `spec/roles/professor.md` §3 and §5; F4; `spec/api.md` §3 and §5.6; `spec/data-model.md` §5. After T-JM-171; no migration
+- Done when:
+  - a task's maximum can go below the official score of a student who left or was removed; that score counts in no grade, and is cleared, with the old one in its history, if they join again
+  - "Removed on" stays after Allow to rejoin
+  - the invite form says to check each email with the student first, and declining says what is true for every student
+  - `spec/api.md` lists the daily limit on wrong professor codes when registering
+  - Pest and component tests cover them
+
+### T-JM-177 · Confirm emails, and what email makes possible
+
+- State: proposed
+- Areas: to be set with its spec (likely auth, settings, subjects, backend-api, backend-config; `render.yaml`, `render.qa.yaml`; SPEC.md with LOCK-spec)
+- Spec: approved as an idea (owner, 2026-12-26); starts when the owner says so and gives the email service. Its spec text goes through the protocol first. It prepares T-JM-174
+- Done when: to be specified with the owner: confirming an email with a link, what an account can't do before that (accept an invitation, for example), a password reset by email, and a sign-in link when sign-in is limited
 
 ## accessibility
 
