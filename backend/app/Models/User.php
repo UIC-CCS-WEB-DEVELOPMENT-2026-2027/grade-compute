@@ -14,12 +14,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, Prunable;
+    use HasFactory, Notifiable;
+
+    use Prunable {
+        prune as private pruneNow;
+    }
 
     /** The values of the `role` column. */
     public const ROLES = ['student', 'professor', 'parent'];
@@ -123,6 +128,19 @@ class User extends Authenticatable
             ->whereIn('role', self::PRUNABLE_ROLES)
             ->where('status', 'deactivated')
             ->where('deactivated_at', '<=', now()->subYears(2));
+    }
+
+    /**
+     * Deletes the account with everything it owns, all of it or nothing. The daily
+     * clean-up has no transaction of its own.
+     */
+    public function prune(): ?bool
+    {
+        return DB::transaction(function () {
+            $this->hold();
+
+            return $this->pruneNow();
+        });
     }
 
     /**

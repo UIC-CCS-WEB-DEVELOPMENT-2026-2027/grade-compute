@@ -86,11 +86,12 @@ describe("ClassInvitations", () => {
 
         await press("Review");
         expect(await screen.findByText("Lecture rule")).toBeTruthy();
+        expect(document.activeElement.textContent).toBe("Data Structures");
         await press("Join class");
 
         await waitFor(() => expect(onJoined).toHaveBeenCalledWith({ id: 55 }));
         expect(server.callsTo("POST", "/invitations/5/accept")[0].body).toEqual({});
-        expect(await screen.findByText("You joined Data Structures.")).toBeTruthy();
+        expect(document.activeElement).toBe(await screen.findByText("You joined Data Structures."));
         expect(screen.queryByRole("heading")).toBeNull();
     });
 
@@ -118,7 +119,8 @@ describe("ClassInvitations", () => {
         ).toBeTruthy();
         fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
 
-        expect(await screen.findByText("Invitation declined.")).toBeTruthy();
+        const message = await screen.findByText("Invitation declined.");
+        await waitFor(() => expect(document.activeElement).toBe(message));
         expect(server.callsTo("POST", "/invitations/5/decline")).toHaveLength(1);
         expect(onJoined).not.toHaveBeenCalled();
     });
@@ -133,6 +135,13 @@ describe("ClassInvitations", () => {
         ).toBeTruthy();
         expect(
             screen.getByText("You were in this class before. Everything you had in it comes back."),
+        ).toBeTruthy();
+
+        await press("Join class");
+        expect(
+            await screen.findByText(
+                "You joined Data Structures. It's in My Subjects, under First Semester 2026–2027.",
+            ),
         ).toBeTruthy();
     });
 

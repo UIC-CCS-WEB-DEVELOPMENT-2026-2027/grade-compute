@@ -9,7 +9,9 @@ use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\User;
+use App\Support\ClassMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -70,6 +72,22 @@ it("refuses a student who isn't in the class, and other professors", function ()
         ->assertJsonValidationErrors(['marks.0.enrolmentId' => 'This student is not in this class.']);
     $this->actingAs(User::factory()->professor()->create())->getJson("/api/classes/{$this->class->id}/attendance")->assertNotFound();
     $this->putJson("/api/class-sessions/{$session['id']}/marks", ['marks' => []])->assertNotFound();
+});
+
+it('refuses a mark for a student who leaves the class while it is saved', function () {
+    turnAttendanceOn();
+    $session = $this->postJson("/api/classes/{$this->class->id}/sessions", ['heldOn' => '2026-11-10', 'term' => 'prelim'])->json('data');
+    // They leave after the request's own check, just before the class is held.
+    $outside = DB::transactionLevel();
+    SchoolClass::retrieved(function () use ($outside) {
+        if (DB::transactionLevel() > $outside) {
+            ClassMembership::end($this->enrolment, 'student');
+        }
+    });
+
+    $this->putJson("/api/class-sessions/{$session['id']}/marks", ['marks' => [['enrolmentId' => $this->enrolment->id, 'status' => 'late']]])
+        ->assertJsonValidationErrors(['marks.0.enrolmentId' => 'This student is not in this class.']);
+    expect(AttendanceMark::count())->toBe(0);
 });
 
 it('shows the student their own attendance and the settings, and nothing when it is off', function () {

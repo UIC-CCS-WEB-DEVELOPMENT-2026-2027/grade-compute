@@ -33,6 +33,8 @@ class AttendanceController extends Controller
 
     private const NO_MARKS = 'Mark at least one student.';
 
+    private const NOT_IN_CLASS = 'This student is not in this class.';
+
     /** GET /api/classes/{class}/attendance: the sessions, oldest first, with their marks. */
     public function index(SchoolClass $class): JsonResponse
     {
@@ -93,12 +95,17 @@ class AttendanceController extends Controller
             'marks.*.enrolmentId' => ['required', 'integer', Rule::in($enrolments)],
             'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
         ], [
-            'marks.*.enrolmentId.in' => 'This student is not in this class.',
+            'marks.*.enrolmentId.in' => self::NOT_IN_CLASS,
             'marks.*.status.in' => 'Choose present, late or absent.',
         ]);
         GradeStatus::whileOpen($session->schoolClass, function () use ($data, $session) {
             ClassSession::whereKey($session->id)->firstOrFail();
-            foreach ($data['marks'] as $mark) {
+            // Again, now that the class is held: a student may just have left it.
+            $enrolments = $session->schoolClass->enrolments()->pluck('id')->all();
+            foreach ($data['marks'] as $index => $mark) {
+                if (! in_array($mark['enrolmentId'], $enrolments)) {
+                    throw ValidationException::withMessages(["marks.$index.enrolmentId" => self::NOT_IN_CLASS]);
+                }
                 if ($mark['status'] === null) {
                     $session->marks()->where('enrolment_id', $mark['enrolmentId'])->delete();
                 } else {

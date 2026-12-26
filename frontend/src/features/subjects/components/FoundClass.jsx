@@ -22,8 +22,8 @@ function getNotes({ found, mustLink, linked }) {
     ].filter(Boolean);
 }
 
-// joining: useJoinClass.
-export function FoundClass({ joining }) {
+// joining: useJoinClass. titleRef: for a caller that moves the focus to the class.
+export function FoundClass({ joining, titleRef }) {
     const id = useId();
     const { found, mustLink, linked, suggested, answer } = joining;
     const notes = found ? getNotes(joining) : [];
@@ -39,6 +39,8 @@ export function FoundClass({ joining }) {
                             {found.subjectCode}
                         </span>
                         <h3
+                            ref={titleRef}
+                            tabIndex={titleRef && -1}
                             id={`${id}-title`}
                             className="m-0 type-body font-semibold text-foreground"
                         >

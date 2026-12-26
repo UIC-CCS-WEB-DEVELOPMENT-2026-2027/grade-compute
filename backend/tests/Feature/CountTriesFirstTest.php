@@ -93,3 +93,7 @@ it('gives a try back when the limit doesn\'t count its answer', function () {
     expect(fn () => ($this->send)())->toThrow(ThrottleRequestsException::class)
         ->and($this->let)->toBe(7);
 });
+
+it('is what every limited address uses', function () {
+    expect(app('router')->getMiddleware()['throttle'])->toBe(CountTriesFirst::class);
+});

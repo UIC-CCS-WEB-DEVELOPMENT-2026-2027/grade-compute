@@ -28,6 +28,9 @@ class StoreRuleRequest extends FormRequest
     /** The most schools a rule may list (frontend/src/lib/rules.js MAX_SCHOOLS). */
     public const MAX_SCHOOLS = 20;
 
+    /** The most characters in a rule's name, or in a school's. */
+    public const NAME_LENGTH = 100;
+
     /**
      * Students and professors (the rule policy's create).
      */
@@ -44,11 +47,11 @@ class StoreRuleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ruleName' => ['required', 'string', 'max:100'],
+            'ruleName' => ['required', 'string', 'max:'.self::NAME_LENGTH],
             'tags' => ['present', 'array', 'max:'.count(self::TAGS)],
             'tags.*' => ['string', Rule::in(self::TAGS)],
             'schools' => ['present', 'array', 'max:'.self::MAX_SCHOOLS],
-            'schools.*' => ['string', 'max:100'],
+            'schools.*' => ['string', 'max:'.self::NAME_LENGTH],
             'criteria' => ['required', 'array'],
             'effectiveMultipliers' => ['required', 'array'],
             'settings' => ['nullable', 'array'],

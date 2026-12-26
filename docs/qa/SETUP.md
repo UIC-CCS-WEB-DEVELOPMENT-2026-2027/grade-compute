@@ -25,7 +25,8 @@ testers meet cold starts and redeploys as real users will. Its start script runs
    - `APP_KEY`: a new one, from `php artisan key:generate --show` in `backend/`. Don't reuse
      production's
    - `DB_USERNAME` and `DB_PASSWORD`: from step 1
-   - `ORIGIN_SECRET`: leave it empty for now; §9 sets it once the front end is up
+   - `ORIGIN_SECRET`: make one now (§9, step 1). The API doesn't start without it, and answers
+     403 until the front end sends the same value (§3)
 4. Create it. The service is `compugrade-qa-api` in Singapore, at
    `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change it
    everywhere in `qa-site/vercel.json` to match (a small pull request).
@@ -40,7 +41,8 @@ testers meet cold starts and redeploys as real users will. Its start script runs
 2. Project name `grade-compute-qa-site`, so the address is `https://grade-compute-qa-site.vercel.app`.
 3. **Root Directory:** `qa-site`. Keep **Include files outside the Root Directory in the Build
    Step** on: the build uses `frontend/`.
-4. Framework preset **Other**. The only environment variable is `ORIGIN_SECRET` (§9).
+4. Framework preset **Other**. The only environment variable is `ORIGIN_SECRET`: the value given to
+   Render in §2, for **Production**, marked sensitive.
    `qa-site/vercel.json` builds the app with `VITE_QA_PANEL=true` and passes `/api` and `/sanctum`
    on to the test site's API.
 5. Deploy. If Vercel gives another address, set `APP_URL` and `SANCTUM_STATEFUL_DOMAINS` in the

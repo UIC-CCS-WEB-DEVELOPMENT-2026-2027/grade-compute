@@ -11,6 +11,7 @@ use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\User;
+use App\Support\ClassMembership;
 use Database\Seeders\DemoRosterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -180,6 +181,20 @@ describe('with the seed data', function () {
             ->and(AttendanceMark::where('enrolment_id', demoClass()->enrolments()->whereHas('student', fn ($s) => $s->where('email', 'student05@demo.test'))->sole()->id)->count())->toBe(6);
     });
 
+    it('leaves out a student who was removed, and still adds a missing one', function () {
+        $this->artisan('app:demo-roster')->assertSuccessful();
+        $of = fn (string $email) => demoClass()->enrolments()->whereHas('student', fn ($s) => $s->where('email', $email));
+        ClassMembership::end($of('student01@demo.test')->sole(), 'professor');
+        $of('student05@demo.test')->sole()->delete();
+
+        $this->artisan('app:demo-roster')
+            ->expectsOutput('The demo roster: added 1 students to CS301 BSCS-3A.')
+            ->assertSuccessful();
+
+        expect($of('student01@demo.test')->exists())->toBeFalse()
+            ->and($of('student05@demo.test')->exists())->toBeTrue();
+    });
+
     it('makes the same scores again with --fresh, putting back what was typed', function () {
         $this->artisan('app:demo-roster')->assertSuccessful();
         $first = demoPrelimScores(demoClass());
@@ -241,7 +256,14 @@ describe('docker/start.sh', function () {
     it('runs it after the seed data', function () {
         $script = file_get_contents(base_path('docker/start.sh'));
 
-        expect(strpos($script, "\nphp artisan app:demo-roster"))->toBeGreaterThan(strpos($script, "\nphp artisan app:seed-if-empty"));
+        expect(strpos($script, "\nartisan app:demo-roster"))->toBeGreaterThan(strpos($script, "\nartisan app:seed-if-empty"));
+    });
+
+    it('runs every step before Apache as www-data, not root', function () {
+        $script = file_get_contents(base_path('docker/start.sh'));
+
+        expect($script)->toContain('runuser -u www-data -- php artisan "$@"')
+            ->and($script)->not->toMatch('/^\s*php artisan/m');
     });
 
     it('adds the roster after an empty database is seeded', function () {

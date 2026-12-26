@@ -23,6 +23,9 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
 RUN a2enmod rewrite headers
 
+# No PHP version in the X-Powered-By header (docker/apache.conf hides Apache's).
+RUN echo "expose_php = Off" > "$PHP_INI_DIR/conf.d/hide-version.ini"
+
 WORKDIR /var/www/html
 
 # Dependencies first, so they're cached between builds when only code changes.
