@@ -27,8 +27,9 @@ class ClassMembership
 
     /**
      * Puts the student in the class: their earlier enrolment with everything in it,
-     * or a new one with this target (90 for none given). An invitation to the class
-     * has then done its work.
+     * or a new one with this target (90 for none given). An official score above a
+     * maximum lowered since then is cleared, for the professor to enter again. An
+     * invitation to the class has then done its work.
      */
     public static function enter(SchoolClass $class, User $student, mixed $target = null): Enrolment
     {
@@ -46,11 +47,12 @@ class ClassMembership
             'ended_by' => null,
             'desired_final_grade' => $target ?? $former->desired_final_grade,
         ])->save();
+        OfficialScores::clearAboveMaximum($former, $class);
 
         return $former;
     }
 
-    /** Ends the enrolment. By `professor`, the class code stops working for the student. */
+    /** Ends the enrolment. By `professor`, the class code stops working for the student (JoinClass). */
     public static function end(Enrolment $enrolment, string $by): void
     {
         $enrolment->forceFill(['ended_at' => now(), 'ended_by' => $by])->save();
@@ -59,6 +61,6 @@ class ClassMembership
     /** The student a professor removed can use the class code again. */
     public static function allowBack(Enrolment $former): void
     {
-        $former->forceFill(['ended_by' => 'student'])->save();
+        $former->forceFill(['ended_by' => 'allowed'])->save();
     }
 }

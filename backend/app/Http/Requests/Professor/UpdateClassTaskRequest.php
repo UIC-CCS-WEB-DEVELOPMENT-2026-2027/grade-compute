@@ -45,10 +45,13 @@ class UpdateClassTaskRequest extends StoreClassTaskRequest
         return [...parent::messages(), 'updatedAt.required' => 'Reload the class, then save again.'];
     }
 
-    /** Whether the task has an official score higher than this. */
+    /**
+     * Whether a student in the class has an official score higher than this on the
+     * task. One who left doesn't count (ClassMembership::enter clears such a score).
+     */
     public static function hasScoreAbove(Task $task, int $max): bool
     {
-        return $task->scores()->where('official_score', '>', $max)->exists();
+        return $task->scores()->where('official_score', '>', $max)->whereHas('enrolment')->exists();
     }
 
     /**

@@ -177,6 +177,39 @@ it('brings everything back when the student joins again', function () {
     $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}/questions")->assertJsonCount(1, 'data');
 });
 
+it('lets the maximum go below the score of a student who left, and clears it when they join again', function (string $save, string $who) {
+    leaveAs($who);
+    $class = $this->class;
+    $kept = Task::factory()->create(['school_class_id' => $class->id, 'term' => 'prelim', 'criterion_key' => 'AT', 'title' => 'Quiz 2', 'max_score' => 10]);
+    $keptScore = Score::factory()->create(['task_id' => $kept->id, 'enrolment_id' => $this->enrolment->id, 'official_score' => 10]);
+    $task = ['title' => 'Quiz 1', 'maxScore' => 15, 'updatedAt' => $this->task->fresh()->updated_at->toJSON()];
+
+    $this->actingAs($this->professor);
+    $save === 'task'
+        ? $this->patchJson("/api/tasks/{$this->task->id}", $task)->assertOk()
+        : $this->putJson("/api/classes/{$class->id}/record", ['tasks' => [['id' => $this->task->id, 'key' => null, 'term' => 'prelim', 'criterionKey' => 'AT', ...$task]], 'scores' => []])->assertOk();
+    expect($this->task->fresh()->max_score)->toBe(15)->and($this->score->fresh()->official_score)->toBe(18);
+    classGet('/former-students')->assertJsonPath('data.students.0.grades.prelim.AT.0.officialScore', 18);
+
+    if ($who === 'professor') {
+        $this->postJson("/api/classes/{$class->id}/former-students/{$this->student->id}/allow")->assertOk();
+    }
+    joinWithCode()->assertCreated()->assertJsonPath('data.grades.prelim.AT.0.officialScore', null);
+
+    $change = $this->score->scoreChanges()->latest('id')->first();
+    expect($this->score->fresh()->only(['official_score', 'official_scored_at', 'official_scored_by', 'student_reported_score']))
+        ->toBe(['official_score' => null, 'official_scored_at' => null, 'official_scored_by' => null, 'student_reported_score' => 17])
+        ->and($change->only(['old_score', 'new_score', 'changed_by', 'reason']))
+        ->toBe(['old_score' => 18, 'new_score' => null, 'changed_by' => $this->professor->id, 'reason' => 'The maximum was lowered to 15.'])
+        ->and($keptScore->fresh()->official_score)->toBe(10)
+        ->and($keptScore->scoreChanges()->count())->toBe(0);
+})->with(['task', 'record'])->with(['student', 'professor']);
+
+it('still refuses a maximum below the score of a student in the class', function () {
+    $this->actingAs($this->professor)->patchJson("/api/tasks/{$this->task->id}", ['maxScore' => 15, 'updatedAt' => $this->task->fresh()->updated_at->toJSON()])
+        ->assertUnprocessable()->assertJsonPath('errors.maxScore.0', 'Some scores are higher than this maximum.');
+});
+
 it('lets a removed student back only once the professor allows it, or invites them', function (string $how) {
     leaveAs('professor');
     $message = 'Your professor removed you from this class. Ask them to let you back in.';
@@ -185,7 +218,7 @@ it('lets a removed student back only once the professor allows it, or invites th
 
     if ($how === 'allowed') {
         $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/former-students/{$this->student->id}/allow")
-            ->assertOk()->assertJsonPath('data.endedBy', 'student')->assertJsonPath('data.scoreChanges.0.newScore', 18);
+            ->assertOk()->assertJsonPath('data.endedBy', 'allowed')->assertJsonPath('data.scoreChanges.0.newScore', 18);
         expect($this->class->enrolments()->count())->toBe(0);
         joinWithCode()->assertCreated()->assertJsonPath('data.id', $this->enrolment->id);
     } else {

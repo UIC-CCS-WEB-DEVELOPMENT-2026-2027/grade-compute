@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Enrolment;
+use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\User;
@@ -88,6 +90,21 @@ class OfficialScores
         }
 
         return self::cell($taskId, $enrolmentId, $score->exists ? $score : null);
+    }
+
+    /**
+     * Clears the official scores above their task's maximum of a student who joins
+     * the class again (spec/roles/professor.md §3, T-JM-175): the professor lowered
+     * it while they were away. The history keeps each one, as the professor's change.
+     */
+    public static function clearAboveMaximum(Enrolment $enrolment, SchoolClass $class): void
+    {
+        $scores = $enrolment->scores()->whereNotNull('official_score')->with('task')->lockForUpdate()->get()
+            ->filter(fn (Score $score) => $score->official_score > $score->task->max_score);
+        foreach ($scores as $score) {
+            self::write($score->task_id, $enrolment->id, $score, null, $class->professor()->firstOrFail(),
+                "The maximum was lowered to {$score->task->max_score}.");
+        }
     }
 
     /**
