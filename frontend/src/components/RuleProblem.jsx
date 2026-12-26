@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/EmptyState";
 
 // Who can fix the rule, said to each reader.
 const WAYS = {
-    owner: "Its scores are safe, but its grades can't be worked out. On Grade Rules, open the rule and save it again, or delete it and choose another.",
+    owner: "Its scores are safe, but its grades can't be worked out. On Grade Rules, open the rule, enter its criteria again and save it, or delete it and choose another.",
     member: "Your scores are safe, but your grades can't be worked out. Ask your professor to check the class's rule.",
     parent: "The scores are safe, but the grades can't be worked out until the rule is fixed.",
     professor:

@@ -42,6 +42,7 @@ export function InviteStudentsCard({ classId }) {
         event.preventDefault();
         if (send.pending) return;
         setAnswer(null);
+        setError("");
         if (emails.length === 0) return setError(NONE);
         if (emails.length > MAX_EMAILS) return setError(TOO_MANY);
         const result = await send.run(emails);

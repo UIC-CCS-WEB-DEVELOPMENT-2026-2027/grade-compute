@@ -1,11 +1,18 @@
 // The invitations a professor sent to the student's email (F4, T-JM-161), above
 // their subjects on the Dashboard and My Subjects and above the next step in
 // Simple view (F29), each until they answer it. With none, nothing shows.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoadError } from "@/components/LoadError";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchInvitations } from "@/services/invitations";
+import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 import { InvitationCard } from "./InvitationCard";
+
+// A class of a past semester isn't in the lists of the current one.
+function describeJoined({ subjectName, semester, academicYear }, semesterEnded) {
+    if (!semesterEnded) return `You joined ${subjectName}.`;
+    return `You joined ${subjectName}. It's in My Subjects, under ${getSemesterName(semester)} ${formatAcademicYear(academicYear)}.`;
+}
 
 // onJoined(enrolment): after the student joined one of the classes. className:
 // the space around the cards.
@@ -14,7 +21,13 @@ export function ClassInvitations({ onJoined, className }) {
     const [message, setMessage] = useState("");
     // The one being looked at.
     const [openId, setOpenId] = useState(null);
+    const messageRef = useRef(null);
     const invitations = read.data ?? [];
+
+    // The answered invitation is gone, so the keyboard's place moves to what came of it.
+    useEffect(() => {
+        if (message) messageRef.current?.focus();
+    }, [message]);
 
     let body = null;
     if (read.error && !read.data) {
@@ -31,8 +44,8 @@ export function ClassInvitations({ onJoined, className }) {
                             setMessage("");
                             setOpenId(invitation.id);
                         }}
-                        onJoined={(enrolment) => {
-                            setMessage(`You joined ${invitation.subjectName}.`);
+                        onJoined={(enrolment, semesterEnded) => {
+                            setMessage(describeJoined(invitation, semesterEnded));
                             read.setData((all) => all.filter(({ id }) => id !== invitation.id));
                             onJoined?.(enrolment);
                         }}
@@ -49,7 +62,12 @@ export function ClassInvitations({ onJoined, className }) {
 
     return (
         <div className={className}>
-            <p role="status" className="m-0 mb-3 type-small text-muted-foreground empty:hidden">
+            <p
+                ref={messageRef}
+                tabIndex={-1}
+                role="status"
+                className="m-0 mb-3 type-small text-muted-foreground empty:hidden"
+            >
                 {message}
             </p>
             {body}
