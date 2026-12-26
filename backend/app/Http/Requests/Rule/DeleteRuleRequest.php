@@ -30,7 +30,7 @@ class DeleteRuleRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['replacementRuleId' => ['sometimes', 'nullable', 'integer']];
+        return ['replacementRuleId' => ['sometimes', 'nullable', 'integer:strict']];
     }
 
     /**
@@ -42,6 +42,9 @@ class DeleteRuleRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
             /** @var ComputationRule $rule */
             $rule = $this->route('rule');
             if (! $rule->schoolClasses()->exists()) {

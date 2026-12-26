@@ -1,7 +1,9 @@
 // The student's subjects, through the API (spec/api.md §5.3). An enrolment
 // comes in the shape frontend/src/lib/ reads: `grades.{term}.{criterionKey}`
 // task lists and `targetGradeSandbox`, with its `class` and `rule`
-// alongside. Ids are numbers.
+// alongside. Ids are numbers. A rule that can't be read comes as rule null
+// with ruleProblem true (lib/rules.js withReadableRule).
+import { withReadableRule } from "@/lib/rules";
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/enrolments: one semester's enrolments, the current one unless
@@ -9,7 +11,7 @@ import { api, notifyDataChanged } from "@/services/api";
 export async function fetchEnrolments({ semester, academicYear } = {}, { signal } = {}) {
     const params = semester && academicYear ? { semester, academicYear } : undefined;
     const response = await api.get("/enrolments", { params, signal });
-    return response.data.data;
+    return response.data.data.map(withReadableRule);
 }
 
 // POST /api/enrolments, Add subject (F4): a student-made class in the current
@@ -18,7 +20,7 @@ export async function fetchEnrolments({ semester, academicYear } = {}, { signal 
 export async function addSubject(values) {
     const response = await api.post("/enrolments", values);
     notifyDataChanged();
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // GET /api/classes/join/{code}: the professor's class a join code opens
@@ -40,7 +42,7 @@ export async function joinClass({ joinCode, linkEnrolmentId, outcomes }) {
     const body = linkEnrolmentId ? { joinCode, linkEnrolmentId, outcomes } : { joinCode };
     const response = await api.post("/enrolments/join", body);
     notifyDataChanged();
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // DELETE /api/enrolments/{id}, Remove subject (F5).
@@ -53,7 +55,7 @@ export async function removeEnrolment(id) {
 // else's, or none).
 export async function fetchEnrolment(id, { signal } = {}) {
     const response = await api.get(`/enrolments/${id}`, { signal });
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // GET /api/enrolments/{id}/score-changes: the history of the official scores

@@ -1,20 +1,22 @@
 // A professor's classes, through the API (spec/api.md §5.6, T-JM-65). A class
 // comes as { id, subjectCode, subjectName, programSection, semester,
 // academicYear, units, status, joinCode, studentCount, rule, gradeStatus
-// ("entering", "under_review" or "finalized"), updatedAt }.
+// ("entering", "under_review" or "finalized"), updatedAt }. A rule that can't be
+// read comes as rule null with ruleProblem true (lib/rules.js).
+import { withReadableRule } from "@/lib/rules";
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/classes: the professor's classes in one semester (default: the
 // current one). semester: { semester, academicYear } or nothing.
 export async function fetchClasses(semester = {}, { signal } = {}) {
     const response = await api.get("/classes", { params: semester, signal });
-    return response.data.data;
+    return response.data.data.map(withReadableRule);
 }
 
 // GET /api/classes/{id}
 export async function fetchClass(id, { signal } = {}) {
     const response = await api.get(`/classes/${id}`, { signal });
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // POST /api/classes. fields: subjectCode, subjectName, programSection,
@@ -22,7 +24,7 @@ export async function fetchClass(id, { signal } = {}) {
 export async function createClass(fields) {
     const response = await api.post("/classes", fields);
     notifyDataChanged();
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // PATCH /api/classes/{id}: the fields that changed, with the updatedAt the
@@ -30,7 +32,7 @@ export async function createClass(fields) {
 export async function updateClass(id, fields, updatedAt) {
     const response = await api.patch(`/classes/${id}`, { ...fields, updatedAt });
     notifyDataChanged();
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // DELETE /api/classes/{id}: 422 while students are enrolled.
@@ -43,7 +45,7 @@ export async function deleteClass(id) {
 export async function makeJoinCode(id) {
     const response = await api.post(`/classes/${id}/join-code`);
     notifyDataChanged();
-    return response.data.data;
+    return withReadableRule(response.data.data);
 }
 
 // DELETE /api/classes/{id}/join-code: nobody can join until a new code is made.

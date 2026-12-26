@@ -376,3 +376,18 @@ describe("new rules and copies", () => {
         expect(await screen.findByText("This doesn't exist any more.")).toBeTruthy();
     });
 });
+
+it("says when a rule lists too many schools (T-JM-162)", async () => {
+    const [standard] = makeRules();
+    const schools = Array.from({ length: 20 }, (_, index) => `School ${index}`);
+    const server = renderPage("/student/rules/1", {}, [{ ...standard, schools }]);
+    await startEditing();
+    fireEvent.change(screen.getByLabelText("Schools that use this rule"), {
+        target: { value: "One more" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add school" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save( changes)?$/ }));
+
+    expect(await screen.findByText("Add 20 schools or fewer.")).toBeTruthy();
+    expect(server.callsTo("PUT", "/rules/1")).toHaveLength(0);
+});

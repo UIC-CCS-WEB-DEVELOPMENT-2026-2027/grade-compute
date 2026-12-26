@@ -97,7 +97,7 @@ export function getScoredTasks(studentRecord, rule, termKey) {
 
 // A student record that only holds the given tasks for one term.
 function recordWithTasks(termKey, items) {
-    const termGrades = {};
+    const termGrades = Object.create(null);
     items.forEach(({ criterionId, task }) => {
         termGrades[criterionId] = [...(termGrades[criterionId] ?? []), task];
     });

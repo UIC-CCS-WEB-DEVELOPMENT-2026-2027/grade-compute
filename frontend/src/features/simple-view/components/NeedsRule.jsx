@@ -1,12 +1,16 @@
-// A subject whose grading rule was deleted, in Simple view (F29): it has no
-// grade or goal until another one is chosen.
+// A subject whose grading rule was deleted or can't be read, in Simple view
+// (F29): it has no grade or goal until that is put right.
 import { Link } from "react-router-dom";
 import { BookOpenIcon } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { RuleProblem } from "@/components/RuleProblem";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function NeedsRule() {
+export function NeedsRule({ enrolment }) {
+    if (enrolment.ruleProblem) {
+        return <RuleProblem reader={enrolment.class.isProfessorsClass ? "member" : "owner"} />;
+    }
     return (
         <EmptyState
             title="This subject needs a grading rule"

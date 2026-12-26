@@ -60,6 +60,19 @@ it('saves the grading periods, the school level and outcomes on any criterion', 
     expect($this->class->fresh()->course_outcomes)->toBeNull();
 });
 
+it('doesn\'t tell which criteria someone else\'s rule has', function () {
+    $theirs = ComputationRule::factory()->create([
+        'criteria' => [['id' => 'secret', 'name' => 'Secret', 'weight' => 1, 'children' => []]],
+        'effective_multipliers' => ['secret' => 1],
+    ]);
+    $errors = fn (string $key) => patchClass([
+        'computationRuleId' => $theirs->id,
+        'courseOutcomes' => [['criterionKey' => $key, 'label' => 'CO1', 'passingMark' => 75, 'target' => 70]],
+    ])->assertUnprocessable()->json('errors');
+
+    expect($errors('secret'))->toBe($errors('absent'));
+});
+
 it('refuses what the form would refuse', function (array $fields, string $field, string $message) {
     patchClass($fields)->assertUnprocessable()->assertJsonValidationErrors([$field => $message]);
 })->with([

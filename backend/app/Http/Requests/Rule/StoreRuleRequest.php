@@ -22,6 +22,12 @@ class StoreRuleRequest extends FormRequest
     /** The tags a rule may have (frontend/src/lib/rules.js DEFAULT_TAGS). */
     public const TAGS = ['Graduate', 'Undergraduate'];
 
+    /** The most schools a rule may list (frontend/src/lib/rules.js MAX_SCHOOLS). */
+    public const MAX_SCHOOLS = 20;
+
+    /** The most characters in a rule's name, or in a school's. */
+    public const NAME_LENGTH = 100;
+
     /**
      * Students and professors (the rule policy's create).
      */
@@ -38,11 +44,11 @@ class StoreRuleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ruleName' => ['required', 'string', 'max:100'],
+            'ruleName' => ['required', 'string', 'max:'.self::NAME_LENGTH],
             'tags' => ['present', 'array'],
             'tags.*' => ['string', Rule::in(self::TAGS)],
-            'schools' => ['present', 'array'],
-            'schools.*' => ['string', 'max:100'],
+            'schools' => ['present', 'array', 'max:'.self::MAX_SCHOOLS],
+            'schools.*' => ['string', 'max:'.self::NAME_LENGTH],
             'criteria' => ['required', 'array'],
             'effectiveMultipliers' => ['required', 'array'],
             'settings' => ['nullable', 'array'],
@@ -58,6 +64,7 @@ class StoreRuleRequest extends FormRequest
             'ruleName.required' => 'Enter a rule name.',
             'ruleName.max' => 'Use 100 characters or fewer.',
             'tags.*.in' => 'Unknown tag: :input.',
+            'schools.max' => 'Add '.self::MAX_SCHOOLS.' schools or fewer.',
             'schools.*.max' => 'Use 100 characters or fewer.',
             'criteria.required' => 'Add at least one criterion.',
             'effectiveMultipliers.required' => self::MULTIPLIERS_MESSAGE,

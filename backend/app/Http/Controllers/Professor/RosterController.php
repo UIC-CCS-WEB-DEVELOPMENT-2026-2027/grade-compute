@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\ClassLinker;
 use App\Support\GradeStatus;
+use App\Support\RuleCopies;
 use App\Support\StudentSubjects;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -71,13 +72,20 @@ class RosterController extends Controller
         return (new RosterEntryResource($enrolment))->response()->setStatusCode(201);
     }
 
-    /** DELETE /api/classes/{class}/students/{student}: the enrolment and everything in it. */
+    /**
+     * DELETE /api/classes/{class}/students/{student}: the enrolment and everything in it.
+     * The student's own subjects keep a rule they can use (RuleCopies).
+     */
     public function destroy(SchoolClass $class, int $student): Response
     {
         Gate::authorize('update', $class);
         $enrolment = $class->enrolments()->where('student_id', $student)->first();
         abort_if($enrolment === null, 404);
-        GradeStatus::whileOpen($class, fn () => $enrolment->delete());
+        DB::transaction(function () use ($class, $enrolment) {
+            $enrolment->student->hold();
+            GradeStatus::whileOpen($class, fn () => $enrolment->delete());
+            RuleCopies::keepOwnSubjects($enrolment->student);
+        });
 
         return response()->noContent();
     }

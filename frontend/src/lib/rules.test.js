@@ -2,7 +2,12 @@
 // the editor tree, and the rules as the API sends them).
 import { DEFAULT_RULE_SETTINGS } from "./ruleSettings.js";
 import { describe, expect, it } from "vitest";
-import { makeApiEnrolments, makeApiRules, toApiRule } from "@/test/apiFixtures.js";
+import {
+    UNREADABLE_CRITERIA,
+    makeApiEnrolments,
+    makeApiRules,
+    toApiRule,
+} from "@/test/apiFixtures.js";
 import { makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     addCriterion,
@@ -54,7 +59,9 @@ import {
     shareToPercent,
     splitCriterion,
     TOTAL_SHARE,
+    isReadableRule,
     validateRuleDetails,
+    withReadableRule,
     validateTree,
     getHandleRatio,
     weightToShare,
@@ -1083,6 +1090,14 @@ describe("rule details", () => {
         });
     });
 
+    it("validateRuleDetails allows 20 schools at most", () => {
+        const schools = Array.from({ length: 21 }, (_, index) => `School ${index}`);
+        expect(validateRuleDetails([], { ruleName: "X", schools }).errors).toEqual({
+            schools: "Add 20 schools or fewer.",
+        });
+        expect(validateRuleDetails([], { ruleName: "X", schools: schools.slice(1) }).ok).toBe(true);
+    });
+
     it("validateRuleDetails reports a missing, long or duplicate name and unknown tags", () => {
         const rules = makeApiRules();
         expect(validateRuleDetails(rules, { ruleName: " " }).errors).toEqual({
@@ -1250,3 +1265,38 @@ describe("buildRuleFields with settings (T-JM-63)", () => {
         });
     });
 });
+
+describe("rules that can't be read (T-JM-162)", () => {
+    const [readable] = makeApiRules();
+
+    it("reads every seed rule, and one in the old format", () => {
+        expect(makeApiRules().every(isReadableRule)).toBe(true);
+        expect(isReadableRule({ ...readable, criteria: undefined })).toBe(true);
+    });
+
+    it.each([
+        ...Object.entries(UNREADABLE_CRITERIA),
+        ["no criteria", []],
+        ["the same id twice", [savedLeaf("AT"), savedLeaf("AT")]],
+        ["the tree's own id", [savedLeaf("grade")]],
+        ["a name that isn't text", [savedLeaf("AT", { name: {} })]],
+        ["a weight that isn't a number", [savedLeaf("AT", { weight: "a lot" })]],
+        ["a criterion without a multiplier", [savedLeaf("Lab")]],
+        ["an empty criterion", [null]],
+    ])("can't read %s", (_, criteria) => {
+        const rule = { ...readable, criteria, effectiveMultipliers: { AT: 1, constructor: 1 } };
+        expect(isReadableRule(rule)).toBe(false);
+        expect(withReadableRule({ id: 5, rule })).toEqual({ id: 5, rule: null, ruleProblem: true });
+    });
+
+    it("leaves a record with a readable rule, or none, as it is", () => {
+        const record = { id: 5, rule: readable };
+        expect(withReadableRule(record)).toBe(record);
+        const without = { id: 6, rule: null };
+        expect(withReadableRule(without)).toBe(without);
+    });
+});
+
+function savedLeaf(id, extra = {}) {
+    return { id, name: id, weight: 1, children: [], ...extra };
+}

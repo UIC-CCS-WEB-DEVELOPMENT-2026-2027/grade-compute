@@ -29,7 +29,7 @@ import { createRule, duplicateRule, updateRule } from "@/services/rules";
 const EDITOR_FIELDS = {
     ruleName: "ruleName",
     tags: "tags",
-    schools: "tags",
+    schools: "schools",
     criteria: "tree",
     effectiveMultipliers: "tree",
 };

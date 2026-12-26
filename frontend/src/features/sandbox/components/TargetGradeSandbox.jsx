@@ -19,6 +19,7 @@ import { getSandboxTarget } from "@/lib/targets";
 import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { HistoryChart } from "@/components/history-chart/HistoryChart";
 import { GradeGauge } from "@/components/GradeGauge";
+import { RuleProblem } from "@/components/RuleProblem";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -77,6 +78,9 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                 This subject is not available for your account.
             </p>
         );
+    }
+    if (enrolment.ruleProblem) {
+        return <RuleProblem reader={enrolment.class.isProfessorsClass ? "member" : "owner"} />;
     }
     if (!rule) {
         return (

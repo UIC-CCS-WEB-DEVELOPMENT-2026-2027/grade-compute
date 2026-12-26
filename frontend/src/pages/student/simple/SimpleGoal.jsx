@@ -212,7 +212,7 @@ export function SimpleGoal() {
                     title="What grade do you want?"
                     description={enrolment.class.subjectName}
                 />
-                <NeedsRule />
+                <NeedsRule enrolment={enrolment} />
             </div>
         );
     } else {

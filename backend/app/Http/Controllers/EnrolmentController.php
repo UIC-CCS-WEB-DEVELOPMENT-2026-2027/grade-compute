@@ -8,6 +8,7 @@ use App\Http\Requests\Enrolment\UpdateTargetRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
+use App\Support\RuleCopies;
 use App\Support\Semesters;
 use App\Support\StudentEdits;
 use App\Support\StudentSubjects;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -94,18 +96,23 @@ class EnrolmentController extends Controller
     /**
      * DELETE /api/enrolments/{enrolment}, Remove subject (F5). A student-made class
      * with no other student goes too, with its tasks and its request. A closed
-     * subject stays (F27).
+     * subject stays (F27). Their other subjects keep a rule they can use (RuleCopies).
      */
-    public function destroy(Enrolment $enrolment): Response
+    public function destroy(Request $request, Enrolment $enrolment): Response
     {
         Gate::authorize('delete', $enrolment);
+        $student = $request->user();
 
-        StudentEdits::whileOpen($enrolment, function () use ($enrolment) {
-            $class = $enrolment->schoolClass;
-            $enrolment->delete();
-            if ($class->professor_id === null && ! $class->enrolments()->exists()) {
-                $class->delete();
-            }
+        DB::transaction(function () use ($enrolment, $student) {
+            $student->hold();
+            StudentEdits::whileOpen($enrolment, function () use ($enrolment) {
+                $class = $enrolment->schoolClass;
+                $enrolment->delete();
+                if ($class->professor_id === null && ! $class->enrolments()->exists()) {
+                    $class->delete();
+                }
+            });
+            RuleCopies::keepOwnSubjects($student);
         });
 
         return response()->noContent();

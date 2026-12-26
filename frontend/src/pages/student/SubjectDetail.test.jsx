@@ -6,7 +6,13 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    UNREADABLE_CRITERIA,
+    makeApiEnrolments,
+    studentRoutes,
+    withCriteria,
+    withGradeStatus,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW } from "@/test/fixedDate.js";
 import { makeTask } from "@/test/fixtures.js";
@@ -683,5 +689,31 @@ describe("what the page keeps", () => {
         const row = document.querySelector(`[data-task-id="${quiz.id}"]`);
         expect(row.classList.contains("is-highlighted")).toBe(true);
         expect(document.activeElement).toBe(row);
+    });
+});
+
+describe("a rule that can't be read (T-JM-162)", () => {
+    it.each(Object.entries(UNREADABLE_CRITERIA))("says so for %s", async (_, criteria) => {
+        const [enrolment] = makeApiEnrolments();
+        renderPage(withCriteria(enrolment, criteria));
+
+        expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("IT101");
+    });
+
+    it("tells the student who can fix it", async () => {
+        const [enrolment] = makeApiEnrolments();
+        const bad = withCriteria(enrolment, UNREADABLE_CRITERIA["named criteria"]);
+        renderPage({ ...bad, class: { ...bad.class, isProfessorsClass: true } });
+        expect(
+            await screen.findByText(/Ask your professor to check the class's rule/),
+        ).toBeTruthy();
+    });
+
+    it("still opens once its grades are released", async () => {
+        const [enrolment] = makeApiEnrolments();
+        const bad = withCriteria(enrolment, UNREADABLE_CRITERIA["named criteria"]);
+        renderPage(withGradeStatus(bad, "under_review"));
+        expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
     });
 });

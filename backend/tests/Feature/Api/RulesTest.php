@@ -123,8 +123,24 @@ describe('POST /api/rules', function () {
         'a long name' => [['ruleName' => str_repeat('a', 101)], 'ruleName', 'Use 100 characters or fewer.'],
         'an unknown tag' => [['tags' => ['Senior High']], 'tags.0', 'Unknown tag: Senior High.'],
         'not 100%' => [['criteria' => [['id' => 'A', 'name' => 'A', 'weight' => 0.5, 'children' => []]], 'effectiveMultipliers' => ['A' => 0.5]], 'criteria', 'The criteria in Grade must add up to 100%.'],
+        'too many schools' => [['schools' => array_map(fn ($n) => "School $n", range(1, 21))], 'schools', 'Add 20 schools or fewer.'],
+        'named criteria instead of a list' => [['criteria' => ['a' => STANDARD_CRITERIA[0], 'b' => STANDARD_CRITERIA[1]]], 'criteria', 'Each criterion needs an id, a name, a weight and its sub-criteria.'],
+        'an id the app can\'t use' => [['criteria' => [['id' => 'constructor', 'name' => 'Quizzes', 'weight' => 1, 'children' => []]], 'effectiveMultipliers' => ['constructor' => 1]], 'criteria', '"Quizzes" can\'t be saved as it is. Delete it and add it again.'],
         'other multipliers' => [['effectiveMultipliers' => ['AT' => 0.5, 'TLA' => 0.2, 'Exam' => 0.3]], 'effectiveMultipliers', "The multipliers don't match the criteria."],
     ]);
+});
+
+it('saves only the parts of a rule the app knows', function () {
+    $extra = STANDARD_CRITERIA;
+    $extra[0]['color'] = 'red';
+    $extra[0]['children'][0]['note'] = ['anything'];
+
+    $this->actingAs($this->student)->postJson('/api/rules', newRule(['criteria' => $extra, 'owner' => 'me']))
+        ->assertCreated();
+
+    $rule = ComputationRule::latest('id')->first();
+    expect($rule->criteria)->toEqual(STANDARD_CRITERIA)
+        ->and($rule->effective_multipliers)->toEqual(STANDARD_MULTIPLIERS);
 });
 
 describe('PUT /api/rules/{id}', function () {
@@ -215,6 +231,15 @@ describe('DELETE /api/rules/{id}', function () {
             ->deleteJson("/api/rules/{$this->mine->id}", ['replacementRuleId' => $this->template->id])
             ->assertNoContent();
         expect($class->fresh()->computation_rule_id)->toBe($this->template->id);
+    });
+
+    it('refuses a replacement that isn\'t an id', function () {
+        SchoolClass::factory()->create(['created_by' => $this->student->id, 'computation_rule_id' => $this->mine->id]);
+
+        $this->actingAs($this->student)
+            ->deleteJson("/api/rules/{$this->mine->id}", ['replacementRuleId' => [$this->template->id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('replacementRuleId');
     });
 
     it('is the owner\'s only', function () {

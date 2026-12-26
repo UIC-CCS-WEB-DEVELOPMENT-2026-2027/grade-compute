@@ -4,6 +4,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRightIcon, EllipsisIcon, Trash2Icon } from "lucide-react";
 import { DotBadge } from "@/components/DotBadge";
+import { RULE_PROBLEM_SHORT } from "@/lib/rules";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -54,7 +55,9 @@ export function SimpleSubjectCard({ enrolment, index, as: Heading = "h2", onRemo
                                 </strong>
                             </p>
                         )}
-                        <DotBadge tone={key}>{STATUS_WORDS[key]}</DotBadge>
+                        <DotBadge tone={enrolment.ruleProblem ? "warning" : key}>
+                            {enrolment.ruleProblem ? RULE_PROBLEM_SHORT : STATUS_WORDS[key]}
+                        </DotBadge>
                     </div>
                 </div>
             </div>

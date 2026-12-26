@@ -10,8 +10,9 @@ import { ruleToTree } from "@/lib/rules";
 import { TERM_KEYS } from "@/lib/terms";
 
 // Every criterion of the rule, at any level, in order, named with its path
-// ("CO1 › AT"): the outcomes a class can have.
+// ("CO1 › AT"): the outcomes a class can have. None without a rule.
 export function getCriterionChoices(rule) {
+    if (!rule) return [];
     const choices = [];
     const visit = (node, path) =>
         (node.children ?? []).forEach((child) => {

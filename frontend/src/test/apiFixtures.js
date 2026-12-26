@@ -92,3 +92,19 @@ export function studentRoutes({ enrolments = makeApiEnrolments(), rules = makeAp
         "GET /rules": () => ({ data: rules }),
     };
 }
+
+// The ways a rule saved before the API checked it can't be read (T-JM-162).
+export const UNREADABLE_CRITERIA = {
+    "named criteria": { a: { id: "AT", name: "AT", weight: 1, children: [] } },
+    "named sub-criteria": [
+        { id: "A", name: "A", weight: 1, children: { a: { id: "AT", name: "AT", weight: 1 } } },
+    ],
+    "an object's own name as an id": [
+        { id: "constructor", name: "Quizzes", weight: 1, children: [] },
+    ],
+};
+
+// An enrolment (or a class) whose rule has these criteria.
+export function withCriteria(record, criteria, effectiveMultipliers = { AT: 1, constructor: 1 }) {
+    return { ...record, rule: { ...record.rule, criteria, effectiveMultipliers } };
+}

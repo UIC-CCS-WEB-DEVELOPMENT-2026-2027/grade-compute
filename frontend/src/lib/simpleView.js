@@ -107,9 +107,11 @@ export function getNextStep(enrolments) {
         .sort((a, b) => getShownGrade(a).grade - getShownGrade(b).grade);
     if (lowest) return toStep("needsHelp", lowest);
 
-    // Nothing can be typed in a closed subject, so only an open one asks.
-    if (open.length > 0 && enrolments.every((item) => getShownGrade(item).grade === null)) {
-        return toStep("addScore", open[0]);
+    // Nothing can be typed in a closed subject, or in one whose rule can't be
+    // read, so only another one asks.
+    const scorable = open.find((item) => !item.ruleProblem);
+    if (scorable && enrolments.every((item) => getShownGrade(item).grade === null)) {
+        return toStep("addScore", scorable);
     }
     return toStep(open.length === 0 ? "done" : "planGoal");
 }

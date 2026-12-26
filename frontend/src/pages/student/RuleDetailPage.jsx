@@ -323,7 +323,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                     </div>
                                 </FieldSet>
 
-                                <Field className="gap-1.5">
+                                <Field data-invalid={Boolean(errors.schools)} className="gap-1.5">
                                     {isEditing ? (
                                         <FieldLabel
                                             htmlFor="rule-school-input"
@@ -380,6 +380,12 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                                     }
                                                 }}
                                                 placeholder="School name"
+                                                aria-invalid={Boolean(errors.schools)}
+                                                aria-describedby={
+                                                    errors.schools
+                                                        ? "rule-schools-error"
+                                                        : undefined
+                                                }
                                             />
                                             <Button
                                                 variant="outline"
@@ -395,6 +401,14 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                                 No schools listed
                                             </span>
                                         )
+                                    )}
+                                    {errors.schools && (
+                                        <small
+                                            id="rule-schools-error"
+                                            className="type-small text-destructive"
+                                        >
+                                            {errors.schools}
+                                        </small>
                                     )}
                                 </Field>
                             </FieldGroup>

@@ -109,7 +109,7 @@ function Subject({ detail }) {
                     className="mb-0"
                 />
             )}
-            {!rule && <NeedsRule />}
+            {!rule && <NeedsRule enrolment={enrolment} />}
             {!detail.isReleased && rule && (
                 <SimpleGrade enrolment={enrolment} termKey={termKey} goal={detail.targetGrade} />
             )}
