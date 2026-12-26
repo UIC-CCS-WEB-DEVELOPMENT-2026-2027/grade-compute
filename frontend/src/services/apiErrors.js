@@ -10,7 +10,7 @@ const MESSAGES = {
     notFound: "This doesn't exist any more.",
     conflict: "This was changed since you opened it.",
     invalid: "Check the highlighted fields.",
-    tooMany: "Too many attempts. Try again in a minute.",
+    tooMany: "Too many attempts.",
     serverError: "Something went wrong on our side. Try again.",
 };
 
@@ -27,7 +27,18 @@ function firstMessages(errors) {
     );
 }
 
-function messageFor(status, body) {
+// How long a 429 asks the user to wait: its Retry-After header, in seconds.
+// Without one (a limit of the host's, not the API's), "a minute".
+function waitText(headers) {
+    const header = headers?.["retry-after"];
+    const seconds = Math.max(1, Math.ceil(Number(header)));
+    if (!header || !Number.isFinite(seconds)) return "a minute";
+    if (seconds < 60) return seconds === 1 ? "1 second" : `${seconds} seconds`;
+    const minutes = Math.ceil(seconds / 60);
+    return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+}
+
+function messageFor(status, body, headers) {
     if (status === 401 || status === 419) return MESSAGES.sessionEnded;
     if (status === 403) {
         return body?.message && body.message !== LARAVEL_FORBIDDEN
@@ -36,7 +47,7 @@ function messageFor(status, body) {
     }
     if (status === 404) return MESSAGES.notFound;
     if (status === 409) return MESSAGES.conflict;
-    if (status === 429) return MESSAGES.tooMany;
+    if (status === 429) return `${MESSAGES.tooMany} Try again in ${waitText(headers)}.`;
     return MESSAGES.serverError;
 }
 
@@ -65,7 +76,7 @@ export function describeApiError(error) {
         };
     }
 
-    const { status, data } = response;
+    const { status, data, headers } = response;
     if (status === 422) {
         const fieldErrors = firstMessages(data?.errors);
         return {
@@ -80,7 +91,7 @@ export function describeApiError(error) {
 
     return {
         status,
-        message: messageFor(status, data),
+        message: messageFor(status, data, headers),
         fieldErrors: {},
         current: status === 409 ? (data?.current ?? null) : null,
         apiMessage: status < 500 ? (data?.message ?? null) : null,

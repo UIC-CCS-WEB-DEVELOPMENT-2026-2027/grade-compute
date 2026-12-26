@@ -32,7 +32,7 @@ pass. In PowerShell, write `.\vendor\bin\pint` and `.\vendor\bin\pest`.
 | `app/Http/Controllers/` | One controller per resource; each endpoint's work |
 | `app/Http/Requests/` | Form Requests: the checks and messages for every write |
 | `app/Http/Resources/` | API Resources: the JSON each endpoint returns (camelCase) |
-| `app/Http/Middleware/` | The account status, role and QA checks |
+| `app/Http/Middleware/` | The account status, role and QA checks, and the check that a request came through Vercel |
 | `app/Policies/` | Who may use each record |
 | `app/Models/` | Eloquent models, one per table |
 | `app/Support/` | Shared logic that isn't a model or controller (semesters, linking a class, QA) |
@@ -47,4 +47,5 @@ pass. In PowerShell, write `.\vendor\bin\pint` and `.\vendor\bin\pest`.
 Hosted on Render in Docker (`Dockerfile`, `docker/start.sh`, and `render.yaml` at the repository
 root) with a TiDB Cloud database. Each start runs `php artisan optimize`, `migrate --force`, the
 seed data once, and the clean-up of old records. Secrets live only in Render's settings, never in
-the repository. The QA test site runs the same image (`render.qa.yaml`, `docs/qa/SETUP.md`).
+the repository. The QA test site runs the same image (`render.qa.yaml`, `docs/qa/SETUP.md`). With
+`ORIGIN_SECRET` set, the API answers only requests that came through Vercel (`docs/qa/SETUP.md` §9).

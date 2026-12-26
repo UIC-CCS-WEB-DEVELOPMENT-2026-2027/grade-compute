@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -32,12 +33,22 @@ class AppServiceProvider extends ServiceProvider
         // with a Retry-After header.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)
             ->by($request->user()?->id ?: $request->ip()));
-        // An email that isn't text counts as an empty one: LoginRequest refuses it.
+        // Sign-in tries are counted per account, as the database matches the email,
+        // or per typed email when no account has it. An email that isn't text counts
+        // as an empty one: LoginRequest refuses it.
         RateLimiter::for('login', function (Request $request) {
             $email = $request->input('email');
+            $email = is_string($email) ? Str::lower(trim($email)) : '';
+            $id = $email === '' ? null : User::where('email', $email)->value('id');
+            $account = $id === null ? 'email:'.$email : 'user:'.$id;
 
-            return Limit::perMinute(5)
-                ->by((is_string($email) ? Str::lower($email) : '').'|'.$request->ip());
+            $perAddress = Limit::perMinute(5)->by($account.'|'.$request->ip());
+
+            // The longer limit comes first: when both are used up, Laravel answers
+            // with the first one's wait, which the app shows.
+            return $email === ''
+                ? $perAddress
+                : [Limit::perMinutes(15, 20)->by('any-address|'.$account), $perAddress];
         });
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip()));

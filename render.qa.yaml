@@ -57,6 +57,10 @@ services:
           # the browser only sees the Vercel site.
           - key: SANCTUM_STATEFUL_DOMAINS
             value: grade-compute-qa-site.vercel.app
+          # The same value as ORIGIN_SECRET in the Vercel project; set Vercel's
+          # first (docs/qa/SETUP.md §9).
+          - key: ORIGIN_SECRET
+            sync: false
           - key: SESSION_DRIVER
             value: database
           - key: SESSION_SECURE_COOKIE

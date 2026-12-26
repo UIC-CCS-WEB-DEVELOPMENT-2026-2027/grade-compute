@@ -51,11 +51,14 @@ Too many requests answer 429 with a `Retry-After` header.
 
 | Limit | Applies to |
 | --- | --- |
-| 5 a minute per email and IP address | `POST /api/login` |
+| 5 a minute per email and IP address, and 20 every 15 minutes per email from any address | `POST /api/login` |
 | 5 a minute per IP address | `POST /api/register` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user | `POST /api/enrolments/{id}/tasks/{taskId}/questions` `[BUILT]` (T-JM-123) |
 | 60 a minute per user | everything else (Laravel's `api` limiter) |
+
+The IP address is the visitor's, as Vercel reports it. The hosted API answers only requests that came
+through Vercel, except `GET /up`; any other gets 403.
 
 ## 4. Errors
 
@@ -71,7 +74,7 @@ of `docs/archive/LARAVEL_PLAN.md` §7, plus the API's own cases):
 | 404 | No such record, or not the caller's (§2) | `message` | "This doesn't exist any more", with a way back (T-JM-21's page) |
 | 409 | Changed by someone else since it was loaded (the saves in §5 that send `updatedAt`) | `message`, `current` | "This was changed since you opened it", with the newer data |
 | 422 | Invalid input | `message`, `errors` | Each field's message under the field |
-| 429 | Too many attempts (§3) | `message` | "Too many attempts. Try again in a minute." |
+| 429 | Too many attempts (§3) | `message` | "Too many attempts. Try again in 45 seconds." or "… in 12 minutes.", from `Retry-After`; "… in a minute." when the answer has none |
 | 500 | A fault in the API | `message` only | "Something went wrong on our side. Try again.", with "Try again". The details go to Laravel's log, never to the screen (`APP_DEBUG=false`) |
 
 **Field messages (422)** use the wording the browser's checks use today (`frontend/src/lib/scores.js`,

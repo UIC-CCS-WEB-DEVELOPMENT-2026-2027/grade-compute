@@ -55,7 +55,7 @@ the API's own messages:
   says "Linked. You can now follow this student's official grades." (a link code) or "Request sent.
   The student will check it." (the other two). Refusals show under the form, and so do "You're
   already linked to this student, or waiting for them to confirm." and the five-a-minute limit's
-  "Too many attempts. Try again in a minute."
+  "Too many attempts. Try again in 45 seconds.", with the time left.
 - **Requests** lists the parent's requests that aren't approved, newest first: the student's
   name, "as &lt;relationship&gt;", and "Waiting for the student to confirm" or "Not approved" with
   "This request wasn't approved." and, when it has a note, "Note: &lt;note&gt;". The list shows
