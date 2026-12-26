@@ -137,9 +137,9 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 
 Two more columns record that a student is no longer in a professor's class (T-JM-161): `ended_at`
 (timestamp, null) and `ended_by` (string(10), null: `student` when they left, `professor` when they
-were removed, which stops the class code for them). Both are null while the student is in the class,
-and joining again clears them. An ended enrolment keeps its scores, changes, questions, attendance,
-custom tasks and plans, and counts nowhere.
+were removed, which stops the class code for them, `allowed` once the professor lets them rejoin).
+Both are null while the student is in the class, and joining again clears them. An ended enrolment
+keeps its scores, changes, questions, attendance, custom tasks and plans, and counts nowhere.
 
 Unique on (`school_class_id`, `student_id`). A student may be in two classes of the same subject in
 different semesters (a retake, or an irregular schedule). Add subject refuses a second class with
@@ -217,8 +217,9 @@ student-made class, the student's tasks are custom tasks.
 | timestamps | | |
 
 Unique on (`task_id`, `enrolment_id`). A missing row means no score of either kind. Scores are
-whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4). Only a student's own
-score can be above it, after the professor lowered the maximum; it then doesn't count (F8).
+whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4). After the
+professor lowered the maximum, a student's own score or a former student's official score can be above
+it; it then doesn't count (F8, `spec/roles/professor.md` §3).
 
 **`score_changes`** (the history of official score changes; `spec/roles/professor.md` §5)
 

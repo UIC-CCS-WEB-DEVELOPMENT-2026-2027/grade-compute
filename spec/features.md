@@ -117,14 +117,14 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   Subjects: "&lt;Professor&gt; invited you to &lt;code&gt; &lt;name&gt;", with the professor's email,
   the section and the semester. **Review** opens the same class details as a class code does, with
   the same linking, then **Join class** or **Decline**. Declining asks "Decline this invitation?"
-  ("Your professor isn't told. You can still join with the class code.", **Keep it** or
-  **Decline**). Until the student joins, they aren't in the class, and nobody else sees the
-  invitation.
+  ("Your professor isn't told. If you change your mind, use the class code or ask your professor.",
+  **Keep it** or **Decline**). Until the student joins, they aren't in the class, and nobody else
+  sees the invitation.
 - **Joining again** (T-JM-161): a student who left a class (F5) joins it as before, and everything
-  comes back: official scores and their history, questions, attendance, and the student's own
-  scores, custom tasks, targets and plans. If they link another subject while joining again, its
-  scores and targets replace the older ones. A student the professor removed sees "Your professor
-  removed you from this class. Ask them to let you back in."
+  comes back: official scores (except one above a lowered maximum) and their history, questions,
+  attendance, and the student's own scores, custom tasks, targets and plans. If they link another
+  subject while joining again, its scores and targets replace the older ones. A student the
+  professor removed sees "Your professor removed you from this class. Ask them to let you back in."
 - **A class of a past semester** says before joining: "This semester has ended, so you can't leave
   this class after you join."
 - **Files:** `frontend/src/features/subjects/components/{AddSubjectForm,JoinClassForm,LinkPreview}.jsx`, `frontend/src/features/subjects/lib/linkPreview.js`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`)
