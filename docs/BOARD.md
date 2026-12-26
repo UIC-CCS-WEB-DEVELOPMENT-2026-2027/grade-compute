@@ -145,7 +145,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-162 · Grading rules are checked fully before they're saved
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-rule-checks
+- State: done in PR #346
 - Areas: grade-rules; history (`frontend/src/lib/history.js`); dashboard; backend-api (`StoreRuleRequest`, `backend/app/Support/RuleMath.php`, `RuleController`)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/grading-rules.md`; `spec/data-model.md` §5. A spec change only if the limits are written there, through the protocol
 - Done when:
@@ -366,14 +366,14 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-152 · Rate limits count each visitor correctly
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-visitor-limits
+- State: done in PRs #339 and #342
 - Areas: backend-config (`backend/bootstrap/app.php`, `backend/app/Providers/AppServiceProvider.php`); SPEC.md, spec/ (LOCK-spec)
 - Spec: T-JM-44, RT-1 and RT-7 (owner approved, 2026-12-25). `spec/api.md` §3 changes through the protocol, since sign-in gains a limit of its own per account. The details are in the owner's private report, not here. T-JM-155 and T-JM-157 change the same files, so do them one after the other
 - Done when: the limits per IP address count the visitor's real address behind Vercel and Render, two visitors never share one, sign-in also has a limit per account, and Pest tests cover each
 
 ### T-JM-153 · Deactivating an account signs it out everywhere
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-deactivation
+- State: done in PR #333
 - Areas: backend-api (`backend/app/Support/AccountActions.php`, `backend/app/Http/Middleware/EnsureAccountIsUsable.php`)
 - Spec: T-JM-44, RT-2 (owner approved, 2026-12-25). `SPEC.md` §6 (server commands), `spec/api.md` §2. No spec change expected. The details are in the owner's private report, not here
 - Done when:
@@ -383,49 +383,49 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-154 · Move the API to Laravel 13 and PHP 8.6
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_chore-laravel-13-php-8-6
+- State: done in PR #336
 - Areas: backend-config (`backend/Dockerfile`, `backend/composer.json`, `backend/composer.lock`, `backend/config/`); tooling (`.github/workflows/ci.yml`); AGENTS.md §4 and the other docs that name PHP 8.2 or Laravel 12; SPEC.md, spec/ (LOCK-spec)
 - Spec: T-JM-44, RT-6. Owner decision, 2026-12-25: PHP 8.6 with Laravel 13, together, because Laravel 12 supports only PHP 8.2 to 8.5. PHP 8.2's security support ends on 2026-12-31 (php.net) and Laravel 12's on 2027-02-24 (laravel.com). `SPEC.md` and `spec/api.md` name Laravel 12, so they change through the protocol
 - Done when: the Docker image and CI use PHP 8.6 and the API runs on Laravel 13; Pint, Pest and the end-to-end tests pass; the image starts and signs in locally; the docs and the spec name the new versions
 
 ### T-JM-155 · Sign-in answers a malformed email with a normal error
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-login-malformed-email
+- State: done in PR #337
 - Areas: backend-config (`backend/app/Providers/AppServiceProvider.php`)
 - Spec: T-JM-44, RT-8 (owner approved, 2026-12-25). `spec/api.md` §3 and §4. No spec change
 - Done when: `POST /api/login` answers 422 when the email isn't text, the attempt counts toward the sign-in limit, and Pest tests cover it
 
 ### T-JM-156 · Joining a class uses the join-code limit
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-join-code-limit
+- State: done in PR #335
 - Areas: backend-api (`backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec)
 - Spec: T-JM-44, RT-9 (owner approved, 2026-12-25). `spec/api.md` §3: `POST /api/enrolments/join` joins the 5-a-minute row, through the protocol
 - Done when: `POST /api/enrolments/join` is limited to 5 a minute per user, like the class preview, and a Pest test covers it
 
 ### T-JM-157 · Passwords that start or end with a space work
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-password-spaces
+- State: done in PR #338
 - Areas: backend-config (`backend/bootstrap/app.php`)
 - Spec: T-JM-44, RT-13 (owner approved, 2026-12-25). F1 and F14 (`spec/features.md`). No spec change
 - Done when: registering and changing a password both work when the password starts or ends with a space, and Pest tests cover both
 
 ### T-JM-158 · Safer headers and start steps in the API's image
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-api-image-headers
+- State: done in PR #340
 - Areas: backend-config (`backend/Dockerfile`, `backend/docker/`)
 - Spec: T-JM-44, RT-11, RT-16 and RT-17 (owner approved, 2026-12-25). No spec change
 - Done when: the API's answers no longer name the PHP and Apache versions; answers sent straight from the API carry `X-Content-Type-Options: nosniff` and `Referrer-Policy`; the start steps run as `www-data` where they can; all checked on the image locally
 
 ### T-JM-159 · Account export matches the screens, and ids are numbers on every route
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-export-and-ids
+- State: done in PR #334
 - Areas: backend-api (`backend/app/Http/Controllers/AccountController.php`, `backend/routes/api.php`); SPEC.md, spec/ (LOCK-spec, only if the export's description changes)
 - Spec: T-JM-44, RT-14 and RT-15 (owner approved, 2026-12-25). `spec/api.md` §5.2 (the export), through the protocol if its text changes. T-JM-156 changes the routes file too, so do them one after the other
 - Done when: the export has only what the account's own screens show, every route that takes a record's id accepts only numbers, and Pest tests cover both
 
 ### T-JM-167 · Sign-in follow-ups: limits, sessions and temporary passwords
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-sign-in-sessions-passwords
+- State: done in PR #351
 - Areas: backend-config (`AppServiceProvider.php`, `bootstrap/app.php`); backend-api (`AuthController`, `SessionController`, `PasswordController`, `UpdatePasswordRequest`, `routes/api.php`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 to §3 and §5.1; F1 and F14. The limits change through the protocol. After T-JM-152 is merged
 - Done when:
@@ -438,7 +438,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-168 · The API refuses requests that are too large or have the wrong shape
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-size-limits-bad-requests
+- State: done in PR #352
 - Areas: backend-api (Form Requests, `backend/app/Support/EvidenceFile.php`); backend-config (`backend/Dockerfile`, `backend/config/`); SPEC.md, spec/ (LOCK-spec, for the new limits)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §3 and §4; F28. New limits go in the spec through the protocol
 - Done when:
@@ -450,7 +450,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-176 · A known browser has its own sign-in limit
 
-- State: claimed by June-05 on 2026-12-26, branch Manla_fix-known-browser-sign-in
+- State: done in PR #356
 - Areas: backend-config (`AppServiceProvider.php`); backend-api (`AuthController`, the limit middleware, `AuditLog`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-26. `spec/api.md` §3; `spec/data-model.md` §5 (`audit_logs`). After T-JM-175; no migration
 - Done when:
@@ -928,7 +928,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-161 · Students accept an invitation to a class, and leaving one keeps its records
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_feat-class-invitations
+- State: done in PR #347
 - Areas: professor; subjects; backend-api; backend-data (LOCK-data); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F4, F5 and F27 (`spec/features.md`); `spec/roles/professor.md` §3 and §15; `spec/api.md` §5.1 and §5.6; `spec/data-model.md` §5. All through the protocol. Do this one first
 - Done when:
@@ -941,7 +941,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-163 · Official scores always fit their task's maximum
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-scores-fit-maximum
+- State: done in PR #343
 - Areas: backend-api (`SaveClassRecordRequest`, `SaveOfficialScoresRequest`, their controllers, `backend/app/Support/OfficialScores.php`, `JoinController`, `RosterController`)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §5.6; `spec/roles/professor.md` §5. No spec change expected
 - Done when:
@@ -953,7 +953,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-164 · Terms a class doesn't show don't count in the final grade
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_feat-hidden-terms
+- State: done in PR #348
 - Areas: professor; term-records (`frontend/src/lib/grades.js`); subjects; parent; backend-api; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-25. `spec/roles/professor.md` §8; `spec/grading-rules.md`. Through the protocol. Found in T-JM-44's follow-up; a professor can meet it in normal use. Nothing is deleted: switching the periods back shows the terms again
 - Done when:
@@ -964,7 +964,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-165 · A professor never learns a student's own scores
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-private-scores
+- State: done in PR #349
 - Areas: backend-api (`UpdateClassTaskRequest`, `SaveClassRecordRequest`, `RosterEntryResource`); professor; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; `spec/roles/professor.md` §5, whose maximum check changes through the protocol
 - Done when:
@@ -974,7 +974,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-169 · Parent requests reach the right student and reveal less
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-parent-links
+- State: done in PR #353
 - Areas: parent; settings; backend-api; backend-data (LOCK-data); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decisions, 2026-12-25 (T-JM-44, RT-4, RT-5 and RT-10, and its follow-up). `spec/roles/parent.md` §2; `spec/api.md` §5.7; `spec/data-model.md` §5. The spec text is approved. The details are in the owner's private report, not here
 - Done when:
@@ -984,7 +984,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-171 · Students and parents see a professor's email and whether they're verified
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_feat-verified-professors
+- State: done in PR #354
 - Areas: professor; subjects; parent; backend-data (LOCK-data); backend-api; settings; auth; backend-config; `render.yaml`, `render.qa.yaml`; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `SPEC.md` §6; F1; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md` where a professor's name shows. Through the protocol. Verifying needs neither an administrator role nor a server command (owner decision, 2026-12-25); a professor code does it, and the professor's email always shows (owner decision, 2026-12-25)
 - Done when:
@@ -1011,7 +1011,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-175 · Follow-ups of the class membership and invitation changes
 
-- State: claimed by June-05 on 2026-12-26, branch Manla_fix-former-students-invites
+- State: done in PR #355
 - Areas: backend-api (`ClassMembership`, `UpdateClassTaskRequest`, `SaveClassRecordRequest`); professor (the former students' list, the invite form); subjects (`InvitationCard.jsx`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-26. `spec/roles/professor.md` §3 and §5; F4; `spec/api.md` §3 and §5.6; `spec/data-model.md` §5. After T-JM-171; no migration
 - Done when:
@@ -1303,7 +1303,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-166 · Logging out and switching accounts always do what the screen says
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-logout-and-accounts
+- State: done in PR #350
 - Areas: shared (`frontend/src/services/auth.js`, `apiCache.js`); layout; settings; backend-api (one check of the account a tab shows); SPEC.md, spec/ (LOCK-spec, if the kept answers' wording changes)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §1 and §6; `spec/data-model.md` §5 (the two describe the kept answers differently, so the owner picks one)
 - Done when:
@@ -1314,7 +1314,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-170 · Smaller privacy fixes: messages, exports and copied cells
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_fix-privacy-messages-exports
+- State: done in PR #344
 - Areas: professor (`ClassRecord.jsx`'s copy); backend-config (`backend/bootstrap/app.php`); backend-api (`AccountController`, names in registration and profile); backend-data (`Subject`)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. `spec/api.md` §2 and §5.2; `spec/roles/professor.md` §11. No spec change expected
 - Done when:
@@ -1520,14 +1520,14 @@ owner makes its decisions during implementation.
 
 ### T-JM-160 · Update axios for GHSA-26pv-57r2-4g6r
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_chore-update-axios
+- State: done in PR #341
 - Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps)
 - Spec: T-JM-44, RT-12 (owner approved, 2026-12-25). An approved package updated; no new dependency and no spec change
 - Done when: `npm audit` reports nothing in `frontend/`, and lint, format check, build, the bundle check, the tests and the end-to-end tests pass
 
 ### T-JM-172 · The site deploys only after CI passes
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_chore-deploy-after-ci
+- State: done in PR #345
 - Areas: `render.yaml`, `render.qa.yaml`; docs (`docs/DEVELOPER_GUIDE.md` or `docs/qa/SETUP.md`); GitHub branch settings (the owner)
 - Spec: Owner approved, 2026-12-25 (T-JM-44's follow-up). The details are in the owner's private report, not here. No spec change
 - Done when:
@@ -1723,10 +1723,10 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-160 since 2026-12-25
+- State: free
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-156, T-JM-154 and T-JM-152 since 2026-12-25
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
