@@ -38,9 +38,9 @@ function Rows({ label, rows }) {
 }
 
 // student: one of GET /api/classes/{id}/former-students; it stays set while the
-// dialog closes. rule: the class's rule. onClose().
-export function FormerStudentRecords({ student, open, rule, onClose }) {
-    const scores = student ? getOfficialScores(student, rule) : [];
+// dialog closes. schoolClass: the class, with its rule. onClose().
+export function FormerStudentRecords({ student, open, schoolClass, onClose }) {
+    const scores = student ? getOfficialScores(student, schoolClass) : [];
     const changes = student?.scoreChanges ?? [];
     const attendance = student?.attendance ?? [];
     return (

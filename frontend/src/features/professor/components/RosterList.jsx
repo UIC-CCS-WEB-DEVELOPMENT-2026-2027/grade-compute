@@ -39,7 +39,7 @@ export function RosterList({ roster, schoolClass, onRemoved }) {
     const [toRemove, setToRemove] = useState(null);
     const [isRemoving, setIsRemoving] = useState(false);
     const remove = useApiAction((studentId) => removeStudent(schoolClass.id, studentId));
-    const rows = roster.map((entry) => ({ entry, ...getRosterRow(entry, schoolClass.rule) }));
+    const rows = roster.map((entry) => ({ entry, ...getRosterRow(entry, schoolClass) }));
 
     return (
         <>

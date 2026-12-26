@@ -2,7 +2,7 @@
 // A class's grading settings and course outcomes (spec/roles/professor.md §8,
 // §9, T-JM-68): saved at once with no official scores, asked first with some;
 // outcomes checked in the browser with the API's words.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -71,6 +71,27 @@ describe("ClassGradingSettings", () => {
         expect(server.callsTo("PATCH", "/classes/4")).toHaveLength(0);
         await press("Change it", within(dialog));
         expect(server.callsTo("PATCH", "/classes/4")).toHaveLength(1);
+    });
+
+    it("says what a change hides, and what is hidden already (T-JM-164)", async () => {
+        const scoredTasks = { prelim: 1, midterm: 2, finals: 0 };
+        const { server } = renderCard({ ...CLASS, officialScoreCount: 3, scoredTasks });
+        expect(screen.queryByText(/hidden and don't count/)).toBeNull();
+        fireEvent.change(screen.getByLabelText("Grading periods"), {
+            target: { value: "whole-course" },
+        });
+        await press("Save grading");
+
+        const dialog = await screen.findByRole("alertdialog");
+        expect(
+            within(dialog).getByText(/^2 tasks with scores are in Midterm, which this class/),
+        ).toBeTruthy();
+        await press("Keep it as it is", within(dialog));
+        expect(server.callsTo("PATCH", "/classes/4")).toHaveLength(0);
+        cleanup();
+
+        renderCard({ ...CLASS, gradingPeriods: "whole-course", scoredTasks });
+        expect(screen.getByText("2 tasks with scores are hidden and don't count.")).toBeTruthy();
     });
 
     it("adds outcomes on the rule's criteria and checks them first", async () => {

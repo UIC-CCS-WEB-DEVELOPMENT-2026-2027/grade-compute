@@ -43,7 +43,7 @@ class StoreCustomTaskRequest extends FormRequest
         $enrolment = $this->route('enrolment');
 
         return [
-            'term' => ['required', Rule::in(Task::TERMS)],
+            'term' => ['required', Rule::in(Task::TERMS), $enrolment->schoolClass->shownTermRule()],
             'criterionKey' => ['required', 'string', Rule::in($enrolment->schoolClass->computationRule->leafIds())],
             'title' => ['required', 'string', 'max:100'],
             'maxScore' => ['required', 'integer', 'min:1', 'max:'.self::MAX_SCORE_LIMIT],

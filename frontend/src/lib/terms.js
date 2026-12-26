@@ -26,6 +26,12 @@ export function getClassTerms(gradingPeriods) {
     return GRADING_PERIODS[gradingPeriods] ?? TERMS;
 }
 
+// The keys of the terms a class shows. Only these count in a grade: tasks saved
+// under another term stay saved but count nowhere (T-JM-164).
+export function getClassTermKeys(gradingPeriods) {
+    return getClassTerms(gradingPeriods).map((term) => term.key);
+}
+
 // "Midterm", "midterm" or null -> "midterm". Unknown values, and terms the
 // class doesn't use, fall back to its first term.
 export function toTermKey(value, terms = TERMS) {

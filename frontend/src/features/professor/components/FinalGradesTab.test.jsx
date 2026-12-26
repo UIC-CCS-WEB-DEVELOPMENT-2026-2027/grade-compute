@@ -142,6 +142,23 @@ describe("FinalGradesTab", () => {
         expect(screen.queryByRole("alertdialog")).toBeNull();
     });
 
+    it("reminds of tasks in hidden terms, on the tab and before a release (T-JM-164)", async () => {
+        const schoolClass = {
+            ...CLASS,
+            gradingPeriods: "whole-course",
+            scoredTasks: { prelim: 1, midterm: 2, finals: 1 },
+        };
+        const server = renderTab(ENTERING, { schoolClass });
+        expect(
+            await screen.findByText("3 tasks with scores are hidden and don't count."),
+        ).toBeTruthy();
+        const dialog = within(await open("Release for review"));
+        expect(dialog.getByText("3 tasks with scores are hidden and won't count.")).toBeTruthy();
+        expect(dialog.getByText("Release anyway?")).toBeTruthy();
+        await press("Release for review", dialog);
+        expect(server.callsTo("POST", "/classes/4/grades/release")).toHaveLength(1);
+    });
+
     it("releases without a date, and shows the API's message under a date it refused", async () => {
         const server = renderTab(ENTERING, {
             routes: {

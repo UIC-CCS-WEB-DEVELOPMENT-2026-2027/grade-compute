@@ -23,7 +23,8 @@ use Illuminate\Validation\ValidationException;
  * 2. A merged or paired task goes, and its score becomes the student's own score on
  *    the professor's task, unless it's more than that task's maximum.
  * 3. A kept task moves there as a custom task, with its score. Under a criterion
- *    the professor's rule lacks, it stays saved but doesn't count.
+ *    the professor's rule lacks, or in a term the class doesn't show, it stays
+ *    saved but doesn't count.
  * 4. A removed task is deleted with its score.
  * 5. Term targets carry over. Sandbox plans carry over for the criteria the
  *    professor's rule also has; draft scores are dropped, since they belonged to
@@ -161,7 +162,8 @@ class ClassLinker
                 'score' => $task->scores->first()?->student_reported_score,
                 'maxScore' => $task->max_score,
                 'matchId' => $matches[$task->id] ?? null,
-                'countsIfKept' => in_array($task->criterion_key, $leaves, true),
+                'countsIfKept' => in_array($task->criterion_key, $leaves, true)
+                    && in_array($task->term, $professorsClass->terms(), true),
             ])->all(),
         ];
     }

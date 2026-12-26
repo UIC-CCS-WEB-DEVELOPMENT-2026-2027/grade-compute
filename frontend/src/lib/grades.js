@@ -13,7 +13,7 @@ import {
     finishTermGrade,
     getRuleSettings,
 } from "./ruleSettings.js";
-import { TERM_KEYS } from "./terms.js";
+import { getClassTermKeys } from "./terms.js";
 
 // Every criterion holds a list of tasks. Older data stored the exam as a
 // single object; treat that as a one-task list. Entries that aren't task
@@ -178,19 +178,26 @@ export function calculateUnofficialGrade(studentRecord, term, computationRule) {
     return calculateTermGrade(studentRecord, term, computationRule, EXPECTED);
 }
 
-// Final grade: the three terms count equally.
+// Final grade: the terms the class shows count equally (T-JM-164).
 // Only terms that have a grade are averaged, so this is the final grade so far.
-function calculateFinalGrade(studentRecord, computationRule, counts) {
-    const termGrades = TERM_KEYS.map((term) =>
-        calculateTermGrade(studentRecord, term, computationRule, counts),
-    ).filter((grade) => grade !== null);
+// The class is the record's own; a professor's roster entry has none, so its
+// callers pass the class's gradingPeriods.
+function calculateFinalGrade(
+    studentRecord,
+    computationRule,
+    counts,
+    gradingPeriods = studentRecord?.class?.gradingPeriods,
+) {
+    const termGrades = getClassTermKeys(gradingPeriods)
+        .map((term) => calculateTermGrade(studentRecord, term, computationRule, counts))
+        .filter((grade) => grade !== null);
     return termGrades.length > 0
         ? finishFinalGrade(getRuleSettings(computationRule), average(termGrades))
         : null;
 }
 
-export function calculateOfficialFinalGrade(studentRecord, computationRule) {
-    return calculateFinalGrade(studentRecord, computationRule, OFFICIAL);
+export function calculateOfficialFinalGrade(studentRecord, computationRule, gradingPeriods) {
+    return calculateFinalGrade(studentRecord, computationRule, OFFICIAL, gradingPeriods);
 }
 
 export function calculateUnofficialFinalGrade(studentRecord, computationRule) {

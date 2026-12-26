@@ -54,7 +54,7 @@ export function ClassStudents({ schoolClass, joinCode }) {
         list = (
             <>
                 <RosterList roster={roster} schoolClass={schoolClass} onRemoved={read.reload} />
-                <MissingTasksCard roster={roster} rule={schoolClass.rule} />
+                <MissingTasksCard roster={roster} schoolClass={schoolClass} />
             </>
         );
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Closure;
 use Database\Factories\SchoolClassFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +44,9 @@ class SchoolClass extends Model
         'whole-course' => ['prelim'],
         'three-terms' => ['prelim', 'midterm', 'finals'],
     ];
+
+    /** A new task in a term the class doesn't show (spec/api.md §5.6, T-JM-164). */
+    public const TERM_NOT_SHOWN = "Choose one of the class's terms.";
 
     /** The school levels a class can be for; a level only suggests templates. */
     public const SCHOOL_LEVELS = ['college', 'senior-high', 'junior-high', 'elementary'];
@@ -136,6 +140,34 @@ class SchoolClass extends Model
     public function terms(): array
     {
         return self::PERIOD_TERMS[$this->grading_periods ?? 'prelim-midterm-finals'] ?? self::PERIOD_TERMS['prelim-midterm-finals'];
+    }
+
+    /**
+     * Refuses a new task in a term the class doesn't show, where it would count in
+     * no grade (T-JM-164). Whether it is a term at all is checked before it.
+     */
+    public function shownTermRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (in_array($value, Task::TERMS, true) && ! in_array($value, $this->terms(), true)) {
+                $fail(self::TERM_NOT_SHOWN);
+            }
+        };
+    }
+
+    /**
+     * How many of the class's own tasks have an official score of a student in it
+     * now, by term: `{prelim: 3, midterm: 2, finals: 0}` (T-JM-164).
+     *
+     * @return array<string, int>
+     */
+    public function scoredTasks(): array
+    {
+        $counts = $this->tasks()->whereNull('enrolment_id')
+            ->whereHas('scores', fn ($scores) => $scores->whereNotNull('official_score')->whereHas('enrolment'))
+            ->pluck('term')->countBy();
+
+        return collect(Task::TERMS)->mapWithKeys(fn (string $term) => [$term => $counts->get($term, 0)])->all();
     }
 
     /** Its grades are final: nothing in it can be changed until its professor reopens it. */

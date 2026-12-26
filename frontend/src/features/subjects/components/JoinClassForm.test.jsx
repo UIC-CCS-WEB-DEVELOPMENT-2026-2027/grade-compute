@@ -128,7 +128,7 @@ describe("JoinClassForm", () => {
             within(link).getByText("The grading rule changes from My rule to Lecture rule."),
         ).toBeTruthy();
         expect(
-            within(link).getByText("Lab won't count: your professor's rule has no part for it."),
+            within(link).getByText("Lab won't count: your professor's class has no part for it."),
         ).toBeTruthy();
 
         const activity = within(link).getByLabelText("Activity · 22/25 (Prelim)");

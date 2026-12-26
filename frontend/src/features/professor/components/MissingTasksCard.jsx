@@ -3,9 +3,9 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getMissingByTask } from "@/features/professor/lib/roster";
 
-// roster: GET /api/classes/{id}/students. rule: the class's rule.
-export function MissingTasksCard({ roster, rule }) {
-    const tasks = getMissingByTask(roster, rule);
+// roster: GET /api/classes/{id}/students. schoolClass: the class, with its rule.
+export function MissingTasksCard({ roster, schoolClass }) {
+    const tasks = getMissingByTask(roster, schoolClass);
 
     return (
         <Card>

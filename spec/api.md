@@ -205,6 +205,10 @@ it." and `current`, the class now. Another professor's class is a 404 on every r
 | `DELETE /api/class-sessions/{id}` | its class's professor | — | 204, with its marks | 404 |
 | `PUT /api/class-sessions/{id}/marks` | its class's professor | `marks`: up to 500 of `{enrolmentId, status}`, `status` `present`, `late`, `absent` or null to clear | the session, all marks saved in one transaction | 422: "This student is not in this class.", "Choose present, late or absent." |
 
+A class also has `scoredTasks`, how many tasks of each term have an official score, for example
+`{prelim: 3, midterm: 2, finals: 0}` (T-JM-164). A new task in a term the class doesn't show is a 422:
+"Choose one of the class's terms."
+
 Tasks are built (T-JM-67): `GET /api/classes/{id}` includes the class's `tasks`, each `{id, term,
 criterionKey, sequenceNumber, title, description, maxScore, updatedAt}`; `POST
 /api/classes/{id}/tasks` numbers the task next in its term and criterion; the task form's 422

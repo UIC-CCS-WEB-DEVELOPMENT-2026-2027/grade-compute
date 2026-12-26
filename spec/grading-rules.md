@@ -152,7 +152,9 @@ existing rules don't change.
   and words, for example DepEd's Advancing (90–100), Benchmarking (80–89), Connecting (75–79),
   Developing (65–74) and Emerging (0–64), or "Passed" / "No Credit".
 - **Final grade** (default: the mean of the term grades that have one). The class's grading
-  periods (`spec/roles/professor.md` §8) decide which terms there are.
+  periods (`spec/roles/professor.md` §8) decide which terms there are. Only those terms count: tasks
+  saved under a term the class doesn't show count in no grade, for the student, the parent and the
+  professor alike (T-JM-164, owner decision, 2026-12-25).
 
 A criterion may also be marked a **course outcome** (`spec/roles/professor.md` §9).
 

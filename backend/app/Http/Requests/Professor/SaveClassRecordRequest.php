@@ -221,7 +221,7 @@ class SaveClassRecordRequest extends FormRequest
     /**
      * Each task is the class's (or new, with a key of its own), each cell is a
      * task of the save or of the class and a student of the class, none of them
-     * is there twice, each score fits its task's maximum as saved, and no
+     * is there twice, a new task is in a term the class shows, each score fits its task's maximum as saved, and no
      * maximum is lowered below a score the task keeps, the students' own included.
      *
      * @return array<int, callable>
@@ -254,6 +254,9 @@ class SaveClassRecordRequest extends FormRequest
                     $validator->errors()->add("tasks.$index.key", 'Give each new task its own key.');
                 } else {
                     $maxima[$task['key']] = $task['maxScore'];
+                    if (! in_array($task['term'], $class->terms(), true)) {
+                        $validator->errors()->add("tasks.$index.term", SchoolClass::TERM_NOT_SHOWN);
+                    }
                 }
             }
 

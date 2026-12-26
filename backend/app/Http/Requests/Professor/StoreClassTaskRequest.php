@@ -33,7 +33,7 @@ class StoreClassTaskRequest extends FormRequest
         $class = $this->route('class');
 
         return [
-            'term' => ['required', Rule::in(Task::TERMS)],
+            'term' => ['required', Rule::in(Task::TERMS), $class->shownTermRule()],
             'criterionKey' => ['required', 'string', Rule::in($class->computationRule->leafIds())],
             ...self::fieldRules('required'),
         ];

@@ -1298,7 +1298,12 @@ export function ClassRecord({
         sheet === "summary"
             ? sortRows(
                   roster.map((entry, index) => {
-                      const summary = getSummaryRow(entries[index], rule, termKeys, outcomes);
+                      const summary = getSummaryRow(
+                          entries[index],
+                          rule,
+                          schoolClass.gradingPeriods,
+                          outcomes,
+                      );
                       const attendance = settings
                           ? getStudentAttendance(
                                 entry.id,
@@ -1600,7 +1605,12 @@ export function ClassRecord({
                                 pass: Object.fromEntries(
                                     [...termKeys, "final"].map((key) => [
                                         key,
-                                        getPassSummary(entries, rule, key),
+                                        getPassSummary(
+                                            entries,
+                                            rule,
+                                            key,
+                                            schoolClass.gradingPeriods,
+                                        ),
                                     ]),
                                 ),
                                 outcomes: getAttainment(

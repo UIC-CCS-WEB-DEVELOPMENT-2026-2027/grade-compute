@@ -28,7 +28,7 @@ export function getSubjectColor(index) {
 // One row per enrolment (the API returns one semester's).
 // grades: official = professor scores only; expected = official scores with
 // the student's own scores filling the gaps. Both are the
-// final grade so far, with the three terms counting equally. Once the final
+// final grade so far, with the class's terms counting equally. Once the final
 // grades are released there is no expected grade (F27).
 export function getEnrolledSubjects(enrolments) {
     return (enrolments ?? []).map((enrolment) => {

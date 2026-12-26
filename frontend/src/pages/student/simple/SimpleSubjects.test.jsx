@@ -245,7 +245,7 @@ describe("Add a subject with a class code", () => {
         await findClass();
         const link = await screen.findByRole("region", { name: "Link SCI to Ana Lim's class" });
         expect(
-            within(link).getByText("Lab won't count: your teacher's rule has no part for it."),
+            within(link).getByText("Lab won't count: your teacher's class has no part for it."),
         ).toBeTruthy();
         expect(screen.getByRole("button", { name: "Link and join" })).toBeTruthy();
     });

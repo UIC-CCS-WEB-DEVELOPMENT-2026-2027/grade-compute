@@ -6,15 +6,16 @@ import { getGradeStatus, getRuleSettings } from "./ruleSettings.js";
 
 // Who passed a term ("prelim", …) or the final grade ("final"), at the rule's
 // passing grade: { passed, failed, rate }, the rate in percent (1 decimal) of
-// the students who have a grade, or null when none has.
-export function getPassSummary(entries, rule, term) {
+// the students who have a grade, or null when none has. gradingPeriods: the
+// class's, for the final grade.
+export function getPassSummary(entries, rule, term, gradingPeriods) {
     const settings = getRuleSettings(rule);
     let passed = 0;
     let failed = 0;
     for (const entry of entries) {
         const grade =
             term === "final"
-                ? calculateOfficialFinalGrade(entry, rule)
+                ? calculateOfficialFinalGrade(entry, rule, gradingPeriods)
                 : calculateOfficialGrade(entry, term, rule);
         const status = getGradeStatus(settings, grade).key;
         if (status === "passing") passed += 1;
