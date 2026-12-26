@@ -36,5 +36,7 @@ it('lists each rule that doesn\'t fit, with why, and leaves it as it is', functi
     ],
     'other multipliers' => [['effective_multipliers' => ['AT' => 1]], "The multipliers don't match the criteria."],
     'too many schools' => [['schools' => array_map(fn ($n) => "School $n", range(1, 21))], 'It has more than 20 schools.'],
+    'an unknown tag' => [['tags' => ['Senior High']], 'It has a tag the app does not use.'],
+    'a long school name' => [['schools' => [str_repeat('a', 101)]], "A school's name is longer than 100 characters."],
     'a wrong setting' => [['settings' => ['passingGrade' => 300]], 'Enter a passing grade from 0 to 100.'],
 ]);

@@ -7,7 +7,9 @@ use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\User;
+use App\Support\StudentSubjects;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -51,6 +53,18 @@ it('gives the student a copy, for all their own subjects', function (string $who
         ->and($this->taught->fresh()->computation_rule_id)->toBe($this->rule->id);
     $this->actingAs($this->student)->getJson("/api/rules/{$this->rule->id}")->assertNotFound();
 })->with(['the student leaves' => 'student', 'the professor removes them' => 'professor']);
+
+it('refuses the rule for a subject added while the student left the class', function () {
+    $this->own->delete();
+    $this->enrolment->delete();
+
+    // The request's own check passed before they left, so only the save can refuse it.
+    expect(fn () => StudentSubjects::add($this->student, [
+        'subjectCode' => 'QA900', 'subjectName' => 'Late', 'professorName' => null,
+        'programSection' => 'BSIT-2A', 'computationRuleId' => $this->rule->id,
+    ]))->toThrow(ValidationException::class, 'Choose a grading rule for this subject.');
+    expect($this->student->enrolments()->count())->toBe(0);
+});
 
 it('leaves the rule while the student is in another class with it', function () {
     $other = SchoolClass::factory()->forProfessor($this->professor)->create(['computation_rule_id' => $this->rule->id]);

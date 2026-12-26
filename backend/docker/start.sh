@@ -9,17 +9,23 @@
 #    scheduled jobs, so it runs here too (routes/console.php schedules it
 #    daily where a scheduler runs)
 # 4. Apache, on the port Render gives the service
+# Steps 1 to 3 run as www-data, the user Apache's workers run as. Only Apache's
+# parent process, which opens the port and the logs, runs as root.
 set -e
 
 PORT="${PORT:-10000}"
 echo "Listen ${PORT}" > /etc/apache2/ports.conf
 export PORT
 
-php artisan optimize
-php artisan migrate --force
-php artisan app:seed-if-empty
+artisan() {
+    runuser -u www-data -- php artisan "$@"
+}
+
+artisan optimize
+artisan migrate --force
+artisan app:seed-if-empty
 # The demo data must never stop the API from starting.
-php artisan app:demo-roster || echo "The demo roster could not be added; the API starts without it."
-php artisan model:prune
+artisan app:demo-roster || echo "The demo roster could not be added; the API starts without it."
+artisan model:prune
 
 exec apache2-foreground
