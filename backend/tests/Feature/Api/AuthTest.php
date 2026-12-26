@@ -86,6 +86,26 @@ describe('register', function () {
         'not a list of settings' => ['simple', 'displayPreferences'],
     ]);
 
+    it('keeps the spaces around a password', function () {
+        $this->postJson('/api/register', registration([
+            'password' => ' Secret#123 ',
+            'passwordConfirmation' => ' Secret#123 ',
+        ]))->assertCreated();
+        expect(Hash::check(' Secret#123 ', User::sole()->password))->toBeTrue();
+
+        $this->postJson('/api/logout')->assertNoContent();
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Secret#123'])
+            ->assertUnprocessable();
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => ' Secret#123 '])
+            ->assertOk();
+    });
+
+    it('refuses a confirmation that differs only by a space', function () {
+        $this->postJson('/api/register', registration(['passwordConfirmation' => 'Secret#123 ']))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.passwordConfirmation.0', 'Passwords do not match.');
+    });
+
     it('refuses the administrator role', function () {
         $this->postJson('/api/register', registration(['role' => 'admin']))
             ->assertUnprocessable()
