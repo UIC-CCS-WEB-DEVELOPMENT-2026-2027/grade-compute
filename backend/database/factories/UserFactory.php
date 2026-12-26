@@ -50,6 +50,12 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => ['role' => 'professor']);
     }
 
+    /** A professor who typed the school's professor code (T-JM-171). */
+    public function verified(): static
+    {
+        return $this->professor()->state(fn (array $attributes) => ['verified_at' => now()]);
+    }
+
     public function parent(): static
     {
         return $this->state(fn (array $attributes) => ['role' => 'parent']);

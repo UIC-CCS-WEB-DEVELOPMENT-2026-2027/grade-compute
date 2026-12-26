@@ -35,7 +35,7 @@ class ParentEnrolmentResource extends JsonResource
                 'id' => $class->id,
                 'subjectCode' => $class->subject->subject_code,
                 'subjectName' => $class->subject->subject_name,
-                'professorName' => $class->professor?->name ?? $class->professor_name,
+                ...$class->professorDetails(),
                 'programSection' => $class->program_section,
                 'semester' => $class->semester,
                 'academicYear' => $class->academic_year,

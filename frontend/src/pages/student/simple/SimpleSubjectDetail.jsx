@@ -8,6 +8,7 @@ import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
+import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { TermNavigation } from "@/components/TermNavigation";
 import { PageHeading } from "@/components/layout/PageHeading";
@@ -78,7 +79,14 @@ function Subject({ detail }) {
             </BackLink>
             <PageHeading
                 title={schoolClass.subjectName}
-                description={schoolClass.professorName}
+                description={
+                    schoolClass.professorName && (
+                        <>
+                            {schoolClass.professorName}
+                            <ProfessorContact of={schoolClass} />
+                        </>
+                    )
+                }
                 actions={
                     detail.canPlan &&
                     rule && (

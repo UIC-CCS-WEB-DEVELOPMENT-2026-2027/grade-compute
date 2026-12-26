@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One entry in the activity log, made by a server command. Never edited. Entries
- * with another `source` are from before 2026-12-23 (spec/data-model.md §5).
+ * One entry in the activity log, made by a server command or by a professor's
+ * verification (`source`). Never edited. Entries with the source `admin` are from
+ * before 2026-12-23 (spec/data-model.md §5).
  */
 class AuditLog extends Model
 {
@@ -23,6 +24,7 @@ class AuditLog extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'user_id',
         'source',
         'action',
         'subject_type',

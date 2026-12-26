@@ -2,6 +2,7 @@
 // opens the class as its code would, to join it or decline.
 import { useEffect, useId, useRef, useState } from "react";
 import { EyeIcon, MailIcon, XIcon } from "lucide-react";
+import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
     AlertDialog,
@@ -86,10 +87,11 @@ export function InvitationCard({ invitation, isOpen, onOpen, onJoined, onDecline
                         </h2>
                         <p className="m-0 type-small wrap-anywhere text-muted-foreground">
                             {isSimple && `${invitation.professorName} · `}
-                            {invitation.professorEmail} · {invitation.programSection} ·{" "}
-                            {getSemesterName(invitation.semester)}{" "}
+                            {invitation.programSection} · {getSemesterName(invitation.semester)}{" "}
                             {formatAcademicYear(invitation.academicYear)}
                         </p>
+                        {/* Once it's open, the class under it explains the badge. */}
+                        <ProfessorContact of={invitation} isShort={Boolean(found)} />
                     </div>
                 </div>
                 {!found && (

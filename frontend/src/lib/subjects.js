@@ -50,6 +50,8 @@ export function getEnrolledSubjects(enrolments) {
             subjectCode: enrolment.class.subjectCode,
             subjectName: enrolment.class.subjectName,
             professor: enrolment.class.professorName || "Awaiting assignment",
+            // Null for a subject of the student's own (T-JM-171).
+            professorVerified: enrolment.class.professorVerified ?? null,
             // Added by the student (F4), not a professor's class.
             isOwnSubject: !enrolment.class.isProfessorsClass,
             stage: getGradeStage(enrolment),

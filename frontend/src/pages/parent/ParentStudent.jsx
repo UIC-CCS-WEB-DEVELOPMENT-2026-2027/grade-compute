@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
+import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
@@ -174,6 +175,7 @@ export function ParentStudent() {
                                     <span className="type-small wrap-anywhere text-muted-foreground">
                                         {subject.professor} · {subject.section}
                                     </span>
+                                    <ProfessorContact of={subject} isShort />
                                 </span>
                             </span>
                             <span className="flex flex-wrap items-center gap-3">

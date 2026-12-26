@@ -17,7 +17,10 @@ way. Those sections describe the Standard view.
 - **Register** as Student, Professor or Parent ("Choose Student, Professor or Parent."); the new
   account is active and signed in. Passwords are hashed on the server. The API's messages show
   under the fields, and the button shows that it's working while the request is on its way. A
-  student also answers "How should your screens look?" (F29).
+  student also answers "How should your screens look?" (F29). A professor can type a **Professor
+  code (optional)** ("Your school gives you this code. You can also add it later in Settings."); a
+  wrong one shows "This professor code isn't right. Check it, or leave it empty." and creates no
+  account (T-JM-171).
 - **Passwords:** at least 8 characters, with an uppercase letter, a number and a special character. At
   most 72 ("Use 72 characters or fewer."), because the server's hash reads no more. The most common
   ones, also with numbers or signs added, are refused: "This password is too common. Choose another
@@ -73,6 +76,11 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   student has subjects in (F27).
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **Join a professor's class** with its code, from Add subject (F4, T-JM-52).
+- **The professor** (T-JM-171): on the class preview, an invitation, Subject Detail and the parent's
+  screens, a professor's name has their email under it and, until they are verified, the badge **Not
+  verified** ("CompUGrade hasn't confirmed that this person is a professor. If you don't know this
+  email, ask your school."). Lists show the badge only. A professor's name the student typed for
+  their own subject has neither.
 - **Your own subject:** a subject the student added themselves (F4) has the badge "Your own
   subject" in the subjects table and on Subject Detail, and is fully usable. A subject in a
   professor's class has no badge. Nobody verifies a subject: joining the professor's class with
@@ -289,6 +297,10 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
       changed or removed (after a confirmation). Empty fields and an email that isn't one are
       caught in the browser with the API's own messages ("Full name is required.", "Enter a
       valid email address."). With none: "No guardian details yet", with "Add a guardian".
+  - Account, **Verification** (professors only, T-JM-171): "Verified", or "Not verified" ("Students
+    and parents see "Not verified" beside your name.") with **Professor code** and **Verify**. Saving
+    a changed name while verified first asks "Change your name?" ("You'll be shown as not verified
+    until you type the professor code again.", **Keep my name** or **Change name**)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once

@@ -5,6 +5,7 @@ import { CurrentTermRecords } from "@/features/term-records/components/CurrentTe
 import { DraftInput } from "@/components/DraftInput";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
+import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GradeGauge } from "@/components/GradeGauge";
@@ -150,6 +151,7 @@ export function SubjectDetail() {
                                 <Badge variant="outline">Your own subject</Badge>
                             )}
                         </div>
+                        <ProfessorContact of={classItem} className="mt-2" />
                     </div>
                     {canPlan && (
                         <Link

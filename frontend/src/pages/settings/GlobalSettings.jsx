@@ -10,12 +10,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountActionsSection } from "@/features/settings/components/AccountActionsSection";
 import { AccountSection } from "@/features/settings/components/AccountSection";
+import { ChangeNameDialog } from "@/features/settings/components/ChangeNameDialog";
 import { SecuritySection } from "@/features/settings/components/SecuritySection";
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
 import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
 import { DisplaySection } from "@/features/settings/components/DisplaySection";
 import { GuardiansSection } from "@/features/settings/components/GuardiansSection";
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
+import { VerificationSection } from "@/features/settings/components/VerificationSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
 import { useSession } from "@/hooks/useSession";
 import { homeFor } from "@/app/roles";
@@ -80,6 +82,9 @@ export function GlobalSettings() {
         handleImageSelect,
         saveProfilePicture,
         saveAccountChanges,
+        asksAboutName,
+        setAsksAboutName,
+        keepName,
         notifications,
         toggleNotification,
         easierReading,
@@ -260,6 +265,16 @@ export function GlobalSettings() {
                             user?.role === "student" &&
                             !loading &&
                             !loadError && <GuardiansSection />}
+                        {activeSection === "Account" &&
+                            user?.isVerified !== undefined &&
+                            !loading &&
+                            !loadError && <VerificationSection user={user} />}
+                        <ChangeNameDialog
+                            open={asksAboutName}
+                            onKeep={keepName}
+                            onChange={() => saveAccountChanges({ hasAgreed: true })}
+                            onClose={() => setAsksAboutName(false)}
+                        />
                     </TabsContent>
                 </Tabs>
             </div>

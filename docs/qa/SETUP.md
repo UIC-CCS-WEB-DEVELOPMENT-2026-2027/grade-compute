@@ -21,12 +21,13 @@ testers meet cold starts and redeploys as real users will. Its start script runs
 
 1. In Render, **New → Blueprint**, choose this repository and branch `main`.
 2. Set **Blueprint Path** to `render.qa.yaml` (not `render.yaml`).
-3. Render asks for four secrets:
+3. Render asks for these secrets:
    - `APP_KEY`: a new one, from `php artisan key:generate --show` in `backend/`. Don't reuse
      production's
    - `DB_USERNAME` and `DB_PASSWORD`: from step 1
    - `ORIGIN_SECRET`: make one now (§9, step 1). The API doesn't start without it, and answers
      403 until the front end sends the same value (§3)
+   - `PROFESSOR_CODE`: may stay empty (§11)
 4. Create it. The service is `compugrade-qa-api` in Singapore, at
    `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change it
    everywhere in `qa-site/vercel.json` to match (a small pull request).
@@ -211,3 +212,25 @@ few minutes the new front end talks to the old API. A change to both still has t
 previous version, or be merged in two steps.
 
 **To deploy without waiting,** in an emergency: in Render, **Manual Deploy → Deploy latest commit**.
+
+## 11. The professor code (T-JM-171)
+
+Anyone can register as a professor, so students and parents see "Not verified" beside a professor's
+name until that professor types the school's code, when registering or in **Settings → Account →
+Verification**. Each site has its own code, or none.
+
+1. **Make the code,** at least 12 characters that nobody can guess, for example with
+   `openssl rand -hex 8` in Git Bash. A shorter one counts as none.
+2. **Render:** in the service, **Environment**, add `PROFESSOR_CODE` with that value and save. It
+   deploys again.
+3. **Check it:** the registration form, with Professor chosen, shows **Professor code (optional)**.
+4. Give the code to the school's professors in person or in a private message, never in a public
+   place or in the repository. Production's demo professor was made before this existed: sign in as them
+   and type the code in Settings, or they show as "Not verified".
+
+**If the code gets out,** change it in Render. The old one stops working, and professors who are
+already verified stay verified. Who was verified, and when, is in the `audit_logs` table
+(`professor.verified`). To see it, in TiDB's SQL Editor:
+`SELECT created_at, summary FROM audit_logs WHERE source = 'app' ORDER BY id DESC;`.
+
+**To stop verifying professors,** delete the variable. The app no longer asks for the code.

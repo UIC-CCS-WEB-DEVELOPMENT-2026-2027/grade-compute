@@ -10,7 +10,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { canOpen, homeFor } from "@/app/roles";
 import { useApiAction } from "@/hooks/useApiAction";
 import { setDisplayPreferences } from "@/hooks/useDisplayPreferences";
-import { register, signIn } from "@/services/auth";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchRegisterOptions, register, signIn } from "@/services/auth";
 import { validateAuthFields } from "@/features/auth/lib/accounts";
 
 // The API's field names (spec/api.md §5.1) and the form's.
@@ -20,6 +21,7 @@ const FORM_FIELDS = {
     password: "password",
     passwordConfirmation: "confirmPassword",
     role: "role",
+    professorCode: "professorCode",
 };
 
 function toFormErrors(fieldErrors) {
@@ -38,6 +40,7 @@ export function useAuthForm() {
     const [registrationRole, setRegistrationRole] = useState("student");
     // How a new student's screens look (F29): "standard" or "simple".
     const [registrationView, setRegistrationView] = useState("standard");
+    const [professorCode, setProfessorCode] = useState("");
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -47,6 +50,12 @@ export function useAuthForm() {
     const [fieldErrors, setFieldErrors] = useState({});
     const [showPasswordHints, setShowPasswordHints] = useState(false);
     const isRegister = activeTab === "register";
+    // The professor code is asked for only where the site has one (T-JM-171).
+    const isProfessor = isRegister && registrationRole === "professor";
+    const options = useApiData(isProfessor ? ["register-options"] : null, (signal) =>
+        fetchRegisterOptions({ signal }),
+    );
+    const asksProfessorCode = isProfessor && Boolean(options.data?.professorCode);
 
     const changeAuthMode = (mode) => {
         if (mode === activeTab) return;
@@ -54,6 +63,7 @@ export function useAuthForm() {
         setFullName("");
         setRegistrationRole("student");
         setRegistrationView("standard");
+        setProfessorCode("");
         setIdentifier("");
         setPassword("");
         setConfirmPassword("");
@@ -88,6 +98,7 @@ export function useAuthForm() {
                 passwordConfirmation: fields.confirmPassword,
                 role: fields.role,
                 displayPreferences,
+                professorCode: (asksProfessorCode && professorCode.trim()) || undefined,
             });
             // The first screen draws with the new account's choice, not with
             // what this browser remembers of another account.
@@ -140,6 +151,9 @@ export function useAuthForm() {
         setRegistrationRole,
         registrationView,
         setRegistrationView,
+        asksProfessorCode,
+        professorCode,
+        setProfessorCode,
         identifier,
         setIdentifier,
         password,

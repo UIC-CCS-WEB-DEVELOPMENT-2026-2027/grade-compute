@@ -4,7 +4,7 @@ import { withReadableRule } from "@/lib/rules";
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/invitations: those waiting for the student, newest first, each { id,
-// subjectCode, subjectName, professorName, professorEmail, programSection,
+// subjectCode, subjectName, professorName, professorEmail, professorVerified, programSection,
 // semester, academicYear, sentAt }.
 export async function fetchInvitations({ signal } = {}) {
     const response = await api.get("/invitations", { signal });

@@ -187,6 +187,22 @@ class SchoolClass extends Model
         return $this->belongsTo(User::class, 'professor_id');
     }
 
+    /**
+     * Its professor as a student or a parent sees them (spec/api.md §5.3): their email
+     * and whether they are verified come with the name. On a student's own subject the
+     * name is only what the student typed, so both are null (T-JM-171).
+     *
+     * @return array{professorName: ?string, professorEmail: ?string, professorVerified: ?bool}
+     */
+    public function professorDetails(): array
+    {
+        return [
+            'professorName' => $this->professor?->name ?? $this->professor_name,
+            'professorEmail' => $this->professor?->email,
+            'professorVerified' => $this->professor === null ? null : $this->professor->verified_at !== null,
+        ];
+    }
+
     /** The professor, or the student who added the class. */
     public function creator(): BelongsTo
     {

@@ -110,6 +110,7 @@ in Simple view it uses the grade shown on the card (F29).
 
 ## 4. A student's subjects (`/parent/students/:studentId`) — `[BUILT]` (T-JM-77)
 
+- Beside each professor's name: their email, and "Not verified" until they are (F3, T-JM-171).
 - A semester picker, and the student's official subjects for that semester (professors' classes
   only; owner decision, CP3, 2026-11-29): code, name, professor, section, official final grade and status.
 - **A subject** opens, read-only:

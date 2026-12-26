@@ -129,6 +129,7 @@ export async function signIn({ email, password }) {
 
 // POST /api/register: creates the account and signs it in. Returns the user.
 // displayPreferences: how the screens look ({ view: "simple" }), if chosen.
+// professorCode: the school's code, if a professor typed one (T-JM-171).
 export async function register({
     name,
     email,
@@ -136,15 +137,43 @@ export async function register({
     passwordConfirmation,
     role,
     displayPreferences,
+    professorCode,
 }) {
     const response = await api.post(
         "/register",
-        { name, email, password, passwordConfirmation, role, displayPreferences },
+        {
+            name,
+            email,
+            password,
+            passwordConfirmation,
+            role,
+            displayPreferences,
+            professorCode,
+        },
         { skipSessionRedirect: true },
     );
     const user = response.data.data;
     setSignedIn(user);
     return user;
+}
+
+// GET /api/register/options: { professorCode: whether the site has one }.
+export async function fetchRegisterOptions({ signal } = {}) {
+    const response = await api.get("/register/options", { skipSessionRedirect: true, signal });
+    return response.data.data;
+}
+
+// Changes what the screens know about the signed-in user, after a write.
+export function updateUser(changes) {
+    if (session.user) setSession({ ...session, user: { ...session.user, ...changes } });
+}
+
+// POST /api/user/verification: a professor who types the school's professor code
+// is verified at once (T-JM-171).
+export async function verifyProfessor(professorCode) {
+    const response = await api.post("/user/verification", { professorCode });
+    const user = response.data.data;
+    if (user.id === session.user?.id) updateUser(user);
 }
 
 // POST /api/logout. The account's data leaves the screen at once

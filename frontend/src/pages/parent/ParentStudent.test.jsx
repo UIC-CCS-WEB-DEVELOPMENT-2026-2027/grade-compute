@@ -32,6 +32,8 @@ const SUBJECT = {
         subjectCode: "QA203",
         subjectName: "Web Development",
         professorName: "Prof. Lea Santos",
+        professorEmail: "lea@school.test",
+        professorVerified: false,
         programSection: "BSIT-2A",
         semester: "first",
         academicYear: "2026-2027",
@@ -99,6 +101,8 @@ describe("ParentStudent (T-JM-77)", () => {
         expect(screen.getByText("BSIT-2A · your mother")).toBeTruthy();
         const item = (await screen.findByText("QA203 Web Development")).closest("li");
         expect(within(item).getByText("Prof. Lea Santos · BSIT-2A")).toBeTruthy();
+        expect(within(item).getByText("lea@school.test")).toBeTruthy();
+        expect(within(item).getByText("Not verified")).toBeTruthy();
         expect(within(item).getByText("82%")).toBeTruthy();
         expect(within(item).getByText("Passing")).toBeTruthy();
         expect(
@@ -156,6 +160,8 @@ describe("ParentStudent (T-JM-77)", () => {
         expect(
             screen.getByText("Prof. Lea Santos · BSIT-2A · First Semester 2026–2027"),
         ).toBeTruthy();
+        expect(screen.getByText("lea@school.test")).toBeTruthy();
+        expect(screen.getByText(/ask your school/)).toBeTruthy();
         expect(screen.getByText("Prelim grade")).toBeTruthy();
         expect(screen.getAllByText("82%")).toHaveLength(2);
         const quizzes = screen

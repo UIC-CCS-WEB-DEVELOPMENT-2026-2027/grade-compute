@@ -150,6 +150,20 @@ describe("the student's own subject", () => {
     });
 });
 
+describe("the professor's email (T-JM-171)", () => {
+    it.each([
+        [false, 1],
+        [true, 0],
+    ])("shows, and a badge when they aren't verified (%s)", async (professorVerified, badges) => {
+        const [enrolment] = makeApiEnrolments();
+        Object.assign(enrolment.class, { professorEmail: "lea@school.test", professorVerified });
+        renderPage(enrolment);
+        await targetInput();
+        expect(screen.getByText("lea@school.test")).toBeTruthy();
+        expect(screen.queryAllByText("Not verified")).toHaveLength(badges);
+    });
+});
+
 describe("target grade", () => {
     it("follows the chain: term target, record target, 90", async () => {
         renderPage(

@@ -319,6 +319,9 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | P27 | Delete this class, on IT101 | "Remove the students first, then delete the class." |
 | P28 | Grade Rules (`/professor/rules`): change Prof. Santos's IT Rule and save | "Update this rule for every class?" listing IT101 with "1 student", with Save as new rule and Update anyway |
 | P29 | Register as a professor | Signed in at once, on "Classes" with none yet; New class works |
+| P30 | **(setup)** With a professor code set in the API (`PROFESSOR_CODE`): register as a professor with a wrong code, then with none, then (another account) with the right one | Wrong: a message under the code, and no account. None: signed in, Settings › Account › Verification says "Not verified". Right: "Verified" |
+| P31 | **(setup)** Settings › Account › Verification: type the code; then change your name | "Verified"; then a question says the new name needs the code again, with a way to keep the old name |
+| P32 | As a student or parent, look at a class of a professor who isn't verified: the class found by its code, an invitation, the subject and the parent's page | The professor's email with "Not verified"; none of it on a subject the student added |
 
 ## R. Parent (`/parent…`)
 

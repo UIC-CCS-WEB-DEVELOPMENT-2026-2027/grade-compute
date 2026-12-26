@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Professor Code
+    |--------------------------------------------------------------------------
+    |
+    | The code the school gives its professors: whoever types it shows as a
+    | verified professor (App\Support\ProfessorVerification). Empty, or shorter
+    | than 12 characters: nobody can be verified and the app doesn't offer it.
+    |
+    */
+
+    'professor_code' => env('PROFESSOR_CODE'),
+
 ];

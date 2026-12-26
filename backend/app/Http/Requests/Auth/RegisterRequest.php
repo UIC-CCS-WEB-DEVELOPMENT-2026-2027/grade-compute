@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Support\CommonPasswords;
+use App\Support\ProfessorVerification;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,6 +46,8 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             ...self::passwordRules(),
             'role' => ['required', Rule::in(self::ROLES)],
+            // Another role's is ignored.
+            'professorCode' => [Rule::excludeIf($this->input('role') !== 'professor'), 'nullable', self::rightCode(...)],
             ...UpdateProfileRequest::displayPreferenceRules(),
         ];
     }
@@ -66,6 +69,14 @@ class RegisterRequest extends FormRequest
             'role.in' => 'Choose Student, Professor or Parent.',
             ...UpdateProfileRequest::displayPreferenceMessages(),
         ];
+    }
+
+    /** A wrong code creates no account, so nobody registers thinking they are verified. */
+    private static function rightCode(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! ProfessorVerification::isRightCode($value)) {
+            $fail("This professor code isn't right. Check it, or leave it empty.");
+        }
     }
 
     /**

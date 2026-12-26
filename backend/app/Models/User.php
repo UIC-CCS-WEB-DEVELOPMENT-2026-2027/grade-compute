@@ -93,6 +93,7 @@ class User extends Authenticatable
             'deactivated_at' => 'datetime',
             'must_change_password' => 'boolean',
             'privacy_accepted_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
