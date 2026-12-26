@@ -59,6 +59,7 @@ Too many requests answer 429 with a `Retry-After` header.
 | --- | --- |
 | 5 a minute per email and IP address, and 20 every 15 minutes per email from any address | `POST /api/login` |
 | 100 wrong tries every 15 minutes per IP address (T-JM-167) | `POST /api/login` |
+| 5 a minute and 20 every 15 minutes per email, for a browser that has signed in to that account before, instead of the two limits above (T-JM-176) | `POST /api/login` |
 | 5 a minute, and 20 wrong professor codes a day, per IP address | `POST /api/register` |
 | 5 a minute per user, counted together with `PUT /api/user/password` (T-JM-167) | `DELETE /api/user` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
@@ -69,6 +70,9 @@ Too many requests answer 429 with a `Retry-After` header.
 
 A try is counted before it is checked, so tries sent at the same moment can't pass a limit. The answers
 of `POST /api/login` don't say how many tries are left (T-JM-167).
+
+Signing in leaves a signed, HttpOnly cookie that marks the browser as known for that account for 180
+days. It signs nobody in. Other browsers' tries don't count toward a known browser's limit.
 
 The IP address is the visitor's, as Vercel reports it. The hosted API answers only requests that came
 through Vercel, except `GET /up`; any other gets 403. It doesn't start without the secret that shows
