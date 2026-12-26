@@ -4,6 +4,7 @@
 
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
+use App\Models\ParentLink;
 use App\Models\Profile;
 use App\Models\SchoolClass;
 use App\Models\User;
@@ -188,6 +189,36 @@ describe('GET /api/user/export', function () {
         expect($response->getContent())
             ->not->toContain('Someone else')
             ->not->toContain($this->user->password);
+    });
+
+    it('leaves out the join code of a class the student is in, but not a professor\'s own', function () {
+        $professor = User::factory()->professor()->create();
+        $class = SchoolClass::factory()->create([
+            'professor_id' => $professor->id, 'created_by' => $professor->id, 'join_code' => 'ABCD2345',
+        ]);
+        Enrolment::factory()->create(['school_class_id' => $class->id, 'student_id' => $this->user->id]);
+
+        $export = $this->actingAs($this->user)->get('/api/user/export')
+            ->assertOk()
+            ->assertJsonPath('enrolments.0.school_class.id', $class->id);
+        expect($export->getContent())->not->toContain('ABCD2345')->not->toContain('join_code');
+
+        $this->actingAs($professor)->get('/api/user/export')
+            ->assertOk()
+            ->assertJsonPath('classesTaught.0.join_code', 'ABCD2345');
+    });
+
+    it('gives a parent the student\'s id only on an approved link', function () {
+        $parent = User::factory()->parent()->create();
+        foreach (ParentLink::STATUSES as $status) {
+            ParentLink::factory()->create(['parent_id' => $parent->id, 'status' => $status]);
+        }
+
+        $links = collect($this->actingAs($parent)->get('/api/user/export')->assertOk()->json('parentLinksAsParent'));
+
+        expect($links->pluck('status')->sort()->values()->all())->toBe(['approved', 'rejected', 'waiting_for_student'])
+            ->and($links->filter(fn (array $link) => array_key_exists('student_id', $link))->pluck('status')->all())
+            ->toBe(['approved']);
     });
 });
 

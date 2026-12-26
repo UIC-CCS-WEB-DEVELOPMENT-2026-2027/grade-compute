@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Account\DeleteAccountRequest;
+use App\Models\Enrolment;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,10 @@ class AccountController extends Controller
      * with each enrolment's class, scores, custom tasks, term plans and questions
      * (their files by name, without the content). Records keep
      * their database column names: turning every key into camelCase would also
-     * rewrite data such as a rule's criterion ids.
+     * rewrite data such as a rule's criterion ids. Two things the screens never
+     * show stay out: the join code of a class the student is in, which is the
+     * professor's to give, and the student's id on a parent's link that isn't
+     * approved.
      */
     public function export(Request $request): JsonResponse
     {
@@ -45,6 +49,8 @@ class AccountController extends Controller
             'enrolments.termPlans',
             'enrolments.scoreQuestions.files',
         ]);
+        $user->enrolments->each(fn (Enrolment $enrolment) => $enrolment->schoolClass->makeHidden('join_code'));
+        $user->linksAsParent->where('status', '!=', 'approved')->each->makeHidden('student_id');
 
         $file = [
             'exportedAt' => now()->toJSON(),
