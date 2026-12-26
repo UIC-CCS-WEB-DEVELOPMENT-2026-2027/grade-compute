@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\OnlyThroughVercel;
 use App\Http\Middleware\RefuseMalformedInput;
+use App\Support\KnownBrowser;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -41,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // A password keeps the spaces around it. Laravel already leaves `password`
         // as typed; these are the API's names for the other two password fields.
         $middleware->trimStrings(except: ['passwordConfirmation', 'currentPassword']);
+        // KnownBrowser encrypts and checks its cookie itself.
+        $middleware->encryptCookies(except: [KnownBrowser::COOKIE]);
         // 60 requests a minute per user on every /api route (spec/api.md §3);
         // the limiters are in AppServiceProvider.
         $middleware->throttleApi();

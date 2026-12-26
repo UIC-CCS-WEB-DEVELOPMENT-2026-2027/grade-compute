@@ -378,6 +378,9 @@ them. Each row is kept for two
 years from `created_at`, then deleted by a daily scheduled job (Laravel's `Prunable` models,
 `php artisan model:prune`) (owner decision, 2026-11-29).
 
+`sign-in.blocked` (source `app`, T-JM-176): the 20-try limit for an account's email was reached. The
+summary has the IP address of the last try. Written once per block, deleted after 90 days.
+
 **`qa_testers`** (test site only, `SPEC.md` §2; empty in production)
 
 | Column | Type | Notes |

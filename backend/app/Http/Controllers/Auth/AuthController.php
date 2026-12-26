@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Profile;
 use App\Models\User;
+use App\Support\KnownBrowser;
 use App\Support\ProfessorVerification;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
@@ -64,6 +65,7 @@ class AuthController extends Controller
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        KnownBrowser::remember($request, $user->email);
 
         return (new UserResource($user))->response()->setStatusCode(201);
     }
@@ -90,6 +92,7 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        KnownBrowser::remember($request, $user->email);
 
         return new UserResource($user);
     }

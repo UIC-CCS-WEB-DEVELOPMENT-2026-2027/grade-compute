@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\AuditTrail;
+use App\Support\KnownBrowser;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -42,11 +44,28 @@ class AppServiceProvider extends ServiceProvider
             $email = LoginRequest::asStored($request->input('email'));
             $email = is_string($email) ? $email : '';
 
+            // A browser that signed in to this account before has a limit of its own, so
+            // nobody else's tries can keep its user out.
+            $browser = KnownBrowser::id($request, $email);
+            if ($browser !== null) {
+                return [
+                    Limit::perMinute(5)->by('browser-minute|'.$browser),
+                    Limit::perMinutes(15, 20)->by('browser|'.$browser),
+                ];
+            }
+
             return [
                 // Wrong tries only: a whole class can sign in behind one school address.
                 Limit::perMinutes(15, 100)->by('address|'.$request->ip())
                     ->after(fn (Response $response) => $response->getStatusCode() === 422),
-                ...$email === '' ? [] : [Limit::perMinutes(15, 20)->by('email|'.$email)],
+                ...$email === '' ? [] : [Limit::perMinutes(15, 20)->by('email|'.$email)
+                    ->after(function (Response $response, int $try) use ($email, $request) {
+                        if ($try === 20) {
+                            AuditTrail::signInBlocked($email, (string) $request->ip());
+                        }
+
+                        return true;
+                    })],
                 Limit::perMinute(5)->by('email-and-address|'.$email.'|'.$request->ip()),
             ];
         });
