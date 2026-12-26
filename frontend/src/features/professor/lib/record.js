@@ -211,11 +211,31 @@ export function restoreTask(edits, ref) {
     return { ...edits, deletedTasks };
 }
 
-// A block copied from Excel or Google Sheets: rows by line, cells by tab.
+// What a spreadsheet would read as more than text: a formula, or a quoted cell
+// that can hide one. A plain number is only a number.
+const NOT_TEXT = /^(?![+-]?\d+(\.\d+)?$)[=+\-@"\uFF1D\uFF0B\uFF0D\uFF20]/;
+
+// The selected block for the clipboard, as Excel and Google Sheets read it: rows
+// by line, cells by tab. Each cell stays one cell of text: a name someone typed
+// as a formula gets an apostrophe in front, so it's never worked out.
+export function formatCopy(rows) {
+    const cellText = (value) => {
+        const text = String(value)
+            .replace(/\s*[\t\r\n]\s*/g, " ")
+            .trim();
+        return NOT_TEXT.test(text) ? `'${text}` : text;
+    };
+    return rows.map((row) => row.map(cellText).join("\t")).join("\n");
+}
+
+// A block copied from Excel or Google Sheets, or from this record (without the
+// apostrophe formatCopy adds): rows by line, cells by tab.
 export function parsePaste(text) {
     const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
-    return lines.map((line) => line.split("\t").map((cell) => cell.trim()));
+    const cellText = (cell) =>
+        cell.startsWith("'") && NOT_TEXT.test(cell.slice(1)) ? cell.slice(1) : cell;
+    return lines.map((line) => line.split("\t").map((cell) => cellText(cell.trim())));
 }
 
 // ---------------------------------------------------------------------------

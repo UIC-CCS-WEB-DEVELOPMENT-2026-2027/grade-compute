@@ -4,10 +4,13 @@ use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\EnsureGradesAreOpen;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\OnlyThroughVercel;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -39,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'grades.open' => EnsureGradesAreOpen::class,
             'role' => EnsureUserHasRole::class,
         ]);
+        // Both come before the record is looked up, so an account the route isn't
+        // for gets the same 403 whether or not the record exists.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureAccountIsUsable::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureUserHasRole::class);
         // The API has no sign-in page to send guests to: they get a 401.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
     })
@@ -49,4 +56,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson()
         );
+        // A record that isn't there answers as one the caller can't see does
+        // (spec/api.md §2), and so does an unknown address: Laravel's own words
+        // for them name the model or the route. A message written for the user stays.
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            $unnamed = $e->getMessage() === '' || $e->getPrevious() instanceof ModelNotFoundException || $request->route() === null;
+            if ($request->is('api/*') && $unnamed) {
+                // Written out exactly as Laravel's handler writes the others.
+                return response()->json(['message' => 'Not Found'], 404, $e->getHeaders(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            }
+        });
     })->create();

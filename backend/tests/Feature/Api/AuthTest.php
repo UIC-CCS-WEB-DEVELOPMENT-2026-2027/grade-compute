@@ -53,6 +53,11 @@ describe('register', function () {
         expect(User::with('profile')->sole()->profile->program_section)->toBeNull();
     });
 
+    it('keeps the name on one line', function () {
+        $this->postJson('/api/register', registration(['name' => "Ana\tReyes\nCruz"]))
+            ->assertCreated()->assertJsonPath('data.name', 'Ana Reyes Cruz');
+    });
+
     it('lets a parent register', function () {
         $this->postJson('/api/register', registration(['role' => 'parent']))
             ->assertCreated()

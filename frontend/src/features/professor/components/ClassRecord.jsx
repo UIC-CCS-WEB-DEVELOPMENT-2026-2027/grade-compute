@@ -87,6 +87,7 @@ import {
     getSheetColumns,
     getSummaryRow,
     mapRecordErrors,
+    formatCopy,
     parsePaste,
     restoreTask,
 } from "@/features/professor/lib/record";
@@ -1186,9 +1187,7 @@ export function ClassRecord({
     }
 
     const tsv = () =>
-        blockOf(layout, selection)
-            .map((line) => line.map((cell) => read(cell)).join("\t"))
-            .join("\n");
+        formatCopy(blockOf(layout, selection).map((line) => line.map((cell) => read(cell))));
     const blockSize = selection ? blockOf(layout, selection).flat().length : 0;
 
     function handleCopy(event) {

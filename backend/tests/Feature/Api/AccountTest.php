@@ -7,6 +7,8 @@ use App\Models\Enrolment;
 use App\Models\ParentLink;
 use App\Models\Profile;
 use App\Models\SchoolClass;
+use App\Models\Score;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\UserSessions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -219,6 +221,29 @@ describe('GET /api/user/export', function () {
             ->assertJsonPath('classesTaught.0.join_code', 'ABCD2345');
     });
 
+    it('holds only what the app shows of a class, its scores and the people in them', function () {
+        $professor = User::factory()->professor()->create();
+        $class = SchoolClass::factory()->forProfessor($professor)->create([
+            'course_outcomes' => ['CO1' => 'Explain'], 'attendance' => ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6],
+        ]);
+        $enrolment = Enrolment::factory()->create(['school_class_id' => $class->id, 'student_id' => $this->user->id]);
+        $task = Task::factory()->create(['school_class_id' => $class->id]);
+        Score::factory()->create(['task_id' => $task->id, 'enrolment_id' => $enrolment->id, 'official_score' => 7, 'official_scored_by' => $professor->id]);
+        ParentLink::factory()->approved()->create(['student_id' => $this->user->id]);
+
+        $file = $this->actingAs($this->user)->get('/api/user/export')->assertOk()->json();
+        expect($file['enrolments'][0]['school_class'])->toHaveKeys(['program_section', 'semester', 'units', 'grade_status', 'subject.subject_code'])
+            ->not->toHaveKeys(['course_outcomes'])->not->toHaveKeys(['attendance'])
+            ->not->toHaveKeys(['professor_id'])->not->toHaveKeys(['created_by'])->not->toHaveKeys(['subject.created_by'])
+            ->and($file['enrolments'][0]['scores'][0]['official_score'])->toBe(7)
+            ->and($file['enrolments'][0]['scores'][0])->not->toHaveKey('official_scored_by')
+            ->and($file['parentLinksAsStudent'][0]['status'])->toBe('approved')
+            ->and($file['parentLinksAsStudent'][0])->not->toHaveKeys(['parent_id'])->not->toHaveKeys(['decided_by']);
+
+        // The professor's own class is whole.
+        $this->actingAs($professor)->get('/api/user/export')->assertJsonPath('classesTaught.0.course_outcomes.CO1', 'Explain');
+    });
+
     it('gives a parent the student\'s id only on an approved link', function () {
         $parent = User::factory()->parent()->create();
         foreach (ParentLink::STATUSES as $status) {
@@ -229,7 +254,9 @@ describe('GET /api/user/export', function () {
 
         expect($links->pluck('status')->sort()->values()->all())->toBe(['approved', 'rejected', 'waiting_for_student'])
             ->and($links->filter(fn (array $link) => array_key_exists('student_id', $link))->pluck('status')->all())
-            ->toBe(['approved']);
+            ->toBe(['approved'])
+            // Who answered a link is the student, so it would give the id away.
+            ->and($links->filter(fn (array $link) => array_key_exists('decided_by', $link))->all())->toBe([]);
     });
 });
 
