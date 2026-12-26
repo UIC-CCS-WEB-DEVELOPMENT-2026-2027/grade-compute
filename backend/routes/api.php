@@ -31,6 +31,7 @@ use App\Http\Controllers\ScoreQuestionFileController;
 use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
+use App\Http\Middleware\EnsureFromOwnSite;
 use App\Http\Middleware\EnsureQaTester;
 use App\Http\Middleware\EnsureSameAccount;
 use App\Models\Task;
@@ -39,9 +40,11 @@ use Illuminate\Support\Facades\Route;
 // The API (spec/api.md §5). Every route here is under /api, behind the `api`
 // middleware group: Sanctum's cookie sign-in and 60 requests a minute per user.
 
-// Sign-in and account (§5.1)
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+// Sign-in and account (§5.1), only from the app's own site (§1)
+Route::middleware(EnsureFromOwnSite::class)->group(function () {
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+});
 
 // Signed in, as the account the tab shows (EnsureSameAccount) and with a usable
 // account (spec/api.md §2). An account that must change its password can only reach
@@ -64,7 +67,8 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     Route::delete('/sessions', [SessionController::class, 'destroyOthers']);
     Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
     Route::get('/user/export', [AccountController::class, 'export']);
-    Route::delete('/user', [AccountController::class, 'destroy'])->middleware('role:student,parent');
+    Route::delete('/user', [AccountController::class, 'destroy'])
+        ->middleware(['role:student,parent', 'throttle:password']);
 
     // Settings: guardian details and the student's side of parent links (§5.2, §5.7)
     Route::middleware('role:student')->group(function () {

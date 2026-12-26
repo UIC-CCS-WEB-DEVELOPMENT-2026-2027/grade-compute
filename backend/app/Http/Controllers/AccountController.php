@@ -91,8 +91,7 @@ class AccountController extends Controller
     {
         $user = $request->user();
 
-        // Signed out first: signing out saves the user (a new "remember me"
-        // token), which after the delete would put the account back.
+        // Signed out first, while the account still exists.
         UserSessions::signOutCurrent($request);
         DB::transaction(function () use ($user) {
             UserSessions::signOutOthers($user, null);

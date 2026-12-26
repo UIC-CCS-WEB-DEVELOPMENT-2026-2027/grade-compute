@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\Profile\UpdateProfileRequest;
+use App\Support\CommonPasswords;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,6 +23,9 @@ class RegisterRequest extends FormRequest
      * an uppercase letter, a number and a special character, as one message.
      */
     public const PASSWORD_PATTERNS = ['/[A-Z]/', '/[0-9]/', '/[^A-Za-z0-9\s]/'];
+
+    /** The most the hash reads (bcrypt), in bytes: a plain character is one. */
+    public const PASSWORD_MAX = 72;
 
     /**
      * Anyone may register.
@@ -67,7 +72,7 @@ class RegisterRequest extends FormRequest
      * F1's rules for a new password and its confirmation, shared with
      * PUT /api/user/password.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string|Closure>>
      */
     public static function passwordRules(): array
     {
@@ -76,10 +81,26 @@ class RegisterRequest extends FormRequest
                 'required',
                 'string',
                 'min:8',
+                self::readWhole(...),
                 ...array_map(fn (string $pattern) => "regex:$pattern", self::PASSWORD_PATTERNS),
+                self::notCommon(...),
             ],
             'passwordConfirmation' => ['required', 'string', 'same:password'],
         ];
+    }
+
+    private static function readWhole(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (is_string($value) && strlen($value) > self::PASSWORD_MAX) {
+            $fail('Use 72 characters or fewer.');
+        }
+    }
+
+    private static function notCommon(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (is_string($value) && CommonPasswords::has($value)) {
+            $fail('This password is too common. Choose another one.');
+        }
     }
 
     /**
@@ -103,9 +124,7 @@ class RegisterRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('email'))) {
-            $this->merge(['email' => strtolower(trim($this->input('email')))]);
-        }
+        $this->merge(['email' => LoginRequest::asStored($this->input('email'))]);
         $this->merge(UpdateProfileRequest::onOneLine($this->only('name')));
     }
 }

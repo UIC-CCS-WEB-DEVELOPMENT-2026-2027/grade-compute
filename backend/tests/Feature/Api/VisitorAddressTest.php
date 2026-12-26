@@ -5,6 +5,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -16,8 +17,8 @@ function throughVercel(string $forwardedFor): array
 
 function tryToRegister(array $headers)
 {
-    // Refused for its empty fields, but still counted.
-    return test()->withHeaders($headers)->postJson('/api/register', []);
+    // From the app's site; refused for its empty fields, but still counted.
+    return test()->withHeaders([...$headers, 'Origin' => 'http://localhost:5173'])->postJson('/api/register', []);
 }
 
 describe('with an origin secret', function () {
@@ -110,5 +111,54 @@ describe('sign-in tries for one account', function () {
         foreach (range(1, 21) as $n) {
             ($this->signIn)($n, '')->assertUnprocessable();
         }
+    });
+
+    it('does not say how many tries are left, or which limit was used up', function () {
+        $right = ($this->signIn)(1, 'ana@student.edu', 'Secret#123')->assertOk();
+        $wrong = ($this->signIn)(2, 'ana@student.edu')->assertUnprocessable();
+        foreach (range(1, 4) as $n) {
+            ($this->signIn)(2, 'ana@student.edu')->assertUnprocessable();
+        }
+        $refused = ($this->signIn)(2, 'ana@student.edu')->assertTooManyRequests()->assertHeader('Retry-After');
+
+        foreach ([$right, $wrong, $refused] as $response) {
+            foreach (['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset'] as $header) {
+                $response->assertHeaderMissing($header);
+            }
+        }
+    });
+});
+
+describe('wrong sign-ins from one address', function () {
+    beforeEach(function () {
+        $this->withHeader('Origin', 'http://localhost:5173');
+        User::factory()->create(['email' => 'ana@student.edu', 'password' => 'Secret#123']);
+        $this->signIn = fn (string $email, string $password = 'Wrong#123', string $address = '203.0.113.7') => $this
+            ->withServerVariables(['REMOTE_ADDR' => $address])
+            ->postJson('/api/login', ['email' => $email, 'password' => $password]);
+    });
+
+    it('are limited to 100 every 15 minutes, whichever accounts they were for', function () {
+        foreach (range(1, 100) as $n) {
+            // Two minutes for the 100, so the general 60 a minute isn't what refuses.
+            if ($n === 51) {
+                $this->travel(61)->seconds();
+            }
+            ($this->signIn)("student$n@student.edu")->assertUnprocessable();
+        }
+
+        $wait = ($this->signIn)('ana@student.edu', 'Secret#123')->assertTooManyRequests()->headers->get('Retry-After');
+        expect((int) $wait)->toBeGreaterThan(13 * 60);
+        ($this->signIn)('ana@student.edu', 'Secret#123', '203.0.113.8')->assertOk();
+    });
+
+    it('leave out the right ones, so a class can sign in behind one address', function () {
+        $counted = fn () => (int) RateLimiter::attempts(md5('login'.'address|203.0.113.7'));
+
+        ($this->signIn)('ana@student.edu', 'Secret#123')->assertOk();
+        expect($counted())->toBe(0);
+        ($this->signIn)('ana@student.edu')->assertUnprocessable();
+        ($this->signIn)('')->assertUnprocessable();
+        expect($counted())->toBe(2);
     });
 });

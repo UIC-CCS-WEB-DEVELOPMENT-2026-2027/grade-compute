@@ -27,6 +27,18 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// Hosted, the API answers only what came through Vercel (spec/api.md §3), which it
+// can't tell without the secret Vercel sends. Run first by docker/start.sh, so a
+// missing secret stops the start instead of leaving the API open.
+Artisan::command('app:check-hosting', function () {
+    if (! app()->environment('production', 'staging') || trim((string) config('services.vercel.origin_secret')) !== '') {
+        return 0;
+    }
+    $this->error('ORIGIN_SECRET is not set, so the API does not start. See docs/qa/SETUP.md, section 9.');
+
+    return 1;
+})->purpose('Stop a hosted start that has no ORIGIN_SECRET');
+
 // The hosted database gets the seed data once, when it has no accounts yet
 // (owner decision, 2026-11-30); later starts leave it as it is. Run by
 // docker/start.sh on every start (T-JM-8).

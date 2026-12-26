@@ -1,7 +1,7 @@
 // Shared steps for the end-to-end tests.
 import { expect } from "@playwright/test";
 
-export const PASSWORD = "Secret#123";
+export const PASSWORD = "Maroon#123";
 
 // The seed student (backend/database/seeders), only ever read by the tests.
 export const SEED_STUDENT = { email: "ysa@student.edu", password: "password123" };

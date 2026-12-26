@@ -3,13 +3,11 @@
 namespace App\Support;
 
 use App\Models\User;
-use Illuminate\Support\Str;
 
 /**
  * What a server command can do to an account (SPEC.md §6, Server commands). Each
- * action changes only the account and signs it out everywhere: its sessions, and the
- * browsers it chose "remember me" on. The caller writes the activity log in the same
- * transaction.
+ * action changes only the account and signs it out everywhere. The caller writes the
+ * activity log in the same transaction.
  */
 class AccountActions
 {
@@ -19,7 +17,6 @@ class AccountActions
         $user->forceFill([
             'status' => 'deactivated',
             'deactivated_at' => now(),
-            'remember_token' => Str::random(60),
         ])->save();
         UserSessions::signOutOthers($user, null);
     }
@@ -38,7 +35,6 @@ class AccountActions
         $user->forceFill([
             'password' => $password,
             'must_change_password' => true,
-            'remember_token' => Str::random(60),
         ])->save();
         UserSessions::signOutOthers($user, null);
     }

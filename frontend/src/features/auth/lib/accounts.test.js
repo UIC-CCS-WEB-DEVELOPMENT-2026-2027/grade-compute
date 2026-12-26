@@ -43,6 +43,13 @@ describe("getPasswordError", () => {
         );
         expect(getPasswordError("Secret#123")).toBe("");
     });
+
+    it("takes a password as long as the server's hash reads, in bytes", () => {
+        const long = `Maroon#1${"a".repeat(64)}`;
+        expect(getPasswordError(long)).toBe("");
+        expect(getPasswordError(`${long}a`)).toBe("Use 72 characters or fewer.");
+        expect(getPasswordError(`Maroon#1${"ñ".repeat(33)}`)).toBe("Use 72 characters or fewer.");
+    });
 });
 
 describe("validateAuthFields: log in (A3)", () => {

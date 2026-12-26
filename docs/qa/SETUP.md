@@ -25,7 +25,8 @@ testers meet cold starts and redeploys as real users will. Its start script runs
    - `APP_KEY`: a new one, from `php artisan key:generate --show` in `backend/`. Don't reuse
      production's
    - `DB_USERNAME` and `DB_PASSWORD`: from step 1
-   - `ORIGIN_SECRET`: leave it empty for now; §9 sets it once the front end is up
+   - `ORIGIN_SECRET`: make one now (§9, step 1). The API doesn't start without it, and answers
+     403 until the front end sends the same value (§3)
 4. Create it. The service is `compugrade-qa-api` in Singapore, at
    `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change it
    everywhere in `qa-site/vercel.json` to match (a small pull request).
@@ -40,7 +41,8 @@ testers meet cold starts and redeploys as real users will. Its start script runs
 2. Project name `grade-compute-qa-site`, so the address is `https://grade-compute-qa-site.vercel.app`.
 3. **Root Directory:** `qa-site`. Keep **Include files outside the Root Directory in the Build
    Step** on: the build uses `frontend/`.
-4. Framework preset **Other**. The only environment variable is `ORIGIN_SECRET` (§9).
+4. Framework preset **Other**. The only environment variable is `ORIGIN_SECRET`: the value given to
+   Render in §2, for **Production**, marked sensitive.
    `qa-site/vercel.json` builds the app with `VITE_QA_PANEL=true` and passes `/api` and `/sanctum`
    on to the test site's API.
 5. Deploy. If Vercel gives another address, set `APP_URL` and `SANCTUM_STATEFUL_DOMAINS` in the
@@ -176,11 +178,15 @@ everyone.
      `SELECT ip_address, COUNT(*) FROM sessions GROUP BY ip_address;`. Your own address (search
      "what is my IP") is in the list. If it isn't, stop here and don't go on to production
 
-**If the site answers 403 after step 5,** delete `ORIGIN_SECRET` in Render: the API answers as before.
-The values differ, or the front end was deployed before step 2.
+**Since T-JM-167 the hosted API doesn't start without `ORIGIN_SECRET`:** the deploy fails with
+"ORIGIN_SECRET is not set", and Render keeps the version that was running. So do steps 1 to 6 for both
+sites before that change is merged, and don't delete the variable in Render afterwards.
 
-**To change the secret,** delete it in Render, change it in Vercel, redeploy the front end, then add
-the new value in Render.
+**If the site answers 403 after step 5,** the two values differ, or the front end was deployed before
+step 2. Compare them, and redeploy the front end.
+
+**To change the secret,** change it in Vercel, redeploy the front end, then change it in Render straight
+away. The site answers 403 from the front end's deploy until Render's is done, a few minutes.
 
 ## 10. Deploys wait for CI (T-JM-172)
 

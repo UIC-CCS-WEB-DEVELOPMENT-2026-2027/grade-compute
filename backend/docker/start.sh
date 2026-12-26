@@ -1,15 +1,17 @@
 #!/bin/sh
 # Starts the API on Render (T-JM-8). Runs on every deploy, and every time the
 # free service wakes up:
-# 1. Laravel's caches for production (php artisan optimize; OWASP A02)
-# 2. the database migrations, then the seed data if the database has no
+# 1. the check that ORIGIN_SECRET is set: without it nothing below runs, and
+#    Render keeps the version that was running (docs/qa/SETUP.md section 9)
+# 2. Laravel's caches for production (php artisan optimize; OWASP A02)
+# 3. the database migrations, then the seed data if the database has no
 #    accounts yet (owner decision, 2026-11-30), then the demo roster, which
 #    only adds what is missing (T-JM-89, owner decision, 2026-12-02)
-# 3. the clean-up of old records (model:prune): the free plan has no
+# 4. the clean-up of old records (model:prune): the free plan has no
 #    scheduled jobs, so it runs here too (routes/console.php schedules it
 #    daily where a scheduler runs)
-# 4. Apache, on the port Render gives the service
-# Steps 1 to 3 run as www-data, the user Apache's workers run as. Only Apache's
+# 5. Apache, on the port Render gives the service
+# Steps 1 to 4 run as www-data, the user Apache's workers run as. Only Apache's
 # parent process, which opens the port and the logs, runs as root.
 set -e
 
@@ -21,6 +23,7 @@ artisan() {
     runuser -u www-data -- php artisan "$@"
 }
 
+artisan app:check-hosting
 artisan optimize
 artisan migrate --force
 artisan app:seed-if-empty

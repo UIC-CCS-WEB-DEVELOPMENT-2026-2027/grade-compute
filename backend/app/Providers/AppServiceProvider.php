@@ -2,13 +2,13 @@
 
 namespace App\Providers;
 
-use App\Models\User;
+use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,29 +29,29 @@ class AppServiceProvider extends ServiceProvider
         // tests catch N+1 queries (spec/api.md §7).
         Model::preventLazyLoading(! $this->app->isProduction());
 
-        // The rate limits in spec/api.md §3. Too many requests answer 429
-        // with a Retry-After header.
+        // The rate limits in spec/api.md §3, counted by CountTriesFirst. Too many
+        // requests answer 429 with a Retry-After header.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)
             ->by($request->user()?->id ?: $request->ip()));
-        // Sign-in tries are counted per account, as the database matches the email,
-        // or per typed email when no account has it. An email that isn't text counts
-        // as an empty one: LoginRequest refuses it.
+        // Sign-in tries are counted per typed email, whether or not an account has it,
+        // so a limit never shows that one exists. AuthController signs in only with
+        // the email exactly as stored, so another spelling isn't a way around it.
+        // An email that isn't text counts as an empty one: LoginRequest refuses it.
         RateLimiter::for('login', function (Request $request) {
-            $email = $request->input('email');
-            $email = is_string($email) ? Str::lower(trim($email)) : '';
-            $id = $email === '' ? null : User::where('email', $email)->value('id');
-            $account = $id === null ? 'email:'.$email : 'user:'.$id;
+            $email = LoginRequest::asStored($request->input('email'));
+            $email = is_string($email) ? $email : '';
 
-            $perAddress = Limit::perMinute(5)->by($account.'|'.$request->ip());
-
-            // The longer limit comes first: when both are used up, Laravel answers
-            // with the first one's wait, which the app shows.
-            return $email === ''
-                ? $perAddress
-                : [Limit::perMinutes(15, 20)->by('any-address|'.$account), $perAddress];
+            return [
+                // Wrong tries only: a whole class can sign in behind one school address.
+                Limit::perMinutes(15, 100)->by('address|'.$request->ip())
+                    ->after(fn (Response $response) => $response->getStatusCode() === 422),
+                ...$email === '' ? [] : [Limit::perMinutes(15, 20)->by('email|'.$email)],
+                Limit::perMinute(5)->by('email-and-address|'.$email.'|'.$request->ip()),
+            ];
         });
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip()));
+        // Shared by changing the password and deleting the account: both check it.
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)
             ->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('join', fn (Request $request) => Limit::perMinute(5)

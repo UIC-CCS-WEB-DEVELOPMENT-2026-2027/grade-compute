@@ -14,6 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -61,15 +64,15 @@ class AuthController extends Controller
     }
 
     /**
-     * POST /api/login. A wrong email or a wrong password get the same message, so
-     * the answer doesn't say whether an account exists. Only someone with the
-     * right password learns that an account is deactivated.
+     * POST /api/login. A wrong email or a wrong password get the same message, after
+     * the same work, so the answer doesn't show whether an account exists. Only
+     * someone with the right password learns that an account is deactivated.
      */
     public function login(LoginRequest $request): UserResource
     {
         $credentials = $request->safe()->only(['email', 'password']);
 
-        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
+        if (! $this->hasAccount($credentials['email']) || ! Auth::guard('web')->attempt($credentials)) {
             throw ValidationException::withMessages([
                 'email' => 'The email or password is incorrect.',
             ]);
@@ -84,6 +87,21 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return new UserResource($user);
+    }
+
+    /**
+     * Whether an account has exactly this email. The hosted database also finds
+     * "josé@…" for "jose@…", which the sign-in limits would count as another email.
+     * Without an account it takes as long as attempt() does to check a password.
+     */
+    private function hasAccount(string $email): bool
+    {
+        if (User::where('email', $email)->first(['id', 'email'])?->email === $email) {
+            return true;
+        }
+        (new Timebox)->call(fn () => Hash::make(Str::random(16)), config('auth.timebox_duration', 200_000));
+
+        return false;
     }
 
     /**

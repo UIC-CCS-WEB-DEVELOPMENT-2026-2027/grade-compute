@@ -5,6 +5,8 @@ namespace App\Http\Requests\Account;
 use App\Http\Requests\Auth\RegisterRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Validator;
 
 /**
  * PUT /api/user/password (spec/api.md §5.2): the current password, then a new
@@ -41,5 +43,22 @@ class UpdatePasswordRequest extends FormRequest
             'currentPassword.current_password' => 'The current password is incorrect.',
             ...RegisterRequest::passwordMessages(),
         ];
+    }
+
+    /**
+     * The new password can't be the current one, so a temporary password is really
+     * replaced. Checked only once the current one is right: the answer would
+     * otherwise be a second guess at it.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->isEmpty()
+                && Hash::check($this->input('password'), $this->user()->getAuthPassword())) {
+                $validator->errors()->add('password', 'Choose a password that is different from the current one.');
+            }
+        }];
     }
 }

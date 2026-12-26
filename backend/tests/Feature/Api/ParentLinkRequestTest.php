@@ -34,8 +34,8 @@ describe('the way of linking', function () {
         $this->postJson('/api/register', [
             'name' => 'Rosa Reyes',
             'email' => 'rosa.new@mail.com',
-            'password' => 'Secret#123',
-            'passwordConfirmation' => 'Secret#123',
+            'password' => 'Maroon#123',
+            'passwordConfirmation' => 'Maroon#123',
             'role' => 'parent',
         ])->assertCreated()->assertJsonMissingPath('data.linkVariant');
 
