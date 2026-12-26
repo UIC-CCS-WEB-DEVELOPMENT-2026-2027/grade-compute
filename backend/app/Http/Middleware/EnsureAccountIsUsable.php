@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The account status check, the second of spec/api.md §2's checks. An account
  * that must change its password may only see who it is, change the password and
- * sign out. A deactivated account can't use anything (deactivating it also ends
- * its sessions).
+ * sign out. A deactivated account may only sign out (deactivating it also signs
+ * it out everywhere).
  */
 class EnsureAccountIsUsable
 {
@@ -20,14 +20,14 @@ class EnsureAccountIsUsable
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user === null || $request->routeIs(...self::ALWAYS_ALLOWED)) {
+        if ($user === null || $request->routeIs('logout')) {
             return $next($request);
         }
 
         if ($user->status === 'deactivated') {
             abort(403, 'This account is deactivated. Contact your school.');
         }
-        if ($user->must_change_password) {
+        if ($user->must_change_password && ! $request->routeIs(...self::ALWAYS_ALLOWED)) {
             abort(403, 'Choose a new password to continue.');
         }
 

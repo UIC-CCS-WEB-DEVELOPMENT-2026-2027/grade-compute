@@ -1,7 +1,7 @@
 // A class's invitations that no student has accepted yet (spec/roles/professor.md
 // §3, T-JM-161), each with Cancel, and Cancel all. One the student declined
 // looks the same. With none, nothing shows.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -41,6 +41,7 @@ export function WaitingInvitations({ classId }) {
     const [cancelling, setCancelling] = useState(null);
     const cancel = useApiAction((id) => cancelInvitation(classId, id));
     const cancelAll = useApiAction(() => cancelAllInvitations(classId));
+    const titleRef = useRef(null);
     const invitations = read.data ?? [];
 
     if (read.error && !read.data) {
@@ -55,7 +56,10 @@ export function WaitingInvitations({ classId }) {
         const isGone = result.error?.status === 404;
         if (isGone) cancel.clearError();
         // Shown at once; the list is read again a moment later (spec/api.md §6).
-        if (result.ok || isGone) read.setData((all) => all.filter((item) => item.id !== id));
+        if (!result.ok && !isGone) return;
+        // Its button goes with it, so the keyboard's place moves to the heading.
+        titleRef.current?.focus();
+        read.setData((all) => all.filter((item) => item.id !== id));
     }
 
     const shown = showsAll ? invitations : invitations.slice(0, FIRST);
@@ -67,6 +71,8 @@ export function WaitingInvitations({ classId }) {
                     <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
                         <div className="flex items-center gap-2">
                             <h2
+                                ref={titleRef}
+                                tabIndex={-1}
                                 id="waiting-invitations-title"
                                 className="m-0 type-section-title text-foreground"
                             >

@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -98,6 +99,54 @@ it('reactivates an account', function () {
         ->expectsOutput('Ysa Ang (ysa@student.edu) is already active.')
         ->assertSuccessful();
     expect(AuditLog::count())->toBe(1);
+});
+
+describe('a browser that chose "remember me"', function () {
+    // Signs in with "remember me", then keeps only that cookie, as a browser does
+    // once its session has ended.
+    beforeEach(function () {
+        $this->student->update(['password' => 'Secret#123']);
+        $cookie = Auth::guard('web')->getRecallerName();
+        $value = $this->withHeader('Origin', 'http://localhost:5173')
+            ->postJson('/api/login', ['email' => 'ysa@student.edu', 'password' => 'Secret#123', 'remember' => true])
+            ->assertOk()
+            ->getCookie($cookie)->getValue();
+        $this->withCredentials()->withCookie($cookie, $value);
+        $this->endSession = function () {
+            $this->flushSession();
+            Auth::forgetGuards();
+        };
+        ($this->endSession)();
+    });
+
+    it('stays signed in while the account is active', function () {
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('data.email', 'ysa@student.edu');
+    });
+
+    it('is signed out by account:deactivate, and stays out once reactivated', function () {
+        $this->artisan('account:deactivate', ['email' => 'ysa@student.edu', '--force' => true])->assertSuccessful();
+
+        $this->getJson('/api/user')->assertUnauthorized();
+        $this->putJson('/api/user/password', [
+            'currentPassword' => 'Secret#123',
+            'password' => 'Another#2026',
+            'passwordConfirmation' => 'Another#2026',
+        ])->assertUnauthorized();
+        expect(Hash::check('Secret#123', $this->student->fresh()->password))->toBeTrue();
+
+        $this->artisan('account:reactivate', ['email' => 'ysa@student.edu', '--force' => true])->assertSuccessful();
+        ($this->endSession)();
+        $this->getJson('/api/user')->assertUnauthorized();
+    });
+
+    it('is signed out by account:temporary-password', function () {
+        $this->artisan('account:temporary-password', ['email' => 'ysa@student.edu'])
+            ->expectsQuestion('Temporary password', 'Recover#2026')
+            ->expectsQuestion('The same password again', 'Recover#2026')
+            ->assertSuccessful();
+
+        $this->getJson('/api/user')->assertUnauthorized();
+    });
 });
 
 it('refuses an email no account uses', function (string $command) {

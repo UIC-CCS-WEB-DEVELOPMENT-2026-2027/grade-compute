@@ -2,11 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,6 +28,8 @@ class StudentSubjects
 
     public const ALREADY_HAS_CODE = 'You already have a subject with that code this semester.';
 
+    public const CHOOSE_RULE = 'Choose a grading rule for this subject.';
+
     /** Whether the student has a subject with this code in the current semester. */
     public static function hasCode(User $student, string $code): bool
     {
@@ -40,7 +44,18 @@ class StudentSubjects
             ->exists();
     }
 
+    /** Whether the rule is there and the student can see it: their own, a template or a class's. */
+    public static function canUseRule(User $student, mixed $ruleId): bool
+    {
+        $rule = ComputationRule::find($ruleId);
+
+        return $rule !== null && Gate::forUser($student)->allows('view', $rule);
+    }
+
     /**
+     * What StoreEnrolmentRequest checked is checked again once the student is held:
+     * they may have left the rule's class, or added the subject in another tab.
+     *
      * @param  array{subjectCode: string, subjectName: string, professorName: ?string, programSection: string, computationRuleId: int}  $data
      */
     public static function add(User $student, array $data): Enrolment
@@ -51,6 +66,9 @@ class StudentSubjects
             $student->hold();
             if (self::hasCode($student, $data['subjectCode'])) {
                 throw ValidationException::withMessages(['subjectCode' => self::ALREADY_HAS_CODE]);
+            }
+            if (! self::canUseRule($student, $data['computationRuleId'])) {
+                throw ValidationException::withMessages(['computationRuleId' => self::CHOOSE_RULE]);
             }
             $subject = Subject::findOrCreateFor($data['subjectCode'], $data['subjectName'], $student);
             $class = SchoolClass::create([
