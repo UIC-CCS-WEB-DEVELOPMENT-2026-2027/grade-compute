@@ -32,7 +32,7 @@ The repository has two apps:
 | `frontend/` | The React app (Vite) | `http://localhost:5173` |
 | `backend/` | The Laravel API, which stores every account and record | `http://127.0.0.1:8000` |
 
-**Requirements:** Node.js 20.19+ or 22.12+ (required by Vite 8); PHP 8.2+, Composer 2 and MySQL 8 (Laragon on Windows).
+**Requirements:** Node.js 20.19+ or 22.12+ (required by Vite 8); PHP 8.3+, Composer 2 and MySQL 8 (Laragon on Windows).
 
 1. **The API**, once: set it up as [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) §2 describes (`composer install`, `.env`, the `webdev2` database), then in `backend/`:
    ```bash
@@ -152,7 +152,7 @@ Earlier versions (1.4.0 the end of a semester, 1.3.0 merged tasks and no adminis
 * **Front end:** React 19 with Vite, JavaScript; React Router; Recharts; Axios
 * **UI:** shadcn/ui on Base UI (`frontend/src/components/ui/`), lucide icons, Tailwind CSS v4; fonts Khand (headings) and General Sans (body)
 * **Design system:** design tokens, text roles and control sizes in `frontend/src/index.css`, the only stylesheet, used through Tailwind utilities
-* **Back end:** Laravel 12 (PHP 8.2+) with Sanctum's cookie sign-in; MySQL 8 locally, TiDB Cloud when hosted
+* **Back end:** Laravel 13 (PHP 8.3+) with Sanctum's cookie sign-in; MySQL 8 locally, TiDB Cloud when hosted
 * **Tests:** Vitest with React Testing Library, Playwright Test (end to end), Pest (API)
 * **Hosting:** the React app on Vercel (`frontend/vercel.json`), the API on Render in Docker (`render.yaml`, `backend/Dockerfile`). A QA test site runs alongside, set up the same way (`render.qa.yaml`, `qa-site/`, [`docs/qa/`](docs/qa/))
 

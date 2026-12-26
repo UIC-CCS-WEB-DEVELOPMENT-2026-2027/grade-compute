@@ -62,7 +62,7 @@ the React app on Vercel (`https://grade-compute.vercel.app`) and the API on Rend
 database on TiDB Cloud.
 
 **The back end** (T-JM-3 to T-JM-8, `docs/archive/LARAVEL_PLAN.md`). Phase 1 runs on
-a shared back end: `backend/`, a Laravel 12 REST API with Sanctum's cookie sign-in, stores every
+a shared back end: `backend/`, a Laravel 13 REST API with Sanctum's cookie sign-in, stores every
 account and record in a MySQL database (MySQL 8 on Laragon locally, TiDB Cloud when hosted). The
 React app (`frontend/`) calls it through `frontend/src/services/`. Grades are still computed in
 the browser by `frontend/src/lib/` (§4). The API stores rules and scores, checks every input, and
@@ -450,3 +450,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-24:** §1, §2, §6, §7, F1, F13, F14, F21, F29 and F30 (`spec/features.md`), `spec/api.md` §5.1, §5.2 and §6, §5 (`spec/data-model.md`), `spec/roles/professor.md` §13 and `spec/roles/parent.md` §3 and §6: the redesign, Simple view, the Help page, and reading again only what a save changed are built (T-JM-143, owner approved).
 - **2026-12-24:** two tabs and saving: a second reply is refused (`spec/api.md` §5.10), only a changed official score stops a professor's save (§5.6), a tab follows another account's sign-in and a reload during a save reads again (§6), and a score that isn't allowed saves nothing (F8) (T-JM-144, T-JM-145, owner approved).
 - **2026-12-25:** `spec/api.md` §3: joining a class by code is limited to 5 a minute per user, like the class preview (T-JM-156, owner approved).
+- **2026-12-25:** "The back end" and `spec/api.md`'s references: the API runs on Laravel 13 (T-JM-154, owner approved).

@@ -29,11 +29,11 @@ formats the same way, nobody's commit rewrites someone else's lines.
 
 ### The back end
 
-The Laravel 12 API lives in `backend/`: run every `php`, `composer` and `artisan` command there.
+The Laravel 13 API lives in `backend/`: run every `php`, `composer` and `artisan` command there.
 It runs on **Laragon**, as the course's setup guide says, not on Laravel Herd or XAMPP.
 
-1. Install **Laragon Full** (PHP 8.2+, Composer 2.6+, MySQL 8) and press **Start All**.
-2. Open a new terminal and check that Laragon's PHP comes first: `php -v` shows 8.2 or later, and
+1. Install **Laragon Full** (PHP 8.3+, Composer 2.6+, MySQL 8) and press **Start All**.
+2. Open a new terminal and check that Laragon's PHP comes first: `php -v` shows 8.3 or later, and
    `where php` (PowerShell: `Get-Command php -All`) lists `C:\laragon\bin\php\…` first. If Herd's
    or XAMPP's PHP comes first, move Laragon's PHP folder above it in the Windows `Path` (or remove
    the other one), then open a new terminal.

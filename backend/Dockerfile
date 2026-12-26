@@ -1,14 +1,15 @@
-# The API on Render (T-JM-8, docs/archive/LARAVEL_PLAN.md §4 B2): PHP 8.2 with Apache,
+# The API on Render (T-JM-8, docs/archive/LARAVEL_PLAN.md §4 B2): PHP 8.6 with Apache,
 # serving public/. Render has no native PHP, so it runs this image. The start
 # script (docker/start.sh) prepares Laravel and the database, then starts
 # Apache on the port Render gives the service.
-FROM php:8.2-apache
+FROM php:8.6-apache
 
-# The MySQL driver for TiDB, and what Composer needs to unpack packages. The
+# mbstring (Laravel needs it, and the PHP 8.6 image leaves it out), the MySQL
+# driver for TiDB, and what Composer needs to unpack packages. The
 # system CA bundle (/etc/ssl/certs/ca-certificates.crt) checks TiDB's TLS.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git unzip libzip-dev \
-    && docker-php-ext-install pdo_mysql zip \
+    && apt-get install -y --no-install-recommends ca-certificates git unzip libonig-dev libzip-dev \
+    && docker-php-ext-install mbstring pdo_mysql zip \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

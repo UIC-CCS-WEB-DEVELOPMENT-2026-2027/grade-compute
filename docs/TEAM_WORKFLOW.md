@@ -204,7 +204,7 @@ run `npm install` in `frontend/`, and commit the regenerated file.
 7. **The owner reviews and merges every PR** (Jun Mari Manla), then deletes the branch.
 
 **CI checks step 1.** The GitHub Actions workflow in `.github/workflows/ci.yml` runs the same four
-checks on Node 22, Pint and Pest on PHP 8.2, and the end-to-end tests (Playwright), for every pull request and every push to `main`. A PR with a failing run isn't
+checks on Node 22, Pint and Pest on PHP 8.6, and the end-to-end tests (Playwright), for every pull request and every push to `main`. A PR with a failing run isn't
 merged: fix it and push again. Still run the checks locally before you open the PR, because CI
 confirms them and doesn't replace them. The screenshots aren't part of CI, so the
 screen checks in step 3 stay manual.

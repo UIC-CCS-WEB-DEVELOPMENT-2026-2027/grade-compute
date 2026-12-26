@@ -377,10 +377,10 @@ Each one is something to explain in the Code Defense (`docs/defense/`).
 - **Secrets and errors:** keys live in `.env`, never in the repository; hosted, `APP_DEBUG=false`,
   so a 500 shows no details (OWASP A02:2025, Security Misconfiguration).
 
-References: Laravel 12 docs for
-[Sanctum SPA authentication](https://laravel.com/docs/12.x/sanctum#spa-authentication),
-[validation (Form Requests)](https://laravel.com/docs/12.x/validation#form-request-validation),
-[API Resources](https://laravel.com/docs/12.x/eloquent-resources),
-[authorization (policies)](https://laravel.com/docs/12.x/authorization#creating-policies),
-[rate limiting](https://laravel.com/docs/12.x/routing#rate-limiting) and
-[preventing lazy loading](https://laravel.com/docs/12.x/eloquent-relationships#preventing-lazy-loading).
+References: Laravel 13 docs for
+[Sanctum SPA authentication](https://laravel.com/docs/13.x/sanctum#spa-authentication),
+[validation (Form Requests)](https://laravel.com/docs/13.x/validation#form-request-validation),
+[API Resources](https://laravel.com/docs/13.x/eloquent-resources),
+[authorization (policies)](https://laravel.com/docs/13.x/authorization#creating-policies),
+[rate limiting](https://laravel.com/docs/13.x/routing#rate-limiting) and
+[preventing lazy loading](https://laravel.com/docs/13.x/eloquent-relationships#preventing-lazy-loading).

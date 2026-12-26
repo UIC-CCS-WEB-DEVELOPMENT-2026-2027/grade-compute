@@ -1,6 +1,6 @@
 # CompUGrade API
 
-The Laravel 12 API behind CompUGrade: it stores every account and record and decides who may read
+The Laravel 13 API behind CompUGrade: it stores every account and record and decides who may read
 and write each one. The React app in `../frontend/` is its only client. Run every `php`,
 `composer` and `artisan` command in this folder.
 

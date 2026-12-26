@@ -10,7 +10,7 @@ use App\Models\QaTask;
 use App\Models\QaTester;
 use App\Models\User;
 use App\Support\Qa\QaSite;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -213,7 +213,7 @@ it('answers 404 to an account that is not a tester\'s', function (string $method
 it('answers 404 to every QA route in production, even for a tester', function (string $method, string $path) {
     app()->detectEnvironment(fn () => 'production');
     // In production the test request would also need a CSRF token; this checks the QA guard.
-    $this->withoutMiddleware(ValidateCsrfToken::class);
+    $this->withoutMiddleware(PreventRequestForgery::class);
 
     $this->actingAs($this->student)->json($method, $path, ['feedback' => 'x', 'reason' => 'x'])->assertNotFound();
 
