@@ -305,6 +305,20 @@ describe("ProfessorClassDetail", () => {
         expect(await screen.findByText("All classes page")).toBeTruthy();
     });
 
+    it("says records may be deleted too when it can't tell", async () => {
+        await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: { ...CLASS, studentCount: 0 } }),
+                "GET /classes/:id/former-students": () => ({ status: 500, data: {} }),
+            },
+            "?tab=settings",
+        );
+        await press("Delete class", within(await screen.findByRole("tabpanel")));
+        expect((await screen.findByRole("alertdialog")).textContent).toContain(
+            "So are the records of any students who left.",
+        );
+    });
+
     it("says a class that isn't the professor's isn't available", async () => {
         await renderPage({
             "GET /classes/:id": () => ({ status: 404, data: { message: "Not Found" } }),

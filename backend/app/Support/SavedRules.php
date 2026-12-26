@@ -29,7 +29,9 @@ class SavedRules
             ! is_array($rule->effective_multipliers)
                 || ! RuleMath::multipliersMatch($criteria, $rule->effective_multipliers) => StoreRuleRequest::MULTIPLIERS_MESSAGE,
             ! self::isTextList($rule->tags) => 'The tags are not a list of names.',
+            array_diff($rule->tags, StoreRuleRequest::TAGS) !== [] => 'It has a tag the app does not use.',
             ! self::isTextList($rule->schools) => 'The schools are not a list of names.',
+            collect($rule->schools)->contains(fn (string $school) => mb_strlen($school) > StoreRuleRequest::NAME_LENGTH) => 'A school\'s name is longer than '.StoreRuleRequest::NAME_LENGTH.' characters.',
             count($rule->schools) > StoreRuleRequest::MAX_SCHOOLS => 'It has more than '.StoreRuleRequest::MAX_SCHOOLS.' schools.',
             default => array_values(RuleSettings::errors($rule->settings))[0] ?? null,
         };
