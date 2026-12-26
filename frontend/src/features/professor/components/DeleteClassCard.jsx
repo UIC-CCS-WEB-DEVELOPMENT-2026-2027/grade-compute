@@ -16,14 +16,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { useApiAction } from "@/hooks/useApiAction";
 import { deleteClass } from "@/services/classes";
+
+// count: how many students left the class; undefined while it isn't known.
+function describeLeft(count) {
+    if (count === undefined) return "any students";
+    if (count === 0) return "";
+    return count === 1 ? "1 student" : `${count} students`;
+}
 
 // schoolClass: the class.
 export function DeleteClassCard({ schoolClass }) {
     const navigate = useNavigate();
     const remove = useApiAction(deleteClass);
     const [isDeleting, setIsDeleting] = useState(false);
+    const left = describeLeft(useFormerStudents(schoolClass.id).data?.students.length);
 
     return (
         <>
@@ -57,8 +66,9 @@ export function DeleteClassCard({ schoolClass }) {
                             Delete {schoolClass.subjectCode} {schoolClass.programSection}?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            The class, its tasks and its join code are deleted. This can't be
-                            undone.
+                            The class, its tasks and its join code are deleted.{" "}
+                            {left && `So are the records of ${left} who left. `}
+                            This can&apos;t be undone.
                         </AlertDialogDescription>
                         {remove.error && (
                             <p role="alert" className="m-0 type-small text-destructive">

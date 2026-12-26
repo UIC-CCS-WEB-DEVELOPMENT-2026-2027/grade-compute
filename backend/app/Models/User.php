@@ -14,12 +14,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, Prunable;
+    use HasFactory, Notifiable;
+
+    use Prunable {
+        prune as private pruneNow;
+    }
 
     /** The values of the `role` column. */
     public const ROLES = ['student', 'professor', 'parent'];
@@ -117,13 +122,32 @@ class User extends Authenticatable
     }
 
     /**
+     * Deletes the account with everything it owns, all of it or nothing. The daily
+     * clean-up has no transaction of its own.
+     */
+    public function prune(): ?bool
+    {
+        return DB::transaction(function () {
+            $this->hold();
+
+            return $this->pruneNow();
+        });
+    }
+
+    /**
      * Runs before a pruned account is deleted. A user who made classes can't be
      * deleted while those classes exist (`school_classes.created_by` is restrict), so
      * a student's own classes go first, with their enrolments, tasks, scores and
-     * requests (cascade). Deleting the user then removes the rest through cascades.
+     * requests (cascade). Deleting the user then removes the rest through cascades,
+     * so each professor's class the student is or was in keeps a note of it, without
+     * their name (T-JM-161).
      */
     protected function pruning(): void
     {
+        $this->enrolments()->withEnded()
+            ->whereHas('schoolClass', fn ($class) => $class->whereNotNull('professor_id'))
+            ->pluck('school_class_id')
+            ->each(fn (int $classId) => DeletedStudentAccount::create(['school_class_id' => $classId]));
         $this->createdClasses()->delete();
     }
 

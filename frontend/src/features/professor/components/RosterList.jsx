@@ -24,41 +24,13 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { OfficialGrades } from "@/features/professor/components/OfficialGrades";
 import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { getRosterRow } from "@/features/professor/lib/roster";
 import { useApiAction } from "@/hooks/useApiAction";
-import { formatGrade, getSpaceSplitInitials } from "@/lib/format";
-import { getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
-import { getClassTerms } from "@/lib/terms";
+import { getSpaceSplitInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { removeStudent } from "@/services/classes";
-
-// One official grade. The final one stands out, and one below the rule's
-// passing grade has the warning tint, with the words for screen readers.
-function GradeTile({ label, grade, isFinal, isBelow }) {
-    return (
-        <div
-            className={cn(
-                "flex flex-col gap-0.5 rounded-lg border border-border bg-muted px-3 py-2",
-                isFinal && "border-primary/20 bg-secondary",
-                isFinal && isBelow && "border-warning/35 bg-warning-soft",
-            )}
-        >
-            <dt className="type-caption tracking-wide text-muted-foreground">
-                {label.toUpperCase()}
-            </dt>
-            <dd
-                className={cn(
-                    "m-0 type-body font-semibold text-foreground",
-                    isFinal && isBelow && "text-destructive",
-                )}
-            >
-                {formatGrade(grade, { decimals: 1 })}
-                {isFinal && isBelow && <span className="sr-only"> Below passing</span>}
-            </dd>
-        </div>
-    );
-}
 
 // roster: GET /api/classes/{id}/students. schoolClass: the class, with its
 // rule. onRemoved(studentId).
@@ -67,7 +39,6 @@ export function RosterList({ roster, schoolClass, onRemoved }) {
     const [toRemove, setToRemove] = useState(null);
     const [isRemoving, setIsRemoving] = useState(false);
     const remove = useApiAction((studentId) => removeStudent(schoolClass.id, studentId));
-    const settings = getRuleSettings(schoolClass.rule);
     const rows = roster.map((entry) => ({ entry, ...getRosterRow(entry, schoolClass.rule) }));
 
     return (
@@ -104,23 +75,12 @@ export function RosterList({ roster, schoolClass, onRemoved }) {
                                     </span>
                                 </div>
                             </div>
-                            <dl className="m-0 grid auto-cols-fr grid-cols-2 gap-2 sm:grid-flow-col sm:grid-cols-none md:order-last md:col-span-2 xl:order-none xl:col-span-5">
-                                {[
-                                    ...getClassTerms(schoolClass.gradingPeriods).map((term) => [
-                                        term.label,
-                                        terms[term.key],
-                                    ]),
-                                    ["Final", final],
-                                ].map(([label, grade], index, all) => (
-                                    <GradeTile
-                                        key={label}
-                                        label={label}
-                                        grade={grade}
-                                        isFinal={index === all.length - 1}
-                                        isBelow={getGradeStatus(settings, grade).key === "below"}
-                                    />
-                                ))}
-                            </dl>
+                            <OfficialGrades
+                                terms={terms}
+                                final={final}
+                                schoolClass={schoolClass}
+                                className="md:order-last md:col-span-2 xl:order-none xl:col-span-5"
+                            />
                             <div className="flex flex-wrap gap-2 md:justify-end xl:col-span-3">
                                 <Button
                                     type="button"
@@ -190,8 +150,9 @@ export function RosterList({ roster, schoolClass, onRemoved }) {
                             {schoolClass.programSection}?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            Their official scores in this class, and their own tasks, scores,
-                            targets and plans for it, are deleted. This can't be undone.
+                            They and their parents stop seeing this class. Their official scores,
+                            questions and attendance stay here. They can't use the class code again
+                            unless you allow it.
                         </AlertDialogDescription>
                         {remove.error && (
                             <p role="alert" className="m-0 type-small text-destructive">

@@ -8,7 +8,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Task;
 use App\Models\User;
-use App\Support\StudentSubjects;
+use App\Support\ClassMembership;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -239,14 +239,12 @@ class DemoRosterSeeder extends Seeder
             $student->qa_tester_id = $qaTesterId;
             $student->save();
             $student->profile()->create($profile);
-        } elseif ($class->enrolments()->where('student_id', $student->id)->exists()) {
+        } elseif ($class->enrolments()->withEnded()->where('student_id', $student->id)->exists()) {
+            // One who left or was removed stays out, with the records they have.
             return null;
         }
 
-        return $class->enrolments()->create([
-            'student_id' => $student->id,
-            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
-        ]);
+        return ClassMembership::enter($class, $student);
     }
 
     /** The class's own Prelim tasks (not students' custom tasks), oldest first. */

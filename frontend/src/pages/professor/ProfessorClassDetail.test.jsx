@@ -2,7 +2,7 @@
 // One professor's class (spec/roles/professor.md §2, §3, T-JM-65): the class
 // code (new code, turn off), editing the details (a rule change asks first;
 // 409 shows the newer class), deleting it, and a class that isn't theirs.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
@@ -286,14 +286,37 @@ describe("ProfessorClassDetail", () => {
         await renderPage(
             {
                 "GET /classes/:id": () => ({ data: { ...CLASS, studentCount: 0 } }),
+                "GET /classes/:id/former-students": () => ({
+                    data: { students: [{ id: 1 }, { id: 2 }], deletedAccounts: [] },
+                }),
                 "DELETE /classes/:id": () => ({ status: 204 }),
             },
             "?tab=settings",
         );
         await press("Delete class", within(await screen.findByRole("tabpanel")));
-        await press("Delete class", within(await screen.findByRole("alertdialog")));
+        const dialog = await screen.findByRole("alertdialog");
+        await waitFor(() =>
+            expect(dialog.textContent).toContain(
+                "The class, its tasks and its join code are deleted. So are the records of 2 students who left. This can't be undone.",
+            ),
+        );
+        await press("Delete class", within(dialog));
 
         expect(await screen.findByText("All classes page")).toBeTruthy();
+    });
+
+    it("says records may be deleted too when it can't tell", async () => {
+        await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: { ...CLASS, studentCount: 0 } }),
+                "GET /classes/:id/former-students": () => ({ status: 500, data: {} }),
+            },
+            "?tab=settings",
+        );
+        await press("Delete class", within(await screen.findByRole("tabpanel")));
+        expect((await screen.findByRole("alertdialog")).textContent).toContain(
+            "So are the records of any students who left.",
+        );
     });
 
     it("says a class that isn't the professor's isn't available", async () => {

@@ -59,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
         // Counted apart from `join`, the preview, so looking at a class doesn't use up a join.
         RateLimiter::for('join-class', fn (Request $request) => Limit::perMinute(5)
             ->by($request->user()?->id ?: $request->ip()));
+        // 500 invitations a day are counted by the controller, per invitation.
+        RateLimiter::for('invite', fn (Request $request) => Limit::perMinute(10)
+            ->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('question', fn (Request $request) => Limit::perMinute(10)
             ->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('parent-link', fn (Request $request) => Limit::perMinute(5)

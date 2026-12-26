@@ -18,7 +18,7 @@ import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 import { fetchScoreChanges } from "@/services/enrolments";
 import { GapTable } from "./GapTable";
-import { ScoreChangeItem } from "./ScoreChangeItem";
+import { ScoreChangeItem } from "@/components/ScoreChangeItem";
 
 // A titled list. title names it for screen readers too.
 function ReviewList({ title, children }) {

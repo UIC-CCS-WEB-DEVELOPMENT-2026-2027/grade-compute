@@ -2,6 +2,7 @@
 // (F4, spec/roles/professor.md §6): the tasks that merge, a choice for each
 // of the others, and what else changes. Nothing is saved until the join form
 // sends it.
+import { useId } from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
     NativeSelect,
@@ -35,7 +36,7 @@ function MergedTask({ ownTask, task, professorName }) {
 
 // One task with no match, and what happens to it.
 function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
-    const id = `link-task-${ownTask.id}`;
+    const id = useId();
     const { action, taskId } = outcomes[ownTask.id];
     const options = getPairOptions(tasks, outcomes, ownTask);
     const paired = options.find((task) => task.id === taskId);
@@ -89,6 +90,7 @@ function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
 // its ownSubjects. outcomes: what happens to each of its tasks
 // (lib/linkPreview.js). onChange(ownTaskId, outcome): the student chose.
 export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
+    const id = useId();
     const teacherWord = useTeacherWord();
     const tasksById = new Map(found.tasks.map((task) => [task.id, task]));
     const merged = ownSubject.tasks.filter((task) => task.matchId !== null);
@@ -96,10 +98,10 @@ export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
 
     return (
         <section
-            aria-labelledby="link-preview-title"
+            aria-labelledby={`${id}-title`}
             className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 type-small"
         >
-            <h3 id="link-preview-title" className="m-0 type-body font-semibold text-foreground">
+            <h3 id={`${id}-title`} className="m-0 type-body font-semibold text-foreground">
                 Link {ownSubject.subjectCode} to {found.professorName}&apos;s class
             </h3>
             {merged.length > 0 && (

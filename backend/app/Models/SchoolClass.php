@@ -174,7 +174,20 @@ class SchoolClass extends Model
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'enrolments', 'school_class_id', 'student_id')
+            ->wherePivotNull('ended_at')
             ->withTimestamps();
+    }
+
+    /** Its professor's invitations that no student has accepted (T-JM-161). */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(ClassInvitation::class);
+    }
+
+    /** One for each of its students whose account was deleted (T-JM-161). */
+    public function deletedStudentAccounts(): HasMany
+    {
+        return $this->hasMany(DeletedStudentAccount::class);
     }
 
     /** Every move of the class's grade status, newest first. */
@@ -190,7 +203,7 @@ class SchoolClass extends Model
             ->ofMany(['id' => 'max'], fn ($changes) => $changes->where('from_status', 'finalized'));
     }
 
-    /** Its students' questions about their scores (spec/roles/professor.md §16). */
+    /** Its students' questions about their scores (spec/roles/professor.md §16), those who left included. */
     public function scoreQuestions(): HasManyThrough
     {
         return $this->hasManyThrough(ScoreQuestion::class, Enrolment::class);

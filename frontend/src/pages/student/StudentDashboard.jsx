@@ -5,6 +5,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { PageShell } from "@/components/layout/PageShell";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
 import { AllSubjectsHistory } from "@/features/history/components/AllSubjectsHistory";
 import { getEnrolledSubjects } from "@/lib/subjects";
@@ -62,6 +63,8 @@ export function StudentDashboard() {
             </div>
 
             <ServerStartingNotice show={enrolmentsRead.isSlow} className="m-0 mb-4" />
+
+            <ClassInvitations className="mb-8" />
 
             {enrolmentsRead.error && !enrolments ? (
                 <LoadError

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
 use App\Http\Controllers\GuardianController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\Parent\StudentEnrolmentController;
 use App\Http\Controllers\ParentLinkCodeController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Professor\ClassQuestionController;
 use App\Http\Controllers\Professor\ClassRecordController;
 use App\Http\Controllers\Professor\ClassTaskController;
 use App\Http\Controllers\Professor\GradeStatusController;
+use App\Http\Controllers\Professor\InvitationController as ClassInvitationController;
 use App\Http\Controllers\Professor\OfficialScoreController;
 use App\Http\Controllers\Professor\RosterController;
 use App\Http\Controllers\ProfileController;
@@ -94,6 +96,12 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware('throttle:join');
         Route::post('/enrolments/join', [JoinController::class, 'join'])->middleware('throttle:join-class');
 
+        // The invitations a student got from professors (§5.3)
+        Route::get('/invitations', [InvitationController::class, 'index']);
+        Route::get('/invitations/{invitation}', [InvitationController::class, 'show'])->whereNumber('invitation');
+        Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])->whereNumber('invitation');
+        Route::post('/invitations/{invitation}/decline', [InvitationController::class, 'decline'])->whereNumber('invitation');
+
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
         Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store'])->whereNumber('enrolment');
@@ -149,8 +157,14 @@ Route::middleware(['auth:sanctum', 'account'])->group(function () {
         Route::post('/classes/{class}/join-code', [ClassController::class, 'newJoinCode'])->whereNumber('class');
         Route::delete('/classes/{class}/join-code', [ClassController::class, 'turnOffJoinCode'])->whereNumber('class');
         Route::get('/classes/{class}/students', [RosterController::class, 'index'])->whereNumber('class');
-        Route::post('/classes/{class}/students', [RosterController::class, 'store'])->whereNumber('class');
         Route::delete('/classes/{class}/students/{student}', [RosterController::class, 'destroy'])->whereNumber(['class', 'student']);
+        Route::get('/classes/{class}/former-students', [RosterController::class, 'former'])->whereNumber('class');
+        Route::post('/classes/{class}/former-students/{student}/allow', [RosterController::class, 'allow'])->whereNumber(['class', 'student']);
+        Route::get('/classes/{class}/invitations', [ClassInvitationController::class, 'index'])->whereNumber('class');
+        Route::post('/classes/{class}/invitations', [ClassInvitationController::class, 'store'])
+            ->middleware('throttle:invite')->whereNumber('class');
+        Route::delete('/classes/{class}/invitations', [ClassInvitationController::class, 'destroyAll'])->whereNumber('class');
+        Route::delete('/classes/{class}/invitations/{invitation}', [ClassInvitationController::class, 'destroy'])->whereNumber(['class', 'invitation']);
         Route::post('/classes/{class}/tasks', [ClassTaskController::class, 'store'])->whereNumber('class');
         Route::patch('/tasks/{task}', [ClassTaskController::class, 'update'])->whereNumber('task');
         Route::delete('/tasks/{task}', [ClassTaskController::class, 'destroy'])->whereNumber('task');

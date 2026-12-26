@@ -16,8 +16,13 @@ import { PageShell } from "@/components/layout/PageShell";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
+import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
 import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjectView";
-import { getOfficialSubjects, getPortalSemesters } from "@/features/parent/lib/portal";
+import {
+    getOfficialSubjects,
+    getPortalSemesters,
+    isGradesHidden,
+} from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
 import { RULE_PROBLEM_SHORT } from "@/lib/rules";
@@ -109,6 +114,8 @@ export function ParentStudent() {
                 onRetry={semesterRead.reload}
             />
         );
+    } else if (isGradesHidden(subjectsRead.error)) {
+        body = <HiddenGrades error={subjectsRead.error} />;
     } else if (subjectsRead.error && !subjectsRead.data) {
         body = (
             <LoadError

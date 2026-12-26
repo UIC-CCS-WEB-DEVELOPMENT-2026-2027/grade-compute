@@ -370,7 +370,7 @@ class Checkpoints
     private static function clear(User $student): void
     {
         $student->createdClasses()->delete();
-        $student->enrolments()->delete();
+        $student->enrolments()->withEnded()->delete();
         $student->computationRules()->delete();
         $student->guardians()->delete();
         $student->parentLinkCode()->delete();

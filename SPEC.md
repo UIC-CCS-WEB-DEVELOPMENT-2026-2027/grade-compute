@@ -156,14 +156,16 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   holds only one account.
 - Every account has a status:
   - `active`: can use its workspace. Every new account is active at once
-  - `deactivated`: can't sign in. Set by a server command (below); the data is kept. A student's or
+  - `deactivated`: can't sign in. Set by a server command (below); the data is kept. Until the
+    account is active again, a student's linked parents don't see their grades, and nobody can join
+    a professor's classes (owner decision, 2026-12-25). A student's or
     parent's account that is still deactivated two years later is deleted, with everything it
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
 - **Not signed in:** only `/` (log in or register) and `/changelog` (F26).
-- Students, professors and parents register themselves (F1). Nobody checks that a professor is
-  one: students join a class only with the code their professor gives them, as in Google Classroom
-  (owner decision, 2026-12-23).
+- Students, professors and parents register themselves (F1). A student is in a professor's class only
+  after agreeing to it: they type the class code, or accept an invitation (owner decisions,
+  2026-12-23 and 2026-12-25).
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
@@ -171,14 +173,15 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Record | Student | Professor | Parent |
 | --- | --- | --- | --- |
 | Their own account and Settings | read, write | read, write | read, write |
-| Other accounts | no | the names and emails of students in their classes | no |
+| Other accounts | no | the names and emails of students in their classes, and of those who left | no |
+| Class invitations (T-JM-161) | their own: read, accept, decline | their classes': send, read, cancel | no |
 | Subjects (the code-and-name catalogue) | read; add through Add subject | read; add through a new class | no |
 | A student-made class (one student's own subject) | its student: read, write, remove | no | no |
 | A professor's class | its students: read | its professor: read, write | no |
 | Rules | their own: read, write; templates and their classes' rules: read and duplicate | the same as a student | read: the rules of a linked student's professors' classes, through the portal (T-JM-77) |
 | Tasks of a professor's class | its students: read | its professor: read, write | linked parents: read |
 | Custom tasks | their own: read, write | no | no |
-| Official scores | their own: read | their classes': read, write | linked students': read |
+| Official scores | their own: read, while in the class | their classes': read, write; a former student's: read | linked students': read |
 | Changes to official scores | their own: read | their classes': read | no |
 | A professor's class's grade status `[BUILT]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
 | Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
@@ -210,6 +213,7 @@ only the database shows.
 | `php artisan account:reactivate <email>` | Lets it sign in again |
 | `php artisan account:temporary-password <email>` | Asks for a password that meets F1's rules, twice and hidden; the account must choose a new one when it next signs in (`mustChangePassword`), and its sessions are signed out. The password is never shown or logged |
 | `php artisan subject:rename <code> <name> --new-code= --new-name=` | Fixes the code or name of a subject in the shared catalogue, on every class that uses it. Two subjects can't end up with the same code and name |
+| `php artisan rules:check` | Lists the saved rules the app wouldn't accept today. It changes nothing, so it asks nothing and writes no log entry (T-JM-162) |
 
 An email no account uses says "No account uses this email." A password reset by email isn't built
 yet (T-JM-125).
@@ -453,3 +457,6 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-25:** "The back end" and `spec/api.md`'s references: the API runs on Laravel 13 (T-JM-154, owner approved).
 - **2026-12-25:** `spec/api.md` §3: a sign-in limit per account, the visitor's address as Vercel reports it, and the hosted API answers only through Vercel (T-JM-152, owner approved).
 - **2026-12-25:** `spec/api.md` §4 and `spec/roles/parent.md` §2: the message for too many attempts says how long to wait (T-JM-152, owner approved).
+- **2026-12-25:** §6, F4, F5, F14, F27, F29, `spec/roles/professor.md` §1 to §3, §6 and §16, `spec/roles/parent.md` §4, `spec/api.md` and `spec/data-model.md` §5: students accept an invitation to a class, leaving a class keeps its records, and a deactivated account's grades and classes close (T-JM-161, owner approved).
+- **2026-12-25:** §6, F10, `spec/grading-rules.md` §4 and `spec/api.md` §5.5: the limits on a saved rule, a rule that can't be read, a student's copy of a rule after leaving a class, and `rules:check` (T-JM-162, owner approved).
+- **2026-12-25:** `spec/api.md` §5.6: the messages for an entry that is in one save twice (T-JM-163, owner approved).

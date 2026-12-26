@@ -51,6 +51,17 @@ function portalUrl(int $studentId, string $query = ''): string
     return "/api/parent/students/$studentId/enrolments$query";
 }
 
+it('shows nothing of a deactivated student until the account is active again', function () {
+    $this->student->update(['status' => 'deactivated']);
+    $this->actingAs($this->parent)->getJson(portalUrl($this->student->id))->assertForbidden()
+        ->assertJsonPath('message', "This student's account is deactivated, so their grades aren't shown.")
+        ->assertJsonMissingPath('data');
+    expect($this->link->fresh()->status)->toBe('approved');
+
+    $this->student->update(['status' => 'active']);
+    $this->getJson(portalUrl($this->student->id))->assertOk()->assertJsonCount(1, 'data');
+});
+
 it('gives a linked parent the student\'s official subjects with official scores only', function () {
     $response = $this->actingAs($this->parent)->getJson(portalUrl($this->student->id))
         ->assertOk()

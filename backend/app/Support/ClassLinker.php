@@ -17,7 +17,9 @@ use Illuminate\Validation\ValidationException;
  * class's code (spec/roles/professor.md §6). The student sees first which tasks
  * merge, and chooses for each of the others; link() then does exactly that:
  *
- * 1. The student gets an enrolment in the professor's class, with the record's target.
+ * 1. The student gets an enrolment in the professor's class, or the one they had there
+ *    before they left it, with the record's target. What is linked then replaces their
+ *    own scores and plans from before (ClassMembership).
  * 2. A merged or paired task goes, and its score becomes the student's own score on
  *    the professor's task, unless it's more than that task's maximum.
  * 3. A kept task moves there as a custom task, with its score. Under a criterion
@@ -49,10 +51,7 @@ class ClassLinker
             $classTasks = self::classTasks($professorsClass)->lockForUpdate()->get()->keyBy('id');
             self::checkOutcomes($outcomes, $ownTasks, $classTasks);
 
-            $enrolment = $professorsClass->enrolments()->create([
-                'student_id' => $own->student_id,
-                'desired_final_grade' => $own->desired_final_grade,
-            ]);
+            $enrolment = ClassMembership::enter($professorsClass, $own->student()->firstOrFail(), $own->desired_final_grade);
 
             self::moveTasks($own, $enrolment, collect($outcomes), $classTasks);
             self::movePlans($own, $enrolment, $professorsClass->computationRule->leafIds());
@@ -215,10 +214,17 @@ class ClassLinker
         $own->scores()->whereIn('task_id', $kept)->update(['enrolment_id' => $enrolment->id]);
 
         $scores = $own->scores()->whereNotNull('student_reported_score')->get()->keyBy('task_id');
+        // Scores from before the student left the class, if they were in it.
+        $earlier = $enrolment->scores()->get()->keyBy('task_id');
         foreach ($outcomes->where('action', 'pair') as ['ownTaskId' => $ownTaskId, 'taskId' => $taskId]) {
             /** @var Score|null $score */
             $score = $scores->get($ownTaskId);
-            if ($score !== null && $score->student_reported_score <= $classTasks->get($taskId)->max_score) {
+            if ($score === null || $score->student_reported_score > $classTasks->get($taskId)->max_score) {
+                continue;
+            }
+            if ($earlier->has($taskId)) {
+                $earlier->get($taskId)->update($score->only(['student_reported_score', 'student_scored_at']));
+            } else {
                 $score->update(['task_id' => $taskId, 'enrolment_id' => $enrolment->id]);
             }
         }
@@ -234,6 +240,7 @@ class ClassLinker
     {
         foreach ($own->termPlans as $plan) {
             /** @var TermPlan $plan */
+            $enrolment->termPlans()->where('term', $plan->term)->delete();
             $plan->update([
                 'enrolment_id' => $enrolment->id,
                 'criteria' => self::keepLeaves($plan->criteria, $leaves),

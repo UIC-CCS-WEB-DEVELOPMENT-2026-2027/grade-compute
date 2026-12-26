@@ -39,6 +39,22 @@ export function getMissingTasks(entry, rule) {
         }));
 }
 
+// One student's official scores: { taskId, title, term, termLabel,
+// criterionName, score, maxScore }.
+export function getOfficialScores(entry, rule) {
+    return classTasks(entry, rule)
+        .filter(({ task }) => hasOfficialScore(task))
+        .map(({ task, term, termLabel, criterionName }) => ({
+            taskId: task.id,
+            title: task.title,
+            term,
+            termLabel,
+            criterionName,
+            score: task.officialScore,
+            maxScore: task.maxScore,
+        }));
+}
+
 // One roster row: each term's official grade, the final grade, and the
 // missing tasks.
 export function getRosterRow(entry, rule) {

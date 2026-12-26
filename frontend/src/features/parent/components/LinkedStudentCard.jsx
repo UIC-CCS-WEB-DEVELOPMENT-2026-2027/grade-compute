@@ -13,7 +13,8 @@ import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
-import { getOfficialSubjects } from "@/features/parent/lib/portal";
+import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
+import { getOfficialSubjects, isGradesHidden } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade, getInitials } from "@/lib/format";
 import { getSubjectColor } from "@/lib/subjects";
@@ -35,7 +36,9 @@ export function LinkedStudentCard({ link, semester, onRemove }) {
         : "";
 
     let body;
-    if (read.error && !read.data) {
+    if (isGradesHidden(read.error)) {
+        body = <HiddenGrades error={read.error} />;
+    } else if (read.error && !read.data) {
         body = (
             <LoadError
                 what={`${student.name}'s subjects`}

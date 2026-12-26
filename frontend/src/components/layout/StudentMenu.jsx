@@ -311,8 +311,16 @@ export function StudentMenu({
                                                     variant="ghost"
                                                     size="icon-xs"
                                                     className="pointer-events-none absolute top-1/2 right-0.5 -translate-y-1/2 bg-sidebar text-destructive opacity-0 group-focus-within/menu-sub-item:pointer-events-auto group-focus-within/menu-sub-item:opacity-100 group-hover/menu-sub-item:pointer-events-auto group-hover/menu-sub-item:opacity-100 hover:bg-destructive/10 hover:text-destructive tap:pointer-events-auto tap:size-11 tap:opacity-100 tap:[&_svg]:size-4"
-                                                    aria-label={`Remove ${sub.subjectCode} - ${sub.subjectName} from your subjects`}
-                                                    title="Remove subject"
+                                                    aria-label={
+                                                        sub.isOwnSubject
+                                                            ? `Remove ${sub.subjectCode} - ${sub.subjectName} from your subjects`
+                                                            : `Leave ${sub.subjectCode} - ${sub.subjectName}`
+                                                    }
+                                                    title={
+                                                        sub.isOwnSubject
+                                                            ? "Remove subject"
+                                                            : "Leave class"
+                                                    }
                                                     onClick={(event) => {
                                                         event.preventDefault();
                                                         event.stopPropagation();

@@ -14,17 +14,17 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  * spec/roles/parent.md §3, §4): a linked student's official subjects in one
  * semester, the current one by default. Only a parent with an approved link to
  * the student may read them; anyone else's request is a 404, as if the student
- * didn't exist.
+ * didn't exist. A deactivated student's aren't shown (T-JM-161).
  */
 class StudentEnrolmentController extends Controller
 {
+    public const DEACTIVATED = "This student's account is deactivated, so their grades aren't shown.";
+
     public function index(ListEnrolmentsRequest $request, int $studentId): AnonymousResourceCollection
     {
-        $linked = $request->user()->linksAsParent()
-            ->where('student_id', $studentId)
-            ->where('status', 'approved')
-            ->exists();
-        abort_unless($linked, 404);
+        $student = $request->user()->linkedStudents()->find($studentId);
+        abort_if($student === null, 404);
+        abort_if($student->status === 'deactivated', 403, self::DEACTIVATED);
 
         $semester = [...Semesters::current(), ...$request->validated()];
         $enrolments = Enrolment::where('student_id', $studentId)

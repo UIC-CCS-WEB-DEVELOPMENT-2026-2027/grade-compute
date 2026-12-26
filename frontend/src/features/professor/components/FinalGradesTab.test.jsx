@@ -75,6 +75,19 @@ const open = async (name) => {
 };
 
 describe("FinalGradesTab", () => {
+    it("says when a student deleted their account, without a name (T-JM-161)", async () => {
+        renderTab(FINALIZED, {
+            routes: {
+                "GET /classes/:id/former-students": () => ({
+                    data: { students: [], deletedAccounts: ["2026-11-22T17:00:00Z"] },
+                }),
+            },
+        });
+        expect(
+            await screen.findByText("1 student deleted their account: Nov 23, 2026."),
+        ).toBeTruthy();
+    });
+
     it("doesn't move the grades on before every question is acknowledged", async () => {
         const server = renderTab({ ...ENTERING, unacknowledgedQuestions: 2 });
         fireEvent.click(await screen.findByRole("button", { name: "Release for review" }));

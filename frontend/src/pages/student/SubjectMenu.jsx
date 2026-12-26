@@ -5,6 +5,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { PageShell } from "@/components/layout/PageShell";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { useApiData } from "@/hooks/useApiData";
@@ -103,6 +104,8 @@ export function SubjectMenu() {
             </header>
 
             <ServerStartingNotice show={enrolmentsRead.isSlow} className="m-0 mb-4" />
+
+            <ClassInvitations onJoined={(enrolment) => chooseSemester(enrolment.class)} />
 
             {enrolmentsRead.error && !enrolments ? (
                 <LoadError

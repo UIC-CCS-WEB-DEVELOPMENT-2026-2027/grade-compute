@@ -477,18 +477,18 @@ QA203 BSIT-2B has 2 units and a new 8-character join code without look-alike cha
 
 ### Goal
 
-You know who is in QA203 BSIT-2A, their official Prelim grade, and whether any of them has a task with no official score. You also added your student to BSIT-2B by email by mistake, and took them out again, so BSIT-2B still has no students.
+You know who is in QA203 BSIT-2A, their official Prelim grade, and whether any of them has a task with no official score. You also invited your student to BSIT-2B by email by mistake, and cancelled the invitation, so BSIT-2B still has no students.
 
 ### Steps
 
 1. Sign in as your professor.
 2. Open QA203 BSIT-2A and look at its students, their grades and their missing tasks.
-3. Try to add your student to BSIT-2A by their email, and read what CompUGrade says.
-4. Open QA203 BSIT-2B, add your student by their email, then remove them again, confirming when asked.
+3. Try to invite your student to BSIT-2A by their email, and read what CompUGrade says.
+4. Open QA203 BSIT-2B, invite your student by their email, then cancel the invitation.
 
 ### Expected result (reviewer only)
 
-BSIT-2A lists one student, the tester's, with an official Prelim grade of 86.4 (Labs 90%, Exam 81%), the final grade so far 86.4, and 0 missing tasks; the class's missing tasks say every student has an official score for every task. Adding them to BSIT-2A again says "This student is already in this class." In BSIT-2B the student is added (their roster entry has no scores) and then removed; BSIT-2B ends with no students and the student's BSIT-2A enrolment and scores are untouched. An email no student uses says "No student account uses this email."
+BSIT-2A lists one student, the tester's, with an official Prelim grade of 86.4 (Labs 90%, Exam 81%), the final grade so far 86.4, and 0 missing tasks; the class's missing tasks say every student has an official score for every task. Inviting them to BSIT-2A says "No invitations sent." and lists the email as skipped, already in this class. In BSIT-2B it says "1 invitation sent." and the email is under "Invitations waiting" until Cancel takes it out; BSIT-2B ends with no students and no invitations, and the student's BSIT-2A enrolment and scores are untouched. An email no student uses gets the same answer as one that a student uses.
 
 ## QA-23 · Midterm scores from a spreadsheet
 

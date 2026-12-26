@@ -1,5 +1,6 @@
-// Remove-subject confirmation. Cancel, Escape or a backdrop click keep the
-// subject; focus starts on "No, keep it".
+// Remove-subject confirmation (F5): the student's own subject is deleted, and a
+// professor's class is left, which keeps its records (T-JM-161). Cancel, Escape or a backdrop click keep the
+// subject; focus starts on "No, keep it" or "Stay".
 import {
     AlertDialog,
     AlertDialogAction,
@@ -14,14 +15,35 @@ import {
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useTeacherWord } from "@/hooks/useTeacherWord";
 import { removeEnrolment } from "@/services/enrolments";
 
-// subject: { enrolmentId, subjectCode, subjectName } or null. It stays set
+function getWords(subject, teacher) {
+    if (subject && !subject.isOwnSubject) {
+        return {
+            title: `Leave ${subject.subjectCode}?`,
+            description: `Your ${teacher} keeps your official scores, questions and attendance. If you join again, everything comes back, your own scores and targets too.`,
+            keep: "Stay",
+            confirm: "Leave class",
+            pending: "Leaving…",
+        };
+    }
+    return {
+        title: "Remove this subject?",
+        description: `Remove “${subject?.subjectCode} - ${subject?.subjectName}” and its personal grade records from your list? Other students will not be affected.`,
+        keep: "No, keep it",
+        confirm: "Yes, remove it",
+        pending: "Removing…",
+    };
+}
+
+// subject: { enrolmentId, subjectCode, subjectName, isOwnSubject } or null. It stays set
 // while the dialog closes, so its text doesn't disappear during the closing
 // animation. onRemoved(enrolmentId): called once the API removed it; a failure
 // keeps the dialog open with the API's message.
 export function RemoveSubjectDialog({ subject, open, onOpenChange, onRemoved }) {
     const removal = useApiAction(removeEnrolment);
+    const words = getWords(subject, useTeacherWord());
 
     const change = (nextOpen) => {
         if (removal.pending) return;
@@ -52,11 +74,8 @@ export function RemoveSubjectDialog({ subject, open, onOpenChange, onRemoved }) 
                             />
                         </svg>
                     </AlertDialogMedia>
-                    <AlertDialogTitle>Remove this subject?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Remove “{subject?.subjectCode} - {subject?.subjectName}” and its personal
-                        grade records from your list? Other students will not be affected.
-                    </AlertDialogDescription>
+                    <AlertDialogTitle>{words.title}</AlertDialogTitle>
+                    <AlertDialogDescription>{words.description}</AlertDialogDescription>
                     {removal.error && (
                         <p role="alert" className="m-0 type-small text-destructive">
                             {removal.error.message}
@@ -65,14 +84,14 @@ export function RemoveSubjectDialog({ subject, open, onOpenChange, onRemoved }) 
                     <ServerStartingNotice show={removal.isSlow} className="m-0" />
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel disabled={removal.pending}>No, keep it</AlertDialogCancel>
+                    <AlertDialogCancel disabled={removal.pending}>{words.keep}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="destructive"
                         disabled={removal.pending}
                         onClick={remove}
                     >
                         {removal.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {removal.pending ? "Removing…" : "Yes, remove it"}
+                        {removal.pending ? words.pending : words.confirm}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

@@ -57,7 +57,7 @@ const QUESTIONS = {
             "subjects",
             "add-subject",
             "How do I add a subject?",
-            "Open My Subjects and choose Add subject. If your professor gave you a class code, choose “Join with a class code” and type it. If not, enter the subject's details and choose a grading rule.",
+            "Open My Subjects and choose Add subject. If your professor gave you a class code, choose “Join with a class code” and type it. If they invited you by email, the invitation is on your Dashboard: choose Review, then Join class. If not, enter the subject's details and choose a grading rule.",
         ],
         [
             "subjects",
@@ -81,7 +81,7 @@ const QUESTIONS = {
             "subjects",
             "remove-subject",
             "How do I remove a subject?",
-            "Open the My Subjects list in the menu, choose the remove button beside the subject, and confirm. A subject in a professor's class stays once its semester has passed or its grades are finalized.",
+            "Open the My Subjects list in the menu, choose the remove button beside the subject, and confirm. For a professor's class it says Leave: your professor keeps your official scores, and everything comes back if you join again. A subject in a professor's class stays once its semester has passed or its grades are finalized.",
         ],
         [
             "subjects",
@@ -143,7 +143,7 @@ const QUESTIONS = {
             "classes",
             "let-in",
             "How do students join my class?",
-            "Give them the class code on the class's Students tab. They type it in Add subject. You can also add a student by the email of their CompUGrade account.",
+            "Give them the class code on the class's Students tab. They type it in Add subject. You can also paste their emails under Invite students by email: they join once they accept the invitation, which they see when they sign in.",
         ],
         [
             "classes",

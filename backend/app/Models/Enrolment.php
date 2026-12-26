@@ -10,12 +10,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One student in one class.
+ * One student in one class. One that has ended (the student left the professor's class
+ * or was removed from it, T-JM-161) keeps its records but counts nowhere: every query
+ * leaves it out unless it says withEnded().
  */
 class Enrolment extends Model
 {
     /** @use HasFactory<EnrolmentFactory> */
     use HasFactory;
+
+    /** The global scope that leaves ended enrolments out. */
+    private const CURRENT = 'current';
 
     /**
      * The attributes that are mass assignable.
@@ -37,7 +42,29 @@ class Enrolment extends Model
     {
         return [
             'desired_final_grade' => 'decimal:2',
+            'ended_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(self::CURRENT, fn (Builder $query) => $query->whereNull('enrolments.ended_at'));
+    }
+
+    /**
+     * With the enrolments that have ended too.
+     *
+     * @param  Builder<Enrolment>  $query
+     */
+    public function scopeWithEnded(Builder $query): void
+    {
+        $query->withoutGlobalScope(self::CURRENT);
+    }
+
+    /** The student left the class or was removed from it. */
+    public function hasEnded(): bool
+    {
+        return $this->ended_at !== null;
     }
 
     public function schoolClass(): BelongsTo
@@ -59,6 +86,11 @@ class Enrolment extends Model
     public function scores(): HasMany
     {
         return $this->hasMany(Score::class);
+    }
+
+    public function attendanceMarks(): HasMany
+    {
+        return $this->hasMany(AttendanceMark::class);
     }
 
     /** The student's questions about their scores (F28). */

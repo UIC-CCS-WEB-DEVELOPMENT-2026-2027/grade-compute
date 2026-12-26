@@ -100,11 +100,31 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
     of their own subjects that semester, and "No, just join" (chosen when nothing is suggested).
   - Choosing a subject shows the preview of the link (`spec/roles/professor.md` §6), and "Link and
     join" confirms it.
+- **Class invitations** (T-JM-161): a professor can invite a student by email
+  (`spec/roles/professor.md` §3). The invitation shows above the subjects on the Dashboard and My
+  Subjects: "&lt;Professor&gt; invited you to &lt;code&gt; &lt;name&gt;", with the professor's email,
+  the section and the semester. **Review** opens the same class details as a class code does, with
+  the same linking, then **Join class** or **Decline**. Declining asks "Decline this invitation?"
+  ("Your professor isn't told. You can still join with the class code.", **Keep it** or
+  **Decline**). Until the student joins, they aren't in the class, and nobody else sees the
+  invitation.
+- **Joining again** (T-JM-161): a student who left a class (F5) joins it as before, and everything
+  comes back: official scores and their history, questions, attendance, and the student's own
+  scores, custom tasks, targets and plans. If they link another subject while joining again, its
+  scores and targets replace the older ones. A student the professor removed sees "Your professor
+  removed you from this class. Ask them to let you back in."
+- **A class of a past semester** says before joining: "This semester has ended, so you can't leave
+  this class after you join."
 - **Files:** `frontend/src/features/subjects/components/{AddSubjectForm,JoinClassForm,LinkPreview}.jsx`, `frontend/src/features/subjects/lib/linkPreview.js`, `frontend/src/services/enrolments.js`, `frontend/src/lib/subjects.js` (`getInitialRuleId`)
 
 ### F5. Remove subject — [BUILT]
 
-From the sidebar, after a confirmation dialog, removes the student's enrolment through the API (`DELETE /api/enrolments/{id}`); a student-made class with no other student goes too. A failed remove keeps the dialog open with the API's message. A subject in a professor's class can't be removed once its semester has passed or its grades are finalized (F27). `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
+From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enrolments/{id}`). A failed remove keeps the dialog open with the API's message.
+
+- **The student's own subject** is deleted, with everything in it.
+- **A professor's class** is left, not deleted (T-JM-161): "Leave &lt;code&gt;?" ("Your professor keeps your official scores, questions and attendance. If you join again, everything comes back, your own scores and targets too.", **Stay** or **Leave class**). The student and linked parents stop seeing the class at once. It can't be left once its semester has passed or its grades are finalized (F27).
+- The student's own subjects that used that professor's rule get the student's own copy of it (F10).
+- **Files:** `frontend/src/components/layout/Sidebar.jsx`, `frontend/src/services/enrolments.js`
 
 ### F6. 3-state grading engine — [BUILT]
 
@@ -197,6 +217,10 @@ From the sidebar, after a confirmation dialog, removes the student's enrolment t
   rule moves classes to its replacement; subjects have no default rule
   (`spec/data-model.md` §5). A rule's name is at most 100 characters, and must not repeat the
   name of the student's own rules or a template's.
+- **A rule that can't be read** (T-JM-162) shows a message in place of that subject's grades. Every
+  other subject works as usual.
+- **After leaving a professor's class** (T-JM-162), the student's own subjects that used that
+  professor's rule get the student's own copy, named as Duplicate names it.
 - **Rules the student can only duplicate:** a template or a professor's class rule has no Edit or
   Delete, and its page says "A template rule. Duplicate it to make your own version." or "Your
   professor's rule. Duplicate it to make your own version." The list's note reads "Before
@@ -257,7 +281,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications (toggles, saved at once)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
-  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
+  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
   (Student, Professor or Parent); the student ID, program and year level, in
   Profile and Account, are a student's only. Back goes to the role's landing page.
@@ -447,8 +471,8 @@ A professor's class moves from entering scores to **under review** to **finalize
 - **A finalized subject** is read-only in the same way, in any semester: "The grades of this subject
   are finalized, so it can't be changed."
 - **The student's own subjects** stay editable after their semester.
-- Until the grades are finalized, a student can still join the class with its code (F4) and ask about
-  a score (F28), also after the semester. Deleting the account (F14) is always possible.
+- Until the grades are finalized, a student can still join the class (F4) and ask about a score
+  (F28), also after the semester. Deleting the account (F14) is always possible.
 
 ### F28. Questions about a score — [BUILT] (T-JM-123)
 
@@ -535,7 +559,11 @@ of the current semester with its grade, status and **Open**. The next step is th
 5. Every subject is closed: "You're all done for this semester!" It opens My Subjects.
 6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
 
-**My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove (F5).
+A class invitation (F4) shows above the next step: "Your teacher invited you to &lt;subject&gt;.", with
+**Look at it**.
+
+**My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove, or Leave
+for a professor's class (F5).
 "See older subjects" opens past semesters (F27).
 
 - **Add a subject** asks "What is your class code?", then **Find my class** and **Join**, with F4's

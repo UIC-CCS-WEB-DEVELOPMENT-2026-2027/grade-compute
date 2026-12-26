@@ -16,6 +16,14 @@ export function formatWhen(iso) {
     }).format(new Date(iso));
 }
 
+// "Nov 10, 2026", in Manila, from the API's time.
+export function formatDate(iso) {
+    return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila",
+        dateStyle: "medium",
+    }).format(new Date(iso));
+}
+
 // "Nov 20, 2026", from a day without a time ("2026-11-20").
 export function formatDay(day) {
     return new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", dateStyle: "medium" }).format(

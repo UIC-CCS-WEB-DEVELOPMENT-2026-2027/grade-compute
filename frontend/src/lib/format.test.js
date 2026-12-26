@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    formatDate,
     formatDay,
     formatGrade,
     formatWhen,
@@ -108,6 +109,10 @@ describe("dates", () => {
     it("writes a time as it is in Manila", () => {
         expect(plain(formatWhen("2026-11-10T02:00:00.000000Z"))).toBe("Nov 10, 2026, 10:00 AM");
         expect(plain(formatWhen("2026-11-10T17:30:00.000000Z"))).toBe("Nov 11, 2026, 1:30 AM");
+    });
+
+    it("writes only the day, as it is in Manila", () => {
+        expect(formatDate("2026-11-10T17:30:00.000000Z")).toBe("Nov 11, 2026");
     });
 
     it("keeps a day without a time on that day", () => {

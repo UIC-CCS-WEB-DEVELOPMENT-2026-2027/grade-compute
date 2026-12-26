@@ -3,7 +3,7 @@
 // semester's subjects, their loading, couldn't-load and empty states, and
 // Remove subject, which can't be sent twice; and each other role's menu
 // (T-JM-62).
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
@@ -19,6 +19,13 @@ setupBrowserTests();
 function Where() {
     return <p>At {useLocation().pathname}</p>;
 }
+
+// The seed student's subjects as ones they added themselves.
+const ownSubjects = () =>
+    makeApiEnrolments().map((enrolment) => ({
+        ...enrolment,
+        class: { ...enrolment.class, isProfessorsClass: false },
+    }));
 
 // On a subject page the My Subjects list is open; each row has a Remove button.
 function renderSidebar(path = "/student/subject") {
@@ -46,7 +53,7 @@ const removeButtons = () =>
 
 describe("enrolled subjects", () => {
     it("lists the current semester's subjects", async () => {
-        fakeApi({ "GET /enrolments": () => ({ data: makeApiEnrolments() }) });
+        fakeApi({ "GET /enrolments": () => ({ data: ownSubjects() }) });
         renderSidebar();
         await screen.findByRole("button", { name: /^Remove IT101/ });
         expect(removeButtons()).toEqual([
@@ -60,7 +67,7 @@ describe("enrolled subjects", () => {
     });
 
     it("offers no Remove for a subject the student can't change (F27)", async () => {
-        const [enrolment] = makeApiEnrolments();
+        const [enrolment] = ownSubjects();
         fakeApi({ "GET /enrolments": () => ({ data: [withGradeStatus(enrolment, "finalized")] }) });
         renderSidebar();
         await screen.findByRole("link", { name: /IT101 - Computer Systems Servicing/ });
@@ -76,7 +83,7 @@ describe("enrolled subjects", () => {
     it("offers Try again when the list couldn't be loaded", async () => {
         let fail = true;
         fakeApi({
-            "GET /enrolments": () => (fail ? NETWORK_ERROR : { data: makeApiEnrolments() }),
+            "GET /enrolments": () => (fail ? NETWORK_ERROR : { data: ownSubjects() }),
         });
         renderSidebar();
         expect(await screen.findByText("Your subjects couldn't be loaded")).toBeTruthy();
@@ -101,7 +108,7 @@ describe("with no subjects (F23)", () => {
 
 describe("removing a subject (F5)", () => {
     async function openRemove(routes, path) {
-        let enrolments = makeApiEnrolments();
+        let enrolments = ownSubjects();
         const server = fakeApi({
             "GET /enrolments": () => ({ data: enrolments }),
             "DELETE /enrolments/:id": () => {
@@ -131,6 +138,31 @@ describe("removing a subject (F5)", () => {
             fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
         });
         expect(await screen.findByText("At /student/dashboard")).toBeTruthy();
+    });
+
+    it("leaves a professor's class, which keeps its records (T-JM-161)", async () => {
+        const server = fakeApi({
+            "GET /enrolments": () => ({ data: makeApiEnrolments() }),
+            "DELETE /enrolments/:id": () => ({ status: 204 }),
+        });
+        renderSidebar();
+        fireEvent.click(
+            await screen.findByRole("button", {
+                name: "Leave IT101 - Computer Systems Servicing",
+            }),
+        );
+        const dialog = await screen.findByRole("alertdialog");
+        expect(within(dialog).getByText("Leave IT101?")).toBeTruthy();
+        expect(
+            within(dialog).getByText(
+                "Your professor keeps your official scores, questions and attendance. If you join again, everything comes back, your own scores and targets too.",
+            ),
+        ).toBeTruthy();
+        expect(within(dialog).getByRole("button", { name: "Stay" })).toBeTruthy();
+        await act(async () => {
+            fireEvent.click(within(dialog).getByRole("button", { name: "Leave class" }));
+        });
+        expect(server.callsTo("DELETE", "/enrolments/101")).toHaveLength(1);
     });
 
     it("keeps the dialog open with the API's message when it fails", async () => {
