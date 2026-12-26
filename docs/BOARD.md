@@ -1011,7 +1011,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-175 · Follow-ups of the class membership and invitation changes
 
-- State: todo
+- State: claimed by June-05 on 2026-12-26, branch Manla_fix-former-students-invites
 - Areas: backend-api (`ClassMembership`, `UpdateClassTaskRequest`, `SaveClassRecordRequest`); professor (the former students' list, the invite form); subjects (`InvitationCard.jsx`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-26. `spec/roles/professor.md` §3 and §5; F4; `spec/api.md` §3 and §5.6; `spec/data-model.md` §5. After T-JM-171; no migration
 - Done when:
