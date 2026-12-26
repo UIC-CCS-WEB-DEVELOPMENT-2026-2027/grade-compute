@@ -320,11 +320,16 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 - **Reads are shared and reused, to stay inside §3's limits.** Screens that read the same thing
   at once share one request, which is cancelled only when no open screen needs it. An answer is
   reused for 30 seconds, and is also kept in the tab's `sessionStorage` for the account that read
-  it, so a reload only asks who is signed in. Every write clears the reuse; signing out, another
-  account, or closing the tab forgets the kept answers. A page reloaded while a write was on its way
+  it, so a reload only asks who is signed in. It is deleted there after those 30 seconds (T-JM-166,
+  owner decision, 2026-12-25). Every write clears the reuse; signing out, another account, or
+  closing the tab forgets the kept answers at once. A page reloaded while a write was on its way
   uses none of the kept answers, and reads once more after 3 seconds, when the write has been saved.
 - **Tabs share one sign-in.** When another tab signs in with another account, this tab asks who is
-  signed in and shows that account's pages, so nothing is saved to the wrong one. Signing out
+  signed in and shows that account's pages, so nothing is saved to the wrong one. Every request also
+  names the account its tab shows (`X-Account-Id`); when another one is signed in, the API saves
+  nothing and answers 409 "Another account is signed in on this browser. Nothing was saved.", and
+  the tab then shows that account (T-JM-166). An answer about who is signed in that arrives after a
+  newer sign-in is ignored. Signing out
   isn't passed on: a tab with unsaved work keeps it, and is sent to sign in at its next request.
 - **A save reads again only what it changed** (T-JM-127). Each write names the records it
   changed, and only the open screens that show them read again: at once after the first save, then

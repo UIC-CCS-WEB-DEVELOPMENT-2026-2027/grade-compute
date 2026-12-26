@@ -256,6 +256,9 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
   has its own menu (T-JM-62, `frontend/src/components/layout/RoleMenu.jsx`): a professor Classes and
   Grade Rules ("YOUR TEACHING"); a parent Students ("YOUR STUDENTS"). Settings, Help (F30) and
   Logout are everyone's.
+- **Logging out** (T-JM-166): the account's data leaves the screen at once, with "Logging you out…".
+  If the API can't be reached or fails, the screen says "You may still be signed in on this device.
+  Try again before you leave it.", with **Try again**, and not that the user is logged out.
 - **Header:** user initials.
 - **Known issues (AUDIT B13):** the header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
 - **Footer:** not shown on the Grade Rules pages. Links to What's new (F26).

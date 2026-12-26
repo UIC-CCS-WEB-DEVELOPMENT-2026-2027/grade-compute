@@ -2,6 +2,10 @@
 // what the user sees, so every screen words the same error the same way.
 import axios from "axios";
 
+// The API's words for a request from a tab that shows another account than the
+// one signed in (spec/api.md §6, T-JM-166).
+export const ACCOUNT_CHANGED = "Another account is signed in on this browser. Nothing was saved.";
+
 const MESSAGES = {
     offline: "You're offline. Check your connection and try again.",
     unreachable: "CompUGrade can't be reached. Check your connection and try again.",
@@ -46,7 +50,9 @@ function messageFor(status, body, headers) {
             : MESSAGES.forbidden;
     }
     if (status === 404) return MESSAGES.notFound;
-    if (status === 409) return MESSAGES.conflict;
+    if (status === 409) {
+        return body?.message === ACCOUNT_CHANGED ? ACCOUNT_CHANGED : MESSAGES.conflict;
+    }
     if (status === 429) return `${MESSAGES.tooMany} Try again in ${waitText(headers)}.`;
     return MESSAGES.serverError;
 }

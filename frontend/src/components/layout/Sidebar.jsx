@@ -226,7 +226,7 @@ export function Sidebar() {
                                             // Signed out first, so the login page doesn't
                                             // find the old session still there.
                                             event.preventDefault();
-                                            signOut().then(() => navigate("/"));
+                                            signOut().then((ok) => ok && navigate("/"));
                                         }}
                                     />
                                 }

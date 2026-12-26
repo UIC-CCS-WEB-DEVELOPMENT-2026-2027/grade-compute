@@ -12,6 +12,7 @@ import { RequireStudent } from "./RequireStudent";
 import { RethrowRouteError } from "./RethrowRouteError";
 import { RouteChangeFocus } from "./RouteChangeFocus";
 import { ROLES } from "./roles";
+import { SignOutGate } from "./SignOutGate";
 import { StandardGoal } from "./StandardGoal";
 import { StudentView } from "./StudentView";
 
@@ -112,9 +113,11 @@ function AppLayout() {
     return (
         <>
             <RouteChangeFocus />
-            <Suspense fallback={<PageLoading />}>
-                <Outlet />
-            </Suspense>
+            <SignOutGate>
+                <Suspense fallback={<PageLoading />}>
+                    <Outlet />
+                </Suspense>
+            </SignOutGate>
         </>
     );
 }

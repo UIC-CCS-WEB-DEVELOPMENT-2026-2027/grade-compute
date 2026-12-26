@@ -12,8 +12,8 @@
 // - the answers are also kept in this tab's sessionStorage, so a reload
 //   reuses them while they are fresh instead of asking again: reloading the
 //   page over and over stays inside the limit too. They belong to one
-//   account (ownCache), go when the tab closes, and are never shared with
-//   another tab.
+//   account (ownCache), are deleted there once they aren't fresh (T-JM-166),
+//   go when the tab closes, and are never shared with another tab.
 // - a page reloaded while a write was on its way can't know what the server
 //   saved, so nothing kept counts as fresh then (startWrite, wasWriteCutOff).
 // Keys are the JSON text of useApiData's keys.
@@ -75,26 +75,52 @@ function readStored() {
     }
 }
 
-let owner = readStored().owner;
+const isYoung = (at, now = Date.now()) => now - at < FRESH_FOR_MS;
+
+const stored = readStored();
+let owner = stored.owner;
 const entries = new Map(
-    Object.entries(readStored().entries).map(([key, saved]) => [
-        key,
-        { data: saved.data, at: writeCutOff ? 0 : saved.at, inflight: null },
-    ]),
+    Object.entries(stored.entries)
+        .filter(([, saved]) => isYoung(saved.at))
+        .map(([key, saved]) => [
+            key,
+            { data: saved.data, at: writeCutOff ? 0 : saved.at, inflight: null },
+        ]),
 );
 
+// Keeps the fresh answers in the tab, and only them: it runs again when the
+// oldest of them is no longer fresh.
+let nextStore = null;
 function store() {
+    clearTimeout(nextStore);
     try {
-        const saved = Object.fromEntries(
-            [...entries]
-                .filter(([, entry]) => entry.data !== undefined)
-                .map(([key, entry]) => [key, { data: entry.data, at: entry.at }]),
+        const saved = [...entries].filter(
+            ([, entry]) => entry.data !== undefined && isYoung(entry.at),
         );
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ owner, entries: saved }));
+        if (saved.length === 0) {
+            sessionStorage.removeItem(STORAGE_KEY);
+            return;
+        }
+        sessionStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                owner,
+                entries: Object.fromEntries(
+                    saved.map(([key, { data, at }]) => [key, { data, at }]),
+                ),
+            }),
+        );
+        const oldest = Math.min(...saved.map(([, entry]) => entry.at));
+        nextStore = setTimeout(
+            store,
+            Math.min(FRESH_FOR_MS, Math.max(0, oldest + FRESH_FOR_MS - Date.now())),
+        );
     } catch {
         // Storage full or blocked: the answers just aren't kept for a reload.
     }
 }
+// What a tab reopened or reloaded later still held.
+store();
 
 function entryFor(key) {
     if (!entries.has(key)) entries.set(key, { data: undefined, at: 0, inflight: null });
@@ -119,7 +145,7 @@ export function peekCached(key) {
 
 export function isFresh(key, now = Date.now()) {
     const entry = entries.get(key);
-    return entry?.data !== undefined && now - entry.at < FRESH_FOR_MS;
+    return entry?.data !== undefined && isYoung(entry.at, now);
 }
 
 // Starts load(signal) for this key, or joins the request already on its way.
@@ -180,6 +206,7 @@ export function clearCache(changed = null) {
 export function forgetCache() {
     for (const entry of entries.values()) entry.inflight = null;
     entries.clear();
+    clearTimeout(nextStore);
     owner = null;
     try {
         sessionStorage.removeItem(STORAGE_KEY);
