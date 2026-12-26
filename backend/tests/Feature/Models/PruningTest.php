@@ -159,6 +159,16 @@ test('activity log entries two years old or more are deleted', function () {
         ->and(AuditLog::find($recent->id))->not->toBeNull();
 });
 
+test('a blocked sign-in is deleted after 90 days', function () {
+    $old = AuditLog::factory()->create(['action' => AuditLog::SIGN_IN_BLOCKED, 'created_at' => now()->subDays(90)]);
+    $recent = AuditLog::factory()->create(['action' => AuditLog::SIGN_IN_BLOCKED, 'created_at' => now()->subDays(90)->addSecond()]);
+    $other = AuditLog::factory()->create(['created_at' => now()->subDays(90)]);
+
+    $this->artisan('model:prune', ['--model' => [AuditLog::class]])->assertSuccessful();
+
+    expect(AuditLog::pluck('id')->all())->toBe([$recent->id, $other->id]);
+});
+
 test('evidence goes a year after the grades are final, or two years after it was sent', function () {
     $file = function (string $status, $finalizedAt, $sentAt) {
         $class = SchoolClass::factory()->forProfessor()->create();

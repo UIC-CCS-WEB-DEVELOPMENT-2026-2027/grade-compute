@@ -18,6 +18,9 @@ class AuditLog extends Model
     /** @use HasFactory<AuditLogFactory> */
     use HasFactory, MassPrunable;
 
+    /** An account's sign-in limit was reached. Its summary has an IP address, so it goes sooner. */
+    public const SIGN_IN_BLOCKED = 'sign-in.blocked';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -45,11 +48,13 @@ class AuditLog extends Model
     }
 
     /**
-     * Entries are kept for two years from when they were made. MassPrunable deletes
-     * them in one query, without loading each one.
+     * Entries are kept for two years from when they were made, a blocked sign-in for
+     * 90 days. MassPrunable deletes them in one query, without loading each one.
      */
     public function prunable(): Builder
     {
-        return static::where('created_at', '<=', now()->subYears(2));
+        return static::where('created_at', '<=', now()->subYears(2))
+            ->orWhere(fn (Builder $blocked) => $blocked->where('action', self::SIGN_IN_BLOCKED)
+                ->where('created_at', '<=', now()->subDays(90)));
     }
 }

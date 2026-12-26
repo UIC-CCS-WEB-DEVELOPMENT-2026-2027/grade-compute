@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\Cache;
  * could all see room for one more.
  *
  * A limit with after() counts only some answers (the wrong sign-ins): its try is
- * counted first too, and given back when the answer isn't one of those.
+ * counted first too, and given back when the answer isn't one of those. after()'s
+ * callback also gets the number of the try, so it can tell when the limit is reached.
  */
 class CountTriesFirst extends ThrottleRequests
 {
@@ -31,14 +32,13 @@ class CountTriesFirst extends ThrottleRequests
         $this->refuse($request, $limits->filter(
             fn (object $limit) => (int) $this->limiter->attempts($limit->key) >= $limit->maxAttempts
         ));
-        $this->refuse($request, $limits->filter(
-            fn (object $limit) => $this->count($limit->key, $limit->decaySeconds) > $limit->maxAttempts
-        ));
+        $tries = $limits->mapWithKeys(fn (object $limit) => [$limit->key => $this->count($limit->key, $limit->decaySeconds)]);
+        $this->refuse($request, $limits->filter(fn (object $limit) => $tries[$limit->key] > $limit->maxAttempts));
 
         $response = $next($request);
 
         foreach ($limits as $limit) {
-            if ($limit->afterCallback && ! ($limit->afterCallback)($response)) {
+            if ($limit->afterCallback && ! ($limit->afterCallback)($response, $tries[$limit->key])) {
                 $this->store()->decrement($this->limiter->cleanRateLimiterKey($limit->key));
             }
             if (! $this->isSignIn($request)) {

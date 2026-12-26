@@ -72,6 +72,8 @@ it('checks nothing without an origin secret', function (?string $secret) {
 
 describe('sign-in tries for one account', function () {
     beforeEach(function () {
+        // Not the fixed time each wrong sign-in takes: it isn't what these check.
+        config(['auth.timebox_duration' => 0]);
         $this->withHeader('Origin', 'http://localhost:5173');
         User::factory()->create(['email' => 'ana@student.edu', 'password' => 'Secret#123']);
         $this->signIn = fn (int $address, string $email, string $password = 'Wrong#123') => $this
@@ -131,6 +133,8 @@ describe('sign-in tries for one account', function () {
 
 describe('wrong sign-ins from one address', function () {
     beforeEach(function () {
+        // Not the fixed time each wrong sign-in takes: it isn't what these check.
+        config(['auth.timebox_duration' => 0]);
         $this->withHeader('Origin', 'http://localhost:5173');
         User::factory()->create(['email' => 'ana@student.edu', 'password' => 'Secret#123']);
         $this->signIn = fn (string $email, string $password = 'Wrong#123', string $address = '203.0.113.7') => $this
