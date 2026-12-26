@@ -450,7 +450,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-176 · A known browser has its own sign-in limit
 
-- State: todo
+- State: claimed by June-05 on 2026-12-26, branch Manla_fix-known-browser-sign-in
 - Areas: backend-config (`AppServiceProvider.php`); backend-api (`AuthController`, the limit middleware, `AuditLog`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner approved, 2026-12-26. `spec/api.md` §3; `spec/data-model.md` §5 (`audit_logs`). After T-JM-175; no migration
 - Done when:
