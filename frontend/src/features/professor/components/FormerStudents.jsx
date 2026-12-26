@@ -15,7 +15,7 @@ import { FormerStudentRecords } from "@/features/professor/components/FormerStud
 import { OfficialGrades } from "@/features/professor/components/OfficialGrades";
 import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { isFinalized } from "@/features/professor/lib/gradeStatus";
-import { getRosterRow } from "@/features/professor/lib/roster";
+import { getFormerGrades } from "@/features/professor/lib/roster";
 import { useApiAction } from "@/hooks/useApiAction";
 import { formatDate } from "@/lib/format";
 import { allowToRejoin } from "@/services/classes";
@@ -50,7 +50,7 @@ export function FormerStudents({ schoolClass }) {
         read.setData((current) => ({
             ...current,
             students: current.students.map((item) =>
-                item.id === student.id ? { ...item, endedBy: "student" } : item,
+                item.id === student.id ? { ...item, endedBy: "allowed" } : item,
             ),
         }));
     }
@@ -83,14 +83,14 @@ export function FormerStudents({ schoolClass }) {
                                             {student.email}
                                         </span>
                                         <span className="type-small text-muted-foreground">
-                                            {student.endedBy === "professor"
-                                                ? "Removed on"
-                                                : "Left on"}{" "}
+                                            {student.endedBy === "student"
+                                                ? "Left on"
+                                                : "Removed on"}{" "}
                                             {formatDate(student.endedAt)}
                                         </span>
                                     </div>
                                     <OfficialGrades
-                                        {...getRosterRow(student, schoolClass)}
+                                        {...getFormerGrades(student, schoolClass)}
                                         schoolClass={schoolClass}
                                         className="md:order-last md:col-span-2 xl:order-none xl:col-span-5"
                                     />

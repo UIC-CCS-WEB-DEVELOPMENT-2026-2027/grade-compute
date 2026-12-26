@@ -121,7 +121,7 @@ describe("ClassInvitations", () => {
         expect(within(dialog).getByText("Decline this invitation?")).toBeTruthy();
         expect(
             within(dialog).getByText(
-                "Your professor isn't told. You can still join with the class code.",
+                "Your professor isn't told. If you change your mind, use the class code or ask your professor.",
             ),
         ).toBeTruthy();
         fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));

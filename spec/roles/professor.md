@@ -105,7 +105,8 @@ couldn't be loaded" with Try again.
   off. Make a new code to let students join again.").
 - **Invite by email** (T-JM-161, owner decision, 2026-12-25): every email gets the same answer, so
   the professor doesn't learn who has an account. The student sees the invitation once they sign in
-  with that email, also when they register later (F4).
+  with that email, also when they register later (F4). The form says: "Check each email with your
+  student first. Anyone who registers with it can accept."
   - **One or many:** the box takes up to 100 emails at a time, separated by lines, commas, semicolons
     or spaces, so a column copied from a spreadsheet works, and so does "Ana Cruz
     &lt;ana@school.edu&gt;". It counts them as they are pasted ("38 emails"), a repeated one once,
@@ -127,10 +128,13 @@ couldn't be loaded" with Try again.
   professor recorded is kept. They can't come back with the class code until the professor presses
   **Allow to rejoin** or invites them again.
 - **No longer in this class** (T-JM-161), folded, with how many: each student who left or was
-  removed, with the date ("Left on &lt;date&gt;" or "Removed on &lt;date&gt;"), their official
-  grades, and **See records**: their official scores with every change, and their attendance. It is
-  read-only, and these students count nowhere else: not in the class record, the missing scores or
-  the student count. If they join again, they are back on the roster with everything they had.
+  removed, with the date ("Left on &lt;date&gt;", or "Removed on &lt;date&gt;", also after **Allow to
+  rejoin**), their official grades, and **See records**: their official scores with every change, and
+  their attendance. It is read-only, and these students count nowhere else: not in the class record,
+  the missing scores or the student count. An official score above its task's current maximum doesn't
+  count in these grades. If they join again, they are back on the roster with everything they had,
+  except that such a score is cleared: the task shows as missing, and the old score stays in its
+  history (T-JM-175).
 - **Deleted accounts** (T-JM-161): when a student of the class deletes their account, or it is
   deleted (`SPEC.md` §6), the Students and Final grades tabs say "&lt;n&gt; students deleted their
   accounts", with the dates and no names.
@@ -203,8 +207,9 @@ beside their words.
   there, numbered next in its criterion (§11); its title and number of items are typed in its
   header cells. It's created when the record is saved.
 - **Changing:** typing over a title or a number of items changes it. A maximum lower than an
-  official score is refused: "Some scores are higher than this maximum." Students' own scores aren't
-  checked and aren't mentioned; a student whose own score is now too high is told (F8, T-JM-165).
+  official score of a student in the class is refused: "Some scores are higher than this maximum."
+  Students who left or were removed don't count here (§3). Students' own scores aren't checked and
+  aren't mentioned; a student whose own score is now too high is told (F8, T-JM-165).
 - **A task's menu** (the ▾ on its title, or right-clicking or long-pressing it; §11): **Edit
   details** (the task form: Task name, Description (optional), Maximum score; **Done** puts them in
   the record as unsaved changes), **Fill empty cells with 0** (§11), **Select column**, and

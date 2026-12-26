@@ -243,7 +243,7 @@ describe("ClassStudents", () => {
                 },
             }),
             "POST /classes/:id/former-students/:studentId/allow": () => {
-                endedBy = "student";
+                endedBy = "allowed";
                 return { data: {} };
             },
         });
@@ -273,6 +273,7 @@ describe("ClassStudents", () => {
         await waitFor(() =>
             expect(screen.queryByRole("button", { name: "Allow Ana to rejoin" })).toBeNull(),
         );
+        expect(screen.getByText("Removed on Nov 10, 2026")).toBeTruthy();
     });
 
     it("only reads a finalized class", async () => {

@@ -359,7 +359,7 @@ class SaveClassRecordRequest extends FormRequest
      */
     private function keepsScoreAbove(int $taskId, int $max, array $typed): bool
     {
-        return Score::where('task_id', $taskId)->where('official_score', '>', $max)->pluck('enrolment_id')
+        return Score::where('task_id', $taskId)->where('official_score', '>', $max)->whereHas('enrolment')->pluck('enrolment_id')
             ->contains(fn (int $enrolmentId) => ! array_key_exists($enrolmentId, $typed) || $typed[$enrolmentId] > $max);
     }
 }

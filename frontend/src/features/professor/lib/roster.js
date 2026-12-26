@@ -82,6 +82,24 @@ export function getRosterRow(entry, schoolClass) {
     };
 }
 
+// The grades of a student who left the class or was removed: as getRosterRow's,
+// but a task counts nowhere, not even as empty, when its score is above a maximum
+// the professor lowered since (T-JM-175).
+export function getFormerGrades(entry, schoolClass) {
+    const grades = Object.fromEntries(
+        Object.entries(entry.grades).map(([term, criteria]) => [
+            term,
+            Object.fromEntries(
+                Object.entries(criteria).map(([id, tasks]) => [
+                    id,
+                    tasks.filter((task) => !(task.officialScore > task.maxScore)),
+                ]),
+            ),
+        ]),
+    );
+    return getRosterRow({ ...entry, grades }, schoolClass);
+}
+
 // The class's missing tasks, task by task, with the names of the students who
 // have no score for each. Tasks every student has a score for are left out.
 export function getMissingByTask(roster, schoolClass) {

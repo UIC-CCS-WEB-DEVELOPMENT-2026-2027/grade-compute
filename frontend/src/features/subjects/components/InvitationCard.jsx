@@ -150,7 +150,8 @@ export function InvitationCard({ invitation, isOpen, onOpen, onJoined, onDecline
                     <AlertDialogHeader>
                         <AlertDialogTitle>Decline this invitation?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Your {teacher} isn&apos;t told. You can still join with the class code.
+                            Your {teacher} isn&apos;t told. If you change your mind, use the class
+                            code or ask your {teacher}.
                         </AlertDialogDescription>
                         {decline.error && (
                             <p role="alert" className="m-0 type-small text-destructive">
