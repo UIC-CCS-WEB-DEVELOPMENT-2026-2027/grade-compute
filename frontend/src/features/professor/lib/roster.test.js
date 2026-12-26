@@ -38,8 +38,9 @@ function entry(id, name, labScore, examScore) {
     };
 }
 
-it("lists a student's official scores, without the tasks the rule no longer has", () => {
-    expect(getOfficialScores(entry(1, "Ana", 45, null), CLASS)).toEqual([
+it("lists a student's official scores, also under a criterion the rule no longer has", () => {
+    const ana = entry(1, "Ana", 45, null);
+    expect(getOfficialScores(ana, CLASS)).toEqual([
         {
             taskId: 1,
             title: "Lab 1",
@@ -50,6 +51,14 @@ it("lists a student's official scores, without the tasks the rule no longer has"
             maxScore: 50,
         },
     ]);
+
+    ana.grades.prelim.retired[0].officialScore = 8;
+    expect(getOfficialScores(ana, CLASS)[1]).toMatchObject({
+        title: "Old quiz",
+        criterionName: "No longer in the rule",
+        score: 8,
+    });
+    expect(getMissingTasks(ana, CLASS).map(({ title }) => title)).toEqual(["Prelim Exam"]);
 });
 
 describe("getMissingTasks", () => {

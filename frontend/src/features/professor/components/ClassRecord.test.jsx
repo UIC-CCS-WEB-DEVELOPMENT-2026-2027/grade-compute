@@ -391,6 +391,31 @@ describe("ClassRecord", () => {
         expect(within(summary).getByText("Attained")).toBeTruthy();
     });
 
+    it("counts only the class's own terms on the Summary sheet (T-JM-164)", async () => {
+        // Prelim, the only term now, and a lower score kept from when there was a Midterm.
+        const ana = student(10, "Ana Cruz", 45);
+        ana.grades.midterm = {
+            labs: [{ id: 2, maxScore: 50, officialScore: 10, scoreUpdatedAt: "m10" }],
+        };
+        renderRecord({
+            entry: "/professor/classes/4?tab=scores&term=summary",
+            roster: [ana],
+            schoolClass: {
+                ...CLASS,
+                gradingPeriods: "whole-course",
+                tasks: [LAB, { ...LAB, id: 2, term: "midterm", title: "Lab 2" }],
+            },
+        });
+        const summary = await screen.findByRole("region", { name: "Summary sheet" });
+
+        const cellsOf = (name) =>
+            within(within(summary).getByRole("rowheader", { name }).closest("tr"))
+                .getAllByRole("cell")
+                .map((cell) => cell.textContent);
+        expect(cellsOf("Ana Cruz")).toEqual(["90", "90", "90"]);
+        expect(cellsOf("Pass rate").slice(0, 2)).toEqual(["100%", "100%"]);
+    });
+
     it("sorts the Summary sheet once and highlights a grade below passing in words (T-JM-96)", async () => {
         renderRecord({
             entry: "/professor/classes/4?tab=scores&term=summary",

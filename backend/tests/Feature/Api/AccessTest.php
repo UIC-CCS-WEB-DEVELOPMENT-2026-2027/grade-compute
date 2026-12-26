@@ -50,6 +50,22 @@ describe('account status', function () {
             ->assertForbidden()
             ->assertJsonPath('message', 'This account is deactivated. Contact your school.');
     });
+
+    it('lets a deactivated account only sign out', function (bool $mustChangePassword) {
+        $user = account(['status' => 'deactivated', 'must_change_password' => $mustChangePassword]);
+        $password = $user->password;
+
+        $this->actingAs($user)->getJson('/api/user')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This account is deactivated. Contact your school.');
+        $this->actingAs($user)->putJson('/api/user/password', [
+            'currentPassword' => 'password',
+            'password' => 'Another#2026',
+            'passwordConfirmation' => 'Another#2026',
+        ])->assertForbidden();
+        expect($user->fresh()->password)->toBe($password);
+        $this->actingAs($user)->postJson('/api/logout')->assertNoContent();
+    })->with(['its own password' => false, 'a temporary password' => true]);
 });
 
 it('takes only numbers for a record\'s id, on every route', function () {
