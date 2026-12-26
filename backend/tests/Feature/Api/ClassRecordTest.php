@@ -204,6 +204,51 @@ it("refuses cells and tasks that aren't the class's, and new tasks without a key
     ]);
 });
 
+it('refuses a task or a cell listed twice, and saves nothing', function () {
+    $second = Task::factory()->create(['school_class_id' => $this->class->id, 'term' => 'prelim', 'criterion_key' => 'labs']);
+    $this->class->update(['attendance' => ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6]]);
+    $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+    $mark = ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'late'];
+
+    // The higher maximum last, so the score would fit if only the last one counted.
+    saveRecord([
+        'tasks' => [changedRecordTask($this->lab, ['maxScore' => 10]), changedRecordTask($this->lab, ['maxScore' => 100])],
+        'scores' => [recordCell($this->lab->id, '90')],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['tasks.1.id' => 'This task is in this save twice.']);
+    saveRecord(['scores' => [recordCell($this->lab->id, '30'), recordCell($this->lab->id, '20')]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['scores.1.officialScore' => 'This score is in this save twice.']);
+    saveRecord(['tasks' => [newRecordTask('new-1')], 'scores' => [recordCell('new-1', null), recordCell('new-1', '5')]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['scores.1.officialScore' => 'This score is in this save twice.']);
+    saveRecord(['deletedTasks' => [deletedRecordTask($second), deletedRecordTask($second)]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['deletedTasks.1.id' => 'This task is in this save twice.']);
+    $this->class->sessions()->create(['held_on' => '2026-08-20', 'term' => 'prelim']);
+    saveRecord(['marks' => [$mark, [...$mark, 'status' => 'absent']]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['marks.1.status' => 'This mark is in this save twice.']);
+
+    expect(Score::count())->toBe(0)->and(AttendanceMark::count())->toBe(0)
+        ->and(Task::count())->toBe(2)->and($this->lab->fresh()->max_score)->toBe(50);
+});
+
+it('answers 422 to an id of the wrong type anywhere in the save', function (mixed $id) {
+    $this->class->update(['attendance' => ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6]]);
+    $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+    $cell = recordCell($this->lab->id, '10');
+    $mark = ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'late'];
+
+    foreach ([
+        'tasks.0.id' => ['tasks' => [changedRecordTask($this->lab, ['id' => $id])]],
+        'scores.0.taskId' => ['scores' => [[...$cell, 'taskId' => $id]]],
+        'scores.0.enrolmentId' => ['scores' => [[...$cell, 'enrolmentId' => $id]]],
+        'marks.0.sessionId' => ['marks' => [[...$mark, 'sessionId' => $id]]],
+        'marks.0.enrolmentId' => ['marks' => [[...$mark, 'enrolmentId' => $id]]],
+        'deletedTasks.0.id' => ['deletedTasks' => [[...deletedRecordTask($this->lab), 'id' => $id]]],
+        'deletedSessions.0.id' => ['deletedSessions' => [['id' => $id]]],
+    ] as $path => $body) {
+        saveRecord($body)->assertUnprocessable()->assertJsonValidationErrors($path);
+    }
+    expect(Task::count())->toBe(1)->and($this->class->sessions()->count())->toBe(1)->and(Score::count())->toBe(0);
+})->with(['a list' => [[1]], 'an object' => [['id' => 1]], 'text' => ['1'], 'true' => [true], 'a decimal' => [1.5]]);
+
 it('refuses a criterion the rule does not have, and more cells than the sheet holds', function () {
     saveRecord(['tasks' => [newRecordTask('new-1', ['criterionKey' => 'quizzes'])]])
         ->assertUnprocessable()

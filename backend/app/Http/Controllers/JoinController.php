@@ -59,8 +59,12 @@ class JoinController extends Controller
         $linkId = $request->integer('linkEnrolmentId') ?: null;
 
         $enrolment = DB::transaction(function () use ($request, $student, $class, $linkId) {
+            // The student first, then the class: Add subject and the professor's
+            // roster hold the student too, so the same code is never added twice.
+            $student->hold();
             GradeStatus::ensureOpen($class, GradeStatus::CLOSED_TO_JOINING);
-            abort_if($class->enrolments()->where('student_id', $student->id)->exists(), 409, self::ALREADY_IN);
+            // The professor may have replaced the code, or added the student, just now.
+            $class = $this->classFor($request->validated('joinCode'), $student->id);
             $sameCode = ClassLinker::ownSubjectFor($student->id, $class);
             if ($sameCode !== null && $linkId !== $sameCode->id) {
                 throw ValidationException::withMessages(['linkEnrolmentId' => self::CONFIRM_LINK]);

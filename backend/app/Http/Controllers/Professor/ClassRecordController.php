@@ -11,7 +11,6 @@ use App\Models\Task;
 use App\Support\GradeStatus;
 use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The class record's one save (spec/api.md §5.6, spec/roles/professor.md §5,
@@ -70,8 +69,7 @@ class ClassRecordController extends Controller
         $deletedTasks = collect($request->validated('deletedTasks', []))->keyBy('id');
         $deletedSessionIds = collect($request->validated('deletedSessions', []))->pluck('id')->all();
 
-        return DB::transaction(function () use ($class, $professor, $tasks, $entries, $reason, $deletedTasks, $deletedSessionIds, $request) {
-            GradeStatus::ensureOpen($class);
+        return GradeStatus::whileOpen($class, function () use ($class, $professor, $tasks, $entries, $reason, $deletedTasks, $deletedSessionIds, $request) {
             $conflicts = ['tasks' => [], 'scores' => []];
             // Deleted tasks: only the class's (others were deleted elsewhere already).
             $doomed = $class->tasks()->whereNull('enrolment_id')->whereKey($deletedTasks->keys()->all())->lockForUpdate()->get();
@@ -105,6 +103,8 @@ class ClassRecordController extends Controller
                 // Nothing has been written: the record shows each newer task and score.
                 return response()->json(['message' => OfficialScores::CHANGED, 'current' => $conflicts], 409);
             }
+            // A maximum, a score or a student may have changed since the request was checked.
+            $request->checkAgain();
 
             // The deletions first: a task with its scores (and their history), a
             // session with its marks.
