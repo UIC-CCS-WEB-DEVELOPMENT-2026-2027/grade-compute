@@ -194,8 +194,8 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 - **Rules belong to their creator.** Template rules (made by the seeder, with no owner) can be
   read and duplicated by everyone. A student enrolled in a professor's class can read that
   class's rule and duplicate it, but not change it.
-- Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans.
-  The one exception: a student who asks about a score may include their own score for that task,
+- Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans, and
+  nothing the API answers them depends on one (T-JM-165). The one exception: a student who asks about a score may include their own score for that task,
   and the class's professor then sees that copy (F28).
 - **A finalized class can't be changed** `[BUILT]` (T-JM-120): its professor reopens it first, with
   a reason (`spec/roles/professor.md` §15). Its students can't change anything in it either (F27).
@@ -461,3 +461,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-25:** §6, F10, `spec/grading-rules.md` §4 and `spec/api.md` §5.5: the limits on a saved rule, a rule that can't be read, a student's copy of a rule after leaving a class, and `rules:check` (T-JM-162, owner approved).
 - **2026-12-25:** `spec/api.md` §5.6: the messages for an entry that is in one save twice (T-JM-163, owner approved).
 - **2026-12-25:** `spec/grading-rules.md` §4, `spec/roles/professor.md` §8 and §15, and `spec/api.md` §5.6: terms a class doesn't show don't count in the final grade, with a warning before the change and before release (T-JM-164, owner approved).
+- **2026-12-25:** §6, F8, `spec/roles/professor.md` §5, `spec/api.md` §5.6 and `spec/data-model.md` §5: lowering a task's maximum checks official scores only, and a student's own score above it is kept but doesn't count (T-JM-165, owner approved).

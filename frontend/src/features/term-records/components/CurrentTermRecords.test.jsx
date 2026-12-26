@@ -216,6 +216,30 @@ describe("entering a self-reported score", () => {
         expect(input.value).toBe("50");
     });
 
+    it("keeps a score above a lowered maximum in its box and says so until it's changed (T-JM-165)", async () => {
+        const [enrolment] = makeApiEnrolments();
+        const at2 = enrolment.grades.prelim.AT.find(({ id }) => id === "AT-2");
+        Object.assign(at2, { studentReportedScore: 45, maxScore: 40 });
+        renderRecords({ enrolment });
+        const note = "Your score is above the new maximum of 40. Check it.";
+        const input = screen.getByLabelText(AT_2);
+        expect(input.value).toBe("45");
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(input.getAttribute("aria-describedby")).toBe(screen.getByText(note).id);
+
+        await commit(input, "38");
+        expect(screen.queryByText(note)).toBeNull();
+        expect(input.getAttribute("aria-invalid")).toBe("false");
+    });
+
+    it("says such a score isn't counted once the subject can't be changed", () => {
+        const [enrolment] = makeApiEnrolments();
+        const at2 = enrolment.grades.prelim.AT.find(({ id }) => id === "AT-2");
+        Object.assign(at2, { studentReportedScore: 45, maxScore: 40 });
+        renderRecords({ enrolment: { ...enrolment, canEdit: false } });
+        expect(screen.getByText("45 / 40").parentElement.textContent).toContain("Not counted");
+    });
+
     it("goes back to the saved score with the API's reason when it says no", async () => {
         renderRecords({
             routes: {

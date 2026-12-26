@@ -68,7 +68,7 @@ function recordCell(int|string $taskId, ?string $score, ?Enrolment $enrolment = 
     $enrolment ??= test()->enrolment;
     $row = is_int($taskId) ? Score::where('task_id', $taskId)->where('enrolment_id', $enrolment->id)->first() : null;
 
-    return ['taskId' => $taskId, 'enrolmentId' => $enrolment->id, 'officialScore' => $score, 'updatedAt' => $row?->updated_at?->toJSON()];
+    return ['taskId' => $taskId, 'enrolmentId' => $enrolment->id, 'officialScore' => $score, 'updatedAt' => $row?->officialChangedAt()?->toJSON()];
 }
 
 /** A saved task to delete (T-JM-96), with the updatedAt it was loaded with. */
@@ -131,7 +131,7 @@ it("checks each score against its task's new maximum", function () {
         ->assertJsonValidationErrors(['scores.0.officialScore' => 'Enter a score between 0 and 10.']);
 });
 
-it('refuses a maximum below a score the task keeps, the student’s own included', function () {
+it('refuses a maximum below an official score the task keeps, but not below a student’s own', function () {
     saveRecord(['scores' => [recordCell($this->lab->id, '45')]])->assertOk();
 
     saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['maxScore' => 40])]])
@@ -144,8 +144,8 @@ it('refuses a maximum below a score the task keeps, the student’s own included
 
     Score::where('task_id', $this->lab->id)->update(['student_reported_score' => 39]);
     saveRecord(['tasks' => [changedRecordTask($this->lab->fresh(), ['maxScore' => 30])], 'scores' => [recordCell($this->lab->id, '30')]])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['tasks.0.maxScore' => 'Some scores are higher than this maximum.']);
+        ->assertOk();
+    expect(Score::sole()->student_reported_score)->toBe(39);
 });
 
 it('records each change to a saved score with the reason, but not a first score', function () {

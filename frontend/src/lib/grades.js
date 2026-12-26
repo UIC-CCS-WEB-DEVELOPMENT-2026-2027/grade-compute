@@ -13,6 +13,7 @@ import {
     finishTermGrade,
     getRuleSettings,
 } from "./ruleSettings.js";
+import { countedOwnScore } from "./scores.js";
 import { getClassTermKeys } from "./terms.js";
 
 // Every criterion holds a list of tasks. Older data stored the exam as a
@@ -36,6 +37,7 @@ export function toTaskList(value) {
 // The official grade counts neither. The expected one follows the 3-State
 // logic: officialScore if present, otherwise studentReportedScore, otherwise
 // the task is empty. The grade review (review.js) also uses the mixes between.
+// An own score above its task's maximum never counts (countedOwnScore).
 const OFFICIAL = { preferOwn: false, ownScores: false, customTasks: false };
 const EXPECTED = { preferOwn: false, ownScores: true, customTasks: true };
 
@@ -43,8 +45,7 @@ function pickScore(task, counts) {
     if (task?.isCustomTask && !counts.customTasks) return null;
 
     const official = toNumber(task?.officialScore);
-    const own =
-        counts.ownScores || task?.isCustomTask ? toNumber(task?.studentReportedScore) : null;
+    const own = counts.ownScores || task?.isCustomTask ? countedOwnScore(task) : null;
     return counts.preferOwn ? (own ?? official) : (official ?? own);
 }
 

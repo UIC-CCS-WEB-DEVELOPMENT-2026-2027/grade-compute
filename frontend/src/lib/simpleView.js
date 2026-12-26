@@ -16,6 +16,7 @@ import { taskLabel } from "./history.js";
 import { getGradeStatus, getRuleSettings } from "./ruleSettings.js";
 import { toNumber } from "./number.js";
 import { getSandboxPlan, requiredScore, withoutPlanSettings } from "./sandbox.js";
+import { countedOwnScore } from "./scores.js";
 import { getClassTermKeys } from "./terms.js";
 
 // A grade as Simple view writes it: "72.4%".
@@ -70,9 +71,7 @@ export function getLatestTermKey(enrolment, terms) {
         Object.values(enrolment.grades?.[key] ?? {})
             .flatMap(toTaskList)
             .some(
-                (task) =>
-                    toNumber(task.officialScore) !== null ||
-                    toNumber(task.studentReportedScore) !== null,
+                (task) => toNumber(task.officialScore) !== null || countedOwnScore(task) !== null,
             );
     return (terms.findLast(hasScore) ?? terms[0]).key;
 }

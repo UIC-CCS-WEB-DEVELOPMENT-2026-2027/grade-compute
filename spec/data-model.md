@@ -216,7 +216,8 @@ student-made class, the student's tasks are custom tasks.
 | timestamps | | |
 
 Unique on (`task_id`, `enrolment_id`). A missing row means no score of either kind. Scores are
-whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4).
+whole numbers from 0 to the task's `max_score` (`spec/grading-rules.md` §4). Only a student's own
+score can be above it, after the professor lowered the maximum; it then doesn't count (F8).
 
 **`score_changes`** (the history of official score changes; `spec/roles/professor.md` §5)
 

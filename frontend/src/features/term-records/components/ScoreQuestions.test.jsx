@@ -191,6 +191,35 @@ describe("asking", () => {
         expect(server.callsTo("POST", ASK)[0].body.includeScore).toBe(false);
     });
 
+    it("has none to include either when it's above a lowered maximum (T-JM-165)", async () => {
+        const { server } = await renderRecords({
+            enrolment: makeEnrolment((enrolment) => {
+                enrolment.grades.prelim.AT.find(({ id }) => id === "AT-1").studentReportedScore =
+                    21;
+                return enrolment;
+            }),
+        });
+        await choose(AT_1, "Ask about this score");
+        expect(screen.queryByRole("switch")).toBeNull();
+        fill("Item 4.");
+        await send();
+        expect(server.callsTo("POST", ASK)[0].body.includeScore).toBe(false);
+    });
+
+    it("says why when the maximum was lowered while the form was open", async () => {
+        const message = "Your score is above the new maximum of 15. Check it.";
+        await renderRecords({
+            routes: {
+                [ROUTE]: () => ({ status: 422, data: { errors: { includeScore: [message] } } }),
+            },
+        });
+        await choose(AT_1, "Ask about this score");
+        fill("Item 4.");
+        await send();
+        expect(screen.getByRole("alert").textContent).toBe(message);
+        expect(details().value).toBe("Item 4.");
+    });
+
     it("has no score to include when the student entered none", async () => {
         const { server } = await renderRecords();
         await choose(TLA_1, "Ask about this score");

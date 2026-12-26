@@ -16,6 +16,7 @@ import { showsExpected } from "./gradeStatus.js";
 import { toNumber } from "./number.js";
 import { getRuleLeaves } from "./rules.js";
 import { getSandboxPlan } from "./sandbox.js";
+import { countedOwnScore } from "./scores.js";
 import { PASSING_GRADE } from "./subjects.js";
 import { getTermTarget } from "./targets.js";
 import { TERM_LABELS, getClassTermKeys } from "./terms.js";
@@ -54,7 +55,7 @@ export function getScoredTasks(studentRecord, rule, termKey) {
         toTaskList(studentRecord?.grades?.[termKey]?.[criterion.id]).forEach((task, taskIndex) => {
             const maxScore = toNumber(task.maxScore);
             const official = toNumber(task.officialScore);
-            const entry = toNumber(task.studentReportedScore);
+            const entry = countedOwnScore(task);
             const score = official ?? entry;
             if (score === null || maxScore === null || maxScore <= 0) return;
 

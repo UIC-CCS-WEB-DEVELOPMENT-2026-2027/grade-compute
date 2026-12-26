@@ -8,6 +8,7 @@ import {
     InputGroupText,
 } from "@/components/ui/input-group";
 import { requiredScore } from "@/lib/sandbox";
+import { describeAboveMaximum, isAboveMaximum } from "@/lib/scores";
 import { cn } from "@/lib/utils";
 
 const DRAFT_NOTE = "block type-small text-muted-foreground";
@@ -62,6 +63,11 @@ export function DraftScores({
                                             {task.description && (
                                                 <small className={cn(DRAFT_NOTE, "font-normal")}>
                                                     {task.description}
+                                                </small>
+                                            )}
+                                            {!hasOfficial && isAboveMaximum(task) && (
+                                                <small className={cn(DRAFT_NOTE, "font-normal")}>
+                                                    {describeAboveMaximum(task)}
                                                 </small>
                                             )}
                                         </span>

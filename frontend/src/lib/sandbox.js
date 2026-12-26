@@ -29,6 +29,7 @@ import { toTaskList } from "./grades.js";
 import { clamp, toNumber } from "./number.js";
 import { getRuleLeaves, TOTAL_SHARE } from "./rules.js";
 import { finishTermGrade, getRuleSettings, neededTermGrade } from "./ruleSettings.js";
+import { countedOwnScore } from "./scores.js";
 import { getSandboxTarget } from "./targets.js";
 
 export const MAX_UPCOMING = 20;
@@ -42,7 +43,7 @@ export function roundUp2(value) {
 export function taskPercent(task) {
     const maxScore = toNumber(task?.maxScore);
     if (maxScore === null || maxScore <= 0) return null;
-    const score = toNumber(task?.officialScore) ?? toNumber(task?.studentReportedScore);
+    const score = toNumber(task?.officialScore) ?? countedOwnScore(task);
     return score === null ? null : (score / maxScore) * 100;
 }
 

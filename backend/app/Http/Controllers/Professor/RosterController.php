@@ -35,7 +35,8 @@ class RosterController extends Controller
     {
         Gate::authorize('update', $class);
 
-        return RosterEntryResource::collection(self::entries($class, $class->enrolments()->with(['student.profile', 'scores'])));
+        return RosterEntryResource::collection(self::entries($class, $class->enrolments()
+            ->with(['student.profile', 'scores' => fn ($scores) => $scores->withLastChange()])));
     }
 
     /**

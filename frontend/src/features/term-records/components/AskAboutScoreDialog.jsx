@@ -28,10 +28,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useSimpleView } from "@/hooks/useSimpleView";
 import { useTeacherWord } from "@/hooks/useTeacherWord";
+import { countedOwnScore } from "@/lib/scores";
 import { cn } from "@/lib/utils";
 import { askAboutScore } from "@/services/questions";
 import { shrinkEvidence } from "../lib/shrinkEvidence";
-import { hasOwnScore } from "../lib/taskText";
 
 const MAX_DETAILS = 1000;
 const MAX_FILES = 3;
@@ -58,7 +58,8 @@ export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRef
     const [reading, setReading] = useState(false);
     const [fileProblem, setFileProblem] = useState(null);
     const send = useApiAction((values) => askAboutScore(enrolmentId, task.id, values));
-    const hasScore = hasOwnScore(task);
+    // One above the task's maximum can't be included (T-JM-165).
+    const hasScore = countedOwnScore(task) !== null;
     const { error } = send;
     const detailsError = missing
         ? `Tell your ${teacher} what to check.`
@@ -68,7 +69,7 @@ export function AskAboutScoreDialog({ enrolmentId, task, name, finalFocus, onRef
         error && !error.fieldErrors.details && !error.fieldErrors.files
             ? error.status === 409
                 ? (error.apiMessage ?? error.message)
-                : error.message
+                : (error.fieldErrors.includeScore ?? error.message)
             : null;
 
     async function addFiles(event) {

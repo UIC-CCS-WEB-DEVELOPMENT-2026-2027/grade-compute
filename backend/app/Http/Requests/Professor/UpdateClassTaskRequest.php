@@ -10,8 +10,9 @@ use Illuminate\Validation\Validator;
 /**
  * PATCH /api/tasks/{task} (spec/api.md §5.6, spec/roles/professor.md §5): the
  * title, description or maximum of a class's task, by its professor, with the
- * `updatedAt` it was loaded with. A maximum lower than a score already entered
- * is refused.
+ * `updatedAt` it was loaded with. A maximum lower than an official score is
+ * refused; the students' own scores aren't checked, so nothing tells the
+ * professor about them (T-JM-165).
  */
 class UpdateClassTaskRequest extends StoreClassTaskRequest
 {
@@ -44,12 +45,10 @@ class UpdateClassTaskRequest extends StoreClassTaskRequest
         return [...parent::messages(), 'updatedAt.required' => 'Reload the class, then save again.'];
     }
 
-    /** Whether the task has a score, official or a student's own, higher than this. */
+    /** Whether the task has an official score higher than this. */
     public static function hasScoreAbove(Task $task, int $max): bool
     {
-        return $task->scores()
-            ->where(fn ($scores) => $scores->where('official_score', '>', $max)->orWhere('student_reported_score', '>', $max))
-            ->exists();
+        return $task->scores()->where('official_score', '>', $max)->exists();
     }
 
     /**

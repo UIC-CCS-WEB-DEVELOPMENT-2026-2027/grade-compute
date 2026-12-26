@@ -6,7 +6,6 @@ use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Carbon;
 
 /**
  * Writing official scores (spec/roles/professor.md §5): the saves of
@@ -22,7 +21,7 @@ class OfficialScores
     /** A cell's score row, locked until the save's transaction ends; null when it has none. */
     public static function lock(int $taskId, int $enrolmentId): ?Score
     {
-        return Score::where('task_id', $taskId)->where('enrolment_id', $enrolmentId)->lockForUpdate()->first();
+        return Score::where('task_id', $taskId)->where('enrolment_id', $enrolmentId)->withLastChange()->lockForUpdate()->first();
     }
 
     /**
@@ -40,33 +39,18 @@ class OfficialScores
 
         return Score::whereIn('task_id', array_unique(array_column($entries, 'taskId')))
             ->whereIn('enrolment_id', array_unique(array_column($entries, 'enrolmentId')))
-            ->lockForUpdate()->get()
+            ->withLastChange()->lockForUpdate()->get()
             ->keyBy(fn (Score $score) => $score->task_id.':'.$score->enrolment_id);
     }
 
     /**
      * Whether the official score changed since the cell was loaded with `updatedAt`
-     * (null: it had no score). The student's own score is in the same row and moves
-     * its `updated_at` too, but it never stops the professor's save. A time later
-     * than the row's own never came from the cell, so it counts as changed.
+     * (null: it never had one). The student's own score is in the same row, but it
+     * never stops the professor's save and nothing here depends on it (T-JM-165).
      */
     public static function isStale(?Score $score, ?string $updatedAt): bool
     {
-        if ($score?->updated_at?->toJSON() === $updatedAt) {
-            return false;
-        }
-        if ($score === null) {
-            return true;
-        }
-        $loadedAt = $updatedAt === null ? null : rescue(fn () => Carbon::parse($updatedAt), report: false);
-        if ($updatedAt !== null && ($loadedAt === null || $score->updated_at?->lt($loadedAt) !== false)) {
-            return true;
-        }
-
-        return ($score->official_score !== null && ($loadedAt === null || $score->official_scored_at?->gt($loadedAt) !== false))
-            || ScoreChange::where('score_id', $score->id)
-                ->when($loadedAt, fn ($changes) => $changes->where('created_at', '>', $loadedAt))
-                ->exists();
+        return $score?->officialChangedAt()?->toJSON() !== $updatedAt;
     }
 
     /**
@@ -87,15 +71,19 @@ class OfficialScores
                 'official_scored_at' => $new === null ? null : ($old === null ? now() : $score->official_scored_at),
                 'official_scored_by' => $new === null ? null : $professor->id,
             ])->save();
+            if ($score->wasRecentlyCreated) {
+                $score->last_change_at = null;
+            }
             // Entering a first score isn't a change (spec/data-model.md §5).
             if ($old !== null) {
-                ScoreChange::create([
+                $change = ScoreChange::create([
                     'score_id' => $score->id,
                     'old_score' => $old,
                     'new_score' => $new,
                     'changed_by' => $professor->id,
                     'reason' => self::reason($reason),
                 ]);
+                $score->last_change_at = $change->created_at;
             }
         }
 
@@ -111,7 +99,7 @@ class OfficialScores
             'taskId' => $taskId,
             'enrolmentId' => $enrolmentId,
             'officialScore' => $score?->official_score,
-            'updatedAt' => $score?->updated_at?->toJSON(),
+            'updatedAt' => $score?->officialChangedAt()?->toJSON(),
         ];
     }
 

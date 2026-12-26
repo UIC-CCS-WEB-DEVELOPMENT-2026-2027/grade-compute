@@ -200,8 +200,9 @@ beside their words.
 - **Adding:** the **+** column at the end of a leaf criterion's group adds the group's next task
   there, numbered next in its criterion (§11); its title and number of items are typed in its
   header cells. It's created when the record is saved.
-- **Changing:** typing over a title or a number of items changes it. A maximum lower than a score
-  already entered is refused: "Some scores are higher than this maximum."
+- **Changing:** typing over a title or a number of items changes it. A maximum lower than an
+  official score is refused: "Some scores are higher than this maximum." Students' own scores aren't
+  checked and aren't mentioned; a student whose own score is now too high is told (F8, T-JM-165).
 - **A task's menu** (the ▾ on its title, or right-clicking or long-pressing it; §11): **Edit
   details** (the task form: Task name, Description (optional), Maximum score; **Done** puts them in
   the record as unsaved changes), **Fill empty cells with 0** (§11), **Select column**, and
@@ -232,8 +233,7 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
   tooltip and, while it's chosen, in the status bar; the rest keep what was typed, each sheet tab
   with refused cells shows how many, and the record says "Fix the marked cells, then save again.
   Nothing was saved." A changed maximum the API refuses ("Some scores are higher than this
-  maximum.", which also counts the students' own scores the professor can't see) is refused the
-  same way.
+  maximum.") is refused the same way.
 - **Students see a saved score at once**, locked (F6, F8): it replaces their self-reported score
   in both grades, and their entry becomes the history's ghost point (F11).
 - **Times:** a score's `officialScoredAt` is set when it's first entered, kept when it changes, and
