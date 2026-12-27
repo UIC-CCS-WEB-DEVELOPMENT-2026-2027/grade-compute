@@ -460,7 +460,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-178 · Update Carbon for two security advisories
 
-- State: todo
+- State: claimed by June-05 on 2026-12-27, branch Manla_chore-update-carbon
 - Areas: backend-config (`backend/composer.lock`)
 - Spec: owner approved, 2026-12-27. GHSA-5cvh-686p-h46c and GHSA-3hfg-7jjg-93f8, published on 2026-12-26, make CI's back-end audit fail. An approved package updated; no new dependency and no spec change
 - Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
