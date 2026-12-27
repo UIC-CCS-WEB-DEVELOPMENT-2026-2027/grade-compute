@@ -458,6 +458,13 @@ T-JM-3 to T-JM-5, which follow in order.
   - reaching an email's limit is written to `audit_logs` once per block, and deleted after 90 days
   - Pest tests cover them
 
+### T-JM-178 · Update Carbon for two security advisories
+
+- State: todo
+- Areas: backend-config (`backend/composer.lock`)
+- Spec: owner approved, 2026-12-27. GHSA-5cvh-686p-h46c and GHSA-3hfg-7jjg-93f8, published on 2026-12-26, make CI's back-end audit fail. An approved package updated; no new dependency and no spec change
+- Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
