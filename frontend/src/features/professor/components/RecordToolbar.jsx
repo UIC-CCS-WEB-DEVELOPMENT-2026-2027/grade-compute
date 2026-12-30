@@ -7,6 +7,7 @@
 // and View; Save shows its icon and count below 768px. A finalized class's
 // record (§15, T-JM-120) has only what looks and copies: "Finalized" stands
 // where Save was, and Discard changes stays while something typed is unsaved.
+import { memo } from "react";
 import {
     ArrowDownToLineIcon,
     ArrowRightToLineIcon,
@@ -44,7 +45,14 @@ import { cn } from "@/lib/utils";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // An icon button with its name as its tooltip. pressed: a toggle's state.
-function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed, className }) {
+const ToolButton = memo(function ToolButton({
+    label,
+    icon: Icon,
+    onClick,
+    disabled = false,
+    pressed,
+    className,
+}) {
     return (
         <Tooltip>
             <TooltipTrigger
@@ -66,18 +74,18 @@ function ToolButton({ label, icon: Icon, onClick, disabled = false, pressed, cla
             <TooltipContent>{label}</TooltipContent>
         </Tooltip>
     );
-}
+});
 
 // changeCount: unsaved changes. saving: the save is running. reason and
 // onReasonChange: the reason field; reasonId: its id. canUndo, canRedo.
 // cellTools: null on the Summary sheet, else { hasSelection, canFill,
-// extendNext, onSelectToHere, onCopy, onClear, onFill(direction) }. itemsRow
+// extendNext, onSelectToHere, onCopy, onClear, onFillDown, onFillRight }. itemsRow
 // ("above" | "below") and onItemsRow. shortcuts: { open, onOpenChange }.
 // reasonShown: on phones the reason takes its own line, only while a saved
 // score is changed. lead: what starts the row (full screen's class menu).
 // fullScreen: { on, onToggle }, the Full screen toggle that ends the row.
 // readOnly: nothing can be typed or saved.
-export function RecordToolbar({
+export const RecordToolbar = memo(function RecordToolbar({
     changeCount,
     saving,
     onSave,
@@ -204,13 +212,13 @@ export function RecordToolbar({
                                     <ToolButton
                                         label="Fill down"
                                         icon={ArrowDownToLineIcon}
-                                        onClick={() => cellTools.onFill("down")}
+                                        onClick={cellTools.onFillDown}
                                         disabled={!cellTools.canFill}
                                     />
                                     <ToolButton
                                         label="Fill right"
                                         icon={ArrowRightToLineIcon}
-                                        onClick={() => cellTools.onFill("right")}
+                                        onClick={cellTools.onFillRight}
                                         disabled={!cellTools.canFill}
                                     />
                                 </>
@@ -246,12 +254,12 @@ export function RecordToolbar({
                                               ["Clear", cellTools.onClear, !cellTools.hasSelection],
                                               [
                                                   "Fill down",
-                                                  () => cellTools.onFill("down"),
+                                                  cellTools.onFillDown,
                                                   !cellTools.canFill,
                                               ],
                                               [
                                                   "Fill right",
-                                                  () => cellTools.onFill("right"),
+                                                  cellTools.onFillRight,
                                                   !cellTools.canFill,
                                               ],
                                           ]),
@@ -354,4 +362,4 @@ export function RecordToolbar({
             </p>
         </div>
     );
-}
+});

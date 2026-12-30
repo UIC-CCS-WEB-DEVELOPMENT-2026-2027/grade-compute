@@ -1,124 +1,102 @@
 // One student's row of the class record's sheet (spec/roles/professor.md §5,
 // §11): the name, the scores, the computed columns, and with attendance on the
-// marks, the absences and the status.
+// marks, the absences and the status. It's drawn again only when something it
+// shows changes: its student's data, the columns in view, or where the
+// selection crosses it.
+import { memo } from "react";
 import { RecordCell } from "@/features/professor/components/RecordCell";
-import { formatSheetNumber } from "@/features/professor/lib/record";
-import { cellKind } from "@/features/professor/lib/recordGrid";
-import { CELL, NAME_CELL, STATUS_STYLES } from "@/features/professor/lib/recordStyles";
+import { RecordTip } from "@/features/professor/components/RecordTip";
+import { cellKind, isEditable } from "@/features/professor/lib/recordGrid";
+import {
+    CELL,
+    COMPUTED_CELL,
+    NAME_CELL,
+    STATUS_STYLES,
+} from "@/features/professor/lib/recordStyles";
 import { cn } from "@/lib/utils";
 
-// grid: what RecordGrid knows. row: { entry, values (the computed columns'),
-// attendance ({ absences, status }) }. index: its place in the order shown.
-export function RecordRow({ grid, row: { entry, values, attendance }, index }) {
-    const { layout, termIndex, passingGrade, styled, read, present, withTip } = grid;
-    const band = index % 2 === 1;
-    const termGrade = values[termIndex];
-    const below = termGrade !== null && termGrade !== undefined && termGrade < passingGrade;
+const WORDS = new Set(["name", "status"]);
+const isWord = ({ kind, source }) =>
+    WORDS.has(kind) || (kind === "computed" && source.kind === "descriptor");
+
+// row: useRecordRows'. parts: the columns to draw and the gaps between them
+// (getColumnSegments). rowIndex: its place in the whole sheet, for screen
+// readers. chosen: the chosen cell's column, or null when it's in another row;
+// tabStop: likewise for the cell Tab reaches. from, to: the selected block's
+// first and last column here, or -1. editor: the chosen cell's text box, or
+// null. draft: what's being typed for it in the cell bar, or null.
+export const RecordRow = memo(function RecordRow({
+    layout,
+    row,
+    parts,
+    rowIndex,
+    passingGrade,
+    chosen,
+    tabStop,
+    from,
+    to,
+    editor,
+    draft,
+}) {
+    const active = chosen !== null;
+    const below = row.grade !== null && row.grade !== undefined && row.grade < passingGrade;
+
+    const drawCell = (index) => {
+        const column = layout.columns[index];
+        const { key } = column;
+        const cell = { row: row.id, column: key };
+        const kind = cellKind(layout, cell);
+        const plain = active ? "bg-muted" : "bg-card";
+        if (!kind) return <td key={key} className={cn(CELL, plain)} />;
+
+        const { text, present, ...info } = row.cells[key];
+        const isChosen = chosen === key;
+        const isName = kind === "name";
+        const isTerm = column.kind === "computed" && column.source.kind === "term";
+        const isBelow = isTerm && below;
+        return (
+            <RecordCell
+                key={key}
+                as={isName ? "th" : "td"}
+                scope={isName ? "row" : undefined}
+                title={isName ? row.name : undefined}
+                cell={cell}
+                index={index}
+                readOnly={!isEditable(layout, cell)}
+                chosen={isChosen}
+                tabStop={tabStop === key}
+                selected={index >= from && index <= to}
+                editor={isChosen ? editor : null}
+                className={cn(
+                    "truncate font-normal",
+                    isWord(column) ? "text-left" : "text-right tabular-nums",
+                    isName ? NAME_CELL : kind === "computed" ? COMPUTED_CELL : "bg-card",
+                    active && (isName ? "bg-border" : "bg-muted"),
+                    isTerm && "font-semibold text-foreground",
+                    isBelow && "bg-warning-soft",
+                    column.kind === "status" && STATUS_STYLES[text],
+                    (kind === "locked" || present) && "text-record-muted-foreground",
+                    kind === "locked" && "line-through",
+                )}
+                {...info}
+            >
+                <RecordTip error={info.error} question={info.question}>
+                    {isChosen && draft !== null ? draft : text}
+                </RecordTip>
+                {isBelow && <span className="sr-only"> Below passing</span>}
+            </RecordCell>
+        );
+    };
+
     return (
-        <tr>
-            {layout.columns.map((column) => {
-                const cell = { row: entry.id, column: column.key };
-                const kind = cellKind(layout, cell);
-                if (column.kind === "name") {
-                    return (
-                        <RecordCell
-                            grid={grid}
-                            key="name"
-                            cell={cell}
-                            as="th"
-                            scope="row"
-                            title={entry.name}
-                            tone="bg-card"
-                            band={band}
-                            className={cn(NAME_CELL, "font-normal")}
-                        >
-                            {entry.name}
-                        </RecordCell>
-                    );
-                }
-                if (!kind) {
-                    return (
-                        <td
-                            key={column.key}
-                            className={cn(
-                                CELL,
-                                column.kind === "add"
-                                    ? "w-8 min-w-8 bg-secondary px-0"
-                                    : "w-10 min-w-10 bg-muted px-0",
-                                styled(column).line,
-                            )}
-                        />
-                    );
-                }
-                if (column.kind === "computed") {
-                    const value = values[column.index];
-                    const isBelow = column.index === termIndex && below;
-                    return (
-                        <RecordCell
-                            grid={grid}
-                            key={column.key}
-                            cell={cell}
-                            tone="bg-muted"
-                            band={band}
-                            ownColour={isBelow}
-                            className={cn(
-                                "text-right tabular-nums",
-                                styled(column).line,
-                                isBelow && "bg-warning-soft font-semibold",
-                            )}
-                        >
-                            {formatSheetNumber(value)}
-                            {isBelow && <span className="sr-only"> Below passing</span>}
-                        </RecordCell>
-                    );
-                }
-                if (column.kind === "absences") {
-                    return (
-                        <RecordCell
-                            grid={grid}
-                            key="absences"
-                            cell={cell}
-                            tone="bg-record-attendance"
-                            band={band}
-                            className={cn("text-right tabular-nums", styled(column).line)}
-                        >
-                            {formatSheetNumber(attendance.absences)}
-                        </RecordCell>
-                    );
-                }
-                if (column.kind === "status") {
-                    return (
-                        <RecordCell
-                            grid={grid}
-                            key="status"
-                            cell={cell}
-                            tone="bg-record-attendance"
-                            band={band}
-                            ownColour={Boolean(STATUS_STYLES[attendance.status])}
-                            className={STATUS_STYLES[attendance.status]}
-                        >
-                            {attendance.status}
-                        </RecordCell>
-                    );
-                }
-                return (
-                    <RecordCell
-                        grid={grid}
-                        key={column.key}
-                        cell={cell}
-                        tone={styled(column).tone ?? "bg-card"}
-                        band={band}
-                        className={cn(
-                            "text-center tabular-nums",
-                            styled(column).line,
-                            (kind === "locked" || present(cell)) && "text-record-muted-foreground",
-                            kind === "locked" && "line-through",
-                        )}
-                    >
-                        {withTip(cell, read(cell))}
-                    </RecordCell>
-                );
-            })}
+        <tr aria-rowindex={rowIndex}>
+            {parts.map((part) =>
+                "index" in part ? (
+                    drawCell(part.index)
+                ) : (
+                    <td key={`gap-${part.from}`} colSpan={part.to - part.from} aria-hidden="true" />
+                ),
+            )}
         </tr>
     );
-}
+});

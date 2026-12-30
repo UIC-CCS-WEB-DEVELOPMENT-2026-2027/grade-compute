@@ -1,73 +1,108 @@
 // One term's sheet of the class record as a spreadsheet grid
-// (spec/roles/professor.md §5, §10, §11; T-JM-96): the W3C ARIA grid pattern
-// with a roving tabindex, where a cell is chosen first and edited second, and
-// only the cell being edited is a text box. Rows: the group rows, the Number
-// of items and task rows, a row per student, and the footer rows. Columns: the
-// names, the raw scores with a + column after each criterion's tasks, the
-// computed columns (read only), and with attendance on the term's sessions,
-// a + column, Absences and Status.
+// (spec/roles/professor.md §5, §10, §11; T-JM-96, T-JM-200): the W3C ARIA grid
+// pattern with a roving tabindex, where a cell is chosen first and edited
+// second, and only the cell being edited is a text box. Rows: the group rows,
+// the Number of items and task rows, a row per student, and the footer rows.
+// Columns: the names, the raw scores with a + column after each criterion's
+// tasks, the computed columns (read only), and with attendance on the term's
+// sessions, a + column, Absences and Status.
+//
+// Only the rows and columns in view and a few beyond them are drawn, with gaps
+// that keep the sheet's size, and the chosen cell wherever it is, so the keys
+// never lose their place. Screen readers hear each cell's place in the whole
+// sheet.
 //
 // The grid moves the chosen cell (lib/recordGrid.js) and reports everything
 // else to ClassRecord, which keeps the selection, the cell being edited and
 // the unsaved changes.
-import { useEffect, useRef } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    createDropdownMenuHandle,
+} from "@/components/ui/dropdown-menu";
 import { RecordFooter } from "@/features/professor/components/RecordFooter";
 import { RecordHeadings } from "@/features/professor/components/RecordHeadings";
 import { RecordRow } from "@/features/professor/components/RecordRow";
+import { useRecordWindow } from "@/features/professor/hooks/useRecordWindow";
 import {
-    blockOf,
+    FOOTER_ROWS,
+    boundsOf,
     cellId,
     cellKind,
     enterFrom,
+    firstCell,
     isEditable,
-    isEntry,
     moveFrom,
+    parseCellId,
     sameCell,
 } from "@/features/professor/lib/recordGrid";
-import { GROUP_LINE } from "@/features/professor/lib/recordStyles";
+import { getColumnWidth } from "@/features/professor/lib/recordStyles";
+import { getColumnSegments, getSegments } from "@/features/professor/lib/recordWindow";
 
-const QUESTION_TIP = "The student asked about this score. See it on the Final grades tab.";
-const ATTENDANCE_KINDS = new Set(["session", "absences", "status"]);
 const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const MOVE_KEYS = new Set([...ARROW_KEYS, "Home", "End", "PageUp", "PageDown", "Tab"]);
 
-// termLabel: "Prelim". columns: getSheetColumns. layout: getGridLayout.
-// rows: [{ entry, values (the computed columns'), attendance ({ absences,
-// status }) }] in the order shown. footers: { pass, outcomes }. outcomesNote:
-// said in the footer, in the Attainment row's place, without outcomes.
-// colors: each criterion's colour number (lib/rules.js getCriterionColors).
-// passingGrade:
-// the rule's. selection: { anchor, focus } or null. editing: { cell, text,
-// mode ("replace" when typing began it, else "edit") } or null. sortBy: the
-// sort the rows were last put in, { by, descending }, or null.
-// read(cell): a cell's text. labelOf(cell): its name ("Lab 1 for Ana Cruz").
-// errorOf(cell), unsaved(cell), historyOf(cell) (how many changes),
-// hasQuestion(cell) (its student's question isn't acknowledged), present
-// (cell) (a present mark, shown muted). menuItems(cell): its heading's menu.
-// addLabel(column): what a + column adds ("Add Lab 2"). groupMenu(group):
-// a group heading's menu. on…: what the professor did.
+// The cell a pointer or focus event is on, or null.
+function cellOf(target) {
+    const found = target.closest?.("[data-cell]");
+    return found ? parseCellId(found.dataset.cell) : null;
+}
+
+function MenuItems({ items }) {
+    return (
+        <DropdownMenuContent align="start" className="w-auto">
+            <DropdownMenuGroup>
+                {items.map((item) =>
+                    item.note ? (
+                        <DropdownMenuLabel key={item.label} className="max-w-56 font-normal">
+                            {item.label}
+                        </DropdownMenuLabel>
+                    ) : (
+                        <DropdownMenuItem
+                            key={item.label}
+                            variant={item.destructive ? "destructive" : "default"}
+                            onClick={item.onSelect}
+                        >
+                            {item.label}
+                        </DropdownMenuItem>
+                    ),
+                )}
+            </DropdownMenuGroup>
+        </DropdownMenuContent>
+    );
+}
+
+// termLabel: "Prelim". columns: getSheetColumns. layout: getGridLayout. rows:
+// useRecordRows', in the order shown. headings: getHeadingCells. footers:
+// { pass, outcomes }. outcomesNote: said in the footer, in the Attainment row's
+// place, without outcomes. colors: each criterion's colour number (lib/rules.js
+// getCriterionColors). passingGrade: the rule's. selection: { anchor, focus }
+// or null. editing: { cell, text, mode ("replace" when typing began it, else
+// "edit"), label (the cell's name) } or null. draft: what's being typed for the
+// chosen cell in the cell bar, or null. sortBy: the sort the rows were last put
+// in, { by, descending }, or null. read(cell): a cell's text. menuItems(cell)
+// and groupMenu(group): a heading's menu, [{ label, onSelect, destructive,
+// note }]. on…: what the professor did.
 export function RecordGrid({
     termLabel,
     columns,
     layout,
     rows,
+    headings,
     footers,
     colors,
     outcomesNote = null,
     passingGrade,
     selection,
     editing,
+    draft = null,
     sortBy,
     read,
-    labelOf,
-    errorOf,
-    unsaved,
-    historyOf,
-    hasQuestion,
-    present,
     menuItems,
-    addLabel,
     groupMenu,
     onSelect,
     onStartEdit,
@@ -81,57 +116,41 @@ export function RecordGrid({
     const tableRef = useRef(null);
     const dragging = useRef(false);
     const committing = useRef(false);
+    const [menu] = useState(createDropdownMenuHandle);
     const focus = selection?.focus ?? null;
-    const block = selection ? blockOf(layout, selection).flat() : [];
-    const selected = new Set(block.length > 1 ? block.map(cellId) : []);
-    const termIndex = columns.computed.findIndex((column) => column.kind === "term");
-    // Each column's colours: its tint, the line on its left (where a
-    // criterion's group, the computed block or the attendance block starts)
-    // and its criterion's colour number.
-    const styleOf = new Map();
-    {
-        const seenLeaves = new Set();
-        const started = new Set();
-        for (const column of layout.columns) {
-            const leafId = column.source?.leafId;
-            const colour = leafId
-                ? colors.get(leafId)
-                : column.kind === "computed" && column.source.kind === "criterion"
-                  ? colors.get(column.source.id)
-                  : null;
-            const block =
-                column.kind === "computed" || column.key === "fold:computed"
-                    ? "computed"
-                    : ATTENDANCE_KINDS.has(column.kind) || column.key === "add-session"
-                      ? "attendance"
-                      : null;
-            let line = null;
-            if (leafId && !seenLeaves.has(leafId)) {
-                seenLeaves.add(leafId);
-                line = GROUP_LINE[colour] ?? null;
-            }
-            if (block && !started.has(block)) {
-                started.add(block);
-                line = "border-l-input";
-            }
-            const tone =
-                block === "computed"
-                    ? "bg-muted"
-                    : block === "attendance"
-                      ? "bg-record-attendance"
-                      : null;
-            styleOf.set(column.key, { tone, line, colour });
-        }
-    }
-    const styled = (column) => styleOf.get(column.key);
-    const firstEditable =
-        layout.rows
-            .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
-            .find((cell) => typeof cell.row === "number" && isEntry(layout, cell)) ??
-        layout.rows
-            .flatMap((row) => layout.columns.map((column) => ({ row, column: column.key })))
-            .find((cell) => cellKind(layout, cell) !== null);
-    const tabStop = focus && cellKind(layout, focus) ? focus : firstEditable;
+    const first = useMemo(() => firstCell(layout), [layout]);
+    const tabStop = focus ?? first;
+
+    // What to draw: the rows and columns in view, and always the cell Tab
+    // reaches (the chosen one).
+    const shown = useRecordWindow(tableRef, { rowCount: rows.length, columns: layout.columns });
+    const total = layout.columns.length;
+    const tabColumn = layout.columnAt.get(tabStop.column);
+    const isTabColumnShown = tabColumn >= shown.firstColumn && tabColumn <= shown.lastColumn;
+    const extraColumn = isTabColumnShown ? -1 : tabColumn;
+    const lastColumn = Math.min(shown.lastColumn, total - 1);
+    const parts = useMemo(
+        () => getColumnSegments({ firstColumn: shown.firstColumn, lastColumn }, total, extraColumn),
+        [shown.firstColumn, lastColumn, total, extraColumn],
+    );
+    const firstStudent = layout.rows.findIndex((row) => typeof row === "number");
+    const tabRow =
+        typeof tabStop.row === "number" ? layout.rowAt.get(tabStop.row) - firstStudent : -1;
+    const lastRow = Math.min(shown.lastRow, rows.length - 1);
+    const rowParts = getSegments(shown.firstRow, lastRow, rows.length, tabRow);
+    // Rows of the page above the sheet's own: the groups'.
+    const above = columns.depth;
+
+    // The selected block, when it's more than the chosen cell.
+    const bounds = useMemo(
+        () =>
+            selection && !sameCell(selection.anchor, selection.focus)
+                ? boundsOf(layout, selection)
+                : null,
+        [layout, selection],
+    );
+    const firstFooter = firstStudent + rows.length;
+    const isInFooter = focus !== null && FOOTER_ROWS.includes(focus.row);
 
     // The chosen cell takes the keyboard focus, while the sheet has it.
     useEffect(() => {
@@ -163,11 +182,13 @@ export function RecordGrid({
         };
     }, [onPaste, onCopy]);
 
+    // The rows a screen holds under the headings, less one that stays in sight.
     const pageSize = () => {
-        const area = tableRef.current?.parentElement;
-        const row = tableRef.current?.querySelector("tbody tr");
-        if (!area || !row) return 10;
-        return Math.max(1, Math.floor(area.clientHeight / row.offsetHeight) - 3);
+        const table = tableRef.current;
+        const rowHeight = table.tHead.lastElementChild.offsetHeight;
+        if (!rowHeight) return 10;
+        const room = table.parentElement.clientHeight - table.tHead.offsetHeight;
+        return Math.max(1, Math.floor(room / rowHeight) - 1);
     };
 
     function choose(cell, extend = false) {
@@ -288,144 +309,192 @@ export function RecordGrid({
 
     // Pointer: a press chooses (Shift extends), dragging selects a block, a
     // task's title selects its column and a name its row; a double-click edits.
-    const pointer = (cell) => ({
-        onPointerDown: (event) => {
-            if (event.button !== 0) return;
-            // On a touch screen, tapping the chosen cell again edits it in the
-            // cell bar, above the keyboard.
-            if (
-                event.pointerType === "touch" &&
-                sameCell(focus, cell) &&
-                isEditable(layout, cell)
-            ) {
-                // No emulated mouse events after the tap, which would take the
-                // focus back from the cell bar.
-                event.preventDefault();
-                onAction("editInBar", cell);
-                return;
-            }
-            if (editing && !sameCell(editing.cell, cell)) commitAndMove(null);
-            const kind = cellKind(layout, cell);
-            if (event.shiftKey && selection) {
-                choose(cell, true);
-                return;
-            }
-            if (kind === "add") {
-                choose(cell);
-                onAction("add", cell);
-                return;
-            }
-            if (kind === "folded") {
-                choose(cell);
-                onAction("unfold", cell);
-                return;
-            }
-            if (kind === "title" && cell.column.startsWith("task:")) onAction("selectColumn", cell);
-            else if (kind === "name") onAction("selectRow", cell);
-            else choose(cell);
-            dragging.current =
-                event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY } : false;
-        },
-        // Dragging selects a block, but only when the mouse itself moves: a
-        // click that scrolls its cell into view slides other cells under it.
-        onPointerEnter: (event) => {
-            const start = dragging.current;
-            if (!start || !selection) return;
-            if (event.clientX === start.x && event.clientY === start.y) return;
+    function handlePointerDown(event) {
+        const cell = cellOf(event.target);
+        if (event.button !== 0 || !cell) return;
+        // A press in the text box moves its caret.
+        if (editing && sameCell(editing.cell, cell)) return;
+        // On a touch screen, tapping the chosen cell again edits it in the
+        // cell bar, above the keyboard.
+        if (event.pointerType === "touch" && sameCell(focus, cell) && isEditable(layout, cell)) {
+            // No emulated mouse events after the tap, which would take the
+            // focus back from the cell bar.
+            event.preventDefault();
+            onAction("editInBar", cell);
+            return;
+        }
+        if (editing) commitAndMove(null);
+        if (event.shiftKey && selection) {
             choose(cell, true);
-        },
-        onPointerUp: () => {
-            dragging.current = false;
-        },
-        onDoubleClick: () => {
-            if (isEditable(layout, cell)) onStartEdit(cell, read(cell), "edit");
-        },
-        // Tabbing into the sheet chooses the cell it lands on. A click has
-        // already chosen (and may have moved the choice, as the + column does),
-        // so the browser's own focus goes back to the chosen cell.
-        onFocus: (event) => {
-            if (event.target !== event.currentTarget || sameCell(focus, cell)) return;
-            if (!focus) {
-                choose(cell);
-                return;
-            }
-            const table = event.currentTarget.closest("table");
-            requestAnimationFrame(() =>
-                table?.querySelector(`[data-cell="${cellId(focus)}"]`)?.focus(),
-            );
-        },
-    });
+            return;
+        }
+        const kind = cellKind(layout, cell);
+        if (kind === "add" || kind === "folded") {
+            choose(cell);
+            onAction(kind === "add" ? "add" : "unfold", cell);
+            return;
+        }
+        if (kind === "title" && cell.column.startsWith("task:")) onAction("selectColumn", cell);
+        else if (kind === "name") onAction("selectRow", cell);
+        else choose(cell);
+        dragging.current =
+            event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY } : false;
+    }
 
-    // A cell's text with a tooltip: why it was refused, or that its student
-    // asked about it. A cell without a score still has room to point at.
-    const withTip = (cell, content) => {
-        const tip = errorOf(cell) || (hasQuestion(cell) && QUESTION_TIP);
-        if (!tip) return content;
-        return (
-            <Tooltip>
-                <TooltipTrigger render={<span className="block min-h-5 truncate" />}>
-                    {content}
-                </TooltipTrigger>
-                <TooltipContent>{tip}</TooltipContent>
-            </Tooltip>
+    // Dragging selects a block, but only when the mouse itself moves: a click
+    // that scrolls its cell into view slides other cells under it.
+    function handlePointerOver(event) {
+        const start = dragging.current;
+        if (!start || !selection) return;
+        if (event.clientX === start.x && event.clientY === start.y) return;
+        const cell = cellOf(event.target);
+        if (cell && !sameCell(focus, cell)) choose(cell, true);
+    }
+
+    function handleDoubleClick(event) {
+        const cell = cellOf(event.target);
+        if (!cell || !isEditable(layout, cell) || sameCell(editing?.cell, cell)) return;
+        onStartEdit(cell, read(cell), "edit");
+    }
+
+    // Tabbing into the sheet chooses the cell it lands on. A click has already
+    // chosen (and may have moved the choice, as the + column does), so the
+    // browser's own focus goes back to the chosen cell.
+    function handleFocus(event) {
+        if (!event.target.hasAttribute("data-cell")) return;
+        const cell = cellOf(event.target);
+        if (sameCell(focus, cell)) return;
+        if (!focus) {
+            choose(cell);
+            return;
+        }
+        requestAnimationFrame(() =>
+            tableRef.current?.querySelector(`[data-cell="${cellId(focus)}"]`)?.focus(),
         );
-    };
+    }
 
-    const grid = {
-        layout,
-        focus,
-        tabStop,
-        selected,
-        editing,
-        errorOf,
-        unsaved,
-        historyOf,
-        hasQuestion,
-        labelOf,
-        pointer,
+    const editor = editing && {
+        kind: cellKind(layout, editing.cell),
+        label: editing.label,
+        text: editing.text,
         onDraft,
-        commitAndMove,
-        committing,
-        columns,
-        colors,
-        sortBy,
-        styled,
-        termIndex,
-        passingGrade,
-        read,
-        present,
-        menuItems,
-        addLabel,
-        groupMenu,
-        withTip,
+        onBlur: () => {
+            if (!committing.current) commitAndMove(null);
+        },
     };
 
     return (
-        <table
-            ref={tableRef}
-            role="grid"
-            aria-label={`${termLabel} sheet`}
-            aria-multiselectable="true"
-            className="border-separate border-spacing-0 type-small select-none"
-            onKeyDown={handleKeyDown}
-        >
-            <RecordHeadings grid={grid} />
-            <tbody>
-                {rows.length === 0 && (
-                    <tr>
-                        <td
-                            colSpan={layout.columns.length}
-                            className="px-3 py-4 text-muted-foreground"
-                        >
-                            Students show here once they join the class.
-                        </td>
-                    </tr>
-                )}
-                {rows.map((row, index) => (
-                    <RecordRow key={row.entry.id} grid={grid} row={row} index={index} />
-                ))}
-            </tbody>
-            <RecordFooter grid={grid} footers={footers} outcomesNote={outcomesNote} />
-        </table>
+        <>
+            <table
+                ref={tableRef}
+                role="grid"
+                aria-label={`${termLabel} sheet`}
+                aria-multiselectable="true"
+                aria-colcount={total}
+                // Every row there is: the groups', the sheet's own, "Official
+                // grades only." (or that no one has joined) and the note.
+                aria-rowcount={
+                    above + layout.rows.length + 1 + (outcomesNote && rows.length ? 1 : 0)
+                }
+                // Its columns' widths alone decide how wide it is.
+                className="w-0 table-fixed border-separate border-spacing-0 type-small select-none"
+                onKeyDown={handleKeyDown}
+                onPointerDown={handlePointerDown}
+                onPointerOver={handlePointerOver}
+                onPointerUp={() => {
+                    dragging.current = false;
+                }}
+                onDoubleClick={handleDoubleClick}
+                onFocus={handleFocus}
+            >
+                <colgroup>
+                    {layout.columns.map((column) => (
+                        <col
+                            key={column.key}
+                            className={getColumnWidth(column, columns, footers.outcomes)}
+                        />
+                    ))}
+                </colgroup>
+                <RecordHeadings
+                    layout={layout}
+                    columns={columns}
+                    headings={headings}
+                    parts={parts}
+                    colors={colors}
+                    sortBy={sortBy}
+                    menu={menu}
+                    focus={focus}
+                    tabStop={tabStop}
+                    bounds={bounds}
+                    editor={editor}
+                    draft={draft}
+                />
+                <tbody>
+                    {rows.length === 0 && (
+                        <tr aria-rowindex={above + layout.rows.length + 1}>
+                            <td colSpan={total} className="px-3 py-4 text-muted-foreground">
+                                <span className="sticky left-3 w-fit">
+                                    Students show here once they join the class.
+                                </span>
+                            </td>
+                        </tr>
+                    )}
+                    {rowParts.map((part) => {
+                        if (!("index" in part)) {
+                            return (
+                                <tr key={`gap-${part.from}`} aria-hidden="true">
+                                    <td
+                                        colSpan={total}
+                                        className="record-gap p-0"
+                                        style={{ "--record-gap": part.to - part.from }}
+                                    />
+                                </tr>
+                            );
+                        }
+                        const row = rows[part.index];
+                        const place = firstStudent + part.index;
+                        const isFocused = focus?.row === row.id;
+                        const isInBlock =
+                            bounds !== null && place >= bounds.top && place <= bounds.bottom;
+                        return (
+                            <RecordRow
+                                key={row.id}
+                                layout={layout}
+                                row={row}
+                                parts={parts}
+                                rowIndex={above + place + 1}
+                                passingGrade={passingGrade}
+                                chosen={isFocused ? focus.column : null}
+                                tabStop={tabStop.row === row.id ? tabStop.column : null}
+                                from={isInBlock ? bounds.left : -1}
+                                to={isInBlock ? bounds.right : -1}
+                                editor={isFocused ? editor : null}
+                                draft={isFocused ? draft : null}
+                            />
+                        );
+                    })}
+                </tbody>
+                <RecordFooter
+                    layout={layout}
+                    footers={footers}
+                    note={outcomesNote}
+                    parts={parts}
+                    rowIndex={above + firstFooter + 1}
+                    focus={isInFooter ? focus : null}
+                    bounds={bounds !== null && bounds.bottom >= firstFooter ? bounds : null}
+                />
+            </table>
+            <DropdownMenu handle={menu}>
+                {({ payload }) =>
+                    payload && (
+                        <MenuItems
+                            items={
+                                payload.group ? groupMenu(payload.group) : menuItems(payload.cell)
+                            }
+                        />
+                    )
+                }
+            </DropdownMenu>
+        </>
     );
 }

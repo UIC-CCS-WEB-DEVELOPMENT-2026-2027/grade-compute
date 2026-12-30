@@ -1,295 +1,324 @@
 // The class record sheet's header rows, kept in view (spec/roles/professor.md
 // §5, §11): the rule's criteria as groups with Computed and Attendance beside
-// them, then the Number of items and task rows, each heading with its menu.
+// them, then the Number of items and task rows, each heading with its ▾ menu.
+// A heading is drawn again only when something it shows changes.
+import { memo } from "react";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { RecordCell } from "@/features/professor/components/RecordCell";
-import { cellKind } from "@/features/professor/lib/recordGrid";
-import { CELL, GROUP_TONE, NAME_CELL, TASK_BAR } from "@/features/professor/lib/recordStyles";
+import { RecordTip } from "@/features/professor/components/RecordTip";
+import { cellKind, isEditable, sameCell } from "@/features/professor/lib/recordGrid";
+import {
+    CELL,
+    COMPUTED_CELL,
+    GROUP_LINE,
+    GROUP_NAME,
+    NAME_CELL,
+} from "@/features/professor/lib/recordStyles";
 import { cn } from "@/lib/utils";
 
-// A heading's ▾ menu. items: [{ label, onSelect, destructive, note }].
-function HeaderMenu({ label, items }) {
-    if (!items.length) return null;
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger
-                render={
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        tabIndex={-1}
-                        aria-label={label}
-                        className="ml-auto shrink-0"
-                        onPointerDown={(event) => event.stopPropagation()}
-                    />
-                }
-            >
-                <ChevronDownIcon aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <MenuItems items={items} />
-        </DropdownMenu>
-    );
-}
+const ATTENDANCE_KINDS = new Set(["session", "absences", "status"]);
+const isAttendance = ({ kind, key }) => ATTENDANCE_KINDS.has(kind) || key === "add-session";
 
-function MenuItems({ items }) {
-    return (
-        <DropdownMenuContent align="start" className="w-auto">
-            <DropdownMenuGroup>
-                {items.map((item) =>
-                    item.note ? (
-                        <DropdownMenuLabel key={item.label} className="max-w-56 font-normal">
-                            {item.label}
-                        </DropdownMenuLabel>
-                    ) : (
-                        <DropdownMenuItem
-                            key={item.label}
-                            variant={item.destructive ? "destructive" : "default"}
-                            onClick={item.onSelect}
-                        >
-                            {item.label}
-                        </DropdownMenuItem>
-                    ),
-                )}
-            </DropdownMenuGroup>
-        </DropdownMenuContent>
-    );
-}
+// The aria-sort of the heading the rows were last sorted by.
+const sortedBy = (sortBy, by) =>
+    sortBy?.by === by ? (sortBy.descending ? "descending" : "ascending") : undefined;
 
-// grid: what RecordGrid knows.
-export function RecordHeadings({ grid }) {
-    const {
-        layout,
-        columns,
-        colors,
-        sortBy,
-        styled,
-        read,
-        withTip,
-        menuItems,
-        addLabel,
-        groupMenu,
-    } = grid;
-    const headingCell = (row, column) => {
-        const cell = { row, column: column.key };
-        const kind = cellKind(layout, cell);
-        if (!kind) {
-            return (
-                <th
-                    key={column.key}
-                    className={cn(CELL, styled(column).tone ?? "bg-card", styled(column).line)}
+// A heading's ▾. Every ▾ opens the sheet's one menu (menu: its handle), which
+// shows what payload names: a cell, or a group. It shows while its heading is
+// pointed at or chosen; always: it always shows.
+function MenuButton({ menu, label, payload, always = false, className }) {
+    return (
+        <DropdownMenuTrigger
+            handle={menu}
+            payload={payload}
+            render={
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    tabIndex={-1}
+                    aria-label={label}
+                    className={cn(
+                        "shrink-0 text-record-muted-foreground tap:size-control-sm",
+                        !always &&
+                            "opacity-0 group-focus-within/heading:opacity-100 group-hover/heading:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
+                        className,
+                    )}
+                    onPointerDown={(event) => event.stopPropagation()}
                 />
-            );
-        }
-        if (column.kind === "name") {
-            return (
-                <RecordCell
-                    grid={grid}
-                    key={column.key}
-                    cell={cell}
-                    as="th"
-                    scope="row"
-                    className={cn(NAME_CELL, "z-30 bg-muted font-semibold")}
-                >
-                    <span className="flex items-center gap-1">
-                        {row === "title" ? "Task" : "Number of items"}
-                        {row === "title" && (
-                            <HeaderMenu label="Sorting by name" items={menuItems(cell)} />
-                        )}
-                    </span>
-                </RecordCell>
-            );
-        }
-        if (kind === "add") {
-            return (
-                <RecordCell
-                    grid={grid}
-                    key={column.key}
-                    cell={cell}
-                    as="th"
-                    scope="col"
-                    aria-label={addLabel(column)}
-                    title={addLabel(column)}
-                    className={cn(
-                        "w-8 min-w-8 cursor-pointer bg-secondary px-0 text-center",
-                        styled(column).line,
-                    )}
-                >
-                    <PlusIcon aria-hidden="true" className="mx-auto size-4" />
-                </RecordCell>
-            );
-        }
-        if (kind === "folded") {
-            const name = column.source?.leafName ?? "computed";
-            return (
-                <RecordCell
-                    grid={grid}
-                    key={column.key}
-                    cell={cell}
-                    as="th"
-                    scope="col"
-                    aria-label={`Show the ${name} columns`}
-                    className={cn(
-                        "w-10 min-w-10 cursor-pointer bg-muted px-0 text-center",
-                        styled(column).line,
-                    )}
-                >
-                    <span aria-hidden="true">…</span>
-                </RecordCell>
-            );
-        }
-        const text = read(cell);
-        const deleted = column.deleted && row === "title";
-        const menu = row === "title" ? menuItems(cell) : [];
-        return (
-            <RecordCell
-                grid={grid}
-                key={column.key}
-                cell={cell}
-                as="th"
-                scope="col"
-                aria-sort={
-                    row === "title" &&
-                    sortBy &&
-                    column.source?.kind === "term" &&
-                    sortBy.by === "grade"
-                        ? sortBy.descending
-                            ? "descending"
-                            : "ascending"
-                        : row === "title" &&
-                            sortBy &&
-                            column.kind === "absences" &&
-                            sortBy.by === "absences"
-                          ? sortBy.descending
-                              ? "descending"
-                              : "ascending"
-                          : undefined
-                }
-                tone={styled(column).tone ?? "bg-card"}
-                className={cn(
-                    "max-w-32 font-semibold",
-                    row === "items" && "font-normal",
-                    column.kind === "task" && "w-20 min-w-20",
-                    row === "title" && column.kind === "task" && TASK_BAR[styled(column).colour],
-                    styled(column).line,
-                    deleted && "text-record-muted-foreground line-through",
-                )}
-            >
-                <span className="flex items-center gap-1">
-                    <span className="truncate" title={text}>
-                        {withTip(cell, text)}
-                    </span>
-                    {deleted && <span className="sr-only"> (deleted when you save)</span>}
-                    {menu.length > 0 && <HeaderMenu label={`Menu for ${text}`} items={menu} />}
-                </span>
-            </RecordCell>
-        );
-    };
+            }
+        >
+            <ChevronDownIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+    );
+}
 
-    const groupRows = columns.groupRows.map((cells, level) => (
-        <tr key={`group-${level}`}>
+// The groups' rows, one for each level of the rule. columns: getSheetColumns.
+const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, menu }) {
+    const { depth, computedCollapsed } = columns;
+    const placeOf = (test) => layout.columns.findIndex(test) + 1;
+    const attendance = layout.columns.filter(isAttendance).length;
+    const heading = cn(CELL, "group/heading bg-muted text-left font-semibold");
+    return columns.groupRows.map((groups, level) => (
+        <tr key={level} aria-rowindex={level + 1}>
             {level === 0 && (
                 <th
                     scope="col"
-                    rowSpan={columns.depth}
-                    aria-sort={
-                        sortBy?.by === "name"
-                            ? sortBy.descending
-                                ? "descending"
-                                : "ascending"
-                            : undefined
-                    }
-                    className={cn(CELL, NAME_CELL, "z-30 bg-muted font-semibold")}
+                    rowSpan={depth}
+                    aria-colindex={1}
+                    aria-sort={sortedBy(sortBy, "name")}
+                    className={cn(CELL, NAME_CELL, "z-30 font-semibold")}
                 >
                     Student
                 </th>
             )}
-            {cells.map((group) => (
+            {groups.map((group) => (
                 <th
                     key={group.id}
                     scope="colgroup"
                     colSpan={group.colSpan}
                     rowSpan={group.rowSpan}
+                    // After the names, and counted from 1.
+                    aria-colindex={group.start + 2}
                     className={cn(
-                        CELL,
-                        "bg-card font-semibold",
-                        GROUP_TONE[colors.get(group.id)],
-                        group.collapsed && "px-0",
+                        heading,
+                        GROUP_LINE[colors.get(group.id)],
+                        group.collapsed && "px-0 text-center",
                     )}
                 >
-                    <span className="flex items-center gap-1">
-                        <span className="truncate">{group.collapsed ? "" : group.name}</span>
-                        <HeaderMenu
+                    {group.collapsed ? (
+                        <MenuButton
+                            menu={menu}
+                            always
                             label={`Menu for the ${group.name} columns`}
-                            items={groupMenu(group)}
+                            payload={{ group }}
                         />
-                    </span>
+                    ) : (
+                        <span className={GROUP_NAME}>
+                            <span className="truncate" title={group.name}>
+                                {group.name}
+                            </span>
+                            <MenuButton
+                                menu={menu}
+                                label={`Menu for the ${group.name} columns`}
+                                payload={{ group }}
+                                className="tap:opacity-100"
+                            />
+                        </span>
+                    )}
                 </th>
             ))}
             {level === 0 && (
                 <th
                     scope="colgroup"
-                    rowSpan={columns.depth}
-                    colSpan={columns.computedCollapsed ? 1 : columns.computed.length}
-                    className={cn(
-                        CELL,
-                        "border-l-input bg-muted font-semibold",
-                        columns.computedCollapsed && "px-0",
+                    rowSpan={depth}
+                    colSpan={computedCollapsed ? 1 : columns.computed.length}
+                    aria-colindex={placeOf(
+                        ({ kind, key }) => kind === "computed" || key === "fold:computed",
                     )}
+                    className={cn(heading, computedCollapsed && "px-0 text-center")}
                 >
-                    <span className="flex items-center gap-1">
-                        <span className="truncate">
-                            {columns.computedCollapsed ? "" : "Computed"}
-                        </span>
-                        <HeaderMenu
+                    <span className={computedCollapsed ? undefined : GROUP_NAME}>
+                        {!computedCollapsed && <span>Computed</span>}
+                        <MenuButton
+                            menu={menu}
+                            always={computedCollapsed}
                             label="Menu for the computed columns"
-                            items={groupMenu({
-                                id: "computed",
-                                name: "computed",
-                                collapsed: columns.computedCollapsed,
-                            })}
+                            payload={{
+                                group: {
+                                    id: "computed",
+                                    name: "computed",
+                                    collapsed: computedCollapsed,
+                                },
+                            }}
+                            className="tap:opacity-100"
                         />
                     </span>
                 </th>
             )}
-            {level === 0 && layout.columns.some((column) => column.kind === "absences") && (
+            {level === 0 && attendance > 0 && (
                 <th
                     scope="colgroup"
-                    rowSpan={columns.depth}
-                    colSpan={
-                        layout.columns.filter(
-                            (column) =>
-                                ["session", "absences", "status"].includes(column.kind) ||
-                                column.key === "add-session",
-                        ).length
-                    }
-                    className={cn(CELL, "border-l-input bg-record-attendance font-semibold")}
+                    rowSpan={depth}
+                    colSpan={attendance}
+                    aria-colindex={placeOf(isAttendance)}
+                    className={heading}
                 >
-                    Attendance
+                    <span className={GROUP_NAME}>Attendance</span>
                 </th>
             )}
         </tr>
     ));
+});
 
-    const headerRows = layout.rows
-        .filter((row) => row === "items" || row === "title")
-        .map((row) => (
-            <tr key={row}>{layout.columns.map((column) => headingCell(row, column))}</tr>
-        ));
+// One cell of the Number of items or task row. text, label, hasMenu and the
+// rest of what it shows: getHeadingCells'. active: the chosen cell is in its
+// column.
+const HeadingCell = memo(function HeadingCell({
+    layout,
+    row,
+    index,
+    text,
+    label,
+    hasMenu,
+    active,
+    sorted,
+    menu,
+    ...info
+}) {
+    const column = layout.columns[index];
+    const cell = { row, column: column.key };
+    const kind = cellKind(layout, cell);
+    if (!kind) return <td className={cn(CELL, "bg-card")} />;
 
+    const shared = { as: "th", cell, index, readOnly: !isEditable(layout, cell), ...info };
+    if (kind === "add" || kind === "folded") {
+        return (
+            <RecordCell
+                {...shared}
+                scope="col"
+                aria-label={label}
+                title={label}
+                className={cn(
+                    "cursor-pointer px-0 text-center text-record-muted-foreground hover:bg-secondary hover:text-primary",
+                    kind === "add" ? "bg-card" : "bg-muted",
+                )}
+            >
+                {kind === "add" ? (
+                    <PlusIcon aria-hidden="true" className="mx-auto size-4" />
+                ) : (
+                    <span aria-hidden="true">…</span>
+                )}
+            </RecordCell>
+        );
+    }
+    const isTitle = row === "title";
+    const isName = column.kind === "name";
+    const name = isName ? (isTitle ? "Task" : "Number of items") : text;
+    const deleted = column.deleted && isTitle;
+    return (
+        <RecordCell
+            {...shared}
+            scope={isName ? "row" : "col"}
+            aria-sort={sorted}
+            className={cn(
+                "group/heading font-normal",
+                isName && cn(NAME_CELL, "z-30"),
+                isTitle ? "bg-muted text-left font-semibold" : !isName && "text-right tabular-nums",
+                !isTitle && !isName && (kind === "computed" ? COMPUTED_CELL : "bg-card"),
+                isTitle && active && !isName && !deleted && "bg-border",
+                (deleted || (!isTitle && !isName)) && "text-record-muted-foreground",
+                deleted && "line-through",
+            )}
+        >
+            <span className={cn("flex items-center", !isTitle && !isName && "justify-end")}>
+                <span className="truncate" title={name}>
+                    <RecordTip error={info.error}>{name}</RecordTip>
+                </span>
+                {deleted && <span className="sr-only"> (deleted when you save)</span>}
+                {hasMenu && (
+                    <MenuButton
+                        menu={menu}
+                        label={isName ? "Sorting by name" : `Menu for ${name}`}
+                        payload={{ cell }}
+                        className={
+                            isName
+                                ? "ml-auto tap:opacity-100"
+                                : "absolute top-1/2 right-0.5 -translate-y-1/2 bg-card tap:invisible tap:group-focus-within/heading:visible tap:group-focus-within/heading:delay-300 tap:aria-expanded:visible"
+                        }
+                    />
+                )}
+            </span>
+        </RecordCell>
+    );
+});
+
+// layout: getGridLayout. columns: getSheetColumns. headings: getHeadingCells.
+// parts: the columns to draw (getColumnSegments). colors: each criterion's
+// colour number. sortBy: the sort the rows were last put in, or null. menu: the
+// sheet's menu handle. focus, tabStop, bounds, editor and draft: RecordGrid's.
+export function RecordHeadings({
+    layout,
+    columns,
+    headings,
+    parts,
+    colors,
+    sortBy,
+    menu,
+    focus,
+    tabStop,
+    bounds,
+    editor,
+    draft,
+}) {
+    const headerRows = layout.rows.filter((row) => row === "items" || row === "title");
+    const sortOf = (column) => {
+        if (column.source?.kind === "term") return sortedBy(sortBy, "grade");
+        return column.kind === "absences" ? sortedBy(sortBy, "absences") : undefined;
+    };
     return (
         <thead className="sticky top-0 z-20">
-            {groupRows}
-            {headerRows}
+            <GroupRows
+                layout={layout}
+                columns={columns}
+                colors={colors}
+                sortBy={sortBy}
+                menu={menu}
+            />
+            {headerRows.map((row, place) => (
+                <tr key={row} aria-rowindex={columns.depth + place + 1}>
+                    {parts.map((part) => {
+                        if (!("index" in part)) {
+                            return (
+                                <td
+                                    key={`gap-${part.from}`}
+                                    colSpan={part.to - part.from}
+                                    aria-hidden="true"
+                                    className="bg-muted"
+                                />
+                            );
+                        }
+                        const column = layout.columns[part.index];
+                        const cell = { row, column: column.key };
+                        const chosen = sameCell(focus, cell);
+                        const {
+                            text,
+                            label,
+                            menu: hasMenu,
+                            error,
+                            unsaved,
+                        } = headings[row][column.key];
+                        return (
+                            <HeadingCell
+                                key={column.key}
+                                layout={layout}
+                                row={row}
+                                index={part.index}
+                                text={chosen && draft !== null ? draft : text}
+                                label={label}
+                                hasMenu={hasMenu}
+                                error={error}
+                                unsaved={unsaved}
+                                menu={menu}
+                                active={focus?.column === column.key}
+                                sorted={row === "title" ? sortOf(column) : undefined}
+                                chosen={chosen}
+                                tabStop={sameCell(tabStop, cell)}
+                                selected={
+                                    bounds !== null &&
+                                    place >= bounds.top &&
+                                    place <= bounds.bottom &&
+                                    part.index >= bounds.left &&
+                                    part.index <= bounds.right
+                                }
+                                editor={chosen ? editor : null}
+                            />
+                        );
+                    })}
+                </tr>
+            ))}
         </thead>
     );
 }
