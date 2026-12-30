@@ -28,8 +28,9 @@ answered.
 
 - enter their guardian details: name, relationship (for example Mother, Guardian) and email, for
   each parent or guardian (the guardian details way uses them)
-- press "Create a link code". The code (8 letters and digits) is shown once, with when
-  it expires (48 hours later). A new code replaces the old one
+- press "Create a link". It shows, once, a QR code, the link with **Copy link**, and the link code (8
+  letters and digits) for typing, with when they expire (48 hours later). All three are the same code:
+  it works once, and a new one replaces it
 - see each link and request: the parent's name and email, and whether it is waiting for them or
   linked
 
@@ -40,8 +41,13 @@ the API's own messages:
 
 | Way | Line | Fields |
 | --- | --- | --- |
-| **Link code** | "Ask the student to create a link code in their CompUGrade settings and give it to you." | **Relationship**, **Link code** |
+| **Link code** | "Ask the student to create a link in their CompUGrade settings. Open it, or type its code here." | **Relationship**, **Link code** |
 | **Guardian details** | "Use the student's student number, and your name and email exactly as the student entered them in their guardian details." | **Relationship**, **Student number**, **Your full name**, **Your email** |
+
+**A student's link** (`/link`) fills in the code. Someone signed out registers, with Parent already
+chosen, or logs in, and then finds "Link a student" with the code in it. A signed-in parent goes
+straight there. Any other account sees "This link is for a parent's account. Log out, then open it
+again." The code stays in the browser: it follows the # in the address, so no server or log sees it.
 
 - **A link code** that is wrong, expired or used: "This code isn't valid. Ask the student for a new
   one." A used code stops working.
@@ -70,7 +76,8 @@ the API's own messages:
 
 1. **The student agrees.** Making a link code and giving it to the parent is the student's
    agreement, so a right code links at once. A request made with the guardian details waits for the
-   student, in Settings, "Parents and guardians": "*Name* asks to see your official grades as your
+   student. A notice above their subjects, in both views, says so, with **Review**, which opens
+   Settings, "Parents and guardians": "*Name* asks to see your official grades as your
    *relationship*.", with **Allow** and **Decline**. **Allow** links them at once. **Decline** ends
    the request, and the parent sees "This request wasn't approved."; only a link code works after that.
 2. **Once linked**, the parent sees the student, and the student sees the parent under "Parents
@@ -171,6 +178,7 @@ in Simple view it uses the grade shown on the card (F29).
 | --- | --- |
 | `/parent` | Linked students, and "Link a student" |
 | `/parent/students/:studentId` | One student's subjects, and a subject's official grades |
+| `/link` | A student's link; opens registration, Log In or Students |
 | `/settings` | Settings (F14) |
 | `/help` | Help (F30) |
 
