@@ -413,14 +413,14 @@ lands in `backend/storage/logs/laravel.log`.
 | V2 | Create Account: choose the notice in "I have read the Privacy Notice and agree to it." | It opens in a new tab. What was typed is still there |
 | V3 | Log in with an account that hasn't agreed, and open any address | "Before you continue", with the notice in short and in full. A student is asked "How old are you?" too. Your account still offers Download, Delete and Log Out (not Delete for a professor) |
 | V4 | There, tick the box and choose Continue | The address you asked for opens. It isn't asked again |
-| V5 | Create a student account with **Under 18** and a parent's email | "Waiting for your parent or guardian", with that email and the date the link stops working. No other screen opens. The email "A student needs your agreement" arrives and names nobody |
+| V5 | Create a student account with **Under 18** and a parent's email | "Waiting for your parent or guardian", with that email, the date the link stops working and the date the account is deleted if they don't agree. No other screen opens. The email "A student needs your agreement" arrives and names nobody |
 | V6 | Create Account with Under 18 and the student's own email as the parent's | "Use your parent's or guardian's own email, not yours." |
 | V7 | Where the site can't send emails, choose Under 18 | "This site can't send emails, so it can't ask your parent or guardian." |
-| V8 | Send again, or Use another email | "We sent a new link. The old one doesn't work any more." |
+| V8 | Send again, then Use another email | "We sent a new link. The old one doesn't work any more.", then the new email in place of the old one |
 | V9 | Open the emailed link in another browser | "A student needs your agreement" with the student's name. The address becomes `/consent`, without the key |
 | V10 | Choose I agree with nothing filled in | A message under the name, the relationship and the box |
 | V11 | Fill them in and choose I agree | "Thank you". The student's account opens by itself within half a minute, or on coming back to its tab |
-| V12 | Open the same link again and take the agreement back (confirm) | "Your answer is saved". The student sees "Your parent or guardian didn't agree", with the date the account is deleted (30 days on), and can ask again |
+| V12 | Open the same link again and take the agreement back (confirm) | "Your answer is saved". The student sees "Your parent or guardian didn't agree", with the date the account is deleted (30 days on), and can ask again. Asking keeps that date, and only an agreement cancels it |
 | V13 | Choose I don't agree for an account that was never used | The new account is deleted at once |
-| V14 | Open a used, old or made-up link | "This link doesn't work any more. Ask the student to send a new one." |
+| V14 | Open a used, old or made-up link, then reload the page of a link that works | "This link doesn't work any more. Ask the student to send a new one.", then "Open the link in our email again. This page needs it." |
 | V15 | As a student whose parent agreed: Settings › Account › Privacy, I'm 18 now | They agree themselves, and the parent's link stops working |

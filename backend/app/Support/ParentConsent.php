@@ -26,17 +26,30 @@ class ParentConsent
     /** How many emails one account can have sent, and one address can get: [how many, seconds]. */
     private const LIMITS = ['quarter' => [3, 15 * 60], 'day' => [10, 24 * 60 * 60]];
 
+    /** How many emails one IP address can have sent, whichever accounts ask. */
+    private const IP_LIMITS = ['day' => [50, 24 * 60 * 60]];
+
     /**
      * Emails a new link, which replaces the student's old one. Run it in a transaction:
      * if the email can't be sent (503) or too many were (429), nothing is kept.
+     *
+     * After a refusal the account's last day stays as it was: only an agreement takes it
+     * away. The link ends before it, so linkWorks() never outlives the account.
      */
     public static function ask(User $student, string $email, bool $isNewAccount = false): void
     {
+        $lastDay = $isNewAccount ? null : $student->parentalConsent?->delete_after;
+        abort_if($lastDay?->lte(now()) ?? false, 409, 'This account is about to be deleted.');
+
         self::countEmail("account|$student->id");
         self::countEmail("email|$email");
+        self::countEmail('ip|'.request()->ip(), self::IP_LIMITS);
 
         $token = Str::random(64);
         $until = now()->addDays(self::DAYS);
+        if ($lastDay?->lte($until)) {
+            $until = $lastDay->copy()->subSecond();
+        }
         $student->forceFill(['is_minor' => true, 'privacy_accepted_at' => null, 'privacy_notice_version' => null])->save();
         $student->setRelation('parentalConsent', ParentalConsent::updateOrCreate(['user_id' => $student->id], [
             'parent_email' => $email,
@@ -47,9 +60,9 @@ class ParentConsent
             'agreed_at' => null,
             'notice_version' => null,
             'refused_at' => null,
-            'delete_after' => $isNewAccount ? $until : null,
+            'delete_after' => $isNewAccount ? $until : $lastDay,
         ]));
-        SendNow::to($email, new ParentConsentMail(self::url($token)));
+        SendNow::to($email, new ParentConsentMail(self::url($token), (int) ceil(now()->diffInDays($until))));
     }
 
     /** The request a link belongs to, if the link works. */
@@ -93,7 +106,11 @@ class ParentConsent
 
                 return;
             }
-            $consent->update(['refused_at' => now(), 'delete_after' => now()->addDays(self::DAYS_AFTER_REFUSAL)]);
+            // A second refusal doesn't move the day the first one set.
+            $consent->update([
+                'refused_at' => now(),
+                'delete_after' => $consent->delete_after ?? now()->addDays(self::DAYS_AFTER_REFUSAL),
+            ]);
         });
     }
 
@@ -114,9 +131,9 @@ class ParentConsent
     }
 
     /** Counted before it is checked, so two requests sent at once can't both fit. */
-    private static function countEmail(string $whose): void
+    private static function countEmail(string $whose, array $limits = self::LIMITS): void
     {
-        foreach (self::LIMITS as $name => [$most, $seconds]) {
+        foreach ($limits as $name => [$most, $seconds]) {
             $key = "parent-consent:$name|$whose";
             if (RateLimiter::increment($key, $seconds) > $most) {
                 RateLimiter::decrement($key, $seconds);

@@ -12,7 +12,7 @@
 // view, which only a student's screens follow: isSimpleView).
 import { useSyncExternalStore } from "react";
 import { isFresh, loadShared, peekCached } from "@/services/apiCache";
-import { getSession, subscribeSession } from "@/services/auth";
+import { getSession, isConsentMissing, subscribeSession } from "@/services/auth";
 import { fetchProfile } from "@/services/profile";
 
 // The profile's read, shared with Settings (useApiData(["profile"])). A fresh
@@ -105,7 +105,8 @@ function onSessionChange() {
         if (status === "signedOut") readFor = null;
         return;
     }
-    if (readFor === user.id) return;
+    // The API keeps the profile back until the account agrees (F31).
+    if (isConsentMissing(user) || readFor === user.id) return;
     readFor = user.id;
     readProfile().then(
         (profile) => {

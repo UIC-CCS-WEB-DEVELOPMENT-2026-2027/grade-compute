@@ -187,6 +187,22 @@ describe("while a parent or guardian is asked", () => {
         expect(screen.queryByLabelText(PARENT_EMAIL)).toBeNull();
     });
 
+    it("says when the account is deleted, if it is", async () => {
+        await openApp({ ...WAITING, deletedOn: "2026-12-01T02:00:00.000000Z" });
+        await title("Waiting for your parent or guardian");
+        expect(
+            screen.getByText(
+                "This account is deleted on Dec 1, 2026, unless your parent or guardian agrees.",
+            ),
+        ).toBeTruthy();
+    });
+
+    it("says nothing of that for an account that stays", async () => {
+        await openApp(WAITING);
+        await title("Waiting for your parent or guardian");
+        expect(screen.queryByText(/is deleted on/)).toBeNull();
+    });
+
     it("says that the link has ended", async () => {
         await openApp({ ...WAITING, consentUntil: "2026-11-01T02:00:00.000000Z" });
         await title("Waiting for your parent or guardian");

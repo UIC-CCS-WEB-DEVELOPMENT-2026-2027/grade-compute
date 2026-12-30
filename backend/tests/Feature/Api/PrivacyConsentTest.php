@@ -4,6 +4,7 @@
 // who has to agree, what an account can do until then, the parent's or guardian's link,
 // and when an account that nobody agreed to goes away.
 
+use App\Http\Middleware\CountTriesFirst;
 use App\Mail\ParentConsentMail;
 use App\Models\Enrolment;
 use App\Models\ParentalConsent;
@@ -99,7 +100,8 @@ describe('registering', function () {
             ->assertJsonPath('data.consent', 'waiting')
             ->assertJsonPath('data.isMinor', true)
             ->assertJsonPath('data.parentEmail', 'rosa@example.com')
-            ->assertJsonPath('data.consentUntil', now()->addDays(14)->toJSON());
+            ->assertJsonPath('data.consentUntil', now()->addDays(14)->toJSON())
+            ->assertJsonPath('data.deletedOn', now()->addDays(14)->toJSON());
 
         $user = User::firstWhere('email', 'ana@student.edu');
         $token = ($this->token)();
@@ -221,7 +223,8 @@ describe('an account made before', function () {
         expect($this->student->fresh())->not->toBeNull()
             ->and($this->student->enrolments()->count())->toBe(1);
         // The link has ended, and can be sent again.
-        ($this->ask)()->assertOk()->assertJsonPath('data.consentUntil', now()->addDays(14)->toJSON());
+        ($this->ask)()->assertOk()->assertJsonPath('data.consentUntil', now()->addDays(14)->toJSON())
+            ->assertJsonMissingPath('data.deletedOn');
     });
 
     it('closes when the parent refuses, and is deleted 30 days later', function () {
@@ -243,22 +246,54 @@ describe('an account made before', function () {
             ->and(Enrolment::withEnded()->count())->toBe(0);
     });
 
-    it('can ask someone else after a refusal', function () {
+    it('can ask someone else after a refusal, and stays once they agree', function () {
         ($this->ask)();
         ($this->answer)('refuse');
+        $deletedOn = now()->addDays(30);
+        $this->travel(10)->days();
         ($this->ask)(['parentEmail' => 'jose@example.com'])->assertOk()
             ->assertJsonPath('data.consent', 'waiting')
             ->assertJsonPath('data.parentEmail', 'jose@example.com')
-            ->assertJsonMissingPath('data.deletedOn');
+            ->assertJsonPath('data.deletedOn', $deletedOn->toJSON());
 
+        ($this->agree)()->assertNoContent();
         $this->travel(40)->days();
         $this->artisan('model:prune');
-        expect($this->student->fresh())->not->toBeNull();
+        expect(($this->consentOf)($this->student))->toBe('given');
+    });
 
-        // It was used before, so another refusal gives it 30 days again.
-        ($this->ask)(['parentEmail' => 'jose@example.com']);
+    it('is still deleted 30 days after a refusal when nobody agrees', function () {
+        ($this->ask)();
+        ($this->answer)('refuse');
+        $this->travel(5)->days();
+        ($this->ask)(['parentEmail' => 'jose@example.com'])->assertOk();
         ($this->answer)('refuse')->assertNoContent();
         expect(($this->consentOf)($this->student))->toBe('refused');
+        ($this->ask)(['parentEmail' => 'lito@example.com'])->assertOk();
+
+        $this->travel(24)->days();
+        $this->artisan('model:prune');
+        expect($this->student->fresh())->not->toBeNull();
+        $this->travel(1)->days();
+        $this->artisan('model:prune');
+        expect($this->student->fresh())->toBeNull();
+    });
+
+    it('gets a link after a refusal that ends before the account goes', function () {
+        ($this->ask)();
+        ($this->answer)('refuse');
+        $deletedOn = now()->addDays(30);
+        $this->travel(20)->days();
+        ($this->ask)()->assertOk()->assertJsonPath('data.consentUntil', $deletedOn->copy()->subSecond()->toJSON());
+        Mail::sent(ParentConsentMail::class)->last()->assertSeeInText('This link works for 10 days.');
+
+        // Refused in that last stretch too, the account isn't taken for a new one.
+        ($this->answer)('refuse')->assertNoContent();
+        expect(($this->consentOf)($this->student))->toBe('refused');
+
+        $this->travel(10)->days();
+        ($this->ask)()->assertConflict()->assertJsonPath('message', 'This account is about to be deleted.');
+        Mail::assertSentCount(2);
     });
 
     it("can't pass the parent by turning 18 while it waits or after a refusal", function () {
@@ -336,6 +371,30 @@ describe('a new account', function () {
         $this->travel(16)->minutes();
         ($this->ask)('last@example.com')->assertTooManyRequests();
         Mail::assertSentCount(10);
+    });
+
+    it('sends 50 a day from one address on the network, whoever asks', function () {
+        $this->withoutMiddleware(CountTriesFirst::class);
+        $register = function (int $n) {
+            $this->app['auth']->forgetGuards();
+
+            return ($this->registerMinor)(['email' => "s$n@student.edu", 'parentEmail' => "p$n@example.com"]);
+        };
+        // Ana's was the first.
+        foreach (range(2, 49) as $n) {
+            $register($n)->assertCreated();
+        }
+        // Asking from inside an account counts too.
+        $this->app['auth']->forgetGuards();
+        $this->flushSession()->actingAs(User::firstWhere('email', 's2@student.edu'))
+            ->postJson('/api/user/consent', ['isMinor' => true, 'parentEmail' => 'other@example.com'])->assertOk();
+
+        $register(51)->assertTooManyRequests()->assertHeader('Retry-After');
+        expect(User::firstWhere('email', 's51@student.edu'))->toBeNull();
+        Mail::assertSentCount(50);
+
+        $this->travel(1)->days();
+        $register(51)->assertCreated();
     });
 
     it('sends no more to one email, whoever asks', function () {

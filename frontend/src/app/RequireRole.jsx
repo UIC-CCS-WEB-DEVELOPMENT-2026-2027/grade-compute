@@ -16,7 +16,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChooseNewPassword } from "@/features/auth/components/ChooseNewPassword";
 import { useSession } from "@/hooks/useSession";
-import { loadSession } from "@/services/auth";
+import { isConsentMissing, loadSession } from "@/services/auth";
 import { PageLoading } from "./PageLoading";
 import { homeFor } from "./roles";
 
@@ -64,8 +64,7 @@ export function RequireRole({ roles, children }) {
         );
     }
     if (user.mustChangePassword) return <ChooseNewPassword />;
-    // An older API, during a deploy, says nothing about consent.
-    if (user.consent && user.consent !== "given") {
+    if (isConsentMissing(user)) {
         return (
             <Suspense fallback={<PageLoading />}>
                 <ConsentFirst user={user} />

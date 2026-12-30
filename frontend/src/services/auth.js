@@ -244,6 +244,12 @@ export function replaceUser(user) {
     if (session.user?.id === user.id) setSession({ ...session, user });
 }
 
+// Whether the API answers nothing else until the account agrees to the Privacy
+// Notice (F31). An older API, during a deploy, says nothing about consent.
+export function isConsentMissing(user) {
+    return Boolean(user.consent) && user.consent !== "given";
+}
+
 let refreshing = null;
 
 // Asks again who is signed in, with the screen as it is: something changed
@@ -316,7 +322,10 @@ export function dismissRefusal() {
 // (RequireStudent) sends the user to sign in and back.
 onSessionExpired(() => setSession(SIGNED_OUT));
 
-onConsentNeeded(refreshUser);
+// Not when the screen says so already: asking again would change nothing.
+onConsentNeeded(() => {
+    if (session.user && !isConsentMissing(session.user)) refreshUser();
+});
 
 // The API refused a request because another account is signed in by now: this
 // tab shows that one.
