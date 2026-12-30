@@ -1045,6 +1045,13 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: owner decision, 2026-12-24 (`docs/proposals/ui-redesign.md` §10): Simple view invites younger students, and the privacy review (T-JM-27) covers minors only for parent links. Related to T-JM-48. Before Simple view is promoted to elementary schools
 - Done when: to be specified with the owner, checked against the Data Privacy Act and the National Privacy Commission's guidance: whether a student under 18 can agree to the privacy notice themselves or a parent or the school must, how the app learns that a student is under 18 without collecting more than it needs, and what happens to accounts that already exist
 
+### T-JM-206 · A school collects its students' consent
+
+- State: proposed
+- Areas: to be set with its spec (likely auth, backend-api, backend-data with LOCK-data; SPEC.md with LOCK-spec)
+- Spec: owner decision, 2026-12-30: a second way for students under 18, after T-JM-128, where a parent or guardian agrees by email. It needs a school that takes part, so also after T-JM-35 (how a client school is set up)
+- Done when: to be specified with the owner: a school gets the parents' or guardians' consent itself, on paper for example, and gives its students a code to register with; what the school signs and keeps, who can make and stop a code, and what happens when a parent takes the consent back
+
 ### T-JM-161 · Students accept an invitation to a class, and leaving one keeps its records
 
 - State: done in PR #347
