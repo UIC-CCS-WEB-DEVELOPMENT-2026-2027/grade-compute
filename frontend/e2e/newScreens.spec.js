@@ -3,7 +3,7 @@
 // Subject Detail (F7), and Parents and guardians in Settings (F14). Each test signs in a student of its own,
 // made with testData.js, so none of them goes past the API's limits.
 import { expect, test } from "@playwright/test";
-import { addSubject, signIn } from "./helpers.js";
+import { addSubject, signIn, signInTo } from "./helpers.js";
 import {
     addOwnTasks,
     createParentRequest,
@@ -105,10 +105,13 @@ test("Subject Detail lists the official score changes, newest first", async ({ p
 });
 
 test("Settings manages parents and guardians", async ({ page }) => {
-    const email = await signInAs(page, "Guardians Student");
+    // Before signing in: the Dashboard reads the requests too, and Settings reuses
+    // its answer for 30 seconds (services/apiCache.js).
+    const email = createStudent("Guardians Student");
     createParentRequest(email, "Rosa Allowed");
     createParentRequest(email, "Ben Declined");
     createParentRequest(email, "Lito Removed", "approved");
+    await signInTo(page, email, "/student/dashboard");
 
     await page.goto("/settings");
     await page.getByRole("tab", { name: "Account", exact: true }).click();
