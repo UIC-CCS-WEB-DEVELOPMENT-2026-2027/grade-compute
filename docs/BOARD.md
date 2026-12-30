@@ -35,7 +35,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-190 · Your next step on the Standard Dashboard
 
-- State: todo
+- State: claimed by June-05 on 2026-12-31, branch Manla_feat-next-step
 - Areas: dashboard; `frontend/src/lib/simpleView.js` (`getNextStep`, shared by both views); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F2. The wording goes through the protocol first (LOCK-spec). The page says "Your subjects, progress, and next step." and shows no next step; Simple view's Home does (F29)
 - Done when:
