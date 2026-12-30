@@ -43,7 +43,10 @@ Every endpoint goes through these checks, in order:
 1. **Signed in** (`auth:sanctum`), except the guest endpoints in §5.1. Otherwise 401.
 2. **Account status:** an account that `mustChangePassword` can call only
    `GET /api/user`, `PUT /api/user/password` and `POST /api/logout`; anything else gets 403 with
-   "Choose a new password to continue." A `deactivated` account can't sign in.
+   "Choose a new password to continue." A `deactivated` account can't sign in. An account without
+   consent (`SPEC.md` §6) can call only `GET /api/user`, `POST /api/logout`,
+   `POST /api/user/consent`, `GET /api/user/export`, `DELETE /api/user` and `PUT /api/user/password`;
+   anything else gets 403 with "Agree to the Privacy Notice to continue."
 3. **Role:** each endpoint below names the roles that may call it. Another role gets 403.
 4. **Confirmed email** (T-JM-177): the endpoints that connect an account to other people need one;
    without it, 403 with "Confirm your email to do this." They are `POST /api/user/verification`,
@@ -72,6 +75,8 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 wrong tries per code (T-JM-177) | `POST /api/register/email-code/check`, `POST /api/user/email-code/check` |
 | 3 every 15 minutes and 10 a day per email, and 10 a minute and 50 a day per IP address, whether or not an account exists (T-JM-125) | `POST /api/forgot-password` |
 | 10 a minute per IP address (T-JM-125) | `POST /api/reset-password` |
+| 3 every 15 minutes and 10 a day, per account and per parent's email (T-JM-128) | the emails to a parent or guardian |
+| 10 a minute per IP address (T-JM-128) | every `/api/consent` endpoint |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
 | 5 a minute and 20 a day per user | `POST /api/user/verification` (T-JM-171) |
@@ -123,7 +128,7 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171); `privacyAccepted`, `isMinor` (students) and `parentEmail` (a student under 18) (T-JM-128) | 201, the user, `active` and signed in | 422: F1's and F31's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
 | `GET /api/register/options` | anyone | — | `{professorCode, emailCode}`: whether the site has a professor code (T-JM-171), and whether it confirms emails (T-JM-177) | — |
 | `POST /api/register/email-code` | guest | `email` | `{email, confirmed}`: a code was sent, or `confirmed` when the email needs none (T-JM-177) | 404 when the site sends no emails; 422: F1's email messages; 503 (§4) |
 | `POST /api/register/email-code/check` | the browser that asked for the code | `code` | `{email, confirmed: true}`. The session remembers it, and `POST /api/register` with that email makes a confirmed account (T-JM-177) | 404 as above; 422: F1's code messages |
@@ -133,7 +138,11 @@ are caught before a request is sent.
 | `POST /api/forgot-password` | guest | `email` | `{email}`, whether or not an account uses it, before the link is sent (T-JM-125) | 404 when the site sends no emails; 422: "Email is required.", "Enter a valid email address." |
 | `POST /api/reset-password` | guest | `email`, `token`, `password`, `passwordConfirmation` | 204. Every session of the account is signed out, `mustChangePassword` is cleared and the email is confirmed (T-JM-125) | 422: `token`: "This link has expired or was already used."; F1's password rules |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code). Also `consent` (`given`, `needed`, `waiting` or `refused`), `isMinor` and, while it waits, `parentEmail` and `consentUntil` (T-JM-128) | — |
+| `POST /api/user/consent` | signed in | `privacyAccepted`, `isMinor` (students), `parentEmail` (a student under 18) | the user. For a student under 18, the link was sent (T-JM-128) | 422: F31's messages; 503 (§4) |
+| `POST /api/consent/check` | anyone | `token` | the student's name, and when a parent or guardian agreed, if they did (T-JM-128) | 422: "This link doesn't work any more. Ask the student to send a new one." |
+| `POST /api/consent/agree` | anyone | `token`, `name`, `relationship`, `accepted` | 204 (T-JM-128) | 422: the same, "Full name is required.", "Relationship is required." and the box's message |
+| `POST /api/consent/refuse` | anyone | `token` | 204. Also takes an agreement back (T-JM-128) | 422: the same |
 | `POST /api/user/verification` | professor | `professorCode` | the user, now verified (T-JM-171) | 404 when the site has no code; 422: "This professor code isn't right." |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
 
