@@ -16,15 +16,34 @@ use App\Models\User;
 use App\Support\OfficialScores;
 use App\Support\PrivacyConsent;
 use App\Support\WeeklyEmail;
+use GuzzleHttp\Client as HttpClient;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\MailManager;
+use Illuminate\Mail\Transport\ResendTransport;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
+use Resend\Client as ResendClient;
+use Resend\Exceptions\ErrorException;
+use Resend\Transporters\HttpTransporter;
+use Resend\ValueObjects\ApiKey;
+use Resend\ValueObjects\Transporter\BaseUri;
+use Resend\ValueObjects\Transporter\Headers;
 use Symfony\Component\Mailer\Exception\TransportException;
 
 uses(RefreshDatabase::class);
 
 const CHOOSE_WHAT = 'Choose what this parent can get.';
 const STOP_LINK_WRONG = "This link doesn't work. Turn the emails off in Settings.";
+
+/** What sending throws when Resend answers that it won't. */
+function refusedByResend(): TransportException
+{
+    return new TransportException('refused', 0, new ErrorException(['message' => 'refused', 'name' => 'daily_quota_exceeded', 'statusCode' => 429]));
+}
 
 beforeEach(function () {
     $this->withHeader('Origin', 'http://localhost:5173');
@@ -331,7 +350,7 @@ describe('when something goes wrong', function () {
         Exceptions::fake();
         $tries = 0;
         Mail::shouldReceive('to->send')->twice()->andReturnUsing(function () use (&$tries) {
-            throw_if(++$tries === 1, new TransportException('down'));
+            throw_if(++$tries === 1, refusedByResend());
         });
 
         expect(WeeklyEmail::send())->toBe(1);
@@ -343,10 +362,40 @@ describe('when something goes wrong', function () {
     it('stops after three failures in a row', function () {
         collect(range(1, 5))->each(fn () => ($this->family)());
         Exceptions::fake();
-        Mail::shouldReceive('to->send')->times(3)->andThrow(new TransportException('down'));
+        Mail::shouldReceive('to->send')->times(3)->andThrow(refusedByResend());
 
         expect(WeeklyEmail::send())->toBe(0);
         expect(Profile::whereNotNull('grades_emailed_at')->count())->toBe(0);
+    });
+
+    it('tries again only when the email surely did not go out', function (Throwable|Response $answer, bool $triesAgain) {
+        [$parent] = ($this->family)();
+        Exceptions::fake();
+        // The real client and transport, with this in place of Resend's answer.
+        Mail::swap(new MailManager($this->app));
+        Mail::extend('resend', fn () => new ResendTransport(new ResendClient(new HttpTransporter(
+            new HttpClient(['handler' => new MockHandler([$answer])]),
+            BaseUri::from('api.resend.com'),
+            Headers::withAuthorization(ApiKey::from('re_test')),
+        ))));
+        config(['mail.default' => 'resend']);
+
+        expect(WeeklyEmail::send())->toBe(0);
+        expect($parent->profile->refresh()->grades_emailed_at === null)->toBe($triesAgain);
+        Exceptions::assertReportedCount(1);
+    })->with([
+        'Resend says no' => [fn () => new Response(429, ['Content-Type' => 'application/json'], '{"statusCode":429,"name":"daily_quota_exceeded","message":"No more today."}'), true],
+        'no answer in time' => [fn () => new ConnectException('timed out', new Request('POST', 'emails')), false],
+        'an answer that can\'t be read' => [fn () => new Response(502, ['Content-Type' => 'text/html'], '<h1>Bad gateway</h1>'), false],
+    ]);
+
+    it('tries again when the email could not be made', function () {
+        [$parent] = ($this->family)();
+        Exceptions::fake();
+        Mail::shouldReceive('to->send')->once()->andThrow(new RuntimeException('no such view'));
+
+        expect(WeeklyEmail::send())->toBe(0);
+        expect($parent->profile->refresh()->grades_emailed_at)->toBeNull();
     });
 
     it('leaves out a parent another run marked meanwhile', function () {

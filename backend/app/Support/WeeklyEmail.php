@@ -9,6 +9,8 @@ use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
+use Resend\Exceptions\ErrorException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Throwable;
 
 /**
@@ -56,7 +58,9 @@ class WeeklyEmail
                 $failuresInARow = 0;
             } catch (Throwable $e) {
                 report($e);
-                self::mark($profile, $now, $last);
+                if (self::surelyNotSent($e)) {
+                    self::mark($profile, $now, $last);
+                }
                 $failed[] = $profile->user_id;
                 $failuresInARow++;
             }
@@ -110,6 +114,15 @@ class WeeklyEmail
             ->whereColumn('scores.official_scored_at', '>', 'parent_links.weekly_email_agreed_at')
             ->where(fn (Builder $score) => $score->whereNull('profiles.grades_emailed_at')
                 ->orWhereColumn('scores.official_scored_at', '>', 'profiles.grades_emailed_at'));
+    }
+
+    /**
+     * Resend said no, or was never asked. Without an answer that can be read (it was
+     * late, say) the email may be on its way, and the parent mustn't get it again.
+     */
+    private static function surelyNotSent(Throwable $e): bool
+    {
+        return ! $e instanceof TransportExceptionInterface || $e->getPrevious() instanceof ErrorException;
     }
 
     private static function hasRoomToday(): bool
