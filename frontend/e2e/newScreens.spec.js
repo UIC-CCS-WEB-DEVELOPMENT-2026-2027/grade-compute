@@ -132,8 +132,10 @@ test("Settings manages parents and guardians", async ({ page }) => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Yes, remove" }).click();
     await expect(request("Lito Removed")).toHaveCount(0);
 
-    // A link code, shown once.
-    await section.getByRole("button", { name: "Create a link code" }).click();
+    // A link for a parent, shown once: a QR code, the link and the code.
+    await section.getByRole("button", { name: "Create a link" }).click();
+    await expect(section.getByRole("img", { name: "QR code of the link" })).toBeVisible();
+    await expect(section.getByText(/\/link#code=[A-Z0-9]{8}$/)).toBeVisible();
     await expect(section.getByText(/^[A-Z0-9]{8}$/)).toBeVisible();
     await expect(section.getByText(/^Works until /)).toBeVisible();
 
