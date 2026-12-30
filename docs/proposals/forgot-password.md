@@ -1,7 +1,7 @@
 # Forgotten password by email (T-JM-125)
 
-**Status:** the approach was approved by the owner on 2026-12-30. This design and the spec text in
-§7 wait for approval. The spec text then needs a second yes before it is written (`AGENTS.md` §2).
+**Status:** the owner approved this design and the spec text in §7 on 2026-12-30, and that demo accounts
+get links too. The spec text needs a second yes before it is written (`AGENTS.md` §2).
 
 ## 1. Why
 
@@ -58,8 +58,9 @@ link**, which opens step 2.
   Using it confirms the email, since only its owner could open the link.
   - **Accepted risk:** if someone mistyped their email when registering, its real owner can take that
     account over.
-- **Demo and `@qa.test` accounts get none.** The demo emails are public and may be real strangers'
-  addresses, so a link could hand a demo account to one of them.
+- **Demo and `@qa.test` accounts are treated like every other** (owner decision, 2026-12-30). Their
+  domains don't exist (checked in public DNS the same day), so no stranger can read the link. The email
+  bounces.
 - **A deactivated account** gets the link and can change its password, but stays deactivated: Log In
   then says "This account is deactivated. Contact your school."
 - **A temporary password** is replaced too, and nothing asks to change it again.
@@ -123,7 +124,7 @@ checked once by hand with a real email.
    >   - The link works once, for 60 minutes. A newer link, or any other change of the password, ends it.
    >   - The new password signs the account out everywhere, replaces a temporary one, and is followed by
    >     an email that says it was changed. A deactivated account stays deactivated.
-   >   - The app never says whether an email has an account. Demo and `@qa.test` accounts get no link.
+   >   - The app never says whether an email has an account.
 4. **Before:** "A password reset by email isn't built yet (T-JM-125)."
    **After:** "`account:temporary-password` is for someone who can't open their email: the others reset
    their password themselves (F1)."
