@@ -1561,7 +1561,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-181 · Update Vite, and measure everything the first page loads
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_chore-update-vite
+- State: done in PR #367
 - Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps; `frontend/vite.config.js`; `frontend/scripts/check-bundle-size.mjs`); docs (`docs/LOAD_PERFORMANCE.md` §5)
 - Spec: owner approved, 2026-12-30, with the 680 kB limit. Vite 8.4 packs the first page's files into one, which fails the size check (Dependabot's PR #361); the check saw only 238 kB of the 639 kB the first page loaded. An approved package updated; no new dependency and no spec change
 - Done when:
@@ -1758,7 +1758,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-181 since 2026-12-30
+- State: free
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
