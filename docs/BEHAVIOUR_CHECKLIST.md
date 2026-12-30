@@ -192,6 +192,10 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | I12 | Official tasks in step 3 | Shown as "18 / 20 official", locked |
 | I13 | Chart and "How this is calculated" | The plan chart shows the dotted plan line. The details section expands and collapses |
 | I14 | A sandbox for a subject that isn't yours | "Sandbox unavailable", "This subject is not available for your account." |
+| I15 | Whole course, under step 3 | "What final grade do you want?" starts on 75, the rule's passing grade. Each term says its grade and "done" or "so far", or "No scores yet". Then "You need an average of …% in Prelim, Midterm, and Finals." |
+| I16 | Whole course: type 60, 99 and 120, each with Enter | The answer follows the goal: needed, "You've already reached …" or "… is out of reach. The highest final grade you can still get is …%." 120: "Enter a final grade from 0 to 100." and the last goal comes back. After a reload it is 75 again |
+| I17 | Whole course: "Use as my Prelim target" | The Prelim target and the result card take the grade needed, and "Your Prelim target is …%." shows beside the button. It is kept after a reload. The button isn't there for a term that is done |
+| I18 | The sandbox of a class with one term | No Whole course section |
 
 ## J. Grade Rules (`/student/rules`)
 

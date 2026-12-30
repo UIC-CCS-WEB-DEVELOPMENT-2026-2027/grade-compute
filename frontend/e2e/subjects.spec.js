@@ -155,4 +155,30 @@ test.describe("a new student", () => {
             /\?term=midterm$/,
         );
     });
+
+    // The goal for the final grade isn't saved; the target it sets is (F9,
+    // T-JM-193).
+    test("plans the whole course from the sandbox", async ({ page }) => {
+        await register(page, { name: "Course Student", email: newEmail("course") });
+        await addSubject(page, "E2E193");
+        await page.getByRole("link", { name: "Open E2E193" }).click();
+        await page.getByRole("link", { name: "Target grade sandbox" }).click();
+
+        const course = page.getByRole("region", { name: "Whole course" });
+        const goal = course.getByLabel("What final grade do you want?");
+        await expect(goal).toHaveValue("75");
+        await expect(course).toContainText(
+            "You need an average of 75% in Prelim, Midterm, and Finals.",
+        );
+        await goal.fill("82.5");
+        await goal.press("Enter");
+        await expect(course).toContainText("You need an average of 82.5%");
+
+        await course.getByRole("button", { name: "Use as my Prelim target" }).click();
+        await expect(page.getByText("Saving…")).toBeVisible();
+        await expect(page.getByText("Saving…")).toHaveCount(0);
+        await page.reload();
+        await expect(page.getByLabel("Prelim target grade")).toHaveValue("82.5");
+        await expect(goal).toHaveValue("75");
+    });
 });
