@@ -122,13 +122,14 @@ describe("getInitialRuleId", () => {
 
     it("skips a rule the student can no longer use", () => {
         const rules = makeApiRules();
-        const [enrolment] = makeApiEnrolments();
-        enrolment.rule = { ...enrolment.rule, id: 9 };
-        expect(getInitialRuleId([enrolment], rules)).toBe(1);
+        const [older] = makeApiEnrolments();
+        const latest = { ...older, id: 102, rule: { ...older.rule, id: 9 } };
+        expect(getInitialRuleId([latest, older], rules)).toBe(1);
+        expect(getInitialRuleId([latest], rules)).toBeNull();
     });
 
-    it("falls back to the first rule, then to null", () => {
-        expect(getInitialRuleId([], makeApiRules())).toBe(1);
+    it("chooses none when no rule was used before, so the student does", () => {
+        expect(getInitialRuleId([], makeApiRules())).toBeNull();
         expect(getInitialRuleId([], [])).toBeNull();
         expect(getInitialRuleId(undefined, undefined)).toBeNull();
     });
