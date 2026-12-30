@@ -177,7 +177,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-186 · The sandbox counts a score typed just before it opens
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_fix-sandbox-fresh-score
+- State: done in PR #376
 - Areas: sandbox (`frontend/src/pages/student/TargetGradeSandboxPage.jsx` and its test); shared (`frontend/src/hooks/useApiData.js`, `frontend/src/services/apiCache.js` and their tests)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). A bug, no spec change: F9, `spec/api.md` §6. Typing a score on Subject Detail and pressing "Target grade sandbox" straight away opens the sandbox on the copy from before the score, and it stays that way until a reload (6 of 6 tries at 375 and 1440). The score itself is saved
 - Done when:
