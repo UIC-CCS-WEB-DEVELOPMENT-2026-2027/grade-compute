@@ -26,6 +26,9 @@ class ParentConsent
     /** How many emails one account can have sent, and one address can get: [how many, seconds]. */
     private const LIMITS = ['quarter' => [3, 15 * 60], 'day' => [10, 24 * 60 * 60]];
 
+    /** How many emails one IP address can have sent, whichever accounts ask. */
+    private const IP_LIMITS = ['day' => [50, 24 * 60 * 60]];
+
     /**
      * Emails a new link, which replaces the student's old one. Run it in a transaction:
      * if the email can't be sent (503) or too many were (429), nothing is kept.
@@ -40,6 +43,7 @@ class ParentConsent
 
         self::countEmail("account|$student->id");
         self::countEmail("email|$email");
+        self::countEmail('ip|'.request()->ip(), self::IP_LIMITS);
 
         $token = Str::random(64);
         $until = now()->addDays(self::DAYS);
@@ -127,9 +131,9 @@ class ParentConsent
     }
 
     /** Counted before it is checked, so two requests sent at once can't both fit. */
-    private static function countEmail(string $whose): void
+    private static function countEmail(string $whose, array $limits = self::LIMITS): void
     {
-        foreach (self::LIMITS as $name => [$most, $seconds]) {
+        foreach ($limits as $name => [$most, $seconds]) {
             $key = "parent-consent:$name|$whose";
             if (RateLimiter::increment($key, $seconds) > $most) {
                 RateLimiter::decrement($key, $seconds);

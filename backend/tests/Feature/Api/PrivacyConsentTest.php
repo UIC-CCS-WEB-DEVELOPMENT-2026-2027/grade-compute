@@ -4,6 +4,7 @@
 // who has to agree, what an account can do until then, the parent's or guardian's link,
 // and when an account that nobody agreed to goes away.
 
+use App\Http\Middleware\CountTriesFirst;
 use App\Mail\ParentConsentMail;
 use App\Models\Enrolment;
 use App\Models\ParentalConsent;
@@ -370,6 +371,30 @@ describe('a new account', function () {
         $this->travel(16)->minutes();
         ($this->ask)('last@example.com')->assertTooManyRequests();
         Mail::assertSentCount(10);
+    });
+
+    it('sends 50 a day from one address on the network, whoever asks', function () {
+        $this->withoutMiddleware(CountTriesFirst::class);
+        $register = function (int $n) {
+            $this->app['auth']->forgetGuards();
+
+            return ($this->registerMinor)(['email' => "s$n@student.edu", 'parentEmail' => "p$n@example.com"]);
+        };
+        // Ana's was the first.
+        foreach (range(2, 49) as $n) {
+            $register($n)->assertCreated();
+        }
+        // Asking from inside an account counts too.
+        $this->app['auth']->forgetGuards();
+        $this->flushSession()->actingAs(User::firstWhere('email', 's2@student.edu'))
+            ->postJson('/api/user/consent', ['isMinor' => true, 'parentEmail' => 'other@example.com'])->assertOk();
+
+        $register(51)->assertTooManyRequests()->assertHeader('Retry-After');
+        expect(User::firstWhere('email', 's51@student.edu'))->toBeNull();
+        Mail::assertSentCount(50);
+
+        $this->travel(1)->days();
+        $register(51)->assertCreated();
     });
 
     it('sends no more to one email, whoever asks', function () {
