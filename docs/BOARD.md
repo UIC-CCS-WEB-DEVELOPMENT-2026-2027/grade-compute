@@ -1048,6 +1048,18 @@ spec, and adds React screens and the API endpoints behind them.
   - without an email key (local computers, CI) nothing changes
   - the setup steps are written down; Pest and component tests cover it; the screens are checked at 375, 768, 1024 and 1440
 
+### T-JM-182 · Emails for the demo and QA accounts go to one real inbox
+
+- State: todo
+- Areas: backend-config (`AppServiceProvider.php`, `config/`, `.env.example`); backend-api (`backend/app/Support/`); `render.yaml`, `render.qa.yaml`; docs/qa/SETUP.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved the design, 2026-12-30, for both sites. `SPEC.md` §6, through the protocol. After T-JM-177, before T-JM-125's code: later features that send emails use it without code of their own
+- Done when:
+  - with `TEST_MAIL_TO` set, an email to a demo account, or on the test site to an `@qa.test` account, goes to that inbox instead, and its subject starts with the account's email
+  - without it, those emails aren't sent; every other email goes to its own address
+  - in production, demo accounts' emails have a daily limit of their own
+  - these accounts still count as confirmed
+  - the setup steps are written down; Pest tests cover each case
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
