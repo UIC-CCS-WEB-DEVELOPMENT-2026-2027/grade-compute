@@ -130,11 +130,14 @@ export function AddSubjectForm({
                             aria-describedby={
                                 fieldErrors.computationRuleId
                                     ? "computation-rule-error"
-                                    : "computation-rule-formula"
+                                    : selectedRule && "computation-rule-formula"
                             }
                             onChange={(event) => chooseRule(Number(event.target.value))}
                             className="w-full bg-card"
                         >
+                            {!computationRuleId && (
+                                <NativeSelectOption value="">Choose a rule</NativeSelectOption>
+                            )}
                             {rules.map((rule) => (
                                 <NativeSelectOption key={rule.id} value={rule.id}>
                                     {rule.ruleName}

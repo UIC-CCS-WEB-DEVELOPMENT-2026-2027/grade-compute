@@ -13,9 +13,13 @@ on:
 permissions:
     contents: read
 
+# A new push to a pull request cancels its older run. On main every push gets a run that
+# finishes, one after another: Render deploys the API only from a commit whose checks
+# passed, so a cancelled run would skip its deploy (docs/qa/SETUP.md section 10).
 concurrency:
     group: ci-${{ github.ref }}
-    cancel-in-progress: true
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 jobs:
     checks:

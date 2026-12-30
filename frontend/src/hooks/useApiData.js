@@ -12,6 +12,10 @@
 //   change follow each other, it reads at once after the first, then at most
 //   every 5 seconds, and once more after the last (spec/api.md §6). A failed
 //   one keeps the data, and the page says so (StaleNotice).
+// snapshot: for a screen that changes the data as the user types, where a
+//   later read would put older values back. It waits for the saves on their
+//   way, shows nothing older while it waits, and isn't read again after a
+//   write. If its read fails, the last answer shows and the page says so.
 //
 // Returns { data, error, isLoading, isSlow, reload, setData }:
 //   isLoading  nothing to show yet (show a Skeleton)
@@ -22,12 +26,19 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import axios from "axios";
 import { DATA_CHANGED_EVENT, SLOW_AFTER_MS } from "@/services/api";
-import { isChanged, isFresh, loadShared, peekCached } from "@/services/apiCache";
+import {
+    isChanged,
+    isFresh,
+    isWriting,
+    loadShared,
+    peekCached,
+    whenWritesFinish,
+} from "@/services/apiCache";
 import { addStaleRead } from "@/services/staleReads";
 
 const REFRESH_EVERY_MS = 5_000;
 
-export function useApiData(key, load, { live = true } = {}) {
+export function useApiData(key, load, { live = true, snapshot = false } = {}) {
     const keyText = key === null ? null : JSON.stringify(key);
     const [version, setVersion] = useState(0);
     const request = keyText === null ? null : `${keyText}#${version}`;
@@ -44,7 +55,9 @@ export function useApiData(key, load, { live = true } = {}) {
     // screen, and another read follows.
     const outdatedRequest = useRef(null);
     const currentRequest = useRef(request);
-    const hasData = useRef(false);
+    // What the screen shows now, which can be the kept answer of a read that is
+    // still on its way.
+    const shown = useRef({ key: null, data: undefined });
     const runLoad = useEffectEvent((signal) => load(signal));
 
     useEffect(() => {
@@ -66,31 +79,45 @@ export function useApiData(key, load, { live = true } = {}) {
             }));
         };
 
-        if (forcedRequest.current !== request && isFresh(requestKey)) {
-            Promise.resolve().then(() => finish({ data: peekCached(requestKey) }));
-            return () => {
-                active = false;
-            };
-        }
+        let timer = null;
+        let release = () => {};
+        const waitForAnswer = () => {
+            timer ??= setTimeout(() => setSlowRequest(request), SLOW_AFTER_MS);
+        };
+        const read = () => {
+            if (forcedRequest.current !== request && isFresh(requestKey)) {
+                Promise.resolve().then(() => finish({ data: peekCached(requestKey) }));
+                return;
+            }
+            waitForAnswer();
+            const shared = loadShared(requestKey, (signal) => runLoad(signal));
+            release = shared.release;
+            shared.promise.then(
+                (data) => finish({ data }),
+                (error) => {
+                    if (!axios.isCancel(error)) finish({ error });
+                },
+            );
+        };
 
-        const timer = setTimeout(() => setSlowRequest(request), SLOW_AFTER_MS);
-        const shared = loadShared(requestKey, (signal) => runLoad(signal));
-        shared.promise.then(
-            (data) => finish({ data }),
-            (error) => {
-                if (!axios.isCancel(error)) finish({ error });
-            },
-        );
+        if (snapshot && isWriting()) {
+            waitForAnswer();
+            whenWritesFinish().then(() => {
+                if (active) read();
+            });
+        } else {
+            read();
+        }
 
         return () => {
             active = false;
             clearTimeout(timer);
-            shared.release();
+            release();
         };
-    }, [request]);
+    }, [request, snapshot]);
 
     useEffect(() => {
-        if (!live || keyText === null) return undefined;
+        if (!live || snapshot || keyText === null) return undefined;
         // While the timer runs, a refresh was made in the last 5 seconds.
         let timer = null;
         let isWaiting = false;
@@ -106,7 +133,7 @@ export function useApiData(key, load, { live = true } = {}) {
         function handleChange({ detail }) {
             if (!isChanged(keyText, detail.changed)) return;
             // Nothing on screen yet, or a write that can't be told apart: now.
-            if (timer === null || !detail.changed || !hasData.current) {
+            if (timer === null || !detail.changed || shown.current.data === undefined) {
                 refresh();
                 return;
             }
@@ -118,7 +145,7 @@ export function useApiData(key, load, { live = true } = {}) {
             clearTimeout(timer);
             window.removeEventListener(DATA_CHANGED_EVENT, handleChange);
         };
-    }, [live, keyText]);
+    }, [live, snapshot, keyText]);
 
     const reload = useCallback(() => {
         setVersion((value) => {
@@ -127,21 +154,29 @@ export function useApiData(key, load, { live = true } = {}) {
         });
     }, [keyText]);
     const setData = useCallback(
-        (update) =>
-            setResult((previous) => ({
-                ...previous,
-                data: typeof update === "function" ? update(previous.data) : update,
-            })),
-        [],
+        (update) => {
+            const { key: shownKey, data: shownData } = shown.current;
+            // A late answer about something the screen has moved on from.
+            if (shownKey !== keyText) return;
+            setResult((previous) => {
+                const current = previous.key === keyText ? previous.data : shownData;
+                const isUpdater = typeof update === "function";
+                // Nothing on screen to change: the answer on its way has it.
+                if (isUpdater && current === undefined) return previous;
+                return { ...previous, key: keyText, data: isUpdater ? update(current) : update };
+            });
+        },
+        [keyText],
     );
 
     const sameKey = keyText !== null && result.key === keyText;
-    const data = sameKey ? result.data : keyText === null ? undefined : peekCached(keyText);
+    const kept = keyText === null || snapshot ? undefined : peekCached(keyText);
+    const data = sameKey ? result.data : kept;
     const answered = result.request === request;
     const error = answered ? result.error : null;
     const isStale = Boolean(error) && data !== undefined;
     useEffect(() => {
-        hasData.current = data !== undefined;
+        shown.current = { key: keyText, data };
     });
     useEffect(() => (isStale ? addStaleRead(reload) : undefined), [isStale, reload]);
     return {

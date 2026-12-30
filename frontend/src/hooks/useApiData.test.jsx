@@ -5,7 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyDataChanged } from "@/services/api";
-import { forgetCache } from "@/services/apiCache";
+import { clearCache, finishWrite, forgetCache, startWrite } from "@/services/apiCache";
 import { useApiData } from "./useApiData.js";
 import { useStaleReads } from "./useStaleReads.js";
 
@@ -143,12 +143,105 @@ describe("useApiData", () => {
         expect(load).toHaveBeenCalledTimes(1);
     });
 
+    it("waits for a save on its way, and shows nothing older, for a snapshot", async () => {
+        const load = vi.fn().mockResolvedValueOnce("old").mockResolvedValue("new");
+        const other = renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(other.result.current.data).toBe("old"));
+
+        startWrite();
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await act(async () => {});
+        expect(result.current).toMatchObject({ isLoading: true, data: undefined });
+        expect(load).toHaveBeenCalledTimes(1);
+
+        // As a service does: the save's answer, then what it changed.
+        finishWrite();
+        notifyDataChanged([["enrolment", 1]]);
+        await waitFor(() => expect(result.current.data).toBe("new"));
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows no older answer while a snapshot is read again", async () => {
+        const next = deferred();
+        const load = vi.fn().mockResolvedValueOnce("old").mockReturnValueOnce(next.promise);
+        const first = renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(first.result.current.data).toBe("old"));
+        notifyDataChanged([["enrolment", 1]]);
+
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+        expect(result.current).toMatchObject({ isLoading: true, data: undefined });
+        await act(async () => next.resolve("new"));
+        expect(result.current).toMatchObject({ isLoading: false, data: "new" });
+    });
+
+    it("shows the last answer, with the error, when a snapshot can't be read", async () => {
+        const load = vi.fn().mockResolvedValueOnce("old").mockRejectedValue(new Error("offline"));
+        const first = renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(first.result.current.data).toBe("old"));
+        notifyDataChanged([["enrolment", 1]]);
+
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await waitFor(() => expect(result.current.error?.message).toBe("offline"));
+        expect(result.current).toMatchObject({ isLoading: false, data: "old" });
+    });
+
+    it("doesn't read a snapshot again after a write", async () => {
+        const load = vi.fn().mockResolvedValue("data");
+        renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+
+        act(() => notifyDataChanged());
+        await act(async () => {});
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
     it("replaces the data with setData", async () => {
         const { result } = renderHook(() => useApiData(["rules"], async () => [1]));
         await waitFor(() => expect(result.current.data).toEqual([1]));
 
         act(() => result.current.setData((rules) => [...rules, 2]));
         expect(result.current.data).toEqual([1, 2]);
+    });
+
+    it("updates the kept answer while a newer one is on its way", async () => {
+        const first = renderHook(() => useApiData(["enrolment", 1], async () => ["saved"]));
+        await waitFor(() => expect(first.result.current.data).toEqual(["saved"]));
+        first.unmount();
+        clearCache();
+
+        const answer = deferred();
+        const { result } = renderHook(() => useApiData(["enrolment", 1], () => answer.promise));
+        expect(result.current.data).toEqual(["saved"]);
+        act(() => {
+            result.current.setData((scores) => [...scores, "typed"]);
+            result.current.setData((scores) => [...scores, "typed next"]);
+        });
+        expect(result.current.data).toEqual(["saved", "typed", "typed next"]);
+
+        await act(async () => answer.resolve(["saved", "typed", "typed next", "newer"]));
+        expect(result.current.data).toEqual(["saved", "typed", "typed next", "newer"]);
+    });
+
+    it("leaves the next subject alone when an update for the last one comes late", async () => {
+        const answer = deferred();
+        const { result, rerender } = renderHook(
+            ({ id }) =>
+                useApiData(["enrolment", id], () => (id === 1 ? ["first"] : answer.promise)),
+            { initialProps: { id: 1 } },
+        );
+        await waitFor(() => expect(result.current.data).toEqual(["first"]));
+        const { setData } = result.current;
+
+        rerender({ id: 2 });
+        act(() => setData((scores) => [...scores, "late"]));
+        expect(result.current).toMatchObject({ data: undefined, isLoading: true });
+        act(() => setData(["first, as saved"]));
+        expect(result.current).toMatchObject({ data: undefined, isLoading: true });
+
+        await act(async () => answer.resolve(["second"]));
+        act(() => setData(["first, as saved"]));
+        expect(result.current.data).toEqual(["second"]);
     });
 
     it("is slow after 5 seconds without an answer", async () => {

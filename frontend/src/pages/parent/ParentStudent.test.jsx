@@ -253,4 +253,68 @@ describe("ParentStudent (T-JM-77)", () => {
             expect(screen.queryByText("Final")).toBeNull();
         });
     });
+
+    describe("the grade so far (T-JM-194)", () => {
+        const NOTE = "From the scores posted so far. It can still change.";
+        const subjects = (...data) => ({
+            "GET /parent/students/:id/enrolments": () => ({ data }),
+        });
+        const withStatus = (gradeStatus) => ({
+            ...SUBJECT,
+            class: { ...SUBJECT.class, gradeStatus },
+        });
+
+        it("names the overall grade so, and says it can change, until the release", async () => {
+            await renderAt("/parent/students/3?subject=7");
+            const tile = (await screen.findByText("Grade so far")).parentElement;
+            expect(within(tile).getByText("82%")).toBeTruthy();
+            expect(within(tile).getByText(NOTE)).toBeTruthy();
+            expect(screen.queryByText("Final grade")).toBeNull();
+        });
+
+        it.each(["under_review", "finalized"])("is the final grade once %s", async (status) => {
+            await renderAt("/parent/students/3?subject=7", subjects(withStatus(status)));
+            expect(await screen.findByText("Final grade")).toBeTruthy();
+            expect(screen.queryByText("Grade so far")).toBeNull();
+            expect(screen.queryByText(NOTE)).toBeNull();
+        });
+
+        it("never shows a grade of 0 for a subject with no score", async () => {
+            const empty = { ...SUBJECT, grades: { prelim: {}, midterm: {}, finals: {} } };
+            await renderAt("/parent/students/3?subject=7", subjects(empty));
+            const tile = (await screen.findByText("Grade so far")).parentElement;
+            expect(within(tile).getByText("—")).toBeTruthy();
+            expect(within(tile).getByText("No grades yet")).toBeTruthy();
+        });
+
+        it("names each grade in the list, but not one that can't be worked out", async () => {
+            const finalized = { ...withStatus("finalized"), id: 8 };
+            finalized.class = { ...finalized.class, subjectCode: "QA204" };
+            const bad = {
+                ...SUBJECT,
+                id: 9,
+                class: { ...SUBJECT.class, subjectCode: "QA205" },
+                rule: { ...SUBJECT.rule, criteria: { a: { id: "exam", name: "Exam" } } },
+            };
+            await renderAt("/parent/students/3", subjects(SUBJECT, finalized, bad));
+            const row = async (code) =>
+                within((await screen.findByText(`${code} Web Development`)).closest("li"));
+            expect((await row("QA203")).getByText("Grade so far")).toBeTruthy();
+            expect((await row("QA204")).getByText("Final grade")).toBeTruthy();
+            expect((await row("QA205")).getByText("Grading rule can't be read")).toBeTruthy();
+            expect((await row("QA205")).queryByText("Grade so far")).toBeNull();
+        });
+
+        it("says when a task with no score counts as zero", async () => {
+            const zero = {
+                ...SUBJECT,
+                rule: { ...SUBJECT.rule, settings: { emptyTasks: "zero" } },
+            };
+            await renderAt("/parent/students/3?subject=7&term=midterm", subjects(zero));
+            expect(
+                await screen.findByText("No score yet. It counts as 0 until there is one."),
+            ).toBeTruthy();
+            expect(screen.queryByText("No score yet")).toBeNull();
+        });
+    });
 });

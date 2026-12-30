@@ -132,8 +132,14 @@ api.interceptors.request.use(async (config) => {
     }
     if (!config.timeout) config.timeout = isHostAwake() ? API_TIMEOUT_MS : WAKING_TIMEOUT_MS;
     if (!isRead(config)) {
-        await ensureCsrfCookie();
+        // On its way from here, also while it waits for the cookie.
         startWrite();
+        try {
+            await ensureCsrfCookie();
+        } catch (error) {
+            finishWrite();
+            throw error;
+        }
     }
     return config;
 });

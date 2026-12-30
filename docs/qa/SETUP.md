@@ -212,6 +212,23 @@ Blueprint hasn't synced: choose it there by hand.
 few minutes the new front end talks to the old API. A change to both still has to work with the API's
 previous version, or be merged in two steps.
 
+**Several merges in a row** wait in line (T-JM-205): CI on `main` runs for one merge at a time, in the
+order they were merged, 3 to 4 minutes each. The API gets the last back-end change when its turn is
+over, so after five quick merges that can take 20 minutes. No run is cancelled, because Render deploys
+only a commit whose own checks passed, and only if it changes something in `backend/`. They run in
+order because Render's documentation doesn't say what it does when an older commit's checks finish
+last: it might put the older version back.
+
+**If a new feature gives an error only on the live site,** the API's deploy may have been skipped:
+
+1. On GitHub, open **Actions → CI** for `main`. If a run is still going or waiting, wait for it. If the
+   newest one failed, fix that first.
+2. On GitHub, open the `backend/` folder on `main`. The commit named above the files is the newest
+   back-end change; its page names its pull request.
+3. In Render, open **Events** for `compugrade-api` and `compugrade-qa-api`. The last deploy that went
+   live should be the merge of that pull request, or a later one.
+4. If it is older, choose **Manual Deploy → Deploy latest commit** for that service.
+
 **To deploy without waiting,** in an emergency: in Render, **Manual Deploy → Deploy latest commit**.
 
 ## 11. The professor code (T-JM-171)

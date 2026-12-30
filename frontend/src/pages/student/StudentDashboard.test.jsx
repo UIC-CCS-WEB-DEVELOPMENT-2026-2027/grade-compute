@@ -204,6 +204,37 @@ describe("adding a subject (F4)", () => {
         expect(screen.queryByText("New subject")).toBeNull();
     });
 
+    it("asks a student who hasn't used a rule yet to choose one", async () => {
+        const server = renderPage({
+            ...studentRoutes({ enrolments: [] }),
+            "POST /enrolments": () => ({ status: 201, data: { data: makeApiEnrolments()[0] } }),
+        });
+        await screen.findByText("No subjects yet");
+        fireEvent.click(screen.getByRole("button", { name: "+ Add subject" }));
+        await screen.findByRole("option", { name: "Standard IT Rule (70/30)" });
+        fill("Subject code", "it102");
+        fill("Subject name", "Data Structures");
+        fill("Professor", "Prof. Maria Santos");
+        const picker = screen.getByLabelText("Grading rule");
+        expect(picker.selectedOptions[0].textContent).toBe("Choose a rule");
+        expect(picker.getAttribute("aria-describedby")).toBeNull();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Subject" }));
+        });
+        expect(screen.getByText("Please choose a grading rule.")).toBeTruthy();
+        expect(document.activeElement).toBe(picker);
+        expect(server.callsTo("POST", "/enrolments")).toHaveLength(0);
+
+        fireEvent.change(picker, { target: { value: "1" } });
+        expect(screen.queryByText("Please choose a grading rule.")).toBeNull();
+        expect(within(picker).queryByText("Choose a rule")).toBeNull();
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Subject" }));
+        });
+        expect(server.callsTo("POST", "/enrolments")[0].body.computationRuleId).toBe(1);
+    });
+
     it("shows the API's message under its field", async () => {
         await openForm({
             "POST /enrolments": () => ({

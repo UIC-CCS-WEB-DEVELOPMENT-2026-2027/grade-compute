@@ -124,13 +124,27 @@ test("a linked parent reads a student's official subjects, read-only, and remove
     createParentLink(parent, studentEmail, "approved");
     await signInTo(page, parent, "/parent");
 
-    // The card: this semester's official subjects only, with the final grade so far.
+    // The card: this semester's official subjects only, with the grade so far and the
+    // new scores.
     const main = page.getByRole("main");
-    await expect(main.getByText("E2E501")).toBeVisible();
-    await expect(main.getByText("82.8%").first()).toBeVisible();
+    const subject = main.getByRole("link", { name: "E2E501 Seen by Parents" });
+    await expect(subject).toContainText("82.8%");
+    await expect(subject).toContainText("Grade so far");
     await expect(main.getByText("E2E502")).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "New scores" })).toBeVisible();
+    await main.getByRole("link", { name: "E2E501 · Prelim Exam" }).click();
+    await expect(page).toHaveURL(/\?subject=\d+&term=prelim$/);
+    await expect(main.getByText("81 / 100")).toBeVisible();
+    await expect(main.getByText("Grade so far")).toBeVisible();
+    await expect(main.getByText("Final grade")).toHaveCount(0);
+
+    // The card opens a subject too.
+    await page.goto("/parent");
+    await subject.click();
+    await expect(main.getByText("42 / 50")).toBeVisible();
 
     // One subject, read-only, term by term.
+    await page.goto("/parent");
     await main.getByRole("link", { name: student }).click();
     await expect(page).toHaveURL(/\/parent\/students\/\d+/);
     await page.getByRole("link", { name: "View grades for E2E501" }).click();

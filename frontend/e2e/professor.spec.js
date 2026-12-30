@@ -140,6 +140,9 @@ test("the class record takes a typed task and a pasted block, refuses a bad cell
     const anaCell = await cellIn(sheet, "Ana Grid", "Lab 1");
     const benCell = await cellIn(sheet, "Ben Grid", "Lab 1");
     await anaCell.click();
+    // The chosen cell has its thick border (T-JM-198): a style used to cancel it.
+    await expect(anaCell).toHaveCSS("outline-style", "solid");
+    await expect(anaCell).toHaveCSS("outline-width", "2px");
     await paste(anaCell, "42\n51\n");
     await expect.poll(() => shown(anaCell)).toBe("42");
     await expect.poll(() => shown(benCell)).toBe("51");

@@ -37,12 +37,13 @@ export function TargetGradeSandboxPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const enrolmentId = Number(subjectId);
     const validId = Number.isInteger(enrolmentId) && enrolmentId > 0;
-    // Not live: the sandbox saves as the student types, and a read landing in
-    // the middle would put older values back on screen.
+    // A snapshot: the sandbox saves as the student types, and a read landing in
+    // the middle would put older values back on screen. It starts from every
+    // score saved so far, the one typed just before it opened too (T-JM-186).
     const enrolmentRead = useApiData(
         validId ? ["enrolment", enrolmentId] : null,
         (signal) => fetchEnrolment(enrolmentId, { signal }),
-        { live: false },
+        { snapshot: true },
     );
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolmentRead.data?.class?.gradingPeriods);

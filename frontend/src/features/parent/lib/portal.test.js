@@ -1,6 +1,6 @@
 // The parent portal's official grades (spec/roles/parent.md §3, §4, T-JM-77).
 import { describe, expect, it } from "vitest";
-import { getOfficialSubjects, getPortalSemesters, getSubjectTerm } from "./portal.js";
+import { getNewScores, getOfficialSubjects, getPortalSemesters, getSubjectTerm } from "./portal.js";
 
 const task = (id, title, officialScore, maxScore = 20) => ({
     id,
@@ -127,5 +127,106 @@ describe("portal (T-JM-77)", () => {
             "summer-2026-2027",
         ]);
         expect(choices[3].label).toBe("First Semester 2026–2027");
+    });
+});
+
+const withStatus = (gradeStatus) => ({ ...ENROLMENT, class: { ...ENROLMENT.class, gradeStatus } });
+
+describe("the grade's name (T-JM-194)", () => {
+    it.each([
+        [undefined, "Grade so far"],
+        ["entering", "Grade so far"],
+        // Also a reopened class.
+        ["under_review", "Final grade"],
+        ["finalized", "Final grade"],
+    ])("of a class that is %s is “%s”", (status, label) => {
+        expect(getOfficialSubjects([withStatus(status)])[0].gradeLabel).toBe(label);
+        expect(getSubjectTerm(withStatus(status), "prelim").finalLabel).toBe(label);
+    });
+
+    it("comes with whether an empty task counts as zero", () => {
+        const settings = { emptyTasks: "zero" };
+        const zero = { ...ENROLMENT, rule: { ...ENROLMENT.rule, settings } };
+        expect(getSubjectTerm(ENROLMENT, "midterm").emptyCountsAsZero).toBe(false);
+        expect(getSubjectTerm(zero, "midterm").emptyCountsAsZero).toBe(true);
+    });
+});
+
+describe("getNewScores (T-JM-194)", () => {
+    const NOW = new Date("2026-11-11T04:00:00Z");
+    const scored = (id, officialScoredAt, officialScore = 18) => ({
+        ...task(id, `Quiz ${id}`, officialScore),
+        officialScoredAt,
+    });
+    // An enrolment whose prelim quizzes are these tasks.
+    const withQuizzes = (quizzes, changes = {}) => ({
+        ...ENROLMENT,
+        ...changes,
+        grades: { prelim: { quizzes } },
+    });
+    const ids = (enrolments) => getNewScores(enrolments, NOW).map((score) => score.taskId);
+
+    it("lists the newest first, with what a row shows and opens", () => {
+        const enrolment = {
+            ...ENROLMENT,
+            grades: {
+                prelim: { quizzes: [scored(1, "2026-11-08T02:00:00.000000Z")] },
+                midterm: { exam: [scored(2, "2026-11-10T02:00:00.000000Z", 15)] },
+            },
+        };
+        const scores = getNewScores([enrolment], NOW);
+        expect(scores.map((score) => score.taskId)).toEqual([2, 1]);
+        expect(scores[0]).toEqual({
+            taskId: 2,
+            enrolmentId: 7,
+            code: "QA203",
+            title: "Quiz 2",
+            score: 15,
+            maxScore: 20,
+            scoredAt: "2026-11-10T02:00:00.000000Z",
+            term: "midterm",
+        });
+    });
+
+    it("puts the later task first when two were scored together", () => {
+        const at = "2026-11-10T02:00:00.000000Z";
+        expect(ids([withQuizzes([scored(1, at), scored(2, at)])])).toEqual([2, 1]);
+    });
+
+    it("keeps 14 days exactly, and not a second more", () => {
+        const quizzes = [scored(1, "2026-10-28T04:00:00Z"), scored(2, "2026-10-28T03:59:59Z")];
+        expect(ids([withQuizzes(quizzes)])).toEqual([1]);
+    });
+
+    it("lists at most five, the newest across every subject", () => {
+        const day = (id) => scored(id, `2026-11-0${id}T02:00:00Z`);
+        const first = withQuizzes([day(1), day(3), day(5)]);
+        const second = withQuizzes([day(2), day(4), day(6)], { id: 8 });
+        expect(ids([first, second])).toEqual([6, 5, 4, 3, 2]);
+    });
+
+    it("lists a score of 0, but not a cleared one or one with no date", () => {
+        const at = "2026-11-10T02:00:00Z";
+        const enrolment = withQuizzes([scored(1, at, 0), scored(2, at, null), scored(3, null)]);
+        expect(getNewScores([enrolment], NOW)).toMatchObject([{ taskId: 1, score: 0 }]);
+    });
+
+    it("leaves out a term the class doesn't show (T-JM-164)", () => {
+        const whole = {
+            ...ENROLMENT,
+            class: { ...ENROLMENT.class, gradingPeriods: "whole-course" },
+            grades: { finals: { exam: [scored(1, "2026-11-10T02:00:00Z")] } },
+        };
+        expect(ids([whole])).toEqual([]);
+    });
+
+    it("skips a subject whose rule can't be read, and keeps the others", () => {
+        const at = "2026-11-10T02:00:00Z";
+        const bad = withQuizzes([scored(1, at)], { rule: null, ruleProblem: true });
+        expect(ids([bad, withQuizzes([scored(2, at)], { id: 8 })])).toEqual([2]);
+    });
+
+    it("has nothing before the subjects load", () => {
+        expect(getNewScores(undefined, NOW)).toEqual([]);
     });
 });

@@ -205,7 +205,8 @@ function GridCell({
                 band && !ownColour && "record-band",
                 cross && "shadow-record-cross",
                 selected.has(id) && "shadow-record-selected",
-                isFocus && "outline-2 -outline-offset-2 outline-primary",
+                // outline-solid: the outline-none above would cancel the border.
+                isFocus && "outline-2 -outline-offset-2 outline-primary outline-solid",
                 className,
                 error && "bg-warning-soft",
             )}

@@ -117,7 +117,7 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
 
 ### F4. Add subject — [BUILT]
 
-- **Fields:** subject code, subject name, professor name, section, grading rule. The rule picker starts on the rule of the student's most recently added subject.
+- **Fields:** subject code, subject name, professor name, section, grading rule. The rule picker starts on the rule of the student's most recently added subject this semester. With none yet, it starts on "Choose a rule" and the student must choose: "Please choose a grading rule.", as in Simple view (F29).
 - **Saved through the API** (`POST /api/enrolments`, `spec/api.md` §5.3); the rules come from
   `GET /api/rules`, and the form can't be sent until they have loaded.
 - **Checks:** a code the student already has is refused within the same semester and academic
