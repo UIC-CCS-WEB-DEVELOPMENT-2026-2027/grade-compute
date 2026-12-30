@@ -22,17 +22,40 @@ class PasswordReset
 
     /**
      * Emails a link to the account with this email, if there is one. It runs once the
-     * answer is sent, so neither the answer nor its time shows whether there is.
+     * answer is sent, so neither the answer nor its time shows whether there is. It
+     * keeps the small hosted server busy, though, which slows the next request, so
+     * without an account it does the same work for nothing.
      */
     public static function sendLink(string $email): void
     {
         defer(function () use ($email) {
             $user = self::accountWith($email);
-            if ($user !== null) {
-                $token = Password::broker()->createToken($user);
-                Mail::to($user->email)->send(new PasswordResetMail(self::url($user->email, $token)));
+            if ($user === null) {
+                self::workForNothing($email);
+
+                return;
             }
+            $token = Password::broker()->createToken($user);
+            Mail::to($user->email)->send(new PasswordResetMail(self::url($user->email, $token)));
         });
+    }
+
+    /**
+     * What sending a link costs, without an account: the token is hashed and the email
+     * written, but the token isn't kept and nothing is sent.
+     */
+    private static function workForNothing(string $email): void
+    {
+        DB::beginTransaction();
+        try {
+            $token = Password::broker()->createToken((new User)->forceFill(['email' => $email]));
+        } finally {
+            DB::rollBack();
+        }
+        // This mailer writes the whole email, but only keeps it in memory.
+        Mail::build(['transport' => 'array'])->to($email)->send(
+            (new PasswordResetMail(self::url($email, $token)))->from(config('mail.from.address'), config('mail.from.name')),
+        );
     }
 
     /**
