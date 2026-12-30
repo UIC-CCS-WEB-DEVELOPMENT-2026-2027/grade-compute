@@ -102,6 +102,17 @@ describe("refreshing the account", () => {
         expect(server.callsTo("GET", "/user")).toHaveLength(2);
     });
 
+    it("isn't started when the screen says already that consent is missing", async () => {
+        const { server } = await signInAs(NEEDED, {
+            "GET /enrolments": () => ({
+                status: 403,
+                data: { message: "Agree to the Privacy Notice to continue." },
+            }),
+        });
+        await expect(api.get("/enrolments")).rejects.toThrow();
+        expect(server.callsTo("GET", "/user")).toHaveLength(1);
+    });
+
     it("isn't started by any other refusal", async () => {
         const { server } = await signInAs(GIVEN, {
             "GET /enrolments": () => ({ status: 403, data: { message: "Forbidden." } }),
