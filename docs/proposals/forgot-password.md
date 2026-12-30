@@ -70,8 +70,8 @@ link**, which opens step 2.
   don't keep its owner out of Log In.
 - **A link stops working** when a newer one is made, or when the password changes in any other way
   (Settings, the server command).
-- **The answer** is always 204, sent before the account is looked up, so neither its words nor its time
-  show whether the account exists. A failed email is therefore only in the server's log.
+- **The answer** is always the email that was typed, sent before the account is looked up, so neither
+  its words nor its time show whether the account exists. A failed email is therefore only in the server's log.
 
 ## 5. How it is built
 
@@ -82,8 +82,11 @@ link**, which opens step 2.
   also finds "josé@…" for "jose@…".
 - **Saving** holds the user's row, checks the token inside the same transaction, then deletes it, so
   two tabs can't both use one link.
-- **Sending** uses `defer()`, as the sign-in log does. I still have to measure on the hosted server
-  that the 204 really arrives before the email is sent.
+- **Sending** uses `defer()`, as the sign-in log does. Measured on 2026-12-30 with Apache and PHP 8.6,
+  as on the hosted server, and an email service that takes 4 seconds: Apache held a 204 until the email
+  was sent, so a slow answer showed that there was an account. The answer is therefore 200 with a body,
+  its `Content-Length` and `Connection: close`, and now takes 0.04 to 0.05 seconds either way. The
+  hosted server itself still has to be measured once it sends emails.
 - **The link** starts with `APP_URL`, never the request's own address. The token and email are after a
   `#`, which browsers send to no server. The page takes them out of the address bar at once and keeps
   them only in memory, so nobody finds them in a shared computer's history. After a reload, the link
@@ -171,3 +174,13 @@ checked once by hand with a real email.
 14. **Add:**
     > - **2026-12-30:** §6, F1, `spec/api.md` §1, §3, §5.1 and §6, and `spec/data-model.md` §5: a
     >   forgotten password is reset through a link sent by email (T-JM-125, owner approved).
+
+### Correction, found while building (waits for the owner's approval)
+
+15. **`spec/api.md` §5.1, `POST /api/forgot-password`, before:** "204, whether or not an account uses
+    it, before the link is sent (T-JM-125)"
+    **After:** "`{email}`, whether or not an account uses it, before the link is sent (T-JM-125)"
+16. **`SPEC.md` §11, add:**
+    > - **2026-12-30:** `spec/api.md` §5.1: `POST /api/forgot-password` answers with the email instead
+    >   of 204, because Apache holds a 204 until the link is sent, which showed who has an account
+    >   (T-JM-125, owner approved).

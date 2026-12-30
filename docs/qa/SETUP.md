@@ -261,13 +261,17 @@ Resend's web API: Render's free plan blocks the ports ordinary email uses.
 6. **Check it:** on the site, **Create an account** asks for the email first. Register with a real
    address of yours, and look in the spam folder too. An address at `qa.test` needs no code on the
    test site and gets no email.
+7. **Check a forgotten password** (T-JM-125): log out, choose **Forgot password?** under Log In's
+   password and type that address. The link opens **Choose a new password**. Afterwards a second email
+   says that the password was changed. The link starts with `APP_URL`, so it must be the site's address.
 
 **What changes for people who have an account already:** they see "Confirm your email", and what is
 listed above waits. Their classes, links and grades stay. Demo accounts count as confirmed.
 
-**If no code arrives:** Resend's **Emails** page shows each one and what happened to it. "We can't
+**If no code or link arrives:** Resend's **Emails** page shows each one and what happened to it. "We can't
 send more emails today" means the plan's limit is reached; it starts again at 8:00 in the morning,
-Manila time. Other failures are in Render's logs.
+Manila time. Other failures are in Render's logs. "Forgot password?" never says that an email failed,
+because that would show who has an account. Each forgotten password uses two emails of the plan's limit.
 
 **To stop asking for codes,** delete `RESEND_API_KEY`. Everything opens for everyone at once. If the
 key gets out, delete it in Resend, make another and change it in Render.

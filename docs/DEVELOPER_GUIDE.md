@@ -68,6 +68,9 @@ php artisan account:temporary-password ysa@student.edu
 php artisan subject:rename IT101 "Computer Sistems" --new-name="Computer Systems"
 ```
 
+People who forgot their password reset it themselves with **Forgot password?** (T-JM-125).
+`account:temporary-password` is for someone who can't open their email, or a site without an email key.
+
 Each one says whose account and which database it will change, and asks first. The password is
 typed twice, hidden. Give it to the person privately; they must choose their own when they next
 sign in. Every change goes in the `audit_logs` table.
