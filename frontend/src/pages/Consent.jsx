@@ -3,7 +3,6 @@
 // The link leaves the address at once and is kept only in memory, because it is their
 // only key: the same link later takes the agreement back.
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -13,8 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { NoticeSummary } from "@/features/privacy/components/NoticeSummary";
 import { ParentConsentForm } from "@/features/privacy/components/ParentConsentForm";
 import { RefuseConsentDialog } from "@/features/privacy/components/RefuseConsentDialog";
-import { readConsentLink } from "@/features/privacy/lib/consentLink";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useLinkToken } from "@/hooks/useLinkToken";
 import { formatDate } from "@/lib/format";
 import { checkConsentLink, refuseAsParent } from "@/services/consent";
 
@@ -32,26 +31,13 @@ const TITLES = {
 };
 
 export function Consent() {
-    const location = useLocation();
-    const navigate = useNavigate();
-    // hash: the address it was read from, so another link opened in this tab counts too.
-    const [opened, setOpened] = useState(() => ({
-        hash: location.hash,
-        token: readConsentLink(location.hash),
-    }));
-
-    if (location.hash && location.hash !== opened.hash) {
-        setOpened({ hash: location.hash, token: readConsentLink(location.hash) });
-    }
-    useEffect(() => {
-        if (location.hash) navigate(location.pathname, { replace: true });
-    }, [location.hash, location.pathname, navigate]);
+    const token = useLinkToken();
 
     return (
         <main className="flex min-h-dvh items-start justify-center bg-background p-4 md:p-6">
             <Card className="w-full max-w-xl">
                 <CardContent className="flex flex-col gap-5">
-                    <ParentAnswer key={opened.token} token={opened.token} />
+                    <ParentAnswer key={token} token={token} />
                 </CardContent>
             </Card>
         </main>
