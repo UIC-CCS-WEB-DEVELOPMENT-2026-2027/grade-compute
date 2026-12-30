@@ -467,7 +467,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-179 · Update three back-end packages for four security advisories
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_chore-update-composer-advisories
+- State: done in PR #365
 - Areas: backend-config (`backend/composer.lock`)
 - Spec: owner approved, 2026-12-30. `egulias/email-validator` (GHSA-gqww-hx7q-rvqm, GHSA-8fc8-4g95-gg3h), `league/commonmark` (GHSA-5gh6-chcf-gvwv) and `nette/utils` (GHSA-hccp-p4jh-xqp3) make CI's back-end audit fail. Approved packages updated; no new dependency and no spec change
 - Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
