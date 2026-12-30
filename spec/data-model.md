@@ -36,7 +36,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `id` | id | |
 | `name` | string(100) | |
 | `email` | string, unique | Stored in lowercase |
-| `email_verified_at` | timestamp, null | When the email was confirmed (T-JM-177); null until then. Set when the account is made for demo accounts and, on the test site, `@qa.test` ones. The code itself is only in the cache, hashed, for 15 minutes |
+| `email_verified_at` | timestamp, null | When the email was confirmed (T-JM-177) or a reset link sent to it was used (T-JM-125); null until then. Set when the account is made for demo accounts and, on the test site, `@qa.test` ones. The code itself is only in the cache, hashed, for 15 minutes |
 | `password` | string | A bcrypt hash (Laravel's `hashed` cast). Never plain text |
 | `role` | enum: `student`, `professor`, `parent` | `admin` is no longer used (T-JM-117). The enum still lists it, because TiDB doesn't document removing a value |
 | `status` | enum: `active`, `deactivated` | Every new account is `active`. `pending` is no longer used, and stays in the enum as `admin` does |
@@ -430,8 +430,9 @@ Loaded from `docs/qa/TASKS.md` by `php artisan qa:tasks-load`, which adds and up
 Unique on (`qa_tester_id`, `qa_task_id`). `qa:reset <tester> --from=<QA-n>` deletes the tester's
 assignments from that task on, so it is their next task again.
 
-**Laravel's own tables**, kept as generated: `password_reset_tokens` (unused until password reset
-by email), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
+**Laravel's own tables**, kept as generated: `password_reset_tokens` (T-JM-125: one row per email,
+with the link's token hashed; deleted once used, and by `auth:clear-resets` once older than 60
+minutes), `sessions` (the signed-in sessions Settings lists), `cache`, `cache_locks`, `jobs`,
 `job_batches`, `failed_jobs`, `migrations`, and Sanctum's `personal_access_tokens` (unused: the app
 signs in with cookies, not tokens).
 

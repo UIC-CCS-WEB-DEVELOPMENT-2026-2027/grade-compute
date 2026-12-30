@@ -26,8 +26,8 @@ in `backend/routes/api.php`.
     `localhost:5173` and the hosted domain.
   - A session lasts 120 minutes without activity (`SESSION_LIFETIME`), or until sign-out. There is no
     longer "remember me" sign-in (T-JM-167).
-  - Signing in and registering work only from the app's own site; any other request gets 403, and
-    nothing is saved (T-JM-167).
+  - Signing in, registering and resetting a password work only from the app's own site; any other
+    request gets 403, and nothing is saved (T-JM-167).
 - **Responses:** one record is `{ "data": { … } }`; a list is `{ "data": [ … ] }`. Lists have no
   pages: each holds one user's own data. Create answers 201,
   and delete 204 with no body.
@@ -70,6 +70,8 @@ Too many requests answer 429 with a `Retry-After` header.
 | 10 a minute, and 50 codes sent a day, per IP address (T-JM-177) | `POST /api/register/email-code` |
 | 3 codes sent every 15 minutes and 10 a day per email, for each of the two (T-JM-177) | `POST /api/register/email-code`, `POST /api/user/email-code` |
 | 5 wrong tries per code (T-JM-177) | `POST /api/register/email-code/check`, `POST /api/user/email-code/check` |
+| 3 every 15 minutes and 10 a day per email, and 10 a minute and 50 a day per IP address, whether or not an account exists (T-JM-125) | `POST /api/forgot-password` |
+| 10 a minute per IP address (T-JM-125) | `POST /api/reset-password` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
 | 5 a minute and 20 a day per user | `POST /api/user/verification` (T-JM-171) |
@@ -128,6 +130,8 @@ are caught before a request is sent.
 | `POST /api/user/email-code` | signed in, email not confirmed | nothing, or `email` and `currentPassword` to correct a wrong email | `{email, confirmed: false}`: a code was sent there (T-JM-177) | 404 and 503 as above; 409: "Your email is already confirmed."; 422: "Another account uses this email.", "Password is required.", "The current password is incorrect." |
 | `POST /api/user/email-code/check` | signed in, email not confirmed | `code` | the user, now confirmed, with the corrected email if there was one (T-JM-177) | 404 and 409 as above; 422: F1's code messages, "Another account uses this email." |
 | `POST /api/login` | guest | `email`, `password` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school." |
+| `POST /api/forgot-password` | guest | `email` | 204, whether or not an account uses it, before the link is sent (T-JM-125) | 404 when the site sends no emails; 422: "Email is required.", "Enter a valid email address." |
+| `POST /api/reset-password` | guest | `email`, `token`, `password`, `passwordConfirmation` | 204. Every session of the account is signed out, `mustChangePassword` is cleared and the email is confirmed (T-JM-125) | 422: `token`: "This link has expired or was already used."; F1's password rules |
 | `POST /api/logout` | signed in | — | 204 | — |
 | `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
 | `POST /api/user/verification` | professor | `professorCode` | the user, now verified (T-JM-171) | 404 when the site has no code; 422: "This professor code isn't right." |
@@ -395,7 +399,8 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 
 | Screen | Reads | Writes |
 | --- | --- | --- |
-| Sign-in (F1) | `/up`, `register/options` | `register/email-code`, `register/email-code/check`, `register`, `login` |
+| Sign-in (F1) | `/up`, `register/options` | `register/email-code`, `register/email-code/check`, `register`, `login`, `forgot-password` |
+| Choose a new password (`/reset-password`, F1) | — | `reset-password` |
 | Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
