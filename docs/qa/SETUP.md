@@ -28,7 +28,7 @@ testers meet cold starts and redeploys as real users will. Its start script runs
    - `ORIGIN_SECRET`: make one now (§9, step 1). The API doesn't start without it, and answers
      403 until the front end sends the same value (§3)
    - `PROFESSOR_CODE`: may stay empty (§11)
-   - `RESEND_API_KEY` and `MAIL_FROM_ADDRESS`: may stay empty (§12)
+   - `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` and `TEST_MAIL_TO`: may stay empty (§12)
 4. Create it. The service is `compugrade-qa-api` in Singapore, at
    `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change it
    everywhere in `qa-site/vercel.json` to match (a small pull request).
@@ -251,9 +251,13 @@ Resend's web API: Render's free plan blocks the ports ordinary email uses.
    only** (the grey cloud). Press **Verify** in Resend and wait until it says **Verified**.
 4. **Keys:** in Resend, **API Keys → Create**, one for each site, with **Sending access** and only
    this domain. Each is shown once: paste it straight into Render, never into chat or the repository.
-5. **Render:** in the service, **Environment**, add both and save. It deploys again.
+5. **Render:** in the service, **Environment**, add these and save. It deploys again.
    - `RESEND_API_KEY`: the site's key
    - `MAIL_FROM_ADDRESS`: for example `no-reply@mail.<your domain>`
+   - `TEST_MAIL_TO`: your own inbox, for the emails to demo accounts and, on the test site,
+     `@qa.test` ones. Nobody can read those addresses, so the app never sends to them. The subject
+     starts with the account's email. Empty, these emails aren't sent. On the live site at most 20 go
+     out a day, because the demo password is public
 6. **Check it:** on the site, **Create an account** asks for the email first. Register with a real
    address of yours, and look in the spam folder too. An address at `qa.test` needs no code on the
    test site and gets no email.

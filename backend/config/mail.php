@@ -116,4 +116,7 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // The real inbox that gets the demo and QA accounts' emails (App\Support\TestInbox).
+    'test_inbox' => env('TEST_MAIL_TO'),
+
 ];
