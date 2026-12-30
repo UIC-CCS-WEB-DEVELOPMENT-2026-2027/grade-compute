@@ -1208,7 +1208,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-199 · Task names don't repeat in a term
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-task-names
 - Areas: professor; backend-api (the record's and the class's task requests, `backend/app/Support/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-30. `docs/proposals/class-record-upgrade.md` §7. Part A of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). Today the **+** column looks only at its own group, so CO1 can get a second TLA.5
 - Done when:
