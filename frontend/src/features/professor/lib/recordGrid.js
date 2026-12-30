@@ -9,6 +9,10 @@
 // column's key ("name", "task:12", "add:+prelim:labs", "fold:co1",
 // "computed:3", "session:5", "add-session", "absences", "status").
 
+export const sameCell = (a, b) => Boolean(a && b) && a.row === b.row && a.column === b.column;
+// A cell's name in the page: data-cell="12|task:3".
+export const cellId = ({ row, column }) => `${row}|${column}`;
+
 // The kinds of cell that are typed into.
 const EDITABLE = new Set(["title", "items", "score", "date", "mark"]);
 
