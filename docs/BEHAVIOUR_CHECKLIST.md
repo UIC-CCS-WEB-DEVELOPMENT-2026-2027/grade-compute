@@ -88,7 +88,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", the Prelim Grade History chart, Enrolled Subjects (2) and Recent Updates |
+| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
 | C2 | Chart: switch Prelim / Midterm / Finals | The title and lines change to that term. IT101 has points only in Prelim |
 | C3 | Chart: click the IT101 chip, then "Hide all" | The chip hides or shows IT101's line. "Hide all" hides every line |
 | C4 | Chart: click a point | Opens IT101's Subject Detail on Prelim, scrolls to that task, highlights it, and removes `task` from the address |
@@ -139,8 +139,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| G1 | Open the page | Prelim selected. "FIRST SEMESTER · 2026–2027" (the class's own semester). Title "IT101 - Computer Systems Servicing". Prof. Maria Santos, "3 units" |
+| G1 | Open the page | Prelim selected: without `?term=` it opens on the last term with a score, or the first. "FIRST SEMESTER · 2026–2027" (the class's own semester). Title "IT101 - Computer Systems Servicing". Prof. Maria Santos, "3 units" |
 | G2 | Term tabs | The address gets `?term=midterm` (and so on), and the gauges, records and chart follow |
+| G2a | In Midterm, add a custom task and its score. Open the Dashboard, then IT101, then its sandbox from the sidebar | The chart, Subject Detail and the sandbox each open on Midterm. Clear that score: the page stays on Midterm |
 | G3 | Gauges (Prelim) | Official 90%, expected 90%, each with a target marker at 90. The aria label has 2 decimals ("Official grade: 90.00 percent") |
 | G4 | Target: type 85 and press Enter (or blur) | Saved for this term only. The marker moves. Midterm still shows 90 |
 | G5 | Target: type 150, -1, or clear it, then blur | Not saved: "Enter a target grade from 0 to 100." The box goes back to the saved value |

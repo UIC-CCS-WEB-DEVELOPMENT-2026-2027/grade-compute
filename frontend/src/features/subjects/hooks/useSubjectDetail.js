@@ -26,9 +26,9 @@ import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/t
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
-// openLatest: without ?term=, open on the last term that has a score, as
-// Simple view does (F29), not the first. celebrationMessages: the screen's own
-// words (lib/celebration.js).
+// openLatest: without ?term=, open on the last term that has a score (F7,
+// F29), not the first. celebrationMessages: the screen's own words
+// (lib/celebration.js).
 export function useSubjectDetail(subjectId, { openLatest = false, celebrationMessages } = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const focusTaskId = searchParams.get("task");
