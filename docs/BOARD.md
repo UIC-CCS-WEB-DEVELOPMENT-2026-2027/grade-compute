@@ -1559,6 +1559,17 @@ owner makes its decisions during implementation.
   - Medium and Low advisories don't fail it, and still show in the job's log
   - AGENTS.md §4 describes the new command
 
+### T-JM-181 · Update Vite, and measure everything the first page loads
+
+- State: todo
+- Areas: tooling (`frontend/package.json`, `frontend/package-lock.json`, LOCK-deps; `frontend/vite.config.js`; `frontend/scripts/check-bundle-size.mjs`); docs (`docs/LOAD_PERFORMANCE.md` §5)
+- Spec: owner approved, 2026-12-30, with the 680 kB limit. Vite 8.4 packs the first page's files into one, which fails the size check (Dependabot's PR #361); the check saw only 238 kB of the 639 kB the first page loaded. An approved package updated; no new dependency and no spec change
+- Done when:
+  - the app builds with Vite 8.4, and React and the other main libraries are in a file of their own
+  - the size check adds up every JavaScript file `index.html` loads and fails above 680 kB; the limits for the entry script (350 kB), any one file (500 kB) and the fonts (200 kB) stay
+  - `docs/LOAD_PERFORMANCE.md` §5 has the new limit and today's sizes
+  - lint, format check, build, the size check, the tests and the end-to-end tests pass
+
 ## redesign
 
 The redesign and Simple view: design in `docs/proposals/ui-redesign.md`, steps in
