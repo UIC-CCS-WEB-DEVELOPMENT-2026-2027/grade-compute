@@ -197,6 +197,17 @@ describe('who gets it', function () {
         Mail::assertSentCount(1);
     });
 
+    it('needs the agreement of the student who has the new score', function () {
+        $parent = ($this->newParent)();
+        [$agreed, $didNot] = User::factory()->count(2)->create();
+        ($this->link)($parent, $agreed);
+        ($this->enrol)($agreed);
+        ($this->link)($parent, $didNot, ['weekly_email_agreed_at' => null]);
+        ($this->score)(($this->enrol)($didNot));
+
+        expect(WeeklyEmail::send())->toBe(0);
+    });
+
     it('goes to nobody without a reason to', function (Closure $change) {
         [$parent, $student, $enrolment, $link, $score] = ($this->family)();
         $change($parent, $student, $enrolment, $link, $score);
