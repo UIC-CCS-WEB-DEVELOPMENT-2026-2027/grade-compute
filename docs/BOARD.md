@@ -1608,7 +1608,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-184 · QA tasks for confirming emails
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_docs-qa-confirm-emails
 - Areas: docs/qa/
 - Spec: owner approved the tasks, 2026-12-30. F1 and `SPEC.md` §6 (T-JM-177); `docs/qa/WRITING_TASKS.md`, with an exception to its rule 4: a task about confirming an email uses the tester's own, on a spare account it deletes. No spec change and no app behaviour change
 - Done when:
