@@ -509,3 +509,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** §6, F1, F4, F14, F29, `spec/roles/professor.md` §1, `spec/roles/parent.md` §1, `spec/api.md` §2 to §6, and `spec/data-model.md` §5: confirming an email with a code, which can be skipped, and what waits for it (T-JM-177, owner approved).
 - **2026-12-30:** §6: emails to demo and QA accounts go to one real inbox (T-JM-182, owner approved).
 - **2026-12-30:** §6, F1, `spec/api.md` §1, §3, §5.1 and §6, and `spec/data-model.md` §5: a forgotten password is reset through a link sent by email (T-JM-125, owner approved).
+- **2026-12-30:** `spec/api.md` §5.1: `POST /api/forgot-password` answers with the email instead of 204, because Apache holds a 204 until the link is sent, which showed who has an account (T-JM-125, owner approved).

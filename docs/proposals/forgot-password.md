@@ -175,7 +175,7 @@ checked once by hand with a real email.
     > - **2026-12-30:** §6, F1, `spec/api.md` §1, §3, §5.1 and §6, and `spec/data-model.md` §5: a
     >   forgotten password is reset through a link sent by email (T-JM-125, owner approved).
 
-### Correction, found while building (waits for the owner's approval)
+### Correction, found while building (owner approved, 2026-12-30)
 
 15. **`spec/api.md` §5.1, `POST /api/forgot-password`, before:** "204, whether or not an account uses
     it, before the link is sent (T-JM-125)"
