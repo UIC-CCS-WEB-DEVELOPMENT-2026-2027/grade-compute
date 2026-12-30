@@ -1167,7 +1167,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-194 · Parents read grades correctly
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-parent-grades
+- State: done in PR #374
 - Areas: parent; help; tooling (`frontend/e2e/`); docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §4, on the task's branch). `spec/roles/parent.md` §3 and §4, through the protocol. No API or database change
 - Done when:
@@ -1993,5 +1993,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-194 since 2026-12-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
