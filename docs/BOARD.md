@@ -460,7 +460,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-178 · Update Carbon for two security advisories
 
-- State: claimed by June-05 on 2026-12-27, branch Manla_chore-update-carbon
+- State: done in PR #363
 - Areas: backend-config (`backend/composer.lock`)
 - Spec: owner approved, 2026-12-27. GHSA-5cvh-686p-h46c and GHSA-3hfg-7jjg-93f8, published on 2026-12-26, make CI's back-end audit fail. An approved package updated; no new dependency and no spec change
 - Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
@@ -1404,7 +1404,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-44 · Security audit and penetration test
 
-- State: claimed by June-05 on 2026-12-25, branch Manla_docs-red-team
+- State: done in PR #362
 - Areas: docs/
 - Spec: owner request (CP3, 2026-11-29; `docs/proposals/README.md`); OWASP Top 10:2025 and ASVS; `spec/api.md` §7. Run only when the owner asks: at big milestones (for example after T-JM-4 and after T-JM-6) and before deployment (T-JM-8). Never automatically, and never against a site without the owner's go-ahead
 - Done when: a report in `docs/` checks the API and the React app against the OWASP Top 10 and `spec/api.md` §7, with a penetration test on a local or test deployment (never production data), and lists each finding with its severity and a proposed fix; the fixes become tasks
