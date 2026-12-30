@@ -1078,6 +1078,40 @@ spec, and adds React screens and the API endpoints behind them.
   - these accounts still count as confirmed
   - the setup steps are written down; Pest tests cover each case
 
+### T-JM-194 · Parents read grades correctly
+
+- State: todo
+- Areas: parent; help; tooling (`frontend/e2e/`); docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §4, on the task's branch). `spec/roles/parent.md` §3 and §4, through the protocol. No API or database change
+- Done when:
+  - until the professor releases the grades, a parent sees "Grade so far", and "Final grade" from the release
+  - a task with no score says that it counts as 0 where the class counts empty tasks as zero
+  - each subject on a student's card opens that subject, and "New scores" lists the official scores first entered in the last 14 days, at most five
+  - Help, the QA tasks and the Behaviour Checklist match; component tests cover it; checked at 375, 768, 1024 and 1440
+
+### T-JM-195 · A parent links from one link or QR code
+
+- State: todo
+- Areas: parent; settings; auth; app (the route in `App.jsx`); subjects; dashboard; simple-view; help; `frontend/package.json` (LOCK-deps); tooling (`frontend/e2e/`); docs/qa/; AGENTS.md §4; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §5), with the new dependency `qrcode.react`. `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29, through the protocol. After T-JM-194. No API or database change
+- Done when:
+  - a student makes a link, shown with a QR code and the code to type; it works once, for 48 hours, as the code does now
+  - opening it takes a parent to registration or Log In, then to "Link a student" with the code filled in; no server or log sees the code
+  - a parent's request that waits for the student shows above their subjects, in both views, until it is answered
+  - the QR package loads only once a link is made; component and end-to-end tests cover it; checked at 375, 768, 1024 and 1440
+
+### T-JM-196 · A weekly email to parents about new scores
+
+- State: todo
+- Areas: parent; settings; auth; app (the route in `App.jsx`); help; backend-api; backend-data (a migration, LOCK-data); backend-config (`backend/docker/start.sh`, `backend/routes/console.php`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §6). `spec/roles/parent.md` §7 and a new §8, F1, F14, `spec/api.md` §3 and §5.7, `spec/data-model.md` §5 and `SPEC.md` §6 and §8, through the protocol. After T-JM-195, and after T-JM-192, which takes away the notification switches that do nothing: this gives parents one that works
+- Done when:
+  - the student chooses, while making a link or allowing a request, whether the parent gets the email; nothing is chosen in advance, and links made before start with it off
+  - the parent then gets it without doing anything, at most once a week, only when there are new scores, with no name, subject or grade in it
+  - the student stops it in Settings, and the parent in Settings or from the email without signing in
+  - at most 50 are sent a day, so codes and password links still go out; nothing is sent without an email key
+  - Pest and component tests cover each, and one real email is checked on the test site
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
