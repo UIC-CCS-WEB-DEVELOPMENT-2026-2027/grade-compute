@@ -1073,6 +1073,9 @@ function LoadedRecord({
 
     // A cell's own menu (right-click, long-press, Shift+F10).
     function cellMenuItems(cell) {
+        // The menu keeps the cell it was last opened on, whose column may be gone
+        // since: deleted, hidden or on another term's sheet (T-JM-207).
+        if (!columnOf(cell.column)) return [];
         const kind = cellKind(layout, cell);
         const copyItem = { label: "Copy", onSelect: copyButton };
         if (!["score", "mark", "locked", "computed", "name"].includes(kind)) {

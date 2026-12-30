@@ -521,6 +521,51 @@ describe("ClassRecord", () => {
         expect(grid().querySelector('[data-cell="title|task:1"]')).toBeNull();
     });
 
+    describe("once a right-clicked column is gone (T-JM-207)", () => {
+        async function openMenu(heading) {
+            await findGrid();
+            fireEvent.contextMenu(cellOf("title", heading));
+            return screen.findByRole("menu");
+        }
+
+        it("keeps working after its task is deleted and saved", async () => {
+            renderRecord({
+                routes: {
+                    "PUT /classes/:id/record": () => ({
+                        data: { tasks: [], scores: [], deletedTasks: [1], deletedSessions: [] },
+                    }),
+                },
+            });
+            const menu = await openMenu("Lab 1");
+            fireEvent.click(within(menu).getByRole("menuitem", { name: "Delete task…" }));
+            const dialog = await screen.findByRole("alertdialog");
+            fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
+            await act(async () => fireEvent.click(saveButton()));
+
+            expect(screen.getByText("Saved.")).toBeTruthy();
+            expect(grid().querySelector('[data-cell="title|task:1"]')).toBeNull();
+            expect(cellOf("Ana Cruz", "Prelim grade")).toBeTruthy();
+        });
+
+        it("keeps working after its criterion's columns are hidden", async () => {
+            renderRecord();
+            const menu = await openMenu("Lab 1");
+            fireEvent.click(within(menu).getByRole("menuitem", { name: "Hide the Labs columns" }));
+
+            expect(grid().querySelector('[data-cell="title|task:1"]')).toBeNull();
+            expect(cellOf("Ana Cruz", "Prelim grade")).toBeTruthy();
+        });
+
+        it("keeps working on another term's sheet", async () => {
+            renderRecord();
+            const menu = await openMenu("Lab 1");
+            fireEvent.keyDown(menu, { key: "Escape" });
+            fireEvent.click(screen.getByRole("tab", { name: "Midterm", hidden: true }));
+
+            expect(await findGrid("Midterm")).toBeTruthy();
+        });
+    });
+
     it("puts the Number of items row below the task names from View, and remembers it in this browser", async () => {
         renderRecord();
         const sheet = await findGrid();
