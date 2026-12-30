@@ -338,7 +338,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-197 · A reset request doesn't show who has an account by slowing the next one
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_fix-reset-next-request
+- State: done in PR #373
 - Areas: backend-api (`backend/app/Support/PasswordReset.php`, `backend/app/Support/AuditTrail.php` and their Pest tests); docs/proposals/forgot-password.md
 - Spec: owner request, 2026-12-30. No spec change: `SPEC.md` §6 already says that nothing shows whether an account exists. Found by the live check of T-JM-125: the answer to `POST /api/forgot-password` takes the same time either way, but the request right after it took about 0.95 seconds with an account and 0.33 without, because the server makes the token and the email after answering. No new package
 - Done when:
