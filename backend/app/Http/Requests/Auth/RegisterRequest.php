@@ -27,6 +27,9 @@ class RegisterRequest extends FormRequest
      */
     public const PASSWORD_PATTERNS = ['/[A-Z]/', '/[0-9]/', '/[^A-Za-z0-9\s]/'];
 
+    /** What makes an email one, whether or not an account uses it. */
+    public const EMAIL_SHAPE = ['required', 'string', 'email', 'max:255'];
+
     /** The most the hash reads (bcrypt), in bytes: a plain character is one. */
     public const PASSWORD_MAX = 72;
 
@@ -77,7 +80,7 @@ class RegisterRequest extends FormRequest
      */
     public static function emailRule(): array
     {
-        return ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')];
+        return [...self::EMAIL_SHAPE, Rule::unique('users', 'email')];
     }
 
     /**

@@ -28,7 +28,7 @@ class AccountActions
 
     /**
      * The person must choose a new password at their next sign-in. It
-     * signs the account out everywhere.
+     * signs the account out everywhere, and ends a link sent for a forgotten password.
      */
     public static function setTemporaryPassword(User $user, string $password): void
     {
@@ -36,6 +36,7 @@ class AccountActions
             'password' => $password,
             'must_change_password' => true,
         ])->save();
+        PasswordReset::cancel($user);
         UserSessions::signOutOthers($user, null);
     }
 }

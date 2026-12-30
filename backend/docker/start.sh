@@ -7,9 +7,9 @@
 # 3. the database migrations, then the seed data if the database has no
 #    accounts yet (owner decision, 2026-11-30), then the demo roster, which
 #    only adds what is missing (T-JM-89, owner decision, 2026-12-02)
-# 4. the clean-up of old records (model:prune): the free plan has no
-#    scheduled jobs, so it runs here too (routes/console.php schedules it
-#    daily where a scheduler runs)
+# 4. the clean-up of old records (model:prune) and old password links
+#    (auth:clear-resets): the free plan has no scheduled jobs, so they run
+#    here too (routes/console.php schedules them daily where a scheduler runs)
 # 5. Apache, on the port Render gives the service
 # Steps 1 to 4 run as www-data, the user Apache's workers run as. Only Apache's
 # parent process, which opens the port and the logs, runs as root.
@@ -30,5 +30,6 @@ artisan app:seed-if-empty
 # The demo data must never stop the API from starting.
 artisan app:demo-roster || echo "The demo roster could not be added; the API starts without it."
 artisan model:prune
+artisan auth:clear-resets
 
 exec apache2-foreground

@@ -230,6 +230,8 @@ Artisan::command('rules:check', function () {
 // runs, daily; Render's free plan has none, so docker/start.sh also prunes on
 // every start.
 Schedule::command('model:prune')->daily();
+// Old links for a forgotten password: each row has an email (T-JM-125).
+Schedule::command('auth:clear-resets')->daily();
 
 // QA (SPEC.md §2, docs/qa/README.md): test site and local only. Each command
 // refuses to run when APP_ENV=production.

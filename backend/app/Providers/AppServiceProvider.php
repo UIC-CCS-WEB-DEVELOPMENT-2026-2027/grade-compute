@@ -105,11 +105,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('registration-code', fn (Request $request) => [
             Limit::perMinute(10)->by('minute|'.$request->ip()),
             Limit::perDay(50)->by('day|'.$request->ip())->after(self::wasSent(...)),
-            ...self::codesPerEmail($request->input('email')),
+            ...self::emailsPerAddress($request->input('email')),
         ]);
-        RateLimiter::for('email-code', fn (Request $request) => self::codesPerEmail(
+        RateLimiter::for('email-code', fn (Request $request) => self::emailsPerAddress(
             $request->input('email') ?? $request->user()?->email
         ));
+        // A forgotten password (T-JM-125). Every request counts, whether or not an account
+        // uses the email, so a limit never shows that one exists.
+        RateLimiter::for('forgot-password', fn (Request $request) => [
+            Limit::perMinute(10)->by('minute|'.$request->ip()),
+            Limit::perDay(50)->by('day|'.$request->ip()),
+            ...self::emailsPerAddress($request->input('email')),
+        ]);
+        RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         // Shared by changing the password, deleting the account and correcting its email:
         // each checks it.
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)
@@ -133,11 +141,12 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * How many codes one email can get, whoever asks for them.
+     * How many codes, or links for a forgotten password, one email can get, whoever
+     * asks for them. Each limit that uses it counts its own.
      *
      * @return list<Limit>
      */
-    private static function codesPerEmail(mixed $email): array
+    private static function emailsPerAddress(mixed $email): array
     {
         $email = LoginRequest::asStored($email);
         if (! is_string($email) || $email === '') {
