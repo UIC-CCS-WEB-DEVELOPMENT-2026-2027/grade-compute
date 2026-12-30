@@ -1057,7 +1057,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-182 · Emails for the demo and QA accounts go to one real inbox
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-test-mail
 - Areas: backend-config (`AppServiceProvider.php`, `config/`, `.env.example`); backend-api (`backend/app/Support/`); `render.yaml`, `render.qa.yaml`; docs/qa/SETUP.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved the design, 2026-12-30, for both sites. `SPEC.md` §6, through the protocol. After T-JM-177, before T-JM-125's code: later features that send emails use it without code of their own
 - Done when:
@@ -1788,5 +1788,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for T-JM-182 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
