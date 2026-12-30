@@ -1606,6 +1606,17 @@ owner makes its decisions during implementation.
   - `docs/LOAD_PERFORMANCE.md` §5 has the new limit and today's sizes
   - lint, format check, build, the size check, the tests and the end-to-end tests pass
 
+### T-JM-184 · QA tasks for confirming emails
+
+- State: todo
+- Areas: docs/qa/
+- Spec: owner approved the tasks, 2026-12-30. F1 and `SPEC.md` §6 (T-JM-177); `docs/qa/WRITING_TASKS.md`, with an exception to its rule 4: a task about confirming an email uses the tester's own, on a spare account it deletes. No spec change and no app behaviour change
+- Done when:
+  - `docs/qa/TASKS.md` has QA-67 to QA-70 after QA-66, with no task renumbered: confirming while registering, confirming later, correcting a wrong email, and what waits for a new professor and parent
+  - QA-52 and QA-66 don't ask for a code at their made-up emails, and QA-1, QA-16, QA-39, QA-52 and QA-66 expect what registering shows now
+  - `docs/qa/COVERAGE.md` covers it, and the QA tests pass
+  - after the merge, the owner loads the list on the test site (`qa:tasks-load`, 66 tasks)
+
 ## redesign
 
 The redesign and Simple view: design in `docs/proposals/ui-redesign.md`, steps in
