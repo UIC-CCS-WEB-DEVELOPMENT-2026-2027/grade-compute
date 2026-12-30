@@ -12,6 +12,15 @@ export async function requestParentLink(values) {
     return response.data.data;
 }
 
+// POST /api/parent-emails/stop: turns off the weekly email of the parent whose email
+// the key came from (spec/roles/parent.md §8). It works without an account, so a refusal
+// says nothing about who is signed in on this browser.
+export async function stopWeeklyEmails(token) {
+    await api.post("/parent-emails/stop", { token }, { skipSessionRedirect: true });
+    // The same parent may be signed in here, with Settings kept from before.
+    notifyDataChanged([["profile"]]);
+}
+
 // GET /api/parent/students/{studentId}/enrolments: a linked student's official
 // subjects in one semester (the current one when none is given), with their
 // rule and the class's tasks with official scores only. 404 when the parent

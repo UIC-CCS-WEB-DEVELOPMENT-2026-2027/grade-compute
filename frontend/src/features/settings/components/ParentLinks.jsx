@@ -2,7 +2,9 @@
 // guardians" (spec/roles/parent.md §2, spec/api.md §5.7). A request made with
 // guardian details waits for the student: Allow links them at once, Decline ends
 // it for good (only a link code works after that, T-JM-169), so a declined request
-// can't be removed. The student can remove a link, after a confirmation.
+// can't be removed. The student can remove a link, after a confirmation. Before Allow
+// the student says whether that parent also gets the weekly email, and can change it
+// beside a linked parent (§8).
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +15,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { ConfirmRemoveDialog } from "@/features/settings/components/ConfirmRemoveDialog";
+import { useWeeklyEmailChoice } from "@/features/settings/hooks/useWeeklyEmailChoice";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { useNeedsEmail } from "@/hooks/useNeedsEmail";
@@ -24,6 +27,8 @@ import {
 } from "@/services/profile";
 import { describeParentRequest } from "@/lib/parentLink";
 import { cn } from "@/lib/utils";
+import { WeeklyEmailChoice } from "./WeeklyEmailChoice";
+import { WeeklyEmailSwitch } from "./WeeklyEmailSwitch";
 
 const STATUS_LABELS = {
     waiting_for_student: "Waiting for you",
@@ -40,10 +45,12 @@ const STATUS_VARIANTS = {
 // The API's words for an answer to a request that no longer waits for one.
 const NOT_WAITING = "This request isn't waiting for your answer.";
 
-function LinkItem({ link, onRemove }) {
+// onChanged(link): the link as the API answers a change to it.
+function LinkItem({ link, onRemove, onChanged }) {
     const needsEmail = useNeedsEmail();
     const allow = useApiAction(allowParentLink);
     const decline = useApiAction(declineParentLink);
+    const weekly = useWeeklyEmailChoice();
     const pending = allow.pending || decline.pending;
     const error = allow.error ?? decline.error;
     const waiting = link.status === "waiting_for_student";
@@ -51,10 +58,21 @@ function LinkItem({ link, onRemove }) {
     // approval step was removed has a note, and can go.
     const removable = link.status === "approved" || Boolean(link.note);
 
-    function answer(action, other) {
+    async function handleAllow() {
+        const answer = weekly.read();
+        if (pending || !answer) return;
+        decline.clearError();
+        const { error: refusal } = await allow.run(link.id, answer);
+        if (refusal?.fieldErrors.weeklyEmail) {
+            allow.clearError();
+            weekly.refuse(refusal.fieldErrors.weeklyEmail);
+        }
+    }
+
+    function handleDecline() {
         if (pending) return;
-        other.clearError();
-        action.run(link.id);
+        allow.clearError();
+        decline.run(link.id);
     }
 
     return (
@@ -87,6 +105,9 @@ function LinkItem({ link, onRemove }) {
                     They can see your official grades.
                 </p>
             )}
+            {link.status === "approved" && weekly.canSendEmails && (
+                <WeeklyEmailSwitch link={link} onSaved={onChanged} />
+            )}
             {link.status === "rejected" && (
                 <p className="m-0 type-small text-muted-foreground">
                     This request wasn&apos;t approved.
@@ -103,6 +124,9 @@ function LinkItem({ link, onRemove }) {
                     To allow it, confirm your email first, at the top of this page.
                 </p>
             )}
+            {waiting && weekly.isAsked && !needsEmail && (
+                <WeeklyEmailChoice {...weekly.choice} disabled={pending} />
+            )}
             <ServerStartingNotice show={allow.isSlow || decline.isSlow} className="m-0" />
             {error && (
                 <Alert variant="destructive" aria-live="assertive">
@@ -114,20 +138,13 @@ function LinkItem({ link, onRemove }) {
             <div className="flex flex-wrap gap-2 empty:hidden">
                 {waiting && (
                     <>
-                        <Button
-                            disabled={pending || needsEmail}
-                            onClick={() => answer(allow, decline)}
-                        >
+                        <Button disabled={pending || needsEmail} onClick={handleAllow}>
                             {allow.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
                             {allow.pending ? "Allowing…" : "Allow"}
                         </Button>
-                        <Button
-                            variant="outline"
-                            disabled={pending}
-                            onClick={() => answer(decline, allow)}
-                        >
+                        <Button variant="outline" disabled={pending} onClick={handleDecline}>
                             {decline.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
@@ -155,6 +172,10 @@ export function ParentLinks() {
     const links = read.data;
     const [toRemove, setToRemove] = useState(null);
     const removal = useApiAction(removeParentLink);
+
+    function showChange(changed) {
+        read.setData(links.map((link) => (link.id === changed.id ? changed : link)));
+    }
 
     async function confirmRemove() {
         const result = await removal.run(toRemove.id);
@@ -185,7 +206,12 @@ export function ParentLinks() {
         body = (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {links.map((link) => (
-                    <LinkItem key={link.id} link={link} onRemove={setToRemove} />
+                    <LinkItem
+                        key={link.id}
+                        link={link}
+                        onRemove={setToRemove}
+                        onChanged={showChange}
+                    />
                 ))}
             </ul>
         );

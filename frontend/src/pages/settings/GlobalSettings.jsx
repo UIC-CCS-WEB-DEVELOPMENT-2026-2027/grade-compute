@@ -17,9 +17,11 @@ import { SecuritySection } from "@/features/settings/components/SecuritySection"
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
 import { DisplaySection } from "@/features/settings/components/DisplaySection";
 import { GuardiansSection } from "@/features/settings/components/GuardiansSection";
+import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { VerificationSection } from "@/features/settings/components/VerificationSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
+import { useCanSendEmails } from "@/hooks/useCanSendEmails";
 import { useSession } from "@/hooks/useSession";
 import { homeFor } from "@/app/roles";
 import { cn } from "@/lib/utils";
@@ -41,6 +43,11 @@ const SECTIONS = [
         description: "Protect your account with password and session controls.",
     },
     {
+        label: "Notifications",
+        icon: "notifications",
+        description: "Choose which emails you get.",
+    },
+    {
         label: "Display",
         icon: "display",
         description: "Choose how text looks on every screen.",
@@ -54,6 +61,11 @@ const SECTIONS = [
 
 export function GlobalSettings() {
     const { user } = useSession();
+    // Only a parent gets emails about grades, and only where the site can send them.
+    const canSendEmails = useCanSendEmails({ enabled: user?.role === "parent" });
+    const sections = SECTIONS.filter(
+        ({ label }) => label !== "Notifications" || canSendEmails === true,
+    );
     const {
         loading,
         isSlow,
@@ -82,6 +94,8 @@ export function GlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
+        weeklyEmail,
+        toggleWeeklyEmail,
         easierReading,
         toggleEasierReading,
         simpleView,
@@ -136,6 +150,10 @@ export function GlobalSettings() {
                 );
             case "Security":
                 return <SecuritySection security={security} />;
+            case "Notifications":
+                return (
+                    <NotificationsSection weeklyEmail={weeklyEmail} onToggle={toggleWeeklyEmail} />
+                );
             case "Display":
                 return (
                     <DisplaySection
@@ -210,7 +228,7 @@ export function GlobalSettings() {
                         aria-label="Global settings navigation"
                         className="grid w-full grid-cols-1 items-stretch gap-1 rounded-xl border border-border bg-card p-3 shadow-card @xs:grid-cols-2 @lg:grid-cols-3 reading-easier:@max-sm:grid-cols-1 simple-view:@max-sm:grid-cols-1 xl:sticky xl:top-5 xl:flex xl:w-60 xl:shrink-0"
                     >
-                        {SECTIONS.map(({ label, icon }) => (
+                        {sections.map(({ label, icon }) => (
                             <TabsTrigger
                                 key={label}
                                 value={label}

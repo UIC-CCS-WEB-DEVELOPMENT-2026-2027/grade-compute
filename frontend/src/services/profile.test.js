@@ -11,6 +11,7 @@ import {
     fetchParentLinks,
     removeGuardian,
     removeParentLink,
+    saveWeeklyEmail,
     updateGuardian,
 } from "./profile.js";
 
@@ -62,6 +63,29 @@ describe("parent link code", () => {
             code: "AB12CD34",
             expiresAt: "2026-12-03T01:00:00.000000Z",
         });
+    });
+
+    it("sends what the parent can get", async () => {
+        const server = fakeApi({
+            "POST /parent-link-codes": () => ({ status: 201, data: { data: {} } }),
+        });
+        await createParentLinkCode({ weeklyEmail: true });
+        expect(server.callsTo("POST", "/parent-link-codes")[0].body).toEqual({ weeklyEmail: true });
+    });
+});
+
+describe("the weekly email of a linked parent (T-JM-196)", () => {
+    it("is chosen when allowing, and changed later", async () => {
+        const server = fakeApi({
+            "POST /parent-links/:id/allow": () => ({ data: LINK }),
+            "PATCH /parent-links/:id": ({ body }) => ({ data: { ...LINK, ...body } }),
+        });
+        await allowParentLink(9, { weeklyEmail: false });
+        expect(server.callsTo("POST", "/parent-links/9/allow")[0].body).toEqual({
+            weeklyEmail: false,
+        });
+        await expect(saveWeeklyEmail(9, true)).resolves.toEqual({ ...LINK, weeklyEmail: true });
+        expect(server.callsTo("PATCH", "/parent-links/9")[0].body).toEqual({ weeklyEmail: true });
     });
 });
 

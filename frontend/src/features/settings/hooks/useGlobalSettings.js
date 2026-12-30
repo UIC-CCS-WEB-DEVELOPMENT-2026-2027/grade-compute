@@ -209,6 +209,13 @@ export function useGlobalSettings() {
     const easierReading = displayPreferences.reading === "easier";
     const toggleEasierReading = () => saveDisplay({ reading: easierReading ? null : "easier" });
 
+    // A parent's weekly email about new scores (spec/roles/parent.md §8).
+    const weeklyEmail = apiProfile?.gradeNotifications ?? true;
+    const toggleWeeklyEmail = () =>
+        write(async () => {
+            profileRead.setData(await saveProfile({ gradeNotifications: !weeklyEmail }));
+        });
+
     // Simple view (F29), for students.
     const simpleView = displayPreferences.view === "simple";
     const toggleSimpleView = () => saveDisplay({ view: simpleView ? null : "simple" });
@@ -345,6 +352,8 @@ export function useGlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
+        weeklyEmail,
+        toggleWeeklyEmail,
         easierReading,
         toggleEasierReading,
         simpleView,
