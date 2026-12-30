@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import { createParentLinkCode } from "@/services/profile";
 
 function formatExpiry(expiresAt) {
@@ -20,6 +21,7 @@ function formatExpiry(expiresAt) {
 }
 
 export function ParentLinkCode() {
+    const needsEmail = useNeedsEmail();
     const create = useApiAction(createParentLinkCode);
     // The code just made: { code, expiresAt }. It isn't shown again.
     const [made, setMade] = useState(null);
@@ -65,8 +67,17 @@ export function ParentLinkCode() {
                     </AlertDescription>
                 </Alert>
             )}
+            {needsEmail && (
+                <p className="m-0 type-small text-foreground">
+                    Confirm your email first, at the top of this page.
+                </p>
+            )}
             <div>
-                <Button variant="outline" onClick={handleCreate} disabled={create.pending}>
+                <Button
+                    variant="outline"
+                    onClick={handleCreate}
+                    disabled={create.pending || needsEmail}
+                >
                     {create.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
                     {create.pending
                         ? "Creating…"

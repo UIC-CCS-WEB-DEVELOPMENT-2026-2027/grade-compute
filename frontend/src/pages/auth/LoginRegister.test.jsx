@@ -2,7 +2,7 @@
 // The sign-in page through the API (F1): the API's messages under the
 // fields, each role's landing page (T-JM-62), the way back after signing in,
 // and a submit that can't be sent twice.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StudentView } from "@/app/StudentView";
@@ -46,6 +46,13 @@ async function logIn(email = "ysa@student.edu", password = "password123") {
     await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Log In" }));
     });
+}
+
+// Create Account, once the API said whether the site sends codes: without them,
+// the whole form shows at once.
+async function openRegister() {
+    fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    await screen.findByLabelText("Full name");
 }
 
 describe("logging in", () => {
@@ -145,9 +152,10 @@ describe("logging in", () => {
 });
 
 describe("creating an account", () => {
-    it("offers the three roles", () => {
+    it("offers the three roles", async () => {
+        fakeApi();
         renderPage();
-        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await openRegister();
         for (const role of ["Student", "Professor", "Parent"]) {
             expect(screen.getByRole("radio", { name: role })).toBeTruthy();
         }
@@ -164,7 +172,7 @@ describe("creating an account", () => {
             }),
         });
         renderPage();
-        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await openRegister();
         typeInto("Full name", "Ysa Ang");
         typeInto("Email", "ysa@student.edu");
         typeInto("Password", "Secret#123");
@@ -188,7 +196,7 @@ describe("creating an account", () => {
             }),
         });
         renderPage();
-        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await openRegister();
         fireEvent.click(screen.getByRole("radio", { name: "Professor" }));
         typeInto("Full name", "Ana Lim");
         typeInto("Email", "ana@faculty.edu");
@@ -218,7 +226,7 @@ describe("creating an account", () => {
                         : { status: 201, data: { data: { ...TEST_STUDENT, role: "professor" } } },
             });
             renderPage();
-            fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+            await openRegister();
             expect(screen.queryByLabelText(CODE)).toBeNull();
             await act(async () => {
                 fireEvent.click(screen.getByRole("radio", { name: "Professor" }));
@@ -259,6 +267,160 @@ describe("creating an account", () => {
     });
 });
 
+describe("confirming the email first (T-JM-177)", () => {
+    const click = (name) =>
+        act(async () => {
+            fireEvent.click(screen.getByRole("button", { name }));
+        });
+    const refused = (field, message) => ({
+        status: 422,
+        data: { message, errors: { [field]: [message] } },
+    });
+    const TAKEN = "This email is already registered. Please log in.";
+    const WRONG = "This code isn't right. Check it and try again.";
+
+    // The code is 123456; an email at qa.test needs none.
+    function openForm(routes = {}, options = {}) {
+        const server = fakeApi({
+            "GET /register/options": () => ({
+                data: { professorCode: true, emailCode: true, ...options },
+            }),
+            "POST /register/email-code": ({ body }) =>
+                body.email === "ysa@student.edu"
+                    ? refused("email", TAKEN)
+                    : { data: { email: body.email, confirmed: body.email.endsWith("@qa.test") } },
+            "POST /register/email-code/check": ({ body }) =>
+                body.code === "123456"
+                    ? { data: { email: "ana@student.edu", confirmed: true } }
+                    : refused("code", WRONG),
+            "POST /register": ({ body }) => ({
+                status: 201,
+                data: { data: { ...TEST_STUDENT, role: body.role } },
+            }),
+            ...routes,
+        });
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        return server;
+    }
+
+    async function sendCode(email = "ana@student.edu") {
+        typeInto("Email", email);
+        await click("Send code");
+    }
+
+    async function createAccount() {
+        typeInto("Full name", "Ana Lim");
+        typeInto("Password", "Secret#123");
+        typeInto("Confirm password", "Secret#123");
+        await click("Create account");
+    }
+
+    it("goes from the email to the code to the rest of the account", async () => {
+        const server = openForm();
+        expect(screen.queryByLabelText("Full name")).toBeNull();
+        await sendCode(" ana@student.edu ");
+        expect(screen.getByRole("heading", { name: "Check your email." })).toBeTruthy();
+        const code = screen.getByLabelText("Code");
+        expect(document.activeElement).toBe(code);
+
+        typeInto("Code", "654321");
+        await click("Confirm");
+        expect(screen.getByText(WRONG)).toBeTruthy();
+        typeInto("Code", "123 456");
+        await click("Confirm");
+        const email = screen.getByLabelText("Email", { selector: "input" });
+        expect(email.readOnly).toBe(true);
+        expect(screen.getByText("✓ Confirmed")).toBeTruthy();
+        expect(document.activeElement.id).toBe("auth-title");
+
+        await createAccount();
+        expect(await screen.findByText("Opened /student/dashboard")).toBeTruthy();
+        expect(server.callsTo("POST", "/register")[0].body.email).toBe("ana@student.edu");
+        expect(
+            server.callsTo("POST", "/register/email-code/check").map(({ body }) => body.code),
+        ).toEqual(["654321", "123456"]);
+    });
+
+    it("can be skipped, before and after the code was sent", async () => {
+        const server = openForm();
+        await click("Skip for now");
+        typeInto("Email", "ana@student.edu");
+        await createAccount();
+        expect(await screen.findByText("Opened /student/dashboard")).toBeTruthy();
+        expect(server.callsTo("POST", "/register/email-code")).toHaveLength(0);
+
+        cleanup();
+        openForm();
+        await sendCode();
+        await click("Skip for now");
+        const email = screen.getByLabelText("Email", { selector: "input" });
+        expect([email.value, email.readOnly]).toEqual(["ana@student.edu", false]);
+    });
+
+    it("says under the email what's wrong with it", async () => {
+        const server = openForm();
+        await click("Send code");
+        expect(screen.getByText("Email is required.")).toBeTruthy();
+        await sendCode("ana");
+        expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+        expect(server.callsTo("POST", "/register/email-code")).toHaveLength(0);
+        await sendCode("ysa@student.edu");
+        expect(screen.getByText(TAKEN)).toBeTruthy();
+        expect(screen.queryByLabelText("Code")).toBeNull();
+    });
+
+    it("says when no more emails can be sent today", async () => {
+        const message = "We can't send more emails today. Try again tomorrow.";
+        openForm({ "POST /register/email-code": () => ({ status: 503, data: { message } }) });
+        await sendCode();
+        expect(screen.getByText(message)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Skip for now" })).toBeTruthy();
+    });
+
+    it("sends another code, or goes back to the email", async () => {
+        const server = openForm();
+        await sendCode();
+        await click("Send again");
+        expect(
+            screen.getByText("We sent a new code. The old one doesn't work any more."),
+        ).toBeTruthy();
+        expect(server.callsTo("POST", "/register/email-code")).toHaveLength(2);
+        await click("Use another email");
+        expect(screen.getByLabelText("Email", { selector: "input" }).value).toBe("ana@student.edu");
+    });
+
+    it("skips the code for an email that needs none", async () => {
+        openForm();
+        await sendCode("manla.student@qa.test");
+        expect(screen.getByText("✓ Confirmed")).toBeTruthy();
+    });
+
+    it("asks for the professor code only once the email is confirmed", async () => {
+        const CODE = "Professor code (optional)";
+        openForm();
+        await click("Skip for now");
+        fireEvent.click(screen.getByRole("radio", { name: "Professor" }));
+        expect(screen.queryByLabelText(CODE)).toBeNull();
+        expect(screen.getByText(/then add the code in Settings/)).toBeTruthy();
+
+        cleanup();
+        openForm();
+        await sendCode("manla.professor@qa.test");
+        fireEvent.click(screen.getByRole("radio", { name: "Professor" }));
+        expect(screen.getByLabelText(CODE)).toBeTruthy();
+    });
+
+    it("starts over after a look at Log In", async () => {
+        openForm();
+        await sendCode();
+        fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        expect(screen.getByRole("button", { name: "Send code" })).toBeTruthy();
+        expect(screen.getByLabelText("Email", { selector: "input" }).value).toBe("");
+    });
+});
+
 describe("how a student's screens look", () => {
     afterEach(() => clearDisplayPreferences());
 
@@ -295,7 +457,7 @@ describe("how a student's screens look", () => {
                 </Routes>
             </MemoryRouter>,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await openRegister();
         choose();
         typeInto("Full name", "Ana Lim");
         typeInto("Email", "ana@student.edu");
@@ -308,10 +470,11 @@ describe("how a student's screens look", () => {
         return { drawn, body: server.callsTo("POST", "/register")[0].body };
     }
 
-    it("asks a student only, with Standard chosen", () => {
+    it("asks a student only, with Standard chosen", async () => {
+        fakeApi();
         renderPage();
         expect(question()).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await openRegister();
         expect(question()).toBeTruthy();
         expect(screen.getByRole("radio", { name: "Standard" }).ariaChecked).toBe("true");
         expect(screen.getByRole("radio", { name: "Simple" }).ariaChecked).toBe("false");

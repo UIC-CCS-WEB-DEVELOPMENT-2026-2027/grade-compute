@@ -137,3 +137,28 @@ describe("a verified professor's new name", () => {
         expect(server.callsTo("PATCH", "/profile")).toHaveLength(1);
     });
 });
+
+describe("Confirm your email (T-JM-177)", () => {
+    it("corrects the email, which the account's details then show", async () => {
+        let email = TEST_PROFILE.email;
+        const user = { ...TEST_STUDENT, role: "parent", emailConfirmed: false };
+        await openAccount(user, {
+            "GET /profile": () => ({ data: { ...TEST_PROFILE, email } }),
+            "POST /user/email-code": ({ body }) => ({ data: { email: body.email } }),
+            "POST /user/email-code/check": () => {
+                email = "liza@home.test";
+                return { data: { ...user, email, emailConfirmed: true } };
+            },
+        });
+        await click("Wrong email?");
+        type("Correct email", "liza@home.test");
+        type("Your password", "Maroon#123");
+        await click("Send code");
+        type("Code", "123456");
+        await click("Confirm");
+        expect(screen.getByText("Your email is confirmed.")).toBeTruthy();
+        await waitFor(() =>
+            expect(screen.getByLabelText("Email address").value).toBe("liza@home.test"),
+        );
+    });
+});

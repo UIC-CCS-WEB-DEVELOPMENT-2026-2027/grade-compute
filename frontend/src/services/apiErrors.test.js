@@ -87,7 +87,7 @@ describe("describeApiError", () => {
         [503, "Something went wrong on our side. Try again."],
     ])("words a %i the same way everywhere", (status, message) => {
         expect(describeApiError(failed(status, { message: "Server words" })).message).toBe(
-            status === 403 ? "Server words" : message,
+            [403, 503].includes(status) ? "Server words" : message,
         );
     });
 
@@ -105,6 +105,12 @@ describe("describeApiError", () => {
         const error = failed(429, { message: "Too Many Attempts." });
         error.response.headers = { "retry-after": header };
         expect(describeApiError(error).message).toBe(`Too many attempts. Try again in ${wait}.`);
+    });
+
+    it("words Laravel's own 503 as a fault", () => {
+        expect(describeApiError(failed(503, { message: "Service Unavailable" })).message).toBe(
+            "Something went wrong on our side. Try again.",
+        );
     });
 
     it("words Laravel's own 403 as no access", () => {

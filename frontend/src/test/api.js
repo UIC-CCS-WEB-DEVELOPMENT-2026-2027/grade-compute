@@ -26,6 +26,7 @@ export const TEST_STUDENT = {
     id: 1,
     name: "Ysa Ang",
     email: "ysa@student.edu",
+    emailConfirmed: true,
     role: "student",
     status: "active",
     mustChangePassword: false,

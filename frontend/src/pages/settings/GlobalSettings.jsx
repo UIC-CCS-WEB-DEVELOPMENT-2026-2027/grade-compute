@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ConfirmEmailFirst } from "@/components/ConfirmEmailFirst";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -238,6 +239,7 @@ export function GlobalSettings() {
                         value={activeSection}
                         className="flex w-full min-w-0 flex-col gap-5 rounded-xl type-body"
                     >
+                        {activeSection === "Account" && <ConfirmEmailFirst />}
                         <Card className="gap-0 type-body">
                             <CardContent className="flex flex-col">
                                 <header className="mb-5 border-0 border-b border-solid border-border pb-4">

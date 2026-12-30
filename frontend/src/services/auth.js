@@ -7,7 +7,14 @@
 // says why), "signingOut" or "signOutFailed" (the user may still be signed in).
 // isSlow: no answer after 5 seconds. wasRefused: the account changed because the
 // API refused a save from this tab, so the user is told (T-JM-166).
-import { SLOW_AFTER_MS, api, onAccountChanged, onSessionExpired, setAccount } from "@/services/api";
+import {
+    SLOW_AFTER_MS,
+    api,
+    notifyDataChanged,
+    onAccountChanged,
+    onSessionExpired,
+    setAccount,
+} from "@/services/api";
 import { forgetCache, ownCache } from "@/services/apiCache";
 
 const SIGNED_OUT = { status: "signedOut", user: null, error: null, isSlow: false };
@@ -157,10 +164,49 @@ export async function register({
     return user;
 }
 
-// GET /api/register/options: { professorCode: whether the site has one }.
+// GET /api/register/options: { professorCode: whether the site has one,
+// emailCode: whether it confirms emails with a code }.
 export async function fetchRegisterOptions({ signal } = {}) {
     const response = await api.get("/register/options", { skipSessionRedirect: true, signal });
     return response.data.data;
+}
+
+// POST /api/register/email-code: emails a code before the account is made
+// (T-JM-177). Returns { email, confirmed }; confirmed: no code is needed.
+export async function sendRegisterCode(email) {
+    const response = await api.post(
+        "/register/email-code",
+        { email },
+        { skipSessionRedirect: true },
+    );
+    return response.data.data;
+}
+
+// POST /api/register/email-code/check: the browser's session then remembers the
+// email, for POST /api/register.
+export async function checkRegisterCode(code) {
+    const response = await api.post(
+        "/register/email-code/check",
+        { code },
+        { skipSessionRedirect: true },
+    );
+    return response.data.data;
+}
+
+// POST /api/user/email-code: emails a code to the signed-in user, or to another
+// email that corrects theirs, with their password. Returns { email }.
+export async function sendEmailCode({ email, currentPassword } = {}) {
+    const response = await api.post("/user/email-code", { email, currentPassword });
+    return response.data.data;
+}
+
+// POST /api/user/email-code/check: confirms the account's email, or its correction,
+// which Settings shows too.
+export async function confirmEmail(code) {
+    const response = await api.post("/user/email-code/check", { code });
+    const user = response.data.data;
+    if (user.id === session.user?.id) updateUser(user);
+    notifyDataChanged([["profile"]]);
 }
 
 // Changes what the screens know about the signed-in user, after a write.

@@ -22,6 +22,7 @@ const MESSAGES = {
 // Laravel's words for a policy that says no. The API's own 403 messages
 // (a deactivated account, a password to change) are shown as they are.
 const LARAVEL_FORBIDDEN = "This action is unauthorized.";
+const LARAVEL_UNAVAILABLE = "Service Unavailable";
 
 function firstMessages(errors) {
     return Object.fromEntries(
@@ -55,6 +56,11 @@ function messageFor(status, body, headers) {
         return body?.message === ACCOUNT_CHANGED ? ACCOUNT_CHANGED : MESSAGES.conflict;
     }
     if (status === 413) return MESSAGES.tooLarge;
+    // An email that couldn't be sent (spec/api.md §4); Laravel's own 503 has no words
+    // for the user.
+    if (status === 503 && body?.message && body.message !== LARAVEL_UNAVAILABLE) {
+        return body.message;
+    }
     if (status === 429) return `${MESSAGES.tooMany} Try again in ${waitText(headers)}.`;
     return MESSAGES.serverError;
 }
