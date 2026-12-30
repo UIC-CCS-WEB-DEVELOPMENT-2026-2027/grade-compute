@@ -1178,7 +1178,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-195 · A parent links from one link or QR code
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-parent-link-qr
 - Areas: parent; settings; auth; app (the route in `App.jsx`); subjects; dashboard; simple-view; help; `frontend/package.json` (LOCK-deps); tooling (`frontend/e2e/`); docs/qa/; AGENTS.md §4; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §5), with the new dependency `qrcode.react`. `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29, through the protocol. After T-JM-194. No API or database change
 - Done when:
@@ -1999,7 +1999,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: free
+- State: held by June-05 for T-JM-195 since 2026-12-30
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
