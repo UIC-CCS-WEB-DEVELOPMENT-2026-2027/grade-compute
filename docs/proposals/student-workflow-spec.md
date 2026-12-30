@@ -1,15 +1,16 @@
 # Spec text for the student workflow (T-JM-187 to T-JM-193, T-1, T-2)
 
 The exact changes to `SPEC.md` and `spec/` for changes 2 to 8 of the student workflow review
-(2026-12-30). **Nothing here is in the spec yet.** Change 1, the sandbox bug (T-JM-186), needs no
+(2026-12-30). **First approval: the owner, 2026-12-30, as one bundle.** Nothing here is in the
+spec yet: the second approval comes first (`AGENTS.md` §2). Change 1, the sandbox bug (T-JM-186), needs no
 spec change.
 
 Each part is written as built, and goes into the spec in its own task's pull request, so the spec
 never describes something the app doesn't do yet.
 
-## Decisions for the owner
+## Decisions
 
-The text below follows the recommended answers. A different answer changes the text with it.
+The owner chose the recommended answer to all three (2026-12-30), and the text below follows them.
 
 | # | Question | Recommended | The other choice |
 | --- | --- | --- | --- |
@@ -51,8 +52,7 @@ After:
 
 > - all-subjects grade-history chart: term switch, starting on the last term that has a score in any of the subjects, subject chips, and clicking a point opens that task
 
-**`spec/features.md` F9, Where.** Not in the task's block yet: the sandbox opened from the sidebar has
-the same problem. Add at the end of the line:
+**`spec/features.md` F9, Where.** The sandbox opened from the sidebar has the same problem. Add at the end of the line:
 
 > Without `?term=` it opens on the same term as Subject Detail (F7).
 
