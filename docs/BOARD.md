@@ -465,6 +465,13 @@ T-JM-3 to T-JM-5, which follow in order.
 - Spec: owner approved, 2026-12-27. GHSA-5cvh-686p-h46c and GHSA-3hfg-7jjg-93f8, published on 2026-12-26, make CI's back-end audit fail. An approved package updated; no new dependency and no spec change
 - Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
 
+### T-JM-179 · Update three back-end packages for four security advisories
+
+- State: todo
+- Areas: backend-config (`backend/composer.lock`)
+- Spec: owner approved, 2026-12-30. `egulias/email-validator` (GHSA-gqww-hx7q-rvqm, GHSA-8fc8-4g95-gg3h), `league/commonmark` (GHSA-5gh6-chcf-gvwv) and `nette/utils` (GHSA-hccp-p4jh-xqp3) make CI's back-end audit fail. Approved packages updated; no new dependency and no spec change
+- Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -1541,6 +1548,16 @@ owner makes its decisions during implementation.
   - Render deploys `main` only after its checks pass, on production and the test site
   - `main` requires the CI checks before a merge (set by the owner in GitHub), and the steps are written down
   - Dependabot also checks the Docker image
+
+### T-JM-180 · Only High and Critical advisories block a merge
+
+- State: todo
+- Areas: tooling (`.github/workflows/ci.yml`); AGENTS.md §4 (the CI row)
+- Spec: owner request, 2026-12-30. The front end's audit already works this way (`npm audit --audit-level=high`); the back end's `composer audit` fails on any advisory. No spec change
+- Done when:
+  - the back-end audit fails CI for a High or Critical advisory, and for one with no severity given
+  - Medium and Low advisories don't fail it, and still show in the job's log
+  - AGENTS.md §4 describes the new command
 
 ## redesign
 
