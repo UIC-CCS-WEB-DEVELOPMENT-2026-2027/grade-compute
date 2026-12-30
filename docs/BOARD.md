@@ -114,7 +114,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-191 · A student changes the grading rule of their own subject
 
 - State: claimed by June-05 on 2026-12-31, branch Manla_feat-change-rule
-- Areas: subjects; subject-detail; grade-rules (`frontend/src/lib/rules.js`, the impact preview); backend-api (`EnrolmentController`, a Form Request, its policy and tests); SPEC.md, spec/ (LOCK-spec)
+- Areas: subjects; subject-detail; grade-rules (`frontend/src/lib/rules.js`, the impact preview); backend-api (`EnrolmentController`, a Form Request, its policy and tests); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F4, F7, F10 and `spec/api.md` §5.3. The wording goes through the protocol first (LOCK-spec). A subject added with a template rule can't be moved to another rule: templates can't be edited or deleted, so the student has to remove the subject and lose its scores. A professor can already change a class's rule
 - Done when:
   - a student changes the rule of a subject of their own, and first sees what it does to their grade and which tasks stop counting
