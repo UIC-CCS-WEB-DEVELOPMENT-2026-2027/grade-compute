@@ -512,3 +512,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** `spec/api.md` §5.1: `POST /api/forgot-password` answers with the email instead of 204, because Apache holds a 204 until the link is sent, which showed who has an account (T-JM-125, owner approved).
 - **2026-12-30:** F1 and F29 (`spec/features.md`): a preview of Standard and Simple when a student creates an account (T-JM-183, owner approved).
 - **2026-12-30:** `spec/roles/parent.md` §3 and §4: a parent sees "Grade so far" until the grades are released, whether an empty task counts as 0, and new scores on each student's card, whose subjects open from it (T-JM-194, owner approved).
+- **2026-12-30:** F4: with no subject yet this semester, Add subject asks the student to choose a rule (T-JM-187, owner approved).
