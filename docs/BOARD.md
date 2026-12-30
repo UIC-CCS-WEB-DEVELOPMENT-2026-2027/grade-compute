@@ -29,7 +29,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-1 · Real "Recent Updates" feed
 
 - State: todo
-- Areas: dashboard
+- Areas: dashboard; updates (a new `frontend/src/features/updates/`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
 - Spec: F2a; SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the Dashboard's "Recent Updates" list shows real data instead of the fixed sample text. What counts as an update is decided with the owner before work starts
 
@@ -47,7 +47,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-2 · Header bell and profile menu
 
 - State: todo
-- Areas: layout
+- Areas: layout; updates (a new `frontend/src/features/updates/`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
 - Spec: SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the header's bell and profile chevron do what the owner decides; today they do nothing
 
@@ -159,7 +159,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-188 · Subject Detail opens on the latest term with a score
 
 - State: todo
-- Areas: subject-detail; history (`frontend/src/features/history/components/AllSubjectsHistory.jsx`, its starting term); SPEC.md, spec/ (LOCK-spec)
+- Areas: subject-detail; history (`frontend/src/features/history/components/AllSubjectsHistory.jsx`, its starting term); sandbox (`frontend/src/pages/student/TargetGradeSandboxPage.jsx` and its test, its starting term); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F2 and F7. The wording goes through the protocol first (LOCK-spec). Standard always opens on Prelim, also during Finals. Simple view already opens on the last term with a score (`openLatest`, F29)
 - Done when:
   - without `?term=`, Subject Detail opens on the last term that has a score, or the first; an address with `?term=` opens that term, as now
