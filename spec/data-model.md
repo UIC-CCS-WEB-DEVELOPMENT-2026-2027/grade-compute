@@ -36,7 +36,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `id` | id | |
 | `name` | string(100) | |
 | `email` | string, unique | Stored in lowercase |
-| `email_verified_at` | timestamp, null | Laravel's; unused until email is set up |
+| `email_verified_at` | timestamp, null | When the email was confirmed (T-JM-177); null until then. Set when the account is made for demo accounts and, on the test site, `@qa.test` ones. The code itself is only in the cache, hashed, for 15 minutes |
 | `password` | string | A bcrypt hash (Laravel's `hashed` cast). Never plain text |
 | `role` | enum: `student`, `professor`, `parent` | `admin` is no longer used (T-JM-117). The enum still lists it, because TiDB doesn't document removing a value |
 | `status` | enum: `active`, `deactivated` | Every new account is `active`. `pending` is no longer used, and stays in the enum as `admin` does |

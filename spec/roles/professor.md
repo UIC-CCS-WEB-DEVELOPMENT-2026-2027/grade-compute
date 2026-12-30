@@ -15,6 +15,9 @@ professor works only on their own classes.
   professor workspace, starting at `/professor/classes` (`SPEC.md` §6). Trust comes from the
   student: they join a class only with the code their professor gave them, or by accepting the
   professor's invitation (§3).
+- **Confirmed email** (T-JM-177): until it is, New class, inviting students, **New code** and the
+  professor code wait, and Classes shows "Confirm your email" (`SPEC.md` §6, F1). The classes the
+  professor has already work as before.
 - **Verification** (T-JM-171): with the school's professor code, when registering or in Settings
   (`SPEC.md` §6, F1, F14).
 - **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions,

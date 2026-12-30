@@ -14,13 +14,31 @@ way. Those sections describe the Standard view.
   only, plus a password. A failed sign-in says "The email or password is incorrect.", whether or
   not the account exists. A demo-account hint is shown. A user who is already signed in is not
   redirected away from `/`. Opening the page starts waking a sleeping host (`spec/api.md` §6).
+- **Confirming the email** (T-JM-177), where the site can send emails (`SPEC.md` §6). Creating an
+  account then has three steps:
+  1. **Email** ("We'll send a 6-digit code to it, to check that it's yours."), with **Send code**.
+     An email with an account says "This email is already registered. Please log in."
+  2. **Check your email:** the code, which works for 15 minutes, with **Confirm**, **Send again**
+     and **Use another email**. It says to look in the spam folder.
+  3. The rest of the account, below. A confirmed email shows "Confirmed" and can't be edited there.
+
+  **Skip for now**, in steps 1 and 2, goes straight to step 3 ("Joining classes and linking with
+  other people wait until you confirm it."). A wrong code says "This code isn't right. Check it and
+  try again."; after five, "Too many wrong codes. Send a new one."; an old one, "This code has
+  expired. Send a new one."
+- **Confirm your email:** an account that skipped it sees this notice above its subjects (students,
+  in both views) or its classes (professors), at the top of Settings, Account, and in place of each
+  form that waits for it. It names what waits, and has **Send code**, then the code as in step 2.
+  **Wrong email?** sends the code to another email, after the account's password; the account's email
+  changes once that code is confirmed. Then "Your email is confirmed.", and what waited opens.
 - **Register** as Student, Professor or Parent ("Choose Student, Professor or Parent."); the new
   account is active and signed in. Passwords are hashed on the server. The API's messages show
   under the fields, and the button shows that it's working while the request is on its way. A
   student also answers "How should your screens look?" (F29). A professor can type a **Professor
   code (optional)** ("Your school gives you this code. You can also add it later in Settings."); a
   wrong one shows "This professor code isn't right. Check it, or leave it empty." and creates no
-  account (T-JM-171).
+  account (T-JM-171). A professor who skipped confirming their email sees "Have a professor code from
+  your school? Confirm your email, then add the code in Settings." instead (T-JM-177).
 - **Passwords:** at least 8 characters, with an uppercase letter, a number and a special character. At
   most 72 ("Use 72 characters or fewer."), because the server's hash reads no more. The most common
   ones, also with numbers or signs added, are refused: "This password is too common. Choose another
@@ -56,7 +74,7 @@ way. Those sections describe the Standard view.
     update as it's typed, with "Passed", "Failed" and "Pass rate" footer rows.
   - **Files:** `frontend/src/features/auth/components/{TryItHero,StudentTryIt,ProfessorTryIt}.jsx`,
     `frontend/src/features/auth/lib/tryIt.js`
-- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/ChooseNewPassword.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`
+- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/ChooseNewPassword.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`, `frontend/src/features/auth/components/{RegisterEmailStep,AuthTextField}.jsx`, `frontend/src/components/{ConfirmEmailFirst,EmailCodeForm}.jsx`, `frontend/src/hooks/useNeedsEmail.js`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
@@ -104,7 +122,8 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   section, semester and rule. With no subject of their own that semester, "Join class" joins
   (`POST /api/enrolments/join`). An empty code shows "Please enter your class code."; the API's
   "This code isn't valid. Ask your professor for a new one." and "You're already in this class."
-  show under the code.
+  show under the code. Until the student's email is confirmed, the form shows "Confirm your email"
+  (F1) instead of the code (T-JM-177).
 - **Linking while joining** (T-JM-113), when the student has subjects of their own that semester:
   - **One has the same code:** the link is needed to join, so its preview shows at once.
   - **Otherwise** the form asks "Do you already track this class yourself?": "Yes" with the subject
@@ -119,7 +138,8 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   the same linking, then **Join class** or **Decline**. Declining asks "Decline this invitation?"
   ("Your professor isn't told. If you change your mind, use the class code or ask your professor.",
   **Keep it** or **Decline**). Until the student joins, they aren't in the class, and nobody else
-  sees the invitation.
+  sees the invitation. A student whose email isn't confirmed sees "Confirm your email" (F1) here
+  instead, and their invitations once it is (T-JM-177).
 - **Joining again** (T-JM-161): a student who left a class (F5) joins it as before, and everything
   comes back: official scores (except one above a lowered maximum) and their history, questions,
   attendance, and the student's own scores, custom tasks, targets and plans. If they link another
@@ -280,7 +300,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
 
 - **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and a "Help & Resources" link to the Help page (F30) on every one. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
   - Profile (read-only; the username line shows only when there is one)
-  - Account (edit details and photo; the email is the sign-in name and is read-only). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
+  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link code** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
     `spec/api.md` §5.2 and §5.7), in three parts, each with its loading, empty and "couldn't
     load" states. It starts with "A parent sees your official grades only after you agree.":
@@ -586,7 +606,7 @@ of the current semester with its grade, status and **Open**. The next step is th
 6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
 
 A class invitation (F4) shows above the next step: "Your teacher invited you to &lt;subject&gt;.", with
-**Look at it**.
+**Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
 
 **My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove, or Leave
 for a professor's class (F5).
