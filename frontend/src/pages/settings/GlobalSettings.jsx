@@ -73,7 +73,8 @@ export function GlobalSettings() {
         deleteError,
         confirmDeleteAccount,
         activeSection,
-        setActiveSection,
+        chooseSection,
+        opensAtParents,
         profile,
         profileInitials,
         selectedImage,
@@ -216,7 +217,7 @@ export function GlobalSettings() {
                 <Tabs
                     orientation="vertical"
                     value={activeSection}
-                    onValueChange={setActiveSection}
+                    onValueChange={chooseSection}
                     className="@container flex-col gap-5 xl:flex-row xl:items-start"
                 >
                     <TabsList
@@ -266,7 +267,7 @@ export function GlobalSettings() {
                         {activeSection === "Account" &&
                             user?.role === "student" &&
                             !loading &&
-                            !loadError && <GuardiansSection />}
+                            !loadError && <GuardiansSection opensHere={opensAtParents} />}
                         {activeSection === "Account" &&
                             user?.isVerified !== undefined &&
                             !loading &&

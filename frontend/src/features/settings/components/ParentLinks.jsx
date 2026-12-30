@@ -22,6 +22,7 @@ import {
     fetchParentLinks,
     removeParentLink,
 } from "@/services/profile";
+import { describeParentRequest } from "@/lib/parentLink";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS = {
@@ -78,8 +79,7 @@ function LinkItem({ link, onRemove }) {
             </div>
             {waiting && (
                 <p className="m-0 type-small font-semibold text-foreground">
-                    {link.parent.name} asks to see your official grades as your{" "}
-                    {link.relationship.toLowerCase()}.
+                    {describeParentRequest(link)}
                 </p>
             )}
             {link.status === "approved" && (
