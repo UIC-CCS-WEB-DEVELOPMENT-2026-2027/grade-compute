@@ -1761,6 +1761,17 @@ owner makes its decisions during implementation.
   - `main` requires the CI checks before a merge (set by the owner in GitHub), and the steps are written down
   - Dependabot also checks the Docker image
 
+### T-JM-205 · Two quick merges don't skip the API's deploy
+
+- State: todo
+- Areas: tooling (`.github/workflows/ci.yml`); docs/qa/SETUP.md §10
+- Spec: owner request, 2026-12-30. No spec change. After T-JM-172. PR #371 (docs only) was merged 27 seconds after PR #370 (back end). CI cancels the older run on the same branch, so #370's checks never passed and Render didn't deploy it; #371 changed nothing in `backend/`, so Render didn't deploy that either. The front end was live for about 45 minutes with an API that didn't know its new requests, until a Manual Deploy
+- Done when:
+  - every push to `main` gets a CI run that finishes, however close together the merges are; a new push to a pull request still cancels its older run
+  - it is checked in Render's documentation, or by trying it, that the API ends on the newest back-end change even when an older commit's checks finish last; what is found is written down
+  - `docs/qa/SETUP.md` §10 says how to see that a deploy was skipped, and what to do then
+  - after the merge, the next two quick merges are looked at once: both CI runs finish, and both APIs run the newest back-end change
+
 ### T-JM-180 · Only High and Critical advisories block a merge
 
 - State: done in PR #366
