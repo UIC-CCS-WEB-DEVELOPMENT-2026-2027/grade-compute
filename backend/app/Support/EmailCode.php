@@ -4,11 +4,8 @@ namespace App\Support;
 
 use App\Mail\EmailCodeMail;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-use Resend\Exceptions\ErrorException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * The 6-digit code that confirms an email (spec/api.md §5.1, T-JM-177). Each belongs
@@ -22,9 +19,6 @@ class EmailCode
     /** The wrong codes that use a code up. */
     public const TRIES = 5;
 
-    /** Resend's names for a used-up plan, for the day or the month. */
-    private const LIMIT_REACHED = ['daily_quota_exceeded', 'monthly_quota_exceeded'];
-
     /**
      * Emails a new code. The old one works until the new one is on its way.
      *
@@ -33,16 +27,7 @@ class EmailCode
     public static function send(string $owner, string $email): void
     {
         $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
-
-        try {
-            Mail::to($email)->send(new EmailCodeMail($code));
-        } catch (TransportExceptionInterface $e) {
-            report($e);
-            $reason = $e->getPrevious();
-            throw new HttpException(503, $reason instanceof ErrorException && in_array($reason->getErrorType(), self::LIMIT_REACHED, true)
-                ? "We can't send more emails today. Try again tomorrow."
-                : "The email couldn't be sent. Try again in a few minutes.", $e);
-        }
+        SendNow::to($email, new EmailCodeMail($code));
 
         $until = now()->addMinutes(self::MINUTES);
         Cache::put(self::key($owner).':tries', 0, $until);
