@@ -43,7 +43,7 @@ beforeEach(function () {
 
 describe('asking for a link', function () {
     it('emails it to the account, confirmed or not', function (string $typed) {
-        ($this->ask)($typed)->assertNoContent();
+        ($this->ask)($typed)->assertOk()->assertExactJson(['data' => ['email' => 'ana+cs@student.edu']]);
 
         Mail::assertSent(PasswordResetMail::class, 1);
         Mail::assertSent(PasswordResetMail::class, fn (PasswordResetMail $mail) => $mail->hasTo('ana+cs@student.edu'));
@@ -51,7 +51,7 @@ describe('asking for a link', function () {
     })->with(['ana+cs@student.edu', ' Ana+CS@Student.edu ']);
 
     it('answers the same for an email no account uses, and sends nothing', function () {
-        ($this->ask)('nobody@student.edu')->assertNoContent();
+        ($this->ask)('nobody@student.edu')->assertOk()->assertExactJson(['data' => ['email' => 'nobody@student.edu']]);
 
         Mail::assertNothingSent();
         expect(DB::table('password_reset_tokens')->count())->toBe(0);
@@ -64,17 +64,25 @@ describe('asking for a link', function () {
             public function invokeWhen(?Closure $when = null): void {}
         });
         DB::enableQueryLog();
-        ($this->ask)()->assertNoContent();
+        ($this->ask)()->assertOk();
 
         Mail::assertNothingSent();
         expect(collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, 'users'))->all())->toBe([]);
+    });
+
+    it('says how long the answer is, so Apache lets it go before the email is sent', function () {
+        $answer = ($this->ask)();
+
+        expect($answer->headers->get('Content-Length'))->toBe((string) strlen($answer->getContent()))
+            // The next request on the same connection would wait for the email.
+            ->and($answer->headers->get('Connection'))->toBe('close');
     });
 
     it('answers the same when the email can\'t be sent, and logs it', function () {
         Exceptions::fake();
         Mail::shouldReceive('to->send')->andThrow(new TransportException('down'));
 
-        ($this->ask)()->assertNoContent();
+        ($this->ask)()->assertOk();
         Exceptions::assertReported(TransportException::class);
     });
 
@@ -303,17 +311,17 @@ describe('the emails', function () {
 describe('the limits', function () {
     it('stops after 3 links in 15 minutes, whether or not an account uses the email', function (string $email) {
         foreach (range(1, 3) as $n) {
-            ($this->ask)($email)->assertNoContent();
+            ($this->ask)($email)->assertOk();
         }
         ($this->ask)($email)->assertTooManyRequests()->assertHeader('Retry-After');
 
         $this->travel(16)->minutes();
-        ($this->ask)($email)->assertNoContent();
+        ($this->ask)($email)->assertOk();
     })->with(['ana+cs@student.edu', 'nobody@student.edu']);
 
     it('stops after 10 links a day to one email', function () {
         foreach (range(1, 10) as $n) {
-            ($this->ask)()->assertNoContent();
+            ($this->ask)()->assertOk();
             $this->travel(16)->minutes();
         }
         ($this->ask)()->assertTooManyRequests();
@@ -321,7 +329,7 @@ describe('the limits', function () {
 
     it('stops after 10 a minute and 50 a day from one address', function () {
         foreach (range(1, 50) as $n) {
-            ($this->ask)("a$n@student.edu")->assertNoContent();
+            ($this->ask)("a$n@student.edu")->assertOk();
             if ($n === 10) {
                 ($this->ask)('more@student.edu')->assertTooManyRequests();
             }
@@ -336,7 +344,7 @@ describe('the limits', function () {
         foreach (range(1, 3) as $n) {
             $this->postJson('/api/register/email-code', ['email' => 'new@student.edu'])->assertOk();
         }
-        ($this->ask)('new@student.edu')->assertNoContent();
+        ($this->ask)('new@student.edu')->assertOk();
     });
 
     it('stops saving after 10 tries a minute from one address', function () {

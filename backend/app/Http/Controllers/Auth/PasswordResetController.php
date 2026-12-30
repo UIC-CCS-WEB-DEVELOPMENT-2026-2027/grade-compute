@@ -9,6 +9,7 @@ use App\Support\EmailConfirmation;
 use App\Support\KnownBrowser;
 use App\Support\PasswordReset;
 use App\Support\UserSessions;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -19,13 +20,20 @@ use Illuminate\Validation\ValidationException;
  */
 class PasswordResetController extends Controller
 {
-    /** POST /api/forgot-password: the same answer whether or not an account uses the email. */
-    public function send(ForgotPasswordRequest $request): Response
+    /**
+     * POST /api/forgot-password: the same answer whether or not an account uses the email,
+     * and as fast. Apache holds an answer with no content, or of no stated length, until
+     * the email is sent too, and so would the next request on the same connection: either
+     * would show that there is an account.
+     */
+    public function send(ForgotPasswordRequest $request): JsonResponse
     {
         abort_unless(EmailConfirmation::isOffered(), 404);
-        PasswordReset::sendLink($request->validated('email'));
+        $email = $request->validated('email');
+        PasswordReset::sendLink($email);
+        $answer = response()->json(['data' => ['email' => $email]]);
 
-        return response()->noContent();
+        return $answer->withHeaders(['Content-Length' => (string) strlen($answer->getContent()), 'Connection' => 'close']);
     }
 
     /**
