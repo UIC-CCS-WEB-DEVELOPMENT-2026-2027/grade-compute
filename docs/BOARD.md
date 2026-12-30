@@ -133,7 +133,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-189 · Add a task and its score in one step
 
 - State: claimed by June-05 on 2026-12-30, branch Manla_feat-task-with-score
-- Areas: term-records (`AddTaskForm.jsx`, `CurrentTermRecords.jsx` and their tests); Simple view's own-task form, which is the same component; SPEC.md, spec/ (LOCK-spec)
+- Areas: term-records (`AddTaskForm.jsx`, `CurrentTermRecords.jsx` and their tests); Simple view's own-task form, which is the same component (its tests: `frontend/src/pages/student/simple/SimpleSubjectDetail.test.jsx`, `frontend/e2e/simpleView.spec.js`); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F8 and F29. The wording goes through the protocol first (LOCK-spec). Each own task takes two taps and three fields, and its score goes in another box further down once the form has closed
 - Done when:
   - the form takes the score too, optional, with F8's checks; the task and its score are saved with the endpoints there are now
