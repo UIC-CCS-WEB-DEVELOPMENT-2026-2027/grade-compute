@@ -213,6 +213,14 @@ beside their words.
   official score of a student in the class is refused: "Some scores are higher than this maximum."
   Students who left or were removed don't count here (§3). Students' own scores aren't checked and
   aren't mentioned; a student whose own score is now too high is told (F8, T-JM-165).
+- **Names don't repeat in a term** (owner decision, 2026-12-30): a new or renamed task can't have the
+  name of another of the class's tasks in the same term, whatever its criterion. Another term may use
+  the name again. Names are compared ignoring capitals, spaces, dots and dashes ("TLA 1", "TLA.1" and
+  "tla1" are one name), except between two digits ("Quiz 1.1" isn't "Quiz 11"). The heading is marked
+  as soon as the name is typed: "Another task this term is already named &lt;title&gt;.", and nothing
+  is saved until it's changed. What counts is the record as the save leaves it, so two tasks can swap
+  names, and a deleted task's name can be used again in the same save. Names that already repeated
+  before this rule stay until someone changes them.
 - **A task's menu** (the ▾ on its title, or right-clicking or long-pressing it; §11): **Edit
   details** (the task form: Task name, Description (optional), Maximum score; **Done** puts them in
   the record as unsaved changes), **Fill empty cells with 0** (§11), **Select column**, and
@@ -514,9 +522,12 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   counts empty tasks as 0."
 - **The + column** at the end of each leaf criterion's group adds the group's next task, named in
   its tooltip ("Add TLA.4"): the title continues the number at the end of the group's last task
-  (TLA.3 → TLA.4, Quiz 2 → Quiz 3), a title with no number gets " 2", and the first task of an
-  empty group is "&lt;criterion&gt; 1". Its Number of items cell is chosen, holding the group's
-  last maximum (empty for the first task); Enter then moves to the first student's score.
+  (TLA.3 → TLA.4, Quiz 2 → Quiz 3), past every number the term already uses: with TLA.1 to TLA.4 in
+  CO1 and TLA.5 to TLA.8 in CO2, both offer TLA.9. A title with no number gets " 2". The first task
+  of an empty group continues from the groups whose criterion has the same name, or is
+  "&lt;criterion&gt; 1" when none has a task. Adding or deleting a task never renames another. Its
+  Number of items cell is chosen, holding the group's last maximum (empty for the first task); Enter
+  then moves to the first student's score.
 - **The + column** at the end of a term's attendance dates adds today's session ("Add today,
   &lt;date&gt;") while the class has none today (in Manila); otherwise the next meeting's ("Add the
   next meeting, &lt;date&gt;"): the first date after the latest session that falls on a weekday the
