@@ -1229,6 +1229,13 @@ spec, and adds React screens and the API endpoints behind them.
   - a new or renamed task can't take a used name in its term, in the browser and on all three API routes; names that already repeat still save
   - Vitest and Pest read one list of examples, and an end-to-end test covers a refused name
 
+### T-JM-207 · Deleting a task from its right-click menu crashes the class record
+
+- State: todo
+- Areas: professor (`ClassRecord.jsx` and its test)
+- Spec: none. Owner decision, 2026-12-30: its own branch, before T-JM-200, whose branch has the same fix
+- Done when: a task or session deleted from its heading's right-click menu, then saved, leaves the class record open and working, with a test
+
 ### T-JM-200 · The class record draws only what's in view, with a plainer look
 
 - State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-grid
