@@ -2,7 +2,13 @@
 // §11, T-JM-200): the rows and columns in view and a few beyond them, the
 // chosen cell's wherever it is, and gaps that keep the sheet's full size.
 import { describe, expect, it } from "vitest";
-import { getColumnSegments, getSegments, getWindow } from "./recordWindow";
+import {
+    dragScrollSpeed,
+    getColumnSegments,
+    getOvershoot,
+    getSegments,
+    getWindow,
+} from "./recordWindow";
 
 // 60 students and 60 tasks: names 208px wide, then 60 columns of 76px.
 const ROW = 32;
@@ -139,5 +145,27 @@ describe("getColumnSegments", () => {
             { index: 3 },
             { from: 4, to: 6 },
         ]);
+    });
+});
+
+describe("dragging past the sheet's edge (T-JM-202)", () => {
+    const box = { left: 100, top: 50, right: 500, bottom: 300 };
+
+    it("measures how far past each edge the mouse is, and nothing inside", () => {
+        expect(getOvershoot({ x: 300, y: 200 }, box)).toEqual({ x: 0, y: 0 });
+        expect(getOvershoot({ x: 100, y: 300 }, box)).toEqual({ x: 0, y: 0 });
+        expect(getOvershoot({ x: 90, y: 340 }, box)).toEqual({ x: -10, y: 40 });
+        expect(getOvershoot({ x: 520, y: 20 }, box)).toEqual({ x: 20, y: -30 });
+    });
+
+    it("scrolls that way, faster the further out, up to a limit", () => {
+        expect(dragScrollSpeed(0)).toBe(0);
+        const speeds = [4, 20, 60].map(dragScrollSpeed);
+        expect(speeds[0]).toBeGreaterThan(0);
+        expect(speeds[1]).toBeGreaterThan(speeds[0]);
+        expect(speeds[2]).toBeGreaterThan(speeds[1]);
+        expect(dragScrollSpeed(-20)).toBe(-speeds[1]);
+        // At most a row a frame, so the names can still be followed.
+        expect(dragScrollSpeed(5000)).toBeLessThanOrEqual(32);
     });
 });

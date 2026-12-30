@@ -16,6 +16,7 @@ const GROUPS = [
             ["Ctrl + Home, Ctrl + End", "The sheet's first score or last cell"],
             ["Page Up, Page Down", "A screen up or down"],
             ["Tab, Shift + Tab", "The next or previous cell you type into"],
+            ["Ctrl + F", "Find a student"],
             ["F6", "Between the toolbar, its cell field, the sheet and the status bar"],
         ],
     ],
@@ -42,9 +43,10 @@ const GROUPS = [
     [
         "Copying and filling",
         [
-            ["Ctrl + C", "Copy for Excel or Google Sheets"],
+            ["Ctrl + C, Ctrl + X", "Copy or cut, for Excel or Google Sheets"],
             ["Ctrl + V", "Paste; onto a name, paste by name"],
             ["Ctrl + D, Ctrl + R", "Fill down or right"],
+            ["", "Dragging the selection's small square fills too"],
             ["", "Show hidden columns before pasting across them"],
         ],
     ],

@@ -68,7 +68,9 @@ describe("RecordBar", () => {
         expect(screen.getByLabelText("Ana Cruz · Quiz 2 · out of 20").value).toBe("17");
         // Discard changes and Redo are here for phones only.
         expect(await openMore()).toEqual([
+            "Find a student",
             "Copy",
+            "Cut",
             "Clear",
             "Fill down",
             "Fill right",
@@ -106,7 +108,7 @@ describe("RecordBar", () => {
             "Keyboard shortcuts",
             "Full screen",
         ]);
-        expect(await openMore()).toEqual(["Copy", "Select to here"]);
+        expect(await openMore()).toEqual(["Find a student", "Copy", "Select to here"]);
     });
 
     it("has no cell and no cell tools on the Summary sheet, but what a phone's row leaves out", async () => {

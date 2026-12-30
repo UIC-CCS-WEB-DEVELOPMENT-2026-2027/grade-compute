@@ -23,7 +23,8 @@ const isWord = ({ kind, source }) =>
 // (getColumnSegments). rowIndex: its place in the whole sheet, for screen
 // readers. chosen: the chosen cell's column, or null when it's in another row;
 // tabStop: likewise for the cell Tab reaches. from, to: the selected block's
-// first and last column here, or -1. editor: the chosen cell's text box, or
+// first and last column here, or -1. square: the column whose cell here has the
+// square that fills when it's dragged, or null. editor: the chosen cell's text box, or
 // null. draft: what's being typed for it in the bar, or null.
 export const RecordRow = memo(function RecordRow({
     layout,
@@ -35,6 +36,7 @@ export const RecordRow = memo(function RecordRow({
     tabStop,
     from,
     to,
+    square,
     editor,
     draft,
 }) {
@@ -66,6 +68,7 @@ export const RecordRow = memo(function RecordRow({
                 chosen={isChosen}
                 tabStop={tabStop === key}
                 selected={index >= from && index <= to}
+                withSquare={square === key}
                 editor={isChosen ? editor : null}
                 className={cn(
                     "truncate font-normal",
