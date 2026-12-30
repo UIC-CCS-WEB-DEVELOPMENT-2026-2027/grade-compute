@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
+import { ConfirmEmailFirst } from "@/components/ConfirmEmailFirst";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
     LINK_METHODS,
@@ -97,83 +98,93 @@ export function LinkStudentForm() {
                 <h2 className="m-0 type-section-title text-foreground">Link a student</h2>
             </CardHeader>
             <CardContent>
-                <form
-                    className="flex flex-col gap-4"
-                    onSubmit={handleSubmit}
-                    noValidate
-                    aria-label="Link a student"
-                >
-                    <FieldSet className="gap-3">
-                        <FieldLegend variant="label" id="link-method" className="contents">
-                            How do you want to link?
-                        </FieldLegend>
-                        <RadioGroup
-                            aria-labelledby="link-method"
-                            className="md:grid-cols-2"
-                            value={method}
-                            disabled={send.pending}
-                            onValueChange={changeMethod}
-                        >
-                            {Object.entries(LINK_METHODS).map(([value, { label }]) => (
-                                <Label
-                                    key={value}
-                                    className="min-h-11 cursor-pointer gap-3 rounded-md border border-input px-3 py-2 font-normal has-data-checked:border-primary has-data-checked:bg-secondary"
-                                >
-                                    <RadioGroupItem value={value} />
-                                    <span className="leading-snug text-foreground">{label}</span>
-                                </Label>
-                            ))}
-                        </RadioGroup>
-                    </FieldSet>
-                    <p className="m-0 type-small text-muted-foreground">{line}</p>
-                    <FieldGroup className="grid gap-4 md:grid-cols-2">
-                        {fields.map(({ name, label, type = "text", placeholder }) => {
-                            const id = `link-${name}`;
-                            const error = fieldErrors[name];
-                            return (
-                                <Field key={name} data-invalid={Boolean(error)} className="gap-2">
-                                    <FieldLabel htmlFor={id} className="text-foreground">
-                                        {label}
-                                    </FieldLabel>
-                                    <Input
-                                        id={id}
-                                        name={name}
-                                        type={type}
-                                        autoComplete="off"
-                                        placeholder={placeholder}
-                                        value={values[name] ?? ""}
-                                        aria-invalid={Boolean(error)}
-                                        aria-describedby={error ? `${id}-error` : undefined}
-                                        onChange={(event) => change(name, event.target.value)}
-                                    />
-                                    {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-                                </Field>
-                            );
-                        })}
-                    </FieldGroup>
-                    <ServerStartingNotice show={send.isSlow} className="m-0 empty:-mt-4" />
-                    {formError && (
-                        <Alert variant="destructive" aria-live="assertive">
-                            <AlertDescription className="text-destructive">
-                                {formError}
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    <p
-                        role="status"
-                        className="m-0 type-small font-semibold text-foreground empty:-mt-4"
+                <ConfirmEmailFirst>
+                    <form
+                        className="flex flex-col gap-4"
+                        onSubmit={handleSubmit}
+                        noValidate
+                        aria-label="Link a student"
                     >
-                        {status}
-                    </p>
-                    <div>
-                        <Button type="submit" disabled={send.pending}>
-                            {send.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            {send.pending ? "Sending…" : button}
-                        </Button>
-                    </div>
-                </form>
+                        <FieldSet className="gap-3">
+                            <FieldLegend variant="label" id="link-method" className="contents">
+                                How do you want to link?
+                            </FieldLegend>
+                            <RadioGroup
+                                aria-labelledby="link-method"
+                                className="md:grid-cols-2"
+                                value={method}
+                                disabled={send.pending}
+                                onValueChange={changeMethod}
+                            >
+                                {Object.entries(LINK_METHODS).map(([value, { label }]) => (
+                                    <Label
+                                        key={value}
+                                        className="min-h-11 cursor-pointer gap-3 rounded-md border border-input px-3 py-2 font-normal has-data-checked:border-primary has-data-checked:bg-secondary"
+                                    >
+                                        <RadioGroupItem value={value} />
+                                        <span className="leading-snug text-foreground">
+                                            {label}
+                                        </span>
+                                    </Label>
+                                ))}
+                            </RadioGroup>
+                        </FieldSet>
+                        <p className="m-0 type-small text-muted-foreground">{line}</p>
+                        <FieldGroup className="grid gap-4 md:grid-cols-2">
+                            {fields.map(({ name, label, type = "text", placeholder }) => {
+                                const id = `link-${name}`;
+                                const error = fieldErrors[name];
+                                return (
+                                    <Field
+                                        key={name}
+                                        data-invalid={Boolean(error)}
+                                        className="gap-2"
+                                    >
+                                        <FieldLabel htmlFor={id} className="text-foreground">
+                                            {label}
+                                        </FieldLabel>
+                                        <Input
+                                            id={id}
+                                            name={name}
+                                            type={type}
+                                            autoComplete="off"
+                                            placeholder={placeholder}
+                                            value={values[name] ?? ""}
+                                            aria-invalid={Boolean(error)}
+                                            aria-describedby={error ? `${id}-error` : undefined}
+                                            onChange={(event) => change(name, event.target.value)}
+                                        />
+                                        {error && (
+                                            <FieldError id={`${id}-error`}>{error}</FieldError>
+                                        )}
+                                    </Field>
+                                );
+                            })}
+                        </FieldGroup>
+                        <ServerStartingNotice show={send.isSlow} className="m-0 empty:-mt-4" />
+                        {formError && (
+                            <Alert variant="destructive" aria-live="assertive">
+                                <AlertDescription className="text-destructive">
+                                    {formError}
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        <p
+                            role="status"
+                            className="m-0 type-small font-semibold text-foreground empty:-mt-4"
+                        >
+                            {status}
+                        </p>
+                        <div>
+                            <Button type="submit" disabled={send.pending}>
+                                {send.pending && (
+                                    <Spinner data-icon="inline-start" aria-hidden="true" />
+                                )}
+                                {send.pending ? "Sending…" : button}
+                            </Button>
+                        </div>
+                    </form>
+                </ConfirmEmailFirst>
             </CardContent>
         </Card>
     );

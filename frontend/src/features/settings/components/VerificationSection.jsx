@@ -11,11 +11,13 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import { verifyProfessor } from "@/services/auth";
 
 // user: the signed-in professor (GET /api/user).
 export function VerificationSection({ user }) {
     const [code, setCode] = useState("");
+    const needsEmail = useNeedsEmail();
     const verify = useApiAction(verifyProfessor);
     const error = verify.error?.fieldErrors.professorCode ?? verify.error?.message;
 
@@ -53,7 +55,13 @@ export function VerificationSection({ user }) {
                         Students and parents see &quot;Not verified&quot; beside your name.
                     </p>
                 )}
-                {!user.isVerified && user.canVerify && (
+                {!user.isVerified && user.canVerify && needsEmail && (
+                    <p className="m-0 type-small text-foreground">
+                        To add your professor code, confirm your email first, at the top of this
+                        page.
+                    </p>
+                )}
+                {!user.isVerified && user.canVerify && !needsEmail && (
                     <form
                         onSubmit={handleSubmit}
                         noValidate

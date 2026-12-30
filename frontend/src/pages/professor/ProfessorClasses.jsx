@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PlusIcon } from "lucide-react";
+import { ConfirmEmailFirst } from "@/components/ConfirmEmailFirst";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
@@ -117,6 +118,7 @@ export function ProfessorClasses() {
                         </>
                     }
                 />
+                <ConfirmEmailFirst />
                 {body}
             </div>
 
@@ -129,30 +131,32 @@ export function ProfessorClasses() {
                         <DialogTitle>New class</DialogTitle>
                         <DialogDescription>Students join it with its class code.</DialogDescription>
                     </DialogHeader>
-                    {rulesRead.data ? (
-                        <ClassForm
-                            semester={chosen}
-                            rules={ownRules}
-                            pending={create.pending}
-                            isSlow={create.isSlow}
-                            submitLabel="Create class"
-                            busyLabel="Creating…"
-                            onCancel={() => setIsCreating(false)}
-                            onSave={async (fields) => {
-                                const result = await create.run(fields);
-                                if (result.ok) navigate(`/professor/classes/${result.data.id}`);
-                                return result;
-                            }}
-                        />
-                    ) : rulesRead.error ? (
-                        <LoadError
-                            what="Your rules"
-                            error={rulesRead.error}
-                            onRetry={rulesRead.reload}
-                        />
-                    ) : (
-                        <Skeleton className="h-64 w-full" />
-                    )}
+                    <ConfirmEmailFirst>
+                        {rulesRead.data ? (
+                            <ClassForm
+                                semester={chosen}
+                                rules={ownRules}
+                                pending={create.pending}
+                                isSlow={create.isSlow}
+                                submitLabel="Create class"
+                                busyLabel="Creating…"
+                                onCancel={() => setIsCreating(false)}
+                                onSave={async (fields) => {
+                                    const result = await create.run(fields);
+                                    if (result.ok) navigate(`/professor/classes/${result.data.id}`);
+                                    return result;
+                                }}
+                            />
+                        ) : rulesRead.error ? (
+                            <LoadError
+                                what="Your rules"
+                                error={rulesRead.error}
+                                onRetry={rulesRead.reload}
+                            />
+                        ) : (
+                            <Skeleton className="h-64 w-full" />
+                        )}
+                    </ConfirmEmailFirst>
                 </DialogContent>
             </Dialog>
         </PageShell>

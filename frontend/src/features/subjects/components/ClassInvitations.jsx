@@ -1,9 +1,12 @@
 // The invitations a professor sent to the student's email (F4, T-JM-161), above
 // their subjects on the Dashboard and My Subjects and above the next step in
-// Simple view (F29), each until they answer it. With none, nothing shows.
+// Simple view (F29), each until they answer it. With none, nothing shows. A
+// student who hasn't confirmed their email is asked to here (T-JM-177).
 import { useEffect, useRef, useState } from "react";
+import { ConfirmEmailFirst } from "@/components/ConfirmEmailFirst";
 import { LoadError } from "@/components/LoadError";
 import { useApiData } from "@/hooks/useApiData";
+import { cn } from "@/lib/utils";
 import { fetchInvitations } from "@/services/invitations";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 import { InvitationCard } from "./InvitationCard";
@@ -16,7 +19,15 @@ function describeJoined({ subjectName, semester, academicYear }, semesterEnded) 
 
 // onJoined(enrolment): after the student joined one of the classes. className:
 // the space around the cards.
-export function ClassInvitations({ onJoined, className }) {
+export function ClassInvitations(props) {
+    return (
+        <ConfirmEmailFirst className={cn("mb-8 simple-view:mb-0", props.className)}>
+            <Invitations {...props} />
+        </ConfirmEmailFirst>
+    );
+}
+
+function Invitations({ onJoined, className }) {
     const read = useApiData(["invitations"], (signal) => fetchInvitations({ signal }));
     const [message, setMessage] = useState("");
     // The one being looked at.

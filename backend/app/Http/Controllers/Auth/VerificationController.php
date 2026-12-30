@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\VerifyProfessorRequest;
 use App\Http\Resources\UserResource;
+use App\Support\EmailConfirmation;
 use App\Support\ProfessorVerification;
 use Illuminate\Http\JsonResponse;
 
@@ -16,7 +17,10 @@ class VerificationController extends Controller
     /** GET /api/register/options: what the registration form offers. */
     public function options(): JsonResponse
     {
-        return response()->json(['data' => ['professorCode' => ProfessorVerification::isOffered()]]);
+        return response()->json(['data' => [
+            'professorCode' => ProfessorVerification::isOffered(),
+            'emailCode' => EmailConfirmation::isOffered(),
+        ]]);
     }
 
     /** POST /api/user/verification: a professor who typed the right code is verified at once. */

@@ -33,6 +33,7 @@ describe('register', function () {
                 'id' => User::sole()->id,
                 'name' => 'Ana Reyes',
                 'email' => 'ana@student.edu',
+                'emailConfirmed' => true,
                 'role' => 'student',
                 'status' => 'active',
                 'mustChangePassword' => false,

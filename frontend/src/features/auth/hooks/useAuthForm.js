@@ -2,16 +2,25 @@
 // switch between Log In and Create Account, and the submit, which checks
 // the fields, then signs the user in (or registers them) through the API and
 // opens their role's landing page, or the page of theirs they were sent away
-// from, with its query (spec/api.md §4, T-JM-62). A pending professor then
-// sees only that they're waiting for approval (RequireRole). The submit can't
-// be sent twice.
-import { useState } from "react";
+// from, with its query (spec/api.md §4, T-JM-62). The submit can't be sent
+// twice.
+//
+// Where the site can send emails, registering has three steps (T-JM-177): the
+// email, the code sent to it, and the rest of the account. The first two can be
+// skipped.
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canOpen, homeFor } from "@/app/roles";
 import { useApiAction } from "@/hooks/useApiAction";
 import { setDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
-import { fetchRegisterOptions, register, signIn } from "@/services/auth";
+import {
+    checkRegisterCode,
+    fetchRegisterOptions,
+    register,
+    sendRegisterCode,
+    signIn,
+} from "@/services/auth";
 import { validateAuthFields } from "@/features/auth/lib/accounts";
 
 // The API's field names (spec/api.md §5.1) and the form's.
@@ -50,12 +59,34 @@ export function useAuthForm() {
     const [fieldErrors, setFieldErrors] = useState({});
     const [showPasswordHints, setShowPasswordHints] = useState(false);
     const isRegister = activeTab === "register";
-    // The professor code is asked for only where the site has one (T-JM-171).
-    const isProfessor = isRegister && registrationRole === "professor";
-    const options = useApiData(isProfessor ? ["register-options"] : null, (signal) =>
+    // "email", "code" or "details". Until the API says whether it sends codes, the
+    // email comes first: it is needed either way.
+    const [registerStep, setRegisterStep] = useState("email");
+    const [isEmailConfirmed, setIsEmailConfirmed] = useState(false);
+    const options = useApiData(isRegister ? ["register-options"] : null, (signal) =>
         fetchRegisterOptions({ signal }),
     );
-    const asksProfessorCode = isProfessor && Boolean(options.data?.professorCode);
+    const asksEmailCode = options.data ? Boolean(options.data.emailCode) : !options.error;
+    const step = !isRegister ? "login" : asksEmailCode ? registerStep : "details";
+    // The professor code is asked for only where the site has one (T-JM-171), and
+    // after the email is confirmed (T-JM-177).
+    const hasProfessorCode =
+        isRegister && registrationRole === "professor" && Boolean(options.data?.professorCode);
+    const asksProfessorCode = hasProfessorCode && (isEmailConfirmed || !asksEmailCode);
+
+    // Each step starts at its top: the code's own field takes the focus itself.
+    const titleRef = useRef(null);
+    const goTo = (next) => {
+        setErrorMessage("");
+        setFieldErrors({});
+        setRegisterStep(next);
+    };
+    const shownStep = useRef(registerStep);
+    useEffect(() => {
+        if (shownStep.current === registerStep) return;
+        shownStep.current = registerStep;
+        if (registerStep !== "code" && isRegister) titleRef.current?.focus();
+    }, [registerStep, isRegister]);
 
     const changeAuthMode = (mode) => {
         if (mode === activeTab) return;
@@ -72,6 +103,8 @@ export function useAuthForm() {
         setFieldErrors({});
         setShowPasswordHints(false);
         setErrorMessage("");
+        setRegisterStep("email");
+        setIsEmailConfirmed(false);
     };
 
     const clearFieldError = (field) => {
@@ -108,9 +141,40 @@ export function useAuthForm() {
         return signIn({ email: fields.identifier.trim(), password: fields.password });
     });
 
+    // The email's step: sends the code, or goes on when none is needed.
+    const send = useApiAction(sendRegisterCode);
+    const sendCode = async (form) => {
+        const { identifier: emailError } = validateAuthFields({
+            mode: "register",
+            identifier,
+            password: "",
+        });
+        if (emailError) {
+            setFieldErrors({ identifier: emailError });
+            focusFirstError(form, { identifier: emailError });
+            return;
+        }
+        const result = await send.run(identifier.trim());
+        if (result.ok) {
+            setIsEmailConfirmed(result.data.confirmed);
+            goTo(result.data.confirmed ? "details" : "code");
+            return;
+        }
+        if (!result.error) return;
+        const serverErrors = toFormErrors(result.error.fieldErrors);
+        setFieldErrors(serverErrors);
+        focusFirstError(form, serverErrors);
+        if (!serverErrors.identifier) setErrorMessage(result.error.message);
+    };
+
     const handleSubmit = async (event) => {
         event.preventDefault();
-        if (submit.pending) return;
+        if (submit.pending || send.pending) return;
+        if (step === "email") {
+            setErrorMessage("");
+            await sendCode(event.currentTarget);
+            return;
+        }
         const form = event.currentTarget;
         setErrorMessage("");
         const fields = { fullName, role: registrationRole, identifier, password, confirmPassword };
@@ -169,10 +233,29 @@ export function useAuthForm() {
         fieldErrors,
         showPasswordHints,
         isRegister,
+        step,
+        titleRef,
+        isEmailConfirmed,
+        // A professor who skipped the code adds the professor code later.
+        waitsWithProfessorCode: hasProfessorCode && !asksProfessorCode,
+        skipEmailCode: () => goTo("details"),
+        changeEmail: () => {
+            setIsEmailConfirmed(false);
+            goTo("email");
+        },
+        emailCode: {
+            email: identifier.trim(),
+            check: checkRegisterCode,
+            onConfirmed: () => {
+                setIsEmailConfirmed(true);
+                goTo("details");
+            },
+            resend: () => sendRegisterCode(identifier.trim()),
+        },
         changeAuthMode,
         clearFieldError,
         handleSubmit,
-        pending: submit.pending,
-        isSlow: submit.isSlow,
+        pending: submit.pending || send.pending,
+        isSlow: submit.isSlow || send.isSlow || (step === "email" && options.isSlow),
     };
 }

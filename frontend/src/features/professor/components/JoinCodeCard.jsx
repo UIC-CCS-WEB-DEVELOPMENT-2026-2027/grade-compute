@@ -9,11 +9,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import { makeJoinCode, turnOffJoinCode } from "@/services/classes";
 
 // schoolClass: the class (ProfessorClassResource). onChanged(class): the API's answer.
 export function JoinCodeCard({ schoolClass, onChanged }) {
     const [copied, setCopied] = useState("");
+    const needsEmail = useNeedsEmail();
     const renew = useApiAction(makeJoinCode);
     const turnOff = useApiAction(turnOffJoinCode);
     const busy = renew.pending || turnOff.pending;
@@ -72,7 +74,7 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
                                     type="button"
                                     variant="outline"
                                     onClick={() => run(renew)}
-                                    disabled={busy}
+                                    disabled={busy || needsEmail}
                                 >
                                     {renew.pending && (
                                         <Spinner data-icon="inline-start" aria-hidden="true" />
@@ -95,6 +97,11 @@ export function JoinCodeCard({ schoolClass, onChanged }) {
                             </div>
                         )}
                     </div>
+                )}
+                {!closed && needsEmail && (
+                    <p className="m-0 type-small text-foreground">
+                        Confirm your email to make a new code.
+                    </p>
                 )}
                 <p role="status" className="m-0 type-small text-muted-foreground empty:hidden">
                     {copied}

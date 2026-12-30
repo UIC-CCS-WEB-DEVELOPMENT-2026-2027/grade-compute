@@ -45,7 +45,12 @@ Every endpoint goes through these checks, in order:
    `GET /api/user`, `PUT /api/user/password` and `POST /api/logout`; anything else gets 403 with
    "Choose a new password to continue." A `deactivated` account can't sign in.
 3. **Role:** each endpoint below names the roles that may call it. Another role gets 403.
-4. **The record:** a Laravel policy checks that this user may use this record (`SPEC.md` §6).
+4. **Confirmed email** (T-JM-177): the endpoints that connect an account to other people need one;
+   without it, 403 with "Confirm your email to do this." They are `POST /api/user/verification`,
+   `POST /api/parent-link-codes`, `POST /api/parent-links`, `POST /api/parent-links/{id}/allow`,
+   `GET /api/classes/join/{code}`, `POST /api/enrolments/join`, every `/api/invitations` endpoint,
+   `POST /api/classes`, `POST /api/classes/{id}/join-code` and `POST /api/classes/{id}/invitations`.
+5. **The record:** a Laravel policy checks that this user may use this record (`SPEC.md` §6).
    - A record the caller isn't allowed to see answers **404**, as if it didn't exist, so ids can't
      be used to find out what exists. Another student's enrolment is a 404.
    - A record the caller can see but not change answers **403**. A student changing their
@@ -61,7 +66,10 @@ Too many requests answer 429 with a `Retry-After` header.
 | 100 wrong tries every 15 minutes per IP address (T-JM-167) | `POST /api/login` |
 | 5 a minute and 20 every 15 minutes per email, for a browser that has signed in to that account before, instead of the two limits above (T-JM-176) | `POST /api/login` |
 | 5 a minute, and 20 wrong professor codes a day, per IP address | `POST /api/register` |
-| 5 a minute per user, counted together with `PUT /api/user/password` (T-JM-167) | `DELETE /api/user` |
+| 5 a minute per user, counted together with `PUT /api/user/password` (T-JM-167) | `DELETE /api/user`, `POST /api/user/email-code` (T-JM-177) |
+| 10 a minute, and 50 codes sent a day, per IP address (T-JM-177) | `POST /api/register/email-code` |
+| 3 codes sent every 15 minutes and 10 a day per email, for each of the two (T-JM-177) | `POST /api/register/email-code`, `POST /api/user/email-code` |
+| 5 wrong tries per code (T-JM-177) | `POST /api/register/email-code/check`, `POST /api/user/email-code/check` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
 | 5 a minute and 20 a day per user | `POST /api/user/verification` (T-JM-171) |
@@ -95,6 +103,7 @@ of `docs/archive/LARAVEL_PLAN.md` §7, plus the API's own cases):
 | 422 | Invalid input, also a value of the wrong kind or text that can't be read (T-JM-168) | `message`, `errors` | Each field's message under the field |
 | 429 | Too many attempts (§3) | `message` | "Too many attempts. Try again in 45 seconds." or "… in 12 minutes.", from `Retry-After`; "… in a minute." when the answer has none |
 | 500 | A fault in the API | `message` only | "Something went wrong on our side. Try again.", with "Try again". The details go to Laravel's log, never to the screen (`APP_DEBUG=false`) |
+| 503 | An email couldn't be sent (T-JM-177) | `message` | "We can't send more emails today. Try again tomorrow." or "The email couldn't be sent. Try again in a few minutes." |
 
 **Field messages (422)** use the wording the browser's checks use today (`frontend/src/lib/scores.js`,
 `rules.js`, `targets.js`, `frontend/src/features/auth/lib/accounts.js`), so a message reads the same
@@ -112,11 +121,15 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty." |
-| `GET /api/register/options` | anyone | — | `{professorCode}`: whether the site has a professor code (T-JM-171) | — |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
+| `GET /api/register/options` | anyone | — | `{professorCode, emailCode}`: whether the site has a professor code (T-JM-171), and whether it confirms emails (T-JM-177) | — |
+| `POST /api/register/email-code` | guest | `email` | `{email, confirmed}`: a code was sent, or `confirmed` when the email needs none (T-JM-177) | 404 when the site sends no emails; 422: F1's email messages; 503 (§4) |
+| `POST /api/register/email-code/check` | the browser that asked for the code | `code` | `{email, confirmed: true}`. The session remembers it, and `POST /api/register` with that email makes a confirmed account (T-JM-177) | 404 as above; 422: F1's code messages |
+| `POST /api/user/email-code` | signed in, email not confirmed | nothing, or `email` and `currentPassword` to correct a wrong email | `{email, confirmed: false}`: a code was sent there (T-JM-177) | 404 and 503 as above; 409: "Your email is already confirmed."; 422: "Another account uses this email.", "Password is required.", "The current password is incorrect." |
+| `POST /api/user/email-code/check` | signed in, email not confirmed | `code` | the user, now confirmed, with the corrected email if there was one (T-JM-177) | 404 and 409 as above; 422: F1's code messages, "Another account uses this email." |
 | `POST /api/login` | guest | `email`, `password` | 200, the user | 422: "The email or password is incorrect."; 403: "This account is deactivated. Contact your school." |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
 | `POST /api/user/verification` | professor | `professorCode` | the user, now verified (T-JM-171) | 404 when the site has no code; 422: "This professor code isn't right." |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
 
@@ -382,7 +395,8 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 
 | Screen | Reads | Writes |
 | --- | --- | --- |
-| Sign-in (F1) | `/up` | `register`, `login` |
+| Sign-in (F1) | `/up`, `register/options` | `register/email-code`, `register/email-code/check`, `register`, `login` |
+| Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
 | Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}` |

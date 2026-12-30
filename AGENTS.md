@@ -68,7 +68,7 @@ Filled in from the Phase 0 audit. Keep this section accurate; it is the first th
 | Build | `npm run build` (Vite, output in `frontend/dist/`). CI then checks the performance budget with `node scripts/check-bundle-size.mjs` (`docs/LOAD_PERFORMANCE.md` §5) |
 | Lint | `npm run lint` (ESLint 10 flat config, `frontend/eslint.config.js`). Passes since Phase 2. Ignores `dist` and the tooling folders |
 | Format | `npm run format` / `npm run format:check` (Prettier 3, `frontend/.prettierrc.json`: 4 spaces, double quotes, 100 columns). Markdown files are not formatted. Back end: `vendor/bin/pint` / `vendor/bin/pint --test` (Laravel Pint, its default Laravel preset) |
-| Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit, component and characterization tests next to the code (`*.test.js(x)`; 114 files, 1472 tests on 2026-12-30); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 4 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets; 1498 tests on 2026-12-30). End-to-end: `npx playwright test` in `frontend/` (Playwright Test, `frontend/e2e/`, `frontend/playwright.config.js`): the built app in Chromium against the API, which it starts or reuses; the tests register their own students and only read the seed data; the demo roster's test makes the demo class again first (`php artisan app:demo-roster --fresh`) (27 tests on 2026-12-30, 3 of them the setup) |
+| Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit, component and characterization tests next to the code (`*.test.js(x)`; 115 files, 1495 tests on 2026-12-30); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 4 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets; 1546 tests on 2026-12-30). End-to-end: `npx playwright test` in `frontend/` (Playwright Test, `frontend/e2e/`, `frontend/playwright.config.js`): the built app in Chromium against the API, which it starts or reuses; the tests register their own students and only read the seed data; the demo roster's test makes the demo class again first (`php artisan app:demo-roster --fresh`) (27 tests on 2026-12-30, 3 of them the setup) |
 | Screenshots | `npm run screenshots [outDir]` (Playwright, `frontend/scripts/screenshots.mjs`; 35 screens at 375, 768, 1024 and 1440, signed in as each seed account (student, also in Simple view, professor, parent) through the running API: `php artisan migrate:fresh --seed` and `php artisan serve` in `backend/` first; `outDir` is relative to the repository root, default `docs/screenshots/`, which git ignores). The clean-up's shots are in `docs/archive/baseline/` (before) and `docs/archive/after/` (after); manual flows in `docs/BEHAVIOUR_CHECKLIST.md` |
 | Router | react-router-dom 7, a data router: `createBrowserRouter` from the route elements (`createRoutesFromElements`), under one layout route, with `<RouterProvider>` in `frontend/src/app/App.jsx` (T-JM-95, so screens can use `useBlocker`). Tests that render a screen using it need `createMemoryRouter`, not `<MemoryRouter>`. `frontend/src/app/RequireStudent.jsx` guards every route except `/` |
 | State management | React local state per component. Screens read the API with `useApiData` (`frontend/src/hooks/useApiData.js`) and write with `useApiAction`; reads are shared between open screens and reused briefly (`frontend/src/services/apiCache.js`), and re-read after any write (`notifyDataChanged`). The signed-in user is a `useSyncExternalStore` store (`frontend/src/services/auth.js`, `useSession`), as is the sidebar's minimised state (`frontend/src/hooks/useSidebarState.js`). No state library |
@@ -78,7 +78,7 @@ Filled in from the Phase 0 audit. Keep this section accurate; it is the first th
 | Tailwind version | Tailwind CSS v4 (`@tailwindcss/vite`), with its preflight reset on. shadcn/ui on Base UI (`frontend/components.json`, style `base-nova`, JavaScript), components in `frontend/src/components/ui/`; `cn()` comes from `frontend/src/lib/utils.js` |
 | Global stylesheet | `frontend/src/index.css`, the only stylesheet: design tokens, the `type-*` text roles, the `tap:` touch variant and the control sizes (44px below `lg` or on touch screens). The 19 per-component and per-page CSS files found in Phase 0 were merged into it and deleted |
 
-**Approved dependencies:** Tailwind CSS, shadcn/ui and the packages its CLI installs, ESLint, Prettier, Vitest with React Testing Library (plus `@testing-library/dom` and `jsdom`, approved at Gate 2), Playwright (dev only, for screenshots) and Playwright Test (`@playwright/test`, dev only, for the end-to-end tests; owner decision, 2026-11-30), Axios (owner decision, 2026-11-27, for calling the back-end API; installed by the first task that uses it). Back end (owner decision, 2026-11-28, `docs/archive/LARAVEL_PLAN.md` §1.7): Laravel 13 (12 until T-JM-154; owner decision, 2026-12-25) and the packages `composer create-project` installs, Sanctum (through `php artisan install:api`), Pest with its Laravel plugin, and Pint. Anything else needs the owner's approval first.
+**Approved dependencies:** Tailwind CSS, shadcn/ui and the packages its CLI installs, ESLint, Prettier, Vitest with React Testing Library (plus `@testing-library/dom` and `jsdom`, approved at Gate 2), Playwright (dev only, for screenshots) and Playwright Test (`@playwright/test`, dev only, for the end-to-end tests; owner decision, 2026-11-30), Axios (owner decision, 2026-11-27, for calling the back-end API; installed by the first task that uses it). Back end (owner decision, 2026-11-28, `docs/archive/LARAVEL_PLAN.md` §1.7): Laravel 13 (12 until T-JM-154; owner decision, 2026-12-25) and the packages `composer create-project` installs, Sanctum (through `php artisan install:api`), Pest with its Laravel plugin, and Pint; `resend/resend-php` (owner decision, 2026-12-30, for sending emails). Anything else needs the owner's approval first.
 
 ## 5. File structure
 
@@ -138,9 +138,11 @@ backend/          The Laravel API. Run php, composer and artisan commands here
     Http/Controllers/ Controllers
     Http/Requests/  Form Requests (validation and messages)
     Http/Resources/ API Resources (the JSON each endpoint returns)
-    Http/Middleware/ The account status, role, QA and came-through-Vercel checks
+    Http/Middleware/ The account status, confirmed email, role, QA and came-through-Vercel
+                    checks
     Policies/       Who may use each record
     Support/        Shared logic that isn't a model or controller (Qa/ for QA)
+    Mail/           The emails the API sends
     Models/         Eloquent models
     Providers/      Service providers
   bootstrap/      App setup (app.php: routes and middleware)
@@ -149,7 +151,7 @@ backend/          The Laravel API. Run php, composer and artisan commands here
   routes/         api.php (the API), web.php, console.php
   tests/          Pest: Feature/ (requests to the app), Unit/; Pest.php, TestCase.php
   public/, storage/  Laravel's own: the entry point, logs and caches
-  resources/views/  Empty: the API has no pages, but `php artisan optimize` needs the folder
+  resources/views/  The emails (mail/); the API has no pages
   Dockerfile, docker/  The hosted image: docker/ holds start.sh, apache.conf
                   and php.ini
 

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CountTriesFirst;
 use App\Http\Middleware\EnsureAccountIsUsable;
+use App\Http\Middleware\EnsureEmailIsConfirmed;
 use App\Http\Middleware\EnsureGradesAreOpen;
 use App\Http\Middleware\EnsureSameAccount;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -47,10 +48,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // 60 requests a minute per user on every /api route (spec/api.md §3);
         // the limiters are in AppServiceProvider.
         $middleware->throttleApi();
-        // spec/api.md §2's account status and role checks, and §5.10's check of a
+        // spec/api.md §2's account status, confirmed email and role checks, and §5.10's check of a
         // finalized class, named for the routes.
         $middleware->alias([
             'account' => EnsureAccountIsUsable::class,
+            'confirmed' => EnsureEmailIsConfirmed::class,
             'grades.open' => EnsureGradesAreOpen::class,
             'role' => EnsureUserHasRole::class,
             // Laravel's own rate limiting, counting each try before it is let through.
@@ -61,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureSameAccount::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureAccountIsUsable::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureUserHasRole::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureEmailIsConfirmed::class);
         // The API has no sign-in page to send guests to: they get a 401.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
     })

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\User;
+use App\Support\EmailConfirmation;
 use App\Support\ProfessorVerification;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,6 +25,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'emailConfirmed' => EmailConfirmation::isConfirmed($this->resource),
             'role' => $this->role,
             'status' => $this->status,
             'mustChangePassword' => $this->must_change_password,

@@ -7,6 +7,7 @@
 // twice. Simple view (F29) has its own words and icons for the same steps.
 import { useEffect, useRef, useState } from "react";
 import { SearchIcon, XIcon } from "lucide-react";
+import { ConfirmEmailFirst } from "@/components/ConfirmEmailFirst";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -105,52 +106,54 @@ export function JoinClassForm({ onJoined, onCancel, focusRequest = 0 }) {
                 </p>
             </div>
 
-            <form className="flex flex-col gap-3" onSubmit={handleFind} noValidate>
-                <Field data-invalid={Boolean(codeError)} className="gap-1.5">
-                    <FieldLabel
-                        htmlFor="joinCode"
-                        className={cn(!isSimple && "font-normal text-muted-foreground")}
-                    >
-                        Class code
-                    </FieldLabel>
-                    <div className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
-                        <Input
-                            ref={codeRef}
-                            id="joinCode"
-                            name="joinCode"
-                            value={code}
-                            autoComplete="off"
-                            autoCapitalize="characters"
-                            spellCheck={false}
-                            aria-invalid={Boolean(codeError)}
-                            aria-describedby={codeError ? "join-code-error" : "join-code-hint"}
-                            onChange={(event) => changeCode(event.target.value)}
-                            placeholder="e.g. K7M2QX9P"
-                            className="bg-card uppercase sm:max-w-56"
-                        />
-                        <Button
-                            type="submit"
-                            variant={isSimple && !found ? "default" : "outline"}
-                            disabled={joining.pending}
+            <ConfirmEmailFirst>
+                <form className="flex flex-col gap-3" onSubmit={handleFind} noValidate>
+                    <Field data-invalid={Boolean(codeError)} className="gap-1.5">
+                        <FieldLabel
+                            htmlFor="joinCode"
+                            className={cn(!isSimple && "font-normal text-muted-foreground")}
                         >
-                            {joining.isFinding && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            {isSimple && !joining.isFinding && (
-                                <SearchIcon data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            {joining.isFinding ? "Finding…" : words.find}
-                        </Button>
-                    </div>
-                    {codeError ? (
-                        <FieldError id="join-code-error">{codeError}</FieldError>
-                    ) : (
-                        <FieldDescription id="join-code-hint">
-                            8 letters and digits.
-                        </FieldDescription>
-                    )}
-                </Field>
-            </form>
+                            Class code
+                        </FieldLabel>
+                        <div className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
+                            <Input
+                                ref={codeRef}
+                                id="joinCode"
+                                name="joinCode"
+                                value={code}
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                                aria-invalid={Boolean(codeError)}
+                                aria-describedby={codeError ? "join-code-error" : "join-code-hint"}
+                                onChange={(event) => changeCode(event.target.value)}
+                                placeholder="e.g. K7M2QX9P"
+                                className="bg-card uppercase sm:max-w-56"
+                            />
+                            <Button
+                                type="submit"
+                                variant={isSimple && !found ? "default" : "outline"}
+                                disabled={joining.pending}
+                            >
+                                {joining.isFinding && (
+                                    <Spinner data-icon="inline-start" aria-hidden="true" />
+                                )}
+                                {isSimple && !joining.isFinding && (
+                                    <SearchIcon data-icon="inline-start" aria-hidden="true" />
+                                )}
+                                {joining.isFinding ? "Finding…" : words.find}
+                            </Button>
+                        </div>
+                        {codeError ? (
+                            <FieldError id="join-code-error">{codeError}</FieldError>
+                        ) : (
+                            <FieldDescription id="join-code-hint">
+                                8 letters and digits.
+                            </FieldDescription>
+                        )}
+                    </Field>
+                </form>
+            </ConfirmEmailFirst>
 
             <FoundClass joining={joining} />
 

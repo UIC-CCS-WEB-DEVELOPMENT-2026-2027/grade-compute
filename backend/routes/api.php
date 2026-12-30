@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
@@ -44,6 +45,8 @@ use Illuminate\Support\Facades\Route;
 // Sign-in and account (§5.1), only from the app's own site (§1)
 Route::middleware(EnsureFromOwnSite::class)->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
+    Route::post('/register/email-code', [EmailCodeController::class, 'sendForRegistration'])->middleware('throttle:registration-code');
+    Route::post('/register/email-code/check', [EmailCodeController::class, 'checkForRegistration']);
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
@@ -56,7 +59,10 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
     Route::post('/user/verification', [VerificationController::class, 'store'])
-        ->middleware(['role:professor', 'throttle:professor-code']);
+        ->middleware(['role:professor', 'confirmed', 'throttle:professor-code']);
+    Route::post('/user/email-code', [EmailCodeController::class, 'send'])
+        ->middleware(['throttle:password', 'throttle:email-code']);
+    Route::post('/user/email-code/check', [EmailCodeController::class, 'check']);
 
     // Settings: profile and photo (§5.2)
     Route::get('/profile', [ProfileController::class, 'show']);
@@ -81,12 +87,13 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::post('/guardians', [GuardianController::class, 'store']);
         Route::patch('/guardians/{guardian}', [GuardianController::class, 'update'])->whereNumber('guardian');
         Route::delete('/guardians/{guardian}', [GuardianController::class, 'destroy'])->whereNumber('guardian');
-        Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store']);
-        Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow'])->whereNumber('parentLink');
+        Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store'])->middleware('confirmed');
+        Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow'])
+            ->middleware('confirmed')->whereNumber('parentLink');
         Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline'])->whereNumber('parentLink');
     });
     Route::post('/parent-links', [ParentLinkController::class, 'store'])
-        ->middleware(['role:parent', 'throttle:parent-link']);
+        ->middleware(['role:parent', 'confirmed', 'throttle:parent-link']);
     Route::middleware('role:student,parent')->group(function () {
         Route::get('/parent-links', [ParentLinkController::class, 'index']);
         Route::delete('/parent-links/{parentLink}', [ParentLinkController::class, 'destroy'])->whereNumber('parentLink');
@@ -104,14 +111,16 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::get('/enrolments/semesters', [EnrolmentController::class, 'semesters']);
         Route::get('/enrolments/{enrolment}', [EnrolmentController::class, 'show'])->whereNumber('enrolment');
         Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy'])->whereNumber('enrolment');
-        Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware('throttle:join');
-        Route::post('/enrolments/join', [JoinController::class, 'join'])->middleware('throttle:join-class');
+        Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware(['confirmed', 'throttle:join']);
+        Route::post('/enrolments/join', [JoinController::class, 'join'])->middleware(['confirmed', 'throttle:join-class']);
 
         // The invitations a student got from professors (§5.3)
-        Route::get('/invitations', [InvitationController::class, 'index']);
-        Route::get('/invitations/{invitation}', [InvitationController::class, 'show'])->whereNumber('invitation');
-        Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])->whereNumber('invitation');
-        Route::post('/invitations/{invitation}/decline', [InvitationController::class, 'decline'])->whereNumber('invitation');
+        Route::middleware('confirmed')->group(function () {
+            Route::get('/invitations', [InvitationController::class, 'index']);
+            Route::get('/invitations/{invitation}', [InvitationController::class, 'show'])->whereNumber('invitation');
+            Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])->whereNumber('invitation');
+            Route::post('/invitations/{invitation}/decline', [InvitationController::class, 'decline'])->whereNumber('invitation');
+        });
 
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
@@ -161,11 +170,12 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     // Every write is refused once the class's grades are finalized (grades.open).
     Route::middleware(['role:professor', 'grades.open'])->group(function () {
         Route::get('/classes', [ClassController::class, 'index']);
-        Route::post('/classes', [ClassController::class, 'store']);
+        Route::post('/classes', [ClassController::class, 'store'])->middleware('confirmed');
         Route::get('/classes/{class}', [ClassController::class, 'show'])->whereNumber('class');
         Route::patch('/classes/{class}', [ClassController::class, 'update'])->whereNumber('class');
         Route::delete('/classes/{class}', [ClassController::class, 'destroy'])->whereNumber('class');
-        Route::post('/classes/{class}/join-code', [ClassController::class, 'newJoinCode'])->whereNumber('class');
+        Route::post('/classes/{class}/join-code', [ClassController::class, 'newJoinCode'])
+            ->middleware('confirmed')->whereNumber('class');
         Route::delete('/classes/{class}/join-code', [ClassController::class, 'turnOffJoinCode'])->whereNumber('class');
         Route::get('/classes/{class}/students', [RosterController::class, 'index'])->whereNumber('class');
         Route::delete('/classes/{class}/students/{student}', [RosterController::class, 'destroy'])->whereNumber(['class', 'student']);
@@ -173,7 +183,7 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::post('/classes/{class}/former-students/{student}/allow', [RosterController::class, 'allow'])->whereNumber(['class', 'student']);
         Route::get('/classes/{class}/invitations', [ClassInvitationController::class, 'index'])->whereNumber('class');
         Route::post('/classes/{class}/invitations', [ClassInvitationController::class, 'store'])
-            ->middleware('throttle:invite')->whereNumber('class');
+            ->middleware(['confirmed', 'throttle:invite'])->whereNumber('class');
         Route::delete('/classes/{class}/invitations', [ClassInvitationController::class, 'destroyAll'])->whereNumber('class');
         Route::delete('/classes/{class}/invitations/{invitation}', [ClassInvitationController::class, 'destroy'])->whereNumber(['class', 'invitation']);
         Route::post('/classes/{class}/tasks', [ClassTaskController::class, 'store'])->whereNumber('class');

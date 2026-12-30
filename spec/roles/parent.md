@@ -11,7 +11,9 @@ grades, read-only (`SPEC.md` §1, §8). They can't change anything of the studen
 
 - **Register** as Parent on the sign-in page (F1). The account is `active` at once: it shows
   nothing until a student has agreed to a link (§2).
-- Signing in opens Students, `/parent` (`SPEC.md` §6).
+- Signing in opens Students, `/parent` (`SPEC.md` §6). Until the parent's email is confirmed, "Link
+  a student" shows "Confirm your email" (F1) instead of its form; students already linked stay
+  (T-JM-177).
 - **Settings** (`/settings`) works as for everyone else (F14). A parent's profile has no student
   number, program or year level.
 

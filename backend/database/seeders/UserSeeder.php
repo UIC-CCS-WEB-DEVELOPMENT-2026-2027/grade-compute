@@ -7,7 +7,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * db.json's student and professor, and a parent to try the portal. Every account gets
- * the demo password `password123`, and the professor is verified (T-JM-171).
+ * the demo password `password123` and a confirmed email (T-JM-177), and the professor
+ * is verified (T-JM-171).
  * `privacy_accepted_at` stays empty, as for every account made before T-JM-48.
  */
 class UserSeeder extends Seeder
@@ -42,12 +43,15 @@ class UserSeeder extends Seeder
 
     private function account(string $name, string $email, string $role): User
     {
-        return User::create([
+        $user = User::create([
             'name' => $name,
             'email' => $email,
             'password' => self::PASSWORD,
             'role' => $role,
             'status' => 'active',
         ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        return $user;
     }
 }

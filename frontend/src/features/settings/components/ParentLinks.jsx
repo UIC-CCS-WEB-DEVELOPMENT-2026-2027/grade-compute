@@ -15,6 +15,7 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { ConfirmRemoveDialog } from "@/features/settings/components/ConfirmRemoveDialog";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import {
     allowParentLink,
     declineParentLink,
@@ -39,6 +40,7 @@ const STATUS_VARIANTS = {
 const NOT_WAITING = "This request isn't waiting for your answer.";
 
 function LinkItem({ link, onRemove }) {
+    const needsEmail = useNeedsEmail();
     const allow = useApiAction(allowParentLink);
     const decline = useApiAction(declineParentLink);
     const pending = allow.pending || decline.pending;
@@ -96,6 +98,11 @@ function LinkItem({ link, onRemove }) {
                     )}
                 </p>
             )}
+            {waiting && needsEmail && (
+                <p className="m-0 type-small text-foreground">
+                    To allow it, confirm your email first, at the top of this page.
+                </p>
+            )}
             <ServerStartingNotice show={allow.isSlow || decline.isSlow} className="m-0" />
             {error && (
                 <Alert variant="destructive" aria-live="assertive">
@@ -107,7 +114,10 @@ function LinkItem({ link, onRemove }) {
             <div className="flex flex-wrap gap-2 empty:hidden">
                 {waiting && (
                     <>
-                        <Button disabled={pending} onClick={() => answer(allow, decline)}>
+                        <Button
+                            disabled={pending || needsEmail}
+                            onClick={() => answer(allow, decline)}
+                        >
                             {allow.pending && (
                                 <Spinner data-icon="inline-start" aria-hidden="true" />
                             )}
