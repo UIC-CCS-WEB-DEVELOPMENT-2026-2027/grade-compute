@@ -144,7 +144,9 @@ test.describe("a new student", () => {
         await menu.getByRole("link", { name: "Dashboard" }).click();
         await expect(page.getByRole("heading", { name: "Midterm Grade History" })).toBeVisible();
 
-        await page.getByRole("link", { name: "Open E2E188" }).click();
+        // Your next step can link to the subject too.
+        const subjects = page.getByRole("region", { name: "Enrolled Subjects" });
+        await subjects.getByRole("link", { name: "Open E2E188" }).click();
         await expect(page).toHaveURL(/\/student\/subject\/\d+$/);
         await expect(terms.getByRole("button", { name: "Midterm", pressed: true })).toBeVisible();
 
