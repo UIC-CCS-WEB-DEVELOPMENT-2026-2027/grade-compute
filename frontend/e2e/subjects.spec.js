@@ -27,7 +27,7 @@ test("a subject from adding it to removing it", async ({ page }) => {
     await page.getByRole("button", { name: "Add custom task", exact: true }).click();
     await page.getByLabel("Sandbox task name").fill("Recitation");
     await page.getByLabel("Maximum score").fill("25");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     const score = page.getByLabel(/^Private score for .*Recitation$/);
     await expect(score).toBeVisible();
 
@@ -84,12 +84,43 @@ test("a subject from adding it to removing it", async ({ page }) => {
     await expect(page.getByRole("link", { name: "Open E2E101" })).toHaveCount(0);
 });
 
-// Without a term in the address, each screen opens on the last one with a score
-// (F2, F7, F9; T-JM-188). A student of its own: the one above is close to the
-// API's 60 requests a minute by now.
+// Each with a student of its own: the one above is close to the API's 60
+// requests a minute by now.
 test.describe("a new student", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
+    // Two tasks and their scores without leaving the form (F8, T-JM-189).
+    test("adds tasks with their scores one after another", async ({ page }) => {
+        await register(page, { name: "Quick Student", email: newEmail("quick") });
+        await addSubject(page, "E2E189");
+        await page.getByRole("link", { name: "Open E2E189" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+
+        const name = page.getByLabel("Sandbox task name");
+        await name.fill("Seatwork 1");
+        await page.getByLabel("Maximum score").fill("20");
+        await page.getByLabel("Your score (optional)").fill("15");
+        await page.getByRole("button", { name: "Save and add another" }).click();
+        await expect(page.getByLabel(/^Private score for .*Seatwork 1$/)).toHaveValue("15");
+        await expect(name).toBeFocused();
+        await expect(name).toHaveValue("");
+
+        await page.keyboard.type("Seatwork 2");
+        await page.getByLabel("Maximum score").fill("20");
+        await page.getByLabel("Your score (optional)").fill("17");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(page.getByLabel(/^Private score for .*Seatwork 2$/)).toHaveValue("17");
+        await expect(name).toHaveCount(0);
+        await expect(page.getByLabel("Expected grade: 80.00 percent")).toBeVisible();
+
+        await expect(page.getByText("Saving…")).toHaveCount(0);
+        await page.reload();
+        await expect(page.getByLabel(/^Private score for .*Seatwork 1$/)).toHaveValue("15");
+        await expect(page.getByLabel(/^Private score for .*Seatwork 2$/)).toHaveValue("17");
+    });
+
+    // Without a term in the address, each screen opens on the last one with a
+    // score (F2, F7, F9; T-JM-188).
     test("the last term with a score opens first", async ({ page }) => {
         await register(page, { name: "Term Student", email: newEmail("term") });
         await addSubject(page, "E2E188");
@@ -101,10 +132,9 @@ test.describe("a new student", () => {
         await page.getByRole("button", { name: "Add custom task", exact: true }).click();
         await page.getByLabel("Sandbox task name").fill("Recitation");
         await page.getByLabel("Maximum score").fill("25");
-        await page.getByRole("button", { name: "Add", exact: true }).click();
-        const score = page.getByLabel(/^Private score for .*Recitation$/);
-        await score.fill("20");
-        await score.press("Enter");
+        await page.getByLabel("Your score (optional)").fill("20");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(page.getByLabel(/^Private score for .*Recitation$/)).toHaveValue("20");
         await expect(page.getByLabel(/^Expected grade:/)).not.toHaveAttribute(
             "aria-label",
             "Expected grade: no grade yet",
