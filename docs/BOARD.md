@@ -1763,7 +1763,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-205 · Two quick merges don't skip the API's deploy
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_fix-skipped-deploys
+- State: done in PR #379
 - Areas: tooling (`.github/workflows/ci.yml`); docs/qa/SETUP.md §10
 - Spec: owner request, 2026-12-30. No spec change. After T-JM-172. PR #371 (docs only) was merged 27 seconds after PR #370 (back end). CI cancels the older run on the same branch, so #370's checks never passed and Render didn't deploy it; #371 changed nothing in `backend/`, so Render didn't deploy that either. The front end was live for about 45 minutes with an API that didn't know its new requests, until a Manual Deploy
 - Done when:
