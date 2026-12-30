@@ -28,6 +28,7 @@ testers meet cold starts and redeploys as real users will. Its start script runs
    - `ORIGIN_SECRET`: make one now (§9, step 1). The API doesn't start without it, and answers
      403 until the front end sends the same value (§3)
    - `PROFESSOR_CODE`: may stay empty (§11)
+   - `RESEND_API_KEY` and `MAIL_FROM_ADDRESS`: may stay empty (§12)
 4. Create it. The service is `compugrade-qa-api` in Singapore, at
    `https://compugrade-qa-api.onrender.com`. If Render gives it another address, change it
    everywhere in `qa-site/vercel.json` to match (a small pull request).
@@ -234,3 +235,37 @@ already verified stay verified. Who was verified, and when, is in the `audit_log
 `SELECT created_at, summary FROM audit_logs WHERE source = 'app' ORDER BY id DESC;`.
 
 **To stop verifying professors,** delete the variable. The app no longer asks for the code.
+
+## 12. Emails (T-JM-177)
+
+With an email key, people confirm their email with a 6-digit code. They can skip it, but joining
+classes, inviting, new classes and parent links wait until they confirm. **Without a key, the app
+never asks and nothing waits**, so the code can go live before this is set up. Emails go through
+Resend's web API: Render's free plan blocks the ports ordinary email uses.
+
+1. **Resend:** make an account at [resend.com](https://resend.com). The free plan sends 100 emails a
+   day and 3,000 a month, for both sites together.
+2. **Domain:** in Resend, **Domains → Add domain**, add a subdomain you own only for this, for
+   example `mail.<your domain>`. Leave open tracking and click tracking off.
+3. **DNS:** add the records Resend shows at the domain's DNS host. In Cloudflare, set each to **DNS
+   only** (the grey cloud). Press **Verify** in Resend and wait until it says **Verified**.
+4. **Keys:** in Resend, **API Keys → Create**, one for each site, with **Sending access** and only
+   this domain. Each is shown once: paste it straight into Render, never into chat or the repository.
+5. **Render:** in the service, **Environment**, add both and save. It deploys again.
+   - `RESEND_API_KEY`: the site's key
+   - `MAIL_FROM_ADDRESS`: for example `no-reply@mail.<your domain>`
+6. **Check it:** on the site, **Create an account** asks for the email first. Register with a real
+   address of yours, and look in the spam folder too. An address at `qa.test` needs no code on the
+   test site and gets no email.
+
+**What changes for people who have an account already:** they see "Confirm your email", and what is
+listed above waits. Their classes, links and grades stay. Demo accounts count as confirmed.
+
+**If no code arrives:** Resend's **Emails** page shows each one and what happened to it. "We can't
+send more emails today" means the plan's limit is reached; it starts again at 8:00 in the morning,
+Manila time. Other failures are in Render's logs.
+
+**To stop asking for codes,** delete `RESEND_API_KEY`. Everything opens for everyone at once. If the
+key gets out, delete it in Resend, make another and change it in Render.
+
+**The domain has to stay yours:** renew it before it expires, or nobody gets a code.

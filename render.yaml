@@ -60,6 +60,13 @@ services:
           # The code that verifies professors; optional (docs/qa/SETUP.md §11).
           - key: PROFESSOR_CODE
             sync: false
+          # Emails through Resend; without a key nobody is asked to confirm their
+          # email (docs/qa/SETUP.md §12).
+          - key: RESEND_API_KEY
+            sync: false
+          # The address emails come from, on the domain set up in Resend.
+          - key: MAIL_FROM_ADDRESS
+            sync: false
           - key: SESSION_DRIVER
             value: database
           - key: SESSION_SECURE_COOKIE
