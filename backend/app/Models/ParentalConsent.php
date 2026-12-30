@@ -67,12 +67,13 @@ class ParentalConsent extends Model
 
     /**
      * Whether the student's account is new: nobody has agreed or refused yet, so it was
-     * never used and goes away with the link. `delete_after` is set from the start only
-     * for such an account.
+     * never used and goes away at the very moment its link ends. The link of an account
+     * used before always ends earlier than the account (ParentConsent::ask).
      */
     public function isForNewAccount(): bool
     {
-        return $this->delete_after !== null && $this->agreed_at === null && $this->refused_at === null;
+        return $this->agreed_at === null && $this->refused_at === null
+            && $this->delete_after !== null && $this->delete_after->equalTo($this->expires_at);
     }
 
     /**

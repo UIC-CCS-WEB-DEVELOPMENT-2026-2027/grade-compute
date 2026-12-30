@@ -20,6 +20,8 @@ export function ConsentWaiting({ user, onChanged }) {
     const [status, setStatus] = useState("");
     const send = useSaveConsent();
     const hasEnded = new Date(user.consentUntil) <= new Date();
+    // A new account's, or after a refusal; an account used before otherwise stays.
+    const isGoing = user.deletedOn && new Date(user.deletedOn) > new Date();
 
     useEffect(() => {
         const ask = () => {
@@ -53,6 +55,11 @@ export function ConsentWaiting({ user, onChanged }) {
                         ? `The link stopped working on ${formatDate(user.consentUntil)}. Send a new one.`
                         : `The link works until ${formatDate(user.consentUntil)}. If they don't see it, ask them to check their spam folder.`}
                 </p>
+                {isGoing && (
+                    <p className="m-0">
+                        {`This account is deleted on ${formatDate(user.deletedOn)}, unless your parent or guardian agrees.`}
+                    </p>
+                )}
             </div>
             {isChanging ? (
                 <ParentEmailForm

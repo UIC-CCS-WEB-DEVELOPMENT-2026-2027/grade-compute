@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Support\ParentConsent;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -13,7 +12,8 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class ParentConsentMail extends Mailable
 {
-    public function __construct(public readonly string $url) {}
+    /** @param  int  $days  How long the link works, in days. */
+    public function __construct(public readonly string $url, public readonly int $days) {}
 
     public function envelope(): Envelope
     {
@@ -25,7 +25,6 @@ class ParentConsentMail extends Mailable
         return new Content(
             view: 'mail.parent-consent',
             text: 'mail.parent-consent-text',
-            with: ['days' => ParentConsent::DAYS],
         );
     }
 }

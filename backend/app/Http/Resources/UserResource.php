@@ -38,7 +38,9 @@ class UserResource extends JsonResource
                 'parentEmail' => $this->parentalConsent->parent_email,
                 'consentUntil' => $this->parentalConsent->expires_at,
             ] : [],
-            ...$consent === PrivacyConsent::REFUSED ? ['deletedOn' => $this->parentalConsent->delete_after] : [],
+            // The day the account goes if nobody agrees: a new one's, or after a refusal.
+            ...in_array($consent, [PrivacyConsent::WAITING, PrivacyConsent::REFUSED], true) && $this->parentalConsent->delete_after
+                ? ['deletedOn' => $this->parentalConsent->delete_after] : [],
             // Asked of the database, so the photo itself isn't loaded.
             'hasPhoto' => $this->profile()->whereNotNull('photo')->exists(),
             ...$this->role === 'professor' ? [
