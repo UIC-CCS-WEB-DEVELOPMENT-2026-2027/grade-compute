@@ -82,9 +82,14 @@ describe("opening the link", () => {
         expect(screen.queryByRole("button", { name: "I agree" })).toBeNull();
     });
 
-    it("says the same of an address without a link, and asks nothing", async () => {
+    // The link leaves the address at once, so a reload has none; it still works.
+    it("asks for the email's link when the address has none, and asks the API nothing", async () => {
         const server = await openLink({ hash: "" });
-        expect(screen.getByText(OVER)).toBeTruthy();
+        expect(
+            screen.getByText("Open the link in our email again. This page needs it."),
+        ).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: "Open the link again" })).toBeTruthy();
+        expect(screen.queryByText(OVER)).toBeNull();
         expect(server.calls.filter(({ url }) => url === "/consent/check")).toHaveLength(0);
     });
 

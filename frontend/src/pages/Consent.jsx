@@ -20,9 +20,16 @@ import { checkConsentLink, refuseAsParent } from "@/services/consent";
 
 const OVER = "This link doesn't work any more. Ask the student to send a new one.";
 
+// After a reload too: the link has left the address, but it still works.
+const NO_LINK = "Open the link in our email again. This page needs it.";
+
 const TEXT = "m-0 type-body wrap-anywhere text-foreground";
 
-const TITLES = { agreed: "Thank you", refused: "Your answer is saved" };
+const TITLES = {
+    agreed: "Thank you",
+    refused: "Your answer is saved",
+    noLink: "Open the link again",
+};
 
 export function Consent() {
     const location = useLocation();
@@ -56,8 +63,9 @@ function ParentAnswer({ token }) {
     const titleRef = useRef(null);
     // { student, agreedAt }, once the API knows the link.
     const [request, setRequest] = useState(null);
-    // What came of it here: "agreed", "refused", or "over" for a link that doesn't work.
-    const [outcome, setOutcome] = useState(token ? null : "over");
+    // What came of it here: "agreed", "refused", "over" for a link that doesn't work, or
+    // "noLink" for an address without one.
+    const [outcome, setOutcome] = useState(token ? null : "noLink");
     const [isRefusing, setIsRefusing] = useState(false);
     const check = useApiAction(checkConsentLink);
     const refuse = useApiAction(refuseAsParent);
@@ -89,6 +97,8 @@ function ParentAnswer({ token }) {
     let body;
     if (outcome === "over") {
         body = <p className={TEXT}>{OVER}</p>;
+    } else if (outcome === "noLink") {
+        body = <p className={TEXT}>{NO_LINK}</p>;
     } else if (outcome === "agreed") {
         body = (
             <p className={TEXT}>
