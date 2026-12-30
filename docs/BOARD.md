@@ -159,7 +159,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-188 · Subject Detail opens on the latest term with a score
 
 - State: claimed by June-05 on 2026-12-30, branch Manla_feat-open-latest-term
-- Areas: subject-detail; history (`frontend/src/features/history/components/AllSubjectsHistory.jsx`, its starting term); sandbox (`frontend/src/pages/student/TargetGradeSandboxPage.jsx` and its test, its starting term); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Areas: subject-detail; history (`frontend/src/features/history/components/AllSubjectsHistory.jsx`, its starting term); sandbox (`frontend/src/pages/student/TargetGradeSandboxPage.jsx` and its test, its starting term); shared (`frontend/src/hooks/useLatestTerm.js` only); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F2 and F7. The wording goes through the protocol first (LOCK-spec). Standard always opens on Prelim, also during Finals. Simple view already opens on the last term with a score (`openLatest`, F29)
 - Done when:
   - without `?term=`, Subject Detail opens on the last term that has a score, or the first; an address with `?term=` opens that term, as now
