@@ -187,7 +187,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-193 · A goal for the whole course, across its terms
 
-- State: todo
+- State: claimed by June-05 on 2026-12-31, branch Manla_feat-course-goal
 - Areas: sandbox (`frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/`); subject-detail; My Goal in Simple view if its spec says so; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F9, F29 and `spec/grading-rules.md` §4. The wording goes through the protocol first (LOCK-spec). The sandbox plans one term at a time, so no screen says what the terms left need for the course's final grade
 - Done when:
