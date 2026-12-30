@@ -59,8 +59,9 @@ link**, which opens step 2.
   - **Accepted risk:** if someone mistyped their email when registering, its real owner can take that
     account over.
 - **Demo and `@qa.test` accounts are treated like every other** (owner decision, 2026-12-30). Their
-  domains don't exist (checked in public DNS the same day), so no stranger can read the link. The email
-  bounces.
+  domains don't exist (checked in public DNS the same day), so no stranger can read the link. T-JM-182
+  sends their emails to one real inbox, for every email the app sends, so this task needs no code for
+  it. It has to be merged first.
 - **A deactivated account** gets the link and can change its password, but stays deactivated: Log In
   then says "This account is deactivated. Contact your school."
 - **A temporary password** is replaced too, and nothing asks to change it again.
