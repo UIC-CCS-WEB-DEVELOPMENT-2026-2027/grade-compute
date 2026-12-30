@@ -19,8 +19,8 @@ The format is in [`README.md`](README.md), and how to write a task in
 - **Expected result** is for the reviewer only. The panel never shows it.
 - A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
   those roles are added.
-- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117). Their
-  numbers aren't used again.
+- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117), and QA-42 with
+  the notification switches (T-JM-192). Their numbers aren't used again.
 
 ## QA-1 · Create your student account
 
@@ -835,26 +835,6 @@ Your student account has a new password of your choosing, and it is signed in on
 ### Expected result (reviewer only)
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
-
-## QA-42 · Choose what CompUGrade tells you
-
-- Roles: student
-- Starts from: parent-link
-
-### Goal
-
-Your student account sends you no email notifications, but still tells you about new grades.
-
-### Steps
-
-1. Sign in as your student.
-2. Find your notification choices.
-3. Turn email notifications off and keep grade notifications on.
-4. Leave and come back to check that they were kept.
-
-### Expected result (reviewer only)
-
-The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
 ## QA-43 · Finals quizzes and activities
 
