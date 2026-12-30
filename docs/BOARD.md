@@ -336,6 +336,16 @@ ones in TEAM_WORKFLOW.md §4.
   - Pest and component tests cover it; the screens are checked at 375, 768, 1024 and 1440
   - with the email setup done, the whole flow is checked once with a real email
 
+### T-JM-197 · A reset request doesn't show who has an account by slowing the next one
+
+- State: todo
+- Areas: backend-api (`backend/app/Support/PasswordReset.php`, `backend/app/Support/AuditTrail.php` and their Pest tests); docs/proposals/forgot-password.md
+- Spec: owner request, 2026-12-30. No spec change: `SPEC.md` §6 already says that nothing shows whether an account exists. Found by the live check of T-JM-125: the answer to `POST /api/forgot-password` takes the same time either way, but the request right after it took about 0.95 seconds with an account and 0.33 without, because the server makes the token and the email after answering. No new package
+- Done when:
+  - without an account, the server does the same work after answering, but saves no token and sends nothing; Pest tests cover it
+  - it is measured on the hosted test site, with and without an account in a mixed order: the answer and the request after it. The result is in the design document, with whatever gap is left
+  - the log entry for blocked sign-ins (`AuditTrail::signInBlocked`), which also works after answering, is measured, and fixed the same way if it shows an account
+
 ### T-JM-183 · A preview of Standard and Simple when choosing a view
 
 - State: claimed by June-05 on 2026-12-30, branch Manla_feat-view-preview
