@@ -73,19 +73,46 @@ export async function addSubject(page, code, name = "End-to-end Subject") {
 // The class record's grid for a term (T-JM-96).
 export const gridOf = (page, term = "Prelim") => page.getByRole("grid", { name: `${term} sheet` });
 
+// The class record's rows that aren't a student's.
+const SHEET_ROWS = new Set(["title", "items", "passed", "failed", "rate", "attained"]);
+
+// Only the rows and columns in view are drawn (T-JM-200): scrolls the grid along
+// from its start until target is drawn. direction: "Top" (the rows) or "Left".
+async function scrollTo(grid, target, direction) {
+    if (await target.count()) return;
+    const isAtEnd = (step) =>
+        grid.evaluate(
+            async (table, { direction, step }) => {
+                const area = table.parentElement;
+                const [scroll, size] = [
+                    `scroll${direction}`,
+                    direction === "Top" ? "Height" : "Width",
+                ];
+                area[scroll] = step === 0 ? 0 : area[scroll] + area[`client${size}`] / 2;
+                await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)));
+                return area[scroll] + area[`client${size}`] >= area[`scroll${size}`] - 1;
+            },
+            { direction, step },
+        );
+    for (let step = 0, atEnd = false; !atEnd; step += 1) {
+        atEnd = await isAtEnd(step);
+        if (await target.count()) return;
+    }
+}
+
 // The cell under a column heading (a task's title, a date, "Absences") in a
-// student's row or the "title" or "items" row.
+// student's row, or in the "title", "items", "passed", "failed", "rate" or
+// "attained" row.
 export async function cellIn(grid, row, heading) {
     const head = grid.locator(`[data-cell^="title|"]:has([title="${heading}"])`).first();
+    await scrollTo(grid, head, "Left");
     const column = (await head.getAttribute("data-cell")).split("|")[1];
-    const rowId =
-        row === "title" || row === "items"
-            ? row
-            : (
-                  await grid
-                      .getByRole("rowheader", { name: row, exact: true })
-                      .getAttribute("data-cell")
-              ).split("|")[0];
+    let rowId = row;
+    if (!SHEET_ROWS.has(row)) {
+        const name = grid.getByRole("rowheader", { name: row, exact: true });
+        await scrollTo(grid, name, "Top");
+        rowId = (await name.getAttribute("data-cell")).split("|")[0];
+    }
     return grid.locator(`[data-cell="${rowId}|${column}"]`);
 }
 

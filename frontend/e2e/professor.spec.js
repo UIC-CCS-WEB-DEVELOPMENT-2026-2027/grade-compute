@@ -11,6 +11,7 @@ import {
     createAccount,
     createProfessorRule,
     createStudent,
+    createStudents,
     createTeachingClass,
     resetDemoRoster,
 } from "./testData.js";
@@ -279,7 +280,7 @@ test("the demo roster's class takes 40 pasted scores in one save, and sums up it
     // T-JM-89's made-up Prelim: 30 of the 40 pass.
     await page.goto(`/professor/classes/${classId}?tab=scores&term=prelim`);
     const prelim = gridOf(page);
-    await expect(prelim.locator("tfoot tr", { hasText: "Pass rate" })).toContainText("75%");
+    await expect(await cellIn(prelim, "rate", "Prelim grade")).toHaveText("75%");
 
     await page.getByRole("tab", { name: "Midterm" }).click();
     const midterm = gridOf(page, "Midterm");
@@ -299,6 +300,7 @@ test("the demo roster's class takes 40 pasted scores in one save, and sums up it
 
     // Pasting by name (T-JM-88): rows in any order and name form, onto a name.
     const name = again.getByRole("rowheader", { name: names[5], exact: true });
+    await cellIn(again, names[5], "TLA.1"); // scrolls to the row
     await name.click();
     await paste(name, "Dela Cruz, Juan\t9\nno one here\t5\n");
     await expect.poll(async () => shown(await cellIn(again, "Juan Dela Cruz", "TLA.1"))).toBe("9");
@@ -307,6 +309,113 @@ test("the demo roster's class takes 40 pasted scores in one save, and sums up it
     ).toBeVisible();
     await page.getByRole("button", { name: "Save 1 change" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
+});
+
+test.describe("in a class of 60 (T-JM-200)", () => {
+    const NAMES = Array.from(
+        { length: 60 },
+        (_, index) => `Student ${String(index + 1).padStart(2, "0")}`,
+    );
+    const TITLES = Array.from({ length: 24 }, (_, index) => `Lab ${index + 1}`);
+
+    // Opens a new class of 60 with 24 tasks, on the first student's first score.
+    async function openLargeClass(page, code) {
+        const professor = createAccount("professor", "Prof. Large Class");
+        const { classId } = createTeachingClass(professor, {
+            code,
+            name: "Large Subject",
+            students: createStudents(NAMES),
+            tasks: TITLES.map((title) => ({
+                term: "prelim",
+                criterionKey: "labs",
+                title,
+                maxScore: 100,
+            })),
+        });
+        await signInTo(page, professor, "/professor/classes");
+        await page.goto(`/professor/classes/${classId}?tab=scores`);
+        const sheet = gridOf(page);
+        const first = await cellIn(sheet, NAMES[0], TITLES[0]);
+        await first.click();
+        return { sheet, first };
+    }
+
+    test("scores typed fast down a column land in the right cells", async ({ page }) => {
+        const problems = [];
+        page.on("pageerror", (error) => problems.push(error.message));
+        const { sheet } = await openLargeClass(page, "E2E308");
+
+        // Five two-digit scores and Enter, 20 ms between keys, 20 times over:
+        // down four columns, 25 students each.
+        for (let run = 0; run < 20; run += 1) {
+            const title = TITLES[run % 4];
+            const top = Math.floor(run / 4) * 5;
+            const scores = [0, 1, 2, 3, 4].map((index) => String(10 + ((run * 7 + index) % 90)));
+            await (await cellIn(sheet, NAMES[top], title)).click();
+            for (const key of scores.flatMap((score) => [...score, "Enter"])) {
+                await page.keyboard.press(key);
+                await page.waitForTimeout(20);
+            }
+            for (const [index, score] of scores.entries()) {
+                await expect
+                    .poll(async () => shown(await cellIn(sheet, NAMES[top + index], title)))
+                    .toBe(score);
+            }
+        }
+        await page.getByRole("button", { name: "Save 100 changes" }).click();
+        await expect(page.getByText("Saved.")).toBeVisible();
+        expect(problems).toEqual([]);
+    });
+
+    test("a score typed and scrolled out of view is still undone, redone and saved", async ({
+        page,
+    }) => {
+        const { sheet, first } = await openLargeClass(page, "E2E309");
+        const bottom = () => sheet.evaluate((table) => table.parentElement.scrollTo(0, 1e6));
+        const save = (n) =>
+            page.getByRole("button", { name: `Save ${n} change${n === 1 ? "" : "s"}` });
+        // Screen readers hear the whole sheet: 3 heading rows, 60 students and 5
+        // rows under them, though only those in view are drawn.
+        await expect(sheet).toHaveAttribute("aria-rowcount", "68");
+        expect(await sheet.locator("tbody tr").count()).toBeLessThan(40);
+
+        await page.keyboard.type("37");
+        await page.keyboard.press("Enter");
+        await bottom();
+        await expect(sheet.getByRole("rowheader", { name: NAMES[59], exact: true })).toBeVisible();
+        await expect(first).toHaveCount(0); // not drawn any more
+        await page.keyboard.press("Control+Z");
+        await expect(save(0)).toBeDisabled();
+        await page.keyboard.press("Control+Y");
+        await expect(save(1)).toBeEnabled();
+
+        // Still being typed when it's scrolled away: Ctrl+S keeps and saves it too.
+        await page.keyboard.type("38");
+        await bottom();
+        await page.keyboard.press("Control+S");
+        await expect(page.getByText("Saved.")).toBeVisible();
+        await page.reload();
+        for (const [index, score] of ["37", "38"].entries()) {
+            await expect
+                .poll(async () => shown(await cellIn(sheet, NAMES[index], TITLES[0])))
+                .toBe(score);
+        }
+    });
+
+    test("End, then Ctrl+Home, then typing goes to the first score", async ({ page }) => {
+        const { sheet, first } = await openLargeClass(page, "E2E310");
+        await page.keyboard.press("End");
+        await expect(
+            sheet.locator('[data-cell^="title|"]:has([title="Prelim grade"])'),
+        ).toBeVisible();
+        await page.keyboard.press("Control+End");
+        await page.keyboard.press("Control+Home");
+        await expect(first).toBeFocused();
+        await page.keyboard.type("55");
+        await page.keyboard.press("Enter");
+        await expect.poll(() => shown(first)).toBe("55");
+        await expect(await cellIn(sheet, NAMES[1], TITLES[0])).toBeFocused();
+    });
 });
 
 test("Edit details and a deleted task wait for Save, and undo takes them back", async ({

@@ -80,6 +80,26 @@ export function createStudent(name) {
     return email;
 }
 
+// Many new students at once, as createStudent makes one. Returns their emails, in
+// the names' order.
+export function createStudents(names) {
+    const students = names.map((name) => ({
+        name,
+        email: newEmail(name.toLowerCase().replace(/\W+/g, "-")),
+    }));
+    runPhp(`
+        $password = Illuminate\\Support\\Facades\\Hash::make(${php(PASSWORD)});
+        foreach (json_decode(${php(JSON.stringify(students))}, true) as $student) {
+            $user = App\\Models\\User::factory()->create([...$student, 'password' => $password]);
+            $user->profile()->create([
+                'program_section' => App\\Http\\Controllers\\Auth\\AuthController::NEW_STUDENT_SECTION,
+            ]);
+        }
+        echo json_encode(['ok' => true]);
+    `);
+    return students.map(({ email }) => email);
+}
+
 // PHP that adds Prelim tasks ([title, maxScore, score], in $rows) under the
 // first criterion of $rule to $class: the professor's, or with $enrolment the
 // student's own, with their self-reported scores.
