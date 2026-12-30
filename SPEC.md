@@ -515,3 +515,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** F4: with no subject yet this semester, Add subject asks the student to choose a rule (T-JM-187, owner approved).
 - **2026-12-30:** `spec/roles/professor.md` §5 and §11, `spec/api.md` §5.6: task names don't repeat in a term, and the **+** column continues past every number the term uses (T-JM-199, owner approved).
 - **2026-12-30:** `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29 (`spec/features.md`): a student gives a parent one link, as a QR code, a link or a code, and a parent's request shows above the student's subjects (T-JM-195, owner approved).
+- **2026-12-30:** F14 and F21 (`spec/features.md`), `spec/roles/professor.md` §1 and `spec/data-model.md` §5: Settings has no notification switches until something uses them (T-JM-192, owner approved).

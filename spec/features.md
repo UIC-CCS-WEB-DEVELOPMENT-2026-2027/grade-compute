@@ -335,7 +335,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
     a changed name while verified first asks "Change your name?" ("You'll be shown as not verified
     until you type the professor code again.", **Keep my name** or **Change name**)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
-  - Notifications (toggles, saved at once)
+  - No Notifications section (T-JM-192): nothing sends notifications yet, so there is no switch for them. The saved choices stay on the account (`spec/data-model.md` §5)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
@@ -372,13 +372,13 @@ its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` an
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
-- **Built:** a **Display** section in Settings, after Notifications, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
+- **Built:** a **Display** section in Settings, after Security, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
 - **Easier reading** changes every screen at once, without a reload:
   - letter spacing 0.12 and word spacing 0.16 times the font size, and line height at least 1.5 for the body, small and caption roles (the levels in WCAG 2.2 SC 1.4.12, Text Spacing)
   - headings, the title roles and the header's title get about half: letter spacing 0.05 and word spacing 0.08 times the font size (owner decision, 2026-12-01)
   - headings in General Sans instead of the condensed Khand, at the same sizes and weight
   - no screen scrolls sideways or clips text at 320, 375, 768, 1024 and 1440
-- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
+- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
 - **Before the first screen draws,** the app applies the copy this browser last saved (`compugrade-display`), the sign-in page included. Once the account loads, the account's value replaces that copy. Signing out keeps the copy, so the same person's sign-in page still reads the same way; another account that signs in replaces it. Delete my account removes it.
 - **Planned** (`docs/archive/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
 - **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)

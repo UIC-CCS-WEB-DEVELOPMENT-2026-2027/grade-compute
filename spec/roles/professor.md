@@ -20,8 +20,8 @@ professor works only on their own classes.
   professor has already work as before.
 - **Verification** (T-JM-171): with the school's professor code, when registering or in Settings
   (`SPEC.md` §6, F1, F14).
-- **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions,
-  notifications. A professor's profile has no student number or year level.
+- **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions.
+  A professor's profile has no student number or year level.
 
 ## 2. Classes (`/professor/classes`) — `[BUILT]` (T-JM-65)
 
