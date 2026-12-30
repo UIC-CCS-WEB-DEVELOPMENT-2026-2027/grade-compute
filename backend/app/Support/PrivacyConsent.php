@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Consent to the Privacy Notice (SPEC.md §6, F31, T-JM-128). An account opens only once
@@ -48,6 +49,26 @@ class PrivacyConsent
     public static function isGiven(User $user): bool
     {
         return self::statusOf($user) === self::GIVEN;
+    }
+
+    /**
+     * isGiven() for many accounts at once: keeps those with consent.
+     *
+     * @param  Builder<User>  $users
+     */
+    public static function whereGiven(Builder $users): void
+    {
+        $users->where(fn (Builder $either) => $either
+            ->where(fn (Builder $adult) => $adult
+                ->where(fn (Builder $age) => $age->whereNull('is_minor')->orWhere('is_minor', false))
+                ->whereNotNull('privacy_accepted_at')
+                ->where('privacy_notice_version', self::VERSION))
+            ->orWhere(fn (Builder $minor) => $minor
+                ->where('is_minor', true)
+                ->whereHas('parentalConsent', fn (Builder $consent) => $consent
+                    ->whereNotNull('agreed_at')
+                    ->whereNull('refused_at')
+                    ->where('notice_version', self::VERSION))));
     }
 
     /** What an account keeps once its own person agreed. */

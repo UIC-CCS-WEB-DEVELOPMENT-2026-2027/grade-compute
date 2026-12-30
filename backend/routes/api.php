@@ -12,6 +12,7 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\Parent\StudentEnrolmentController;
+use App\Http\Controllers\Parent\WeeklyEmailController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
@@ -58,6 +59,8 @@ Route::middleware(EnsureFromOwnSite::class)->group(function () {
         Route::post('/consent/agree', [ConsentController::class, 'agreeAsParent'])->name('consent.agree');
         Route::post('/consent/refuse', [ConsentController::class, 'refuseAsParent']);
     });
+    // "Stop these emails", from a parent's weekly email (§5.7, T-JM-196)
+    Route::post('/parent-emails/stop', [WeeklyEmailController::class, 'stop'])->middleware('throttle:stop-emails');
 });
 
 Route::get('/register/options', [VerificationController::class, 'options']);
@@ -102,6 +105,7 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store'])->middleware('confirmed');
         Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow'])
             ->middleware('confirmed')->whereNumber('parentLink');
+        Route::patch('/parent-links/{parentLink}', [ParentLinkController::class, 'update'])->whereNumber('parentLink');
         Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline'])->whereNumber('parentLink');
     });
     Route::post('/parent-links', [ParentLinkController::class, 'store'])

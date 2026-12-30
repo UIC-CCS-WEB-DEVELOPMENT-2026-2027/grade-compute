@@ -10,8 +10,10 @@
 # 4. the clean-up of old records (model:prune) and old password links
 #    (auth:clear-resets): the free plan has no scheduled jobs, so they run
 #    here too (routes/console.php schedules them daily where a scheduler runs)
-# 5. Apache, on the port Render gives the service
-# Steps 1 to 4 run as www-data, the user Apache's workers run as. Only Apache's
+# 5. the weekly email about new scores (app:email-parents, T-JM-196), for the same
+#    reason. In the background, so the start doesn't wait for the emails
+# 6. Apache, on the port Render gives the service
+# Steps 1 to 5 run as www-data, the user Apache's workers run as. Only Apache's
 # parent process, which opens the port and the logs, runs as root.
 set -e
 
@@ -31,5 +33,6 @@ artisan app:seed-if-empty
 artisan app:demo-roster || echo "The demo roster could not be added; the API starts without it."
 artisan model:prune
 artisan auth:clear-resets
+(artisan app:email-parents || echo "The weekly emails could not be sent; the next start tries again.") &
 
 exec apache2-foreground
