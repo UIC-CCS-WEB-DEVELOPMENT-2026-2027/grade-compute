@@ -1035,12 +1035,18 @@ spec, and adds React screens and the API endpoints behind them.
   - `spec/api.md` lists the daily limit on wrong professor codes when registering
   - Pest and component tests cover them
 
-### T-JM-177 · Confirm emails, and what email makes possible
+### T-JM-177 · Confirm emails, with a code while registering
 
-- State: proposed
-- Areas: to be set with its spec (likely auth, settings, subjects, backend-api, backend-config; `render.yaml`, `render.qa.yaml`; SPEC.md with LOCK-spec)
-- Spec: approved as an idea (owner, 2026-12-26); starts when the owner says so and gives the email service. Its spec text goes through the protocol first. It prepares T-JM-174
-- Done when: to be specified with the owner: confirming an email with a link, what an account can't do before that (accept an invitation, for example), a password reset by email, and a sign-in link when sign-in is limited
+- State: todo
+- Areas: auth; settings; subjects; simple-view; professor; parent; layout and shared (the "Confirm your email" notice); backend-api; backend-config (`composer.json`, `composer.lock`, `config/`, `AppServiceProvider.php`, `.env.example`); backend-data (a migration and the seeders, LOCK-data); `render.yaml`, `render.qa.yaml`; docs/qa/SETUP.md; AGENTS.md §4 and §5; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved the design, 2026-12-30. F1, F4, F14, F29; `SPEC.md` §6; `spec/api.md`; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md`, through the protocol. New dependency: `resend/resend-php` (approved the same day). It prepares T-JM-174; a forgotten password by email is T-JM-125, right after
+- Done when:
+  - registering starts with the email and a 6-digit code sent to it; the code can be skipped, and confirmed later
+  - until an account's email is confirmed, only what connects it to other people waits: joining a class and class invitations, a parent link code and allowing a parent (students); a new class, inviting, a new class code and the professor code (professors); linking to a student (parents). The API refuses them too
+  - an account with a wrong address can correct it by confirming the right one
+  - demo and QA accounts count as confirmed; existing classes, links and grades stay as they are
+  - without an email key (local computers, CI) nothing changes
+  - the setup steps are written down; Pest and component tests cover it; the screens are checked at 375, 768, 1024 and 1440
 
 ## accessibility
 
