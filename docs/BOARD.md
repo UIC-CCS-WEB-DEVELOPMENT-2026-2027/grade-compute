@@ -1040,10 +1040,16 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-128 · Consent for students under 18
 
-- State: proposed
-- Areas: to be set with its spec (likely auth, backend-api, backend-data with LOCK-data; SPEC.md with LOCK-spec)
-- Spec: owner decision, 2026-12-24 (`docs/proposals/ui-redesign.md` §10): Simple view invites younger students, and the privacy review (T-JM-27) covers minors only for parent links. Related to T-JM-48. Before Simple view is promoted to elementary schools
-- Done when: to be specified with the owner, checked against the Data Privacy Act and the National Privacy Commission's guidance: whether a student under 18 can agree to the privacy notice themselves or a parent or the school must, how the app learns that a student is under 18 without collecting more than it needs, and what happens to accounts that already exist
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-privacy-consent
+- Areas: auth; settings; app (two routes in `App.jsx`, `RequireRole.jsx`); help; shared (`frontend/src/services/auth.js`, the fake API in `frontend/src/test/`); backend-api; backend-data (migrations, seeders, factories, LOCK-data); backend-config (`AppServiceProvider.php`, `backend/routes/console.php`); docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-30 (`docs/proposals/consent.md`, on the task's branch): F1, F14 and a new F31, `spec/privacy-notice.md`, `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and `SPEC.md` §6, through the protocol. After T-JM-192, before T-JM-196. The Terms and Conditions stay in T-JM-48, the school's own consent is T-JM-206
+- Done when:
+  - everyone agrees to the Privacy Notice when registering, in a box not ticked in advance; accounts made before are asked once, and demo and QA accounts count as agreed
+  - a student says "18 or older" or "under 18"; under 18, a parent or guardian agrees from a link sent to their email, and until then the account opens only the waiting screen
+  - the parent can refuse, or take the agreement back later, from the same link; the account then closes and is deleted as `SPEC.md` §6 says
+  - the link is kept only as a hash and no server or log sees it; the emails have limits, per account and per address
+  - Pest, component and end-to-end tests cover it; checked at 375, 768, 1024 and 1440
+  - before it goes live: the owner fills in the notice's name and email, and checks the points marked † with the data protection officer
 
 ### T-JM-206 · A school collects its students' consent
 
@@ -2001,7 +2007,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: free
+- State: held by June-05 for T-JM-128 since 2026-12-30
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
