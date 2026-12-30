@@ -55,7 +55,9 @@ export function useApiData(key, load, { live = true, snapshot = false } = {}) {
     // screen, and another read follows.
     const outdatedRequest = useRef(null);
     const currentRequest = useRef(request);
-    const hasData = useRef(false);
+    // What the screen shows now, which can be the kept answer of a read that is
+    // still on its way.
+    const shown = useRef({ key: null, data: undefined });
     const runLoad = useEffectEvent((signal) => load(signal));
 
     useEffect(() => {
@@ -131,7 +133,7 @@ export function useApiData(key, load, { live = true, snapshot = false } = {}) {
         function handleChange({ detail }) {
             if (!isChanged(keyText, detail.changed)) return;
             // Nothing on screen yet, or a write that can't be told apart: now.
-            if (timer === null || !detail.changed || !hasData.current) {
+            if (timer === null || !detail.changed || shown.current.data === undefined) {
                 refresh();
                 return;
             }
@@ -152,12 +154,19 @@ export function useApiData(key, load, { live = true, snapshot = false } = {}) {
         });
     }, [keyText]);
     const setData = useCallback(
-        (update) =>
-            setResult((previous) => ({
-                ...previous,
-                data: typeof update === "function" ? update(previous.data) : update,
-            })),
-        [],
+        (update) => {
+            const { key: shownKey, data: shownData } = shown.current;
+            // A late answer about something the screen has moved on from.
+            if (shownKey !== keyText) return;
+            setResult((previous) => {
+                const current = previous.key === keyText ? previous.data : shownData;
+                const isUpdater = typeof update === "function";
+                // Nothing on screen to change: the answer on its way has it.
+                if (isUpdater && current === undefined) return previous;
+                return { ...previous, key: keyText, data: isUpdater ? update(current) : update };
+            });
+        },
+        [keyText],
     );
 
     const sameKey = keyText !== null && result.key === keyText;
@@ -167,7 +176,7 @@ export function useApiData(key, load, { live = true, snapshot = false } = {}) {
     const error = answered ? result.error : null;
     const isStale = Boolean(error) && data !== undefined;
     useEffect(() => {
-        hasData.current = data !== undefined;
+        shown.current = { key: keyText, data };
     });
     useEffect(() => (isStale ? addStaleRead(reload) : undefined), [isStale, reload]);
     return {

@@ -5,7 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyDataChanged } from "@/services/api";
-import { finishWrite, forgetCache, startWrite } from "@/services/apiCache";
+import { clearCache, finishWrite, forgetCache, startWrite } from "@/services/apiCache";
 import { useApiData } from "./useApiData.js";
 import { useStaleReads } from "./useStaleReads.js";
 
@@ -202,6 +202,46 @@ describe("useApiData", () => {
 
         act(() => result.current.setData((rules) => [...rules, 2]));
         expect(result.current.data).toEqual([1, 2]);
+    });
+
+    it("updates the kept answer while a newer one is on its way", async () => {
+        const first = renderHook(() => useApiData(["enrolment", 1], async () => ["saved"]));
+        await waitFor(() => expect(first.result.current.data).toEqual(["saved"]));
+        first.unmount();
+        clearCache();
+
+        const answer = deferred();
+        const { result } = renderHook(() => useApiData(["enrolment", 1], () => answer.promise));
+        expect(result.current.data).toEqual(["saved"]);
+        act(() => {
+            result.current.setData((scores) => [...scores, "typed"]);
+            result.current.setData((scores) => [...scores, "typed next"]);
+        });
+        expect(result.current.data).toEqual(["saved", "typed", "typed next"]);
+
+        await act(async () => answer.resolve(["saved", "typed", "typed next", "newer"]));
+        expect(result.current.data).toEqual(["saved", "typed", "typed next", "newer"]);
+    });
+
+    it("leaves the next subject alone when an update for the last one comes late", async () => {
+        const answer = deferred();
+        const { result, rerender } = renderHook(
+            ({ id }) =>
+                useApiData(["enrolment", id], () => (id === 1 ? ["first"] : answer.promise)),
+            { initialProps: { id: 1 } },
+        );
+        await waitFor(() => expect(result.current.data).toEqual(["first"]));
+        const { setData } = result.current;
+
+        rerender({ id: 2 });
+        act(() => setData((scores) => [...scores, "late"]));
+        expect(result.current).toMatchObject({ data: undefined, isLoading: true });
+        act(() => setData(["first, as saved"]));
+        expect(result.current).toMatchObject({ data: undefined, isLoading: true });
+
+        await act(async () => answer.resolve(["second"]));
+        act(() => setData(["first, as saved"]));
+        expect(result.current.data).toEqual(["second"]);
     });
 
     it("is slow after 5 seconds without an answer", async () => {
