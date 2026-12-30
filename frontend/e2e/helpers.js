@@ -29,8 +29,15 @@ export async function register(page, { name, email }) {
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByLabel("Confirm password").fill(PASSWORD);
+    await page.getByRole("radio", { name: "18 or older" }).click();
+    await agreeToNotice(page);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/student\/dashboard$/);
+}
+
+// Ticks "I have read the Privacy Notice and agree to it." (F31).
+export async function agreeToNotice(page) {
+    await page.getByRole("checkbox", { name: /I have read the Privacy Notice/ }).click();
 }
 
 export async function signIn(page, { email, password = PASSWORD }) {
