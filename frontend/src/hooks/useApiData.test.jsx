@@ -5,7 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyDataChanged } from "@/services/api";
-import { forgetCache } from "@/services/apiCache";
+import { finishWrite, forgetCache, startWrite } from "@/services/apiCache";
 import { useApiData } from "./useApiData.js";
 import { useStaleReads } from "./useStaleReads.js";
 
@@ -136,6 +136,59 @@ describe("useApiData", () => {
     it("doesn't read again after a write when live is false", async () => {
         const load = vi.fn().mockResolvedValue("data");
         renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+
+        act(() => notifyDataChanged());
+        await act(async () => {});
+        expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits for a save on its way, and shows nothing older, for a snapshot", async () => {
+        const load = vi.fn().mockResolvedValueOnce("old").mockResolvedValue("new");
+        const other = renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(other.result.current.data).toBe("old"));
+
+        startWrite();
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await act(async () => {});
+        expect(result.current).toMatchObject({ isLoading: true, data: undefined });
+        expect(load).toHaveBeenCalledTimes(1);
+
+        // As a service does: the save's answer, then what it changed.
+        finishWrite();
+        notifyDataChanged([["enrolment", 1]]);
+        await waitFor(() => expect(result.current.data).toBe("new"));
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows no older answer while a snapshot is read again", async () => {
+        const next = deferred();
+        const load = vi.fn().mockResolvedValueOnce("old").mockReturnValueOnce(next.promise);
+        const first = renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(first.result.current.data).toBe("old"));
+        notifyDataChanged([["enrolment", 1]]);
+
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+        expect(result.current).toMatchObject({ isLoading: true, data: undefined });
+        await act(async () => next.resolve("new"));
+        expect(result.current).toMatchObject({ isLoading: false, data: "new" });
+    });
+
+    it("shows the last answer, with the error, when a snapshot can't be read", async () => {
+        const load = vi.fn().mockResolvedValueOnce("old").mockRejectedValue(new Error("offline"));
+        const first = renderHook(() => useApiData(["enrolment", 1], load, { live: false }));
+        await waitFor(() => expect(first.result.current.data).toBe("old"));
+        notifyDataChanged([["enrolment", 1]]);
+
+        const { result } = renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
+        await waitFor(() => expect(result.current.error?.message).toBe("offline"));
+        expect(result.current).toMatchObject({ isLoading: false, data: "old" });
+    });
+
+    it("doesn't read a snapshot again after a write", async () => {
+        const load = vi.fn().mockResolvedValue("data");
+        renderHook(() => useApiData(["enrolment", 1], load, { snapshot: true }));
         await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
 
         act(() => notifyDataChanged());
