@@ -1208,7 +1208,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-199 · Task names don't repeat in a term
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-task-names
+- State: done in PR #382
 - Areas: professor; backend-api (the record's and the class's task requests, `backend/app/Support/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-30. `docs/proposals/class-record-upgrade.md` §7. Part A of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). Today the **+** column looks only at its own group, so CO1 can get a second TLA.5
 - Done when:
@@ -2004,5 +2004,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-199 since 2026-12-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
