@@ -261,7 +261,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-183 · A preview of Standard and Simple when choosing a view
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-view-preview
 - Areas: auth (`frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner request, 2026-12-30. F29 ("Creating a student account") and F1; how the preview looks and its wording go through the protocol first. After T-JM-142, which added the choice with words only, and after T-JM-125, which changes the same page
 - Done when:
@@ -1817,5 +1817,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for T-JM-183 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
