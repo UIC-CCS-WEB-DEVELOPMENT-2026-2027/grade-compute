@@ -7,6 +7,7 @@
 // says why), "signingOut" or "signOutFailed" (the user may still be signed in).
 // isSlow: no answer after 5 seconds. wasRefused: the account changed because the
 // API refused a save from this tab, so the user is told (T-JM-166).
+import { forgetLinkCode } from "@/lib/dom/keptLinkCode";
 import {
     SLOW_AFTER_MS,
     api,
@@ -244,6 +245,8 @@ export async function verifyProfessor(professorCode) {
 // again to try again, or shows the other account that is signed in by now.
 export async function signOut() {
     stopLoading();
+    // The next person on this computer mustn't get the code of a student's link.
+    forgetLinkCode();
     setSession({ status: "signingOut", user: null, error: null, isSlow: false });
     // Something else may take over meanwhile (onAccountChanged).
     const isStill = () => session.status === "signingOut";

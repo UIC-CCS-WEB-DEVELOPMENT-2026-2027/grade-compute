@@ -340,7 +340,7 @@ export function createGuardianDetails(studentEmail, { name, email, number }) {
     `);
 }
 
-// The student's link code (spec/roles/parent.md §2), as "Create a link code"
+// The student's link code (spec/roles/parent.md §2), as "Create a link"
 // makes it. Returns { code }.
 export function createLinkCode(studentEmail) {
     return runPhp(`

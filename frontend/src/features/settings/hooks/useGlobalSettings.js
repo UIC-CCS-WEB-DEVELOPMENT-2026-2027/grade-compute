@@ -6,7 +6,7 @@
 // switch to another section. Two-factor sign-in and a
 // code by email aren't offered with the back end (F14).
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { resizePhoto } from "@/features/settings/resizePhoto";
 import {
@@ -86,7 +86,13 @@ function toSession(session) {
 
 export function useGlobalSettings() {
     const navigate = useNavigate();
-    const [activeSection, setActiveSection] = useState("Profile");
+    // /settings?section=parents, from a parent's request (F4), opens Account at
+    // Parents and guardians, until another section is chosen.
+    const [searchParams] = useSearchParams();
+    const [opensAtParents, setOpensAtParents] = useState(
+        () => searchParams.get("section") === "parents",
+    );
+    const [activeSection, setActiveSection] = useState(opensAtParents ? "Account" : "Profile");
     const profileRead = useApiData(["profile"], (signal) => fetchProfile({ signal }));
     const apiProfile = profileRead.data;
     const photoRead = useApiData(apiProfile?.hasPhoto ? ["photo"] : null, (signal) =>
@@ -152,6 +158,11 @@ export function useGlobalSettings() {
             setBusy(false);
         }
     }
+
+    const chooseSection = (section) => {
+        setActiveSection(section);
+        setOpensAtParents(false);
+    };
 
     const handleAccountInput = (event) => {
         const { name, value } = event.target;
@@ -398,7 +409,8 @@ export function useGlobalSettings() {
         reload: profileRead.reload,
         busy,
         activeSection,
-        setActiveSection,
+        chooseSection,
+        opensAtParents,
         profile,
         profileInitials,
         selectedImage,
