@@ -50,8 +50,8 @@ A test (`backend/tests/Feature/Qa/TaskListTest.php`) fails when `TASKS.md` break
 3. **5 to 15 minutes.** If it takes longer, split it, usually by day.
 4. **Made-up data only.** No real names, student numbers, emails or photos. Use the names the
    earlier tasks use, and the tester's QA emails (`yourlastname.<role>@qa.test`). Only a task about
-   confirming an email uses a real one: the tester's own, on a spare account the task deletes at the
-   end.
+   an email the app sends uses a real one: the tester's own, with a spare account the task deletes at
+   the end.
 5. **Exact data in the goal.** Give every code, name, score and maximum the tester types, so the
    expected result can be worked out ahead of time.
 6. **Expected results worked out from the spec. (a missing one is checked)** Compute every grade,
