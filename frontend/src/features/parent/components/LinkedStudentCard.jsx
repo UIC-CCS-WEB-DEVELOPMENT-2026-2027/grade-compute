@@ -1,7 +1,8 @@
 // One linked student on the parent's landing page (spec/roles/parent.md §3,
 // T-JM-77): their name (opening their subjects), section and the parent's
-// relationship, and their official subjects this semester with each final
-// grade and status. Remove asks first (RemoveLinkDialog).
+// relationship, their official subjects this semester with each grade and
+// status, each opening the subject, and the newest scores (T-JM-194). Remove
+// asks first (RemoveLinkDialog).
 import { Link } from "react-router-dom";
 import { ArrowRightIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,8 @@ import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
 import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
-import { getOfficialSubjects, isGradesHidden } from "@/features/parent/lib/portal";
+import { NewScores } from "@/features/parent/components/NewScores";
+import { getNewScores, getOfficialSubjects, isGradesHidden } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade, getInitials } from "@/lib/format";
 import { getSubjectColor } from "@/lib/subjects";
@@ -66,37 +68,53 @@ export function LinkedStudentCard({ link, semester, onRemove }) {
         );
     } else {
         body = (
-            <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
-                {subjects.map((subject, index) => (
-                    <li
-                        key={subject.id}
-                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
-                    >
-                        <span className="flex min-w-0 flex-1 basis-48 items-stretch gap-3">
-                            <span
-                                aria-hidden="true"
-                                className="w-1 shrink-0 rounded-full bg-(--subject-color)"
-                                style={{ "--subject-color": getSubjectColor(index) }}
-                            />
-                            <span className="flex min-w-0 flex-col">
-                                <span className="type-small font-semibold text-primary">
-                                    {subject.code}
+            <>
+                <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
+                    {subjects.map((subject, index) => (
+                        <li key={subject.id} className="py-1 first:pt-0 last:pb-0">
+                            <Link
+                                to={`/parent/students/${student.id}?subject=${subject.id}`}
+                                className="-mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md px-2 py-2 text-foreground no-underline hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <span className="flex min-w-0 flex-1 basis-48 items-stretch gap-3">
+                                    <span
+                                        aria-hidden="true"
+                                        className="w-1 shrink-0 rounded-full bg-(--subject-color)"
+                                        style={{ "--subject-color": getSubjectColor(index) }}
+                                    />
+                                    <span className="flex min-w-0 flex-col">
+                                        <span className="type-small font-semibold text-primary">
+                                            {subject.code}
+                                        </span>{" "}
+                                        <span className="type-body font-semibold wrap-anywhere">
+                                            {subject.name}
+                                        </span>
+                                    </span>
+                                </span>{" "}
+                                <span className="flex flex-wrap items-center gap-3">
+                                    <span className="flex flex-col">
+                                        <span className="type-card-title tabular-nums">
+                                            {formatGrade(subject.finalGrade, { decimals: 1 })}
+                                        </span>{" "}
+                                        {!subject.ruleProblem && (
+                                            <span className="type-small text-muted-foreground">
+                                                {subject.gradeLabel}
+                                            </span>
+                                        )}
+                                    </span>{" "}
+                                    <GradeStatusBadge status={subject.status} />{" "}
+                                    <GradeStageBadge stage={subject.stage} />
+                                    <ArrowRightIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0 text-primary"
+                                    />
                                 </span>
-                                <span className="type-body font-semibold wrap-anywhere text-foreground">
-                                    {subject.name}
-                                </span>
-                            </span>
-                        </span>
-                        <span className="flex flex-wrap items-center gap-3">
-                            <span className="type-card-title tabular-nums text-foreground">
-                                {formatGrade(subject.finalGrade, { decimals: 1 })}
-                            </span>
-                            <GradeStatusBadge status={subject.status} />
-                            <GradeStageBadge stage={subject.stage} />
-                        </span>
-                    </li>
-                ))}
-            </ul>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+                <NewScores studentId={student.id} scores={getNewScores(read.data)} />
+            </>
         );
     }
 
