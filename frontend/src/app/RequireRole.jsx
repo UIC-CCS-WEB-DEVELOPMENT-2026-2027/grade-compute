@@ -5,8 +5,10 @@
 // (spec/api.md §4); a signed-in account of another role goes to its own
 // landing page. Before any page, a pending professor sees only that they're
 // waiting for approval, and an account with a temporary password only the
-// form to choose a new one. Signed-in pages share the sidebar state through
-// AppSidebarProvider.
+// form to choose a new one. An account nobody agreed to the Privacy Notice for sees
+// only the screen that asks (F31, T-JM-128). Signed-in pages share the sidebar state
+// through AppSidebarProvider.
+import { lazy, Suspense } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { AppSidebarProvider } from "@/components/layout/AppSidebarProvider";
 import { LoadError } from "@/components/LoadError";
@@ -15,7 +17,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ChooseNewPassword } from "@/features/auth/components/ChooseNewPassword";
 import { useSession } from "@/hooks/useSession";
 import { loadSession } from "@/services/auth";
+import { PageLoading } from "./PageLoading";
 import { homeFor } from "./roles";
+
+const ConsentFirst = lazy(() =>
+    import("@/pages/auth/ConsentFirst").then((m) => ({ default: m.ConsentFirst })),
+);
 
 // The page shell (sidebar, header, content) before the session is known.
 function SessionLoading({ isSlow }) {
@@ -57,6 +64,14 @@ export function RequireRole({ roles, children }) {
         );
     }
     if (user.mustChangePassword) return <ChooseNewPassword />;
+    // An older API, during a deploy, says nothing about consent.
+    if (user.consent && user.consent !== "given") {
+        return (
+            <Suspense fallback={<PageLoading />}>
+                <ConsentFirst user={user} />
+            </Suspense>
+        );
+    }
     if (!roles.includes(user.role)) return <Navigate to={homeFor(user)} replace />;
     return <AppSidebarProvider>{children}</AppSidebarProvider>;
 }

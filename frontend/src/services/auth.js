@@ -13,6 +13,7 @@ import {
     api,
     notifyDataChanged,
     onAccountChanged,
+    onConsentNeeded,
     onSessionExpired,
     setAccount,
 } from "@/services/api";
@@ -138,6 +139,7 @@ export async function signIn({ email, password }) {
 // POST /api/register: creates the account and signs it in. Returns the user.
 // displayPreferences: how the screens look ({ view: "simple" }), if chosen.
 // professorCode: the school's code, if a professor typed one (T-JM-171).
+// isMinor, parentEmail, privacyAccepted: consent (lib/consent's toConsentFields).
 export async function register({
     name,
     email,
@@ -146,6 +148,9 @@ export async function register({
     role,
     displayPreferences,
     professorCode,
+    isMinor,
+    parentEmail,
+    privacyAccepted,
 }) {
     const response = await api.post(
         "/register",
@@ -157,6 +162,9 @@ export async function register({
             role,
             displayPreferences,
             professorCode,
+            isMinor,
+            parentEmail,
+            privacyAccepted,
         },
         { skipSessionRedirect: true },
     );
@@ -231,6 +239,31 @@ export function updateUser(changes) {
     if (session.user) setSession({ ...session, user: { ...session.user, ...changes } });
 }
 
+// The user as the API returns them now, in place of what the screens knew.
+export function replaceUser(user) {
+    if (session.user?.id === user.id) setSession({ ...session, user });
+}
+
+let refreshing = null;
+
+// Asks again who is signed in, with the screen as it is: something changed
+// elsewhere, for example a parent agreed (F31). A failure changes nothing, but a
+// 401 signs out.
+export function refreshUser() {
+    const known = session.user;
+    refreshing ??= api
+        .get("/user")
+        .then(
+            // Not over what this tab saved meanwhile.
+            ({ data }) => session.user === known && replaceUser(data.data),
+            () => {},
+        )
+        .finally(() => {
+            refreshing = null;
+        });
+    return refreshing;
+}
+
 // POST /api/user/verification: a professor who types the school's professor code
 // is verified at once (T-JM-171).
 export async function verifyProfessor(professorCode) {
@@ -282,6 +315,8 @@ export function dismissRefusal() {
 // A 401 or 419 from any other request: the session has ended, so the guard
 // (RequireStudent) sends the user to sign in and back.
 onSessionExpired(() => setSession(SIGNED_OUT));
+
+onConsentNeeded(refreshUser);
 
 // The API refused a request because another account is signed in by now: this
 // tab shows that one.
