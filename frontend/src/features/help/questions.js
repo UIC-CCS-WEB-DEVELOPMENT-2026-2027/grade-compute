@@ -129,7 +129,7 @@ const QUESTIONS = {
             "account",
             "parents",
             "Can my parent or guardian see my grades?",
-            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link for them, or allow or decline a request. They see official grades only.",
+            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link for them, or allow or decline a request, and choose whether they get a weekly email when there are new scores. They see official grades only.",
         ],
     ],
     professor: [
@@ -254,6 +254,12 @@ const QUESTIONS = {
             "so-far",
             "What does “Grade so far” mean?",
             "It's the grade from the scores posted up to now. It can still go up or down. It becomes “Final grade” once the professor releases it.",
+        ],
+        [
+            "grades",
+            "weekly-email",
+            "Will I get an email when there are new scores?",
+            "Yes, if the student agrees: at most one weekly email. It says that there are new scores, never which. To stop it or get it back, open Settings, then Notifications.",
         ],
         [
             "grades",
