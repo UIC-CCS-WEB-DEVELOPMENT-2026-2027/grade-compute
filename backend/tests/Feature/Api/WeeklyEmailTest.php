@@ -136,6 +136,28 @@ describe('the student chooses', function () {
         expect($link->refresh()->weekly_email_agreed_at)->not->toBeNull();
     });
 
+    it('says nothing about a link that is somebody else\'s, without an answer too', function (string $method, string $path) {
+        $link = ParentLink::factory()->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->json($method, "/api/parent-links/$link->id$path")->assertNotFound();
+        $this->actingAs($link->parent)->json($method, "/api/parent-links/$link->id$path")->assertForbidden();
+    })->with(['the switch' => ['PATCH', ''], 'Allow' => ['POST', '/allow']]);
+
+    it('never uses the choice of a code the student has just replaced', function () {
+        $student = User::factory()->create();
+        ['code' => $old] = ParentLinkCode::issueFor($student, true);
+        // The student makes the new code after the old one was found.
+        ParentLinkCode::retrieved(function () use ($student) {
+            ParentLinkCode::withoutEvents(fn () => ParentLinkCode::issueFor($student, false));
+        });
+
+        $this->actingAs(($this->newParent)())
+            ->postJson('/api/parent-links', ['method' => 'code', 'code' => $old, 'relationship' => 'Mother'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['code' => "This code isn't valid. Ask the student for a new one."]);
+        expect(ParentLink::count())->toBe(0)->and(ParentLinkCode::count())->toBe(1);
+    });
+
     it('is only for an approved link', function (string $state) {
         $link = $state === 'waiting' ? ParentLink::factory()->create() : ParentLink::factory()->declined()->create();
 

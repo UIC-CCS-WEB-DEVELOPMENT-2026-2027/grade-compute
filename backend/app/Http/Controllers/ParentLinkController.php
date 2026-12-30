@@ -81,7 +81,6 @@ class ParentLinkController extends Controller
      */
     public function update(WeeklyEmailChoiceRequest $request, ParentLink $parentLink): ParentLinkResource
     {
-        Gate::authorize('respond', $parentLink);
         $link = DB::transaction(function () use ($request, $parentLink) {
             $stored = ParentLink::whereKey($parentLink->id)->lockForUpdate()->firstOrFail();
             abort_if($stored->status !== 'approved', 409, self::NOT_LINKED);
@@ -132,8 +131,9 @@ class ParentLinkController extends Controller
             $parent->hold();
             abort_if($this->hasOpenLink($parent, $code->student), 409, self::ALREADY_LINKED);
             // A used code stops working. The count is checked, so two parents
-            // sending the same code at the same moment can't both be linked.
-            if (ParentLinkCode::whereKey($code->id)->delete() === 0) {
+            // sending the same code at the same moment can't both be linked, and a
+            // code replaced meanwhile (in the same row) doesn't link with its old choice.
+            if (ParentLinkCode::whereKey($code->id)->where('code_hash', $code->code_hash)->delete() === 0) {
                 throw ValidationException::withMessages(['code' => self::CODE_NOT_VALID]);
             }
 

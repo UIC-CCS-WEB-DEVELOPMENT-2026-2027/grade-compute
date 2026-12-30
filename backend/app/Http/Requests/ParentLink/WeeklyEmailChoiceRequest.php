@@ -5,6 +5,7 @@ namespace App\Http\Requests\ParentLink;
 use App\Support\EmailConfirmation;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * What a parent can get (spec/roles/parent.md §8, T-JM-196): the student's answer when
@@ -16,9 +17,17 @@ class WeeklyEmailChoiceRequest extends FormRequest
 {
     public const CHOOSE = 'Choose what this parent can get.';
 
-    /** Who may: the controllers' policies. */
+    /**
+     * The link's own student only. Checked before the input, so someone else's link is a
+     * 404, never a 422 that would tell them it exists. A new code has no link yet: its
+     * controller checks who may make one.
+     */
     public function authorize(): bool
     {
+        if ($this->route('parentLink') !== null) {
+            Gate::authorize('respond', $this->route('parentLink'));
+        }
+
         return true;
     }
 
