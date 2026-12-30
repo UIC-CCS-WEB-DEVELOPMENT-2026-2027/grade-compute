@@ -98,7 +98,10 @@ link**, which opens step 2.
   | After | 0.75 s | 0.69 s |
 
   What is left is the sending itself, which only an account has; the two ranges overlap. A stand-in
-  mail server took the emails, so the hosted test site has to be measured again after the deploy.
+  mail server took the emails there. On the hosted test site, with real emails and after the deploy
+  (12 requests each, in two rounds), the next request took 0.92 seconds with an account and 0.96
+  without, and the answer 0.67 and 0.66. The rounds leaned opposite ways, so no gap shows; one under
+  about 0.1 seconds would need many more requests than the limits allow.
 - **The log entry for blocked sign-ins** (T-JM-176) is also written after answering. Measured the same
   way, 12 each: the 20th wrong try took 2.02 seconds with an account and 1.96 without, and the next
   request 0.10 either way. The ranges overlap and each sample costs 20 tries, so it stays as it is.

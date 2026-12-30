@@ -322,6 +322,59 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         expect(within(row("QA203")).queryByText(/^(Under review|Final)$/)).toBeNull();
     });
 
+    describe("the card's subjects and new scores (T-JM-194)", () => {
+        // QA203 with Quiz 1's score entered at this time (now is 2026-11-11).
+        const scoredAt = (officialScoredAt) => ({
+            ...SUBJECT,
+            grades: {
+                ...SUBJECT.grades,
+                prelim: { labs: [{ ...SUBJECT.grades.prelim.labs[0], officialScoredAt }] },
+            },
+        });
+
+        async function renderCard(...subjects) {
+            await renderPage({
+                "GET /parent-links": () => ({ data: [link(5, "approved")] }),
+                "GET /parent/students/:id/enrolments": () => ({ data: subjects }),
+            });
+            const heading = await screen.findByRole("heading", { name: "Student 5" });
+            const card = within(heading.closest("[data-slot=card]"));
+            await card.findByText("QA203");
+            return card;
+        }
+
+        it("opens a subject, and says its grade is the one so far", async () => {
+            const card = await renderCard(SUBJECT);
+            const subject = card.getByRole("link", { name: /QA203 Web Development/ });
+            expect(subject.getAttribute("href")).toBe("/parent/students/105?subject=7");
+            expect(within(subject).getByText("Grade so far")).toBeTruthy();
+        });
+
+        it("says a subject's rule can't be read, with no name for its grade, and still opens it", async () => {
+            const rule = { ...SUBJECT.rule, criteria: { a: { id: "labs", name: "Labs" } } };
+            const card = await renderCard({ ...SUBJECT, rule });
+            const subject = card.getByRole("link", { name: /QA203 Web Development/ });
+            expect(subject.getAttribute("href")).toBe("/parent/students/105?subject=7");
+            expect(within(subject).getByText("Grading rule can't be read")).toBeTruthy();
+            expect(within(subject).queryByText("No grades yet")).toBeNull();
+            expect(within(subject).queryByText("Grade so far")).toBeNull();
+        });
+
+        it("lists a new score, which opens its subject at its term", async () => {
+            const card = await renderCard(scoredAt("2026-11-10T02:00:00.000000Z"));
+            expect(card.getByRole("heading", { name: "New scores" })).toBeTruthy();
+            const score = card.getByRole("link", { name: /QA203 · Quiz 1/ });
+            expect(score.getAttribute("href")).toBe("/parent/students/105?subject=7&term=prelim");
+            expect(within(score).getByText("18 / 20")).toBeTruthy();
+            expect(within(score).getByText("Nov 10, 2026")).toBeTruthy();
+        });
+
+        it("shows no list when every score is older than 14 days", async () => {
+            const card = await renderCard(scoredAt("2026-10-20T02:00:00.000000Z"));
+            expect(card.queryByText("New scores")).toBeNull();
+        });
+    });
+
     it("says why a deactivated student's grades aren't shown, and keeps the link (T-JM-161)", async () => {
         await renderPage({
             "GET /parent-links": () => ({ data: [link(1, "approved")] }),

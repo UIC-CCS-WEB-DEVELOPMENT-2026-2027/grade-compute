@@ -330,12 +330,12 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 
 | # | Do | Expect |
 | --- | --- | --- |
-| R1 | Log in | Lands on `/parent`, "Students". Ysa Ang's card: "BSIT-2A · your mother", First Semester 2026–2027: IT101 Computer Systems Servicing, 90%, Passing. GE101 is Ysa's own subject and doesn't show. The sidebar lists Ysa Ang under Students |
+| R1 | Log in | Lands on `/parent`, "Students". Ysa Ang's card: "BSIT-2A · your mother", First Semester 2026–2027: IT101 Computer Systems Servicing, 90%, "Grade so far", Passing; pressing it opens R6. "New scores" lists the official scores entered in the last 14 days, at most five, and isn't there without one. GE101 is Ysa's own subject and doesn't show. The sidebar lists Ysa Ang under Students |
 | R2 | Link a student: each of "How do you want to link?", with empty fields | Link code: Relationship and Link code. Guardian details: Relationship, Student number, Your full name and Your email. Only these two ways. "Relationship is required." and the others' messages |
 | R3 | Guardian details: Mother, 2026-0004, a name Ysa didn't enter, any email | "These details don't match a student's guardian details. Ask the student to check their Settings." |
 | R4 | Guardian details: Mother, 2026-0004, Liza Ang, `parent@compugrade.edu` | "You're already linked to this student, or waiting for them to confirm." |
-| R5 | Open Ysa Ang | `/parent/students/<id>`: the Semester picker (last academic year's and this one's), IT101 with "Prof. Maria Santos · BSIT-2A", 90%, Passing, and View grades |
-| R6 | View grades for IT101 | "IT101 Computer Systems Servicing", Prelim, Midterm and Finals; "Prelim grade" and "Final grade" 90%, Passing. Classwork · AT · 49%: AT 1 18 / 20; TLA 1 and Prelim Exam "No score yet". Ysa's own AT 2 and her self-reported scores don't show, and nothing can be typed |
+| R5 | Open Ysa Ang | `/parent/students/<id>`: the Semester picker (last academic year's and this one's), IT101 with "Prof. Maria Santos · BSIT-2A", 90%, "Grade so far", Passing, and View grades |
+| R6 | View grades for IT101 | "IT101 Computer Systems Servicing", Prelim, Midterm and Finals; "Prelim grade" and "Grade so far" 90%, Passing; "From the scores posted so far. It can still change." Classwork · AT · 49%: AT 1 18 / 20; TLA 1 and Prelim Exam "No score yet". Ysa's own AT 2 and her self-reported scores don't show, and nothing can be typed |
 | R7 | Choose Second Semester 2025–2026 | "No official subjects in Second Semester 2025–2026" |
 | R8 | Open `/parent/students/999999` | "This student isn't available" ("The link may have been removed, or it isn't approved yet.") with Back to Students |
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
