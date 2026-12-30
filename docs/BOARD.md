@@ -1218,7 +1218,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-200 · The class record draws only what's in view, with a plainer look
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-grid
 - Areas: professor; tooling (`frontend/scripts/`, `frontend/e2e/`); `frontend/src/index.css` (tokens); docs/LOAD_PERFORMANCE.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-30: our own grid, no grid library. `docs/proposals/class-record-upgrade.md` §3 and §4. Part B of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-199
 - Done when:
