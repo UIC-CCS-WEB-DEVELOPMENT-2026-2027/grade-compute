@@ -255,6 +255,12 @@ criterionKey, sequenceNumber, title, description, maxScore, updatedAt}`; `POST
 messages are `spec/roles/professor.md` §5's; a `PATCH /api/tasks/{id}` with an old `updatedAt`
 answers 409 with `current`. A student's own task is a 404 to these routes.
 
+A new or renamed task with the name of another of the class's tasks in the same term is a 422 on `title`
+(`tasks.N.title` in `PUT /api/classes/{id}/record`): "Another task this term is already named
+&lt;title&gt;." (T-JM-199). `POST /api/classes/{id}/tasks`, `PATCH /api/tasks/{id}` and the record's
+save all check it, inside the save's lock, against the tasks as the save leaves them, and compare names
+as `spec/roles/professor.md` §5 does.
+
 ### 5.7 Parent links and the parent portal
 
 | Method and path | Who | Accepts | Returns | Errors |

@@ -1,23 +1,13 @@
 // Working faster in the class record (spec/roles/professor.md §11, T-JM-88,
-// T-JM-96). Pure functions: the name the + column gives a task, the date "+
-// Next meeting" offers, matching pasted rows to students by name, where a
-// pasted block goes and what to say about it, a selection's Count, Sum and
-// Average, and sorting the rows once. The selected block, filling and
-// copying are lib/recordGrid.js's.
+// T-JM-96). Pure functions: the date "+ Next meeting" offers, matching pasted
+// rows to students by name, where a pasted block goes and what to say about
+// it, a selection's Count, Sum and Average, and sorting the rows once. The
+// selected block, filling and copying are lib/recordGrid.js's, and the name the
+// + column gives a task is lib/taskNames.js's.
 
 const DAY = 24 * 60 * 60 * 1000;
 const toTime = (date) => Date.parse(`${date}T00:00:00Z`);
 const toDate = (time) => new Date(time).toISOString().slice(0, 10);
-
-// The next task's title in a group (titles: its tasks', in order): the number
-// at the end of the last one continued (TLA.3 → TLA.4, Quiz 2 → Quiz 3), " 2"
-// after a title with no number, and "<criterion> 1" for an empty group.
-export function nextTaskTitle(titles, criterionName) {
-    const last = [...titles].reverse().find((title) => String(title ?? "").trim());
-    if (!last) return `${criterionName} 1`;
-    const match = last.trim().match(/^(.*?)(\d+)$/);
-    return match ? `${match[1]}${Number(match[2]) + 1}` : `${last.trim()} 2`;
-}
 
 // What "+ Today" or "+ Next meeting" adds (dates: the class's sessions,
 // "YYYY-MM-DD"; today in Manila): today while the class has no session today;

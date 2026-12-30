@@ -1,0 +1,19 @@
+{
+    "same": [
+        ["TLA.1", "tla 1"],
+        ["TLA.1", "TLA1"],
+        ["AT-2", "AT.2"],
+        ["AT–2", "AT 2"],
+        ["  Quiz   3", "quiz 3"],
+        ["Pre-lim Exam", "Prelim exam"],
+        ["Quiz 1.1", "quiz 1 - 1"],
+        ["Pagsusulit Ñ.1", "pagsusulit ñ1"]
+    ],
+    "different": [
+        ["Quiz 1.1", "Quiz 11"],
+        ["Quiz 1.1.1", "Quiz 1.11"],
+        ["TLA.1", "TLA.10"],
+        ["TLA.1", "AT.1"],
+        ["Lab 1 (A)", "Lab 1 (B)"]
+    ]
+}

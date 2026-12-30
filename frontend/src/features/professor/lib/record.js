@@ -21,6 +21,7 @@ import { ruleToTree } from "@/lib/rules";
 import { validateScore } from "@/lib/scores";
 import { TERM_KEYS, getClassTermKeys } from "@/lib/terms";
 import { getAttainment, getOutcomeGrade } from "@/features/professor/lib/outcomes";
+import { getRepeatedTitles } from "@/features/professor/lib/taskNames";
 
 // newSessions and marks: the attendance block's (recordAttendance.js, T-JM-87).
 export const EMPTY_EDITS = {
@@ -526,14 +527,18 @@ const isChangedTask = (item, edits) =>
                 String(item.maxText).trim() !== String(item.task.maxScore))));
 
 // What the browser refuses before saving: { tasks: { ref: { title, maxScore } },
-// cells: { key: message } }, every sheet's.
+// repeated: the ones of those that say a name is used (T-JM-199), which show
+// as the name is typed, cells: { key: message } }, every sheet's.
 export function getRecordErrors(recordTasks, enrolmentIds, edits, savedCells) {
+    const repeated = Object.fromEntries(
+        Object.entries(getRepeatedTitles(recordTasks)).map(([ref, title]) => [ref, { title }]),
+    );
     const tasks = {};
     const cells = {};
     for (const item of recordTasks) {
         if (item.deleted) continue;
         if (isChangedTask(item, edits)) {
-            const found = getTaskErrors(item);
+            const found = { ...repeated[item.ref], ...getTaskErrors(item) };
             if (Object.keys(found).length) tasks[item.ref] = found;
         }
         for (const enrolmentId of enrolmentIds) {
@@ -542,7 +547,7 @@ export function getRecordErrors(recordTasks, enrolmentIds, edits, savedCells) {
             if (message) cells[key] = message;
         }
     }
-    return { tasks, cells };
+    return { tasks, repeated, cells };
 }
 
 // How many refused cells each term's sheet has: { term: n }.

@@ -101,6 +101,36 @@ describe('a class', function () {
         expect($this->task->fresh()->title)->toBe('Theirs');
     });
 
+    it("doesn't give a task the name another tab just gave one", function (Closure $save) {
+        $begun = false;
+        Event::listen(TransactionBeginning::class, function () use (&$begun) {
+            if (! $begun) {
+                $begun = true;
+                Task::factory()->create([
+                    'school_class_id' => $this->class->id, 'term' => 'prelim', 'criterion_key' => 'AT', 'title' => 'TLA.9', 'max_score' => 20,
+                ]);
+            }
+        });
+
+        [$response, $path] = $save->call($this, ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'TLA 9', 'maxScore' => 20]);
+        $response->assertUnprocessable()->assertJsonValidationErrors([$path => 'Another task this term is already named TLA.9.']);
+        expect(Task::where('title', 'TLA 9')->exists())->toBeFalse();
+    })->with([
+        'a new task' => [fn (array $task) => [
+            $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/tasks", $task), 'title',
+        ]],
+        'a renamed task' => [fn (array $task) => [
+            $this->actingAs($this->professor)->patchJson("/api/tasks/{$this->task->id}", [
+                'title' => $task['title'], 'updatedAt' => $this->task->fresh()->updated_at->toJSON(),
+            ]), 'title',
+        ]],
+        'the class record' => [fn (array $task) => [
+            $this->actingAs($this->professor)->putJson("/api/classes/{$this->class->id}/record", [
+                'tasks' => [['id' => null, 'key' => 'new-1', 'updatedAt' => null, ...$task]], 'scores' => [],
+            ]), 'tasks.0.title',
+        ]],
+    ]);
+
     it("doesn't lower a task's maximum below a score just entered", function () {
         $body = ['maxScore' => 10, 'updatedAt' => $this->task->fresh()->updated_at->toJSON()];
         meanwhile('scores', fn () => Score::factory()->create([

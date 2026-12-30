@@ -874,6 +874,65 @@ describe("ClassRecord shortcuts", () => {
         expect(screen.getByRole("columnheader", { name: "Add Exam 1" })).toBeTruthy();
     });
 
+    it("names a group's next task past every number the term uses, in every group (T-JM-199)", async () => {
+        const tla = (id, criterionKey, title, term = "prelim") => ({
+            ...LAB,
+            id,
+            criterionKey,
+            title,
+            term,
+            sequenceNumber: id,
+        });
+        const schoolClass = {
+            ...CLASS,
+            rule: {
+                criteria: [
+                    { id: "co1", name: "TLA", weight: 0.4, children: [] },
+                    { id: "co2", name: "TLA", weight: 0.4, children: [] },
+                    { id: "co3", name: "TLA", weight: 0.2, children: [] },
+                ],
+                effectiveMultipliers: { co1: 0.4, co2: 0.4, co3: 0.2 },
+            },
+            courseOutcomes: [],
+            tasks: [
+                tla(1, "co1", "TLA.1"),
+                tla(2, "co1", "TLA.4"),
+                tla(3, "co2", "TLA.5"),
+                tla(4, "co2", "TLA.8"),
+                tla(5, "co1", "TLA.30", "midterm"),
+            ],
+        };
+        renderRecord({
+            schoolClass,
+            roster: [],
+            entry: "/professor/classes/4?tab=scores&term=prelim",
+        });
+        await findGrid();
+        // Both groups, and the empty third one.
+        expect(screen.getAllByRole("columnheader", { name: "Add TLA.9" })).toHaveLength(3);
+        choose(screen.getAllByRole("columnheader", { name: "Add TLA.9" })[0]);
+        expect(screen.getAllByRole("columnheader", { name: "Add TLA.10" })).toHaveLength(3);
+    });
+
+    it("marks a used task name as it's typed, and saves nothing until it's changed (T-JM-199)", async () => {
+        const server = renderRecord();
+        await findGrid();
+        choose(screen.getByRole("columnheader", { name: "Add Exam 1" }));
+        enter("items", "Exam 1", "100");
+        enter("title", "Exam 1", "lab.1");
+        const heading = cellOf("title", "lab.1");
+        expect(heading.getAttribute("aria-invalid")).toBe("true");
+        choose(heading);
+        const message = screen.getByRole("status", { name: "Sheet message" });
+        expect(message.textContent).toContain("Another task this term is already named Lab 1.");
+
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+
+        enter("title", "lab.1", "Prelim Exam");
+        expect(cellOf("title", "Prelim Exam").getAttribute("aria-invalid")).not.toBe("true");
+    });
+
     it("collapses a group's columns and keeps the choice in this browser", async () => {
         renderRecord();
         await findGrid();

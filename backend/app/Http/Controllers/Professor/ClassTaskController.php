@@ -12,7 +12,6 @@ use App\Support\GradeStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 
 /**
  * A class's tasks (spec/api.md §5.6, spec/roles/professor.md §5): every enrolled
@@ -27,6 +26,8 @@ class ClassTaskController extends Controller
     {
         $data = $request->validated();
         $task = GradeStatus::whileOpen($class, function () use ($data, $class, $request) {
+            // Another task may have taken the name since the request was checked.
+            $request->checkAgain();
             $last = $class->tasks()->whereNull('enrolment_id')->lockForUpdate()
                 ->where('term', $data['term'])->where('criterion_key', $data['criterionKey'])
                 ->max('sequence_number');
@@ -55,10 +56,8 @@ class ClassTaskController extends Controller
             if ($task->updated_at?->toJSON() !== $data['updatedAt']) {
                 return response()->json(['message' => self::CHANGED, 'current' => (new ClassTaskResource($task))->resolve($request)], 409);
             }
-            // A student may have entered a score since the request was checked.
-            if (isset($data['maxScore']) && UpdateClassTaskRequest::hasScoreAbove($task, $data['maxScore'])) {
-                throw ValidationException::withMessages(['maxScore' => UpdateClassTaskRequest::BELOW_SCORES]);
-            }
+            // A score or a name may have been saved since the request was checked.
+            $request->checkAgain();
             $task->update(array_filter([
                 'title' => $data['title'] ?? null,
                 'max_score' => $data['maxScore'] ?? null,

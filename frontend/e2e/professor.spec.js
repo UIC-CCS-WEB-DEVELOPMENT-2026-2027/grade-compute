@@ -182,6 +182,47 @@ test("the class record takes a typed task and a pasted block, refuses a bad cell
     await context.close();
 });
 
+test("a task can't take a name its term already uses, whatever its group", async ({ page }) => {
+    // T-JM-199: marked as it's typed, and nothing is saved until it's changed.
+    const professor = createAccount("professor", "Prof. Name Keeper");
+    const ana = createStudent("Ana Name");
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E307",
+        name: "Name Subject",
+        students: [ana],
+        tasks: [{ term: "prelim", criterionKey: "labs", title: "Lab 1", maxScore: 50 }],
+    });
+    await signInTo(page, professor, "/professor/classes");
+    await page.goto(`/professor/classes/${classId}?tab=scores`);
+    const sheet = gridOf(page);
+
+    await sheet.getByRole("columnheader", { name: "Add Exam 1" }).click();
+    await page.keyboard.type("100");
+    await page.keyboard.press("Enter");
+    await typeInto(page, await cellIn(sheet, "title", "Exam 1"), "lab.1");
+    const heading = await cellIn(sheet, "title", "lab.1");
+    await expect(heading).toHaveAttribute("aria-invalid", "true");
+    const onItsName = { position: { x: 6, y: 6 } }; // not on its menu
+    await heading.click(onItsName);
+    await expect(page.getByRole("status", { name: "Sheet message" })).toHaveText(
+        "Another task this term is already named Lab 1.",
+    );
+    await page.getByRole("button", { name: "Save 1 change" }).click();
+    await expect(
+        page.getByText("Fix the marked cells, then save again. Nothing was saved."),
+    ).toBeVisible();
+
+    await heading.click(onItsName);
+    await page.keyboard.type("Prelim Exam");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Save 1 change" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await page.reload();
+    await expect(
+        gridOf(page).locator('[data-cell^="title|"]:has([title="Prelim Exam"])'),
+    ).toHaveCount(1);
+});
+
 test("the class record keeps unsaved changes across the class's tabs and asks before leaving", async ({
     page,
 }) => {

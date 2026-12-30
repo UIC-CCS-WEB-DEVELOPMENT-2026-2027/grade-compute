@@ -11,6 +11,7 @@ use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Support\ScoreText;
+use App\Support\TaskNames;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -236,7 +237,7 @@ class SaveClassRecordRequest extends FormRequest
             }
             /** @var SchoolClass $class */
             $class = $this->route('class');
-            $stored = $class->tasks()->whereNull('enrolment_id')->get()->keyBy('id');
+            $stored = TaskNames::tasksOf($class);
             $enrolments = $class->enrolments()->pluck('id')->flip();
             $deleted = $this->deletedIds('deletedTasks', $stored);
 
@@ -260,6 +261,16 @@ class SaveClassRecordRequest extends FormRequest
                         $validator->errors()->add("tasks.$index.term", SchoolClass::TERM_NOT_SHOWN);
                     }
                 }
+            }
+
+            // A saved task keeps its term, whatever the save says.
+            $named = array_map(fn (array $task) => [
+                'id' => $task['id'],
+                'term' => $task['id'] === null ? $task['term'] : ($stored->get($task['id'])?->term ?? $task['term']),
+                'title' => $task['title'],
+            ], $this->input('tasks'));
+            foreach (TaskNames::repeated($stored->reject(fn (Task $task) => isset($deleted[$task->id])), $named) as $index => $message) {
+                $validator->errors()->add("tasks.$index.title", $message);
             }
 
             $typed = [];
