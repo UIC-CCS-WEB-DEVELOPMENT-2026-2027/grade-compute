@@ -299,7 +299,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-192 · No notification switches until something uses them
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_fix-notification-switches
 - Areas: settings (`NotificationsSection.jsx`, `GlobalSettings.jsx` and their tests); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F14. The wording goes through the protocol first (LOCK-spec). The three switches are saved, but nothing in the app or the API reads them, and one promises "Get reminded when tasks are graded or submitted." With T-1 and T-2, which show new scores
 - Done when:
