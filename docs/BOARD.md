@@ -36,7 +36,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-190 · Your next step on the Standard Dashboard
 
 - State: claimed by June-05 on 2026-12-31, branch Manla_feat-next-step
-- Areas: dashboard; `frontend/src/lib/simpleView.js` (`getNextStep`, shared by both views); SPEC.md, spec/ (LOCK-spec)
+- Areas: dashboard; `frontend/src/lib/simpleView.js` (`getNextStep`, shared by both views); its new component in `frontend/src/features/subjects/components/`; `frontend/src/components/SandboxSubjectPicker.jsx`; tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F2. The wording goes through the protocol first (LOCK-spec). The page says "Your subjects, progress, and next step." and shows no next step; Simple view's Home does (F29)
 - Done when:
   - one next step shows above the grade history, chosen by the same rules as Simple view's, in Standard's words
