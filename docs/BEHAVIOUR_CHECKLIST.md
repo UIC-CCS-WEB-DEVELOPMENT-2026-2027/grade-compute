@@ -241,6 +241,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L9 | Security › Two-factor | Not offered: marked as planned |
 | L11 | Display: turn Easier reading on, then reload | Wider letter, word and line spacing everywhere (headings about half as much). Kept after the reload, and applied before the first screen draws |
 | L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
+| L11b | As a parent, where the site can send emails: Notifications | "Weekly email about new scores", on at first; it saves at once and is kept after a reload. Linked students who haven't agreed are named under it. A student, a professor, and a parent on a site without emails have no Notifications |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
 | L13 | Account Actions: Delete my account (type the password) | The account and its data are deleted and you're signed out. A wrong password: "The current password is incorrect." |
 | L14 | Account Actions: Log Out (confirm) | Signed out, back on `/` |
@@ -251,12 +252,13 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | M1 | Open the section as Ysa | Links and requests: Liza Ang, Mother, "Linked", with Remove. Guardian details: Liza Ang's, with change and remove |
-| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them |
+| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them. Where the site can send emails, "What can this parent get?" comes first, with nothing chosen: without an answer, "Choose what this parent can get.", and the next link asks again |
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow asks "What can this parent get?" first, where the site can send emails, then "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
+| M8 | Where the site can send emails: turn Weekly email on beside a linked parent, reload, then off | Saved at once and kept |
 
 ## N. QA panel (test site build only)
 
@@ -342,6 +344,9 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R10 | **(setup)** Link code, with a code a student made; then the guardian details | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." Guardian details: "Request sent. The student will check it.", and Requests: "Student number" with what you typed, not the student's name, and "Waiting for the student to confirm" until the student's Allow. After a Decline: "Not approved", and another request says "This student didn't approve your request. Ask them for a link code."; a link code still links |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
 | R12 | **(setup)** Open a link a student made, signed out, then as the parent, then as a student | Signed out: Create Account with Parent chosen; after registering or logging in, "Link a student" has the code filled in and focus is in Relationship. As the parent: the same at once. The address no longer shows the code. As a student or professor: "This link is for a parent's account." |
+| R13 | **(setup)** Where the site can send emails: Link code, with a code made with the weekly email, then one with grades only | The first adds "We'll email you once a week when there are new scores. You can turn this off in Settings." (not if you turned it off before); the second doesn't |
+| R14 | **(setup)** The weekly email: with the email on for both sides and a new official score, run `php artisan app:email-parents` twice | One email, "New scores in CompUGrade", with no name, subject or grade; none the second time, nor for 7 days. A corrected score alone sends nothing |
+| R15 | **(setup)** Open "Stop these emails" from that email, signed out | `/stop-emails`, without the key in the address: "Stop the weekly emails?" Nothing changes until Stop them; then "You won't get these emails any more. You can turn them on again in Settings.", and Settings shows the switch off. After a reload it asks for the email's link again |
 
 ## S. The end of a semester (professor and student)
 
