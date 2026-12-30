@@ -43,11 +43,19 @@ way. Those sections describe the Standard view.
   most 72 ("Use 72 characters or fewer."), because the server's hash reads no more. The most common
   ones, also with numbers or signs added, are refused: "This password is too common. Choose another
   one." Passwords set before T-JM-167 keep working.
+- **Forgot password?** (T-JM-125), under Log In's password, asks for the email and has **Send
+  link**. Then, whether or not an account exists: "If an account uses *email*, we sent a link to it.
+  It works once, for 60 minutes. If you don't see it, check your spam folder.", with **Send again**
+  and **Use another email**. Where the site can't send emails, it says so instead.
+- **The link** opens `/reset-password`, "Choose a new password": the email, **New password**,
+  **Confirm new password** and **Save new password**, with the password rules above. Then Log In says
+  "Your password is changed. Log in with your new password." An old, used or incomplete link says
+  "This link has expired or was already used.", with **Send a new link**.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/` and `/changelog` needs a signed-in account of the
-  route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
+- **Route guards:** every route except `/`, `/reset-password` and `/changelog` needs a signed-in
+  account of the route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
   `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
   419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
@@ -74,7 +82,7 @@ way. Those sections describe the Standard view.
     update as it's typed, with "Passed", "Failed" and "Pass rate" footer rows.
   - **Files:** `frontend/src/features/auth/components/{TryItHero,StudentTryIt,ProfessorTryIt}.jsx`,
     `frontend/src/features/auth/lib/tryIt.js`
-- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/ChooseNewPassword.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`, `frontend/src/features/auth/components/{RegisterEmailStep,AuthTextField}.jsx`, `frontend/src/components/{ConfirmEmailFirst,EmailCodeForm}.jsx`, `frontend/src/hooks/useNeedsEmail.js`
+- **Files:** `frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/hooks/useAuthForm.js`, `frontend/src/features/auth/lib/accounts.js`, `frontend/src/features/auth/components/ChooseNewPassword.jsx`, `frontend/src/app/{RequireRole,RequireStudent}.jsx`, `frontend/src/app/roles.js`, `frontend/src/services/auth.js`, `frontend/src/hooks/useSession.js`, `frontend/src/features/auth/components/{RegisterEmailStep,AuthTextField}.jsx`, `frontend/src/components/{ConfirmEmailFirst,EmailCodeForm}.jsx`, `frontend/src/hooks/useNeedsEmail.js`, `frontend/src/pages/auth/ResetPassword.jsx`, `frontend/src/features/auth/components/ForgotPassword.jsx`
 
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 

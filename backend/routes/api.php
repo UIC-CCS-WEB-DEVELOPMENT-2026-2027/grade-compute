@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\EmailCodeController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\CustomTaskController;
 use App\Http\Controllers\EnrolmentController;
@@ -48,6 +49,8 @@ Route::middleware(EnsureFromOwnSite::class)->group(function () {
     Route::post('/register/email-code', [EmailCodeController::class, 'sendForRegistration'])->middleware('throttle:registration-code');
     Route::post('/register/email-code/check', [EmailCodeController::class, 'checkForRegistration']);
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:forgot-password');
+    Route::post('/reset-password', [PasswordResetController::class, 'save'])->middleware('throttle:reset-password');
 });
 
 Route::get('/register/options', [VerificationController::class, 'options']);

@@ -162,7 +162,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
     parent's account that is still deactivated two years later is deleted, with everything it
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
-- **Not signed in:** only `/` (log in or register) and `/changelog` (F26).
+- **Not signed in:** only `/` (log in or register), `/reset-password` (F1) and `/changelog` (F26).
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
@@ -186,7 +186,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   - Demo accounts count as confirmed, and on the test site so does every `@qa.test` account.
   - Emails are sent only when the site has an email key (`RESEND_API_KEY`). Without one, nobody is
     asked to confirm and nothing waits.
-  - An email has only the code: no name, and nothing about an account.
+  - An email with a code has only the code: no name, and nothing about an account.
 - **Emails to demo and QA accounts** (T-JM-182, owner decision, 2026-12-30). Nobody has an inbox at
   these addresses, so the app never sends to them. Their emails go to one real inbox, which whoever
   runs the site sets (`TEST_MAIL_TO`), and the subject starts with the account's email.
@@ -196,6 +196,13 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   - In production at most 20 of them are sent a day, because the demo password is public. The rest
     aren't sent.
   - It covers every email the app sends, now and later. These accounts still count as confirmed.
+- **Forgotten passwords** (T-JM-125, owner decision, 2026-12-30). Where the site can send emails, a
+  person sets a new password through a link sent to their account's email (F1), confirmed or not.
+  Using it confirms the email.
+  - The link works once, for 60 minutes. A newer link, or any other change of the password, ends it.
+  - The new password signs the account out everywhere, replaces a temporary one, and is followed by
+    an email that says it was changed. A deactivated account stays deactivated.
+  - The app never says whether an email has an account.
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
@@ -245,8 +252,8 @@ only the database shows.
 | `php artisan subject:rename <code> <name> --new-code= --new-name=` | Fixes the code or name of a subject in the shared catalogue, on every class that uses it. Two subjects can't end up with the same code and name |
 | `php artisan rules:check` | Lists the saved rules the app wouldn't accept today. It changes nothing, so it asks nothing and writes no log entry (T-JM-162) |
 
-An email no account uses says "No account uses this email." A password reset by email isn't built
-yet (T-JM-125).
+An email no account uses says "No account uses this email." `account:temporary-password` is for
+someone who can't open their email: the others reset their password themselves (F1).
 
 **Each role's own addresses (T-JM-62).** After signing in, each role lands on its own page: a
 student on `/student/dashboard`, a professor on `/professor/classes` and a parent on `/parent`.
@@ -501,3 +508,5 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-26:** `spec/api.md` §3 and `spec/data-model.md` §5: a browser that has signed in to an account before has its own sign-in limit, and reaching an email's limit is written to the activity log for 90 days (T-JM-176, owner approved).
 - **2026-12-30:** §6, F1, F4, F14, F29, `spec/roles/professor.md` §1, `spec/roles/parent.md` §1, `spec/api.md` §2 to §6, and `spec/data-model.md` §5: confirming an email with a code, which can be skipped, and what waits for it (T-JM-177, owner approved).
 - **2026-12-30:** §6: emails to demo and QA accounts go to one real inbox (T-JM-182, owner approved).
+- **2026-12-30:** §6, F1, `spec/api.md` §1, §3, §5.1 and §6, and `spec/data-model.md` §5: a forgotten password is reset through a link sent by email (T-JM-125, owner approved).
+- **2026-12-30:** `spec/api.md` §5.1: `POST /api/forgot-password` answers with the email instead of 204, because Apache holds a 204 until the link is sent, which showed who has an account (T-JM-125, owner approved).

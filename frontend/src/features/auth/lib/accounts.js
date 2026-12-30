@@ -15,6 +15,22 @@ const PASSWORD_MAX_BYTES = 72;
 // The roles someone can register as (F1).
 export const ACCOUNT_ROLES = ["student", "professor", "parent"];
 
+export function getEmailError(email) {
+    if (!email.trim()) return "Email is required.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Enter a valid email address.";
+    return "";
+}
+
+// The errors of a new password typed twice: { password, confirmPassword }, or {}.
+export function getNewPasswordErrors(password, confirmPassword) {
+    const errors = {};
+    const passwordError = getPasswordError(password);
+    if (passwordError) errors.password = passwordError;
+    if (!confirmPassword.trim()) errors.confirmPassword = "Please confirm your password.";
+    else if (confirmPassword !== password) errors.confirmPassword = "Passwords do not match.";
+    return errors;
+}
+
 export function getPasswordError(password) {
     if (!password.trim()) return "Password is required.";
     if (password.length < 8) return "Use at least 8 characters.";
@@ -41,21 +57,13 @@ export function validateAuthFields({
         else if (fullName.trim().length > 100) errors.fullName = "Use 100 characters or fewer.";
         if (!ACCOUNT_ROLES.includes(role)) errors.role = "Choose Student, Professor or Parent.";
     }
-    if (!identifier.trim()) errors.identifier = "Email is required.";
-    else if (mode === "register" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
-        errors.identifier = "Enter a valid email address.";
-    }
     // Sign-in leaves the rest to the API: "The email or password is incorrect."
-    const passwordError =
-        mode === "register"
-            ? getPasswordError(password)
-            : !password.trim()
-              ? "Password is required."
-              : "";
-    if (passwordError) errors.password = passwordError;
-    if (mode === "register") {
-        if (!confirmPassword.trim()) errors.confirmPassword = "Please confirm your password.";
-        else if (confirmPassword !== password) errors.confirmPassword = "Passwords do not match.";
+    if (mode !== "register") {
+        if (!identifier.trim()) errors.identifier = "Email is required.";
+        if (!password.trim()) errors.password = "Password is required.";
+        return errors;
     }
-    return errors;
+    const emailError = getEmailError(identifier);
+    if (emailError) errors.identifier = emailError;
+    return { ...errors, ...getNewPasswordErrors(password, confirmPassword) };
 }

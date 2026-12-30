@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Account\UpdatePasswordRequest;
+use App\Support\PasswordReset;
 use App\Support\UserSessions;
 use Illuminate\Http\Response;
 
@@ -14,7 +15,8 @@ class PasswordController extends Controller
 {
     /**
      * Saves the new password (hashed by the model), clears mustChangePassword, gives
-     * the current session a new id, and signs out every other one.
+     * the current session a new id, signs out every other one, and ends a link that
+     * was sent for a forgotten password.
      */
     public function update(UpdatePasswordRequest $request): Response
     {
@@ -23,6 +25,7 @@ class PasswordController extends Controller
             'password' => $request->validated('password'),
             'must_change_password' => false,
         ])->save();
+        PasswordReset::cancel($user);
 
         if ($request->hasSession()) {
             $request->session()->regenerate(destroy: true);
