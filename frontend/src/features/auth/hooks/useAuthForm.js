@@ -11,6 +11,7 @@
 //
 // "Forgot password?" opens a form of its own (ForgotPassword, T-JM-125). The page a reset
 // link opens sends people here too: to ask for a new link, or with the password saved.
+// The page a student's link opens (T-JM-195) sends a parent here to register, or to log in.
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canOpen, homeFor } from "@/app/roles";
@@ -47,9 +48,12 @@ function toFormErrors(fieldErrors) {
 export function useAuthForm() {
     const navigate = useNavigate();
     const location = useLocation();
-    const [activeTab, setActiveTab] = useState("login");
+    // The role to register with, from a student's link.
+    const registerAs = location.state?.registerAs;
+    const startRole = registerAs ?? "student";
+    const [activeTab, setActiveTab] = useState(registerAs ? "register" : "login");
     const [fullName, setFullName] = useState("");
-    const [registrationRole, setRegistrationRole] = useState("student");
+    const [registrationRole, setRegistrationRole] = useState(startRole);
     // How a new student's screens look (F29): "standard" or "simple".
     const [registrationView, setRegistrationView] = useState("standard");
     const [professorCode, setProfessorCode] = useState("");
@@ -103,7 +107,7 @@ export function useAuthForm() {
         setActiveTab(mode);
         setIsForgotten(false);
         setFullName("");
-        setRegistrationRole("student");
+        setRegistrationRole(startRole);
         setRegistrationView("standard");
         setProfessorCode("");
         setIdentifier("");
