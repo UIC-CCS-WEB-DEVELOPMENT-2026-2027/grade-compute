@@ -156,6 +156,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | G13 | Open a subject that isn't yours, or doesn't exist (change the number in the address) | "This subject isn't available", "It may have been removed, or it belongs to another account.", Back to My Subjects |
 | G14 | "Official score changes" card | "No score changes", "When your professor changes one of your official scores, the change and its reason show here." |
 | G15 | **(setup)** A professor changes AT 1 from 18 to 19 with a reason | The card lists it, newest first: the task, 18 → 19, who, when (Manila time) and the reason |
+| G16 | Your own subject (GE101, with a task and a score added): "Change rule", then another rule | Each criterion with tasks starts on the new rule's criterion of the same name; for the others you choose one, or "Don't count these". A table shows each term's expected grade and the final one, now and with the new rule, and "1 task stops counting." shows if one does. Change rule without choosing: "Choose where these tasks go." |
+| G17 | Change rule, then open the dialog again | The scores are kept under the new criteria. Tasks that don't count are under "Not counted now" and can be moved back. Targets and draft scores stay; the sandbox's upcoming tasks and expected percentages start again. No celebration shows |
+| G18 | Change rule: Cancel. Then IT101 | Nothing changes. IT101 is a professor's class, so it has no Change rule button |
 
 ## H. Current Term Records (on Subject Detail)
 

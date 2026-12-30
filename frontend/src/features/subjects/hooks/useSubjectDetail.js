@@ -63,7 +63,8 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
             ? calculateUnofficialGrade(currentRecord, termKey, currentRule)
             : null;
         const achievement = getAchievement(officialGrade, expectedGrade, currentTarget);
-        const key = `${subjectId}:${termKey}`;
+        // Another rule isn't an achievement, so it starts again there (T-JM-191).
+        const key = `${subjectId}:${termKey}:${currentRule?.id}`;
         const previous = previousAchievement.current;
 
         const message = getCelebrationMessage(
@@ -193,6 +194,8 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
         isReleased: found && !showsExpected(enrolment),
         closedMessage: found ? getClosedMessage(enrolment) : null,
         canPlan: found && canPlan(enrolment),
+        canChangeRule:
+            found && !classItem.isProfessorsClass && getClosedMessage(enrolment) === null,
         officialTasks,
         officialAverage,
         expectedAverage,
