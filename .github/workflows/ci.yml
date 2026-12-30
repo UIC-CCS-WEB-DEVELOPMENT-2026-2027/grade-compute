@@ -81,8 +81,10 @@ jobs:
             - name: Install dependencies
               run: composer install --no-interaction --no-progress --prefer-dist
 
+            # Fails for High and Critical advisories, as the front end's audit does,
+            # and for one with no severity. Medium and Low ones are only listed.
             - name: Audit dependencies
-              run: composer audit
+              run: composer audit --ignore-severity=low --ignore-severity=medium
 
             # Tests use the in-memory SQLite database from phpunit.xml, so CI
             # needs no MySQL. .env only supplies an app key.
