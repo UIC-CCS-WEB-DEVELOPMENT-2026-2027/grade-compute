@@ -72,6 +72,10 @@ services:
           # The address emails come from, on the domain set up in Resend.
           - key: MAIL_FROM_ADDRESS
             sync: false
+          # The real inbox that gets the demo and QA accounts' emails; without it they
+          # aren't sent (docs/qa/SETUP.md §12).
+          - key: TEST_MAIL_TO
+            sync: false
           - key: SESSION_DRIVER
             value: database
           - key: SESSION_SECURE_COOKIE

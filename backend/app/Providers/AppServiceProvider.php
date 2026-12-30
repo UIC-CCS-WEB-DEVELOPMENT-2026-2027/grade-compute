@@ -5,12 +5,15 @@ namespace App\Providers;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Support\AuditTrail;
 use App\Support\KnownBrowser;
+use App\Support\TestInbox;
 use GuzzleHttp\Client as HttpClient;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Transport\ResendTransport;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -47,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
             BaseUri::from('api.resend.com'),
             Headers::withAuthorization(ApiKey::from((string) config('services.resend.key'))),
         ))));
+
+        // The demo and QA accounts' emails go to one real inbox (T-JM-182).
+        Event::listen(MessageSending::class, TestInbox::redirect(...));
 
         // The rate limits in spec/api.md §3, counted by CountTriesFirst. Too many
         // requests answer 429 with a Retry-After header.
