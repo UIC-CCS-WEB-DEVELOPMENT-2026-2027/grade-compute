@@ -247,7 +247,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-125 · Forgotten password by email
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-forgot-password
+- State: done in PR #370
 - Areas: auth; app (the route in `App.jsx`); shared (`frontend/src/services/auth.js`); backend-api; backend-config (`AppServiceProvider.php`, `backend/docker/start.sh`); docs/qa/SETUP.md; docs/DEVELOPER_GUIDE.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved the design and its spec text, 2026-12-30 (`docs/proposals/forgot-password.md`, on the task's branch). F1; `SPEC.md` §6; `spec/api.md`; `spec/data-model.md` §5, through the protocol. After T-JM-177, whose email setup it needs. No migration and no new package
 - Done when:
@@ -1810,5 +1810,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-125 since 2026-12-30
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
