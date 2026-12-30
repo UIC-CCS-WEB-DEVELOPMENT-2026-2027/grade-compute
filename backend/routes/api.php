@@ -127,6 +127,7 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
 
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
+        Route::patch('/enrolments/{enrolment}/rule', [EnrolmentController::class, 'changeRule'])->whereNumber('enrolment');
         Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store'])->whereNumber('enrolment');
         Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index'])->whereNumber('enrolment');
         Route::get('/enrolments/{enrolment}/attendance', [AttendanceController::class, 'mine'])->whereNumber('enrolment');
