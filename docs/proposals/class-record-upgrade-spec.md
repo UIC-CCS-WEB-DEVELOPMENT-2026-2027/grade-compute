@@ -1,7 +1,7 @@
 # Spec text: the class record upgrade
 
 The exact changes to the spec for [`class-record-upgrade.md`](class-record-upgrade.md), which the owner
-approved on 2026-12-30. **Waiting for the owner's approval; nothing here is in the spec yet.**
+approved on 2026-12-30. **The owner approved all five parts, twice, on 2026-12-30.**
 
 It is approved as one bundle and applied in five parts. Each part goes in with the pull request that
 builds it, so the spec and the app never disagree. If building a part shows its text is wrong, the new

@@ -105,7 +105,8 @@ await expect(anaCell).toHaveCSS("outline-width", "2px");
   The number is one past the highest the term uses with the same words before it, so a gap left by a
   deleted task isn't filled.
 - `getRepeatedTitles(recordTasks): { [ref]: string }`, the message for each new or renamed task whose
-  final name another task of its term has. Of two new tasks with one name, only the later is marked.
+  final name another task of its term has. Of two tasks just given one
+  name, both are marked, so the heading just typed always is.
 - `TaskNames::key(string $title): string` and
   `TaskNames::message(string $title): string`, "Another task this term is already named :title."
 
