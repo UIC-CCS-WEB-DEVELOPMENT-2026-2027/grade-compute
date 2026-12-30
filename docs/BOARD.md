@@ -259,6 +259,17 @@ ones in TEAM_WORKFLOW.md §4.
   - Pest and component tests cover it; the screens are checked at 375, 768, 1024 and 1440
   - with the email setup done, the whole flow is checked once with a real email
 
+### T-JM-183 · A preview of Standard and Simple when choosing a view
+
+- State: todo
+- Areas: auth (`frontend/src/pages/auth/LoginRegister.jsx`, `frontend/src/features/auth/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner request, 2026-12-30. F29 ("Creating a student account") and F1; how the preview looks and its wording go through the protocol first. After T-JM-142, which added the choice with words only, and after T-JM-125, which changes the same page
+- Done when:
+  - a student registering sees what Standard and Simple look like before choosing, and the preview follows the choice; professors and parents aren't asked, as now
+  - the preview uses made-up data, matches the two views as they are, and has a text description for screen readers
+  - it works at 375, 768, 1024 and 1440 and with Easier reading on, and doesn't push the first page over its size limit (`docs/LOAD_PERFORMANCE.md` §5)
+  - component tests cover it
+
 ## backend
 
 A Laravel 12 API in `backend/` behind the React app in `frontend/` (`docs/archive/LARAVEL_PLAN.md`).
