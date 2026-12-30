@@ -1037,7 +1037,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-177 · Confirm emails, with a code while registering
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-confirm-emails
+- State: done in PR #368
 - Areas: auth; settings; subjects; simple-view; professor; parent; layout and shared (the "Confirm your email" notice); backend-api; backend-config (`composer.json`, `composer.lock`, `config/`, `AppServiceProvider.php`, `.env.example`); backend-data (a migration and the seeders, LOCK-data); `render.yaml`, `render.qa.yaml`; docs/qa/SETUP.md; AGENTS.md §4 and §5; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved the design, 2026-12-30. F1, F4, F14, F29; `SPEC.md` §6; `spec/api.md`; `spec/data-model.md` §5; `spec/roles/professor.md` and `parent.md`, through the protocol. New dependency: `resend/resend-php` (approved the same day). It prepares T-JM-174; a forgotten password by email is T-JM-125, right after
 - Done when:
