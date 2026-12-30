@@ -15,6 +15,24 @@ export default defineConfig({
             "/sanctum": "http://127.0.0.1:8000",
         },
     },
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    // The libraries every page needs get a file of their own, so a
+                    // browser can keep it when only the app's code changes. Without
+                    // this, Vite 8.4 packs all the first page loads into the entry
+                    // script (docs/LOAD_PERFORMANCE.md section 5).
+                    groups: [
+                        {
+                            name: "libraries",
+                            test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|axios)[\\/]/,
+                        },
+                    ],
+                },
+            },
+        },
+    },
     resolve: {
         // "@/..." imports resolve from src/ (AGENTS.md section 5). jsconfig.json
         // mirrors this for editors and the shadcn CLI.
