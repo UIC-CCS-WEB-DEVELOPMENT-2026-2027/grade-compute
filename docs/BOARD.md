@@ -1551,7 +1551,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-180 · Only High and Critical advisories block a merge
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_chore-audit-high-only
 - Areas: tooling (`.github/workflows/ci.yml`); AGENTS.md §4 (the CI row)
 - Spec: owner request, 2026-12-30. The front end's audit already works this way (`npm audit --audit-level=high`); the back end's `composer audit` fails on any advisory. No spec change
 - Done when:
