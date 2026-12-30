@@ -251,6 +251,12 @@ const QUESTIONS = {
         ],
         [
             "grades",
+            "so-far",
+            "What does “Grade so far” mean?",
+            "It's the grade from the scores posted up to now. It can still go up or down. It becomes “Final grade” once the professor releases it.",
+        ],
+        [
+            "grades",
             "labels",
             "What do “Under review” and “Final” mean?",
             "“Under review” means the professor released the grade and it can still change. “Final” means it's finished.",
