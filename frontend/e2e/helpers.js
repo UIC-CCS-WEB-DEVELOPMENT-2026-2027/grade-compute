@@ -58,13 +58,14 @@ export async function paste(field, text) {
     }, text);
 }
 
-// Adds a subject through the Add subject form on My Subjects.
+// Adds a subject through the Add subject form on My Subjects. The rule is
+// chosen here: a student's first subject starts on none (F4).
 export async function addSubject(page, code, name = "End-to-end Subject") {
     await page.goto("/student/subject?add=subject");
-    await expect(page.getByRole("option").first()).toBeAttached();
     await page.getByLabel("Subject code").fill(code);
     await page.getByLabel("Subject name").fill(name);
     await page.getByLabel("Professor").fill("Prof. Test");
+    await page.getByLabel("Grading rule").selectOption("Standard IT Rule (70/30)");
     await page.getByRole("button", { name: "Add Subject", exact: true }).click();
     await expect(page.getByRole("link", { name: `Open ${code}` })).toBeVisible();
 }

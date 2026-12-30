@@ -110,17 +110,17 @@ import {
     applyOrder,
     matchRowsByName,
     nextMeeting,
-    nextTaskTitle,
     pasteMessage,
     placeBlock,
     selectionStats,
     sortOrder,
     sortRows,
 } from "@/features/professor/lib/recordShortcuts";
+import { nextTaskTitle } from "@/features/professor/lib/taskNames";
 import { formatWhen } from "@/lib/format";
 import { countQuestions, questionsAbout } from "@/lib/questions";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getCriterionColors, ruleToTree } from "@/lib/rules";
+import { getCriterionColors, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import {
     addNewSession,
     countAttendanceErrorsByTerm,
@@ -366,17 +366,13 @@ export function ClassRecord({
     const recordTasks = getRecordTasks(classTasks, edits);
     const enrolmentIds = roster.map((entry) => entry.id);
     const browserErrors = getRecordErrors(recordTasks, enrolmentIds, edits, savedCells);
+    // A used name is marked as it's typed; a task's other messages wait for Save.
+    const taskErrors = attempted ? browserErrors.tasks : browserErrors.repeated;
     const errors = {
         tasks: Object.fromEntries(
-            [
-                ...new Set([
-                    ...Object.keys(attempted ? browserErrors.tasks : {}),
-                    ...Object.keys(apiErrors.tasks),
-                ]),
-            ].map((ref) => [
-                ref,
-                { ...(attempted ? browserErrors.tasks[ref] : {}), ...apiErrors.tasks[ref] },
-            ]),
+            [...new Set([...Object.keys(taskErrors), ...Object.keys(apiErrors.tasks)])].map(
+                (ref) => [ref, { ...taskErrors[ref], ...apiErrors.tasks[ref] }],
+            ),
         ),
         cells: { ...browserErrors.cells, ...apiErrors.cells },
     };
@@ -857,11 +853,24 @@ export function ClassRecord({
     // of items cell is chosen (spec §11).
     const groupTasks = (column) =>
         recordTasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
-    const nextTitle = (column) =>
-        nextTaskTitle(
+    const nextTitle = (column) => {
+        const termTasks = recordTasks.filter((item) => item.term === sheet);
+        const sameName = new Set(
+            getRuleLeaves(rule)
+                .filter((leaf) => leaf.name === column.leafName)
+                .map((leaf) => leaf.id),
+        );
+        return nextTaskTitle(
             groupTasks(column).map((item) => item.title),
             column.leafName,
+            {
+                alike: termTasks
+                    .filter((item) => sameName.has(item.criterionKey))
+                    .map((item) => item.title),
+                taken: termTasks.map((item) => item.title),
+            },
         );
+    };
     function addLabel(column) {
         if (column.key === "add-session") {
             return meeting.kind === "today"

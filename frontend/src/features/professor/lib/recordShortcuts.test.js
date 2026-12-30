@@ -6,7 +6,6 @@ import {
     applyOrder,
     matchRowsByName,
     nextMeeting,
-    nextTaskTitle,
     normalizeName,
     pasteMessage,
     placeBlock,
@@ -14,20 +13,6 @@ import {
     sortOrder,
     sortRows,
 } from "./recordShortcuts.js";
-
-describe("nextTaskTitle", () => {
-    it("continues the number at the end of the group's last task", () => {
-        expect(nextTaskTitle(["TLA.1", "TLA.2", "TLA.3"], "TLA")).toBe("TLA.4");
-        expect(nextTaskTitle(["Quiz 2"], "Quizzes")).toBe("Quiz 3");
-        expect(nextTaskTitle(["Lab 9"], "Labs")).toBe("Lab 10");
-    });
-
-    it("gives a title with no number a 2, and an empty group its criterion's name and 1", () => {
-        expect(nextTaskTitle(["Prelim Exam"], "Exam")).toBe("Prelim Exam 2");
-        expect(nextTaskTitle([], "AT")).toBe("AT 1");
-        expect(nextTaskTitle(["", "  "], "AT")).toBe("AT 1");
-    });
-});
 
 describe("nextMeeting", () => {
     it("offers today while the class has no session today", () => {
