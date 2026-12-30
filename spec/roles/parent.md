@@ -98,10 +98,15 @@ in Simple view it uses the grade shown on the card (F29).
 - **A card for each linked student**, by name: the student's name (opening their subjects, §4),
   "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
   official subjects in the current semester ("&lt;Semester&gt; &lt;year&gt;"): each subject's
-  code and name, its official final grade (one decimal, "—" with none) and status; the
-  semester's name above them. With none:
+  code and name, its official grade (one decimal, "—" with none) and status; the
+  semester's name above them. The grade says "Grade so far" until the professor releases the class's
+  grades, then "Final grade". Each subject opens its page (§4). With none:
   "No official subjects this semester" ("Subjects show here once the student is in their
   professors' classes."). Each card has its own loading and "couldn't load" state.
+- **New scores** on each card: the official scores first entered in the last 14 days in the current
+  semester, newest first, at most five: "&lt;code&gt; · &lt;task&gt;", "&lt;score&gt; / &lt;max&gt;"
+  and the date. Each opens its subject at its term. With none, the list isn't shown. A corrected score
+  isn't new.
 - **Remove** on each card opens "Remove the link with &lt;name&gt;?" ("You won't see their
   grades any more. To follow them again, send a new request."), with **Keep it** and **Remove
   link**; the link is deleted (`DELETE /api/parent-links/{id}`), and the student sees that it's
@@ -124,16 +129,20 @@ in Simple view it uses the grade shown on the card (F29).
 - **As built:** "All students" goes back to `/parent`. The title is the student's name, with
   "&lt;section&gt; · your &lt;relationship&gt;". **Semester** lists last academic year's
   semesters and this one's (`?semester=first-2026-2027`), the current one by default. Each
-  official subject: code and name, "&lt;professor&gt; · &lt;section&gt;", its official final
-  grade (one decimal) and status, and **View grades**. With none: "No official subjects in
+  official subject: code and name, "&lt;professor&gt; · &lt;section&gt;", its official
+  grade (one decimal), called "Grade so far" or "Final grade" as on the card (§3), its status, and
+  **View grades**. With none: "No official subjects in
   &lt;semester&gt;" ("Subjects show here once the student is in their professors' classes.").
 - **A subject** (`?subject=<enrolmentId>&term=<term>`): "All subjects" replaces "All students"
   and goes back to the list; the title is "&lt;code&gt; &lt;name&gt;", with "&lt;professor&gt; ·
   &lt;section&gt; · &lt;semester&gt;". The class's own terms (`spec/roles/professor.md` §8) as
-  buttons when it has more than one; "&lt;term&gt; grade" and "Final grade", two decimals, each
-  with its status. Then each criterion of the rule, named with its parents ("Classwork · AT")
+  buttons when it has more than one; "&lt;term&gt; grade" and the overall grade, two decimals, each
+  with its status. The overall grade is "Grade so far" ("From the scores posted so far. It can still
+  change.") until the professor releases the class's grades, then "Final grade". Then each criterion
+  of the rule, named with its parents ("Classwork · AT")
   and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
-  &lt;max&gt;", or "No score yet". A criterion with no task in the term: "No tasks yet."
+  &lt;max&gt;", or "No score yet". Where the class counts empty tasks as zero: "No score yet. It
+  counts as 0 until there is one." A criterion with no task in the term: "No tasks yet."
 - **Under review or final** `[BUILT]` (T-JM-121): once the professor releases the class's grades
   (`spec/roles/professor.md` §15), the official final grade has a badge, "Under review" or "Final", here,
   in the list and on the student's card (§3). The student can still ask about a score while it says
