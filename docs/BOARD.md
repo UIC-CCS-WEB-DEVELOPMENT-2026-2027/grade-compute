@@ -105,7 +105,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-187 · Add subject asks for the grading rule
 
 - State: claimed by June-05 on 2026-12-30, branch Manla_feat-choose-rule
-- Areas: subjects (`AddSubjectForm.jsx`, `useAddSubjectForm.js`, `frontend/src/lib/subjects.js` and their tests); SPEC.md, spec/ (LOCK-spec)
+- Areas: subjects (`AddSubjectForm.jsx`, `useAddSubjectForm.js`, `frontend/src/lib/subjects.js` and their tests); tooling (`frontend/e2e/helpers.js`, `frontend/e2e/subjects.spec.js`); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F4. The wording goes through the protocol first (LOCK-spec). A student with no subject yet starts on the first rule in the list, so any subject can be saved with "Standard IT Rule (70/30)" without the student noticing. Simple view already asks (F29)
 - Done when:
   - with no rule used before, nothing is chosen and the form asks for one; with one, it starts on the last one used, as now
