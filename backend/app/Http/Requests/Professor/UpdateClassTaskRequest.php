@@ -12,7 +12,8 @@ use Illuminate\Validation\Validator;
  * title, description or maximum of a class's task, by its professor, with the
  * `updatedAt` it was loaded with. A maximum lower than an official score is
  * refused; the students' own scores aren't checked, so nothing tells the
- * professor about them (T-JM-165).
+ * professor about them (T-JM-165). So is a new name another task of its term
+ * has (T-JM-199).
  */
 class UpdateClassTaskRequest extends StoreClassTaskRequest
 {
@@ -60,9 +61,14 @@ class UpdateClassTaskRequest extends StoreClassTaskRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            /** @var Task $task */
+            $task = $this->route('task');
+            if ($this->has('title') && ! $validator->errors()->has('title')) {
+                $this->checkName($validator, $task->schoolClass, $task, $task->term);
+            }
             $max = $this->input('maxScore');
             if (! $validator->errors()->has('maxScore') && is_int($max)
-                && self::hasScoreAbove($this->route('task'), $max)) {
+                && self::hasScoreAbove($task, $max)) {
                 $validator->errors()->add('maxScore', self::BELOW_SCORES);
             }
         }];
