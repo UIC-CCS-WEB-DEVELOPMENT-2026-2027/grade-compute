@@ -187,6 +187,15 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   - Emails are sent only when the site has an email key (`RESEND_API_KEY`). Without one, nobody is
     asked to confirm and nothing waits.
   - An email has only the code: no name, and nothing about an account.
+- **Emails to demo and QA accounts** (T-JM-182, owner decision, 2026-12-30). Nobody has an inbox at
+  these addresses, so the app never sends to them. Their emails go to one real inbox, which whoever
+  runs the site sets (`TEST_MAIL_TO`), and the subject starts with the account's email.
+  - It covers the demo accounts on both sites and, on the test site, every `@qa.test` account.
+    Everyone else's emails go to their own address.
+  - With no inbox set, these emails aren't sent.
+  - In production at most 20 of them are sent a day, because the demo password is public. The rest
+    aren't sent.
+  - It covers every email the app sends, now and later. These accounts still count as confirmed.
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
@@ -491,3 +500,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-26:** F4, `spec/roles/professor.md` §3 and §5, `spec/api.md` §3 and §5.6, and `spec/data-model.md` §5: a former student's score no longer blocks a lower maximum, "Removed on" stays after Allow to rejoin, new wording on the invite form and when declining, and the daily limit on wrong professor codes when registering (T-JM-175, owner approved).
 - **2026-12-26:** `spec/api.md` §3 and `spec/data-model.md` §5: a browser that has signed in to an account before has its own sign-in limit, and reaching an email's limit is written to the activity log for 90 days (T-JM-176, owner approved).
 - **2026-12-30:** §6, F1, F4, F14, F29, `spec/roles/professor.md` §1, `spec/roles/parent.md` §1, `spec/api.md` §2 to §6, and `spec/data-model.md` §5: confirming an email with a code, which can be skipped, and what waits for it (T-JM-177, owner approved).
+- **2026-12-30:** §6: emails to demo and QA accounts go to one real inbox (T-JM-182, owner approved).
