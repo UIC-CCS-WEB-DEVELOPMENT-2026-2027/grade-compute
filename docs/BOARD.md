@@ -33,6 +33,15 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: F2a; SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the Dashboard's "Recent Updates" list shows real data instead of the fixed sample text. What counts as an update is decided with the owner before work starts
 
+### T-JM-190 · Your next step on the Standard Dashboard
+
+- State: todo
+- Areas: dashboard; `frontend/src/lib/simpleView.js` (`getNextStep`, shared by both views); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F2. The wording goes through the protocol first (LOCK-spec). The page says "Your subjects, progress, and next step." and shows no next step; Simple view's Home does (F29)
+- Done when:
+  - one next step shows above the grade history, chosen by the same rules as Simple view's, in Standard's words
+  - tests cover each step; checked at 375, 768, 1024 and 1440
+
 ## layout
 
 ### T-2 · Header bell and profile menu
@@ -93,6 +102,25 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: spec/api.md §5.3 (`POST /api/verification-requests/{id}/accept-link`, `decline-link`); F3's planned "Requests awaiting verification"; spec/roles/admin.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: My Subjects lists the student's waiting, link-proposed and rejected requests, and the student can accept or decline a proposed link, from each enrolment's `verificationRequest`. `SPEC.md` F3 marks it built through its protocol
 
+### T-JM-187 · Add subject asks for the grading rule
+
+- State: todo
+- Areas: subjects (`AddSubjectForm.jsx`, `useAddSubjectForm.js`, `frontend/src/lib/subjects.js` and their tests); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F4. The wording goes through the protocol first (LOCK-spec). A student with no subject yet starts on the first rule in the list, so any subject can be saved with "Standard IT Rule (70/30)" without the student noticing. Simple view already asks (F29)
+- Done when:
+  - with no rule used before, nothing is chosen and the form asks for one; with one, it starts on the last one used, as now
+  - tests cover both; checked at 375, 768, 1024 and 1440
+
+### T-JM-191 · A student changes the grading rule of their own subject
+
+- State: todo
+- Areas: subjects; subject-detail; grade-rules (`frontend/src/lib/rules.js`, the impact preview); backend-api (`EnrolmentController`, a Form Request, its policy and tests); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F4, F7, F10 and `spec/api.md` §5.3. The wording goes through the protocol first (LOCK-spec). A subject added with a template rule can't be moved to another rule: templates can't be edited or deleted, so the student has to remove the subject and lose its scores. A professor can already change a class's rule
+- Done when:
+  - a student changes the rule of a subject of their own, and first sees what it does to their grade and which tasks stop counting
+  - no task or score is deleted; a subject in a professor's class can't be changed, in the app or through the API
+  - Pest and component tests cover it; checked at 375, 768, 1024 and 1440
+
 ## term-records
 
 ### T-22 · Refine how tasks are tagged
@@ -101,6 +129,16 @@ ones in TEAM_WORKFLOW.md §4.
 - Areas: term-records
 - Spec: AUDIT B22 (owner to-do, 2026-11-13). Changes user-facing wording, so `SPEC.md` F8 gets the tag rules through its protocol
 - Done when: the tags in Current Term Records reflect both the kind of task and whether it has a score (for example a custom task with a student score, and a regular task with no score yet), as agreed with the owner, and `docs/BEHAVIOUR_CHECKLIST.md` H-items are updated in the same PR
+
+### T-JM-189 · Add a task and its score in one step
+
+- State: todo
+- Areas: term-records (`AddTaskForm.jsx`, `CurrentTermRecords.jsx` and their tests); Simple view's own-task form, which is the same component; SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F8 and F29. The wording goes through the protocol first (LOCK-spec). Each own task takes two taps and three fields, and its score goes in another box further down once the form has closed
+- Done when:
+  - the form takes the score too, optional, with F8's checks; the task and its score are saved with the endpoints there are now
+  - "Save and add another" keeps the form open on the same criterion, ready for the next name
+  - if the task is saved and its score isn't, the task shows with the score still to save; tests cover it; checked at 375, 768, 1024 and 1440
 
 ## subject-detail
 
@@ -118,6 +156,16 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: spec/api.md §5.4 (`GET /api/enrolments/{id}/score-changes`); spec/roles/professor.md §5. Owner decision, 2026-11-30 (left out of T-JM-6)
 - Done when: Subject Detail shows the history of the official scores in the subject: each change's task, old and new score, who made it, when, and the reason, with its loading, empty and couldn't-load states. `SPEC.md` F7 describes it through its protocol
 
+### T-JM-188 · Subject Detail opens on the latest term with a score
+
+- State: todo
+- Areas: subject-detail; history (`frontend/src/features/history/components/AllSubjectsHistory.jsx`, its starting term); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F2 and F7. The wording goes through the protocol first (LOCK-spec). Standard always opens on Prelim, also during Finals. Simple view already opens on the last term with a score (`openLatest`, F29)
+- Done when:
+  - without `?term=`, Subject Detail opens on the last term that has a score, or the first; an address with `?term=` opens that term, as now
+  - the Dashboard's grade history starts the same way
+  - a score saved in another term doesn't move the student off the term they are on; tests cover it
+
 ## sandbox
 
 ### T-6 · Conversational sandbox copy
@@ -126,6 +174,26 @@ ones in TEAM_WORKFLOW.md §4.
 - Areas: sandbox
 - Spec: F18 [PARTIAL]; SPEC.md §10 D8
 - Done when: the sandbox result messages use encouraging wording approved by the owner, with short, light motivational quotes against burnout (the Week 1 meeting; CP3, 2026-11-29)
+
+### T-JM-186 · The sandbox counts a score typed just before it opens
+
+- State: todo
+- Areas: sandbox (`frontend/src/pages/student/TargetGradeSandboxPage.jsx` and its test); shared (`frontend/src/hooks/useApiData.js`, `frontend/src/services/apiCache.js` and their tests)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). A bug, no spec change: F9, `spec/api.md` §6. Typing a score on Subject Detail and pressing "Target grade sandbox" straight away opens the sandbox on the copy from before the score, and it stays that way until a reload (6 of 6 tries at 375 and 1440). The score itself is saved
+- Done when:
+  - the sandbox's first answer counts the score that was just typed, also on a slow connection, and no older answer shows before it
+  - nothing typed in the sandbox is replaced by a read that arrives late
+  - every other screen reads as it does now; tests cover both, and the flow is checked in a browser at 375 and 1440
+
+### T-JM-193 · A goal for the whole course, across its terms
+
+- State: todo
+- Areas: sandbox (`frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/`); subject-detail; My Goal in Simple view if its spec says so; SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F9, F29 and `spec/grading-rules.md` §4. The wording goes through the protocol first (LOCK-spec). The sandbox plans one term at a time, so no screen says what the terms left need for the course's final grade
+- Done when:
+  - a student sees what the terms without a grade need, on average, for a final grade they choose, starting from the rule's passing grade
+  - it follows the class's grading periods and the rule's rounding and conversion, and says when the goal is reached or out of reach
+  - the maths is a pure function in `frontend/src/lib/` with tests; checked at 375, 768, 1024 and 1440
 
 ## grade-rules
 
@@ -228,6 +296,15 @@ ones in TEAM_WORKFLOW.md §4.
 - Areas: settings; `frontend/index.html`
 - Spec: owner request, 2026-12-25. docs/AUDIT.md (the spellings of the name). Wording only. The page title is branding (T-16), but the owner decided to fix its spelling here (2026-12-25). On branch `Manla_fix-product-name`, waiting for its pull request
 - Done when: Settings' account details and "Log out", and the browser tab's title, say "CompUGrade", not "CompuGrade"
+
+### T-JM-192 · No notification switches until something uses them
+
+- State: todo
+- Areas: settings (`NotificationsSection.jsx`, `GlobalSettings.jsx` and their tests); SPEC.md, spec/ (LOCK-spec)
+- Spec: Owner decision, 2026-12-30 (the student workflow review). F14. The wording goes through the protocol first (LOCK-spec). The three switches are saved, but nothing in the app or the API reads them, and one promises "Get reminded when tasks are graded or submitted." With T-1 and T-2, which show new scores
+- Done when:
+  - Settings offers only switches that do something; the saved columns stay, so no migration
+  - tests and `docs/BEHAVIOUR_CHECKLIST.md` follow
 
 ## auth
 
