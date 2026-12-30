@@ -1199,6 +1199,61 @@ spec, and adds React screens and the API endpoints behind them.
   - at most 50 are sent a day, so codes and password links still go out; nothing is sent without an email key
   - Pest and component tests cover each, and one real email is checked on the test site
 
+### T-JM-198 · The class record's chosen cell shows its border
+
+- State: todo
+- Areas: professor (`frontend/src/features/professor/components/RecordGrid.jsx`); tooling (`frontend/e2e/professor.spec.js`)
+- Spec: none: `spec/roles/professor.md` §11 already says the chosen cell has a thick border. Found on 2026-12-30: the cell's `outline-none` cancels it. Step 1 of `docs/proposals/class-record-upgrade-plan.md` (owner approved, 2026-12-30)
+- Done when: the chosen cell has a 2px border in the primary colour, and an end-to-end test checks it
+
+### T-JM-199 · Task names don't repeat in a term
+
+- State: todo
+- Areas: professor; backend-api (the record's and the class's task requests, `backend/app/Support/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2026-12-30. `docs/proposals/class-record-upgrade.md` §7. Part A of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). Today the **+** column looks only at its own group, so CO1 can get a second TLA.5
+- Done when:
+  - the **+** column goes past every number the term uses, in every group
+  - a new or renamed task can't take a used name in its term, in the browser and on all three API routes; names that already repeat still save
+  - Vitest and Pest read one list of examples, and an end-to-end test covers a refused name
+
+### T-JM-200 · The class record draws only what's in view, with a plainer look
+
+- State: todo
+- Areas: professor; tooling (`frontend/scripts/`, `frontend/e2e/`); `frontend/src/index.css` (tokens); docs/LOAD_PERFORMANCE.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2026-12-30: our own grid, no grid library. `docs/proposals/class-record-upgrade.md` §3 and §4. Part B of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-199
+- Done when:
+  - with 60 students and 60 tasks, and the processor slowed 4 times, half of the arrow and typing keys take at most 50 ms and half of the Enter keys at most 100 ms
+  - scores typed 20 ms apart always land in the right cells
+  - everything the record does today still works, the Summary sheet has the same look, and a screen reader hears the sheet's full size
+
+### T-JM-201 · One bar over the class record, which can be hidden
+
+- State: todo
+- Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2026-12-30. `docs/proposals/class-record-upgrade.md` §5. Part C of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-200
+- Done when: the toolbar and the cell bar are one row; one button at one spot hides and shows it, as does Ctrl+Shift+F; Save shows whenever something is unsaved; checked at 375, 768, 1024 and 1440
+
+### T-JM-202 · Fill corner, cut and Find a student in the class record
+
+- State: todo
+- Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-30. `docs/proposals/class-record-upgrade.md` §6.1 to §6.4. Part D of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-201
+- Done when: dragging the fill corner repeats the scores down or right; Ctrl+X cuts; Ctrl+F finds a student whose row isn't drawn; dragging past the sheet's edge scrolls it
+
+### T-JM-203 · Column widths in the class record
+
+- State: todo
+- Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-30, and may be dropped. `docs/proposals/class-record-upgrade.md` §6.5. Part E of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-202
+- Done when: a task's column and the name column can be made wider or narrower, by dragging and from the menu, and the widths stay in the browser
+
+### T-JM-204 · Docs and QA tasks after the class record upgrade
+
+- State: todo
+- Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `defense/`, `proposals/README.md`)
+- Spec: none. `docs/proposals/class-record-upgrade-plan.md`, Task 7. After T-JM-202, and after T-JM-203 if it is built
+- Done when: every step that names the class record's toolbar, cell bar or View menu says where that is now, and the QA files pass their own tests
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
