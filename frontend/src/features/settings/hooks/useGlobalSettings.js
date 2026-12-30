@@ -1,6 +1,6 @@
 // Everything the Settings page keeps track of and does, apart from its
 // markup: the open section, the signed-in user's profile and photo from the
-// API (spec/api.md §5.2), the status line, notifications, the logout
+// API (spec/api.md §5.2), the status line, the logout
 // confirmation, and the Security flow (password and sessions). The state
 // lives here, above the sections, so a half-done password change survives a
 // switch to another section. Two-factor sign-in and a
@@ -26,7 +26,6 @@ import {
     fetchPhoto,
     fetchProfile,
     fetchSessions,
-    saveNotification,
     savePhoto,
     saveProfile,
 } from "@/services/profile";
@@ -44,13 +43,6 @@ const API_FIELDS = {
     program: "program",
     yearLevel: "yearLevel",
     bio: "bio",
-};
-
-// The notification switches and the API's fields.
-const NOTIFICATION_FIELDS = {
-    email: "emailNotifications",
-    system: "systemNotifications",
-    assignments: "gradeNotifications",
 };
 
 function toForm(profile) {
@@ -130,11 +122,6 @@ export function useGlobalSettings() {
         loginSessions: (sessionsRead.data ?? []).map(toSession),
     };
     const displayPreferences = useDisplayPreferences();
-    const notifications = {
-        email: apiProfile?.emailNotifications ?? true,
-        system: apiProfile?.systemNotifications ?? true,
-        assignments: apiProfile?.gradeNotifications ?? true,
-    };
 
     const updateStatus = (message) => {
         setStatusMessage(message);
@@ -236,13 +223,6 @@ export function useGlobalSettings() {
             Object.fromEntries(Object.entries(prev).filter(([name]) => name !== "fullName")),
         );
         setAsksAboutName(false);
-    };
-
-    const toggleNotification = (key) => {
-        const field = NOTIFICATION_FIELDS[key];
-        write(async () => {
-            profileRead.setData(await saveNotification(field, !notifications[key]));
-        });
     };
 
     // A display choice, saved on the account at once; the others keep their
@@ -423,8 +403,6 @@ export function useGlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
-        notifications,
-        toggleNotification,
         easierReading,
         toggleEasierReading,
         simpleView,

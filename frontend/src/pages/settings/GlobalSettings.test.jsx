@@ -16,6 +16,8 @@ import { GlobalSettings } from "./GlobalSettings";
 
 setupBrowserTests();
 
+const SECTIONS = ["Profile", "Account", "Security", "Display", "Account Actions"];
+
 function renderPage(routes = {}, address = "/settings") {
     const server = fakeApi({
         ...studentRoutes(),
@@ -73,13 +75,19 @@ describe("opened from a parent's request (T-JM-195)", () => {
 describe("the sections", () => {
     it.each([
         ["Account", "Full name"],
-        ["Notifications", "Email notifications"],
         ["Display", "Easier reading"],
     ])("opens %s", async (section, control) => {
         renderPage();
         await open(section);
         expect(await screen.findByLabelText(control)).toBeTruthy();
         expect(screen.getByRole("heading", { level: 2, name: section })).toBeTruthy();
+    });
+
+    // Nothing sends notifications yet, so there is no switch for them (T-JM-192).
+    it("are only the ones that do something", async () => {
+        renderPage();
+        await screen.findByRole("tab", { name: "Profile" });
+        expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(SECTIONS);
     });
 
     it("opens Security with the password and the sessions", async () => {
@@ -98,15 +106,12 @@ describe("the sections", () => {
 });
 
 describe("Help & Resources", () => {
-    it.each(["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"])(
-        "opens the Help page from %s",
-        async (section) => {
-            renderPage();
-            await open(section);
-            const help = await screen.findByRole("link", { name: /Help & Resources/ });
-            expect(help.getAttribute("href")).toBe("/help");
-        },
-    );
+    it.each(SECTIONS)("opens the Help page from %s", async (section) => {
+        renderPage();
+        await open(section);
+        const help = await screen.findByRole("link", { name: /Help & Resources/ });
+        expect(help.getAttribute("href")).toBe("/help");
+    });
 });
 
 describe("Simple view", () => {
