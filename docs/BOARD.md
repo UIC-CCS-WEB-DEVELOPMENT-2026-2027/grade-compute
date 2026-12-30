@@ -247,10 +247,17 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-125 · Forgotten password by email
 
-- State: proposed
-- Areas: auth; backend-api
-- Spec: Owner decision, 2026-12-23 (`docs/proposals/remove-admin-role.md`): a future task. Until then the owner sets a temporary password with a server command (T-JM-114). It needs an email service, so a dependency or an outside account may need approval
-- Done when: a person who forgot their password can set a new one through a link sent to their email; to be specified with the owner
+- State: todo
+- Areas: auth; app (the route in `App.jsx`); shared (`frontend/src/services/auth.js`); backend-api; backend-config (`AppServiceProvider.php`, `backend/docker/start.sh`); docs/qa/SETUP.md; docs/DEVELOPER_GUIDE.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved the design and its spec text, 2026-12-30 (`docs/proposals/forgot-password.md`, on the task's branch). F1; `SPEC.md` §6; `spec/api.md`; `spec/data-model.md` §5, through the protocol. After T-JM-177, whose email setup it needs. No migration and no new package
+- Done when:
+  - "Forgot password?" under Log In's password sends a link to the account's email, confirmed or not; the page and the API never say whether an account exists
+  - the link works once, for 60 minutes, and ends when a newer one is made or the password changes another way
+  - it opens a page to choose a new password; saving signs the account out everywhere, replaces a temporary password, confirms the email and sends an email that says it was changed. A deactivated account stays deactivated
+  - requests are limited per email and per address, and the server's answer is measured to arrive before the email is sent
+  - where the site can't send emails, "Forgot password?" says so
+  - Pest and component tests cover it; the screens are checked at 375, 768, 1024 and 1440
+  - with the email setup done, the whole flow is checked once with a real email
 
 ## backend
 
