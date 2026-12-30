@@ -229,16 +229,23 @@ before Recharts arrives. Done in T-JM-50 (§6).
 and no new dependency; the Lighthouse targets are goals checked by hand with §3's script, unless
 the owner approves Lighthouse CI as a dependency.
 
-**In CI (T-JM-24), from `npm run build`:**
+**In CI (T-JM-24, T-JM-181), from `npm run build`.** Sizes on 2026-12-30, with Vite 8.4:
 
 | What | Now | Budget |
 | --- | --- | --- |
-| The entry script (`dist/assets/index-*.js`), unpacked | 326 kB | **350 kB** |
-| Any one JavaScript file, unpacked | 326 kB (the entry script) | **500 kB** (T-JM-18's own limit) |
+| Every JavaScript file `index.html` loads, unpacked (the first load) | 634 kB in 10 files (about 200 kB compressed) | **680 kB** (owner decision, 2026-12-30) |
+| The entry script (`dist/assets/index-*.js`), unpacked | 31 kB | **350 kB** |
+| Any one JavaScript file, unpacked | 373 kB (`libraries-*.js`) | **500 kB** (T-JM-18's own limit) |
 | All font files together (`dist/assets/*.woff2`) | 183 kB (90 kB of it Devanagari, never downloaded) | **200 kB** |
 
-The margins are about 7–10%: room for normal growth, but a new library in the entry script or a
-font added in the wrong format fails the check.
+The first load and the fonts have a margin of about 7–10%: room for normal growth, but a new library
+on the first page or a font added in the wrong format fails the check.
+
+**Why the first load is counted (T-JM-181).** The build decides how the first page's code is split
+into files, so the entry script alone says little. With Vite 8.3 it was 238 kB, while the first page
+loaded 639 kB in 9 files. Vite 8.4 packs those files into one of 632 kB, with nothing more to
+download. `frontend/vite.config.js` keeps React, the router and Axios in `libraries-*.js`, so a
+browser can keep that file when only the app's code changes.
 
 **Goals, checked by hand at 375 with §3's script:**
 

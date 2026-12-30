@@ -2,19 +2,23 @@
 // budget is the one approved in docs/LOAD_PERFORMANCE.md §5, from T-JM-25's
 // measurements: a new library in the entry script, or a font added in the
 // wrong format, fails the check instead of quietly slowing the first load.
+// The first load counts every script index.html asks for, however the build
+// splits them into files (T-JM-181).
 //
 // Run from frontend/ after `npm run build`:
 //   node scripts/check-bundle-size.mjs
-// It reads dist/assets/ and needs no package.
-import { readdir, stat } from "node:fs/promises";
+// It reads dist/ and needs no package.
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const assets = path.join(root, "dist", "assets");
+const dist = path.join(root, "dist");
+const assets = path.join(dist, "assets");
 
 // Unpacked sizes in kB (1 kB = 1000 bytes, as the build log shows them).
 const BUDGET = {
+    firstLoad: 680,
     entryScript: 350,
     anyScript: 500,
     allFonts: 200,
@@ -39,10 +43,25 @@ try {
 const scripts = await sizesOf(files.filter((name) => name.endsWith(".js")));
 const fonts = await sizesOf(files.filter((name) => /\.(woff2?|ttf|otf)$/.test(name)));
 const entry = scripts.filter((file) => /^index-.*\.js$/.test(file.name));
+// The entry script and the scripts it imports, which the build lists as preloads.
+const page = await readFile(path.join(dist, "index.html"), "utf8");
+const firstLoad = scripts.filter((file) => page.includes(`/assets/${file.name}"`));
+if (firstLoad.length === 0) {
+    console.error(
+        "dist/index.html loads no script from dist/assets, so there is nothing to check.",
+    );
+    process.exit(1);
+}
 const largest = [...scripts].sort((a, b) => b.size - a.size)[0];
 const fontTotal = fonts.reduce((total, file) => total + file.size, 0);
 
 const checks = [
+    {
+        what: "Every script the first page loads",
+        detail: `${firstLoad.length} files`,
+        size: firstLoad.reduce((total, file) => total + file.size, 0),
+        budget: BUDGET.firstLoad,
+    },
     {
         what: "The entry script",
         detail: entry.map((file) => file.name).join(", "),
