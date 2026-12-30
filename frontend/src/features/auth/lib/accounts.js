@@ -15,6 +15,12 @@ const PASSWORD_MAX_BYTES = 72;
 // The roles someone can register as (F1).
 export const ACCOUNT_ROLES = ["student", "professor", "parent"];
 
+// The views a new student chooses from (F29), and what each looks like.
+export const VIEW_CHOICES = [
+    { value: "standard", label: "Standard", line: "Charts and every detail" },
+    { value: "simple", label: "Simple", line: "Bigger text, one thing at a time" },
+];
+
 export function getEmailError(email) {
     if (!email.trim()) return "Email is required.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Enter a valid email address.";

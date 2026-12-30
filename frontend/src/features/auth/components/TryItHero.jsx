@@ -11,7 +11,8 @@ import { StudentTryIt } from "@/features/auth/components/StudentTryIt";
 import { PROFESSOR_EXAMPLE, STUDENT_EXAMPLE } from "@/features/auth/lib/tryIt";
 import { cn } from "@/lib/utils";
 
-export function TryItHero() {
+// className: the page hides the card with it, so what was typed is kept.
+export function TryItHero({ className }) {
     const [isProfessor, setIsProfessor] = useState(false);
     const [criteria, setCriteria] = useState(STUDENT_EXAMPLE.criteria);
     const [target, setTarget] = useState(STUDENT_EXAMPLE.target);
@@ -29,7 +30,7 @@ export function TryItHero() {
         );
 
     return (
-        <Card className="mt-8 w-full max-w-130 shadow-card">
+        <Card className={cn("mt-8 w-full max-w-130 shadow-card", className)}>
             <CardHeader>
                 <CardTitle>Try it</CardTitle>
                 <CardAction>

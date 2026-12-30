@@ -485,6 +485,54 @@ describe("how a student's screens look", () => {
         }
     });
 
+    it("says what each choice looks like, to screen readers too", async () => {
+        fakeApi();
+        renderPage();
+        await openRegister();
+        for (const [name, line] of [
+            ["Standard", "Charts and every detail"],
+            ["Simple", "Bigger text, one thing at a time"],
+        ]) {
+            const radio = screen.getByRole("radio", { name });
+            const description = document.getElementById(radio.getAttribute("aria-describedby"));
+            expect(description.textContent).toBe(line);
+        }
+    });
+
+    // Below 1024 pixels the choices have their own pictures, so there the large
+    // preview is hidden and the try-it card stays (both are CSS).
+    it("shows a preview that follows the choice, in place of the try-it card", async () => {
+        fakeApi();
+        renderPage();
+        const tryIt = () => screen.getByText("Try it").closest(".lg\\:hidden");
+        expect(tryIt()).toBeNull();
+        fireEvent.change(screen.getByLabelText("Target grade (%)"), { target: { value: "95" } });
+
+        await openRegister();
+        expect(tryIt()).toBeTruthy();
+        expect(screen.getByText("Student Overview")).toBeTruthy();
+        pick("Simple");
+        expect(screen.getByText("Hi, Ana!")).toBeTruthy();
+        expect(screen.queryByText("Student Overview")).toBeNull();
+
+        for (const role of ["Professor", "Parent"]) {
+            pick(role);
+            expect(tryIt()).toBeNull();
+            expect(screen.queryByText("Hi, Ana!")).toBeNull();
+        }
+        // What was typed in the card is still there.
+        expect(screen.getByLabelText("Target grade (%)").value).toBe("95");
+    });
+
+    it("keeps the try-it card while the email is being confirmed", async () => {
+        fakeApi({ "GET /register/options": () => ({ data: { emailCode: true } }) });
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await screen.findByRole("button", { name: "Send code" });
+        expect(screen.queryByText("Student Overview")).toBeNull();
+        expect(screen.getByText("Try it").closest(".lg\\:hidden")).toBeNull();
+    });
+
     it("opens Simple view at once for a student who chose it", async () => {
         const { drawn, body } = await createAccount({ choose: () => pick("Simple") });
         expect(body.displayPreferences).toEqual({ view: "simple" });

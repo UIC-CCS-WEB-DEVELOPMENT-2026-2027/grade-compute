@@ -69,7 +69,9 @@ way. Those sections describe the Standard view.
   Once saved (`PUT /api/user/password`), the account opens as usual.
 - **Try-it hero** (T-12): from 768 pixels wide, the sign-in page's hero is a card visitors can
   use without an account, with a **Student / Professor** switch (Student first). Each side keeps
-  what was typed while the page is open; nothing is saved or sent to the API.
+  what was typed while the page is open; nothing is saved or sent to the API. From 1024 pixels
+  wide, F29's preview takes the card's place while a student fills in a new account's details. The
+  card comes back, with what was typed in it, on Log In or when Professor or Parent is chosen.
   - **Student:** three example criteria (Quizzes 30% · 88, Activities 20% · 92, Major exam
     50% · blank) and a target of 90, all editable. A blank score is a criterion still to come. It
     shows the grade so far (§4's weighted term grade over the criteria with a score) and the
@@ -567,7 +569,15 @@ grade is worked out: the same record has the same teacher's grade in both.
   **Simple view**, off by default: "Bigger text and simpler screens, one thing at a time." Only a
   student has it. It works together with Easier reading (F21).
 - **Creating a student account** asks "How should your screens look?", with **Standard** (chosen) and
-  **Simple**, and "You can change this anytime in Settings."
+  **Simple**, and "You can change this anytime in Settings." A preview shows what each looks like
+  (T-JM-183), with made-up subjects and grades:
+  - **From 1024 pixels wide,** one large preview beside the form, in place of the try-it hero (F1),
+    follows the choice. Standard shows the Student Hub, with its chart and subjects table. Simple
+    shows Home, with the next step and a subject card.
+  - **Below that,** each choice has its own small picture of the same screen, without words.
+  - Each has a short line: "Charts and every detail" for Standard, "Bigger text, one thing at a
+    time" for Simple. Screen readers hear it with each choice, at every width, and skip the pictures.
+  - The previews are pictures: nothing in them can be clicked or focused.
 - It is saved on the account, and applied before the first screen draws, as F21 says for Easier
   reading. A professor's or parent's screens ignore it.
 - It changes the open screen at once, and the addresses are the same in both views. Nothing is
@@ -673,7 +683,8 @@ The answer says "Saving your goal…", then "Your goal is saved."
 
 - **Files:** `frontend/src/app/StudentView.jsx`, `frontend/src/hooks/useSimpleView.js`,
   `frontend/src/lib/simpleView.js`, `frontend/src/features/simple-view/`,
-  `frontend/src/pages/student/simple/`
+  `frontend/src/pages/student/simple/`,
+  `frontend/src/features/auth/components/{ViewPreview,ViewPicture}.jsx`
 
 ### F30. Help page (`/help`) — [BUILT] (T-JM-136)
 
