@@ -55,8 +55,8 @@ way. Those sections describe the Standard view.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/`, `/reset-password`, `/link`, `/privacy`, `/consent` and
-  `/changelog` needs a signed-in account of the route's role: `/student/…` a student, `/professor/…` a
+- **Route guards:** every route except `/`, `/reset-password`, `/link`, `/stop-emails`, `/privacy`,
+  `/consent` and `/changelog` needs a signed-in account of the route's role: `/student/…` a student, `/professor/…` a
   professor, `/parent…` a parent, and `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
   419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
@@ -338,7 +338,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
     a changed name while verified first asks "Change your name?" ("You'll be shown as not verified
     until you type the professor code again.", **Keep my name** or **Change name**)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
-  - No Notifications section (T-JM-192): nothing sends notifications yet, so there is no switch for them. The saved choices stay on the account (`spec/data-model.md` §5)
+  - Notifications, for a parent only, where the site can send emails: one switch, "Weekly email about new scores", saved at once (`spec/roles/parent.md` §8). Students and professors have no such section (T-JM-192)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role

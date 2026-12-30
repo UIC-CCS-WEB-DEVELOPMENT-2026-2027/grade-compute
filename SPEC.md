@@ -163,8 +163,9 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
     parent's account that is still deactivated two years later is deleted, with everything it
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
-- **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link`
-  (`spec/roles/parent.md` §2), `/privacy` and `/consent` (F31), and `/changelog` (F26).
+- **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link` and
+  `/stop-emails` (`spec/roles/parent.md` §2 and §8), `/privacy` and `/consent` (F31), and `/changelog`
+  (F26).
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
@@ -239,7 +240,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | A professor's class's grade status `[BUILT]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
 | Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
-| Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
+| Parent links | their own: read, create a link code, allow or decline, choose the weekly email, remove; their guardian details: read, write | no | their own: read, request, remove |
 
 - **Official scores are written only by the class's professor.** A student can't write one, even
   on their own student-made class: there, every score is self-reported (F6).
@@ -296,7 +297,8 @@ The owner approved every item below on 2026-12-01, but none is scheduled: each i
 changes a lot, so it waits until the owner brings it forward, as its own task with its own spec.
 The professor workspace, once listed here, is planned now (§2, `spec/roles/professor.md`).
 
-- **Parent alerts:** email or SMS summaries and threshold alerts (the parent portal itself is planned in §2).
+- **Parent alerts:** texts (SMS) and threshold alerts. The weekly email is built
+  (`spec/roles/parent.md` §8).
 - **Study-group and peer-tutoring suggestions.**
 - **Integrations:** Google Classroom and Microsoft Teams sync, and bulk import of a whole school's records. (Excel import and export for one class is part of the professor workspace, `spec/roles/professor.md` §12.)
 - **Institutional integration:** automated sectioning, campus-wide adoption, verifiable reports and transcripts.
@@ -533,3 +535,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** §6, `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29 (`spec/features.md`): a student gives a parent one link, as a QR code, a link or a code, and a parent's request shows above the student's subjects (T-JM-195, owner approved).
 - **2026-12-30:** F14 and F21 (`spec/features.md`), `spec/roles/professor.md` §1 and `spec/data-model.md` §5: Settings has no notification switches until something uses them (T-JM-192, owner approved).
 - **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
+- **2026-12-31:** §6, §8, `spec/roles/parent.md` §6, §7 and a new §8, F1 and F14 (`spec/features.md`), `spec/api.md` §3 and §5.7, and `spec/data-model.md` §5: a parent gets one email a week when there are new official scores, if the student agrees (T-JM-196, owner approved).

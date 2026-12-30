@@ -66,7 +66,8 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `photo` | mediumText, null | A data URL, at most 300 KB (owner decision, CP3, 2026-11-29) |
 | `email_notifications` | boolean | Three notification choices, with their defaults. Settings doesn't show them while nothing uses them (F14) |
 | `system_notifications` | boolean | |
-| `grade_notifications` | boolean | |
+| `grade_notifications` | boolean | A parent's switch for the weekly email (F14) |
+| `grades_emailed_at` | timestamp, null | The parent's last weekly email |
 | `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`, and Simple view, `{"view": "simple"}` (F29). Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
 | timestamps | | |
 
@@ -336,6 +337,7 @@ professor's class. The rows are kept.
 | `note` | string(200), null | On requests rejected by an administrator, or by T-JM-117's migration; the parent and the student see it. New rejections have none |
 | `decided_by` | foreign key to `users`, null, set null on delete | The student who agreed or declined |
 | `decided_at` | timestamp, null | |
+| `weekly_email_agreed_at` | timestamp, null | When the student agreed; null is off. It is also the record of consent |
 | timestamps | | |
 
 Unique on (`parent_id`, `student_id`). A declined request's row stays, so the parent can't ask again.
@@ -359,6 +361,7 @@ Unique on (`parent_id`, `student_id`). A declined request's row stays, so the pa
 | `student_id` | foreign key to `users`, unique, cascade on delete | One code per student; a new one replaces it |
 | `code_hash` | string(64), unique | The SHA-256 of the code. The code itself is shown once and never stored |
 | `expires_at` | timestamp | 48 hours after it's made |
+| `weekly_email` | boolean, default false | The student's choice, copied to the link when the code is used |
 | timestamps | | |
 
 **`parental_consents`** (T-JM-128; one per student under 18: a parent's or guardian's answer)

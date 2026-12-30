@@ -179,6 +179,7 @@ in Simple view it uses the grade shown on the card (F29).
 | `/parent` | Linked students, and "Link a student" |
 | `/parent/students/:studentId` | One student's subjects, and a subject's official grades |
 | `/link` | A student's link; opens registration, Log In or Students |
+| `/stop-emails` | Stops the weekly email, without signing in |
 | `/settings` | Settings (F14) |
 | `/help` | Help (F30) |
 
@@ -190,7 +191,29 @@ with the wording in §2 to §4.
 
 ## 7. Not in this version
 
-- email or SMS summaries and alerts when grades are posted or drop below a threshold
-  (`SPEC.md` §8)
+- texts (SMS), and alerts when a grade drops below a threshold (`SPEC.md` §8)
 - messages to professors
 - a parent account kept only on the device, with no registration (T-JM-126)
+
+## 8. Weekly email — `[BUILT]` (T-JM-196)
+
+Where the site can send emails (`SPEC.md` §6), a parent gets one email a week when there are new
+official scores, if the student agreed.
+
+- **The student decides** when creating a link and when pressing **Allow**: "What can this parent
+  get?", with **Grades, and a weekly email when there are new scores** and **Grades only**. Neither is
+  chosen in advance; without an answer: "Choose what this parent can get." Later, a **Weekly email**
+  switch beside each linked parent changes it. Links made before this start with it off.
+- **The parent** gets the emails without doing anything, and is told when linking: "We'll email you
+  once a week when there are new scores. You can turn this off in Settings." Settings, Notifications
+  has one switch, "Weekly email about new scores", and names any linked student who hasn't agreed.
+- **The email:** "New scores in CompUGrade": "New scores were posted for a student you follow. Sign in
+  to see them.", with **See the scores** and **Stop these emails**. It never has a name, a subject or a
+  grade. One email covers all of a parent's students.
+- **Stop these emails** opens `/stop-emails`, which works without signing in and asks once: "Stop the
+  weekly emails?", with **Stop them**. Then: "You won't get these emails any more. You can turn them on
+  again in Settings."
+- **When:** at most once every 7 days, when an official score was first entered since the last email
+  and since the student agreed, within the last 14 days. A corrected score or a released grade sends
+  nothing. A deactivated student or parent, an unconfirmed email and a removed link send nothing.
+- At most 50 are sent a day on a site; the parents who waited longest are first.
