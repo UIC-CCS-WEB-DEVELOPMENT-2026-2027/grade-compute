@@ -8,6 +8,9 @@
 // Where the site can send emails, registering has three steps (T-JM-177): the
 // email, the code sent to it, and the rest of the account. The first two can be
 // skipped.
+//
+// "Forgot password?" opens a form of its own (ForgotPassword, T-JM-125). The page a reset
+// link opens sends people here too: to ask for a new link, or with the password saved.
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canOpen, homeFor } from "@/app/roles";
@@ -21,7 +24,7 @@ import {
     sendRegisterCode,
     signIn,
 } from "@/services/auth";
-import { validateAuthFields } from "@/features/auth/lib/accounts";
+import { getEmailError, validateAuthFields } from "@/features/auth/lib/accounts";
 
 // The API's field names (spec/api.md §5.1) and the form's.
 const FORM_FIELDS = {
@@ -50,7 +53,7 @@ export function useAuthForm() {
     // How a new student's screens look (F29): "standard" or "simple".
     const [registrationView, setRegistrationView] = useState("standard");
     const [professorCode, setProfessorCode] = useState("");
-    const [identifier, setIdentifier] = useState("");
+    const [identifier, setIdentifier] = useState(location.state?.email ?? "");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -88,9 +91,17 @@ export function useAuthForm() {
         if (registerStep !== "code" && isRegister) titleRef.current?.focus();
     }, [registerStep, isRegister]);
 
+    const [isForgotten, setIsForgotten] = useState(Boolean(location.state?.forgotPassword));
+    const wasForgotten = useRef(isForgotten);
+    useEffect(() => {
+        if (wasForgotten.current && !isForgotten && !isRegister) titleRef.current?.focus();
+        wasForgotten.current = isForgotten;
+    }, [isForgotten, isRegister]);
+
     const changeAuthMode = (mode) => {
         if (mode === activeTab) return;
         setActiveTab(mode);
+        setIsForgotten(false);
         setFullName("");
         setRegistrationRole("student");
         setRegistrationView("standard");
@@ -144,11 +155,7 @@ export function useAuthForm() {
     // The email's step: sends the code, or goes on when none is needed.
     const send = useApiAction(sendRegisterCode);
     const sendCode = async (form) => {
-        const { identifier: emailError } = validateAuthFields({
-            mode: "register",
-            identifier,
-            password: "",
-        });
+        const emailError = getEmailError(identifier);
         if (emailError) {
             setFieldErrors({ identifier: emailError });
             focusFirstError(form, { identifier: emailError });
@@ -252,6 +259,17 @@ export function useAuthForm() {
             },
             resend: () => sendRegisterCode(identifier.trim()),
         },
+        isForgotten,
+        openForgotten: () => {
+            setErrorMessage("");
+            setFieldErrors({});
+            setIsForgotten(true);
+        },
+        closeForgotten: (email) => {
+            setIdentifier(email);
+            setIsForgotten(false);
+        },
+        passwordSaved: !isRegister && Boolean(location.state?.passwordSaved),
         changeAuthMode,
         clearFieldError,
         handleSubmit,

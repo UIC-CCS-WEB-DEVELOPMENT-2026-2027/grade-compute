@@ -23,9 +23,9 @@ function Destination() {
     return <p>Opened {`${location.pathname}${location.search}`}</p>;
 }
 
-function renderPage(from) {
+function renderPage(from, state = from ? { from } : undefined) {
     return render(
-        <MemoryRouter initialEntries={[{ pathname: "/", state: from ? { from } : undefined }]}>
+        <MemoryRouter initialEntries={[{ pathname: "/", state }]}>
             <Routes>
                 <Route path="/" element={<LoginRegister />} />
                 <Route path="*" element={<Destination />} />
@@ -508,5 +508,134 @@ describe("how a student's screens look", () => {
         });
         expect(body.role).toBe("professor");
         expect(body).not.toHaveProperty("displayPreferences");
+    });
+});
+
+describe("a forgotten password (T-JM-125)", () => {
+    const CANNOT_SEND = /This site can't send emails yet/;
+    const click = (name) =>
+        act(async () => {
+            fireEvent.click(screen.getByRole("button", { name }));
+        });
+
+    async function openForgot(routes = {}, emailCode = true) {
+        const server = fakeApi({
+            "GET /register/options": () => ({ data: { professorCode: true, emailCode } }),
+            "POST /forgot-password": () => ({ status: 204 }),
+            "POST /login": () => ({ data: TEST_STUDENT }),
+            ...routes,
+        });
+        renderPage();
+        typeInto("Email", "ana@student.edu");
+        await click("Forgot password?");
+        return server;
+    }
+
+    it("asks for the email, with what was typed in Log In", async () => {
+        await openForgot();
+
+        const title = screen.getByRole("heading", { name: "Reset your password." });
+        expect(document.activeElement).toBe(title);
+        expect(screen.getByLabelText("Email").value).toBe("ana@student.edu");
+        expect(screen.queryByLabelText("Password", { selector: "input" })).toBeNull();
+        expect(screen.queryByText(/Demo student/)).toBeNull();
+    });
+
+    it("sends the link, and never says whether an account exists", async () => {
+        const server = await openForgot();
+        await click("Send link");
+
+        expect(server.callsTo("POST", "/forgot-password")[0].body).toEqual({
+            email: "ana@student.edu",
+        });
+        expect(document.activeElement).toBe(
+            screen.getByRole("heading", { name: "Check your email." }),
+        );
+        expect(screen.getByText(/If an account uses/).textContent).toBe(
+            "If an account uses ana@student.edu, we sent a link to it. It works once, for 60 minutes. If you don't see it, check your spam folder.",
+        );
+    });
+
+    it("sends another, or goes back to the email", async () => {
+        const server = await openForgot();
+        await click("Send link");
+        await click("Send again");
+        expect(server.callsTo("POST", "/forgot-password")).toHaveLength(2);
+        expect(screen.getByText(/Only the newest link works/)).toBeTruthy();
+
+        await click("Use another email");
+        expect(screen.getByLabelText("Email").value).toBe("ana@student.edu");
+    });
+
+    it("says when there were too many, and stays", async () => {
+        let sent = 0;
+        await openForgot({
+            "POST /forgot-password": () =>
+                sent++ ? { status: 429, data: { message: "Too Many Attempts." } } : { status: 204 },
+        });
+        await click("Send link");
+        await click("Send again");
+
+        expect(screen.getByRole("alert").textContent).toMatch(/Too many attempts/);
+        expect(screen.getByRole("heading", { name: "Check your email." })).toBeTruthy();
+    });
+
+    it("checks the email before it asks the API", async () => {
+        const server = await openForgot();
+        typeInto("Email", "ana");
+        await click("Send link");
+
+        expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByLabelText("Email"));
+        expect(server.callsTo("POST", "/forgot-password")).toHaveLength(0);
+    });
+
+    it("says so where the site can't send emails", async () => {
+        await openForgot({}, false);
+
+        expect(await screen.findByText(CANNOT_SEND)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Send link" })).toBeNull();
+    });
+
+    it("says so too when only the API knows", async () => {
+        await openForgot({
+            "GET /register/options": () => ({ status: 500, data: {} }),
+            "POST /forgot-password": () => ({ status: 404, data: { message: "" } }),
+        });
+        await click("Send link");
+
+        expect(screen.getByText(CANNOT_SEND)).toBeTruthy();
+    });
+
+    it("goes back to Log In with the email, or to Create Account", async () => {
+        await openForgot();
+        typeInto("Email", "ben@student.edu");
+        await click("Back to log in");
+        expect(screen.getByLabelText("Email").value).toBe("ben@student.edu");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Welcome back." }));
+
+        await click("Forgot password?");
+        fireEvent.click(screen.getByRole("tab", { name: "Create Account" }));
+        expect(await screen.findByRole("heading", { name: "Create your account." })).toBeTruthy();
+    });
+
+    it("opens at once for someone whose link was over", async () => {
+        fakeApi({ "GET /register/options": () => ({ data: { emailCode: true } }) });
+        renderPage(null, { forgotPassword: true, email: "ana@student.edu" });
+
+        expect(screen.getByRole("heading", { name: "Reset your password." })).toBeTruthy();
+        expect(screen.getByLabelText("Email").value).toBe("ana@student.edu");
+    });
+
+    it("says that the password is changed, until the next sign-in", async () => {
+        fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
+        renderPage(null, { passwordSaved: true, email: "ana@student.edu" });
+
+        expect(
+            screen.getByText("Your password is changed. Log in with your new password."),
+        ).toBeTruthy();
+        expect(screen.getByLabelText("Email").value).toBe("ana@student.edu");
+        await logIn("ana@student.edu", "Violet#456");
+        expect(await screen.findByText("Opened /student/dashboard")).toBeTruthy();
     });
 });

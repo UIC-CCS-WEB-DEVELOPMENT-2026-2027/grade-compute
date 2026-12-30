@@ -193,6 +193,22 @@ export async function checkRegisterCode(code) {
     return response.data.data;
 }
 
+// POST /api/forgot-password: emails a link to set a new password (T-JM-125). The answer
+// is the same whether or not an account uses the email.
+export async function sendResetLink(email) {
+    await api.post("/forgot-password", { email }, { skipSessionRedirect: true });
+}
+
+// POST /api/reset-password: saves the new password with what the link holds. It signs
+// the account out everywhere, and nobody in.
+export async function resetPassword({ email, token, password, passwordConfirmation }) {
+    await api.post(
+        "/reset-password",
+        { email, token, password, passwordConfirmation },
+        { skipSessionRedirect: true },
+    );
+}
+
 // POST /api/user/email-code: emails a code to the signed-in user, or to another
 // email that corrects theirs, with their password. Returns { email }.
 export async function sendEmailCode({ email, currentPassword } = {}) {

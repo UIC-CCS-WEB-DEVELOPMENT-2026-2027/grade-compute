@@ -32,6 +32,9 @@ const LoginRegister = lazy(() =>
 );
 
 // What's new, open to everyone (T-JM-93)
+const ResetPassword = lazy(() =>
+    import("@/pages/auth/ResetPassword").then((m) => ({ default: m.ResetPassword })),
+);
 const Changelog = lazy(() => import("@/pages/Changelog").then((m) => ({ default: m.Changelog })));
 
 // Global Settings
@@ -128,6 +131,7 @@ const routes = createRoutesFromElements(
     <Route element={<AppLayout />} errorElement={<RethrowRouteError />}>
         {/* Public / Authentication */}
         <Route path="/" element={<LoginRegister />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/changelog" element={<Changelog />} />
 
         {/* Every role */}

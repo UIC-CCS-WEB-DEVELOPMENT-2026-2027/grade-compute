@@ -1,23 +1,18 @@
 import { useEffect } from "react";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import {
-    InputGroup,
-    InputGroupAddon,
-    InputGroupButton,
-    InputGroupInput,
-} from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import { AuthTextField, FieldErrorLine } from "@/features/auth/components/AuthTextField";
-import { ACCOUNT_ROLES, PASSWORD_REQUIREMENTS } from "@/features/auth/lib/accounts";
+import { AuthTextField } from "@/features/auth/components/AuthTextField";
+import { ForgotPassword } from "@/features/auth/components/ForgotPassword";
+import { PasswordField } from "@/features/auth/components/PasswordField";
+import { PasswordRequirements } from "@/features/auth/components/PasswordRequirements";
+import { ACCOUNT_ROLES } from "@/features/auth/lib/accounts";
 import { wakeHost } from "@/services/api";
 import documentIcon from "@/assets/document-icon.svg";
 import sparkle from "@/assets/decorative-sparkle.svg";
@@ -29,51 +24,6 @@ import { TryItHero } from "@/features/auth/components/TryItHero";
 import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
 
 const ROLE_LABELS = { student: "Student", professor: "Professor", parent: "Parent" };
-
-function PasswordField({ id, label, value, onChange, visible, onToggle, error, isRegister }) {
-    const toggleLabel =
-        (visible ? "Hide " : "Show ") +
-        (id === "confirmPassword" ? "confirmed password" : "password");
-    return (
-        <Field data-invalid={Boolean(error)} className="gap-1.5">
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <InputGroup>
-                <InputGroupInput
-                    id={id}
-                    name={id}
-                    required
-                    type={visible ? "text" : "password"}
-                    value={value}
-                    onChange={onChange}
-                    autoComplete={isRegister ? "new-password" : "current-password"}
-                    placeholder={
-                        id === "confirmPassword" ? "Confirm your password" : "Enter your password"
-                    }
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={error ? `${id}-error` : undefined}
-                />
-                <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                        size="icon-xs"
-                        className="relative tap:after:absolute tap:after:-inset-2.75"
-                        aria-label={toggleLabel}
-                        title={toggleLabel}
-                        aria-controls={id}
-                        aria-pressed={visible}
-                        onClick={onToggle}
-                    >
-                        {visible ? (
-                            <EyeOffIcon aria-hidden="true" />
-                        ) : (
-                            <EyeIcon aria-hidden="true" />
-                        )}
-                    </InputGroupButton>
-                </InputGroupAddon>
-            </InputGroup>
-            <FieldErrorLine id={id} error={error} />
-        </Field>
-    );
-}
 
 // One choice of a row of them, as a button with its radio.
 function RadioChoice({ value, label }) {
@@ -119,6 +69,10 @@ export function LoginRegister() {
         skipEmailCode,
         changeEmail,
         emailCode,
+        isForgotten,
+        openForgotten,
+        closeForgotten,
+        passwordSaved,
         changeAuthMode,
         clearFieldError,
         handleSubmit,
@@ -221,283 +175,298 @@ export function LoginRegister() {
                         ))}
                     </TabsList>
                     <TabsContent value={activeTab} className="flex-none type-body">
-                        <div
-                            className={cn(
-                                "animate-auth-content-enter motion-reduce:animate-auth-fade-in",
-                                isRegister ? "my-5" : "my-6",
-                            )}
-                            key={`intro-${activeTab}`}
-                        >
-                            <p className="m-0 mb-0.5 type-caption text-primary">
-                                {isRegister
-                                    ? "YOUR NEXT CHAPTER STARTS HERE"
-                                    : "GOOD TO SEE YOU AGAIN"}
-                            </p>
-                            <h2
-                                id="auth-title"
-                                ref={titleRef}
-                                tabIndex={-1}
-                                className="m-0 type-page-title text-foreground outline-none"
-                            >
-                                {step === "code"
-                                    ? "Check your email."
-                                    : isRegister
-                                      ? "Create your account."
-                                      : "Welcome back."}
-                            </h2>
-                            <p className="mt-1.5 type-small text-muted-foreground">
-                                {isRegister
-                                    ? "Set your goals. Build a stronger semester."
-                                    : "Your grades, goals, and next steps are waiting."}
-                            </p>
-                        </div>
-                        {step === "email" && (
-                            <RegisterEmailStep
-                                email={identifier}
-                                error={fieldErrors.identifier}
-                                onChange={changeIdentifier}
-                                message={errorMessage}
-                                onSubmit={handleSubmit}
-                                onSkip={skipEmailCode}
-                                pending={pending}
-                                isSlow={isSlow}
-                            />
-                        )}
-                        {step === "code" && (
-                            <EmailCodeForm {...emailCode}>
-                                <Button type="button" variant="link" onClick={changeEmail}>
-                                    Use another email
-                                </Button>
-                                <SkipEmailCode onSkip={skipEmailCode} />
-                            </EmailCodeForm>
-                        )}
-                        {(step === "login" || step === "details") && (
-                            <form
-                                key={activeTab}
-                                onSubmit={handleSubmit}
-                                noValidate
-                                className="animate-auth-content-enter animate-delay-50 motion-reduce:animate-auth-fade-in"
-                            >
-                                {isRegister && (
-                                    <RadioGroup
-                                        name="role"
-                                        aria-label="Account type"
-                                        value={registrationRole}
-                                        onValueChange={(role) => {
-                                            setRegistrationRole(role);
-                                            setErrorMessage("");
-                                        }}
-                                        className="mb-4 flex flex-wrap gap-2"
-                                    >
-                                        {ACCOUNT_ROLES.map((role) => (
-                                            <RadioChoice
-                                                key={role}
-                                                value={role}
-                                                label={ROLE_LABELS[role]}
-                                            />
-                                        ))}
-                                    </RadioGroup>
-                                )}
-                                {isRegister && registrationRole === "student" && (
-                                    <div className="mb-4 flex flex-col gap-1.5">
-                                        <p
-                                            id="view-question"
-                                            className="m-0 type-small font-semibold text-foreground"
-                                        >
-                                            How should your screens look?
-                                        </p>
-                                        <RadioGroup
-                                            name="view"
-                                            aria-labelledby="view-question"
-                                            aria-describedby="view-hint"
-                                            value={registrationView}
-                                            onValueChange={setRegistrationView}
-                                            className="flex flex-wrap gap-2"
-                                        >
-                                            <RadioChoice value="standard" label="Standard" />
-                                            <RadioChoice value="simple" label="Simple" />
-                                        </RadioGroup>
-                                        <p
-                                            id="view-hint"
-                                            className="m-0 type-small text-muted-foreground"
-                                        >
-                                            You can change this anytime in Settings.
-                                        </p>
-                                    </div>
-                                )}
-                                <div
-                                    className={isRegister ? "grid-cols-2 gap-3 md:grid" : undefined}
-                                >
-                                    {isRegister && (
-                                        <AuthTextField
-                                            id="fullName"
-                                            label="Full name"
-                                            error={fieldErrors.fullName}
-                                            value={fullName}
-                                            autoComplete="name"
-                                            maxLength={100}
-                                            onChange={(event) => {
-                                                setFullName(event.target.value);
-                                                clearFieldError("fullName");
-                                            }}
-                                            placeholder="Your full name"
-                                        />
-                                    )}
-                                    <AuthTextField
-                                        id="identifier"
-                                        label="Email"
-                                        error={fieldErrors.identifier}
-                                        type="email"
-                                        value={identifier}
-                                        autoComplete="username"
-                                        autoCapitalize="none"
-                                        spellCheck={false}
-                                        readOnly={isEmailConfirmed}
-                                        hint={isEmailConfirmed ? "✓ Confirmed" : undefined}
-                                        onChange={changeIdentifier}
-                                        placeholder="you@university.edu"
-                                    />
-                                </div>
-                                <PasswordField
-                                    id="password"
-                                    label="Password"
-                                    value={password}
-                                    isRegister={isRegister}
-                                    onChange={(event) => {
-                                        setPassword(event.target.value);
-                                        clearFieldError("password");
-                                        clearFieldError("confirmPassword");
-                                    }}
-                                    visible={showPassword}
-                                    onToggle={() => setShowPassword((value) => !value)}
-                                    error={fieldErrors.password}
-                                />
-                                {isRegister && (
-                                    <PasswordField
-                                        id="confirmPassword"
-                                        label="Confirm password"
-                                        value={confirmPassword}
-                                        isRegister
-                                        onChange={(event) => {
-                                            setConfirmPassword(event.target.value);
-                                            clearFieldError("confirmPassword");
-                                        }}
-                                        visible={showConfirmPassword}
-                                        onToggle={() => setShowConfirmPassword((value) => !value)}
-                                        error={fieldErrors.confirmPassword}
-                                    />
-                                )}
-                                {waitsWithProfessorCode && (
-                                    <p className="m-0 mb-4 type-small text-muted-foreground">
-                                        Have a professor code from your school? Confirm your email,
-                                        then add the code in Settings.
-                                    </p>
-                                )}
-                                {asksProfessorCode && (
-                                    <AuthTextField
-                                        id="professorCode"
-                                        label="Professor code (optional)"
-                                        required={false}
-                                        error={fieldErrors.professorCode}
-                                        hint="Your school gives you this code. You can also add it later in Settings."
-                                        value={professorCode}
-                                        autoComplete="off"
-                                        autoCapitalize="none"
-                                        spellCheck={false}
-                                        onChange={(event) => {
-                                            setProfessorCode(event.target.value);
-                                            clearFieldError("professorCode");
-                                        }}
-                                    />
-                                )}
+                        {isForgotten ? (
+                            <ForgotPassword initialEmail={identifier} onBack={closeForgotten} />
+                        ) : (
+                            <>
                                 <div
                                     className={cn(
-                                        "mb-2.5 empty:hidden",
-                                        isRegister && "mb-1.5 min-h-7.5",
+                                        "animate-auth-content-enter motion-reduce:animate-auth-fade-in",
+                                        isRegister ? "my-5" : "my-6",
                                     )}
+                                    key={`intro-${activeTab}`}
                                 >
-                                    {isRegister && !errorMessage && (
-                                        <ul
-                                            className="m-0 grid grid-cols-2 gap-x-2.5 gap-y-0.5 p-0 type-small"
-                                            aria-label="Password requirements"
-                                        >
-                                            {PASSWORD_REQUIREMENTS.map((requirement) => (
-                                                <li
-                                                    key={requirement.label}
-                                                    className={cn(
-                                                        "transition-colors",
-                                                        requirement.test(password)
-                                                            ? "text-success"
-                                                            : showPasswordHints
-                                                              ? "text-destructive"
-                                                              : "text-muted-foreground",
-                                                    )}
-                                                >
-                                                    <span aria-hidden="true">
-                                                        {requirement.test(password)
-                                                            ? "✓"
-                                                            : showPasswordHints
-                                                              ? "×"
-                                                              : "·"}
-                                                    </span>{" "}
-                                                    {requirement.label}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                    {errorMessage && (
-                                        <Alert variant="destructive">
-                                            <AlertDescription className="text-destructive">
-                                                {errorMessage}
-                                            </AlertDescription>
-                                        </Alert>
-                                    )}
+                                    <p className="m-0 mb-0.5 type-caption text-primary">
+                                        {isRegister
+                                            ? "YOUR NEXT CHAPTER STARTS HERE"
+                                            : "GOOD TO SEE YOU AGAIN"}
+                                    </p>
+                                    <h2
+                                        id="auth-title"
+                                        ref={titleRef}
+                                        tabIndex={-1}
+                                        className="m-0 type-page-title text-foreground outline-none"
+                                    >
+                                        {step === "code"
+                                            ? "Check your email."
+                                            : isRegister
+                                              ? "Create your account."
+                                              : "Welcome back."}
+                                    </h2>
+                                    <p className="mt-1.5 type-small text-muted-foreground">
+                                        {isRegister
+                                            ? "Set your goals. Build a stronger semester."
+                                            : "Your grades, goals, and next steps are waiting."}
+                                    </p>
                                 </div>
-                                <Button
-                                    type="submit"
-                                    size="lg"
-                                    className="w-full"
-                                    disabled={pending}
-                                >
-                                    {pending && (
-                                        <Spinner data-icon="inline-start" aria-hidden="true" />
+                                {passwordSaved && (
+                                    <Alert role="status" className="mb-4">
+                                        <AlertDescription className="text-foreground">
+                                            Your password is changed. Log in with your new password.
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                                {step === "email" && (
+                                    <RegisterEmailStep
+                                        email={identifier}
+                                        error={fieldErrors.identifier}
+                                        onChange={changeIdentifier}
+                                        message={errorMessage}
+                                        onSubmit={handleSubmit}
+                                        onSkip={skipEmailCode}
+                                        pending={pending}
+                                        isSlow={isSlow}
+                                    />
+                                )}
+                                {step === "code" && (
+                                    <EmailCodeForm {...emailCode}>
+                                        <Button type="button" variant="link" onClick={changeEmail}>
+                                            Use another email
+                                        </Button>
+                                        <SkipEmailCode onSkip={skipEmailCode} />
+                                    </EmailCodeForm>
+                                )}
+                                {(step === "login" || step === "details") && (
+                                    <form
+                                        key={activeTab}
+                                        onSubmit={handleSubmit}
+                                        noValidate
+                                        className="animate-auth-content-enter animate-delay-50 motion-reduce:animate-auth-fade-in"
+                                    >
+                                        {isRegister && (
+                                            <RadioGroup
+                                                name="role"
+                                                aria-label="Account type"
+                                                value={registrationRole}
+                                                onValueChange={(role) => {
+                                                    setRegistrationRole(role);
+                                                    setErrorMessage("");
+                                                }}
+                                                className="mb-4 flex flex-wrap gap-2"
+                                            >
+                                                {ACCOUNT_ROLES.map((role) => (
+                                                    <RadioChoice
+                                                        key={role}
+                                                        value={role}
+                                                        label={ROLE_LABELS[role]}
+                                                    />
+                                                ))}
+                                            </RadioGroup>
+                                        )}
+                                        {isRegister && registrationRole === "student" && (
+                                            <div className="mb-4 flex flex-col gap-1.5">
+                                                <p
+                                                    id="view-question"
+                                                    className="m-0 type-small font-semibold text-foreground"
+                                                >
+                                                    How should your screens look?
+                                                </p>
+                                                <RadioGroup
+                                                    name="view"
+                                                    aria-labelledby="view-question"
+                                                    aria-describedby="view-hint"
+                                                    value={registrationView}
+                                                    onValueChange={setRegistrationView}
+                                                    className="flex flex-wrap gap-2"
+                                                >
+                                                    <RadioChoice
+                                                        value="standard"
+                                                        label="Standard"
+                                                    />
+                                                    <RadioChoice value="simple" label="Simple" />
+                                                </RadioGroup>
+                                                <p
+                                                    id="view-hint"
+                                                    className="m-0 type-small text-muted-foreground"
+                                                >
+                                                    You can change this anytime in Settings.
+                                                </p>
+                                            </div>
+                                        )}
+                                        <div
+                                            className={
+                                                isRegister ? "grid-cols-2 gap-3 md:grid" : undefined
+                                            }
+                                        >
+                                            {isRegister && (
+                                                <AuthTextField
+                                                    id="fullName"
+                                                    label="Full name"
+                                                    error={fieldErrors.fullName}
+                                                    value={fullName}
+                                                    autoComplete="name"
+                                                    maxLength={100}
+                                                    onChange={(event) => {
+                                                        setFullName(event.target.value);
+                                                        clearFieldError("fullName");
+                                                    }}
+                                                    placeholder="Your full name"
+                                                />
+                                            )}
+                                            <AuthTextField
+                                                id="identifier"
+                                                label="Email"
+                                                error={fieldErrors.identifier}
+                                                type="email"
+                                                value={identifier}
+                                                autoComplete="username"
+                                                autoCapitalize="none"
+                                                spellCheck={false}
+                                                readOnly={isEmailConfirmed}
+                                                hint={isEmailConfirmed ? "✓ Confirmed" : undefined}
+                                                onChange={changeIdentifier}
+                                                placeholder="you@university.edu"
+                                            />
+                                        </div>
+                                        <PasswordField
+                                            id="password"
+                                            label="Password"
+                                            value={password}
+                                            isNew={isRegister}
+                                            onChange={(event) => {
+                                                setPassword(event.target.value);
+                                                clearFieldError("password");
+                                                clearFieldError("confirmPassword");
+                                            }}
+                                            visible={showPassword}
+                                            onToggle={() => setShowPassword((value) => !value)}
+                                            error={fieldErrors.password}
+                                        />
+                                        {!isRegister && (
+                                            <Button
+                                                type="button"
+                                                variant="link"
+                                                className="relative -mt-3 mb-3 h-auto p-0 type-small font-normal tap:after:absolute tap:after:-inset-x-1 tap:after:-inset-y-3"
+                                                onClick={openForgotten}
+                                            >
+                                                Forgot password?
+                                            </Button>
+                                        )}
+                                        {isRegister && (
+                                            <PasswordField
+                                                id="confirmPassword"
+                                                label="Confirm password"
+                                                value={confirmPassword}
+                                                isNew
+                                                onChange={(event) => {
+                                                    setConfirmPassword(event.target.value);
+                                                    clearFieldError("confirmPassword");
+                                                }}
+                                                visible={showConfirmPassword}
+                                                onToggle={() =>
+                                                    setShowConfirmPassword((value) => !value)
+                                                }
+                                                error={fieldErrors.confirmPassword}
+                                            />
+                                        )}
+                                        {waitsWithProfessorCode && (
+                                            <p className="m-0 mb-4 type-small text-muted-foreground">
+                                                Have a professor code from your school? Confirm your
+                                                email, then add the code in Settings.
+                                            </p>
+                                        )}
+                                        {asksProfessorCode && (
+                                            <AuthTextField
+                                                id="professorCode"
+                                                label="Professor code (optional)"
+                                                required={false}
+                                                error={fieldErrors.professorCode}
+                                                hint="Your school gives you this code. You can also add it later in Settings."
+                                                value={professorCode}
+                                                autoComplete="off"
+                                                autoCapitalize="none"
+                                                spellCheck={false}
+                                                onChange={(event) => {
+                                                    setProfessorCode(event.target.value);
+                                                    clearFieldError("professorCode");
+                                                }}
+                                            />
+                                        )}
+                                        <div
+                                            className={cn(
+                                                "mb-2.5 empty:hidden",
+                                                isRegister && "mb-1.5 min-h-7.5",
+                                            )}
+                                        >
+                                            {isRegister && !errorMessage && (
+                                                <PasswordRequirements
+                                                    password={password}
+                                                    showMissing={showPasswordHints}
+                                                />
+                                            )}
+                                            {errorMessage && (
+                                                <Alert variant="destructive">
+                                                    <AlertDescription className="text-destructive">
+                                                        {errorMessage}
+                                                    </AlertDescription>
+                                                </Alert>
+                                            )}
+                                        </div>
+                                        <Button
+                                            type="submit"
+                                            size="lg"
+                                            className="w-full"
+                                            disabled={pending}
+                                        >
+                                            {pending && (
+                                                <Spinner
+                                                    data-icon="inline-start"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                            {pending
+                                                ? isRegister
+                                                    ? "Creating account…"
+                                                    : "Logging in…"
+                                                : isRegister
+                                                  ? "Create account"
+                                                  : "Log In"}
+                                        </Button>
+                                        <ServerStartingNotice
+                                            show={isSlow}
+                                            className="m-0 mt-2 text-center"
+                                        />
+                                    </form>
+                                )}
+                                <p
+                                    className={cn(
+                                        "m-0 text-center type-small text-muted-foreground",
+                                        isRegister ? "mt-2" : "mt-3",
                                     )}
-                                    {pending
-                                        ? isRegister
-                                            ? "Creating account…"
-                                            : "Logging in…"
-                                        : isRegister
-                                          ? "Create account"
-                                          : "Log In"}
-                                </Button>
-                                <ServerStartingNotice
-                                    show={isSlow}
-                                    className="m-0 mt-2 text-center"
-                                />
-                            </form>
-                        )}
-                        <p
-                            className={cn(
-                                "m-0 text-center type-small text-muted-foreground",
-                                isRegister ? "mt-2" : "mt-3",
-                            )}
-                        >
-                            {isRegister ? "Already have an account? " : "New to CompUGrade? "}
-                            <Button
-                                variant="link"
-                                className="relative h-auto p-0 type-small font-normal tap:after:absolute tap:after:-inset-x-1 tap:after:-inset-y-3"
-                                onClick={() => changeAuthMode(isRegister ? "login" : "register")}
-                            >
-                                {isRegister ? "Log in" : "Create an account"}
-                            </Button>
-                        </p>
-                        {!isRegister && (
-                            <p className="m-0 mt-3.5 border-t border-border pt-2.5 text-center type-small text-muted-foreground">
-                                Demo student: ysa@student.edu
-                                <span className="block text-primary">
-                                    Password: <strong className="font-normal">password123</strong>
-                                </span>
-                            </p>
+                                >
+                                    {isRegister
+                                        ? "Already have an account? "
+                                        : "New to CompUGrade? "}
+                                    <Button
+                                        variant="link"
+                                        className="relative h-auto p-0 type-small font-normal tap:after:absolute tap:after:-inset-x-1 tap:after:-inset-y-3"
+                                        onClick={() =>
+                                            changeAuthMode(isRegister ? "login" : "register")
+                                        }
+                                    >
+                                        {isRegister ? "Log in" : "Create an account"}
+                                    </Button>
+                                </p>
+                                {!isRegister && (
+                                    <p className="m-0 mt-3.5 border-t border-border pt-2.5 text-center type-small text-muted-foreground">
+                                        Demo student: ysa@student.edu
+                                        <span className="block text-primary">
+                                            Password:{" "}
+                                            <strong className="font-normal">password123</strong>
+                                        </span>
+                                    </p>
+                                )}
+                            </>
                         )}
                     </TabsContent>
                 </Tabs>
