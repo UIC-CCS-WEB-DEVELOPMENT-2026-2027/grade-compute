@@ -1619,7 +1619,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-185 · Steady focus check in the class invitations test
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_test-steady-invitations
 - Areas: subjects (`frontend/src/features/subjects/components/ClassInvitations.test.jsx`). Test only: the app doesn't change
 - Spec: none; owner request, 2026-12-30. "says who invited the student to which class, and joins after a review" sometimes fails when the CPU is busy: it reads which element has the focus before it waits for "You joined Data Structures." to appear
 - Done when: the test waits for the message first and then for the focus on it; no other test reads the focus before a wait; the full `npm test` passes three runs in a row
