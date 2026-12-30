@@ -1201,7 +1201,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-198 · The class record's chosen cell shows its border
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_fix-record-chosen-cell
+- State: done in PR #378
 - Areas: professor (`frontend/src/features/professor/components/RecordGrid.jsx`); tooling (`frontend/e2e/professor.spec.js`)
 - Spec: none: `spec/roles/professor.md` §11 already says the chosen cell has a thick border. Found on 2026-12-30: the cell's `outline-none` cancels it. Step 1 of `docs/proposals/class-record-upgrade-plan.md` (owner approved, 2026-12-30)
 - Done when: the chosen cell has a 2px border in the primary colour, and an end-to-end test checks it
