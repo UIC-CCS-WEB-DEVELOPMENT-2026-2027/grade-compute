@@ -1,6 +1,6 @@
 // The class record's keyboard shortcuts (spec/roles/professor.md §11,
-// T-JM-96): a popover from the toolbar, also opened with Ctrl+/ as in Google
-// Sheets. It replaces the paragraph of keys that sat under the old toolbar.
+// T-JM-96): a popover from the bar, also opened with Ctrl+/ as in Google
+// Sheets, which works while the bar is hidden too (T-JM-201).
 import { KeyboardIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -16,7 +16,7 @@ const GROUPS = [
             ["Ctrl + Home, Ctrl + End", "The sheet's first score or last cell"],
             ["Page Up, Page Down", "A screen up or down"],
             ["Tab, Shift + Tab", "The next or previous cell you type into"],
-            ["F6", "Between the toolbar, the cell bar, the sheet and the status bar"],
+            ["F6", "Between the toolbar, its cell field, the sheet and the status bar"],
         ],
     ],
     [
@@ -54,21 +54,42 @@ const GROUPS = [
             ["Ctrl + Z", "Undo"],
             ["Ctrl + Y, Ctrl + Shift + Z", "Redo"],
             ["Ctrl + S", "Save"],
+            ["Ctrl + Shift + F", "Hide or show the toolbar"],
             ["Shift + F10", "The cell's or heading's menu"],
         ],
     ],
 ];
 
-// open and onOpenChange: the popover, which Ctrl+/ also opens.
-export function RecordShortcutsHelp({ open, onOpenChange }) {
+// open and onOpenChange: the popover, which Ctrl+/ also opens. withButton:
+// false while the bar is hidden: then only the keys open it, from where this is.
+export function RecordShortcutsHelp({ open, onOpenChange, withButton = true }) {
     return (
         <Popover open={open} onOpenChange={onOpenChange}>
-            <PopoverTrigger
-                render={<Button type="button" variant="ghost" aria-label="Keyboard shortcuts" />}
+            {withButton ? (
+                <PopoverTrigger
+                    render={
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Keyboard shortcuts"
+                            title="Keyboard shortcuts"
+                        />
+                    }
+                >
+                    <KeyboardIcon aria-hidden="true" />
+                </PopoverTrigger>
+            ) : (
+                <PopoverTrigger
+                    nativeButton={false}
+                    tabIndex={-1}
+                    render={<span aria-hidden="true" className="invisible absolute inset-0" />}
+                />
+            )}
+            <PopoverContent
+                align={withButton ? "end" : "start"}
+                className="max-h-picker-list w-80 overflow-y-auto"
             >
-                <KeyboardIcon aria-hidden="true" />
-            </PopoverTrigger>
-            <PopoverContent align="end" className="max-h-picker-list w-80 overflow-y-auto">
                 <p className="m-0 font-semibold">Keyboard shortcuts</p>
                 <p className="m-0 text-muted-foreground">On a Mac, ⌘ instead of Ctrl.</p>
                 {GROUPS.map(([title, keys]) => (

@@ -1,4 +1,4 @@
-// The menu that starts the class record's toolbar in full screen
+// The class's menu in the class record's bar in full screen
 // (spec/roles/professor.md §11, T-JM-96), where the class's tabs aren't in
 // sight: it names the class and opens its other parts.
 import { memo } from "react";
@@ -29,13 +29,17 @@ export const ClassPartsMenu = memo(function ClassPartsMenu({ subjectCode, sectio
                     <Button
                         type="button"
                         variant="ghost"
-                        className="shrink-0 font-semibold"
+                        size="sm"
+                        // On a phone a long code is cut short before a button is.
+                        className="min-w-0 shrink"
                         aria-label={`${subjectCode} ${section}: the class's parts`}
                     />
                 }
             >
-                {subjectCode}
-                <span className="hidden lg:inline"> · {section}</span>
+                <span className="truncate">
+                    {subjectCode}
+                    <span className="hidden lg:inline"> · {section}</span>
+                </span>
                 <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-auto">

@@ -7,6 +7,10 @@
 export const CELL = "h-record-row border-r border-b border-border px-2 whitespace-nowrap";
 // A name, or a heading over the names: it stays in view on the left.
 export const NAME_CELL = "sticky left-0 z-10 truncate bg-muted text-left";
+// Room beside "Student" for the button that shows the bar again (RecordCorner).
+export const CORNER_ROOM = "pl-11 tap:pl-13";
+// In a corner more than one row high, "Student" is level with that button.
+export const CORNER_TOP = "pt-2.5 align-top tap:pt-3.5";
 // A value the record works out, on a fainter grey than the headings.
 export const COMPUTED_CELL = "bg-record-calm text-record-muted-foreground";
 // How wide the names are.

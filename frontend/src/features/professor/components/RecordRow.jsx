@@ -24,7 +24,7 @@ const isWord = ({ kind, source }) =>
 // readers. chosen: the chosen cell's column, or null when it's in another row;
 // tabStop: likewise for the cell Tab reaches. from, to: the selected block's
 // first and last column here, or -1. editor: the chosen cell's text box, or
-// null. draft: what's being typed for it in the cell bar, or null.
+// null. draft: what's being typed for it in the bar, or null.
 export const RecordRow = memo(function RecordRow({
     layout,
     row,

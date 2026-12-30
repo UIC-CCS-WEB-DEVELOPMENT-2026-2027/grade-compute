@@ -12,6 +12,8 @@ import { cellKind, isEditable, sameCell } from "@/features/professor/lib/recordG
 import {
     CELL,
     COMPUTED_CELL,
+    CORNER_ROOM,
+    CORNER_TOP,
     GROUP_LINE,
     GROUP_NAME,
     NAME_CELL,
@@ -56,7 +58,8 @@ function MenuButton({ menu, label, payload, always = false, className }) {
 }
 
 // The groups' rows, one for each level of the rule. columns: getSheetColumns.
-const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, menu }) {
+// corner: null, or what stands over "Student" (RecordHeadings').
+const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, menu, corner }) {
     const { depth, computedCollapsed } = columns;
     const placeOf = (test) => layout.columns.findIndex(test) + 1;
     const attendance = layout.columns.filter(isAttendance).length;
@@ -69,9 +72,16 @@ const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, men
                     rowSpan={depth}
                     aria-colindex={1}
                     aria-sort={sortedBy(sortBy, "name")}
-                    className={cn(CELL, NAME_CELL, "z-30 font-semibold")}
+                    className={cn(
+                        CELL,
+                        NAME_CELL,
+                        "z-30 font-semibold",
+                        corner && CORNER_ROOM,
+                        corner && depth > 1 && CORNER_TOP,
+                    )}
                 >
-                    Student
+                    {/* On a phone there's no room for it beside Save. */}
+                    <span className={cn(corner === "save" && "max-sm:sr-only")}>Student</span>
                 </th>
             )}
             {groups.map((group) => (
@@ -238,7 +248,8 @@ const HeadingCell = memo(function HeadingCell({
 // layout: getGridLayout. columns: getSheetColumns. headings: getHeadingCells.
 // parts: the columns to draw (getColumnSegments). colors: each criterion's
 // colour number. sortBy: the sort the rows were last put in, or null. menu: the
-// sheet's menu handle. focus, tabStop, bounds, editor and draft: RecordGrid's.
+// sheet's menu handle. focus, tabStop, bounds, editor, draft and corner:
+// RecordGrid's.
 export function RecordHeadings({
     layout,
     columns,
@@ -252,6 +263,7 @@ export function RecordHeadings({
     bounds,
     editor,
     draft,
+    corner,
 }) {
     const headerRows = layout.rows.filter((row) => row === "items" || row === "title");
     const sortOf = (column) => {
@@ -266,6 +278,7 @@ export function RecordHeadings({
                 colors={colors}
                 sortBy={sortBy}
                 menu={menu}
+                corner={corner}
             />
             {headerRows.map((row, place) => (
                 <tr key={row} aria-rowindex={columns.depth + place + 1}>

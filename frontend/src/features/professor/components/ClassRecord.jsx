@@ -1,10 +1,11 @@
 // A class's Class record tab (spec/roles/professor.md §5, §9, §10, §11,
 // T-JM-86, T-JM-87, T-JM-96), laid out like the professor's own grading
 // sheets: a sheet per grading period (?term=) and a Summary sheet
-// (?term=summary), worked like a spreadsheet. From the top: the toolbar, the
-// cell bar (where the chosen cell is, and its value), the sheet, and the
-// status bar with the sheet tabs, the messages and the selection's Count, Sum
-// and Average. A cell is chosen first and edited second (RecordGrid); the
+// (?term=summary), worked like a spreadsheet. From the top: the bar (Save and
+// the other buttons, where the chosen cell is and its value), which can be
+// hidden (T-JM-201), the sheet, and the status bar with the sheet tabs, the
+// messages, the selection's Count, Sum and Average, and the reason for changing
+// a saved score. A cell is chosen first and edited second (RecordGrid); the
 // selection is kept per sheet by student and column; sorting happens once.
 // Tasks and sessions are added with their + columns, and changed, edited and
 // deleted in place, all as unsaved changes that one Save stores, all or none,
@@ -36,12 +37,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassPartsMenu } from "@/features/professor/components/ClassPartsMenu";
-import { RecordCellBar } from "@/features/professor/components/RecordCellBar";
+import { RecordBar } from "@/features/professor/components/RecordBar";
+import { RecordCorner } from "@/features/professor/components/RecordCorner";
 import { RecordDialogs } from "@/features/professor/components/RecordDialogs";
 import { RecordGrid } from "@/features/professor/components/RecordGrid";
 import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
 import { RecordSummary } from "@/features/professor/components/RecordSummary";
-import { RecordToolbar } from "@/features/professor/components/RecordToolbar";
 import { useRecordRows } from "@/features/professor/hooks/useRecordRows";
 import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
@@ -70,6 +71,7 @@ import {
     mapRecordErrors,
     formatCopy,
     parsePaste,
+    plural,
     restoreTask,
 } from "@/features/professor/lib/record";
 import { getAddLabel, getHeadingCells, getNextTitle } from "@/features/professor/lib/recordCells";
@@ -131,6 +133,7 @@ import {
 
 const ITEMS_ROW_KEY = "compugrade-record-items-row";
 const COLLAPSED_KEY = "compugrade-record-collapsed";
+const BAR_KEY = "compugrade-record-bar";
 const ZERO_NOTE = "This rule already counts empty tasks as 0.";
 const READ_ONLY = "This column is worked out from the scores.";
 const NO_OUTCOMES_CLOSED = "No course outcomes.";
@@ -154,8 +157,6 @@ const CHANGED_CELL = "This was changed since you opened it";
 const NO_ERRORS = { tasks: {}, cells: {}, sessions: {}, marks: {} };
 const NO_ATTENDANCE_ERRORS = { sessions: {}, marks: {} };
 const NONE = [];
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The class's tasks (or sessions) with the ones a save answered, and without
 // the ones it deleted, until they're read again.
@@ -236,6 +237,23 @@ function UnsavedReport({ count, onChange }) {
         startTransition(() => onChange(count));
     }, [count, onChange]);
     return null;
+}
+
+// Puts the focus on the first thing in an area that takes it, passing what the
+// screen's width hides. Says whether anything did.
+function focusFirst(area) {
+    const found = area?.querySelectorAll("button:not([disabled]), input, [tabindex='0']") ?? [];
+    return [...found].some((item) => {
+        item.focus();
+        return document.activeElement === item;
+    });
+}
+
+// Puts the focus on the sheet's chosen cell, without scrolling to it. The
+// Summary sheet has none, so there it goes to the button that hides the bar.
+function focusSheet(sheetArea, barArea) {
+    const cell = sheetArea?.querySelector('[role="grid"] [tabindex="0"]');
+    (cell ?? barArea?.querySelector("[data-bar-toggle]"))?.focus({ preventScroll: true });
 }
 
 // schoolClass: the class, with its rule, tasks and course outcomes.
@@ -342,12 +360,14 @@ function LoadedRecord({
     const [dialog, setDialog] = useState(null);
     const [itemsRow, setItemsRow] = useStoredChoice(ITEMS_ROW_KEY, ["above", "below"]);
     const [collapsed, toggleCollapsed] = useStoredSet(COLLAPSED_KEY);
+    const [bar, setBar] = useStoredChoice(BAR_KEY, ["shown", "hidden"]);
+    const isBarHidden = bar === "hidden";
     // Undo and redo (T-JM-88): the edits before each change, and those undone.
     const [past, setPast] = useState([]);
     const [future, setFuture] = useState([]);
     // The grid (T-JM-96): each sheet's selection, kept by student and column;
     // the cell being edited ({ cell, text, mode, bar }: bar when typed in the
-    // cell bar); each sheet's one-off row order and the sort that gave it.
+    // bar's field); each sheet's one-off row order and the sort that gave it.
     const [selections, setSelections] = useState({});
     const [cellEdit, setCellEdit] = useState(null);
     const [orders, setOrders] = useState({});
@@ -356,11 +376,15 @@ function LoadedRecord({
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [extendNext, setExtendNext] = useState(false);
     const [announcement, setAnnouncement] = useState("");
-    const toolbarRef = useRef(null);
-    const cellBarRef = useRef(null);
+    // The bar, or the sheet's corner while it's hidden; the bar's cell part.
+    const barRef = useRef(null);
+    const barCellRef = useRef(null);
+    const barInputRef = useRef(null);
     const sheetRef = useRef(null);
     const statusRef = useRef(null);
-    const cellBarInputRef = useRef(null);
+    // How the bar was last hidden or shown, until the focus is put right.
+    const barToggled = useRef(null);
+    const hadChanges = useRef(false);
     // Closing or reloading the tab with unsaved changes asks first (the browser's question).
     const dirty =
         Object.keys(edits.tasks).length +
@@ -480,6 +504,33 @@ function LoadedRecord({
     );
     const changeCount = countChanges(payload);
     unsaved.count = changeCount;
+
+    // Hiding or showing the bar takes its button away with it. After a click
+    // the typing goes on in the chosen cell; after a key the focus stays on the
+    // button. What still shows keeps the focus, such as a cell being typed into.
+    useEffect(() => {
+        const how = barToggled.current;
+        barToggled.current = null;
+        if (!how) return;
+        const active = document.activeElement;
+        // The bar's field is still on the page where a computer's screen hides it.
+        const isFieldGone =
+            barCellRef.current?.contains(active) && active.getClientRects().length === 0;
+        if (active && active !== document.body && !isFieldGone) return;
+        const button = how.byKey && barRef.current?.querySelector("[data-bar-toggle]");
+        if (button) button.focus();
+        else focusSheet(sheetRef.current, barRef.current);
+    }, [isBarHidden]);
+
+    // Once everything is saved, the corner's Save and the reason go, and the
+    // focus with them.
+    useEffect(() => {
+        if (hadChanges.current && !changeCount && document.activeElement === document.body) {
+            focusSheet(sheetRef.current, barRef.current);
+        }
+        hadChanges.current = changeCount > 0;
+    }, [changeCount]);
+
     // How many changes each score has, and which have a question that waits (§16).
     const changeCounts = useMemo(() => {
         const counts = new Map();
@@ -800,7 +851,7 @@ function LoadedRecord({
         return ` So will ${countQuestions(count)} from your students.`;
     }
 
-    // Where a cell is, for the cell bar's first line.
+    // Where a cell is, for the bar.
     function placeOf(cell) {
         if (!cell) return null;
         const column = columnOf(cell.column);
@@ -962,7 +1013,7 @@ function LoadedRecord({
             const whole = columnSelection(layout, cell.column);
             select(whole ? { anchor: whole.anchor, focus: cell } : { anchor: cell, focus: cell });
         } else if (action === "readonly") setStatus(READ_ONLY);
-        else if (action === "editInBar") cellBarInputRef.current?.focus();
+        else if (action === "editInBar") barInputRef.current?.focus();
     }
 
     // A heading's menu (the ▾, right-click, Shift+F10).
@@ -1272,7 +1323,8 @@ function LoadedRecord({
     }
 
     // Keys for the whole record: undo and redo (except in a field outside the
-    // sheet, which undoes its own typing), Ctrl+S, Ctrl+/, Esc and F6.
+    // sheet, which undoes its own typing), Ctrl+S, Ctrl+/, Ctrl+Shift+F, Esc
+    // and F6.
     function handleRecordKeys(event) {
         const ctrl = event.ctrlKey || event.metaKey;
         const key = event.key.toLowerCase();
@@ -1302,12 +1354,17 @@ function LoadedRecord({
             }
             // Keep the cell first, then save once the record has it.
             commitEdit(null);
-            requestAnimationFrame(() => toolbarRef.current?.querySelector("[data-save]")?.click());
+            requestAnimationFrame(() => barRef.current?.querySelector("[data-save]")?.click());
             return;
         }
         if (key === "/") {
             event.preventDefault();
             setShortcutsOpen((open) => !open);
+            return;
+        }
+        if (key === "f" && event.shiftKey) {
+            event.preventDefault();
+            toggleBar();
             return;
         }
         const field = event.target.closest?.("input, textarea, select, [contenteditable]");
@@ -1321,23 +1378,38 @@ function LoadedRecord({
         }
     }
 
-    // F6: the toolbar, the cell bar, the sheet and the status bar in turn.
-    function moveBetweenAreas(step) {
-        const areas = [toolbarRef, cellBarRef, sheetRef, statusRef]
-            .map((ref) => ref.current)
-            .filter(Boolean);
-        const at = areas.findIndex((area) => area.contains(document.activeElement));
-        const next = areas[(at + step + areas.length) % areas.length];
-        const target =
-            next === sheetRef.current
-                ? next.querySelector('[role="grid"] [tabindex="0"]')
-                : next.querySelector("button:not([disabled]), input, [tabindex='0']");
-        target?.focus();
+    function toggleBar({ byKey = false } = {}) {
+        // What was typed in the bar's field is kept as the field goes.
+        if (cellEdit?.bar) commitEdit(null);
+        barToggled.current = { byKey };
+        setBar(isBarHidden ? "shown" : "hidden");
     }
 
-    const cellBarCell = isTerm ? focus : null;
-    const cellBarEditable = Boolean(cellBarCell) && isEditable(layout, cellBarCell);
-    // On phones the reason shows while the save changes a saved score.
+    // F6: the bar's buttons, its cell, the sheet and the status bar in turn,
+    // passing what's hidden.
+    function moveBetweenAreas(step) {
+        const areas = [barRef, barCellRef, sheetRef, statusRef]
+            .map((ref) => ref.current)
+            .filter(Boolean);
+        // The last one, because the bar holds its cell part.
+        const at = areas.findLastIndex((area) => area.contains(document.activeElement));
+        const from = at === -1 && step === -1 ? 0 : at;
+        for (let moves = 1; moves <= areas.length; moves += 1) {
+            const next = areas[(from + step * moves + areas.length * 2) % areas.length];
+            const cell =
+                next === sheetRef.current && next.querySelector('[role="grid"] [tabindex="0"]');
+            if (cell) {
+                cell.focus();
+                return;
+            }
+            if (focusFirst(next)) return;
+        }
+    }
+
+    const barCell = isTerm ? focus : null;
+    const barCellKind = barCell && cellKind(layout, barCell);
+    const isBarCellEditable = Boolean(barCell) && isEditable(layout, barCell);
+    // The reason shows while the save changes a saved score (§5).
     const reasonShown = payload.scores.some(
         (score) => (savedCells[cellKey(score.enrolmentId, score.taskId)]?.saved ?? null) !== null,
     );
@@ -1357,6 +1429,7 @@ function LoadedRecord({
     // choosing a cell or typing doesn't draw those parts again.
     const act = useStableHandlers({
         save: handleSave,
+        toggleBar,
         askToDiscard: () => setDialog({ kind: "discard" }),
         discard,
         undo,
@@ -1401,6 +1474,7 @@ function LoadedRecord({
         () => ({ open: shortcutsOpen, onOpenChange: setShortcutsOpen }),
         [shortcutsOpen],
     );
+    const canSave = !readOnly && (changeCount > 0 || save.pending);
     const fullScreenToggle = useMemo(
         () => ({ on: fullScreen, onToggle: act.toggleFullScreen }),
         [fullScreen, act],
@@ -1421,179 +1495,221 @@ function LoadedRecord({
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2" onKeyDown={handleRecordKeys}>
             <UnsavedReport count={changeCount} onChange={onUnsavedChange} />
-            <div ref={toolbarRef}>
-                <RecordToolbar
-                    changeCount={changeCount}
-                    saving={save.pending}
-                    onSave={act.save}
-                    reason={reason}
-                    onReasonChange={setReason}
-                    reasonId={`reason-${schoolClass.id}`}
-                    reasonShown={reasonShown}
-                    onDiscard={act.askToDiscard}
-                    canUndo={past.length > 0}
-                    onUndo={act.undo}
-                    canRedo={future.length > 0}
-                    onRedo={act.redo}
-                    cellTools={cellTools}
-                    itemsRow={itemsRow}
-                    onItemsRow={act.placeItemsRow}
-                    shortcuts={shortcuts}
-                    lead={classMenu}
-                    readOnly={readOnly}
-                    fullScreen={fullScreenToggle}
-                />
-            </div>
-            <ServerStartingNotice show={save.isSlow} className="m-0" />
-            {isTerm && (
-                <div ref={cellBarRef}>
-                    <RecordCellBar
-                        inputId={`cell-bar-${schoolClass.id}`}
-                        place={placeOf(cellBarCell)}
-                        value={
-                            cellEdit && sameCell(cellEdit.cell, cellBarCell)
-                                ? cellEdit.text
-                                : cellBarCell
-                                  ? read(cellBarCell)
-                                  : ""
-                        }
-                        editable={cellBarEditable}
-                        type={
-                            cellBarCell && cellKind(layout, cellBarCell) === "date"
-                                ? "date"
-                                : "text"
-                        }
-                        selectedCount={blockSize}
-                        stats={stats}
-                        changes={cellBarCell ? historyOf(cellBarCell) : 0}
-                        onChange={(text) =>
-                            setCellEdit({ cell: cellBarCell, text, mode: "edit", bar: true })
-                        }
-                        onEnter={(shift) => commitEdit(enterFrom(layout, cellBarCell, { shift }))}
-                        onEscape={() => setCellEdit(null)}
-                        onShowChanges={() => showChanges(cellBarCell)}
-                        inputRef={cellBarInputRef}
-                        marks={cellBarEditable && cellKind(layout, cellBarCell) === "mark"}
-                        onMark={(value) => {
-                            writeCells([{ cell: cellBarCell, value }]);
-                            const next = enterFrom(layout, cellBarCell);
-                            select({ anchor: next, focus: next });
-                        }}
-                    />
-                </div>
-            )}
             <Tabs
                 value={sheet}
                 onValueChange={(value) => {
                     if (cellEdit) commitEdit(null);
                     onSheetChange(value);
                 }}
-                className="min-h-0 flex-1 gap-2"
+                className="min-h-0 flex-1 gap-1"
             >
-                <div ref={sheetRef} className="flex min-h-0 flex-1 flex-col">
-                    {terms.map((term) => (
-                        <TabsContent
-                            key={term.key}
-                            value={term.key}
-                            className="flex min-h-0 flex-1 flex-col"
-                        >
-                            {term.key === sheet && (
-                                <ContextMenu>
-                                    <ContextMenuTrigger
-                                        className={cn(
-                                            "relative block min-h-0 flex-1 touch-manipulation overflow-auto rounded-lg border border-border scroll-pl-36 sm:scroll-pl-52",
-                                            SCROLL_PAD[columns.depth] ?? SCROLL_PAD[3],
-                                        )}
-                                        onContextMenu={(event) => {
-                                            const found = event.target.closest?.("[data-cell]");
-                                            if (!found) return;
-                                            const cell = parseCellId(found.dataset.cell);
-                                            setMenuCell(cell);
-                                            const inBlock =
-                                                selection &&
-                                                blockOf(layout, selection)
-                                                    .flat()
-                                                    .some((item) => sameCell(item, cell));
-                                            if (!inBlock) select({ anchor: cell, focus: cell });
-                                        }}
-                                    >
-                                        <RecordGrid
-                                            termLabel={termLabel}
-                                            columns={columns}
-                                            layout={layout}
-                                            rows={rows}
-                                            headings={headings}
-                                            footers={footers}
-                                            colors={colors}
-                                            outcomesNote={
-                                                outcomes.length
-                                                    ? null
-                                                    : readOnly
-                                                      ? NO_OUTCOMES_CLOSED
-                                                      : NO_OUTCOMES
-                                            }
-                                            passingGrade={settingsOfRule.passingGrade}
-                                            selection={selection}
-                                            editing={
-                                                cellEdit && !cellEdit.bar
-                                                    ? { ...cellEdit, label: labelOf(cellEdit.cell) }
-                                                    : null
-                                            }
-                                            draft={
-                                                cellEdit?.bar && sameCell(cellEdit.cell, focus)
-                                                    ? cellEdit.text
-                                                    : null
-                                            }
-                                            sortBy={sorts[sheet] ?? null}
-                                            read={read}
-                                            menuItems={menuItems}
-                                            groupMenu={groupMenu}
-                                            onSelect={select}
-                                            onStartEdit={startEdit}
-                                            onDraft={(text) =>
-                                                setCellEdit(
-                                                    (current) => current && { ...current, text },
-                                                )
-                                            }
-                                            onCommit={commitEdit}
-                                            onCancel={() => setCellEdit(null)}
-                                            onAction={handleAction}
-                                            onPaste={handlePaste}
-                                            onCopy={handleCopy}
-                                        />
-                                    </ContextMenuTrigger>
-                                    {menuCell && (
-                                        <ContextMenuContent className="w-auto">
-                                            <CellMenu cell={menuCell} itemsOf={cellMenuItems} />
-                                        </ContextMenuContent>
+                {/* The bar and the sheet share one frame, so the button that hides the
+                    bar and the one that shows it stand at the same spot. */}
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+                    <RecordBar
+                        isHidden={isBarHidden}
+                        barRef={barRef}
+                        cellRef={barCellRef}
+                        cell={
+                            isTerm
+                                ? {
+                                      inputId: `bar-cell-${schoolClass.id}`,
+                                      inputRef: barInputRef,
+                                      place: placeOf(barCell),
+                                      value: !barCell
+                                          ? ""
+                                          : cellEdit && sameCell(cellEdit.cell, barCell)
+                                            ? cellEdit.text
+                                            : read(barCell),
+                                      isEditable: isBarCellEditable,
+                                      isMark: isBarCellEditable && barCellKind === "mark",
+                                      type: barCellKind === "date" ? "date" : "text",
+                                      selectedCount: blockSize,
+                                      stats,
+                                      changes: barCell ? historyOf(barCell) : 0,
+                                      onChange: (text) =>
+                                          setCellEdit({
+                                              cell: barCell,
+                                              text,
+                                              mode: "edit",
+                                              bar: true,
+                                          }),
+                                      onEnter: (shift) =>
+                                          commitEdit(enterFrom(layout, barCell, { shift })),
+                                      onEscape: () => setCellEdit(null),
+                                      onShowChanges: () => showChanges(barCell),
+                                      onMark: (value) => {
+                                          writeCells([{ cell: barCell, value }]);
+                                          const next = enterFrom(layout, barCell);
+                                          select({ anchor: next, focus: next });
+                                      },
+                                  }
+                                : null
+                        }
+                        changeCount={changeCount}
+                        saving={save.pending}
+                        readOnly={readOnly}
+                        canUndo={past.length > 0}
+                        canRedo={future.length > 0}
+                        lead={classMenu}
+                        cellTools={cellTools}
+                        itemsRow={itemsRow}
+                        shortcuts={shortcuts}
+                        fullScreen={fullScreenToggle}
+                        onToggle={act.toggleBar}
+                        onSave={act.save}
+                        onDiscard={act.askToDiscard}
+                        onUndo={act.undo}
+                        onRedo={act.redo}
+                        onItemsRow={act.placeItemsRow}
+                    />
+                    <div className="relative flex min-h-0 flex-1 flex-col">
+                        {isBarHidden && (
+                            <RecordCorner
+                                cornerRef={barRef}
+                                isShort={isTerm && columns.depth === 1}
+                                canSave={canSave}
+                                changeCount={changeCount}
+                                saving={save.pending}
+                                shortcuts={shortcuts}
+                                onSave={act.save}
+                                onToggle={act.toggleBar}
+                            />
+                        )}
+                        <div ref={sheetRef} className="flex min-h-0 flex-1 flex-col">
+                            {terms.map((term) => (
+                                <TabsContent
+                                    key={term.key}
+                                    value={term.key}
+                                    className="flex min-h-0 flex-1 flex-col"
+                                >
+                                    {term.key === sheet && (
+                                        <ContextMenu>
+                                            <ContextMenuTrigger
+                                                className={cn(
+                                                    "relative isolate block min-h-0 flex-1 touch-manipulation overflow-auto scroll-pl-36 sm:scroll-pl-52",
+                                                    SCROLL_PAD[columns.depth] ?? SCROLL_PAD[3],
+                                                )}
+                                                onContextMenu={(event) => {
+                                                    const found =
+                                                        event.target.closest?.("[data-cell]");
+                                                    if (!found) return;
+                                                    const cell = parseCellId(found.dataset.cell);
+                                                    setMenuCell(cell);
+                                                    const inBlock =
+                                                        selection &&
+                                                        blockOf(layout, selection)
+                                                            .flat()
+                                                            .some((item) => sameCell(item, cell));
+                                                    if (!inBlock)
+                                                        select({ anchor: cell, focus: cell });
+                                                }}
+                                            >
+                                                <RecordGrid
+                                                    termLabel={termLabel}
+                                                    columns={columns}
+                                                    layout={layout}
+                                                    rows={rows}
+                                                    headings={headings}
+                                                    footers={footers}
+                                                    colors={colors}
+                                                    outcomesNote={
+                                                        outcomes.length
+                                                            ? null
+                                                            : readOnly
+                                                              ? NO_OUTCOMES_CLOSED
+                                                              : NO_OUTCOMES
+                                                    }
+                                                    passingGrade={settingsOfRule.passingGrade}
+                                                    selection={selection}
+                                                    editing={
+                                                        cellEdit && !cellEdit.bar
+                                                            ? {
+                                                                  ...cellEdit,
+                                                                  label: labelOf(cellEdit.cell),
+                                                              }
+                                                            : null
+                                                    }
+                                                    draft={
+                                                        cellEdit?.bar &&
+                                                        sameCell(cellEdit.cell, focus)
+                                                            ? cellEdit.text
+                                                            : null
+                                                    }
+                                                    corner={
+                                                        isBarHidden
+                                                            ? canSave
+                                                                ? "save"
+                                                                : "toggle"
+                                                            : null
+                                                    }
+                                                    sortBy={sorts[sheet] ?? null}
+                                                    read={read}
+                                                    menuItems={menuItems}
+                                                    groupMenu={groupMenu}
+                                                    onSelect={select}
+                                                    onStartEdit={startEdit}
+                                                    onDraft={(text) =>
+                                                        setCellEdit(
+                                                            (current) =>
+                                                                current && { ...current, text },
+                                                        )
+                                                    }
+                                                    onCommit={commitEdit}
+                                                    onCancel={() => setCellEdit(null)}
+                                                    onAction={handleAction}
+                                                    onPaste={handlePaste}
+                                                    onCopy={handleCopy}
+                                                />
+                                            </ContextMenuTrigger>
+                                            {menuCell && (
+                                                <ContextMenuContent className="w-auto">
+                                                    <CellMenu
+                                                        cell={menuCell}
+                                                        itemsOf={cellMenuItems}
+                                                    />
+                                                </ContextMenuContent>
+                                            )}
+                                        </ContextMenu>
                                     )}
-                                </ContextMenu>
-                            )}
-                        </TabsContent>
-                    ))}
-                    <TabsContent value="summary" className="flex min-h-0 flex-1 flex-col">
-                        <RecordSummary
-                            schoolClass={schoolClass}
-                            terms={terms}
-                            outcomes={outcomes}
-                            entries={entries}
-                            sessions={recordSessions}
-                            edits={edits}
-                            savedMarks={savedMarks}
-                            order={orders.summary}
-                            sortBy={sorts.summary ?? null}
-                            onSort={(sort, order) => {
-                                setOrders((current) => ({ ...current, summary: order }));
-                                setSorts((current) => ({ ...current, summary: sort }));
-                            }}
-                        />
-                    </TabsContent>
+                                </TabsContent>
+                            ))}
+                            <TabsContent value="summary" className="flex min-h-0 flex-1 flex-col">
+                                <RecordSummary
+                                    schoolClass={schoolClass}
+                                    terms={terms}
+                                    outcomes={outcomes}
+                                    entries={entries}
+                                    sessions={recordSessions}
+                                    edits={edits}
+                                    savedMarks={savedMarks}
+                                    order={orders.summary}
+                                    sortBy={sorts.summary ?? null}
+                                    onSort={(sort, order) => {
+                                        setOrders((current) => ({ ...current, summary: order }));
+                                        setSorts((current) => ({ ...current, summary: sort }));
+                                    }}
+                                    withCorner={isBarHidden}
+                                />
+                            </TabsContent>
+                        </div>
+                    </div>
                 </div>
+                <ServerStartingNotice show={save.isSlow} className="m-0" />
                 <div ref={statusRef}>
                     <RecordStatusBar
                         tabs={<SheetTabs terms={terms} errorCounts={errorCounts} />}
                         message={message}
                         stats={stats}
+                        reason={
+                            reasonShown
+                                ? {
+                                      id: `reason-${schoolClass.id}`,
+                                      value: reason,
+                                      onChange: setReason,
+                                  }
+                                : null
+                        }
                     />
                 </div>
             </Tabs>
