@@ -23,13 +23,16 @@ The owner chose the recommended answer to all three (2026-12-30), and the text b
 **Why:** a new student's form starts on the first rule in the list, so any subject can be saved with
 "Standard IT Rule (70/30)" without the student noticing.
 
+The "After" text was reworded on 2026-12-30 ("this semester", "With none yet"), because the form only
+sees this semester's subjects. Its first approval: the owner, 2026-12-30.
+
 **`spec/features.md` F4, Fields.** Before:
 
 > - **Fields:** subject code, subject name, professor name, section, grading rule. The rule picker starts on the rule of the student's most recently added subject.
 
 After:
 
-> - **Fields:** subject code, subject name, professor name, section, grading rule. The rule picker starts on the rule of the student's most recently added subject. With none used before, it starts on "Choose a rule" and the student must choose: "Please choose a grading rule.", as in Simple view (F29).
+> - **Fields:** subject code, subject name, professor name, section, grading rule. The rule picker starts on the rule of the student's most recently added subject this semester. With none yet, it starts on "Choose a rule" and the student must choose: "Please choose a grading rule.", as in Simple view (F29).
 
 ## 2. T-JM-188: open on the latest term with a score
 
@@ -237,7 +240,7 @@ course's final grade.
 
 One line per task, on the day it is applied, for example:
 
-> - **2026-12-30:** F4: with no rule used before, Add subject asks the student to choose one (T-JM-187, owner approved).
+> - **2026-12-30:** F4: with no subject yet this semester, Add subject asks the student to choose a rule (T-JM-187, owner approved).
 
 ## Order of work
 
