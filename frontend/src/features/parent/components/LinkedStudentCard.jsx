@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { DotBadge } from "@/components/DotBadge";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
 import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
 import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
@@ -19,6 +20,7 @@ import { NewScores } from "@/features/parent/components/NewScores";
 import { getNewScores, getOfficialSubjects, isGradesHidden } from "@/features/parent/lib/portal";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade, getInitials } from "@/lib/format";
+import { RULE_PROBLEM_SHORT } from "@/lib/rules";
 import { getSubjectColor } from "@/lib/subjects";
 import { fetchStudentSubjects } from "@/services/parent";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
@@ -74,41 +76,47 @@ export function LinkedStudentCard({ link, semester, onRemove }) {
                         <li key={subject.id} className="py-1 first:pt-0 last:pb-0">
                             <Link
                                 to={`/parent/students/${student.id}?subject=${subject.id}`}
-                                className="-mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md px-2 py-2 text-foreground no-underline hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+                                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 text-foreground no-underline hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
                             >
-                                <span className="flex min-w-0 flex-1 basis-48 items-stretch gap-3">
-                                    <span
-                                        aria-hidden="true"
-                                        className="w-1 shrink-0 rounded-full bg-(--subject-color)"
-                                        style={{ "--subject-color": getSubjectColor(index) }}
-                                    />
-                                    <span className="flex min-w-0 flex-col">
-                                        <span className="type-small font-semibold text-primary">
-                                            {subject.code}
-                                        </span>{" "}
-                                        <span className="type-body font-semibold wrap-anywhere">
-                                            {subject.name}
-                                        </span>
-                                    </span>
-                                </span>{" "}
-                                <span className="flex flex-wrap items-center gap-3">
-                                    <span className="flex flex-col">
-                                        <span className="type-card-title tabular-nums">
-                                            {formatGrade(subject.finalGrade, { decimals: 1 })}
-                                        </span>{" "}
-                                        {!subject.ruleProblem && (
-                                            <span className="type-small text-muted-foreground">
-                                                {subject.gradeLabel}
+                                <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                                    <span className="flex min-w-0 flex-1 basis-48 items-stretch gap-3">
+                                        <span
+                                            aria-hidden="true"
+                                            className="w-1 shrink-0 rounded-full bg-(--subject-color)"
+                                            style={{ "--subject-color": getSubjectColor(index) }}
+                                        />
+                                        <span className="flex min-w-0 flex-col">
+                                            <span className="type-small font-semibold text-primary">
+                                                {subject.code}
+                                            </span>{" "}
+                                            <span className="type-body font-semibold wrap-anywhere">
+                                                {subject.name}
                                             </span>
-                                        )}
+                                        </span>
                                     </span>{" "}
-                                    <GradeStatusBadge status={subject.status} />{" "}
-                                    <GradeStageBadge stage={subject.stage} />
-                                    <ArrowRightIcon
-                                        aria-hidden="true"
-                                        className="size-4 shrink-0 text-primary"
-                                    />
+                                    <span className="flex flex-wrap items-center gap-3">
+                                        <span className="flex flex-col">
+                                            <span className="type-card-title tabular-nums">
+                                                {formatGrade(subject.finalGrade, { decimals: 1 })}
+                                            </span>{" "}
+                                            {!subject.ruleProblem && (
+                                                <span className="type-small text-muted-foreground">
+                                                    {subject.gradeLabel}
+                                                </span>
+                                            )}
+                                        </span>{" "}
+                                        {subject.ruleProblem ? (
+                                            <DotBadge tone="warning">{RULE_PROBLEM_SHORT}</DotBadge>
+                                        ) : (
+                                            <GradeStatusBadge status={subject.status} />
+                                        )}{" "}
+                                        <GradeStageBadge stage={subject.stage} />
+                                    </span>
                                 </span>
+                                <ArrowRightIcon
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-primary"
+                                />
                             </Link>
                         </li>
                     ))}

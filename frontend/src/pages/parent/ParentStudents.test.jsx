@@ -350,11 +350,13 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
             expect(within(subject).getByText("Grade so far")).toBeTruthy();
         });
 
-        it("still opens a subject whose rule can't be read, with no name for its grade", async () => {
+        it("says a subject's rule can't be read, with no name for its grade, and still opens it", async () => {
             const rule = { ...SUBJECT.rule, criteria: { a: { id: "labs", name: "Labs" } } };
             const card = await renderCard({ ...SUBJECT, rule });
             const subject = card.getByRole("link", { name: /QA203 Web Development/ });
             expect(subject.getAttribute("href")).toBe("/parent/students/105?subject=7");
+            expect(within(subject).getByText("Grading rule can't be read")).toBeTruthy();
+            expect(within(subject).queryByText("No grades yet")).toBeNull();
             expect(within(subject).queryByText("Grade so far")).toBeNull();
         });
 
