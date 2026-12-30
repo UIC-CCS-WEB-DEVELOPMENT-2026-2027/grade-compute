@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\EmailConfirmation;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -99,14 +100,18 @@ class User extends Authenticatable
 
     /**
      * On the test site, an account whose email is `<lastname>.<role>@qa.test` belongs
-     * to that QA tester (spec/data-model.md §5). Set when the account is made, never
-     * from a request, and never in production.
+     * to that QA tester (spec/data-model.md §5), and every @qa.test email counts as
+     * confirmed. Set when the account is made, never from a request, and never in
+     * production.
      */
     protected static function booted(): void
     {
         static::creating(function (User $user) {
             if ($user->qa_tester_id === null && is_string($user->email) && is_string($user->role)) {
                 $user->qa_tester_id = QaTester::forAccount($user->email, $user->role)?->id;
+            }
+            if (is_string($user->email) && EmailConfirmation::isTestAddress($user->email)) {
+                $user->email_verified_at ??= now();
             }
         });
     }

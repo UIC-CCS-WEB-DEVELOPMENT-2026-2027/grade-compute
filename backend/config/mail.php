@@ -14,7 +14,8 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    // With a Resend key, emails go through Resend; without one, to the log (T-JM-177).
+    'default' => env('MAIL_MAILER') ?: (env('RESEND_API_KEY') ? 'resend' : 'log'),
 
     /*
     |--------------------------------------------------------------------------

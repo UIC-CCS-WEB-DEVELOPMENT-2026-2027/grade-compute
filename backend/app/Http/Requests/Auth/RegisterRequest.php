@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Support\CommonPasswords;
+use App\Support\EmailConfirmation;
 use App\Support\ProfessorVerification;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -43,11 +45,11 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
+            'email' => self::emailRule(),
             ...self::passwordRules(),
             'role' => ['required', Rule::in(self::ROLES)],
             // Another role's is ignored.
-            'professorCode' => [Rule::excludeIf($this->input('role') !== 'professor'), 'nullable', self::rightCode(...)],
+            'professorCode' => [Rule::excludeIf($this->input('role') !== 'professor'), 'bail', 'nullable', $this->confirmedEmail(...), self::rightCode(...)],
             ...UpdateProfileRequest::displayPreferenceRules(),
         ];
     }
@@ -60,15 +62,53 @@ class RegisterRequest extends FormRequest
         return [
             'name.required' => 'Full name is required.',
             'name.max' => 'Use 100 characters or fewer.',
-            'email.required' => 'Email is required.',
-            'email.email' => 'Enter a valid email address.',
-            'email.max' => 'Enter a valid email address.',
-            'email.unique' => 'This email is already registered. Please log in.',
+            ...self::emailMessages(),
             ...self::passwordMessages(),
             'role.required' => 'Choose Student, Professor or Parent.',
             'role.in' => 'Choose Student, Professor or Parent.',
             ...UpdateProfileRequest::displayPreferenceMessages(),
         ];
+    }
+
+    /**
+     * A new account's email, also for the code that confirms it (T-JM-177).
+     *
+     * @return array<int, mixed>
+     */
+    public static function emailRule(): array
+    {
+        return ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function emailMessages(): array
+    {
+        return [
+            'email.required' => 'Email is required.',
+            'email.email' => 'Enter a valid email address.',
+            'email.max' => 'Enter a valid email address.',
+            'email.unique' => 'This email is already registered. Please log in.',
+        ];
+    }
+
+    /** "Verified" stands beside the professor's email, so the email comes first (T-JM-177). */
+    private function confirmedEmail(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! $this->hasConfirmedEmail()) {
+            $fail('Confirm your email first. You can add this code later in Settings.');
+        }
+    }
+
+    /** Whether the new account's email counts as confirmed, or the site can't confirm any. */
+    private function hasConfirmedEmail(): bool
+    {
+        $email = $this->input('email');
+
+        return ! EmailConfirmation::isOffered()
+            || EmailCodeController::confirmedWhileRegistering($this, $email)
+            || (is_string($email) && EmailConfirmation::isTestAddress($email));
     }
 
     /** A wrong code creates no account, so nobody registers thinking they are verified. */

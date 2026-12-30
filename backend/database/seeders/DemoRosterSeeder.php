@@ -237,6 +237,8 @@ class DemoRosterSeeder extends Seeder
             ]);
             // Set before saving: the creating hook only fills an empty one.
             $student->qa_tester_id = $qaTesterId;
+            // Nobody reads a demo account's email (T-JM-177).
+            $student->email_verified_at = now();
             $student->save();
             $student->profile()->create($profile);
         } elseif ($class->enrolments()->withEnded()->where('student_id', $student->id)->exists()) {

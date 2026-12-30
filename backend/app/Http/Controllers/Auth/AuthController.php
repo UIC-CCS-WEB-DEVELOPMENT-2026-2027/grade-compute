@@ -39,7 +39,7 @@ class AuthController extends Controller
     {
         $data = $request->validated();
 
-        $user = DB::transaction(function () use ($data) {
+        $user = DB::transaction(function () use ($data, $request) {
             $user = User::create([
                 'name' => trim($data['name']),
                 'email' => $data['email'],
@@ -47,6 +47,9 @@ class AuthController extends Controller
                 'role' => $data['role'],
                 'status' => 'active',
             ]);
+            if (EmailCodeController::confirmedWhileRegistering($request, $user->email)) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
             $user->profile()->create([
                 ...match ($data['role']) {
                     'student' => ['program_section' => self::NEW_STUDENT_SECTION],
@@ -65,6 +68,7 @@ class AuthController extends Controller
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        EmailCodeController::forgetRegistration($request);
         KnownBrowser::remember($request, $user->email);
 
         return (new UserResource($user))->response()->setStatusCode(201);

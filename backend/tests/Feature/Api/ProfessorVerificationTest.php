@@ -30,7 +30,7 @@ describe('the site\'s code', function () {
     it('is offered only when it is long enough', function (?string $code, bool $isOffered) {
         config(['auth.professor_code' => $code]);
 
-        $this->getJson('/api/register/options')->assertOk()->assertExactJson(['data' => ['professorCode' => $isOffered]]);
+        $this->getJson('/api/register/options')->assertOk()->assertExactJson(['data' => ['professorCode' => $isOffered, 'emailCode' => false]]);
         $this->actingAs(User::factory()->professor()->create())->getJson('/api/user')
             ->assertJsonPath('data.canVerify', $isOffered);
         $this->postJson('/api/user/verification', ['professorCode' => (string) $code])
