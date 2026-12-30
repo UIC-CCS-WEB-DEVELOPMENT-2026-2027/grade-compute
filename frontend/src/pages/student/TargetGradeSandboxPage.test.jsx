@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 // The sandbox page through the API: the subject from GET /api/enrolments/{id},
 // its loading and couldn't-load states, and "Sandbox unavailable" for a 404.
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
+import { SubjectDetail } from "./SubjectDetail";
 import { TargetGradeSandboxPage } from "./TargetGradeSandboxPage";
 
 setupBrowserTests();
@@ -25,6 +26,14 @@ function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = 
         <MemoryRouter initialEntries={[url]}>
             <Routes>
                 <Route
+                    path="/student/subject/:subjectId"
+                    element={
+                        <RequireStudent>
+                            <SubjectDetail />
+                        </RequireStudent>
+                    }
+                />
+                <Route
                     path="/student/subject/:subjectId/sandbox"
                     element={
                         <RequireStudent>
@@ -38,6 +47,38 @@ function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = 
 }
 
 describe("TargetGradeSandboxPage", () => {
+    // Pressing the link takes the focus from the score box, which starts the
+    // save, and opens the sandbox at the same moment (T-JM-186).
+    it("counts a score typed just before it opened, in its first answer", async () => {
+        let stored = makeApiEnrolments()[0];
+        let finishSave;
+        const saving = new Promise((resolve) => (finishSave = resolve));
+        renderPage("/student/subject/101", {
+            "GET /enrolments/:id": () => ({ data: stored }),
+            "GET /enrolments/:id/score-changes": () => ({ data: [] }),
+            "PUT /enrolments/:id/scores/:taskId": async ({ params, body }) => {
+                await saving;
+                stored = structuredClone(stored);
+                const task = Object.values(stored.grades.prelim)
+                    .flat()
+                    .find((item) => String(item.id) === params.taskId);
+                task.studentReportedScore = Number(body.studentReportedScore);
+                return { data: task };
+            },
+        });
+        const box = await screen.findByLabelText(/^Private score for TLA 1/);
+        fireEvent.change(box, { target: { value: "80" } });
+        // As in a browser, the save has started before the click arrives.
+        await act(async () => fireEvent.blur(box));
+        fireEvent.click(screen.getByText("Target grade sandbox", { selector: "a" }));
+
+        expect(await screen.findByText("Loading the sandbox…")).toBeTruthy();
+        expect(screen.queryByText(/left this term/)).toBeNull();
+
+        finishSave();
+        expect(await screen.findByText(/on each of your 1 task left this term/)).toBeTruthy();
+    });
+
     it("plans the subject, with a way back to it on the same term", async () => {
         renderPage();
         expect(

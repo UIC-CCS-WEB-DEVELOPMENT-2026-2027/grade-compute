@@ -187,6 +187,27 @@ describe("a reload while a write is on its way", () => {
     const KEY = "compugrade-api-writing";
     beforeEach(() => sessionStorage.removeItem(KEY));
 
+    it("is noted while the write still waits for the CSRF cookie", async () => {
+        let during;
+        serve({
+            "GET /sanctum/csrf-cookie": () => {
+                during = sessionStorage.getItem(KEY);
+                return { status: 204 };
+            },
+            "PATCH /profile": () => ({ data: {} }),
+        });
+        await apiModule.api.patch("/profile", {});
+        expect(during).toBe("1");
+        expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("isn't noted any more once the CSRF cookie couldn't be read", async () => {
+        const server = serve({ "GET /sanctum/csrf-cookie": () => NETWORK_ERROR });
+        await expect(apiModule.api.patch("/profile", {})).rejects.toThrow();
+        expect(server.callsTo("PATCH", "/profile")).toHaveLength(0);
+        expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
     it("is noted from the write's start to its answer, whatever it is", async () => {
         const seen = [];
         const during = (answer) => () => {
