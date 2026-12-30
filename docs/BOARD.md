@@ -1231,7 +1231,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-207 · Deleting a task from its right-click menu crashes the class record
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_fix-record-delete-crash
 - Areas: professor (`ClassRecord.jsx` and its test)
 - Spec: none. Owner decision, 2026-12-30: its own branch, before T-JM-200, whose branch has the same fix
 - Done when: a task or session deleted from its heading's right-click menu, then saved, leaves the class record open and working, with a test
@@ -1248,14 +1248,14 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-201 · One bar over the class record, which can be hidden
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-bar
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-30. `docs/proposals/class-record-upgrade.md` §5. Part C of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-200
 - Done when: the toolbar and the cell bar are one row; one button at one spot hides and shows it, as does Ctrl+Shift+F; Save shows whenever something is unsaved; checked at 375, 768, 1024 and 1440
 
 ### T-JM-202 · Fill corner, cut and Find a student in the class record
 
-- State: todo
+- State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-fill-find
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30. `docs/proposals/class-record-upgrade.md` §6.1 to §6.4. Part D of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-201
 - Done when: dragging the fill corner repeats the scores down or right; Ctrl+X cuts; Ctrl+F finds a student whose row isn't drawn; dragging past the sheet's edge scrolls it
