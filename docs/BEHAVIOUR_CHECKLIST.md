@@ -88,7 +88,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
+| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", Your next step, the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
+| C1a | Your next step, above the chart | "Plan the grade you want.", and Target Grade Sandbox asks which subject. With IT101 below 75% expected: "IT101 is below passing. See what you need.", and Open the sandbox opens IT101's. A new student: "Add your first subject.", and Add subject opens the form; then "Add your first score." with Open <code> |
 | C2 | Chart: switch Prelim / Midterm / Finals | The title and lines change to that term. IT101 has points only in Prelim |
 | C3 | Chart: click the IT101 chip, then "Hide all" | The chip hides or shows IT101's line. "Hide all" hides every line |
 | C4 | Chart: click a point | Opens IT101's Subject Detail on Prelim, scrolls to that task, highlights it, and removes `task` from the address |

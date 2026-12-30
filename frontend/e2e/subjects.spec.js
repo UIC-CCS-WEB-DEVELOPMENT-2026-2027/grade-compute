@@ -181,4 +181,29 @@ test.describe("a new student", () => {
         await expect(page.getByLabel("Prelim target grade")).toHaveValue("82.5");
         await expect(goal).toHaveValue("75");
     });
+
+    // One thing to do, which follows what the student did last (F2, T-JM-190).
+    test("the Dashboard says the next step", async ({ page }) => {
+        await register(page, { name: "Step Student", email: newEmail("step") });
+        const step = page.getByRole("region", { name: "Your next step" });
+        await expect(step).toContainText("Add your first subject.");
+        await step.getByRole("button", { name: "Add subject" }).click();
+        await expect(page.getByLabel("Subject code")).toBeFocused();
+
+        await addSubject(page, "E2E190");
+        await page.goto("/student/dashboard");
+        await expect(step).toContainText("Add your first score.");
+        await step.getByRole("link", { name: "Open E2E190" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+        await page.getByLabel("Sandbox task name").fill("Recitation");
+        await page.getByLabel("Maximum score").fill("25");
+        await page.getByLabel("Your score (optional)").fill("10");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(page.getByLabel("Expected grade: 40.00 percent")).toBeVisible();
+
+        await page.getByRole("navigation").first().getByRole("link", { name: "Dashboard" }).click();
+        await expect(step).toContainText("E2E190 is below passing. See what you need.");
+        await step.getByRole("link", { name: "Open the sandbox" }).click();
+        await expect(page).toHaveURL(/\/student\/subject\/\d+\/sandbox$/);
+    });
 });
