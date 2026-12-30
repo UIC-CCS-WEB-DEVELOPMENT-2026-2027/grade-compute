@@ -39,7 +39,7 @@ You can sign in to CompUGrade as a student with your QA student email (yourlastn
 
 ### Expected result (reviewer only)
 
-The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back.
+The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
 
 ## QA-2 · Complete your student details
 
@@ -359,7 +359,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, this seme
 
 ### Expected result (reviewer only)
 
-The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it.
+The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
 
 ## QA-17 · A second section
 
@@ -813,7 +813,7 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 
 ### Expected result (reviewer only)
 
-The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). A link code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent.
+The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). A link code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
 
 ## QA-40 · Keep your account safe
 
@@ -1033,14 +1033,14 @@ You made a spare student account with a made-up email that isn't one of your QA 
 
 ### Steps
 
-1. Sign out, and register a spare student account with a made-up email.
+1. Sign out, and register a spare student account with a made-up email, without asking for a code: nobody can read that inbox.
 2. As the spare account, delete the account, confirming with its password.
 3. Try to sign in with the spare account again.
 4. Sign in as your student and check that your subjects are still there.
 
 ### Expected result (reviewer only)
 
-The spare account and everything it owned are deleted; signing in with it says "The email or password is incorrect." A wrong password when deleting says "The current password is incorrect." The tester's QA accounts and data are unchanged. The spare account never belonged to the tester, so it had no QA task panel.
+The spare account and everything it owned are deleted; signing in with it says "The email or password is incorrect." A wrong password when deleting says "The current password is incorrect." The tester's QA accounts and data are unchanged. The spare account never belonged to the tester, so it had no QA task panel. The spare account is asked to confirm its email, which nothing in this task needs.
 
 ## QA-53 · Your professor's last scores
 
@@ -1369,11 +1369,104 @@ You made a spare student account that starts in the simpler view from its first 
 
 ### Steps
 
-1. Sign out, and register a spare student account with a made-up email, choosing the simpler view as you do.
+1. Sign out, and register a spare student account with a made-up email, choosing the simpler view as you do. Don't ask for a code: nobody can read that inbox.
 2. Read what CompUGrade suggests you do first.
 3. Delete the spare account, confirming with its password.
 4. Sign in as your student and check that your subjects are still there.
 
 ### Expected result (reviewer only)
 
-Registering as a student asks "How should your screens look?", with Standard chosen and Simple beside it, and "You can change this anytime in Settings."; registering as a professor or a parent doesn't ask. With Simple, the first screen is already Simple view's Home: "Hi, <first name>!", "Your next step" and "Add your first subject." with "Add a subject". Settings works the same in Simple view, so the account is deleted as in QA-52, and signing in with it says "The email or password is incorrect." The tester's own student account keeps its own view, the usual one after QA-62. The spare account never belonged to the tester, so it had no QA task panel.
+Registering as a student asks "How should your screens look?", with Standard chosen and Simple beside it, and "You can change this anytime in Settings."; registering as a professor or a parent doesn't ask. With Simple, the first screen is already Simple view's Home: "Hi, <first name>!", "Your next step" and "Add your first subject." with "Add a subject". Settings works the same in Simple view, so the account is deleted as in QA-52, and signing in with it says "The email or password is incorrect." The tester's own student account keeps its own view, the usual one after QA-62. The spare account never belonged to the tester, so it had no QA task panel. The spare account is asked to confirm its email, which nothing in this task needs.
+
+## QA-67 · Prove it's your email
+
+- Roles: student
+- Starts from: short-course-goal
+- Opens: the next day
+
+### Goal
+
+You made a spare student account with an email of your own that you can open, and proved it's yours while registering. Use a made-up name. If it's a Gmail address, add +qa67 before the @ (for example yourname+qa67@gmail.com), so it stays apart from your other accounts. On the way you know what CompUGrade says about a wrong code. Then you deleted the spare account.
+
+### Steps
+
+1. Sign out, and start registering a spare student account with your own email.
+2. Have the code sent, and find the email. Look in your spam folder too.
+3. Enter a wrong code once, and read what it says.
+4. Enter the right code, then finish the account with a made-up name.
+5. As the spare account, try to join a class with the code AAAA2222, and read what it says.
+6. Delete the spare account, confirming with its password.
+
+### Expected result (reviewer only)
+
+The email comes from CompUGrade with the subject "Your CompUGrade code". It has a 6-digit code and says nothing about an account. The wrong code says "This code isn't right. Check it and try again." and the right one still works after it. The rest of the form shows the email with "✓ Confirmed", and it can't be changed there. The new account isn't asked to confirm anything, and joining with AAAA2222 says "This code isn't valid. Ask your professor for a new one.", so joining is open. The spare account is deleted. It never belonged to the tester, so it had no QA task panel.
+
+## QA-68 · Confirm it later
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+You made a spare student account with an email of your own, this time leaving the proof for later (with Gmail, add +qa68 before the @). You know what a student can and can't do until then: the spare account has a subject of its own, QA301 Spare Subject, but joining a class had to wait. Then you confirmed the email, joining opened, and you deleted the spare account.
+
+### Steps
+
+1. Sign out, and register a spare student account with your own email and a made-up name, without asking for a code.
+2. Add your own subject QA301 Spare Subject, with any professor, section and rule.
+3. Try to join a class with a code, and read what it says.
+4. Confirm your email from there.
+5. Try to join a class with the code AAAA2222.
+6. Delete the spare account, confirming with its password.
+
+### Expected result (reviewer only)
+
+Registering says "Joining classes and linking with other people wait until you confirm it." The first thing above the student's subjects is "Confirm your email" ("You need it to join a class, see class invitations and link a parent. Your own subjects and grades work without it."). QA301 is added as usual. Where a class code would go, the same notice shows instead. After the code, it says "Your email is confirmed.", the class code can be typed without reloading, and AAAA2222 says "This code isn't valid. Ask your professor for a new one." The notice is gone everywhere. The spare account and QA301 are deleted.
+
+## QA-69 · A typo in your email
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+You made a spare student account with a mistyped email (yourlastname.typo@example.com), without asking for a code, then corrected it to an email of your own (with Gmail, add +qa69 before the @). You know which of the two signs in before and after you confirm it. Then you deleted the spare account.
+
+### Steps
+
+1. Sign out, and register a spare student account with the mistyped email and a made-up name. Don't ask for a code: nobody can read that inbox.
+2. Say that the email is wrong, and correct it to your own. Try it with a wrong password once.
+3. Before you enter the code, find which email your account details show.
+4. Enter the code from your inbox.
+5. Sign out, and try to sign in with the mistyped email, then with your own.
+6. Delete the spare account, confirming with its password.
+
+### Expected result (reviewer only)
+
+A wrong password says "The current password is incorrect." and sends nothing. Until the code is entered, the account details still show yourlastname.typo@example.com. After it, "Your email is confirmed." shows, and the details show the tester's own email without reloading. Signing in with the mistyped one says "The email or password is incorrect."; their own email and the same password work. If the tester left the notice to look at the details, they may have to ask for another code. The spare account is deleted.
+
+## QA-70 · New professors and parents confirm too
+
+- Roles: professor, parent
+- Starts from: short-course-goal
+
+### Goal
+
+You know what a new professor and a new parent have to wait with until they confirm their email. You made one spare account for each, with made-up emails (yourlastname.newprof@example.com and yourlastname.newparent@example.com) and made-up names, and never asked for a code. Your QA professor and parent accounts aren't asked to confirm anything.
+
+### Parts
+
+1. As your professor: check that your professor account isn't asked to confirm its email. Then sign out, register the spare professor, and try to make a class.
+2. As your parent: check that your parent account isn't asked to confirm its email. Then sign out, register the spare parent, and try to link a student. Delete the spare parent when you're done.
+
+### Steps
+
+1. Sign in as your professor, look around your classes, then sign out.
+2. Register the spare professor without asking for a code, and try to make a class. Read what it says.
+3. Sign out, sign in as your parent, look at your linked student, then sign out.
+4. Register the spare parent without asking for a code, and try to link a student. Read what it says.
+5. Delete the spare parent, confirming with its password. A professor's account can't be deleted, so leave the spare professor.
+
+### Expected result (reviewer only)
+
+Neither QA account shows "Confirm your email": every qa.test email counts as confirmed. The spare professor sees it above their classes and in place of the new class's form: "You need it to create a class, invite students, make a new class code and use your school's professor code." If the test site has a professor code, registering says "Have a professor code from your school? Confirm your email, then add the code in Settings." The spare parent sees "You need it to link a student." in place of the form. No code was asked for, so no email went to example.com. The spare professor stays, with made-up data only; deleting isn't offered to professors.

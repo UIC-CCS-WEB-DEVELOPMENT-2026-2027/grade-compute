@@ -13,7 +13,7 @@ written against the built screens (T-JM-78).
 
 | Feature | Tasks |
 | --- | --- |
-| F1 Sign-in and registration: register, sign in, a wrong password, the route guard's way back, "How should your screens look?" | QA-1, QA-66 (Simple chosen), QA-40 (signed out elsewhere), QA-51, QA-52; professor and parent registration QA-16, QA-39 (gated) |
+| F1 Sign-in and registration: register, sign in, a wrong password, the route guard's way back, "How should your screens look?"; confirming the email while registering, later, and after a typo, and what waits until then | QA-1, QA-66 (Simple chosen), QA-40 (signed out elsewhere), QA-51, QA-52; professor and parent registration QA-16, QA-39 (gated); confirming the email QA-67 to QA-69, and what waits for a professor and a parent QA-70 (gated). An expired code, five wrong ones, the sending limits, and invitations, link codes and allowing a parent before confirming: `EmailConfirmationTest.php` and the component tests |
 | F2 Student Hub: semester badge, all-subjects history (term switch, subject chips, a point opens its task), enrolled-subjects table | QA-5, QA-13, QA-46, QA-47 |
 | F2a Recent Updates ("No updates yet") | QA-13 |
 | F3 My Subjects: semester picker, the student's own subjects ("Your own subject") | QA-4, QA-11, QA-13, QA-35 |
@@ -83,6 +83,7 @@ written against the built screens (T-JM-78).
 | The end of a class: the last scores, a question about one, the grades checked, corrected, final, and reopened once | QA-53 to QA-57 (gated) |
 | A term in the simpler view: turning it on, a short course added, its scores, a goal that's too far and one that isn't, and back | QA-58 to QA-62 |
 | Starting in the simpler view from the first moment | QA-66 |
+| Confirming an email: with a code while registering, later, and after correcting it | QA-67, QA-68, QA-69 |
 | Finding an answer without asking anyone | QA-63, QA-64 (gated) |
 | The professor's and the parent's workspaces on a phone | QA-28, QA-65 (gated) |
 | Links that go nowhere | QA-51 |
@@ -92,7 +93,7 @@ written against the built screens (T-JM-78).
 
 | Control | Tasks |
 | --- | --- |
-| Register and sign-in forms, Log Out | QA-1, QA-52, QA-66 (Standard or Simple) |
+| Register and sign-in forms, Log Out | QA-1, QA-52, QA-66 (Standard or Simple), QA-67 (the email's code) |
 | Add subject form, its rule picker | QA-4, QA-11 |
 | Subjects table: filter (Needs attention), search | QA-13, QA-35 |
 | Semester picker | QA-13 |
@@ -106,6 +107,7 @@ written against the built screens (T-JM-78).
 | Remove subject (sidebar), with its confirmation | QA-35 |
 | Sidebar: minimise, Ctrl/⌘+B, phone menu | QA-37, QA-65 (gated) |
 | Help: the search, the topics, a question's answer, Show all questions | QA-63, QA-64 (gated) |
+| "Confirm your email": Send code, the code, Wrong email? | QA-68, QA-69; what it says to a professor and a parent QA-70 (gated) |
 | Settings' Display: Easier reading, Simple view | QA-37, QA-58, QA-62 |
 | Simple view: its menu, Home's one button, Open, Add a subject, I don't have a code, Save my score, Add my own task, the goals and Another number, Try another goal | QA-58 to QA-61 |
 | Settings: Account edit and photo, Parents and guardians (guardian details, link code, Allow, Decline, Remove), Security (password, sessions), Notifications, Display, Download, Delete my account | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-42, QA-37, QA-50, QA-52 |
