@@ -98,6 +98,19 @@ describe("a parent's Notifications", () => {
         expect(screen.getByRole("status").textContent).not.toBe("");
     });
 
+    it("says that nothing comes until the parent confirms their email", async () => {
+        const user = { ...TEST_STUDENT, role: "parent", emailConfirmed: false };
+        await openNotifications({ routes: { "GET /user": () => ({ data: user }) } });
+        expect(
+            screen.getByText("To get these emails, confirm your email first, under Account."),
+        ).toBeTruthy();
+    });
+
+    it("doesn't ask a parent with a confirmed email to confirm it", async () => {
+        await openNotifications();
+        expect(screen.queryByText(/confirm your email/)).toBeNull();
+    });
+
     it("names the linked students who haven't agreed", async () => {
         await openNotifications({
             links: [

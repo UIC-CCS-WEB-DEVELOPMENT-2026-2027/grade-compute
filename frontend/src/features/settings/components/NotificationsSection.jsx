@@ -1,7 +1,8 @@
 // A parent's Notifications in Settings (F14, spec/roles/parent.md §8): the weekly
-// email, saved at once, and the linked students who haven't agreed to it, because
-// nothing comes for them.
+// email, saved at once, and why nothing comes: an email that isn't confirmed yet, or the
+// linked students who haven't agreed to it.
 import { useApiData } from "@/hooks/useApiData";
+import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import { fetchParentLinks } from "@/services/profile";
 import { SettingSwitchRow } from "./SettingSwitchRow";
 
@@ -9,6 +10,7 @@ const NAMES = new Intl.ListFormat("en", { type: "conjunction" });
 
 // weeklyEmail: whether the parent has it on. onToggle(): flips it.
 export function NotificationsSection({ weeklyEmail, onToggle }) {
+    const needsEmail = useNeedsEmail();
     const links = useApiData(["parent-links"], (signal) => fetchParentLinks({ signal }));
     const without = (links.data ?? []).filter(
         (link) => link.status === "approved" && !link.weeklyEmail,
@@ -22,6 +24,11 @@ export function NotificationsSection({ weeklyEmail, onToggle }) {
                 checked={weeklyEmail}
                 onToggle={onToggle}
             />
+            {needsEmail && (
+                <p className="m-0 type-small text-foreground">
+                    To get these emails, confirm your email first, under Account.
+                </p>
+            )}
             {without.length > 0 && (
                 <p className="m-0 type-small wrap-anywhere text-foreground">
                     {NAMES.format(without.map((link) => link.student.name))}{" "}
