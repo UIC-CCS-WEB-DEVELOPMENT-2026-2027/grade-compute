@@ -19,7 +19,10 @@ marked with their number from `docs/AUDIT.md` §12.
    `php artisan serve`, and in `frontend/` run `npm run dev`. Open `http://localhost:5173`.
 2. The semester is worked out from today's date in Manila time. The seed classes are in **First
    Semester 2026–2027** (August to December 2026); on other dates they belong to an earlier
-   semester and the current one starts empty.
+   semester and the current one starts empty. From January, set IT101 to the current semester first,
+   or its rows that type a student's score can't be walked: as Maria, pick First Semester
+   2026–2027 on Classes, open IT101, then Class settings, change Semester and Academic year, and
+   Save changes.
 3. Unless an item or its section says otherwise, sign in as the demo student: `ysa@student.edu`,
    `password123`. The other roles' demo accounts, also with `password123`: the professor
    `maria@faculty.edu` and the parent `parent@compugrade.edu`.

@@ -102,7 +102,7 @@ You can also register a new account from the sign-in page. Each student only see
 **Student pages**
 * **Dashboard:** semester overview, an all-subjects grade history chart and the enrolled subjects table.
 * **My Subjects:** every subject with a semester picker with your past semesters, status filters and search; **Add subject** (your own subject) or **Join with a class code** (a professor's class). If you already track that class yourself, joining merges your matching tasks into the professor's, and you choose what happens to the rest.
-* **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores. You can ask your professor about a score, with a photo or PDF. Once the professor releases the grades, it shows your final grade and what to check before it's final.
+* **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores. You can ask your professor about a score, with a photo or PDF. Once the professor releases a term's grades, it shows that term's official grade and what to check before it's final, and the final grade so far.
 * **Target Grade Sandbox:** set a target and expected scores, then see the exact score you need on each remaining task. Sandbox values are drafts and never change your real scores.
 * **Grade Rules:** rules shown as bar, pie or table thumbnails; the drag-and-type pill editor, the formula, duplicate and delete.
 * **Settings:** profile and photo, password, signed-in sessions, notifications, **Display** (Easier reading and Simple view), parents and guardians (link codes, guardian details, Allow or Decline a parent's request), download your data, and delete your account.
@@ -114,7 +114,7 @@ You can also register a new account from the sign-in page. Each student only see
 
 ### Built: professors and parents
 Each role signs in to its own landing page and sidebar.
-* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, final grades that go under review and are then finalized, students' questions about a score, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
+* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, each term's grades, released for review and then finalized, students' questions about a score, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
 * **Parent portal:** link a student with a code or with guardian details once the student agrees, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
 
 **Public**
@@ -131,7 +131,7 @@ passwords reset, and everyone agrees to a Privacy Notice.
 #### Added
 - Each grading term is released for review, finalized and reopened on its own, in any order. The
   final grade is the average of the terms, is final once every term is, and shows as "Final grade so
-  far" before that; parents see each term's status
+  far" until every term is released; parents see each term's status
 - A Privacy Notice that everyone agrees to; a parent or guardian agrees for a student under 18
 - Confirm your email with a 6-digit code, which can be skipped; joining classes, inviting, new
   classes and parent links wait for it
@@ -144,7 +144,7 @@ passwords reset, and everyone agrees to a Privacy Notice.
   the subjects
 - A parent can get one email a week about new official scores, if the student agrees, and can stop
   it from the email
-- Parents see "Grade so far" until a grade is released, and new scores on each student's card
+- Parents see "Grade so far" until every term's grades are released, and new scores on each student's card
 - The Dashboard shows one next step
 - The sandbox plans a final grade for the whole course
 - A student moves their own subject to another grading rule and chooses where its tasks count
@@ -157,7 +157,7 @@ passwords reset, and everyone agrees to a Privacy Notice.
   that term; a finalized term can't be changed, and its class record sheet is read-only
 - A term a class doesn't show doesn't count in the final grade, with a warning before the change and
   before release
-- Task names can't repeat within a term
+- A class's task names can't repeat within a term
 - A first subject asks for its grading rule
 - Subject Detail, the sandbox and the grade history open on the last term with a score
 - The class record draws only what's in view, so a large class stays fast, and has a plainer look

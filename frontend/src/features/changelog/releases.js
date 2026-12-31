@@ -22,7 +22,7 @@ export const RELEASES = [
                     "Students accept an invitation before they join a class, and can leave one without losing their records. Professors see who left and can let them join again.",
                     "Share a parent link as a QR code, a link or a code. A parent's request shows at the top of your subjects.",
                     "Parents can get one email a week about new scores, if the student agrees, and can stop it from the email.",
-                    'Parents see "Grade so far" while a grade can still change, and the new scores on each student\'s card.',
+                    "Parents see \"Grade so far\" until every term's grades are released, and the new scores on each student's card.",
                     "The Dashboard shows your next step.",
                     "The Target Grade Sandbox can plan a final grade for the whole course.",
                     "Move a subject you added to another grade rule, and choose where its tasks count.",
@@ -36,7 +36,7 @@ export const RELEASES = [
                 [
                     "Once a term is released, it counts your professor's scores only and its sandbox closes. A finalized term can't be changed.",
                     "A term your class doesn't use no longer counts in the final grade.",
-                    "Two tasks in a term can't have the same name.",
+                    "In a professor's class, two of the class's tasks in a term can't have the same name.",
                     "Adding your first subject asks you to choose its grade rule.",
                     "A subject opens on the last term that has a score.",
                     "The class record stays fast with a large class, and looks plainer.",

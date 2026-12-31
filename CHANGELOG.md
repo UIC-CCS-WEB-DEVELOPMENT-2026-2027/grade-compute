@@ -15,7 +15,7 @@ passwords reset, and everyone agrees to a Privacy Notice.
 #### Added
 - Each grading term is released for review, finalized and reopened on its own, in any order. The
   final grade is the average of the terms, is final once every term is, and shows as "Final grade so
-  far" before that; parents see each term's status
+  far" until every term is released; parents see each term's status
 - A Privacy Notice that everyone agrees to; a parent or guardian agrees for a student under 18
   (#393)
 - Confirm your email with a 6-digit code, which can be skipped; joining classes, inviting, new
@@ -29,7 +29,7 @@ passwords reset, and everyone agrees to a Privacy Notice.
   the subjects (#390)
 - A parent can get one email a week about new official scores, if the student agrees, and can stop
   it from the email (#394)
-- Parents see "Grade so far" until a grade is released, and new scores on each student's card (#374)
+- Parents see "Grade so far" until every term's grades are released, and new scores on each student's card (#374)
 - The Dashboard shows one next step (#390)
 - The sandbox plans a final grade for the whole course (#389)
 - A student moves their own subject to another grading rule and chooses where its tasks count (#391)
@@ -43,7 +43,7 @@ passwords reset, and everyone agrees to a Privacy Notice.
   that term; a finalized term can't be changed, and its class record sheet is read-only
 - A term a class doesn't show doesn't count in the final grade, with a warning before the change and
   before release (#348)
-- Task names can't repeat within a term (#382)
+- A class's task names can't repeat within a term (#382)
 - A first subject asks for its grading rule (#380)
 - Subject Detail, the sandbox and the grade history open on the last term with a score (#387)
 - The class record draws only what's in view, so a large class stays fast, and has a plainer look

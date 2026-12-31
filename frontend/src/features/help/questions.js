@@ -161,7 +161,7 @@ const QUESTIONS = {
             "classes",
             "change-rule",
             "Can I change the grading rule after class has started?",
-            "Yes, in Class settings, until a term is finalized. To change it after that, reopen the term. CompUGrade tells you first how many students' grades will be worked out again. Tasks under a part the new rule doesn't have stay saved but don't count.",
+            "Yes, in Class settings, while no term is finalized. To change it after that, reopen every finalized term first. CompUGrade tells you first how many students' grades will be worked out again. Tasks under a part the new rule doesn't have stay saved but don't count.",
         ],
         [
             "scores",
@@ -265,7 +265,7 @@ const QUESTIONS = {
             "grades",
             "labels",
             "What do “Under review” and “Finalized” mean?",
-            "“Under review” means the professor released the grade and it can still change. “Finalized” means it's finished. Each term has its own label, and the final grade gets one once every term is released.",
+            "“Under review” means the professor released the grade and it can still change. “Finalized” means it's finished. With more than one term, each term gets its label when it's released, and the final grade gets one once every term is.",
         ],
         [
             "grades",
@@ -351,7 +351,7 @@ export const SIMPLE_QUESTIONS = [
     {
         id: "my-scores-grade",
         question: "What is the grade with my scores?",
-        answer: "It also uses the scores you typed and the tasks you added, when your teacher has no score yet. Once a term is ready to check, only your teacher's scores count in it. Your teacher doesn't see it.",
+        answer: "It also uses the scores you typed and the tasks you added, when your teacher has no score yet. Your teacher doesn't see it. Once a term is ready to check, only your teacher's scores count in it.",
     },
     {
         id: "add-score",
