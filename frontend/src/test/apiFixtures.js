@@ -145,6 +145,17 @@ export function makeTermsEnrolment(
     );
 }
 
+// The same subject in a class with one grading period, in this status: as the
+// API answers, with termGrades, and as a kept answer without them.
+export function makeOnePeriodEnrolments(status) {
+    const enrolment = makeTermsEnrolment({});
+    const onePeriod = {
+        ...enrolment,
+        class: { ...enrolment.class, gradingPeriods: "whole-course", termGrades: undefined },
+    };
+    return [withTermGrades(onePeriod, { prelim: status }), withGradeStatus(onePeriod, status)];
+}
+
 // The seed rules as GET /api/rules returns them.
 export function makeApiRules() {
     return makeSeedDb().computationRules.map((rule) => toApiRule(rule));

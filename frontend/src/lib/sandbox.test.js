@@ -1,6 +1,6 @@
 // Characterization tests for sandbox.js (Target Grade Sandbox maths).
 import { describe, expect, it } from "vitest";
-import { makeTermsEnrolment } from "@/test/apiFixtures.js";
+import { makeOnePeriodEnrolments, makeTermsEnrolment } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     getCoursePlan,
@@ -774,5 +774,22 @@ describe("getCoursePlan with released terms", () => {
             { prelim: nothing, midterm: nothing, finals: nothing },
         );
         expect(planFor(record, 75)).toMatchObject({ final: null, best: null });
+    });
+});
+
+describe("getCoursePlan in a one-period class", () => {
+    it.each([
+        ["entering", 88],
+        ["under_review", 86.4],
+    ])("finishes on its one term while %s", (status, grade) => {
+        for (const record of makeOnePeriodEnrolments(status)) {
+            const terms = getClassTerms("whole-course");
+            const plan = getCoursePlan(record, record.rule, 75, terms);
+            expect(plan).toMatchObject({ status: "complete", required: null });
+            expect(plan.final).toBeCloseTo(grade);
+            expect(plan.terms).toHaveLength(1);
+            expect(plan.terms[0]).toMatchObject({ key: "prelim", done: true });
+            expect(plan.terms[0].grade).toBeCloseTo(grade);
+        }
     });
 });

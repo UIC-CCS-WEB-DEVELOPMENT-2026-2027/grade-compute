@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { makeTermsEnrolment, toApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    makeOnePeriodEnrolments,
+    makeTermsEnrolment,
+    toApiEnrolments,
+    withGradeStatus,
+} from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     calculateComparedFinalGrade,
@@ -251,5 +256,14 @@ describe("the review of one term", () => {
         expect(calculateOfficialFinalGrade(late, rule)).toBeCloseTo(86.6);
         expect(getGradeGap(late, "prelim")).toBeNull();
         expect(getReviewItems(late, "prelim")).toEqual([]);
+    });
+});
+
+describe("the review in a one-period class", () => {
+    it.each(["entering", "under_review"])("is the same with or without the term, %s", (status) => {
+        for (const record of makeOnePeriodEnrolments(status)) {
+            expect(getGradeGap(record)).toMatchObject({ own: 88, official: 86.4 });
+            expect(getGradeGap(record)).toEqual(getGradeGap(record, "prelim"));
+        }
     });
 });

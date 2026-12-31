@@ -2,7 +2,7 @@
 // right or wrong (docs/archive/REFACTOR_WORKFLOW.md, Phase 2).
 import { describe, expect, it } from "vitest";
 import { FIXED_NOW_ISO } from "@/test/fixedDate.js";
-import { makeTermsEnrolment } from "@/test/apiFixtures.js";
+import { makeOnePeriodEnrolments, makeTermsEnrolment } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     updateTermTasks,
@@ -437,5 +437,20 @@ describe("a released term counts official scores only", () => {
     it("compares a term with the counts it is given, released or not", () => {
         const counts = { preferOwn: true, ownScores: true, customTasks: true };
         expect(calculateComparedTermGrade(record, "prelim", record.rule, counts)).toBeCloseTo(88);
+    });
+});
+
+describe("a one-period class", () => {
+    it.each([
+        ["entering", 88],
+        ["under_review", 86.4],
+        ["finalized", 86.4],
+    ])("gives its expected grade while %s", (status, expected) => {
+        for (const record of makeOnePeriodEnrolments(status)) {
+            const { rule } = record;
+            expect(calculateUnofficialGrade(record, "prelim", rule)).toBeCloseTo(expected);
+            expect(calculateUnofficialFinalGrade(record, rule)).toBeCloseTo(expected);
+            expect(calculateOfficialFinalGrade(record, rule)).toBeCloseTo(86.4);
+        }
     });
 });
