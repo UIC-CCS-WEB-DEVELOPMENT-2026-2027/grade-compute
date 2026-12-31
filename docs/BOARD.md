@@ -1281,6 +1281,41 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: none. `docs/proposals/class-record-upgrade-plan.md`, Task 7. After T-JM-202, and after T-JM-203 if it is built
 - Done when: every step that names the class record's toolbar, cell bar or View menu says where that is now, and the QA files pass their own tests
 
+### T-JM-209 · Grades finalized every term: the database and the API
+
+- State: todo
+- Areas: backend-data (migrations, `SchoolClass.php`, `GradeStatusChange.php`, `ScoreQuestion.php`, `Enrolment.php`, a new `ClassTermGrade.php`; LOCK-data); backend-api; `backend/app/Support/GradeStatus.php` and `StudentEdits.php`; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §2, §6, §7 and §9; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 1 to 4 (all come in with this task). `spec/data-model.md` §5 and `spec/api.md` go through the protocol first (LOCK-spec). The first of T-JM-209 to T-JM-211, stacked and merged in order. After T-JM-188, 189, 190, 191, 192, 193, 195, 200, 201, 202, 207 and 208. It also waits for T-JM-128 and T-JM-196, unless the school's answer comes later than those merges: then this goes first and uses the locks first (owner decision, 2026-12-31)
+- Done when:
+  - each term of a class has its own status, and the API releases, finalizes and reopens one term without moving the others
+  - the API refuses every change to a finalized term's tasks, scores, sessions and marks, from the professor and the student, and accepts the same change in an open term
+  - the rule and the grading periods can't change once a term is finalized
+  - classes released or finalized before keep their status and dates in every term, and no screen changes
+  - Pest covers each; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-210 · Grades finalized every term: the student's and the parent's screens
+
+- State: todo
+- Areas: dashboard; subjects; subject-detail; term-records; sandbox; history; Simple view (`frontend/src/features/simple-view/`, `frontend/src/pages/student/simple/`); parent; shared (`frontend/src/lib/`, `useLatestTerm.js`, `TermNavigation.jsx`, the fake API in `frontend/src/test/`); backend-data (a migration, LOCK-data); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §4, §5 and §9; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 5 to 8. `spec/features.md`, `spec/grading-rules.md` §4 and `spec/roles/parent.md` go through the protocol first (LOCK-spec). After T-JM-209
+- Done when:
+  - a released or finalized term counts official scores only, on every screen; the other terms work as before
+  - Subject Detail shows each term's status, and the grade review compares that term's grades
+  - the sandbox closes one term at a time, and the course goal counts a released term as done
+  - the parent sees "Under review" or "Finalized" on each term's grade
+  - a class with one period reads as before; every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
+### T-JM-211 · Grades finalized every term: the professor's screens
+
+- State: todo
+- Areas: professor; services (`classes.js`); shared (`frontend/src/lib/questions.js`); help; the changelog (`CHANGELOG.md`, README.md, `frontend/src/features/changelog/`, the version in `frontend/package.json`); backend-api (the old routes go); `backend/app/Support/GradeStatus.php` and `Qa/Checkpoints.php`; docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; AGENTS.md (test counts); tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §3 and §10; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 9 to 11. `spec/roles/professor.md` and `spec/features.md` F30 go through the protocol first (LOCK-spec). After T-JM-210, whose API is live first: merging this turns the feature on. T-1 with T-2 comes after it
+- Done when:
+  - a professor releases, finalizes and reopens each term from the Final grades tab, and the final grade is final once every term is
+  - a finalized term's sheet in the class record is read-only and the others aren't; a save refused for a finalized term loses nothing that was typed
+  - QA-55 to QA-57, Help, the changelog and the end-to-end tests follow
+  - a class with one period reads as before; every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
