@@ -8,6 +8,7 @@ use App\Models\ClassTermGrade;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
 use App\Models\GradeStatusChange;
+use App\Models\ParentLink;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\ScoreQuestion;
@@ -701,4 +702,183 @@ it("finalizes the terms a finalized class doesn't show too", function () {
     $class = $this->class->fresh();
     expect($class->gradeStatusOf('midterm'))->toBe('finalized')
         ->and($class->finalizedTerms())->toBe(['prelim']);
+});
+
+/** The professor presses a term's Release, Finalize or Reopen; without a term, the class's. */
+function moveTerm(?string $term, string $move, array $body = [])
+{
+    $path = $term === null ? $move : "$term/$move";
+
+    return test()->actingAs(test()->professor)->postJson('/api/classes/'.test()->class->id."/grades/$path", $body);
+}
+
+/** How many queries the request makes, on each table named or in all. */
+function queriesOf(Closure $request, ?string $table = null): int
+{
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $request();
+    DB::disableQueryLog();
+
+    return collect(DB::getQueryLog())
+        ->filter(fn (array $query) => $table === null || preg_match('/from [`"]'.$table.'[`"]/i', $query['query']) === 1)
+        ->count();
+}
+
+it('releases, finalizes and reopens one term through the API', function () {
+    moveTerm('midterm', 'release', ['reviewUntil' => '2026-12-15'])->assertOk()
+        ->assertJsonPath('data.status', 'entering')
+        ->assertJsonPath('data.releasedAt', null)
+        ->assertJsonPath('data.terms.0.status', 'entering')
+        ->assertJsonPath('data.terms.1.term', 'midterm')
+        ->assertJsonPath('data.terms.1.status', 'under_review')
+        ->assertJsonPath('data.terms.1.releasedAt', '2026-12-10T02:00:00.000000Z')
+        ->assertJsonPath('data.terms.1.reviewUntil', '2026-12-15')
+        ->assertJsonPath('data.terms.1.finalizedAt', null)
+        ->assertJsonPath('data.history.0.term', 'midterm');
+
+    $this->travelTo('2026-12-12 02:00:00');
+    moveTerm('midterm', 'finalize')->assertOk()
+        ->assertJsonPath('data.terms.1.status', 'finalized')
+        ->assertJsonPath('data.terms.1.finalizedAt', '2026-12-12T02:00:00.000000Z')
+        ->assertJsonPath('data.history.0.term', 'midterm');
+
+    moveTerm('midterm', 'reopen', ['reason' => 'Lab 6 was graded twice.'])->assertOk()
+        ->assertJsonPath('data.terms.1.status', 'under_review')
+        ->assertJsonPath('data.terms.1.finalizedAt', null)
+        ->assertJsonPath('data.terms.1.reviewUntil', null)
+        ->assertJsonPath('data.history.0.term', 'midterm')
+        ->assertJsonPath('data.history.0.reason', 'Lab 6 was graded twice.')
+        ->assertJsonCount(3, 'data.history');
+    expect(termStatuses())->toBe(['entering', 'under_review', 'entering']);
+});
+
+it('says what each term is missing, whether it has scores, and its questions', function () {
+    $midterm = taskIn('midterm');
+    Score::factory()->create(['task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'official_score' => 15]);
+    questionOn('midterm');
+    $asked = Task::where('id', '!=', $midterm->id)->where('term', 'midterm')->sole();
+
+    $terms = $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}/grades")->assertOk()->json('data.terms');
+
+    expect(array_column($terms, 'term'))->toBe(Task::TERMS)
+        ->and(array_column($terms, 'hasScores'))->toBe([true, false, false])
+        ->and(array_column($terms, 'unacknowledgedQuestions'))->toBe([0, 1, 0])
+        ->and(array_column($terms, 'unansweredQuestions'))->toBe([0, 1, 0])
+        ->and($terms[0]['missingScores'])->toBe([])
+        ->and(array_column($terms[1]['missingScores'], 'taskId'))->toEqualCanonicalizing([$midterm->id, $asked->id])
+        ->and($terms[2]['missingScores'])->toBe([]);
+});
+
+it('lists only the terms the class shows, by their keys', function () {
+    $this->class->update(['grading_periods' => 'whole-course']);
+
+    $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}/grades")
+        ->assertJsonCount(1, 'data.terms')->assertJsonPath('data.terms.0.term', 'prelim');
+    $this->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.termGrades', [
+        'prelim' => ['gradeStatus' => 'entering', 'releasedAt' => null, 'reviewUntil' => null, 'finalizedAt' => null, 'reopened' => null],
+    ]);
+});
+
+it('refuses a move of a term it has no address or period for', function (string $move) {
+    $body = ['reason' => 'A mistake.'];
+    moveTerm('summer', $move, $body)->assertNotFound();
+
+    $this->actingAs(User::factory()->professor()->create())
+        ->postJson("/api/classes/{$this->class->id}/grades/prelim/$move", $body)->assertNotFound();
+
+    $this->class->update(['grading_periods' => 'whole-course']);
+    moveTerm('midterm', $move, $body)->assertUnprocessable()
+        ->assertJsonValidationErrors(['term' => "Choose one of the class's terms."]);
+    expect(GradeStatusChange::count())->toBe(0);
+})->with(['release', 'finalize', 'reopen']);
+
+// A page left open since before terms moved on their own still presses the class's button.
+it("moves no term when the class's Release is pressed after one term was finalized", function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+
+    moveTerm(null, 'release')->assertConflict()->assertJsonPath('message', GradeStatus::MOVED);
+
+    expect(termStatuses())->toBe(['finalized', 'entering', 'entering'])->and(GradeStatusChange::count())->toBe(0);
+});
+
+it("answers each term's status, dates and reason to the student and the professor", function () {
+    GradeStatus::release($this->class, $this->professor, null);
+    GradeStatus::finalize($this->class, $this->professor);
+    $this->travelTo('2026-12-11 02:00:00');
+    GradeStatus::reopen($this->class, $this->professor, 'Every term again.');
+    $this->travelTo('2026-12-12 02:00:00');
+    GradeStatus::finalize($this->class, $this->professor, 'midterm');
+    GradeStatus::reopen($this->class, $this->professor, 'Midterm only.', 'midterm');
+
+    $whole = ['at' => '2026-12-11T02:00:00.000000Z', 'reason' => 'Every term again.'];
+    $midterm = ['at' => '2026-12-12T02:00:00.000000Z', 'reason' => 'Midterm only.'];
+    $term = fn (array $reopened) => [
+        'gradeStatus' => 'under_review', 'releasedAt' => '2026-12-10T02:00:00.000000Z',
+        'reviewUntil' => null, 'finalizedAt' => null, 'reopened' => $reopened,
+    ];
+    $expected = ['prelim' => $term($whole), 'midterm' => $term($midterm), 'finals' => $term($whole)];
+
+    $this->actingAs($this->student)->getJson('/api/enrolments')->assertOk()
+        ->assertJsonPath('data.0.class.termGrades', $expected)
+        ->assertJsonPath('data.0.class.reopened', $midterm);
+    $this->getJson("/api/enrolments/{$this->enrolment->id}")->assertJsonPath('data.class.termGrades', $expected);
+    $this->actingAs($this->professor)->getJson('/api/classes')->assertOk()
+        ->assertJsonPath('data.0.termGrades', $expected);
+    $this->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.termGrades', $expected);
+});
+
+it("gives a parent each term's status, without its dates or the reason", function () {
+    GradeStatus::release($this->class, $this->professor, '2026-12-15', 'prelim');
+    GradeStatus::finalize($this->class, $this->professor, 'prelim');
+    GradeStatus::reopen($this->class, $this->professor, 'A wrong exam score.', 'prelim');
+    $parent = User::factory()->parent()->create();
+    ParentLink::factory()->approved()->create(['parent_id' => $parent->id, 'student_id' => $this->student->id]);
+
+    $this->actingAs($parent);
+    $response = null;
+    $history = queriesOf(function () use (&$response) {
+        $response = $this->getJson("/api/parent/students/{$this->student->id}/enrolments");
+    }, 'grade_status_changes');
+
+    $response->assertOk()->assertJsonPath('data.0.class.termGrades', [
+        'prelim' => ['gradeStatus' => 'under_review'],
+        'midterm' => ['gradeStatus' => 'entering'],
+        'finals' => ['gradeStatus' => 'entering'],
+    ]);
+    expect($response->getContent())->not->toContain('A wrong exam score.')->not->toContain('releasedAt')
+        ->not->toContain('reopened')
+        ->and($history)->toBe(0);
+});
+
+it('keeps the subject open to its student until every term is finalized', function () {
+    $this->actingAs($this->student);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    $this->getJson("/api/enrolments/{$this->enrolment->id}")->assertJsonPath('data.canEdit', true);
+
+    termsAre(['midterm' => 'finalized', 'finals' => 'finalized']);
+    $this->getJson("/api/enrolments/{$this->enrolment->id}")->assertJsonPath('data.canEdit', false);
+});
+
+it('reads as much for five subjects as for one', function () {
+    $this->actingAs($this->student);
+    $subjects = fn () => $this->getJson('/api/enrolments')->assertOk();
+    $one = queriesOf($subjects);
+
+    foreach (range(1, 4) as $i) {
+        $class = SchoolClass::factory()->forProfessor($this->professor)->create(['computation_rule_id' => $this->rule->id]);
+        Enrolment::factory()->create(['school_class_id' => $class->id, 'student_id' => $this->student->id]);
+    }
+
+    $subjects()->assertJsonCount(5, 'data');
+    expect(queriesOf($subjects))->toBe($one);
+});
+
+it("reads every listed class's terms and reopenings at once", function () {
+    SchoolClass::factory()->forProfessor($this->professor)->count(3)->create(['computation_rule_id' => $this->rule->id]);
+    $this->actingAs($this->professor);
+    $classes = fn () => $this->getJson('/api/classes')->assertOk()->assertJsonCount(4, 'data');
+
+    expect(queriesOf($classes, 'class_term_grades'))->toBe(1)
+        ->and(queriesOf($classes, 'grade_status_changes'))->toBe(1);
 });

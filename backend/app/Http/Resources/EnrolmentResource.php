@@ -52,10 +52,8 @@ class EnrolmentResource extends JsonResource
                 'releasedAt' => $class->released_at?->toJSON(),
                 'reviewUntil' => $class->review_until?->toDateString(),
                 'finalizedAt' => $class->finalized_at?->toJSON(),
-                'reopened' => $class->lastReopening === null ? null : [
-                    'at' => $class->lastReopening->created_at->toJSON(),
-                    'reason' => $class->lastReopening->reason,
-                ],
+                'reopened' => $class->reopened(),
+                'termGrades' => $class->termGradeAnswers(),
             ],
             'canEdit' => StudentEdits::reasonClosed($this->resource) === null,
             'rule' => new ComputationRuleResource($class->computationRule),

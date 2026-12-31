@@ -10,8 +10,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A class as its professor sees it (spec/api.md §5.6, spec/roles/professor.md
  * §2): its subject, section, semester, units, rule, join code and number of
- * students. Load `subject`, `computationRule` and the `enrolments` count; the
- * full rule comes with it, and its tasks (the class's own) when `tasks` is loaded.
+ * students. Load `subject`, `computationRule`, `termGrades`, `reopenings` and the
+ * `enrolments` count; the full rule comes with it, and its tasks (the class's own)
+ * when `tasks` is loaded.
  *
  * @mixin SchoolClass
  */
@@ -41,6 +42,7 @@ class ProfessorClassResource extends JsonResource
             'scoredTasks' => $this->scoredTasks(),
             'status' => $this->status,
             'gradeStatus' => $this->grade_status,
+            'termGrades' => $this->termGradeAnswers(),
             'joinCode' => $this->join_code,
             'studentCount' => (int) ($this->enrolments_count ?? $this->enrolments()->count()),
             'rule' => new ComputationRuleResource($this->computationRule),

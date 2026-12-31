@@ -37,7 +37,7 @@ class ClassController extends Controller
         $classes = $request->user()->taughtClasses()
             ->where('semester', $request->validated('semester') ?? $current['semester'])
             ->where('academic_year', $request->validated('academicYear') ?? $current['academicYear'])
-            ->with(['subject', 'computationRule'])
+            ->with(['subject', 'computationRule', 'termGrades', 'reopenings'])
             ->withCount('enrolments')
             ->get()
             ->sortBy(fn (SchoolClass $class) => [$class->subject->subject_code, $class->program_section])
@@ -90,7 +90,7 @@ class ClassController extends Controller
             if ($class->updated_at?->toJSON() !== $request->validated('updatedAt')) {
                 return response()->json([
                     'message' => self::CHANGED,
-                    'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))->resolve($request),
+                    'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule', 'termGrades', 'reopenings'])->loadCount('enrolments')))->resolve($request),
                 ], 409);
             }
             $data = $request->validated();
@@ -251,7 +251,7 @@ class ClassController extends Controller
 
     private function answer(SchoolClass $class, int $status = 200): JsonResponse
     {
-        $class->load(['subject', 'computationRule', 'tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')
+        $class->load(['subject', 'computationRule', 'termGrades', 'reopenings', 'tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')
             ->orderBy('term')->orderBy('criterion_key')->orderBy('sequence_number')]);
 
         return (new ProfessorClassResource($class->loadCount('enrolments')))

@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -202,6 +201,56 @@ class SchoolClass extends Model
     }
 
     /**
+     * A term's dates as the answers give them.
+     *
+     * @return array{releasedAt: ?string, reviewUntil: ?string, finalizedAt: ?string}
+     */
+    public function termDates(string $term): array
+    {
+        $grade = $this->termGrade($term);
+
+        return [
+            'releasedAt' => $grade['released_at']?->toJSON(),
+            'reviewUntil' => $grade['review_until']?->toDateString(),
+            'finalizedAt' => $grade['finalized_at']?->toJSON(),
+        ];
+    }
+
+    /**
+     * The newest reopening as a student sees it: of any term, or with a term the
+     * newest of that term or of the whole class.
+     *
+     * @return array{at: string, reason: ?string}|null
+     */
+    public function reopened(?string $term = null): ?array
+    {
+        $change = $this->reopenings->first(
+            fn (GradeStatusChange $change) => $term === null || $change->term === null || $change->term === $term,
+        );
+
+        return $change === null ? null : ['at' => $change->created_at->toJSON(), 'reason' => $change->reason];
+    }
+
+    /**
+     * `termGrades` as a student and the professor see it: each shown term.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function termGradeAnswers(): array
+    {
+        $answers = [];
+        foreach ($this->terms() as $term) {
+            $answers[$term] = [
+                'gradeStatus' => $this->gradeStatusOf($term),
+                ...$this->termDates($term),
+                'reopened' => $this->reopened($term),
+            ];
+        }
+
+        return $answers;
+    }
+
+    /**
      * The shown terms that are finalized, in order.
      *
      * @return list<string>
@@ -323,13 +372,6 @@ class SchoolClass extends Model
     public function reopenings(): HasMany
     {
         return $this->gradeStatusChanges()->where('from_status', 'finalized');
-    }
-
-    /** The last time its professor reopened its final grades, if ever. */
-    public function lastReopening(): HasOne
-    {
-        return $this->hasOne(GradeStatusChange::class)
-            ->ofMany(['id' => 'max'], fn ($changes) => $changes->where('from_status', 'finalized'));
     }
 
     /** Its students' questions about their scores (spec/roles/professor.md §16), those who left included. */

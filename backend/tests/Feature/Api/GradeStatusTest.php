@@ -71,6 +71,19 @@ it('starts with a class entering scores', function () {
             'history' => [],
             'unacknowledgedQuestions' => 0,
             'unansweredQuestions' => 0,
+            'terms' => array_map(fn (string $term) => [
+                'term' => $term,
+                'status' => 'entering',
+                'releasedAt' => null,
+                'reviewUntil' => null,
+                'finalizedAt' => null,
+                'missingScores' => $term === 'prelim'
+                    ? [['taskId' => $this->task->id, 'title' => 'Quiz 1', 'term' => 'prelim', 'count' => 1]]
+                    : [],
+                'hasScores' => false,
+                'unacknowledgedQuestions' => 0,
+                'unansweredQuestions' => 0,
+            ], Task::TERMS),
         ]]);
     $this->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.gradeStatus', 'entering');
 });
@@ -95,6 +108,7 @@ it('is released, finalized and reopened, each with its time and its history', fu
         ->assertJsonPath('data.finalizedAt', null)
         ->assertJsonPath('data.reviewUntil', null)
         ->assertJsonPath('data.history.0', [
+            'term' => null,
             'from' => 'finalized',
             'to' => 'under_review',
             'reason' => 'Lab 6 was graded twice.',
