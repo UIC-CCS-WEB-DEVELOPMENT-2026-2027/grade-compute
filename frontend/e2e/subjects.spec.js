@@ -2,7 +2,8 @@
 // subject, add a task, enter a score and see the grade change, keep the
 // target and the sandbox plan across a reload, and remove the subject.
 import { expect, test } from "@playwright/test";
-import { SESSIONS, addSubject, newEmail, register } from "./helpers.js";
+import { SESSIONS, addSubject, newEmail, register, signInTo } from "./helpers.js";
+import { createStudent } from "./testData.js";
 
 test.use({ storageState: SESSIONS.subjects });
 
@@ -207,5 +208,43 @@ test.describe("a new student", () => {
         await expect(step).toContainText("E2E190 is below passing. See what you need.");
         await step.getByRole("link", { name: "Open the sandbox" }).click();
         await expect(page).toHaveURL(/\/student\/subject\/\d+\/sandbox$/);
+    });
+
+    // The scores stay, wherever the tasks go (F7, T-JM-191). This student isn't
+    // registered here: the API allows 5 registrations a minute.
+    test("moves a subject to another rule and back", async ({ page }) => {
+        await signInTo(page, createStudent("Rule Student"), "/student/dashboard");
+        await addSubject(page, "E2E191");
+        await page.getByRole("link", { name: "Open E2E191" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+        await page.getByLabel("Sandbox task name").fill("Seatwork");
+        await page.getByLabel("Maximum score").fill("20");
+        await page.getByLabel("Your score (optional)").fill("16");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        const score = page.getByLabel(/^Private score for .*Seatwork$/);
+        await expect(score).toHaveValue("16");
+
+        const dialog = page.getByRole("dialog");
+        const change = async (rule, criterion) => {
+            await page.getByRole("button", { name: "Change rule" }).click();
+            await dialog.getByLabel("New rule").selectOption(rule);
+            await dialog.getByLabel(/Seatwork/).selectOption(criterion);
+            await dialog.getByRole("button", { name: "Change rule" }).click();
+            await expect(dialog).toHaveCount(0);
+        };
+        const deped = "DepEd: English, Filipino, Math, Science, AP, GMRC/VE (from SY 2027–2028)";
+
+        await change(deped, "Performance Tasks");
+        await expect(page.getByLabel(/^Private score for Performance Tasks/)).toHaveValue("16");
+        await expect(page.getByLabel("Expected grade: 80.00 percent")).toBeVisible();
+
+        await change("Standard IT Rule (70/30)", "Don't count these");
+        await expect(score).toHaveCount(0);
+        await expect(page.getByLabel("Expected grade: no grade yet")).toBeVisible();
+
+        await change("Standard IT Rule (70/30) (now)", "Exam");
+        await page.reload();
+        await expect(score).toHaveValue("16");
+        await expect(page.getByLabel("Expected grade: 80.00 percent")).toBeVisible();
     });
 });

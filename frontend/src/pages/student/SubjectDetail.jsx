@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LockIcon, TargetIcon } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
@@ -12,7 +13,7 @@ import { GradeGauge } from "@/components/GradeGauge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
@@ -20,6 +21,7 @@ import { TermNavigation } from "@/components/TermNavigation";
 import { SubjectGradeHistory } from "@/features/history/components/SubjectGradeHistory";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
 import { AttendanceCard } from "@/features/subjects/components/AttendanceCard";
+import { ChangeRuleDialog } from "@/features/subjects/components/ChangeRuleDialog";
 import { FinalGradeSummary } from "@/features/subjects/components/FinalGradeSummary";
 import { GradeReviewPanel } from "@/features/subjects/components/GradeReviewPanel";
 import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHistory";
@@ -72,6 +74,7 @@ export function SubjectDetail() {
         isReleased,
         closedMessage,
         canPlan,
+        canChangeRule,
         officialTasks,
         officialAverage,
         expectedAverage,
@@ -82,6 +85,7 @@ export function SubjectDetail() {
         closeCelebration,
         celebrationAudioRef,
     } = useSubjectDetail(subjectId, { openLatest: true });
+    const [isRuleOpen, setIsRuleOpen] = useState(false);
 
     if (status === "loading") return <SubjectDetailLoading isSlow={isSlow} />;
     if (status === "error") {
@@ -153,15 +157,26 @@ export function SubjectDetail() {
                         </div>
                         <ProfessorContact of={classItem} className="mt-2" />
                     </div>
-                    {canPlan && (
-                        <Link
-                            className={cn(buttonVariants(), "shrink-0 no-underline")}
-                            to={`/student/subject/${enrolment.id}/sandbox?term=${termKey}`}
-                        >
-                            <TargetIcon data-icon="inline-start" aria-hidden="true" />
-                            Target grade sandbox
-                        </Link>
-                    )}
+                    <div className="flex shrink-0 flex-wrap gap-3 empty:hidden">
+                        {canPlan && (
+                            <Link
+                                className={cn(buttonVariants(), "no-underline")}
+                                to={`/student/subject/${enrolment.id}/sandbox?term=${termKey}`}
+                            >
+                                <TargetIcon data-icon="inline-start" aria-hidden="true" />
+                                Target grade sandbox
+                            </Link>
+                        )}
+                        {canChangeRule && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setIsRuleOpen(true)}
+                            >
+                                Change rule
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {closedMessage && (
@@ -296,6 +311,17 @@ export function SubjectDetail() {
             <SubjectGradeHistory enrolment={enrolment} termKey={termKey} />
             <ScoreChangeHistory enrolmentId={enrolment.id} />
             <AttendanceCard enrolmentId={enrolment.id} />
+            {isRuleOpen && (
+                <ChangeRuleDialog
+                    enrolment={enrolment}
+                    onClose={() => setIsRuleOpen(false)}
+                    onChanged={(changed) => {
+                        setEnrolment(changed);
+                        setIsRuleOpen(false);
+                    }}
+                    onStale={reload}
+                />
+            )}
             {celebration && <CelebrationDialog message={celebration} onClose={closeCelebration} />}
         </PageShell>
     );

@@ -2,7 +2,7 @@
 // Subject Detail through the API: the target fallback and its save (PATCH
 // .../terms/{term}), the gauges, the target-reached celebration, and the
 // page's loading, couldn't-load and not-found states.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
@@ -825,5 +825,200 @@ describe("a rule that can't be read (T-JM-162)", () => {
         const bad = withCriteria(enrolment, UNREADABLE_CRITERIA["named criteria"]);
         renderPage(withGradeStatus(bad, "under_review"));
         expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
+    });
+});
+
+// The student's own subject moves to another rule (F7, T-JM-191).
+describe("changing the rule", () => {
+    const leaf = (id, name) => ({ id, name, weight: 0.5, children: [] });
+    const newRule = {
+        ...makeApiEnrolments()[0].rule,
+        id: 9,
+        ruleName: "Projects Rule",
+        criteria: [leaf("n-at", "AT"), leaf("n-project", "Projects")],
+        effectiveMultipliers: { "n-at": 0.5, "n-project": 0.5 },
+        settings: null,
+    };
+    const CHANGED = "The tasks changed since you opened this. Look at the change again.";
+
+    // IT101 as a subject of the student's own: AT has two tasks (90%), TLA and
+    // Exam one each. scores: the student's own for those two.
+    function ownSubject({ tla = null, exam = null } = {}) {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.class.isProfessorsClass = false;
+        enrolment.grades.prelim.TLA[0].studentReportedScore = tla;
+        [enrolment.grades.prelim.Exam].flat()[0].studentReportedScore = exam;
+        return enrolment;
+    }
+
+    // Answers with the record moved as the API moves it.
+    function moved(enrolment, { computationRuleId, moves }) {
+        const rule = [enrolment.rule, newRule].find((item) => item.id === computationRuleId);
+        const grades = Object.fromEntries(
+            Object.entries(enrolment.grades).map(([term, criteria]) => {
+                const next = {};
+                Object.entries(criteria).forEach(([key, tasks]) => {
+                    const list = [tasks].flat();
+                    const target = moves[key] ?? key;
+                    if (list.length) next[target] = [...(next[target] ?? []), ...list];
+                });
+                return [term, next];
+            }),
+        );
+        return { ...enrolment, rule, grades };
+    }
+
+    function open(enrolment, routes = {}) {
+        let current = enrolment;
+        const { server } = renderPage(enrolment, undefined, {
+            "GET /rules": () => ({ data: [enrolment.rule, newRule] }),
+            "GET /enrolments/:id": () => ({ data: current }),
+            "PATCH /enrolments/:id/rule": ({ body }) => {
+                current = moved(current, body);
+                return { data: current };
+            },
+            ...routes,
+        });
+        return { server, setCurrent: (next) => (current = next) };
+    }
+
+    const sent = (server) => server.callsTo("PATCH", "/enrolments/101/rule");
+    const dialog = () => screen.getByRole("dialog");
+    const choose = (label, value) =>
+        fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
+    const save = () =>
+        fireEvent.click(within(dialog()).getByRole("button", { name: "Change rule" }));
+    async function openDialog() {
+        fireEvent.click(await screen.findByRole("button", { name: "Change rule" }));
+        await within(await screen.findByRole("dialog")).findByRole("option", {
+            name: "Projects Rule",
+        });
+    }
+    const gradeRows = () =>
+        within(dialog())
+            .getAllByRole("row")
+            .slice(1)
+            .map((row) => [...row.children].map((cell) => cell.textContent));
+
+    it("isn't offered in a professor's class", async () => {
+        renderPage();
+        expect(await screen.findByRole("link", { name: /Target grade sandbox/ })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Change rule" })).toBeNull();
+    });
+
+    it("matches criteria by name, asks for the others, and moves the tasks", async () => {
+        const { server } = open(ownSubject({ tla: 60, exam: 80 }));
+        await openDialog();
+        expect(within(dialog()).getByRole("button", { name: "Change rule" }).disabled).toBe(true);
+        expect(
+            within(dialog()).getByRole("option", { name: "Standard IT Rule (70/30) (now)" }),
+        ).toBeTruthy();
+
+        choose("New rule", "9");
+        expect(within(dialog()).getByLabelText(/AT 1/).value).toBe("n-at");
+        expect(within(dialog()).getByLabelText(/TLA 1/).value).toBe("");
+
+        save();
+        expect(within(dialog()).getAllByText("Choose where these tasks go.")).toHaveLength(2);
+        expect(sent(server)).toHaveLength(0);
+
+        choose(/TLA 1/, "n-project");
+        choose(/Prelim Exam/, "none");
+        await act(async () => save());
+
+        expect(sent(server).map((call) => call.body)).toEqual([
+            {
+                computationRuleId: 9,
+                moves: { AT: "n-at", TLA: "n-project", Exam: null },
+            },
+        ]);
+        expect(screen.queryByRole("dialog")).toBeNull();
+        // (90 + 60) / 2
+        expect(expectedGauge().getAttribute("aria-label")).toBe("Expected grade: 75.00 percent");
+    });
+
+    it("shows the grades before and after, and how many tasks stop counting", async () => {
+        open(ownSubject({ tla: 60, exam: 80 }));
+        await openDialog();
+        expect(within(dialog()).queryByRole("table")).toBeNull();
+        choose("New rule", "9");
+        choose(/TLA 1/, "n-project");
+        choose(/Prelim Exam/, "n-project");
+
+        // Now 0.49 × 90 + 0.21 × 60 + 0.3 × 80; then (90 + 70) / 2.
+        expect(gradeRows()).toEqual([
+            ["Prelim", "80.7%", "80%"],
+            ["Midterm", "—", "—"],
+            ["Finals", "—", "—"],
+            ["Final", "80.7%", "80%"],
+        ]);
+        expect(within(dialog()).queryByText(/stop/)).toBeNull();
+
+        choose(/Prelim Exam/, "none");
+        expect(gradeRows()[0]).toEqual(["Prelim", "80.7%", "75%"]);
+        expect(within(dialog()).getByText("1 task stops counting.")).toBeTruthy();
+        choose(/TLA 1/, "none");
+        expect(within(dialog()).getByText("2 tasks stop counting.")).toBeTruthy();
+    });
+
+    it("lists the tasks that don't count now, so they can count again", async () => {
+        const enrolment = ownSubject({ tla: 60 });
+        const { TLA, ...others } = enrolment.grades.prelim;
+        enrolment.grades.prelim = { ...others, "~TLA": TLA };
+        const { server } = open(enrolment);
+        await openDialog();
+        choose("New rule", "1");
+
+        expect(within(dialog()).getByRole("heading", { name: "Not counted now" })).toBeTruthy();
+        expect(within(dialog()).getByLabelText(/TLA 1/).value).toBe("none");
+        choose(/TLA 1/, "TLA");
+        await act(async () => save());
+        expect(sent(server)[0].body.moves).toEqual({ AT: "AT", Exam: "Exam", "~TLA": "TLA" });
+    });
+
+    it("changes nothing on Cancel", async () => {
+        const { server } = open(ownSubject());
+        await openDialog();
+        choose("New rule", "9");
+        fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(sent(server)).toHaveLength(0);
+    });
+
+    it("shows the tasks as they are now when they changed meanwhile", async () => {
+        const enrolment = ownSubject();
+        const { setCurrent } = open(enrolment, {
+            "PATCH /enrolments/:id/rule": () => ({
+                status: 422,
+                data: { message: CHANGED, errors: { moves: [CHANGED] } },
+            }),
+        });
+        await openDialog();
+        choose("New rule", "9");
+        choose(/TLA 1/, "none");
+        choose(/Prelim Exam/, "none");
+
+        const grades = structuredClone(enrolment.grades);
+        grades.prelim.AT.push(makeTask("new", 10, null, 5, { title: "Added elsewhere" }));
+        setCurrent({ ...enrolment, grades });
+        await act(async () => save());
+
+        expect(within(dialog()).getByRole("alert").textContent).toBe(CHANGED);
+        expect(await within(dialog()).findByLabelText(/Added elsewhere/)).toBeTruthy();
+        expect(within(dialog()).getByLabelText(/TLA 1/).value).toBe("none");
+    });
+
+    it("doesn't celebrate a target the new rule reaches", async () => {
+        const enrolment = ownSubject({ tla: 60, exam: 60 });
+        enrolment.targetGradeSandbox = { desiredFinalGrade: 85 };
+        open(enrolment);
+        await openDialog();
+        choose("New rule", "9");
+        choose(/TLA 1/, "none");
+        choose(/Prelim Exam/, "none");
+        await act(async () => save());
+
+        expect(expectedGauge().getAttribute("aria-label")).toBe("Expected grade: 90.00 percent");
+        expect(screen.queryByText("TARGET ACHIEVED")).toBeNull();
     });
 });

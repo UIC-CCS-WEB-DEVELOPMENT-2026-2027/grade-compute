@@ -199,6 +199,12 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - Current Term Records (F8)
 - grade-history chart with the plan line
 - link to the sandbox
+- **Change rule** (T-JM-191), on the student's own subject while it is open (F27). The dialog lists the rules the student can use. Once one is chosen it shows:
+  - each term's expected grade and the final one, now and with the new rule
+  - each criterion that has tasks, and the criterion they move to. One with the same name is chosen to start with; for the others the student picks one, or "Don't count these"
+  - how many tasks stop counting, if any
+
+  **Change rule** saves it and **Cancel** changes nothing. No task or score is deleted: tasks that don't count stay saved, and the next Change rule lists them under "Not counted now". Targets and draft scores stay; upcoming counts and expected percentages start again, because they belong to the old criteria. A subject in a professor's class follows the professor's rule and has no button.
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
