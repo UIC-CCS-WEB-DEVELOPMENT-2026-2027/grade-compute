@@ -1,6 +1,7 @@
 // A parent's Notifications in Settings (F14, spec/roles/parent.md §8): the weekly
 // email, saved at once, and why nothing comes: an email that isn't confirmed yet, or the
 // linked students who haven't agreed to it.
+import { LoadError } from "@/components/LoadError";
 import { useApiData } from "@/hooks/useApiData";
 import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import { fetchParentLinks } from "@/services/profile";
@@ -28,6 +29,9 @@ export function NotificationsSection({ weeklyEmail, onToggle }) {
                 <p className="m-0 type-small text-foreground">
                     To get these emails, confirm your email first, under Account.
                 </p>
+            )}
+            {links.error && !links.data && (
+                <LoadError what="Your students" error={links.error} onRetry={links.reload} />
             )}
             {without.length > 0 && (
                 <p className="m-0 type-small wrap-anywhere text-foreground">

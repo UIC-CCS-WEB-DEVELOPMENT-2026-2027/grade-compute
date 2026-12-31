@@ -2,7 +2,7 @@
 // Settings, Notifications (F14, spec/roles/parent.md §8, T-JM-196): a parent's switch
 // for the weekly email, and which linked students haven't agreed to it. Nobody else has
 // the section, and neither does a parent where the site can't send emails.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
@@ -128,6 +128,21 @@ describe("a parent's Notifications", () => {
     it("says it of one student", async () => {
         await openNotifications({ links: [link(1, "Ana Lim", false), link(2, "Ben Lim", true)] });
         expect(screen.getByText(/^Ana Lim hasn't agreed to this email\./)).toBeTruthy();
+    });
+
+    it("says when it can't tell who agreed, and reads it again", async () => {
+        let answer = { status: 500, data: {} };
+        await openNotifications({ routes: { "GET /parent-links": () => answer } });
+        // Not only in the sidebar, which is closed on a phone.
+        const panel = within(screen.getByRole("tabpanel"));
+        expect(panel.getByText("Your students couldn't be loaded")).toBeTruthy();
+        expect(isOn()).toBe("true");
+        answer = { data: [link(1, "Ana Lim", false)] };
+        await act(async () => {
+            fireEvent.click(panel.getByRole("button", { name: "Try again" }));
+        });
+        expect(panel.getByText(/^Ana Lim hasn't agreed to this email\./)).toBeTruthy();
+        expect(panel.queryByText("Your students couldn't be loaded")).toBeNull();
     });
 
     it("says nothing when every linked student agreed", async () => {
