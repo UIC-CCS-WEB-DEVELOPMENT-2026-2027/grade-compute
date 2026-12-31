@@ -516,3 +516,7 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** F4: with no subject yet this semester, Add subject asks the student to choose a rule (T-JM-187, owner approved).
 - **2026-12-30:** `spec/roles/professor.md` §5 and §11, `spec/api.md` §5.6: task names don't repeat in a term, and the **+** column continues past every number the term uses (T-JM-199, owner approved).
 - **2026-12-30:** §6, `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29 (`spec/features.md`): a student gives a parent one link, as a QR code, a link or a code, and a parent's request shows above the student's subjects (T-JM-195, owner approved).
+- **2026-12-31:** F2, F7, F9: without a term in the address, Subject Detail, the sandbox and the Dashboard's grade history open on the last term that has a score (T-JM-188, owner approved).
+- **2026-12-31:** F8, F29: a custom task can be added with its score, and Save and add another keeps the form open (T-JM-189, owner approved).
+- **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
+- **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).
