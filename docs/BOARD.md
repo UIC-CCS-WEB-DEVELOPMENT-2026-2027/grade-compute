@@ -1321,7 +1321,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-211 · Grades finalized every term: the professor's screens
 
-- State: todo
+- State: claimed by June-05 on 2026-12-31, branch Manla_feat-term-finalizing
 - Areas: professor; services (`classes.js`); shared (`frontend/src/lib/questions.js`); help; the changelog (`CHANGELOG.md`, README.md, `frontend/src/features/changelog/`, the version in `frontend/package.json`); backend-api (the old routes go); `backend/app/Support/GradeStatus.php` and `Qa/Checkpoints.php`; docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; AGENTS.md (test counts); tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §3 and §10; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 9 to 11. `spec/roles/professor.md` and `spec/features.md` F30 go through the protocol first (LOCK-spec). After T-JM-210, whose API is live first: merging this turns the feature on. T-1 with T-2 comes after it
 - Done when:
