@@ -1283,7 +1283,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-209 · Grades finalized every term: the database and the API
 
-- State: todo
+- State: claimed by June-05 on 2026-12-31, branch Manla_feat-term-status-api
 - Areas: backend-data (migrations, `SchoolClass.php`, `GradeStatusChange.php`, `ScoreQuestion.php`, `Enrolment.php`, a new `ClassTermGrade.php`; LOCK-data); backend-api; `backend/app/Support/GradeStatus.php` and `StudentEdits.php`; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §2, §6, §7 and §9; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 1 to 4 (all come in with this task). `spec/data-model.md` §5 and `spec/api.md` go through the protocol first (LOCK-spec). The first of T-JM-209 to T-JM-211, stacked and merged in order. After T-JM-188, 189, 190, 191, 192, 193, 195, 200, 201, 202, 207 and 208. It also waits for T-JM-128 and T-JM-196, unless the school's answer comes later than those merges: then this goes first and uses the locks first (owner decision, 2026-12-31)
 - Done when:
@@ -2056,7 +2056,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-128 and T-JM-196 since 2026-12-30
+- State: held by June-05 for T-JM-128, T-JM-196 and T-JM-209 since 2026-12-30
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
