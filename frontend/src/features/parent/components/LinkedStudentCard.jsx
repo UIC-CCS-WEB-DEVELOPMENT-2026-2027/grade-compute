@@ -14,7 +14,7 @@ import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { DotBadge } from "@/components/DotBadge";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
-import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
+import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
 import { NewScores } from "@/features/parent/components/NewScores";
 import { getNewScores, getOfficialSubjects, isGradesHidden } from "@/features/parent/lib/portal";

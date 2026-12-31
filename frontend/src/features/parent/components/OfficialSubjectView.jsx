@@ -8,7 +8,7 @@ import { ProfessorContact } from "@/components/ProfessorContact";
 import { RuleProblem } from "@/components/RuleProblem";
 import { TermNavigation } from "@/components/TermNavigation";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
-import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
+import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { getSubjectTerm } from "@/features/parent/lib/portal";
 import { formatGrade } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";
