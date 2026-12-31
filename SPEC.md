@@ -522,3 +522,8 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
 - **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).
 - **2026-12-31:** F7, `spec/api.md` §5.4 and §6, and `spec/data-model.md` §5: a student moves their own subject to another rule and chooses where its tasks count (T-JM-191, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: the class record draws only what's in view, with a plainer look (T-JM-200, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §5 and §11: the toolbar and cell bar become one bar that can be hidden, and the reason moves to the status bar (T-JM-201, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: the fill corner, Cut, Find a student, and scrolling while dragging (T-JM-202, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: Alt+Down opens a heading's menu (T-JM-212, owner approved).
