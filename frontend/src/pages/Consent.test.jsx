@@ -148,6 +148,19 @@ describe("agreeing", () => {
         expect(document.activeElement).toBe(screen.getByLabelText("Your full name"));
     });
 
+    // The page's CSRF token has expired by then, and the parent may have no account.
+    it("still saves the answer after the page was open for hours", async () => {
+        const answers = [{ status: 419, data: {} }, { status: 204 }];
+        const server = await openLink({ routes: { "POST /consent/agree": () => answers.shift() } });
+        typeInto("Your full name", "Rosa Lim");
+        typeInto("Your relationship to the student", "Mother");
+        tick();
+        await click("I agree");
+        expect(bodies(server, "/consent/agree")).toHaveLength(2);
+        expect(screen.queryByText(/session has ended/)).toBeNull();
+        expect(screen.queryByRole("button", { name: "I agree" })).toBeNull();
+    });
+
     it("says that the link stopped working meanwhile", async () => {
         await openLink({ routes: { "POST /consent/agree": refusedLink } });
         typeInto("Your full name", "Rosa");
