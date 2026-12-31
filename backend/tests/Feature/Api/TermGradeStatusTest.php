@@ -882,3 +882,46 @@ it("reads every listed class's terms and reopenings at once", function () {
     expect(queriesOf($classes, 'class_term_grades'))->toBe(1)
         ->and(queriesOf($classes, 'grade_status_changes'))->toBe(1);
 });
+
+it("leaves a reopening from before a term's release off that term", function () {
+    $this->class->update(['grading_periods' => 'whole-course']);
+    moveTerm(null, 'release')->assertOk();
+    moveTerm(null, 'finalize')->assertOk();
+    moveTerm(null, 'reopen', ['reason' => 'The whole course.'])->assertOk()->assertJsonPath('data.history.0.term', null);
+    $whole = ['at' => '2026-12-10T02:00:00.000000Z', 'reason' => 'The whole course.'];
+    // Released, finalized and reopened within one second: the reopening still shows.
+    $this->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.termGrades.prelim.reopened', $whole);
+
+    changePeriods('prelim-midterm-finals');
+    $this->travelTo('2026-12-11 02:00:00');
+    moveTerm('midterm', 'release')->assertOk();
+
+    $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")
+        ->assertJsonPath('data.class.termGrades.prelim.reopened', $whole)
+        ->assertJsonPath('data.class.termGrades.midterm.reopened', null)
+        ->assertJsonPath('data.class.termGrades.finals.reopened', null)
+        ->assertJsonPath('data.class.reopened', $whole);
+    $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}")
+        ->assertJsonPath('data.termGrades.midterm.reopened', null);
+
+    moveTerm('midterm', 'finalize')->assertOk();
+    moveTerm('midterm', 'reopen', ['reason' => 'Midterm only.'])->assertOk();
+
+    $this->getJson("/api/classes/{$this->class->id}")
+        ->assertJsonPath('data.termGrades.midterm.reopened.reason', 'Midterm only.')
+        ->assertJsonPath('data.termGrades.prelim.reopened', $whole);
+});
+
+it("answers every term as the class when the terms' rows don't add up to it", function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'finalized', 'finals' => 'finalized']);
+    // As the old version's reopen leaves it.
+    DB::table('school_classes')->where('id', $this->class->id)
+        ->update(['grade_status' => 'under_review', 'finalized_at' => null]);
+
+    $terms = $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}/grades")->assertOk()->json('data.terms');
+    expect(array_column($terms, 'status'))->toBe(['under_review', 'under_review', 'under_review'])
+        ->and(array_column($terms, 'finalizedAt'))->toBe([null, null, null]);
+    $answered = $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")->json('data.class.termGrades');
+    expect(array_column($answered, 'gradeStatus'))->toBe(['under_review', 'under_review', 'under_review'])
+        ->and(array_column($answered, 'finalizedAt'))->toBe([null, null, null]);
+});

@@ -218,15 +218,20 @@ class SchoolClass extends Model
 
     /**
      * The newest reopening as a student sees it: of any term, or with a term the
-     * newest of that term or of the whole class.
+     * newest of that term or of the whole class since the term was released. An
+     * older one was of another round of grades, such as before the grading periods
+     * changed.
      *
      * @return array{at: string, reason: ?string}|null
      */
     public function reopened(?string $term = null): ?array
     {
-        $change = $this->reopenings->first(
-            fn (GradeStatusChange $change) => $term === null || $change->term === null || $change->term === $term,
-        );
+        $released = $term === null ? null : $this->termGrade($term)['released_at'];
+        if ($term !== null && $released === null) {
+            return null;
+        }
+        $change = $this->reopenings->first(fn (GradeStatusChange $change) => $term === null
+            || (in_array($change->term, [null, $term], true) && $change->created_at->gte($released)));
 
         return $change === null ? null : ['at' => $change->created_at->toJSON(), 'reason' => $change->reason];
     }
