@@ -439,13 +439,137 @@ describe("adding a custom task", () => {
         await act(async () => {
             fireEvent.submit(form);
         });
-        expect(screen.getByRole("button", { name: "Adding…" }).disabled).toBe(true);
+        expect(screen.getByRole("button", { name: "Saving…" }).disabled).toBe(true);
+        expect(screen.getByRole("button", { name: "Save and add another" }).disabled).toBe(true);
         await act(async () => {
             fireEvent.submit(form);
         });
         await vi.waitFor(() =>
             expect(server.callsTo("POST", "/enrolments/101/tasks")).toHaveLength(1),
         );
+    });
+});
+
+describe("adding a custom task with its score (F8, T-JM-189)", () => {
+    const RECITATION = "Private score for AT - Recitation";
+    const newTask = (body) => ({
+        id: 900,
+        type: body.criterionKey,
+        title: body.title,
+        maxScore: body.maxScore,
+        isCustomTask: true,
+        officialScore: null,
+        studentReportedScore: null,
+    });
+
+    // The API has the task as soon as it was added, before the page does.
+    let added;
+    const answerNewScore = ({ body }) => ({
+        data: { ...added, studentReportedScore: Number(body.studentReportedScore) },
+    });
+
+    function fillForm({ score, maxScore = "25", routes } = {}) {
+        const server = renderRecords({
+            routes: {
+                "POST /enrolments/:id/tasks": ({ body }) => {
+                    added = newTask(body);
+                    return { status: 201, data: { data: added } };
+                },
+                "PUT /enrolments/:id/scores/:taskId": answerNewScore,
+                ...routes,
+            },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "+ Add Custom Task" }));
+        type(screen.getByLabelText("Sandbox task name"), "Recitation");
+        type(screen.getByLabelText("Maximum score"), maxScore);
+        type(screen.getByLabelText("Your score (optional)"), score);
+        return server;
+    }
+    const press = (name) =>
+        act(async () => {
+            fireEvent.click(screen.getByRole("button", { name }));
+        });
+
+    it("saves the task, then its score, and closes the form", async () => {
+        const server = fillForm({ score: "20" });
+        await press("Save");
+
+        expect((await screen.findByLabelText(RECITATION)).value).toBe("20");
+        const writes = server.calls.filter((call) => call.method !== "GET");
+        expect(writes.map((call) => [call.method, call.url, call.body])).toEqual([
+            [
+                "POST",
+                "/enrolments/101/tasks",
+                { term: "prelim", criterionKey: "AT", title: "Recitation", maxScore: 25 },
+            ],
+            ["PUT", "/enrolments/101/scores/900", { studentReportedScore: "20" }],
+        ]);
+        await vi.waitFor(() => expect(task("AT", 900).studentReportedScore).toBe(20));
+        expect(screen.queryByLabelText("Sandbox task name")).toBeNull();
+    });
+
+    it("saves only the task when the score is empty", async () => {
+        const server = fillForm({ score: "" });
+        await press("Save");
+        expect((await screen.findByLabelText(RECITATION)).value).toBe("");
+        expect(server.callsTo("PUT", "/enrolments/101/scores/900")).toHaveLength(0);
+    });
+
+    it.each(["26", "12.5", "-1", "abc"])(
+        "refuses the score %s and saves nothing",
+        async (score) => {
+            const server = fillForm({ score });
+            await press("Save");
+            const box = screen.getByLabelText("Your score (optional)");
+            expect(screen.getByRole("alert").textContent).toBe("Enter a score between 0 and 25.");
+            expect(box.getAttribute("aria-invalid")).toBe("true");
+            expect(box.value).toBe(score);
+            expect(document.activeElement).toBe(box);
+            expect(server.callsTo("POST", "/enrolments/101/tasks")).toHaveLength(0);
+        },
+    );
+
+    it("stays open on the same criterion with Save and add another", async () => {
+        const server = fillForm({ score: "20" });
+        fireEvent.change(screen.getByLabelText("Sandbox task category"), {
+            target: { value: "TLA" },
+        });
+        await press("Save and add another");
+
+        expect(await screen.findByLabelText("Private score for TLA - Recitation")).toBeTruthy();
+        expect(server.callsTo("PUT", "/enrolments/101/scores/900")).toHaveLength(1);
+        const name = screen.getByLabelText("Sandbox task name");
+        expect(name.value).toBe("");
+        expect(document.activeElement).toBe(name);
+        expect(screen.getByLabelText("Maximum score").value).toBe("");
+        expect(screen.getByLabelText("Your score (optional)").value).toBe("");
+        expect(screen.getByLabelText("Sandbox task category").value).toBe("TLA");
+    });
+
+    it("shows the task with its score still to save when only the score fails", async () => {
+        let fail = true;
+        const server = fillForm({
+            score: "20",
+            routes: {
+                "PUT /enrolments/:id/scores/:taskId": (request) =>
+                    fail ? NETWORK_ERROR : answerNewScore(request),
+            },
+        });
+        await press("Save");
+
+        expect(
+            await screen.findByText(
+                "CompUGrade can't be reached. Check your connection and try again.",
+            ),
+        ).toBeTruthy();
+        expect(screen.getByLabelText(RECITATION).value).toBe("20");
+        expect(screen.queryByLabelText("Sandbox task name")).toBeNull();
+
+        fail = false;
+        await press("Try again");
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+        expect(server.callsTo("POST", "/enrolments/101/tasks")).toHaveLength(1);
+        expect(task("AT", 900).studentReportedScore).toBe(20);
     });
 });
 

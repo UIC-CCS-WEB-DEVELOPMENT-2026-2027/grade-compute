@@ -189,6 +189,7 @@ changes.
 | `GET /api/enrolments/{id}/score-changes` | its student | — | the history of the official scores in this enrolment: each change's task, old and new score, who made it, when, and the reason | 404 |
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: a whole number as digits in text, or null or "" to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
 | `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target grade from 0 to 100." |
+| `PATCH /api/enrolments/{id}/rule` | its student | `computationRuleId`; `moves`: `{criterionKey: newCriterionKey or null}`, one for each criterion that has tasks (null: not counted) | the record. The rule and the tasks change together or not at all (T-JM-191) | 403: "Your professor chooses this class's rule."; 403 when the subject is closed (§5.10); 422: a rule the student can't use; 422 (`moves`): "The tasks changed since you opened this. Look at the change again." |
 | `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168) | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
 | `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
 
@@ -410,7 +411,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
-| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}` |
+| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}`, `rules` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}`, `PATCH enrolments/{id}/rule` |
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
 | Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
