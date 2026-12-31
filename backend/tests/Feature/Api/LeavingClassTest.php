@@ -139,8 +139,10 @@ it('counts a former student nowhere else', function (string $who) {
     expect($this->score->fresh()->official_score)->toBe(18);
 
     // The open question doesn't hold up the class.
-    $this->postJson("/api/classes/{$this->class->id}/grades/release")->assertOk();
-    $this->postJson("/api/classes/{$this->class->id}/grades/finalize")->assertOk();
+    foreach ($this->class->terms() as $term) {
+        $this->postJson("/api/classes/{$this->class->id}/grades/$term/release")->assertOk();
+        $this->postJson("/api/classes/{$this->class->id}/grades/$term/finalize")->assertOk();
+    }
 })->with('who ends it');
 
 it("keeps their questions on the professor's list, but unanswered", function () {

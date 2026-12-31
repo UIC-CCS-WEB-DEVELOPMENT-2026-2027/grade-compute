@@ -389,7 +389,7 @@ describe('moving the grades on', function () {
     it('waits until every question is acknowledged', function (string $from, string $move) {
         questionClassIs($from);
         $question = questionWith();
-        $url = "/api/classes/{$this->class->id}/grades";
+        $url = "/api/classes/{$this->class->id}/grades/prelim";
         $this->actingAs($this->professor)->postJson("$url/$move")->assertUnprocessable()
             ->assertJsonPath('errors.questions.0', 'Acknowledge 1 question from your students first.');
         questionWith(['task_id' => Task::factory()->create(['school_class_id' => $this->class->id])->id]);

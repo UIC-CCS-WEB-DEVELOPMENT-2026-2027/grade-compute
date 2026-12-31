@@ -171,10 +171,6 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     // A class's final grades (§5.10): the moves themselves work on a finalized class
     Route::middleware('role:professor')->prefix('classes/{class}/grades')->whereNumber('class')->group(function () {
         Route::get('/', [GradeStatusController::class, 'show']);
-        Route::post('/release', [GradeStatusController::class, 'release']);
-        Route::post('/finalize', [GradeStatusController::class, 'finalize']);
-        Route::post('/reopen', [GradeStatusController::class, 'reopen']);
-        // One term's moves; the three above move every shown term (T-JM-211 removes them)
         Route::post('/{term}/release', [GradeStatusController::class, 'release'])->whereIn('term', Task::TERMS);
         Route::post('/{term}/finalize', [GradeStatusController::class, 'finalize'])->whereIn('term', Task::TERMS);
         Route::post('/{term}/reopen', [GradeStatusController::class, 'reopen'])->whereIn('term', Task::TERMS);

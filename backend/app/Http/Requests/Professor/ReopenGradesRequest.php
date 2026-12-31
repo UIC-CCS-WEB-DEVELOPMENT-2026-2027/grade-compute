@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * POST /api/classes/{class}/grades/reopen (spec/api.md §5.10): the reason,
+ * POST /api/classes/{class}/grades/{term}/reopen (spec/api.md §5.10): the reason,
  * which the students see. Laravel trims it first.
  */
 class ReopenGradesRequest extends FormRequest

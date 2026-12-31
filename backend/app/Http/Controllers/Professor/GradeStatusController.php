@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * A class's final grades (spec/api.md §5.10, spec/roles/professor.md §15): where
- * they are, what is still missing, and the professor's three moves, of one term
- * or of every shown term. Each answers the class's grades as they are after it.
+ * they are, what is still missing, and the professor's three moves of one term.
+ * Each answers the class's grades as they are after it.
  */
 class GradeStatusController extends Controller
 {
@@ -27,16 +27,16 @@ class GradeStatusController extends Controller
         return $this->answer($class);
     }
 
-    /** POST /api/classes/{class}/grades/{term}/release, or without {term} */
-    public function release(ReleaseGradesRequest $request, SchoolClass $class, ?string $term = null): JsonResponse
+    /** POST /api/classes/{class}/grades/{term}/release */
+    public function release(ReleaseGradesRequest $request, SchoolClass $class, string $term): JsonResponse
     {
         GradeStatus::release($class, $request->user(), $request->validated('reviewUntil'), $term);
 
         return $this->answer($class);
     }
 
-    /** POST /api/classes/{class}/grades/{term}/finalize, or without {term} */
-    public function finalize(Request $request, SchoolClass $class, ?string $term = null): JsonResponse
+    /** POST /api/classes/{class}/grades/{term}/finalize */
+    public function finalize(Request $request, SchoolClass $class, string $term): JsonResponse
     {
         Gate::authorize('update', $class);
         GradeStatus::finalize($class, $request->user(), $term);
@@ -44,8 +44,8 @@ class GradeStatusController extends Controller
         return $this->answer($class);
     }
 
-    /** POST /api/classes/{class}/grades/{term}/reopen, or without {term} */
-    public function reopen(ReopenGradesRequest $request, SchoolClass $class, ?string $term = null): JsonResponse
+    /** POST /api/classes/{class}/grades/{term}/reopen */
+    public function reopen(ReopenGradesRequest $request, SchoolClass $class, string $term): JsonResponse
     {
         GradeStatus::reopen($class, $request->user(), $request->validated('reason'), $term);
 
