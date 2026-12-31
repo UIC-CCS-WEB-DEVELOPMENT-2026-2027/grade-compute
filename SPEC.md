@@ -162,7 +162,8 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
     parent's account that is still deactivated two years later is deleted, with everything it
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
-- **Not signed in:** only `/` (log in or register), `/reset-password` (F1) and `/changelog` (F26).
+- **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link`
+  (`spec/roles/parent.md` §2) and `/changelog` (F26).
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
@@ -514,6 +515,8 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** `spec/roles/parent.md` §3 and §4: a parent sees "Grade so far" until the grades are released, whether an empty task counts as 0, and new scores on each student's card, whose subjects open from it (T-JM-194, owner approved).
 - **2026-12-30:** F4: with no subject yet this semester, Add subject asks the student to choose a rule (T-JM-187, owner approved).
 - **2026-12-30:** `spec/roles/professor.md` §5 and §11, `spec/api.md` §5.6: task names don't repeat in a term, and the **+** column continues past every number the term uses (T-JM-199, owner approved).
+- **2026-12-30:** §6, `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29 (`spec/features.md`): a student gives a parent one link, as a QR code, a link or a code, and a parent's request shows above the student's subjects (T-JM-195, owner approved).
 - **2026-12-31:** F2, F7, F9: without a term in the address, Subject Detail, the sandbox and the Dashboard's grade history open on the last term that has a score (T-JM-188, owner approved).
 - **2026-12-31:** F8, F29: a custom task can be added with its score, and Save and add another keeps the form open (T-JM-189, owner approved).
 - **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
+- **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).

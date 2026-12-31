@@ -88,7 +88,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
+| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", Your next step, the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
+| C1a | Your next step, above the chart | "Plan the grade you want.", and Target Grade Sandbox asks which subject. With IT101 below 75% expected: "IT101 is below passing. See what you need.", and Open the sandbox opens IT101's. A new student: "Add your first subject.", and Add subject opens the form; then "Add your first score." with Open <code> |
 | C2 | Chart: switch Prelim / Midterm / Finals | The title and lines change to that term. IT101 has points only in Prelim |
 | C3 | Chart: click the IT101 chip, then "Hide all" | The chip hides or shows IT101's line. "Hide all" hides every line |
 | C4 | Chart: click a point | Opens IT101's Subject Detail on Prelim, scrolls to that task, highlights it, and removes `task` from the address |
@@ -257,11 +258,11 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | M1 | Open the section as Ysa | Links and requests: Liza Ang, Mother, "Linked", with Remove. Guardian details: Liza Ang's, with change and remove |
-| M2 | Create a link code | The code shows once, with when it stops working (48 hours later). A new one replaces it |
+| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them |
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
 
 ## N. QA panel (test site build only)
@@ -347,6 +348,7 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
 | R10 | **(setup)** Link code, with a code a student made; then the guardian details | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." Guardian details: "Request sent. The student will check it.", and Requests: "Student number" with what you typed, not the student's name, and "Waiting for the student to confirm" until the student's Allow. After a Decline: "Not approved", and another request says "This student didn't approve your request. Ask them for a link code."; a link code still links |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
+| R12 | **(setup)** Open a link a student made, signed out, then as the parent, then as a student | Signed out: Create Account with Parent chosen; after registering or logging in, "Link a student" has the code filled in and focus is in Relationship. As the parent: the same at once. The address no longer shows the code. As a student or professor: "This link is for a parent's account." |
 
 ## S. The end of a semester (professor and student)
 

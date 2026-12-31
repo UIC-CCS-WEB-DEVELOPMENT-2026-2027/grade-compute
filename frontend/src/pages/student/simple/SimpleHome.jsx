@@ -1,5 +1,5 @@
-// Home in Simple view (F29), /student/dashboard: a hello, any class invitations,
-// one next step, and a card for each subject of the current semester.
+// Home in Simple view (F29), /student/dashboard: a hello, any class invitations
+// and parents' requests, one next step, and a card for each subject of the current semester.
 import { LoadError } from "@/components/LoadError";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
@@ -7,6 +7,7 @@ import { NextStepCard } from "@/features/simple-view/components/NextStepCard";
 import { SimpleSubjectCard } from "@/features/simple-view/components/SimpleSubjectCard";
 import { SimpleSubjectsLoading } from "@/features/simple-view/components/SimpleSubjectsLoading";
 import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
+import { ParentRequestNotices } from "@/features/subjects/components/ParentRequestNotices";
 import { useApiData } from "@/hooks/useApiData";
 import { useSession } from "@/hooks/useSession";
 import { getFirstName } from "@/lib/format";
@@ -54,6 +55,7 @@ export function SimpleHome() {
             <div className="flex flex-col gap-6">
                 <PageHeading title={`Hi, ${firstName}!`} />
                 <ClassInvitations />
+                <ParentRequestNotices />
                 {body}
             </div>
         </PageShell>

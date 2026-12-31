@@ -54,7 +54,7 @@ way. Those sections describe the Standard view.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/`, `/reset-password` and `/changelog` needs a signed-in
+- **Route guards:** every route except `/`, `/reset-password`, `/link` and `/changelog` needs a signed-in
   account of the route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
   `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
@@ -89,6 +89,18 @@ way. Those sections describe the Standard view.
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
 - current-semester badge, with the semester the API works out in Manila time
+- **Your next step** (T-JM-190): one card above the grade history, with one thing to do and one button. It shows the first that applies, in Simple view's order (F29):
+
+  | When | Says | Button |
+  | --- | --- | --- |
+  | No subjects | "Add your first subject." | Add subject |
+  | A final grade is under review (F27) | "Check your final grade in &lt;code&gt;." | Open &lt;code&gt; |
+  | A subject that isn't closed is below passing, the lowest first | "&lt;code&gt; is below passing. See what you need." | Open the sandbox (that subject's) |
+  | No subject has a score | "Add your first score." | Open &lt;code&gt; |
+  | Every subject is closed | "Every subject this semester is closed." | My Subjects |
+  | Otherwise | "Plan the grade you want." | Target Grade Sandbox (its subject picker) |
+
+  "Below passing" is the status in the subjects table, from the expected grade, so the card and the table always agree. Simple view uses the grade it shows instead (F29).
 - all-subjects grade-history chart: term switch, starting on the last term that has a score in any of the subjects, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
@@ -150,6 +162,9 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   **Keep it** or **Decline**). Until the student joins, they aren't in the class, and nobody else
   sees the invitation. A student whose email isn't confirmed sees "Confirm your email" (F1) here
   instead, and their invitations once it is (T-JM-177).
+- **A parent's request** (`spec/roles/parent.md` §2) shows above the subjects on the Dashboard and My
+  Subjects, in both views: "&lt;Name&gt; asks to see your official grades as your
+  &lt;relationship&gt;.", with **Review**, which opens it in Settings. It goes once it is answered.
 - **Joining again** (T-JM-161): a student who left a class (F5) joins it as before, and everything
   comes back: official scores (except one above a lowered maximum) and their history, questions,
   attendance, and the student's own scores, custom tasks, targets and plans. If they link another
@@ -322,7 +337,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
 
 - **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and a "Help & Resources" link to the Help page (F30) on every one. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
   - Profile (read-only; the username line shows only when there is one)
-  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link code** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
+  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
     `spec/api.md` §5.2 and §5.7), in three parts, each with its loading, empty and "couldn't
     load" states. It starts with "A parent sees your official grades only after you agree.":
@@ -332,9 +347,9 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
       your *relationship*." with **Allow** and **Decline**; one that no longer waits shows the
       API's "This request isn't waiting for your answer." Any other link or request has
       **Remove**, after a confirmation. With none: "No parents linked yet".
-    - **Link code:** "Create a link code" shows the new code once, with when it stops working
-      (48 hours later) and "Anyone you give this code to can follow your official grades. Give it
-      only to your parent or guardian."; a new code replaces the old one.
+    - **Link for a parent:** "Create a link" shows a QR code, the link with **Copy link**, and the code,
+      once, with when they stop working (48 hours later) and "Anyone you give this to can follow your
+      official grades. Give it only to your parent or guardian."; a new one replaces the old one.
     - **Guardian details:** name, relationship and email of each parent or guardian, added,
       changed or removed (after a confirmation). Empty fields and an email that isn't one are
       caught in the browser with the API's own messages ("Full name is required.", "Enter a
@@ -635,8 +650,8 @@ of the current semester with its grade, status and **Open**. The next step is th
 5. Every subject is closed: "You're all done for this semester!" It opens My Subjects.
 6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
 
-A class invitation (F4) shows above the next step: "Your teacher invited you to &lt;subject&gt;.", with
-**Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
+A class invitation or a parent's request (F4) shows above the next step; an invitation says "Your
+teacher invited you to &lt;subject&gt;.", with **Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
 
 **My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove, or Leave
 for a professor's class (F5).

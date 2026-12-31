@@ -2,8 +2,9 @@
 // T-JM-76, T-JM-115). The parent chooses one of two ways and fills in its
 // fields, checked in the browser with the API's own messages; then it says
 // what happens next. A link code links at once; the student answers a request
-// made with the guardian details.
-import { useState } from "react";
+// made with the guardian details. A parent who opened a student's link
+// (T-JM-195) finds its code filled in, and starts at the relationship.
+import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -27,16 +28,27 @@ import {
     linkRequestValues,
 } from "@/features/parent/lib/linkRequest";
 import { useApiAction } from "@/hooks/useApiAction";
+import { forgetLinkCode, getKeptLinkCode } from "@/lib/dom/keptLinkCode";
 import { requestParentLink } from "@/services/parent";
 
 export function LinkStudentForm() {
     const [method, setMethod] = useState("code");
     const { line, fields, button, sent } = LINK_METHODS[method];
     // { field: text }; what was typed stays while the parent changes the way.
-    const [values, setValues] = useState({});
+    const [values, setValues] = useState(() => ({ code: getKeptLinkCode() }));
     const [fieldErrors, setFieldErrors] = useState({});
     const [status, setStatus] = useState("");
     const send = useApiAction(requestParentLink);
+    const formRef = useRef(null);
+
+    // After RouteChangeFocus, which moves to the page's heading first.
+    useEffect(() => {
+        if (!getKeptLinkCode()) return;
+        const timer = setTimeout(() => {
+            formRef.current?.elements.namedItem("relationship")?.focus();
+        });
+        return () => clearTimeout(timer);
+    }, []);
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -52,12 +64,14 @@ export function LinkStudentForm() {
         }
         const result = await send.run(request);
         if (result.ok) {
+            forgetLinkCode();
             setValues({});
             setStatus(sent);
             return;
         }
         const apiErrors = { ...result.error?.fieldErrors };
         delete apiErrors.details;
+        if (apiErrors.code) forgetLinkCode();
         if (Object.keys(apiErrors).length > 0) {
             setFieldErrors(apiErrors);
             form.elements.namedItem(Object.keys(apiErrors)[0])?.focus();
@@ -65,6 +79,7 @@ export function LinkStudentForm() {
     }
 
     function change(name, value) {
+        if (name === "code") forgetLinkCode();
         setValues((current) => ({ ...current, [name]: value }));
         setFieldErrors((current) => ({ ...current, [name]: "" }));
         setStatus("");
@@ -100,6 +115,7 @@ export function LinkStudentForm() {
             <CardContent>
                 <ConfirmEmailFirst>
                     <form
+                        ref={formRef}
                         className="flex flex-col gap-4"
                         onSubmit={handleSubmit}
                         noValidate

@@ -2,7 +2,7 @@
 // The Settings page (F14): its sections open one at a time, a student's
 // Account has Parents and guardians, and deleting the account asks for the
 // password. The saving is tested in useGlobalSettings.test.js.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
@@ -16,7 +16,7 @@ import { GlobalSettings } from "./GlobalSettings";
 
 setupBrowserTests();
 
-function renderPage(routes = {}) {
+function renderPage(routes = {}, address = "/settings") {
     const server = fakeApi({
         ...studentRoutes(),
         "GET /profile": () => ({ data: TEST_PROFILE }),
@@ -26,7 +26,7 @@ function renderPage(routes = {}) {
         ...routes,
     });
     render(
-        <MemoryRouter initialEntries={["/settings"]}>
+        <MemoryRouter initialEntries={[address]}>
             <Routes>
                 <Route
                     path="/settings"
@@ -49,6 +49,26 @@ async function open(section) {
         fireEvent.click(tab);
     });
 }
+
+describe("opened from a parent's request (T-JM-195)", () => {
+    const heading = () => screen.findByRole("heading", { name: "Parents and guardians" });
+
+    it("opens Account at Parents and guardians", async () => {
+        renderPage({}, "/settings?section=parents");
+        const title = await heading();
+        await waitFor(() => expect(document.activeElement).toBe(title));
+    });
+
+    it("goes there only once", async () => {
+        renderPage({}, "/settings?section=parents");
+        const title = await heading();
+        await waitFor(() => expect(document.activeElement).toBe(title));
+        await open("Display");
+        await open("Account");
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(document.activeElement).not.toBe(await heading());
+    });
+});
 
 describe("the sections", () => {
     it.each([
@@ -73,7 +93,7 @@ describe("the sections", () => {
         renderPage();
         await open("Account");
         expect(await screen.findByRole("region", { name: "Parents and guardians" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Create a link code" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Create a link" })).toBeTruthy();
     });
 });
 

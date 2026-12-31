@@ -26,6 +26,7 @@ describe("canOpen", () => {
             expect(canOpen(role, "/settings")).toBe(true);
             expect(canOpen(role, "/settings?section=account")).toBe(true);
             expect(canOpen(role, "/help")).toBe(true);
+            expect(canOpen(role, "/link")).toBe(true);
         }
     });
 
