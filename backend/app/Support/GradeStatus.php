@@ -110,9 +110,9 @@ class GradeStatus
      *
      * @param  list<string>  $terms
      */
-    public static function ensureTermsOpen(SchoolClass $class, array $terms, ?string $message = null): void
+    public static function ensureTermsOpen(SchoolClass $class, array $terms): void
     {
-        self::refuseFinalized(SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail(), $terms, $message);
+        self::refuseFinalized(SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail(), $terms);
     }
 
     /**

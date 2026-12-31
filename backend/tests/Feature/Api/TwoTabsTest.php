@@ -170,19 +170,19 @@ describe('a class', function () {
 });
 
 describe("a student's subject", function () {
-    dataset('student writes', [
+    // The writes that belong to a term.
+    $termWrites = [
         'a score' => [fn () => ['put', "/enrolments/{$this->enrolment->id}/scores/{$this->task->id}", ['studentReportedScore' => '15']]],
         'a task of their own' => [fn () => ['post', "/enrolments/{$this->enrolment->id}/tasks", ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'Mine', 'maxScore' => 10]]],
-        'the target' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}", ['desiredFinalGrade' => 80]]],
         'the plan' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}/terms/prelim", ['desiredFinalGrade' => 80]]],
+    ];
+    dataset('student writes', [
+        ...$termWrites,
+        'the target' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}", ['desiredFinalGrade' => 80]]],
         'removing it' => [fn () => ['delete', "/enrolments/{$this->enrolment->id}", []]],
     ]);
 
-    dataset('student term writes past the first check', [
-        'a score' => [fn () => ['put', "/enrolments/{$this->enrolment->id}/scores/{$this->task->id}", ['studentReportedScore' => '15']]],
-        'a task of their own' => [fn () => ['post', "/enrolments/{$this->enrolment->id}/tasks", ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'Mine', 'maxScore' => 10]]],
-        'the plan' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}/terms/prelim", ['desiredFinalGrade' => 80]]],
-    ]);
+    dataset('student term writes past the first check', $termWrites);
 
     /** Every row one of those writes could touch. */
     function studentRows(): array

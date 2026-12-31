@@ -55,13 +55,14 @@ class GradeStatusController extends Controller
     private function answer(SchoolClass $class): JsonResponse
     {
         $class->load(['computationRule', 'termGrades', 'gradeStatusChanges.changer']);
+        $missing = GradeStatus::missingScores($class);
 
         return response()->json(['data' => [
             'status' => $class->grade_status,
             'releasedAt' => $class->released_at?->toJSON(),
             'reviewUntil' => $class->review_until?->toDateString(),
             'finalizedAt' => $class->finalized_at?->toJSON(),
-            'missingScores' => GradeStatus::missingScores($class),
+            'missingScores' => $missing,
             'history' => $class->gradeStatusChanges->map(fn (GradeStatusChange $change) => [
                 'term' => $change->term,
                 'from' => $change->from_status,
@@ -76,7 +77,7 @@ class GradeStatusController extends Controller
                 'term' => $term,
                 'status' => $class->gradeStatusOf($term),
                 ...$class->termDates($term),
-                'missingScores' => GradeStatus::missingScores($class, $term),
+                'missingScores' => array_values(array_filter($missing, fn (array $task) => $task['term'] === $term)),
                 'hasScores' => GradeStatus::hasScores($class, $term),
                 'unacknowledgedQuestions' => GradeStatus::unacknowledgedQuestions($class, $term),
                 'unansweredQuestions' => GradeStatus::unansweredQuestions($class, $term),
