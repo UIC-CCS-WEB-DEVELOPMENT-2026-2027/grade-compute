@@ -2,7 +2,7 @@
 // subject, add a task, enter a score and see the grade change, keep the
 // target and the sandbox plan across a reload, and remove the subject.
 import { expect, test } from "@playwright/test";
-import { SESSIONS, addSubject } from "./helpers.js";
+import { SESSIONS, addSubject, newEmail, register } from "./helpers.js";
 
 test.use({ storageState: SESSIONS.subjects });
 
@@ -82,4 +82,47 @@ test("a subject from adding it to removing it", async ({ page }) => {
         .click({ force: true });
     await page.getByRole("button", { name: "Yes, remove it" }).click();
     await expect(page.getByRole("link", { name: "Open E2E101" })).toHaveCount(0);
+});
+
+// Without a term in the address, each screen opens on the last one with a score
+// (F2, F7, F9; T-JM-188). A student of its own: the one above is close to the
+// API's 60 requests a minute by now.
+test.describe("a new student", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test("the last term with a score opens first", async ({ page }) => {
+        await register(page, { name: "Term Student", email: newEmail("term") });
+        await addSubject(page, "E2E188");
+        await page.getByRole("link", { name: "Open E2E188" }).click();
+        const terms = page.getByRole("group", { name: "Term", exact: true });
+        await expect(terms.getByRole("button", { name: "Prelim", pressed: true })).toBeVisible();
+
+        await terms.getByRole("button", { name: "Midterm" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+        await page.getByLabel("Sandbox task name").fill("Recitation");
+        await page.getByLabel("Maximum score").fill("25");
+        await page.getByRole("button", { name: "Add", exact: true }).click();
+        const score = page.getByLabel(/^Private score for .*Recitation$/);
+        await score.fill("20");
+        await score.press("Enter");
+        await expect(page.getByLabel(/^Expected grade:/)).not.toHaveAttribute(
+            "aria-label",
+            "Expected grade: no grade yet",
+        );
+
+        const menu = page.getByRole("navigation").first();
+        await menu.getByRole("link", { name: "Dashboard" }).click();
+        await expect(page.getByRole("heading", { name: "Midterm Grade History" })).toBeVisible();
+
+        await page.getByRole("link", { name: "Open E2E188" }).click();
+        await expect(page).toHaveURL(/\/student\/subject\/\d+$/);
+        await expect(terms.getByRole("button", { name: "Midterm", pressed: true })).toBeVisible();
+
+        await page.goto(`${page.url()}/sandbox`);
+        await expect(terms.getByRole("button", { name: "Midterm", pressed: true })).toBeVisible();
+        await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute(
+            "href",
+            /\?term=midterm$/,
+        );
+    });
 });

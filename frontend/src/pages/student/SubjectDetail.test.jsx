@@ -2,7 +2,7 @@
 // Subject Detail through the API: the target fallback and its save (PATCH
 // .../terms/{term}), the gauges, the target-reached celebration, and the
 // page's loading, couldn't-load and not-found states.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
@@ -17,6 +17,8 @@ import { setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW } from "@/test/fixedDate.js";
 import { makeTask } from "@/test/fixtures.js";
 import { RequireStudent } from "@/app/RequireStudent";
+import { notifyDataChanged } from "@/services/api";
+import { clearCache } from "@/services/apiCache";
 import { SubjectDetail } from "./SubjectDetail";
 
 setupBrowserTests();
@@ -134,6 +136,100 @@ describe("loading the subject", () => {
         expect(
             await screen.findByRole("heading", { name: "This subject isn't available" }),
         ).toBeTruthy();
+    });
+});
+
+// Without ?term= (F7, T-JM-188). The seed subject has scores in Prelim only.
+describe("the term it opens on", () => {
+    const official = makeTask("m1", 20, 15);
+    const own = makeTask("m2", 20, null, 12);
+    const withTasks = (grades) => {
+        const [enrolment] = makeApiEnrolments();
+        for (const [term, task] of Object.entries(grades)) enrolment.grades[term].AT = [task];
+        return enrolment;
+    };
+    const openTerm = async () =>
+        within(await screen.findByRole("group", { name: "Term" })).getByRole("button", {
+            pressed: true,
+        }).textContent;
+
+    it.each([
+        ["an official score", { midterm: official }, "Midterm"],
+        ["the student's own score", { midterm: official, finals: own }, "Finals"],
+        ["a score, not only tasks", { finals: makeTask("f1", 20) }, "Prelim"],
+    ])("is the last one with %s", async (_, grades, term) => {
+        renderPage(withTasks(grades));
+        expect(await openTerm()).toBe(term);
+        expect(await targetInput(term)).toBeTruthy();
+    });
+
+    it("is the first one without any score", async () => {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.grades.prelim = { AT: [], TLA: [], Exam: [] };
+        renderPage(enrolment);
+        expect(await openTerm()).toBe("Prelim");
+    });
+
+    it("is the one in the address, when it has one", async () => {
+        renderPage(withTasks({ midterm: official }), "/student/subject/101?term=prelim");
+        expect(await openTerm()).toBe("Prelim");
+    });
+
+    it("stays open when its only score is cleared", async () => {
+        let stored = withTasks({ midterm: own });
+        const { server } = renderPage(stored, undefined, {
+            "GET /enrolments/:id": () => ({ data: stored }),
+            "PUT /enrolments/:id/scores/:taskId": () => {
+                const cleared = { ...own, studentReportedScore: null };
+                stored = withTasks({ midterm: cleared });
+                return { data: cleared };
+            },
+        });
+        const box = await screen.findByDisplayValue("12");
+        fireEvent.change(box, { target: { value: "" } });
+        await act(async () => fireEvent.blur(box));
+        expect(server.callsTo("PUT", "/enrolments/101/scores/m2")).toHaveLength(1);
+        expect(screen.queryByDisplayValue("12")).toBeNull();
+        expect(await openTerm()).toBe("Midterm");
+    });
+
+    // Reopened after 30 seconds, the page shows the kept answer while a newer one
+    // loads. The professor has posted the first Finals score meanwhile.
+    it("is the last one in the newer answer, not in the older one kept", async () => {
+        let stored = withTasks({ midterm: own });
+        let sent = Promise.resolve();
+        const routes = { "GET /enrolments/:id": () => sent.then(() => ({ data: stored })) };
+        renderPage(stored, undefined, routes);
+        expect(await openTerm()).toBe("Midterm");
+        cleanup();
+        clearCache();
+
+        stored = withTasks({ midterm: own, finals: official });
+        let send;
+        sent = new Promise((resolve) => (send = resolve));
+        const { server } = renderPage(stored, undefined, routes);
+        expect(await openTerm()).toBe("Midterm");
+        await act(async () => send());
+        expect(await openTerm()).toBe("Finals");
+
+        // From then on it stays, also when that score is taken back.
+        stored = withTasks({ midterm: own });
+        await act(async () => notifyDataChanged());
+        expect(server.callsTo("GET", "/enrolments/101")).toHaveLength(2);
+        expect(await openTerm()).toBe("Finals");
+    });
+
+    it("stays open when a later term gets a score", async () => {
+        let stored = withTasks({ midterm: own });
+        const { server } = renderPage(stored, undefined, {
+            "GET /enrolments/:id": () => ({ data: stored }),
+        });
+        expect(await openTerm()).toBe("Midterm");
+
+        stored = withTasks({ midterm: own, finals: official });
+        await act(async () => notifyDataChanged());
+        expect(server.callsTo("GET", "/enrolments/101")).toHaveLength(2);
+        expect(await openTerm()).toBe("Midterm");
     });
 });
 

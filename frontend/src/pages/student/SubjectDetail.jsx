@@ -81,7 +81,7 @@ export function SubjectDetail() {
         celebration,
         closeCelebration,
         celebrationAudioRef,
-    } = useSubjectDetail(subjectId);
+    } = useSubjectDetail(subjectId, { openLatest: true });
 
     if (status === "loading") return <SubjectDetailLoading isSlow={isSlow} />;
     if (status === "error") {

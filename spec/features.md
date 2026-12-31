@@ -89,7 +89,7 @@ way. Those sections describe the Standard view.
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
 - current-semester badge, with the semester the API works out in Manila time
-- all-subjects grade-history chart: term switch, subject chips, and clicking a point opens that task
+- all-subjects grade-history chart: term switch, starting on the last term that has a score in any of the subjects, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
@@ -178,7 +178,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 
 ### F7. Subject Detail (`/student/subject/:subjectId`) — [BUILT]
 
-- term tabs (`?term=`)
+- term tabs (`?term=`). Without `?term=` it opens on the last term that has a score, official or the student's own, or the first term. A score saved in another term doesn't move the student off the open one
 - target grade input, per term
 - official and expected gauges (F17)
 - Current Term Records (F8)
@@ -227,7 +227,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 
 ### F9. Target Grade Sandbox — [BUILT]
 
-- **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here.
+- **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here. Without `?term=` it opens on the same term as Subject Detail (F7).
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
