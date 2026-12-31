@@ -7,14 +7,18 @@ import {
     afterSort,
     allSelection,
     blockOf,
+    boundsOf,
+    cellId,
     cellKind,
     columnSelection,
     enterFrom,
     fillTargets,
+    firstCell,
     getGridLayout,
     isEditable,
     keepSelection,
     moveFrom,
+    parseCellId,
     rowSelection,
     selectionTargets,
 } from "./recordGrid.js";
@@ -232,6 +236,36 @@ describe("moving", () => {
 });
 
 describe("the selection", () => {
+    it("starts Tab on the first student's first score, or the first cell there is (T-JM-200)", () => {
+        expect(firstCell(LAYOUT)).toEqual(cell(10, "task:1"));
+        const columns = getSheetColumns(RULE, getRecordTasks(TASKS, EMPTY_EDITS), "prelim");
+        const empty = getGridLayout({
+            columns,
+            sessions: null,
+            rowIds: [],
+            itemsBelow: false,
+            withOutcomes: false,
+        });
+        expect(firstCell(empty)).toEqual(cell("items", "name"));
+    });
+
+    it("knows where a block is, whichever way it was selected (T-JM-200)", () => {
+        const bounds = { top: 2, bottom: 4, left: 1, right: 2 };
+        const [a, b] = [cell(10, "task:2"), cell(12, "task:1")];
+        expect(boundsOf(LAYOUT, { anchor: a, focus: b })).toEqual(bounds);
+        expect(boundsOf(LAYOUT, { anchor: b, focus: a })).toEqual(bounds);
+    });
+
+    it("reads a cell back from its name in the page (T-JM-200)", () => {
+        for (const item of [
+            cell(10, "task:2"),
+            cell("title", "add:+prelim:labs"),
+            cell("items", "task:new|1"),
+        ]) {
+            expect(parseCellId(cellId(item))).toEqual(item);
+        }
+    });
+
     const block = { anchor: cell(10, "task:1"), focus: cell(11, "task:3") };
 
     it("is the block between its ends, by where they are now", () => {

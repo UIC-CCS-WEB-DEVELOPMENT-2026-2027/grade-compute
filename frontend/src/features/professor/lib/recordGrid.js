@@ -9,6 +9,15 @@
 // column's key ("name", "task:12", "add:+prelim:labs", "fold:co1",
 // "computed:3", "session:5", "add-session", "absences", "status").
 
+export const sameCell = (a, b) => Boolean(a && b) && a.row === b.row && a.column === b.column;
+// A cell's name in the page: data-cell="12|task:3".
+export const cellId = ({ row, column }) => `${row}|${column}`;
+export function parseCellId(id) {
+    const at = id.indexOf("|");
+    const row = id.slice(0, at);
+    return { row: /^\d+$/.test(row) ? Number(row) : row, column: id.slice(at + 1) };
+}
+
 // The kinds of cell that are typed into.
 const EDITABLE = new Set(["title", "items", "score", "date", "mark"]);
 
@@ -20,7 +29,8 @@ export const FOOTER_ROWS = ["passed", "failed", "rate", "attained"];
 // while the class doesn't take attendance; rowIds: the students' enrolment
 // ids in the order shown; itemsBelow: the Number of items row under the task
 // row; withOutcomes: the class has course outcomes; readOnly: nothing can be
-// typed or added (a finalized class, §15). Returns { rows, columns, readOnly }.
+// typed or added (a finalized class, §15). Returns { rows, columns, readOnly,
+// rowAt, columnAt }, the last two where each row and each column's key is.
 export function getGridLayout({
     columns,
     sessions,
@@ -73,7 +83,14 @@ export function getGridLayout({
     const footers = rowIds.length
         ? FOOTER_ROWS.filter((row) => withOutcomes || row !== "attained")
         : [];
-    return { rows: [...header, ...rowIds, ...footers], columns: grid, readOnly };
+    const rows = [...header, ...rowIds, ...footers];
+    return {
+        rows,
+        columns: grid,
+        readOnly,
+        rowAt: new Map(rows.map((row, index) => [row, index])),
+        columnAt: new Map(grid.map((column, index) => [column.key, index])),
+    };
 }
 
 const isStudent = (row) => typeof row === "number";
@@ -84,8 +101,8 @@ const isFooter = (row) => FOOTER_ROWS.includes(row);
 // "mark", "locked" (a deleted task's or session's), "footer", or null where
 // the grid has no cell (the + columns' body, under the dates' Number of items).
 export function cellKind(layout, { row, column }) {
-    const col = layout.columns.find((item) => item.key === column);
-    if (!col || !layout.rows.includes(row)) return null;
+    const col = layout.columns[layout.columnAt.get(column)];
+    if (!col || !layout.rowAt.has(row)) return null;
     const student = isStudent(row);
     const footer = isFooter(row);
     switch (col.kind) {
@@ -121,8 +138,8 @@ export const isEntry = (layout, cell) => EDITABLE.has(cellKind(layout, cell));
 export const isEditable = (layout, cell) => !layout.readOnly && isEntry(layout, cell);
 
 const position = (layout, { row, column }) => ({
-    r: layout.rows.indexOf(row),
-    c: layout.columns.findIndex((item) => item.key === column),
+    r: layout.rowAt.get(row) ?? -1,
+    c: layout.columnAt.get(column) ?? -1,
 });
 
 const cellAt = (layout, r, c) => ({ row: layout.rows[r], column: layout.columns[c].key });
@@ -227,16 +244,35 @@ export function enterFrom(layout, at, { shift = false } = {}) {
 // The selection
 // ---------------------------------------------------------------------------
 
-// A selection is { anchor, focus }, both cells. Its block: every cell between
-// them, row by row, by where they are now.
-export function blockOf(layout, { anchor, focus }) {
+// The first cell Tab reaches in a sheet with nothing chosen: the first
+// student's first cell to type in, or the first cell there is.
+export function firstCell(layout) {
+    const first = layout.rows.findIndex(isStudent);
+    const entry = first >= 0 && scanRow(layout, first, (cell) => isEntry(layout, cell));
+    return entry || scanRow(layout, 0, (cell) => cellKind(layout, cell) !== null);
+}
+
+// Where a selection is, by index: { top, bottom, left, right }, both ends
+// included.
+export function boundsOf(layout, { anchor, focus }) {
     const a = position(layout, anchor);
     const f = position(layout, focus);
+    return {
+        top: Math.min(a.r, f.r),
+        bottom: Math.max(a.r, f.r),
+        left: Math.min(a.c, f.c),
+        right: Math.max(a.c, f.c),
+    };
+}
+
+// A selection is { anchor, focus }, both cells. Its block: every cell between
+// them, row by row, by where they are now.
+export function blockOf(layout, selection) {
+    const { top, bottom, left, right } = boundsOf(layout, selection);
     const cells = [];
-    for (let r = Math.min(a.r, f.r); r <= Math.max(a.r, f.r); r += 1) {
+    for (let r = top; r <= bottom; r += 1) {
         const line = [];
-        for (let c = Math.min(a.c, f.c); c <= Math.max(a.c, f.c); c += 1)
-            line.push(cellAt(layout, r, c));
+        for (let c = left; c <= right; c += 1) line.push(cellAt(layout, r, c));
         cells.push(line);
     }
     return cells;
@@ -252,8 +288,8 @@ export function keepSelection(layout, selection) {
     const { anchor, focus } = selection;
     if (exists(layout, anchor) && exists(layout, focus)) return selection;
     if (exists(layout, focus)) return { anchor: focus, focus };
-    const r = layout.rows.indexOf(focus.row);
-    if (r < 0) return null;
+    const r = layout.rowAt.get(focus.row);
+    if (r === undefined) return null;
     const cell = scanRow(layout, r, (item) => item.column !== "name" && exists(layout, item)) ?? {
         row: focus.row,
         column: "name",
@@ -268,10 +304,10 @@ export const afterSort = (selection) =>
 // Selecting a whole row (a student's name) or column (a task's title): the
 // block from its first to its last student cell, the clicked cell chosen.
 export function rowSelection(layout, row) {
-    const r = layout.rows.indexOf(row);
+    const r = layout.rowAt.get(row);
     const entry = (cell) => isEntry(layout, cell);
-    const first = r >= 0 && scanRow(layout, r, entry);
-    const last = r >= 0 && scanRow(layout, r, entry, true);
+    const first = r !== undefined && scanRow(layout, r, entry);
+    const last = r !== undefined && scanRow(layout, r, entry, true);
     if (!first || !last) return null;
     return { anchor: last, focus: first };
 }
@@ -305,7 +341,7 @@ export function allSelection(layout) {
 // refuses then, as pasting does), or null.
 export function selectionTargets(layout, selection) {
     const block = blockOf(layout, selection);
-    const columns = block[0].map((cell) => layout.columns.find((col) => col.key === cell.column));
+    const columns = block[0].map((cell) => layout.columns[layout.columnAt.get(cell.column)]);
     const fold = columns.find((col) => col.kind === "folded" && col.source);
     return {
         block,
@@ -329,8 +365,8 @@ export function fillTargets(layout, selection, direction, read) {
             if (!source) return;
             block.forEach((line) => {
                 const cell = line[index];
-                const row = layout.rows.indexOf(cell.row);
-                if (row > layout.rows.indexOf(source.row) && kind(cell) === kind(source)) {
+                const below = layout.rowAt.get(cell.row) > layout.rowAt.get(source.row);
+                if (below && kind(cell) === kind(source)) {
                     changes.push({ cell, value: read(source) });
                 }
             });

@@ -455,8 +455,11 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   window below the class's tabs, without the footer.
 - **The layout:** from top to bottom, the toolbar, the cell bar, the sheet, and the status bar with
   the sheet tabs. Only the sheet scrolls, with the header rows and the name column kept in view; the
-  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line, and
-  messages never show inside a cell.
+  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line,
+  numbers line up on the right, and messages never show inside a cell. A group's name stays in view
+  while its columns scroll past. Only the rows and columns in view, and a few beyond them, are
+  drawn, so a large class stays fast; screen readers still hear the sheet's full size and each
+  cell's place in it.
 - **Choosing and editing:** a cell is either chosen or being edited, and only the cell being
   edited is a text box. Clicking a cell chooses it; typing replaces what it holds; Enter, F2 or a
   double-click edits what it holds; Esc stops editing without changing it. Enter (down), Shift+Enter
@@ -478,8 +481,9 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 - **Selecting:** Shift with the arrow keys, Shift-clicking or dragging selects a block. Clicking a
   task's title selects its column, and clicking a student's name selects their row (also Ctrl+Space
   and Shift+Space); Ctrl+A selects every score and mark on the sheet. The chosen cell has a thick
-  border and its row and column are tinted. Each sheet keeps its own selection, by student and
-  task: sorting keeps the chosen cell, and collapsing keeps only what still shows.
+  border, its row is lightly tinted, and its student's name and column heading are tinted more. Each
+  sheet keeps its own selection, by student and task: sorting keeps the chosen cell, and collapsing
+  keeps only what still shows.
 - **Copying:** Ctrl+C (⌘C on a Mac) copies the selection as rows and tabs for Excel or Google
   Sheets; Delete or Backspace clears its scores and marks.
 - **Pasting:** a block copied from Excel or Google Sheets fills the scores (or the marks) from the
@@ -541,11 +545,11 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   or highest first. The rows keep that order while scores change, until the professor sorts again
   or the record is opened again (by name at first); a new student goes last. Each sheet has its own
   order. It changes only the order shown.
-- **Colours:** each criterion's group heading is tinted in its rule colour, with a bar in that
-  colour over its tasks' headings; student rows are banded; the computed columns are on a grey
-  tint and the attendance block on a green one. An unsaved cell has a mark in its corner, a refused
-  one is on the warning tint with a mark in the destructive colour, and a deleted task or session is
-  struck through. Colour is never the only sign: each has its words for screen readers.
+- **Colours:** cells are white, with thin lines between them; headings and names are on light grey,
+  and the computed columns on a fainter one. Each criterion's group heading has a line under it in
+  its rule colour. The Summary sheet looks the same. An unsaved cell has a mark in its corner, a
+  refused one is on the warning tint with a mark in the destructive colour, and a deleted task or
+  session is struck through. Colour is never the only sign: each has its words for screen readers.
 - **Highlighting:** a term grade or final grade below the rule's passing grade shows on the warning
   colour's tint with "Below passing" in its name for screen readers; Consult shows on that tint and
   Drop on the destructive colour, beside their words.

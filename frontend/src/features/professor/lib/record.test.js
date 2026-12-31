@@ -120,6 +120,12 @@ describe("a term's sheet", () => {
             ["TLA", 4],
             ["AT", 3],
         ]);
+        // Each starts where the one before it ends.
+        expect(columns.groupRows.map((groups) => groups.map(({ start }) => start))).toEqual([
+            [0, 21],
+            [0, 7, 14],
+            [0, 4, 7, 11, 14, 18],
+        ]);
         expect(columns.raw.map((column) => column.recordTask?.title ?? "+").join(" ")).toBe(
             "TLA.1 TLA.2 TLA.3 + AT.1 AT.2 + TLA.4 TLA.5 TLA.6 + AT.3 AT.4 + TLA.7 TLA.8 TLA.9 + AT.5 AT.6 + Prelim Exam +",
         );
@@ -176,6 +182,7 @@ describe("collapsing (T-JM-88)", () => {
             collapsed: true,
         });
         expect(columns.groupRows[2].map((cell) => cell.name)).toEqual(["TLA", "AT", "TLA", "AT"]);
+        expect(columns.groupRows[2].map((cell) => cell.start)).toEqual([1, 5, 8, 12]);
         expect(columns.computed[0].label).toBe("TLA.1 %");
         expect(columns.computedCollapsed).toBe(true);
     });
@@ -371,6 +378,23 @@ describe("checking and saving", () => {
         expect(countErrorsByTerm(found, getRecordTasks(TASKS, bad))).toEqual({
             prelim: 2 + Object.keys(found.cells).length,
         });
+    });
+
+    it("checks a typed score instead of the saved one, for the class's students and tasks only (T-JM-200)", () => {
+        const fewer = editTask(EMPTY_EDITS, 3, "maxScore", "4"); // TLA.3: Juan has 6
+        const errorsOf = (edits, ids = [101]) =>
+            getRecordErrors(getRecordTasks(TASKS, edits), ids, edits, SAVED).cells;
+        const saved = cellKey(101, 3);
+        expect(errorsOf(fewer)).toEqual({ [saved]: "Enter a score between 0 and 4." });
+        expect(errorsOf(editScore(fewer, saved, "3"))).toEqual({});
+        expect(errorsOf(editScore(fewer, saved, "5"))).toEqual({
+            [saved]: "Enter a score between 0 and 4.",
+        });
+
+        const left = editScore(EMPTY_EDITS, cellKey(101, 3), "99");
+        expect(errorsOf(left, [102])).toEqual({}); // 101 has left the class
+        expect(errorsOf(editScore(EMPTY_EDITS, cellKey(101, 999), "x"))).toEqual({});
+        expect(errorsOf(deleteTask(left, 3))).toEqual({});
     });
 
     it("puts the API's errors on their tasks and cells", () => {

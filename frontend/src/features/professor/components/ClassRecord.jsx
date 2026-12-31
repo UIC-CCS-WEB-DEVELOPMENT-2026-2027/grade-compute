@@ -12,23 +12,19 @@
 // unsaved changes asks first (T-JM-95), and so does closing the tab. A
 // finalized class's record is read-only (§15, T-JM-120): moving, selecting,
 // sorting and copying work, and nothing can be typed, added or saved.
-import { useEffect, useRef, useState } from "react";
+import {
+    memo,
+    startTransition,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import { useBlocker, useSearchParams } from "react-router-dom";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -37,36 +33,23 @@ import {
     ContextMenuLabel,
     ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClassPartsMenu } from "@/features/professor/components/ClassPartsMenu";
 import { RecordCellBar } from "@/features/professor/components/RecordCellBar";
+import { RecordDialogs } from "@/features/professor/components/RecordDialogs";
 import { RecordGrid } from "@/features/professor/components/RecordGrid";
 import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
+import { RecordSummary } from "@/features/professor/components/RecordSummary";
 import { RecordToolbar } from "@/features/professor/components/RecordToolbar";
-import { SummarySheet } from "@/features/professor/components/SummarySheet";
-import { TaskForm } from "@/features/professor/components/TaskForm";
+import { useRecordRows } from "@/features/professor/hooks/useRecordRows";
+import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
 import { CLOSED_MESSAGE } from "@/features/professor/lib/gradeStatus";
 import {
     EMPTY_EDITS,
     addNewTask,
-    buildRecordEntry,
     cellKey,
     countChanges,
     countErrorsByTerm,
@@ -74,28 +57,27 @@ import {
     dropTaskEdits,
     editScore,
     editTask,
-    formatSheetNumber,
     getCellText,
-    getComputedValues,
     getDataColumns,
     getOpeningTerm,
     getOutcomeFooters,
     getRecordErrors,
     getRecordPayload,
     getRecordTasks,
+    getSavedCellErrors,
     getSavedCells,
     getSheetColumns,
-    getSummaryRow,
     mapRecordErrors,
     formatCopy,
     parsePaste,
     restoreTask,
 } from "@/features/professor/lib/record";
-import { getAttainment } from "@/features/professor/lib/outcomes";
+import { getAddLabel, getHeadingCells, getNextTitle } from "@/features/professor/lib/recordCells";
 import {
     afterSort,
     allSelection,
     blockOf,
+    boundsOf,
     cellKind,
     columnSelection,
     enterFrom,
@@ -103,7 +85,9 @@ import {
     getGridLayout,
     isEditable,
     keepSelection,
+    parseCellId,
     rowSelection,
+    sameCell,
     selectionTargets,
 } from "@/features/professor/lib/recordGrid";
 import {
@@ -116,11 +100,9 @@ import {
     sortOrder,
     sortRows,
 } from "@/features/professor/lib/recordShortcuts";
-import { nextTaskTitle } from "@/features/professor/lib/taskNames";
-import { formatWhen } from "@/lib/format";
 import { countQuestions, questionsAbout } from "@/lib/questions";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getCriterionColors, getRuleLeaves, ruleToTree } from "@/lib/rules";
+import { getCriterionColors, ruleToTree } from "@/lib/rules";
 import {
     addNewSession,
     countAttendanceErrorsByTerm,
@@ -130,11 +112,8 @@ import {
     formatSessionDate,
     getAttendanceErrors,
     getAttendancePayload,
-    getMarkStatus,
-    getMarkText,
     getRecordSessions,
     getSavedMarks,
-    getStudentAttendance,
     mapAttendanceErrors,
     restoreSession,
 } from "@/features/professor/lib/recordAttendance";
@@ -163,7 +142,6 @@ const SCROLL_PAD = {
     2: "scroll-pt-32 tap:scroll-pt-44",
     3: "scroll-pt-40 tap:scroll-pt-55",
 };
-const sameCell = (a, b) => Boolean(a && b) && a.row === b.row && a.column === b.column;
 
 // Today in Manila, as "2026-12-02".
 function manilaToday() {
@@ -175,6 +153,7 @@ const CHANGED_ELSEWHERE =
 const CHANGED_CELL = "This was changed since you opened it";
 const NO_ERRORS = { tasks: {}, cells: {}, sessions: {}, marks: {} };
 const NO_ATTENDANCE_ERRORS = { sessions: {}, marks: {} };
+const NONE = [];
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -200,20 +179,61 @@ const cellsFrom = (scores) =>
         ]),
     );
 
-// The class's parts, for full screen's class menu.
-const PARTS = [
-    ["students", "Students"],
-    ["scores", "Class record"],
-    ["settings", "Class settings"],
-    ["grades", "Final grades"],
-];
 // What a read-only record's keys and buttons can't do.
 const EDIT_ACTIONS = new Set(["add", "clear", "fillDown", "fillRight", "readonly"]);
 
+// The sheet tabs, with how many cells each sheet has to fix.
+const SheetTabs = memo(function SheetTabs({ terms, errorCounts }) {
+    return (
+        <TabsList
+            variant="line"
+            aria-label="Sheets"
+            className="h-auto group-data-horizontal/tabs:h-auto"
+        >
+            {[...terms, { key: "summary", label: "Summary" }].map((item) => (
+                <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
+                    {item.label}
+                    {errorCounts[item.key] > 0 && (
+                        <Badge variant="destructive">
+                            {errorCounts[item.key]}
+                            <span className="sr-only"> cells to fix</span>
+                        </Badge>
+                    )}
+                </TabsTrigger>
+            ))}
+        </TabsList>
+    );
+});
+
+// What a cell's own menu holds, worked out only while it's open. cell: the one
+// it was opened on. itemsOf(cell): [{ label, onSelect, destructive, note }].
+function CellMenu({ cell, itemsOf }) {
+    return (
+        <ContextMenuGroup>
+            {itemsOf(cell).map((item) =>
+                item.note ? (
+                    <ContextMenuLabel key={item.label} className="max-w-56 font-normal">
+                        {item.label}
+                    </ContextMenuLabel>
+                ) : (
+                    <ContextMenuItem
+                        key={item.label}
+                        variant={item.destructive ? "destructive" : "default"}
+                        onClick={item.onSelect}
+                    >
+                        {item.label}
+                    </ContextMenuItem>
+                ),
+            )}
+        </ContextMenuGroup>
+    );
+}
+
 // Tells the class's page how many changes aren't saved, once they're counted.
+// The page is drawn again after the sheet shows what was typed (T-JM-200).
 function UnsavedReport({ count, onChange }) {
     useEffect(() => {
-        onChange(count);
+        startTransition(() => onChange(count));
     }, [count, onChange]);
     return null;
 }
@@ -225,8 +245,73 @@ function UnsavedReport({ count, onChange }) {
 // readOnly: the class is finalized. onUnsavedChange(count): how many changes
 // aren't saved. onRefused(): a save was refused because the class was
 // finalized meanwhile; what was typed stays.
-export function ClassRecord({
+export function ClassRecord(props) {
+    const { schoolClass } = props;
+    const [searchParams, setSearchParams] = useSearchParams();
+    const terms = getClassTerms(schoolClass.gradingPeriods);
+    const termParam = searchParams.get("term");
+    const isSheet = termParam === "summary" || terms.some((term) => term.key === termParam);
+    const settings = schoolClass.attendance;
+    const rosterRead = useApiData(["roster", schoolClass.id], (signal) =>
+        fetchRoster(schoolClass.id, { signal }),
+    );
+    const changesRead = useApiData(["score-changes", schoolClass.id], (signal) =>
+        fetchClassScoreChanges(schoolClass.id, { signal }),
+    );
+    const attendanceRead = useApiData(settings ? ["attendance", schoolClass.id] : null, (signal) =>
+        fetchAttendance(schoolClass.id, { signal }),
+    );
+    const roster = rosterRead.data;
+    const sessions = attendanceRead.data;
+    if ((rosterRead.error && !roster) || (settings && attendanceRead.error && !sessions)) {
+        return (
+            <LoadError
+                what="The class record"
+                error={rosterRead.error ?? attendanceRead.error}
+                onRetry={() => {
+                    rosterRead.reload();
+                    if (settings) attendanceRead.reload();
+                }}
+            />
+        );
+    }
+    if (!roster || (settings && !sessions)) {
+        return (
+            <div className="flex flex-col gap-4" aria-busy="true">
+                <span role="status" className="sr-only">
+                    Loading the class record…
+                </span>
+                <ServerStartingNotice show={rosterRead.isSlow || attendanceRead.isSlow} />
+                <Skeleton className="h-64 w-full" />
+            </div>
+        );
+    }
+    return (
+        <LoadedRecord
+            {...props}
+            terms={terms}
+            sheet={isSheet ? termParam : getOpeningTerm(terms, schoolClass.tasks)}
+            onSheetChange={(value) =>
+                setSearchParams({ tab: "scores", term: value }, { replace: true })
+            }
+            roster={roster}
+            sessions={sessions ?? NONE}
+            changes={changesRead.data ?? NONE}
+        />
+    );
+}
+
+// The record once it has loaded. terms: the class's. sheet: the open one, a
+// term's key or "summary". roster, sessions (the class's, with their marks) and
+// changes (to its scores) as the API gives them.
+function LoadedRecord({
     schoolClass,
+    terms,
+    sheet,
+    onSheetChange,
+    roster,
+    sessions,
+    changes,
     fullScreen = false,
     onFullScreenChange = () => {},
     onOpenPart = () => {},
@@ -235,26 +320,7 @@ export function ClassRecord({
     onRefused = () => {},
     questions,
 }) {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const terms = getClassTerms(schoolClass.gradingPeriods);
-    const termKeys = terms.map((term) => term.key);
-    const termParam = searchParams.get("term");
-    const sheet =
-        termParam === "summary"
-            ? "summary"
-            : termKeys.includes(termParam)
-              ? termParam
-              : getOpeningTerm(terms, schoolClass.tasks);
-    const rosterRead = useApiData(["roster", schoolClass.id], (signal) =>
-        fetchRoster(schoolClass.id, { signal }),
-    );
-    const changesRead = useApiData(["score-changes", schoolClass.id], (signal) =>
-        fetchClassScoreChanges(schoolClass.id, { signal }),
-    );
     const settings = schoolClass.attendance;
-    const attendanceRead = useApiData(settings ? ["attendance", schoolClass.id] : null, (signal) =>
-        fetchAttendance(schoolClass.id, { signal }),
-    );
     const [edits, setEdits] = useState(EMPTY_EDITS);
     const [reason, setReason] = useState("");
     // What the last save (or 409) answered, kept until the class and roster are read again.
@@ -272,11 +338,8 @@ export function ClassRecord({
     const [apiErrors, setApiErrors] = useState(NO_ERRORS);
     const [attempted, setAttempted] = useState(false);
     const [status, setStatus] = useState("");
-    const [discarding, setDiscarding] = useState(false);
-    const [editingTask, setEditingTask] = useState(null);
-    const [deleting, setDeleting] = useState(null);
-    const [deletingSession, setDeletingSession] = useState(null);
-    const [historyFor, setHistoryFor] = useState(null);
+    // The dialog that's open (RecordDialogs), or null.
+    const [dialog, setDialog] = useState(null);
     const [itemsRow, setItemsRow] = useStoredChoice(ITEMS_ROW_KEY, ["above", "below"]);
     const [collapsed, toggleCollapsed] = useStoredSet(COLLAPSED_KEY);
     // Undo and redo (T-JM-88): the edits before each change, and those undone.
@@ -327,90 +390,114 @@ export function ClassRecord({
     );
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
 
-    const roster = rosterRead.data;
-    const sessions = attendanceRead.data;
-    if ((rosterRead.error && !roster) || (settings && attendanceRead.error && !sessions)) {
-        return (
-            <LoadError
-                what="The class record"
-                error={rosterRead.error ?? attendanceRead.error}
-                onRetry={() => {
-                    rosterRead.reload();
-                    if (settings) attendanceRead.reload();
-                }}
-            />
-        );
-    }
-    if (!roster || (settings && !sessions)) {
-        return (
-            <div className="flex flex-col gap-4" aria-busy="true">
-                <span role="status" className="sr-only">
-                    Loading the class record…
-                </span>
-                <ServerStartingNotice show={rosterRead.isSlow || attendanceRead.isSlow} />
-                <Skeleton className="h-64 w-full" />
-            </div>
-        );
-    }
-
+    // What the sheets are made from, each part kept until what it's made from
+    // changes, so typing a score works out only what that score changes.
     const rule = schoolClass.rule;
-    const outcomes = schoolClass.courseOutcomes ?? [];
-    const classTasks =
-        answered.tasksOf === schoolClass.tasks
-            ? mergeById(schoolClass.tasks, answered.tasks, answered.deletedTasks)
-            : schoolClass.tasks;
-    const savedCells = {
-        ...getSavedCells(roster),
-        ...(answered.rosterOf === roster ? answered.cells : {}),
-    };
-    const recordTasks = getRecordTasks(classTasks, edits);
-    const enrolmentIds = roster.map((entry) => entry.id);
-    const browserErrors = getRecordErrors(recordTasks, enrolmentIds, edits, savedCells);
-    // A used name is marked as it's typed; a task's other messages wait for Save.
-    const taskErrors = attempted ? browserErrors.tasks : browserErrors.repeated;
-    const errors = {
-        tasks: Object.fromEntries(
-            [...new Set([...Object.keys(taskErrors), ...Object.keys(apiErrors.tasks)])].map(
-                (ref) => [ref, { ...taskErrors[ref], ...apiErrors.tasks[ref] }],
-            ),
-        ),
-        cells: { ...browserErrors.cells, ...apiErrors.cells },
-    };
+    const outcomes = schoolClass.courseOutcomes ?? NONE;
+    const { tasks: taskEdits, newTasks, deletedTasks, newSessions, deletedSessions } = edits;
+    const classTasks = useMemo(
+        () =>
+            answered.tasksOf === schoolClass.tasks
+                ? mergeById(schoolClass.tasks, answered.tasks, answered.deletedTasks)
+                : schoolClass.tasks,
+        [schoolClass.tasks, answered],
+    );
+    const savedCells = useMemo(
+        () => ({
+            ...getSavedCells(roster),
+            ...(answered.rosterOf === roster ? answered.cells : {}),
+        }),
+        [roster, answered],
+    );
+    const recordTasks = useMemo(
+        () => getRecordTasks(classTasks, { tasks: taskEdits, newTasks, deletedTasks }),
+        [classTasks, taskEdits, newTasks, deletedTasks],
+    );
+    const rosterIds = useMemo(() => roster.map((entry) => entry.id), [roster]);
+    const savedErrors = useMemo(
+        () => getSavedCellErrors(recordTasks, rosterIds, savedCells),
+        [recordTasks, rosterIds, savedCells],
+    );
+    const browserErrors = useMemo(
+        () => getRecordErrors(recordTasks, rosterIds, edits, savedCells, savedErrors),
+        [recordTasks, rosterIds, edits, savedCells, savedErrors],
+    );
     // Attendance (T-JM-87): the sessions and marks, saved and typed.
-    const fromAnswer = answered.attendanceOf === sessions;
-    const savedSessions = settings
-        ? mergeById(
-              sessions,
-              fromAnswer ? answered.sessions : [],
-              fromAnswer ? answered.deletedSessions : [],
-          )
-        : [];
-    const savedMarks = { ...getSavedMarks(savedSessions), ...(fromAnswer ? answered.marks : {}) };
-    const recordSessions = settings ? getRecordSessions(savedSessions, edits) : [];
-    const browserAttendance = settings
-        ? getAttendanceErrors(recordSessions, edits, settings)
-        : NO_ATTENDANCE_ERRORS;
-    errors.sessions = {
-        ...(attempted ? browserAttendance.sessions : {}),
-        ...apiErrors.sessions,
-    };
-    errors.marks = { ...browserAttendance.marks, ...apiErrors.marks };
-    const errorCounts = countErrorsByTerm(errors, recordTasks);
-    Object.entries(countAttendanceErrorsByTerm(errors, recordSessions)).forEach(([term, n]) => {
-        errorCounts[term] = (errorCounts[term] ?? 0) + n;
-    });
-    const payload = {
-        ...getRecordPayload(recordTasks, edits, savedCells, reason),
-        ...(settings ? getAttendancePayload(recordSessions, edits, savedMarks, settings) : {}),
-    };
+    const savedSessions = useMemo(() => {
+        const fromAnswer = answered.attendanceOf === sessions;
+        return mergeById(
+            sessions,
+            fromAnswer ? answered.sessions : [],
+            fromAnswer ? answered.deletedSessions : [],
+        );
+    }, [sessions, answered]);
+    const savedMarks = useMemo(
+        () => ({
+            ...getSavedMarks(savedSessions),
+            ...(answered.attendanceOf === sessions ? answered.marks : {}),
+        }),
+        [savedSessions, sessions, answered],
+    );
+    const recordSessions = useMemo(
+        () => getRecordSessions(savedSessions, { newSessions, deletedSessions }),
+        [savedSessions, newSessions, deletedSessions],
+    );
+    const browserAttendance = useMemo(
+        () =>
+            settings ? getAttendanceErrors(recordSessions, edits, settings) : NO_ATTENDANCE_ERRORS,
+        [recordSessions, edits, settings],
+    );
+    const errors = useMemo(() => {
+        // A used name is marked as it's typed; a task's other messages wait for Save.
+        const taskErrors = attempted ? browserErrors.tasks : browserErrors.repeated;
+        const refs = new Set([...Object.keys(taskErrors), ...Object.keys(apiErrors.tasks)]);
+        return {
+            tasks: Object.fromEntries(
+                [...refs].map((ref) => [ref, { ...taskErrors[ref], ...apiErrors.tasks[ref] }]),
+            ),
+            cells: { ...browserErrors.cells, ...apiErrors.cells },
+            sessions: {
+                ...(attempted ? browserAttendance.sessions : {}),
+                ...apiErrors.sessions,
+            },
+            marks: { ...browserAttendance.marks, ...apiErrors.marks },
+        };
+    }, [attempted, browserErrors, browserAttendance, apiErrors]);
+    const errorCounts = useMemo(() => {
+        const counts = countErrorsByTerm(errors, recordTasks);
+        const attendance = countAttendanceErrorsByTerm(errors, recordSessions);
+        Object.entries(attendance).forEach(([term, n]) => {
+            counts[term] = (counts[term] ?? 0) + n;
+        });
+        return counts;
+    }, [errors, recordTasks, recordSessions]);
+    const payload = useMemo(
+        () => ({
+            ...getRecordPayload(recordTasks, edits, savedCells, reason),
+            ...(settings ? getAttendancePayload(recordSessions, edits, savedMarks, settings) : {}),
+        }),
+        [recordTasks, edits, savedCells, reason, settings, recordSessions, savedMarks],
+    );
     const changeCount = countChanges(payload);
     unsaved.count = changeCount;
-    const entries = roster.map((entry) => buildRecordEntry(entry, recordTasks, edits, savedCells));
-    const changesFor = (key) =>
-        (changesRead.data ?? []).filter(
-            (change) => cellKey(change.enrolmentId, change.taskId) === key,
-        );
-
+    // How many changes each score has, and which have a question that waits (§16).
+    const changeCounts = useMemo(() => {
+        const counts = new Map();
+        changes.forEach((change) => {
+            const key = cellKey(change.enrolmentId, change.taskId);
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+        });
+        return counts;
+    }, [changes]);
+    const asked = useMemo(
+        () =>
+            new Set(
+                (questions ?? [])
+                    .filter((question) => question.status === "sent")
+                    .map((question) => cellKey(question.enrolmentId, question.taskId)),
+            ),
+        [questions],
+    );
     // Clears the save's message and an edited cell's API error: { tasks: ref,
     // cells: key, sessions: ref, marks: key }.
     // from: what an undo goes back to.
@@ -474,7 +561,7 @@ export function ClassRecord({
         setAttempted(false);
         setReason("");
         setStatus("");
-        setDiscarding(false);
+        setDialog(null);
     }
 
     async function handleSave() {
@@ -567,122 +654,132 @@ export function ClassRecord({
     }
 
     const settingsOfRule = getRuleSettings(rule);
-    const meeting = settings
-        ? nextMeeting(recordSessions.map((item) => item.heldOn).filter(Boolean), manilaToday())
-        : null;
+    const meeting = useMemo(
+        () =>
+            settings
+                ? nextMeeting(
+                      recordSessions.map((item) => item.heldOn).filter(Boolean),
+                      manilaToday(),
+                  )
+                : null,
+        [settings, recordSessions],
+    );
     const zeroNote = settingsOfRule.emptyTasks === "zero" ? ZERO_NOTE : null;
+    const colors = useMemo(() => getCriterionColors(ruleToTree(rule)), [rule]);
 
     // The active term's sheet: its columns, its rows in the order shown (by
     // name, or as the last sort left them), and its grid.
     const isTerm = sheet !== "summary";
-    const columns = isTerm
-        ? getSheetColumns(rule, recordTasks, sheet, collapsed, { readOnly })
-        : null;
-    const termSessions = isTerm ? recordSessions.filter((item) => item.term === sheet) : [];
-    const sessionColumns = settings
-        ? [...termSessions, ...(readOnly ? [] : [{ placeholder: true }])]
-        : null;
-    const termIndex = columns ? columns.computed.findIndex((column) => column.kind === "term") : -1;
-    const rowsData = isTerm
-        ? sortRows(
-              roster.map((entry, index) => {
-                  const values = getComputedValues(entries[index], rule, sheet, columns.computed);
-                  const summary = settings
-                      ? getStudentAttendance(entry.id, termSessions, edits, savedMarks, settings)
-                      : null;
-                  return {
-                      id: entry.id,
-                      entry,
-                      values,
-                      attendance: summary,
-                      name: entry.name,
-                      grade: values[termIndex],
-                      absences: summary?.absences ?? null,
-                  };
-              }),
-              { by: "name", descending: false },
-          )
-        : [];
-    const rows = applyOrder(rowsData, orders[sheet]);
-    const rowById = new Map(rows.map((row) => [row.id, row]));
-    const layout = isTerm
-        ? getGridLayout({
-              columns,
-              sessions: sessionColumns,
-              rowIds: rows.map((row) => row.id),
-              itemsBelow: itemsRow === "below",
-              withOutcomes: outcomes.length > 0,
-              readOnly,
-          })
-        : null;
-    const selection = isTerm ? keepSelection(layout, selections[sheet] ?? null) : null;
+    const termLabel = terms.find((item) => item.key === sheet)?.label ?? "";
+    const columns = useMemo(
+        () => (isTerm ? getSheetColumns(rule, recordTasks, sheet, collapsed, { readOnly }) : null),
+        [isTerm, rule, recordTasks, sheet, collapsed, readOnly],
+    );
+    const termSessions = useMemo(
+        () => recordSessions.filter((item) => item.term === sheet),
+        [recordSessions, sheet],
+    );
+    const order = orders[sheet];
+    const rowIds = useMemo(
+        () =>
+            applyOrder(sortRows(roster, { by: "name", descending: false }), order).map(
+                (entry) => entry.id,
+            ),
+        [roster, order],
+    );
+    const withOutcomes = outcomes.length > 0;
+    const layout = useMemo(
+        () =>
+            columns &&
+            getGridLayout({
+                columns,
+                sessions: settings
+                    ? [...termSessions, ...(readOnly ? [] : [{ placeholder: true }])]
+                    : null,
+                rowIds,
+                itemsBelow: itemsRow === "below",
+                withOutcomes,
+                readOnly,
+            }),
+        [columns, settings, termSessions, readOnly, rowIds, itemsRow, withOutcomes],
+    );
+    const { entries, rows } = useRecordRows({
+        roster,
+        rowIds,
+        layout,
+        sheetColumns: columns,
+        term: sheet,
+        rule,
+        recordTasks,
+        edits,
+        errors,
+        savedCells,
+        savedMarks,
+        sessions: termSessions,
+        settings,
+        changeCounts,
+        asked,
+    });
+    const rowById = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
+    const headings = useMemo(
+        () =>
+            layout &&
+            getHeadingCells({
+                columns: layout.columns,
+                errors,
+                readOnly,
+                termLabel,
+                addLabel: (column) =>
+                    getAddLabel(column, { recordTasks, rule, term: sheet, meeting }),
+            }),
+        [layout, errors, readOnly, termLabel, recordTasks, rule, sheet, meeting],
+    );
+    const chosen = selections[sheet] ?? null;
+    const selection = useMemo(
+        () => (layout ? keepSelection(layout, chosen) : null),
+        [layout, chosen],
+    );
     const focus = selection?.focus ?? null;
-    const columnOf = (key) => layout.columns.find((column) => column.key === key);
-    const footers = isTerm
-        ? {
-              pass: getPassSummary(entries, rule, sheet),
-              outcomes: getOutcomeFooters(entries, rule, outcomes, sheet, termKeys),
-          }
-        : null;
+    const columnOf = (key) => layout.columns[layout.columnAt.get(key)];
+    // Every student counts in the footer, so it follows right after the score
+    // that was typed instead of holding it up (T-JM-200).
+    const countedEntries = useDeferredValue(entries);
+    const footers = useMemo(
+        () =>
+            isTerm
+                ? {
+                      pass: getPassSummary(countedEntries, rule, sheet),
+                      outcomes: getOutcomeFooters(
+                          countedEntries,
+                          rule,
+                          outcomes,
+                          sheet,
+                          terms.map((term) => term.key),
+                      ),
+                  }
+                : null,
+        [isTerm, countedEntries, rule, sheet, outcomes, terms],
+    );
 
-    const computedHeading = (column) => {
-        if (column.kind === "term")
-            return `${terms.find((item) => item.key === sheet).label} grade`;
-        if (column.kind === "scale") return "Scale";
-        if (column.kind === "descriptor") return "Descriptor";
-        return column.label;
-    };
     const keyOf = (cell) => cellKey(cell.row, columnOf(cell.column).ref);
     const taskOf = (cell) => columnOf(cell.column).source.recordTask;
     const sessionLabel = (session) =>
         session.heldOn ? formatSessionDate(session.heldOn) : "the new session";
 
+    // What a cell shows (lib/recordCells.js), or undefined.
+    const cellAt = ({ row, column }) =>
+        typeof row === "number" ? rowById.get(row)?.cells[column] : headings?.[row]?.[column];
     // A cell's text, as the sheet shows it and as Copy copies it.
     function read(cell) {
-        const column = columnOf(cell.column);
-        const kind = cellKind(layout, cell);
-        if (!column || !kind) return "";
         if (cellEdit?.bar && sameCell(cellEdit.cell, cell)) return cellEdit.text;
-        if (kind === "name") return rowById.get(cell.row).entry.name;
-        if (kind === "label") return "";
-        if (column.kind === "task") {
-            const task = taskOf(cell);
-            if (cell.row === "title") return task.title;
-            if (cell.row === "items") return task.maxText;
-            return getCellText(edits, savedCells, keyOf(cell));
-        }
-        if (column.kind === "session") {
-            if (cell.row === "title") {
-                return kind === "date" ? column.source.heldOn : sessionLabel(column.source);
-            }
-            return getMarkText(edits, savedMarks, keyOf(cell), settings);
-        }
-        if (column.kind === "computed") {
-            if (cell.row === "title") return computedHeading(column.source);
-            if (cell.row === "items") {
-                return column.source.kind === "criterion" ? `${column.source.share / 100}%` : "";
-            }
-            if (typeof cell.row === "number") {
-                return formatSheetNumber(rowById.get(cell.row).values[column.index]);
-            }
-            return "";
-        }
-        if (column.kind === "absences") {
-            return cell.row === "title"
-                ? "Absences"
-                : formatSheetNumber(rowById.get(cell.row).attendance.absences);
-        }
-        if (column.kind === "status") {
-            return cell.row === "title" ? "Status" : rowById.get(cell.row).attendance.status;
-        }
-        return "";
+        return cellAt(cell)?.text ?? "";
     }
 
     // A cell's name, for its text box and the screen reader.
     function labelOf(cell) {
         const column = columnOf(cell.column);
         const kind = cellKind(layout, cell);
-        const name = typeof cell.row === "number" ? rowById.get(cell.row).entry.name : "";
+        const name = typeof cell.row === "number" ? rowById.get(cell.row).name : "";
         if (column.kind === "task") {
             const title = taskOf(cell).title || "the new task";
             if (kind === "title") return `Task name of ${title}`;
@@ -710,7 +807,7 @@ export function ClassRecord({
         if (!cell) return null;
         const column = columnOf(cell.column);
         const kind = cellKind(layout, cell);
-        const name = typeof cell.row === "number" ? rowById.get(cell.row).entry.name : null;
+        const name = typeof cell.row === "number" ? rowById.get(cell.row).name : null;
         if (kind === "name") return name;
         if (column.kind === "task") {
             const task = taskOf(cell);
@@ -727,66 +824,15 @@ export function ClassRecord({
             if (kind === "computed-head") return sessionLabel(column.source);
             return `${name} · ${sessionLabel(column.source)} · P, L or A`;
         }
-        if (kind === "add") return addLabel(column);
+        if (kind === "add") return cellAt(cell).label;
         if (kind === "folded") return `${column.source?.leafName ?? "Computed"} · hidden`;
         const heading = read({ row: "title", column: cell.column });
         return name ? `${name} · ${heading} · worked out from the scores` : heading;
     }
 
-    function errorOf(cell) {
-        const kind = cellKind(layout, cell);
-        const column = columnOf(cell.column);
-        if (kind === "score") return errors.cells[keyOf(cell)] ?? "";
-        if (kind === "mark") return errors.marks[keyOf(cell)] ?? "";
-        if (kind === "title" && column.kind === "task")
-            return errors.tasks[column.ref]?.title ?? "";
-        if (kind === "items") return errors.tasks[column.ref]?.maxScore ?? "";
-        if (kind === "date") return errors.sessions[column.ref] ?? "";
-        return "";
-    }
-
-    function isUnsaved(cell) {
-        const kind = cellKind(layout, cell);
-        const column = columnOf(cell.column);
-        if (kind === "score") {
-            const key = keyOf(cell);
-            return (
-                key in edits.scores &&
-                getCellText(edits, savedCells, key) !== getCellText(EMPTY_EDITS, savedCells, key)
-            );
-        }
-        if (kind === "mark") {
-            const key = keyOf(cell);
-            return (
-                key in edits.marks &&
-                getMarkStatus(edits, savedMarks, key, settings) !== (savedMarks[key] ?? null)
-            );
-        }
-        if (kind === "title" && column.kind === "task") {
-            const task = taskOf(cell);
-            return !task.task || task.deleted || task.title !== task.task.title;
-        }
-        if (kind === "items") {
-            const task = taskOf(cell);
-            return !task.task || String(task.maxText) !== String(task.task.maxScore);
-        }
-        return kind === "date";
-    }
-
-    const historyOf = (cell) =>
-        cellKind(layout, cell) === "score" && taskOf(cell).task
-            ? changesFor(keyOf(cell)).length
-            : 0;
-    // Its student asked about this score and waits for an acknowledgement (§16).
-    const hasQuestion = (cell) =>
-        typeof cell.row === "number" &&
-        columnOf(cell.column).kind === "task" &&
-        questionsAbout(questions, taskOf(cell).task?.id).some(
-            ({ status: where, enrolmentId }) => where === "sent" && enrolmentId === cell.row,
-        );
-    const present = (cell) =>
-        cellKind(layout, cell) === "mark" &&
-        getMarkStatus(edits, savedMarks, keyOf(cell), settings) === "present";
+    const errorOf = (cell) => cellAt(cell)?.error ?? "";
+    const historyOf = (cell) => cellAt(cell)?.changes ?? 0;
+    const hasQuestion = (cell) => Boolean(cellAt(cell)?.question);
 
     // A value typed into a cell, onto edits.
     function writeCell(next, cell, value) {
@@ -848,47 +894,12 @@ export function ClassRecord({
     }
 
     // What an editable cell holds now, without a draft being typed.
-    function typedText(cell) {
-        const kind = cellKind(layout, cell);
-        const column = columnOf(cell.column);
-        if (kind === "score") return getCellText(edits, savedCells, keyOf(cell));
-        if (kind === "mark") return getMarkText(edits, savedMarks, keyOf(cell), settings);
-        if (kind === "title") return taskOf(cell).title;
-        if (kind === "items") return taskOf(cell).maxText;
-        if (kind === "date") return column.source.heldOn;
-        return "";
-    }
+    const typedText = (cell) => cellAt(cell)?.text ?? "";
 
     // "+": the group's next task, with its last number of items, whose Number
     // of items cell is chosen (spec §11).
-    const groupTasks = (column, tasks = recordTasks) =>
+    const groupTasks = (column, tasks) =>
         tasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
-    const nextTitle = (column, tasks = recordTasks) => {
-        const termTasks = tasks.filter((item) => item.term === sheet);
-        const sameName = new Set(
-            getRuleLeaves(rule)
-                .filter((leaf) => leaf.name === column.leafName)
-                .map((leaf) => leaf.id),
-        );
-        return nextTaskTitle(
-            groupTasks(column, tasks).map((item) => item.title),
-            column.leafName,
-            {
-                alike: termTasks
-                    .filter((item) => sameName.has(item.criterionKey))
-                    .map((item) => item.title),
-                taken: termTasks.map((item) => item.title),
-            },
-        );
-    };
-    function addLabel(column) {
-        if (column.key === "add-session") {
-            return meeting.kind === "today"
-                ? `Add today, ${formatSessionDate(meeting.date)}`
-                : `Add the next meeting, ${formatSessionDate(meeting.date)}`;
-        }
-        return `Add ${nextTitle(column.source)}`;
-    }
 
     function addNext(column) {
         if (column.key === "add-session") {
@@ -902,7 +913,12 @@ export function ClassRecord({
         const tasks = getRecordTasks(classTasks, typed);
         const last = groupTasks(source, tasks).at(-1);
         let { edits: next, key } = addNewTask(typed, sheet, source.leafId);
-        next = editTask(next, key, "title", nextTitle(source, tasks));
+        next = editTask(
+            next,
+            key,
+            "title",
+            getNextTitle(source, { recordTasks: tasks, rule, term: sheet }),
+        );
         if (last?.maxText) next = editTask(next, key, "maxScore", String(last.maxText));
         commit(next, typed);
         setStatus("");
@@ -929,7 +945,9 @@ export function ClassRecord({
     }
 
     function sortSheet(sort) {
-        setOrders((current) => ({ ...current, [sheet]: sortOrder(rowsData, sort) }));
+        // From name order, so students with the same grade stay in it.
+        const byName = sortRows(rows, { by: "name", descending: false });
+        setOrders((current) => ({ ...current, [sheet]: sortOrder(byName, sort) }));
         setSorts((current) => ({ ...current, [sheet]: sort }));
         setSelections((current) => ({ ...current, [sheet]: afterSort(selection) }));
     }
@@ -962,6 +980,8 @@ export function ClassRecord({
     // A heading's menu (the ▾, right-click, Shift+F10).
     function menuItems(cell) {
         const column = columnOf(cell.column);
+        // Its column is gone: a menu left open, or closing, as a task is deleted.
+        if (!column) return [];
         const kind = cellKind(layout, cell);
         const sortItems = (by, [first, second]) => [
             { label: first, onSelect: () => sortSheet({ by, descending: false }) },
@@ -992,14 +1012,14 @@ export function ClassRecord({
                 ];
             }
             return [
-                { label: "Edit details…", onSelect: () => setEditingTask(task) },
+                { label: "Edit details…", onSelect: () => setDialog({ kind: "editTask", task }) },
                 { label: "Fill empty cells with 0", onSelect: () => fillZero(column) },
                 ...(zeroNote ? [{ label: zeroNote, note: true }] : []),
                 { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
                 hide,
                 {
                     label: "Delete task…",
-                    onSelect: () => setDeleting(task.task),
+                    onSelect: () => askToDelete(task.task),
                     destructive: true,
                 },
             ];
@@ -1021,7 +1041,7 @@ export function ClassRecord({
                 : [
                       {
                           label: "Delete session…",
-                          onSelect: () => setDeletingSession(session),
+                          onSelect: () => setDialog({ kind: "deleteSession", session }),
                           destructive: true,
                       },
                   ];
@@ -1101,11 +1121,37 @@ export function ClassRecord({
     }
 
     function showChanges(cell) {
-        setHistoryFor({
-            key: keyOf(cell),
+        const key = keyOf(cell);
+        setDialog({
+            kind: "history",
             title: taskOf(cell).title,
-            name: rowById.get(cell.row).entry.name,
+            name: rowById.get(cell.row).name,
+            changes: changes.filter((change) => cellKey(change.enrolmentId, change.taskId) === key),
         });
+    }
+
+    // Deleting a task asks first, saying what goes with it.
+    function askToDelete(task) {
+        const scores = Object.entries(savedCells).filter(
+            ([key, cell]) => key.endsWith(`:${task.id}`) && cell.saved !== null,
+        ).length;
+        setDialog({ kind: "deleteTask", task, scores, questions: questionsLost(task.id) });
+    }
+
+    // A task's details wait for Save, as one undoable change.
+    function saveDetails(ref, fields) {
+        let next = editTask(edits, ref, "title", fields.title);
+        next = editTask(next, ref, "description", fields.description ?? "");
+        next = editTask(next, ref, "maxScore", String(fields.maxScore));
+        commit(next);
+        clearMessages({ tasks: ref });
+        setDialog(null);
+    }
+
+    function commitDelete(next) {
+        commit(next);
+        setStatus("");
+        setDialog(null);
     }
 
     // "Fill empty cells with 0", from a task's menu: as unsaved changes.
@@ -1212,7 +1258,10 @@ export function ClassRecord({
 
     const tsv = () =>
         formatCopy(blockOf(layout, selection).map((line) => line.map((cell) => read(cell))));
-    const blockSize = selection ? blockOf(layout, selection).flat().length : 0;
+    const bounds = selection && boundsOf(layout, selection);
+    const blockSize = bounds
+        ? (bounds.bottom - bounds.top + 1) * (bounds.right - bounds.left + 1)
+        : 0;
 
     function handleCopy(event) {
         if (cellEdit || !selection) return;
@@ -1316,63 +1365,69 @@ export function ClassRecord({
     // The record's last message, then the chosen cell's own.
     const message = [status, isTerm && focus ? errorOf(focus) : ""].filter(Boolean).join(" ");
 
-    // The Summary sheet's rows, by name or as its last sort left them: each
-    // term's grade, the final grade and the absences to sort by.
-    const summaryData =
-        sheet === "summary"
-            ? sortRows(
-                  roster.map((entry, index) => {
-                      const summary = getSummaryRow(
-                          entries[index],
-                          rule,
-                          schoolClass.gradingPeriods,
-                          outcomes,
-                      );
-                      const attendance = settings
-                          ? getStudentAttendance(
-                                entry.id,
-                                recordSessions,
-                                edits,
-                                savedMarks,
-                                settings,
-                            )
-                          : null;
-                      return {
-                          id: entry.id,
-                          entry,
-                          summary,
-                          attendance,
-                          name: entry.name,
-                          final: summary.final.grade,
-                          absences: attendance?.absences ?? null,
-                          ...Object.fromEntries(
-                              termKeys.map((term) => [term, summary.terms[term].grade]),
-                          ),
-                      };
-                  }),
-                  { by: "name", descending: false },
-              )
-            : [];
-    const summaryRows = applyOrder(summaryData, orders.summary);
-
-    const sheetTabs = (
-        <TabsList
-            variant="line"
-            aria-label="Sheets"
-            className="h-auto group-data-horizontal/tabs:h-auto"
-        >
-            {[...terms, { key: "summary", label: "Summary" }].map((item) => (
-                <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
-                    {item.label}
-                    {errorCounts[item.key] > 0 && (
-                        <Badge variant="destructive">
-                            {errorCounts[item.key]}
-                            <span className="sr-only"> cells to fix</span>
-                        </Badge>
-                    )}
-                </TabsTrigger>
-            ))}
-        </TabsList>
+    // What the parts around the sheet can do. The same functions every time, so
+    // choosing a cell or typing doesn't draw those parts again.
+    const act = useStableHandlers({
+        save: handleSave,
+        askToDiscard: () => setDialog({ kind: "discard" }),
+        discard,
+        undo,
+        redo,
+        copy: copyButton,
+        clear: clearSelection,
+        fillDown: () => fill("down"),
+        fillRight: () => fill("right"),
+        selectToHere: () => setExtendNext((current) => !current),
+        placeItemsRow: setItemsRow,
+        toggleFullScreen: () => onFullScreenChange(!fullScreen),
+        openPart: (part) => {
+            if (cellEdit) commitEdit(null);
+            onOpenPart(part);
+        },
+        stay: () => blocker.reset?.(),
+        leave: () => blocker.proceed?.(),
+        closeDialog: () => setDialog(null),
+        saveDetails,
+        deleteTask: (id) => commitDelete(deleteTask(edits, id)),
+        deleteSession: (id) => commitDelete(deleteSession(edits, id)),
+    });
+    const hasSelection = Boolean(selection);
+    const canFill = blockSize > 1;
+    const cellTools = useMemo(
+        () =>
+            isTerm
+                ? {
+                      hasSelection,
+                      canFill,
+                      extendNext,
+                      onSelectToHere: act.selectToHere,
+                      onCopy: act.copy,
+                      onClear: act.clear,
+                      onFillDown: act.fillDown,
+                      onFillRight: act.fillRight,
+                  }
+                : null,
+        [isTerm, hasSelection, canFill, extendNext, act],
+    );
+    const shortcuts = useMemo(
+        () => ({ open: shortcutsOpen, onOpenChange: setShortcutsOpen }),
+        [shortcutsOpen],
+    );
+    const fullScreenToggle = useMemo(
+        () => ({ on: fullScreen, onToggle: act.toggleFullScreen }),
+        [fullScreen, act],
+    );
+    const { subjectCode, programSection } = schoolClass;
+    const classMenu = useMemo(
+        () =>
+            fullScreen && (
+                <ClassPartsMenu
+                    subjectCode={subjectCode}
+                    section={programSection}
+                    onOpenPart={act.openPart}
+                />
+            ),
+        [fullScreen, subjectCode, programSection, act],
     );
 
     return (
@@ -1382,81 +1437,23 @@ export function ClassRecord({
                 <RecordToolbar
                     changeCount={changeCount}
                     saving={save.pending}
-                    onSave={handleSave}
+                    onSave={act.save}
                     reason={reason}
                     onReasonChange={setReason}
                     reasonId={`reason-${schoolClass.id}`}
                     reasonShown={reasonShown}
-                    onDiscard={() => setDiscarding(true)}
+                    onDiscard={act.askToDiscard}
                     canUndo={past.length > 0}
-                    onUndo={undo}
+                    onUndo={act.undo}
                     canRedo={future.length > 0}
-                    onRedo={redo}
-                    cellTools={
-                        isTerm
-                            ? {
-                                  hasSelection: Boolean(selection),
-                                  canFill: blockSize > 1,
-                                  extendNext,
-                                  onSelectToHere: () => setExtendNext((current) => !current),
-                                  onCopy: copyButton,
-                                  onClear: clearSelection,
-                                  onFill: fill,
-                              }
-                            : null
-                    }
+                    onRedo={act.redo}
+                    cellTools={cellTools}
                     itemsRow={itemsRow}
-                    onItemsRow={setItemsRow}
-                    shortcuts={{ open: shortcutsOpen, onOpenChange: setShortcutsOpen }}
-                    lead={
-                        fullScreen && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            className="shrink-0 font-semibold"
-                                            aria-label={`${schoolClass.subjectCode} ${schoolClass.programSection}: the class's parts`}
-                                        />
-                                    }
-                                >
-                                    {schoolClass.subjectCode}
-                                    <span className="hidden lg:inline">
-                                        {" "}
-                                        · {schoolClass.programSection}
-                                    </span>
-                                    <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start" className="w-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            {schoolClass.subjectCode} {schoolClass.programSection}
-                                        </DropdownMenuLabel>
-                                        {PARTS.map(([part, label]) => (
-                                            <DropdownMenuItem
-                                                key={part}
-                                                onClick={() => {
-                                                    if (cellEdit) commitEdit(null);
-                                                    onOpenPart(part);
-                                                }}
-                                            >
-                                                {label}
-                                                {part === "scores" && (
-                                                    <CheckIcon
-                                                        data-icon="inline-end"
-                                                        aria-label="(this part)"
-                                                    />
-                                                )}
-                                            </DropdownMenuItem>
-                                        ))}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )
-                    }
+                    onItemsRow={act.placeItemsRow}
+                    shortcuts={shortcuts}
+                    lead={classMenu}
                     readOnly={readOnly}
-                    fullScreen={{ on: fullScreen, onToggle: () => onFullScreenChange(!fullScreen) }}
+                    fullScreen={fullScreenToggle}
                 />
             </div>
             <ServerStartingNotice show={save.isSlow} className="m-0" />
@@ -1505,7 +1502,7 @@ export function ClassRecord({
                 value={sheet}
                 onValueChange={(value) => {
                     if (cellEdit) commitEdit(null);
-                    setSearchParams({ tab: "scores", term: value }, { replace: true });
+                    onSheetChange(value);
                 }}
                 className="min-h-0 flex-1 gap-2"
             >
@@ -1526,11 +1523,7 @@ export function ClassRecord({
                                         onContextMenu={(event) => {
                                             const found = event.target.closest?.("[data-cell]");
                                             if (!found) return;
-                                            const [row, column] = found.dataset.cell.split("|");
-                                            const cell = {
-                                                row: /^\d+$/.test(row) ? Number(row) : row,
-                                                column,
-                                            };
+                                            const cell = parseCellId(found.dataset.cell);
                                             setMenuCell(cell);
                                             const inBlock =
                                                 selection &&
@@ -1541,12 +1534,13 @@ export function ClassRecord({
                                         }}
                                     >
                                         <RecordGrid
-                                            termLabel={term.label}
+                                            termLabel={termLabel}
                                             columns={columns}
                                             layout={layout}
                                             rows={rows}
+                                            headings={headings}
                                             footers={footers}
-                                            colors={getCriterionColors(ruleToTree(rule))}
+                                            colors={colors}
                                             outcomesNote={
                                                 outcomes.length
                                                     ? null
@@ -1556,18 +1550,20 @@ export function ClassRecord({
                                             }
                                             passingGrade={settingsOfRule.passingGrade}
                                             selection={selection}
-                                            editing={cellEdit && !cellEdit.bar ? cellEdit : null}
+                                            editing={
+                                                cellEdit && !cellEdit.bar
+                                                    ? { ...cellEdit, label: labelOf(cellEdit.cell) }
+                                                    : null
+                                            }
+                                            draft={
+                                                cellEdit?.bar && sameCell(cellEdit.cell, focus)
+                                                    ? cellEdit.text
+                                                    : null
+                                            }
                                             typingIn={cellEdit?.cell ?? null}
                                             sortBy={sorts[sheet] ?? null}
                                             read={read}
-                                            labelOf={labelOf}
-                                            errorOf={errorOf}
-                                            unsaved={isUnsaved}
-                                            historyOf={historyOf}
-                                            hasQuestion={hasQuestion}
-                                            present={present}
                                             menuItems={menuItems}
-                                            addLabel={addLabel}
                                             groupMenu={groupMenu}
                                             onSelect={select}
                                             onStartEdit={startEdit}
@@ -1585,30 +1581,7 @@ export function ClassRecord({
                                     </ContextMenuTrigger>
                                     {menuCell && (
                                         <ContextMenuContent className="w-auto">
-                                            <ContextMenuGroup>
-                                                {cellMenuItems(menuCell).map((item) =>
-                                                    item.note ? (
-                                                        <ContextMenuLabel
-                                                            key={item.label}
-                                                            className="max-w-56 font-normal"
-                                                        >
-                                                            {item.label}
-                                                        </ContextMenuLabel>
-                                                    ) : (
-                                                        <ContextMenuItem
-                                                            key={item.label}
-                                                            variant={
-                                                                item.destructive
-                                                                    ? "destructive"
-                                                                    : "default"
-                                                            }
-                                                            onClick={item.onSelect}
-                                                        >
-                                                            {item.label}
-                                                        </ContextMenuItem>
-                                                    ),
-                                                )}
-                                            </ContextMenuGroup>
+                                            <CellMenu cell={menuCell} itemsOf={cellMenuItems} />
                                         </ContextMenuContent>
                                     )}
                                 </ContextMenu>
@@ -1616,45 +1589,29 @@ export function ClassRecord({
                         </TabsContent>
                     ))}
                     <TabsContent value="summary" className="flex min-h-0 flex-1 flex-col">
-                        <SummarySheet
-                            withAttendance={Boolean(settings)}
-                            rule={rule}
+                        <RecordSummary
+                            schoolClass={schoolClass}
                             terms={terms}
                             outcomes={outcomes}
-                            rows={summaryRows}
+                            entries={entries}
+                            sessions={recordSessions}
+                            edits={edits}
+                            savedMarks={savedMarks}
+                            order={orders.summary}
                             sortBy={sorts.summary ?? null}
-                            onSort={(sort) => {
-                                setOrders((current) => ({
-                                    ...current,
-                                    summary: sortOrder(summaryData, sort),
-                                }));
+                            onSort={(sort, order) => {
+                                setOrders((current) => ({ ...current, summary: order }));
                                 setSorts((current) => ({ ...current, summary: sort }));
-                            }}
-                            footers={{
-                                pass: Object.fromEntries(
-                                    [...termKeys, "final"].map((key) => [
-                                        key,
-                                        getPassSummary(
-                                            entries,
-                                            rule,
-                                            key,
-                                            schoolClass.gradingPeriods,
-                                        ),
-                                    ]),
-                                ),
-                                outcomes: getAttainment(
-                                    entries,
-                                    rule,
-                                    outcomes,
-                                    "course",
-                                    termKeys,
-                                ),
                             }}
                         />
                     </TabsContent>
                 </div>
                 <div ref={statusRef}>
-                    <RecordStatusBar tabs={sheetTabs} message={message} stats={stats} />
+                    <RecordStatusBar
+                        tabs={<SheetTabs terms={terms} errorCounts={errorCounts} />}
+                        message={message}
+                        stats={stats}
+                    />
                 </div>
             </Tabs>
             <p aria-live="polite" className="sr-only">
@@ -1662,181 +1619,21 @@ export function ClassRecord({
                 {announcement}
             </p>
 
-            <AlertDialog
-                open={blocker.state === "blocked"}
-                onOpenChange={(open) => !open && blocker.reset?.()}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Your {plural(changeCount, "unsaved change")} in this class record will
-                            be lost.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Stay</AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => blocker.proceed?.()}
-                        >
-                            Leave
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            <AlertDialog open={discarding} onOpenChange={(open) => !open && setDiscarding(false)}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            Discard {plural(changeCount, "unsaved change")}?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Every cell goes back to what was saved.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Keep them</AlertDialogCancel>
-                        <AlertDialogAction variant="destructive" onClick={discard}>
-                            Discard changes
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            <Dialog
-                open={editingTask !== null}
-                onOpenChange={(open) => !open && setEditingTask(null)}
-            >
-                <DialogContent className="sm:max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Edit {editingTask?.title}</DialogTitle>
-                    </DialogHeader>
-                    {editingTask && (
-                        <TaskForm
-                            key={editingTask.ref}
-                            initial={{
-                                title: editingTask.title,
-                                description: editingTask.description,
-                                maxScore: editingTask.maxText,
-                            }}
-                            submitLabel="Done"
-                            onCancel={() => setEditingTask(null)}
-                            onSave={(fields) => {
-                                // The details wait for Save, as one undoable change.
-                                let next = editTask(edits, editingTask.ref, "title", fields.title);
-                                next = editTask(
-                                    next,
-                                    editingTask.ref,
-                                    "description",
-                                    fields.description ?? "",
-                                );
-                                next = editTask(
-                                    next,
-                                    editingTask.ref,
-                                    "maxScore",
-                                    String(fields.maxScore),
-                                );
-                                commit(next);
-                                clearMessages({ tasks: editingTask.ref });
-                                setEditingTask(null);
-                            }}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
-
-            <AlertDialog
-                open={deleting !== null}
-                onOpenChange={(open) => !open && setDeleting(null)}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Delete {deleting?.title}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Its{" "}
-                            {deleting
-                                ? Object.entries(savedCells).filter(
-                                      ([key, cell]) =>
-                                          key.endsWith(`:${deleting.id}`) && cell.saved !== null,
-                                  ).length
-                                : 0}{" "}
-                            official scores in {schoolClass.subjectCode}{" "}
-                            {schoolClass.programSection} will be deleted too when you save.
-                            {deleting && questionsLost(deleting.id)}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Keep it</AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => {
-                                commit(deleteTask(edits, deleting.id));
-                                setStatus("");
-                                setDeleting(null);
-                            }}
-                        >
-                            Delete task
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            <AlertDialog
-                open={deletingSession !== null}
-                onOpenChange={(open) => !open && setDeletingSession(null)}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            Delete the session on{" "}
-                            {deletingSession ? formatSessionDate(deletingSession.heldOn) : ""}?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Its marks are deleted too when you save.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Keep it</AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => {
-                                commit(deleteSession(edits, deletingSession.id));
-                                setStatus("");
-                                setDeletingSession(null);
-                            }}
-                        >
-                            Delete session
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-
-            <Dialog
-                open={historyFor !== null}
-                onOpenChange={(open) => !open && setHistoryFor(null)}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>
-                            Changes to {historyFor?.title} for {historyFor?.name}
-                        </DialogTitle>
-                        <DialogDescription>Newest first.</DialogDescription>
-                    </DialogHeader>
-                    <ul className="m-0 flex flex-col gap-3 pl-5 type-body">
-                        {historyFor &&
-                            changesFor(historyFor.key).map((change) => (
-                                <li key={change.id}>
-                                    {change.oldScore} → {change.newScore ?? "no score"}, by{" "}
-                                    {change.changedBy ?? "a former account"} on{" "}
-                                    {formatWhen(change.changedAt)}
-                                    {change.reason ? `: ${change.reason}` : ""}
-                                </li>
-                            ))}
-                    </ul>
-                </DialogContent>
-            </Dialog>
+            <RecordDialogs
+                classLabel={`${subjectCode} ${programSection}`}
+                changeCount={
+                    blocker.state === "blocked" || dialog?.kind === "discard" ? changeCount : 0
+                }
+                leaving={blocker.state === "blocked"}
+                dialog={dialog}
+                onStay={act.stay}
+                onLeave={act.leave}
+                onClose={act.closeDialog}
+                onDiscard={act.discard}
+                onEditTask={act.saveDetails}
+                onDeleteTask={act.deleteTask}
+                onDeleteSession={act.deleteSession}
+            />
         </div>
     );
 }

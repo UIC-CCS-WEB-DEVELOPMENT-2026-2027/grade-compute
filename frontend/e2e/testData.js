@@ -80,6 +80,26 @@ export function createStudent(name) {
     return email;
 }
 
+// Many new students at once, as createStudent makes one. Returns their emails, in
+// the names' order.
+export function createStudents(names) {
+    const students = names.map((name) => ({
+        name,
+        email: newEmail(name.toLowerCase().replace(/\W+/g, "-")),
+    }));
+    runPhp(`
+        $password = Illuminate\\Support\\Facades\\Hash::make(${php(PASSWORD)});
+        foreach (json_decode(${php(JSON.stringify(students))}, true) as $student) {
+            $user = App\\Models\\User::factory()->create([...$student, 'password' => $password]);
+            $user->profile()->create([
+                'program_section' => App\\Http\\Controllers\\Auth\\AuthController::NEW_STUDENT_SECTION,
+            ]);
+        }
+        echo json_encode(['ok' => true]);
+    `);
+    return students.map(({ email }) => email);
+}
+
 // A student whose account is from before the Privacy Notice (F31). Returns their email.
 export function createStudentWithoutConsent(name) {
     const email = createStudent(name);
