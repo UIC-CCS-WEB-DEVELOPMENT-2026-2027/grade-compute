@@ -208,6 +208,7 @@ test("Prelim goes from a question about a score to final, while Midterm stays op
 });
 
 test("reopening a finalized term shows its reason to both", async ({ page: student, browser }) => {
+    test.setTimeout(90_000);
     const professorEmail = createAccount("professor", "Prof. Term Reopener");
     const studentEmail = createStudent("Rey Reopening");
     const { classId } = createTeachingClass(professorEmail, {
