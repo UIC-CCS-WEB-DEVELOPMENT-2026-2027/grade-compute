@@ -707,6 +707,13 @@ class Checkpoints
     {
         $class = self::professorClassOf($tester, self::PROFILE['program_section']);
         $professor = self::professor($tester);
+        // The attendance stage's Midterm sessions, held before Midterm is released.
+        foreach ($class->sessions()->where('term', 'midterm')->get() as $session) {
+            $session->update(['held_on' => $session->held_on->subDays(4)]);
+        }
+        // The question about Lab 3, asked and read before Finals is released.
+        ScoreQuestion::where('task_id', self::lab3($tester)->id)->sole()
+            ->forceFill(['created_at' => now()->subDays(2), 'acknowledged_at' => now()->subDays(2)])->save();
         // Each term's release and finalizing, in days ago.
         foreach (['prelim' => [5, 4], 'midterm' => [3, 2]] as $term => [$released, $finalized]) {
             GradeStatus::release($class, $professor, null, $term);

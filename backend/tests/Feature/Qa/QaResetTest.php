@@ -390,6 +390,16 @@ it('puts Finals under review since yesterday, after Prelim and Midterm were fina
         ->and($class->gradeStatusChanges->pluck('changed_by')->unique()->all())->toBe([$professor->id])
         // Lab 1 was corrected while Prelim was still open, not after it was final.
         ->and(ScoreChange::sole()->created_at->lessThan($class->termGrade('prelim')['released_at']))->toBeTrue();
+
+    // Midterm's sessions were held before it was released.
+    $released = $class->termGrade('midterm')['released_at']->setTimezone('Asia/Manila')->toDateString();
+    expect($class->sessions()->where('term', 'midterm')->get()->map(fn ($session) => $session->held_on->toDateString() < $released)->all())
+        ->toBe([true, true]);
+
+    // The question about Lab 3 was asked and read before Finals was released.
+    $question = qaQuestion($class);
+    expect($question->created_at->lessThan($class->released_at))->toBeTrue()
+        ->and($question->acknowledged_at->lessThan($class->released_at))->toBeTrue();
 });
 
 it('finalizes the grades after Lab 3 is corrected and the question answered', function () {
@@ -420,6 +430,16 @@ it('starts again from an earlier checkpoint after the grades were finalized', fu
     expect($class->grade_status)->toBe('entering')
         ->and($class->tasks()->where('term', 'finals')->count())->toBe(0)
         ->and(ScoreQuestion::whereIn('task_id', $class->tasks()->select('id'))->count())->toBe(0);
+});
+
+it("keeps the professor's class finalized in the stages after it", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'short-course-goal')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'finalized', 'finalized'])
+        ->and(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA203', 'QA205']);
 });
 
 it("leaves out the end of the professor's class for a tester who tests only the student", function () {

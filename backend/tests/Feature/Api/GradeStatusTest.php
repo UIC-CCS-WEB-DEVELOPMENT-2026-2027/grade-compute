@@ -141,12 +141,6 @@ it('has no move without a term', function (string $status, string $move) {
     expect($this->class->fresh()->grade_status)->toBe($status)->and(GradeStatusChange::count())->toBe(0);
 })->with([['entering', 'release'], ['under_review', 'finalize'], ['finalized', 'reopen']]);
 
-it("can't be moved without naming a term", function () {
-    expect(fn () => GradeStatus::release($this->class, $this->professor, null))->toThrow(ArgumentCountError::class)
-        ->and(fn () => GradeStatus::finalize($this->class, $this->professor))->toThrow(ArgumentCountError::class)
-        ->and(fn () => GradeStatus::reopen($this->class, $this->professor, 'A mistake.'))->toThrow(ArgumentCountError::class);
-});
-
 it('refuses every other move, and writes nothing', function (string $status, string $move) {
     gradesAre($status);
 
