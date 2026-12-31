@@ -76,6 +76,17 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
   - otherwise `required`, where `required = min(100, roundUp2(R))` and `roundUp2(v) = ceil(v·100 − 1e-9)/100`
 - **Raw score needed on a task:** `min(max, roundUp2(pct·max/100))`.
 
+**Whole course** (`sandbox.js`, `getCoursePlan`; T-JM-193)
+
+- Each of the class's terms has its sandbox plan, as the student has set it, draft scores and upcoming tasks included. A term is **done** when its plan is `complete`, and **open** otherwise.
+- The average needed on the open terms is `(N × goal − Σ done grades) / open terms`, with `N` the class's terms, rounded up to 2 decimals. A rule that rounds to a whole number needs half a point less than a whole goal.
+- An open term that can't reach that average needs the highest grade it can still get instead. That grade is then counted like a done term's, and the average is worked out again for the other open terms, until each of them can reach it.
+- **Status:**
+  - `complete`: no open terms
+  - `reached`: the final grade is at or above the goal with every open term at its lowest
+  - `impossible`: it is below the goal with every open term at its highest
+  - otherwise `required`
+
 **Targets**
 
 - **Default:** 90.
