@@ -30,7 +30,8 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+// The browser the end-to-end tests use, so there is no other to install.
+import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 import { FIXED_NOW } from "../src/test/fixedDate.js";
 
