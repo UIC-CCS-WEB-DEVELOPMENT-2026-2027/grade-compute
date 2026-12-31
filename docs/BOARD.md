@@ -1236,6 +1236,13 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: none. Owner decision, 2026-12-30: its own branch, before T-JM-200, whose branch has the same fix
 - Done when: a task or session deleted from its heading's right-click menu, then saved, leaves the class record open and working, with a test
 
+### T-JM-208 · A score typed in the class record is kept when another cell is pressed
+
+- State: todo
+- Areas: professor (`ClassRecord.jsx`, `RecordGrid.jsx`, `RecordCellBar.jsx` and the test)
+- Spec: none, `spec/roles/professor.md` §11 already says so ("clicking another cell keeps what was typed"). Owner decision, 2026-12-31: its own branch from `main`, then merged into T-JM-200, 201 and 202, whose branches change the same files
+- Done when: a score, mark, title, number of items or date typed in a cell or in the field above the sheet is kept when another cell or a + is pressed, or the field is left, and Esc still drops it, with tests
+
 ### T-JM-200 · The class record draws only what's in view, with a plainer look
 
 - State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-grid
