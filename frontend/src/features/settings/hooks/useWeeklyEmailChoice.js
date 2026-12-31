@@ -13,15 +13,18 @@ const CHOOSE = "Choose what this parent can get.";
 //   read()     what to send, { weeklyEmail } or {}, or null while there is no answer: the
 //              question then says so and has the focus
 //   refuse(message)   the API's own message about the answer
-//   clear()    no answer again, for another parent
+//   clear()    no answer and no error again, for another parent
 export function useWeeklyEmailChoice() {
     const canSendEmails = useCanSendEmails();
     const [answer, setAnswer] = useState("");
     const [error, setError] = useState("");
+    // The API wants an answer, so the site can send emails, known yet or not.
+    const [wasRefused, setWasRefused] = useState(false);
     const firstRef = useRef(null);
-    const isAsked = canSendEmails === true || Boolean(error);
+    const isAsked = canSendEmails === true || wasRefused;
 
     function refuse(message) {
+        setWasRefused(true);
         setError(message);
         firstRef.current?.focus();
     }
@@ -35,20 +38,22 @@ export function useWeeklyEmailChoice() {
         return { weeklyEmail: answer === "email" };
     }
 
+    function choose(value) {
+        setAnswer(value);
+        setError("");
+    }
+
     return {
         canSendEmails,
         isAsked,
         choice: {
             value: answer,
-            onChange: (value) => {
-                setAnswer(value);
-                setError("");
-            },
+            onChange: choose,
             error,
             firstRef,
         },
         read,
         refuse,
-        clear: () => setAnswer(""),
+        clear: () => choose(""),
     };
 }

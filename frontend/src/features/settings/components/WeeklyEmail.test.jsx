@@ -121,6 +121,32 @@ describe("making a link", () => {
         expect(linkForParent().getByRole("radiogroup", { name: QUESTION })).toBeTruthy();
         expect(linkForParent().getAllByText(CHOOSE)).toHaveLength(1);
     });
+
+    it("keeps asking once the API wanted an answer, and sends it", async () => {
+        const answers = [
+            refusal,
+            {
+                status: 201,
+                data: { data: { code: "K7M2QX9P", expiresAt: "2026-12-03T02:00:00Z" } },
+            },
+        ];
+        const server = await serve({
+            routes: {
+                "GET /register/options": () => new Promise(() => {}),
+                "POST /parent-link-codes": () => answers.shift(),
+            },
+        });
+        await click(linkForParent().getByRole("button", { name: "Create a link" }));
+        await click(linkForParent().getByRole("radio", { name: WITH_EMAIL }));
+        expect(
+            linkForParent().getByRole("radio", { name: WITH_EMAIL }).getAttribute("aria-checked"),
+        ).toBe("true");
+        await click(linkForParent().getByRole("button", { name: "Create a link" }));
+        expect(server.callsTo("POST", "/parent-link-codes")[1].body).toEqual({ weeklyEmail: true });
+        // Asked again for the next link, without the last one's error.
+        expect(linkForParent().getByRole("radiogroup", { name: QUESTION })).toBeTruthy();
+        expect(linkForParent().queryByText(CHOOSE)).toBeNull();
+    });
 });
 
 describe("allowing a request", () => {
