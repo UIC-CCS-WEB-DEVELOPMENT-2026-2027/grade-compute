@@ -34,6 +34,8 @@
 | Deleting the class, 422 | `<term> is finalized, so this class can't be deleted. Reopen it first.` |
 | Releasing an empty term | `<term> has no official scores, so it won't count in the final grade. Release anyway?` |
 | Finalizing the last term | `Every term is then final, so the final grade is too.` |
+| Release dialog, more than one period | `Your students will see their official <term> grade instead of their expected one, and their sandbox for <term> closes. You can still change scores, but you can't go back to entering scores.` |
+| Finalize dialog, more than one period | `This locks the <term> grades of <code> <section>. Students see them as final.` |
 | Reopening | `The whole class sees the reason, so don't name a student.` |
 | Class record, save refused | `<term> is finalized, so nothing was saved. Discard its changes or reopen it, then save again.` |
 | Closed sandbox term | `The sandbox is closed for <term>` |
@@ -400,8 +402,8 @@ it("takes the class's status without termGrades", () => {          // Review Foc
 **Files:**
 - Create: `frontend/src/features/professor/components/TermGradesCard.jsx`
 - Modify, there: `FinalGradesTab.jsx`, `{Release,Finalize,Reopen}GradesDialog.jsx`, `UnsavedNote.jsx`, `QuestionsCard.jsx`, `ClassSettingsCard.jsx`, `ClassGradingSettings.jsx`, `AttendanceSettingsCard.jsx`, `DeleteClassCard.jsx`
-- Modify: `frontend/src/features/professor/lib/gradeStatus.js`, `frontend/src/services/classes.js`, `frontend/src/lib/questions.js` (`countAnswer(grades, term, before, after)`)
-- Test: `FinalGradesTab.test.jsx`, `ProfessorClassDetail.test.jsx`
+- Modify: `frontend/src/features/professor/lib/{gradeStatus,record}.js`, `ClassRecord.jsx` (what it reports only), `frontend/src/pages/professor/ProfessorClassDetail.jsx`, `frontend/src/services/classes.js`, `frontend/src/lib/questions.js` (`countAnswer(grades, term, before, after)`)
+- Test: `FinalGradesTab.test.jsx`, `ProfessorClassDetail.test.jsx`, `record.test.js`
 
 **Interfaces, produced:**
 
@@ -413,6 +415,9 @@ getFinalizedTerms(schoolClass)          // [{key, label}]
 isTermFinalized(schoolClass, termKey)
 describeFinalizedTerms(terms)           // "Prelim is finalized" | "Prelim and Midterm are finalized"
 // FinalGradesTab: unsavedCounts, {prelim: 3}, replaces unsavedCount
+// professor/lib/record.js, where recordTasks and recordSessions are getRecordTasks' and getRecordSessions' answers
+countChangesByTerm(payload, recordTasks, recordSessions)         // {prelim: 2, midterm: 1}
+// ClassRecord: onUnsavedChange(counts) gives countChangesByTerm's answer, not a total
 ```
 
 - [ ] **Step 1: Write the failing tests**
@@ -439,11 +444,9 @@ describeFinalizedTerms(terms)           // "Prelim is finalized" | "Prelim and M
 **Interfaces, produced:**
 
 ```js
-// lib/record.js. recordTasks and recordSessions: getRecordTasks' and getRecordSessions' answers
+// lib/record.js, beside Task 9's countChangesByTerm
 dropTermEdits(edits, term, recordTasks, recordSessions)          // the edits without that term's tasks, scores, sessions and marks
-countChangesByTerm(payload, recordTasks, recordSessions)         // {prelim: 2, midterm: 1}
 // ClassRecord: closedTerms, a list of term keys; readOnly stays for a finalized class
-// onUnsavedChange(counts) gives countChangesByTerm's answer
 ```
 
 T-JM-200 to T-JM-208 changed this file: `ClassRecord` loads and `LoadedRecord` does the work; `RecordBar`
@@ -483,6 +486,7 @@ replaced the toolbar and the cell bar; `commit(next, from = edits)` takes what a
 
 ## After the merges
 
+- The three pull requests go in together, in order. With the first alone, a one-period class under review that switches to three terms can't be moved until the third is live, because its terms then differ.
 - The owner loads the new QA texts on the test site and checks one class there: finalize Prelim, type a Midterm score as the student, reopen Prelim.
 - On the owner's word: mark the three board tasks done and free the locks.
 - Tell the student session, which can then start T-1 with T-2. `grade_status_changes.term` is there for "Midterm is final"; null means the whole class.
