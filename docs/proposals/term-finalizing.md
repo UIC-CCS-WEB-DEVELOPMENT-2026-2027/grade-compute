@@ -1,7 +1,8 @@
 # Finalizing grades every term
 
-**Status:** draft, 2026-12-31, waiting for the owner's approval. No code, spec text or board task
-exists yet. Building starts once the branches in §11 are merged.
+**Status:** approved by the owner, 2026-12-31. The build plan is
+[`term-finalizing-plan.md`](term-finalizing-plan.md). No code, spec text or board task exists yet.
+Building starts once the branches in §11 are merged.
 
 **Decided by the owner, 2026-12-31**
 
@@ -11,7 +12,7 @@ exists yet. Building starts once the branches in §11 are merged.
 - The status is stored in a new table (§6, option A).
 - The work waits until T-JM-128 and T-JM-196 are merged and their locks are free.
 
-Everything else here is a proposal. The choices nobody has approved yet are listed in §12.
+- The design below, with the choices in §12.
 
 ## 1. Why
 
@@ -268,9 +269,9 @@ end and the API go live minutes apart. So each task must work with the one befor
 1. **The migration only adds:** the table and the `term` column. The old version ignores both.
 2. **It copies** the status and dates of each professor's class that isn't entering scores to each of
    its shown terms.
-3. **A move made by the old version just after the copy** would be missed. So in the first task the
-   class's own columns still decide, and each move writes both. The second task's migration then copies
-   again where the rows and the class differ.
+3. **A move made by the old version just after the copy** would be missed. So the class's own columns
+   decide whenever its terms don't add up to them, and each move writes both. The second task's
+   migration then copies again where the rows and the class differ.
 4. **The second copy runs before terms can move on their own.** Later it could undo a real move, so it
    must not be in the third task.
 5. **Going back** to the version before the third task is safe only while no class has terms with
@@ -316,9 +317,9 @@ both approvals (`AGENTS.md` §2). T-JM-209 was the next free number on 2026-12-3
 
 T-1 with T-2 comes after task 3.
 
-## 12. Choices to check
+## 12. Choices approved with the design
 
-None of these has been approved yet:
+The owner approved these on 2026-12-31:
 
 1. The six changes to the first proposal: the review compares term grades (§4); one counting rule on
    every screen (§4); the warning for an empty term (§3); the sandbox opens on an open term (§4); the
