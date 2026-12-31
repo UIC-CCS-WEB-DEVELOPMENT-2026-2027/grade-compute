@@ -373,12 +373,35 @@ may still show what it read before. The end-to-end test for this section is
 | S4 | Maria: IT101, Final grades | "Entering scores", Release for review, the question marked "New" with Ysa's score and photo (it opens large), and the tasks with missing scores |
 | S5 | Maria: Release for review before acknowledging | "Acknowledge 1 question from your students first." |
 | S6 | Maria: Acknowledge, then Release for review with a date before today, then with one next week | "Choose today or a later date."; then "Under review", with the date and one line in History. The dialog lists the missing scores as a warning |
-| S7 | Ysa: IT101 | "Final grade, under review", 90%, "Check before &lt;date&gt;"; no target, gauges or expected grade. "Your grade review": 79.5% with her own scores, "No official score" +10.5, official 90%, and TLA 1 to check, with See going to its row. The tasks are in "Official grade" and "Not in the official grade". The row says "Seen by your professor" |
+| S7 | Ysa: IT101 | "Prelim grade, under review", 90%, "Check before &lt;date&gt;", with no target, gauges or expected grade, and every term tab says "Under review". Below the records, "Final grade, under review" with each term's grade and status. "Your grade review": 79.5% with her own scores, "No official score" +10.5, "Official Prelim grade" 90%, and TLA 1 to check ("With your score, your Prelim grade would be …"), with See going to its row. The tasks are in "Official grade" and "Not in the official grade". The row says "Seen by your professor" |
 | S8 | Ysa: IT101's sandbox | "The sandbox is closed for this subject", with a link back |
 | S9 | Maria: give TLA 1 a score of 60 in the class record, Reply to the question, then Finalize grades | The reply shows as "Answered"; "Finalized", with a lock. The class record, the roster and the settings are read-only: "The grades of this class are finalized. Reopen them to make changes." |
-| S10 | Ysa: IT101 | "Final grade" with a lock and 81% (AT 90%, TLA 60%); "The grades of this subject are finalized, so it can't be changed."; nothing to type or add; "Your grade review" folded; the reply in See your question |
-| S11 | Liza (`parent@compugrade.edu`) | IT101's final grade is marked "Final" (and "Under review" before that); no question, review or reason shows |
-| S12 | Maria: Reopen grades with no reason, then with one | "Give the reason. Your students see it."; then "Under review", with the reason in History and on Ysa's IT101: "Your professor reopened these grades on &lt;date and time&gt;" |
+| S10 | Ysa: IT101 | "Prelim grade" with a lock and 81% (AT 90%, TLA 60%), and "Final grade" with a lock and 81% below the records; "The grades of this subject are finalized, so it can't be changed."; nothing to type or add; "Your grade review" folded; the reply in See your question |
+| S11 | Liza (`parent@compugrade.edu`): IT101, Prelim | "Prelim grade" and "Final grade" are each marked "Finalized" (and "Under review" before that); on the Students page and the list, the subject's grade is "Final grade", marked the same. No question, review, date or reason shows |
+| S12 | Maria: Reopen grades with no reason, then with one | "Give the reason. Your students see it."; then "Under review", with the reason in History and on Ysa's IT101, on the term's card: "Your professor reopened these grades on &lt;date and time&gt;" |
+
+### One term at a time (T-JM-210)
+
+Start from the seed again. Until the professor's screens can move one term (T-JM-211), release or
+finalize it in `backend/` with `php artisan tinker`: the first two lines find Maria and IT101's
+class, `release` is for S13, and `finalize`, after it, for S18.
+
+```
+$professor = App\Models\User::where('email', 'maria@faculty.edu')->firstOrFail();
+$class = App\Models\SchoolClass::whereHas('subject', fn ($q) => $q->where('subject_code', 'IT101'))->where('professor_id', $professor->id)->firstOrFail();
+App\Support\GradeStatus::release($class, $professor, null, 'prelim');
+App\Support\GradeStatus::finalize($class, $professor, 'prelim');
+```
+
+| # | Do | Expect |
+| --- | --- | --- |
+| S13 | **(setup)** Release Prelim. Ysa: IT101 | The Prelim tab says "Under review"; "Prelim grade, under review" in place of the target and gauges. Midterm and Finals show their target, gauges and expected grade as before. Below the records on every tab, "Final grade so far", "From your professor's official scores.", each term's grade with Prelim's status, and "It's final once every term is." |
+| S14 | Ysa: the Dashboard and My Subjects | Your next step: "Check your Prelim grade in IT101.", and Open IT101 opens Prelim. IT101's expected grade has Prelim's official grade and the other terms' expected ones, and its status follows it. The Prelim chart draws official scores only |
+| S15 | Ysa: IT101's sandbox without `?term=`, then its Prelim tab | It opens on an open term. Prelim: "The sandbox is closed for Prelim", with "Your official Prelim grade is …%." and a button that plans an open term. Whole course, on an open term: Prelim is "… done" |
+| S16 | Ysa, Simple view on: My Goal, IT101, then open its address with `?term=prelim` | It is listed and opens on an open term. Prelim: "Your teacher's Prelim grade is …." with "Plan &lt;term&gt;" |
+| S17 | Ysa, Simple view on: IT101, Prelim and Midterm | Prelim: "Your Prelim grade is ready to check", and its scores are locked. Midterm: scores can be typed and saved. "Final grade so far" shows on both, above My scores |
+| S18 | **(setup)** Finalize Prelim. Ysa, then Liza: IT101 | Ysa: "Prelim grade" with a lock, the tab says "Finalized", "Prelim is finalized, so it can't be changed." and the other terms stay open. Liza: "Prelim grade" is marked "Finalized", the other terms' grades have no mark, and the course's is "Grade so far" with none |
+| S19 | **(setup)** A class with one grading period, released | No term is named: "Final grade, under review", then "Final grade", with no course card, and the sandbox says "The sandbox is closed for this subject". The parent's term grade has no mark; the course's has it |
 
 ## T. Simple view (student)
 
@@ -401,7 +424,7 @@ column, big buttons, and nothing to scroll sideways.
 | T11 | More | Attendance, changed scores and Add my own task, which also takes your score, if you have it. A task added there shows in My scores, with that score. Save and add another keeps the form open |
 | T12 | My Goal: choose IT101, then 85, then Another number | "What grade do you want?" offers 75, 80, 85 and 90. The answer is one sentence with the number needed, and each task still open shows its own number ("18 out of 20"). "Your goal is saved." |
 | T13 | Turn Simple view off and open IT101 | The target is the goal chosen in T12. The sandbox's own target, draft scores and expected percentages are as they were |
-| T14 | **(setup)** The class under review, then finalized (section S) | "Your final grade is ready to check" with the date and each task to check; then "Final grade" with a lock, and nothing to type. My Goal doesn't list the subject |
+| T14 | **(setup)** The class under review, then finalized (section S) | Home: "Check your Finals grade in Computer Systems Servicing." (the latest term under review). Its page: "Your Prelim grade is ready to check" with the date and each task to check, and "Final grade so far" becomes "Final grade"; once finalized, "Prelim grade" and "Final grade" with locks, and nothing to type. My Goal doesn't list the subject |
 | T15 | Help | About six short questions instead of the full page |
 | T16 | Sign out, then sign in as `maria@faculty.edu` in the same browser | The usual professor's screens and text size |
 | T17 | As Ysa again: Settings › Display, turn Simple view off. Then open `/student/goal` | The Standard screens are back. `/student/goal` opens My Subjects |
