@@ -1151,6 +1151,46 @@ describe("ClassRecord shortcuts", () => {
         expect(names()).toEqual(["Cara Lim", "Ana Cruz", "Ben Dela Cruz"]);
     });
 
+    it("opens a heading's menu with Alt+Down, and moves down anywhere else (T-JM-212)", async () => {
+        renderRecord();
+        await findGrid();
+        const heading = choose(cellOf("title", "Lab 1"));
+        press(heading, "ArrowDown", { altKey: true });
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Edit details…" }));
+        expect(await screen.findByRole("dialog", { name: /Lab 1/ })).toBeTruthy();
+        press(document.activeElement, "Escape");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        // A score has no such menu.
+        press(choose(cellOf("Ana Cruz", "Lab 1")), "ArrowDown", { altKey: true });
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+        // Down alone leaves the heading.
+        press(choose(cellOf("title", "Lab 1")), "ArrowDown");
+        expect(document.activeElement).toBe(cellOf("Ana Cruz", "Lab 1"));
+    });
+
+    it("goes on from the chosen cell with the arrow keys after a heading's menu closes (T-JM-212)", async () => {
+        renderRecord();
+        await findGrid();
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        // The closed menu leaves the focus on its button.
+        const button = screen.getByRole("button", { name: "Menu for Lab 1" });
+        act(() => button.focus());
+        press(button, "ArrowDown");
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+        act(() => button.focus());
+        press(button, "ArrowUp");
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.activeElement).toBe(cellOf("Ana Cruz", "Lab 1"));
+        // From the button too.
+        choose(cellOf("title", "Lab 1"));
+        act(() => button.focus());
+        press(button, "ArrowDown", { altKey: true });
+        expect(await screen.findByRole("menu")).toBeTruthy();
+    });
+
     it("opens the keyboard shortcuts with Ctrl+/ and saves with Ctrl+S", async () => {
         const server = renderRecord({
             routes: { "PUT /classes/:id/record": () => ({ data: { tasks: [], scores: [] } }) },

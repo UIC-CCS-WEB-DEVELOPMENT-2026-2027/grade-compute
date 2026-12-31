@@ -58,6 +58,7 @@ const GROUPS = [
             ["Ctrl + S", "Save"],
             ["Ctrl + Shift + F", "Hide or show the toolbar"],
             ["Shift + F10", "The cell's or heading's menu"],
+            ["Alt + Down", "The heading's menu"],
         ],
     ],
 ];
