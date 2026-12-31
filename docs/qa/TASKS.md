@@ -796,7 +796,7 @@ One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lower
 
 ### Goal
 
-Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Each of your accounts shows the link.
+Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Your parent can see your grades, and gets no emails about them. Each of your accounts shows the link.
 
 ### Parts
 
@@ -808,12 +808,12 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 
 1. Register your parent account as Rosa Villanueva with your QA parent email.
 2. As your parent, ask to be linked to your student as Mother. There are two ways: a link your student makes, which also has a QR code and a code to type, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
-3. If your student is asked to allow the request, allow it.
+3. If your student is asked to allow the request, allow it. When you're asked what your parent can get, choose the answer without emails.
 4. Check the link as your student and as your parent.
 
 ### Expected result (reviewer only)
 
-The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). The student makes the link in Settings, Account, Parents and guardians ("Create a link"): it shows once, as a QR code, a link and a code. Opened signed out, it shows Create Account with Parent chosen; once the parent is signed in, Students opens with the code filled in and only Relationship left to type. The code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. Until then the student's Dashboard and My Subjects show the request too, with Review. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A parent isn't asked their age, only to agree to the Privacy Notice.
+The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). The student makes the link in Settings, Account, Parents and guardians ("Create a link"): it shows once, as a QR code, a link and a code. Opened signed out, it shows Create Account with Parent chosen; once the parent is signed in, Students opens with the code filled in and only Relationship left to type. The code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. Until then the student's Dashboard and My Subjects show the request too, with Review. Before the link is made, or before Allow, the student is asked "What can this parent get?", with nothing chosen: "Grades, and a weekly email when there are new scores" or "Grades only" ("Choose what this parent can get." without an answer). With "Grades only" the parent isn't told about any emails, and the student's Weekly email switch beside the parent is off. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A parent isn't asked their age, only to agree to the Privacy Notice.
 
 ## QA-40 · Keep your account safe
 
@@ -1474,3 +1474,29 @@ You know how a student under 18 gets into CompUGrade, and what their parent is a
 ### Expected result (reviewer only)
 
 After "Under 18" the form asks for the parent's or guardian's email instead of the box. The account is made, but every address shows "Waiting for your parent or guardian", with the email it went to, the date the link stops working (14 days on), Send again and Use another email; downloading the data, deleting the account and logging out still work. The email's subject is "A student needs your agreement"; it names no student. Its link opens "A student needs your agreement" with the student's name, the notice in short and in full, and asks for a full name, a relationship and a box. After "I agree" it says "Thank you", and the student's account opens by itself within half a minute, or as soon as the tester comes back to it. Settings' Account says under Privacy "Your parent or guardian agreed to the Privacy Notice for you.", with "I'm 18 now" for later; it doesn't repeat the parent's name. The same link then says "Your agreement" and can take it back. After that the student sees "Your parent or guardian didn't agree", with the date the account is deleted, 30 days on, and can ask again. Deleting works from there with the password. The spare account never belonged to the tester, so it had no QA task panel. If the account was refused before anyone agreed, it is deleted at once and signing in says "The email or password is incorrect."
+
+## QA-72 · An email when there are new scores
+
+- Roles: student, parent
+- Starts from: short-course-goal
+
+### Goal
+
+Your parent gets at most one email a week when you have new official scores, because your student agreed to it. Your parent knows how to stop these emails and get them back. In the end they are on for both of you.
+
+### Parts
+
+1. As your parent: find out whether you get an email when your student has new scores, and why.
+2. As your student: let your parent get the weekly email.
+3. As your parent: check that it is on now, stop the emails, then turn them on again.
+
+### Steps
+
+1. As your parent, find where you choose which emails you get. Read what it says about your student.
+2. As your student, find who follows your grades, and let your parent get the weekly email.
+3. As your parent, look at the same place again. What changed?
+4. As your parent, turn the emails off, leave and come back to check that this was kept, then turn them on again.
+
+### Expected result (reviewer only)
+
+The parent's Settings has Notifications, with one switch, "Weekly email about new scores", which is on from the start; under it, "<the student's name> hasn't agreed to this email. Students turn it on in their own Settings, under Parents and guardians." The student's Settings, Account, Parents and guardians has a Weekly email switch beside the linked parent; it saves at once. After that the parent's line about the student is gone. The parent's switch saves at once, says Off, is still off after leaving, and is on again in the end. The student and a professor have no Notifications in Settings. The emails themselves never reach a qa.test address. A reviewer with the test inbox (`docs/qa/SETUP.md`) can find one there, at most one every 7 days and only after a new official score: "New scores in CompUGrade", with no name, subject or grade, "See the scores" and "Stop these emails", which asks "Stop the weekly emails?" without signing in.

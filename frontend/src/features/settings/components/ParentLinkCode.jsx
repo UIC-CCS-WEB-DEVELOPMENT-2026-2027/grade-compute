@@ -3,6 +3,7 @@
 // and digits and shows it three ways, as a QR code, a link and the code itself.
 // It works once, for 48 hours, and is shown only here, once; a new one replaces
 // it. Giving it to a parent is the student's agreement, so it links them at once.
+// The student first says whether that parent also gets the weekly email (§8).
 import { lazy, Suspense, useState } from "react";
 import { CopyIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -10,10 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
+import { useWeeklyEmailChoice } from "@/features/settings/hooks/useWeeklyEmailChoice";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useNeedsEmail } from "@/hooks/useNeedsEmail";
 import { makeParentLink } from "@/lib/parentLink";
 import { createParentLinkCode } from "@/services/profile";
+import { WeeklyEmailChoice } from "./WeeklyEmailChoice";
 
 // Without its file there is no QR code, but the link and the code still show: an
 // error here would take them away, and they can't be shown again.
@@ -32,7 +35,7 @@ function formatExpiry(expiresAt) {
     });
 }
 
-// made: { code, expiresAt }.
+// made: { code, expiresAt, weeklyEmail }, the last only if the student was asked.
 function MadeLink({ made }) {
     const [copied, setCopied] = useState("");
     const link = makeParentLink(made.code, window.location.origin);
@@ -77,6 +80,13 @@ function MadeLink({ made }) {
                 <span className="type-small text-muted-foreground">
                     Works until {formatExpiry(made.expiresAt)}.
                 </span>
+                {made.weeklyEmail !== undefined && (
+                    <span className="type-small text-foreground">
+                        {made.weeklyEmail
+                            ? "This parent gets your grades, and a weekly email."
+                            : "This parent gets your grades only."}
+                    </span>
+                )}
             </div>
         </div>
     );
@@ -85,12 +95,22 @@ function MadeLink({ made }) {
 export function ParentLinkCode() {
     const needsEmail = useNeedsEmail();
     const create = useApiAction(createParentLinkCode);
-    // The code just made: { code, expiresAt }. It isn't shown again.
+    const weekly = useWeeklyEmailChoice();
+    // The code just made. It isn't shown again.
     const [made, setMade] = useState(null);
 
     async function handleCreate() {
-        const result = await create.run();
-        if (result.ok) setMade(result.data);
+        const answer = weekly.read();
+        if (!answer) return;
+        const result = await create.run(answer);
+        if (result.ok) {
+            setMade({ ...result.data, ...answer });
+            // The next link may be for another parent.
+            weekly.clear();
+        } else if (result.error?.fieldErrors.weeklyEmail) {
+            create.clearError();
+            weekly.refuse(result.error.fieldErrors.weeklyEmail);
+        }
     }
 
     return (
@@ -106,6 +126,9 @@ export function ParentLinkCode() {
                 </p>
             </div>
             {made && <MadeLink key={made.code} made={made} />}
+            {weekly.isAsked && !needsEmail && (
+                <WeeklyEmailChoice {...weekly.choice} disabled={create.pending} />
+            )}
             <ServerStartingNotice show={create.isSlow} className="m-0" />
             {create.error && (
                 <Alert variant="destructive" aria-live="assertive">

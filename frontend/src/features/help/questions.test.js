@@ -79,6 +79,13 @@ describe("findQuestions", () => {
         expect(ids(findQuestions({ role, query: "privacy notice" }))).toEqual([`${role}-privacy`]);
     });
 
+    it("tells a student and a parent about the weekly email (T-JM-196)", () => {
+        const found = (role) => ids(findQuestions({ role, query: "weekly email" }));
+        expect(found("student")).toEqual(["student-parents"]);
+        expect(found("parent")).toEqual(["parent-weekly-email"]);
+        expect(found("professor")).toEqual([]);
+    });
+
     it("tells a professor how to take attendance", () => {
         expect(ids(findQuestions({ role: "professor", query: "attendance" }))).toEqual([
             "professor-take-attendance",

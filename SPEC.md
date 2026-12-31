@@ -113,7 +113,8 @@ the student's own choice at any school level; a class never turns it on.
 
 **Approved, each built only once its spec is written and approved:**
 
-- email and SMS notifications and alerts (owner decision, 2026-12-01)
+- SMS notifications and alerts, and email ones other than a parent's weekly email
+  (`spec/roles/parent.md` §8; owner decision, 2026-12-01)
 - chat, tickets and "Report a problem" (T-JM-36 to T-JM-38; owner decision, 2026-12-01)
 
 **Excluded for now:**
@@ -163,8 +164,9 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
     parent's account that is still deactivated two years later is deleted, with everything it
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
-- **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link`
-  (`spec/roles/parent.md` §2), `/privacy` and `/consent` (F31), and `/changelog` (F26).
+- **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link` and
+  `/stop-emails` (`spec/roles/parent.md` §2 and §8), `/privacy` and `/consent` (F31), and `/changelog`
+  (F26).
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
@@ -239,7 +241,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | A professor's class's grade status `[BUILT]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
 | Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
-| Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
+| Parent links | their own: read, create a link code, allow or decline, choose the weekly email, remove; their guardian details: read, write | no | their own: read, request, remove |
 
 - **Official scores are written only by the class's professor.** A student can't write one, even
   on their own student-made class: there, every score is self-reported (F6).
@@ -296,7 +298,8 @@ The owner approved every item below on 2026-12-01, but none is scheduled: each i
 changes a lot, so it waits until the owner brings it forward, as its own task with its own spec.
 The professor workspace, once listed here, is planned now (§2, `spec/roles/professor.md`).
 
-- **Parent alerts:** email or SMS summaries and threshold alerts (the parent portal itself is planned in §2).
+- **Parent alerts:** texts (SMS) and threshold alerts. The weekly email is built
+  (`spec/roles/parent.md` §8).
 - **Study-group and peer-tutoring suggestions.**
 - **Integrations:** Google Classroom and Microsoft Teams sync, and bulk import of a whole school's records. (Excel import and export for one class is part of the professor workspace, `spec/roles/professor.md` §12.)
 - **Institutional integration:** automated sectioning, campus-wide adoption, verifiable reports and transcripts.
@@ -542,3 +545,5 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** `spec/api.md` §3 and §5.1, `spec/data-model.md` §5 and `spec/privacy-notice.md`: the limit per IP address, the day an account is deleted, the 409 answers, and how long an account nobody agreed to is kept (T-JM-128, owner approved).
 - **2026-12-31:** `spec/privacy-notice.md`: the date the notice goes live (T-JM-128, owner approved).
 - **2026-12-31:** `spec/privacy-notice.md`: who runs CompUGrade, until the school and the data protection officer have answered (T-JM-128, owner approved).
+- **2026-12-31:** §6, §8, `spec/roles/parent.md` §6, §7 and a new §8, F1 and F14 (`spec/features.md`), `spec/api.md` §3 and §5.7, and `spec/data-model.md` §5: a parent gets one email a week when there are new official scores, if the student agrees (T-JM-196, owner approved).
+- **2026-12-31:** §2, `spec/data-model.md` §5, `spec/roles/parent.md` §8 and `spec/roles/professor.md` §14: only the current semester's scores send the weekly email, and lines the email made out of date (T-JM-196, owner approved).

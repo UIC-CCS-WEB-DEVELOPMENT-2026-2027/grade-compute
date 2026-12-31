@@ -3,7 +3,8 @@
 // fields, checked in the browser with the API's own messages; then it says
 // what happens next. A link code links at once; the student answers a request
 // made with the guardian details. A parent who opened a student's link
-// (T-JM-195) finds its code filled in, and starts at the relationship.
+// (T-JM-195) finds its code filled in, and starts at the relationship. A parent the
+// student chose the weekly email for (§8) is told so once they're linked.
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,13 @@ import {
     linkRequestValues,
 } from "@/features/parent/lib/linkRequest";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useApiData } from "@/hooks/useApiData";
 import { forgetLinkCode, getKeptLinkCode } from "@/lib/dom/keptLinkCode";
 import { requestParentLink } from "@/services/parent";
+import { fetchProfile } from "@/services/profile";
+
+const WEEKLY_EMAIL =
+    "We'll email you once a week when there are new scores. You can turn this off in Settings.";
 
 export function LinkStudentForm() {
     const [method, setMethod] = useState("code");
@@ -39,6 +45,8 @@ export function LinkStudentForm() {
     const [fieldErrors, setFieldErrors] = useState({});
     const [status, setStatus] = useState("");
     const send = useApiAction(requestParentLink);
+    // Whether the parent has turned the weekly email off, for a student linked earlier.
+    const profile = useApiData(["profile"], (signal) => fetchProfile({ signal }));
     const formRef = useRef(null);
 
     // After RouteChangeFocus, which moves to the page's heading first.
@@ -66,7 +74,9 @@ export function LinkStudentForm() {
         if (result.ok) {
             forgetLinkCode();
             setValues({});
-            setStatus(sent);
+            const getsEmails =
+                result.data.weeklyEmail && profile.data?.gradeNotifications !== false;
+            setStatus(getsEmails ? `${sent} ${WEEKLY_EMAIL}` : sent);
             return;
         }
         const apiErrors = { ...result.error?.fieldErrors };
