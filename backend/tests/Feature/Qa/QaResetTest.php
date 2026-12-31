@@ -387,7 +387,9 @@ it('puts Finals under review since yesterday, after Prelim and Midterm were fina
         ->and($class->termGrade('midterm')['finalized_at']->equalTo(now()->subDays(2)))->toBeTrue()
         ->and($class->review_until->toDateString())->toBe(now('Asia/Manila')->addWeek()->toDateString())
         ->and($class->finalized_at)->toBeNull()
-        ->and($class->gradeStatusChanges->pluck('changed_by')->unique()->all())->toBe([$professor->id]);
+        ->and($class->gradeStatusChanges->pluck('changed_by')->unique()->all())->toBe([$professor->id])
+        // Lab 1 was corrected while Prelim was still open, not after it was final.
+        ->and(ScoreChange::sole()->created_at->lessThan($class->termGrade('prelim')['released_at']))->toBeTrue();
 });
 
 it('finalizes the grades after Lab 3 is corrected and the question answered', function () {
