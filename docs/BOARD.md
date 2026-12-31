@@ -1269,7 +1269,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-203 · Column widths in the class record
 
-- State: todo
+- State: claimed by June-05 on 2026-12-31, branch Manla_feat-record-widths
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30, and may be dropped. `docs/proposals/class-record-upgrade.md` §6.5. Part E of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-202
 - Done when: a task's column and the name column can be made wider or narrower, by dragging and from the menu, and the widths stay in the browser
