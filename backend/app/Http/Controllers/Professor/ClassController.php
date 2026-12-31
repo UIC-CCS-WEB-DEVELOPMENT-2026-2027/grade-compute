@@ -117,7 +117,16 @@ class ClassController extends Controller
                     $request->user(),
                 )->id;
             }
+            // Other grading periods show other terms: each keeps its own status, and
+            // the class's is summed up again.
+            $periodsChange = isset($changes['grading_periods']) && $changes['grading_periods'] !== $class->grading_periods;
+            if ($periodsChange) {
+                GradeStatus::settleTerms($class);
+            }
             $class->update($changes);
+            if ($periodsChange) {
+                GradeStatus::summarize($class);
+            }
 
             return $this->answer($class->refresh());
         });
