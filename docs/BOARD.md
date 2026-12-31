@@ -1202,7 +1202,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-196 · A weekly email to parents about new scores
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-weekly-email
+- State: done in PR #394
 - Areas: parent; settings; auth; app (the route in `App.jsx`); help; backend-api; backend-data (a migration, LOCK-data); backend-config (`backend/docker/start.sh`, `backend/routes/console.php`); docs/qa/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §6). `spec/roles/parent.md` §7 and a new §8, F1, F14, `spec/api.md` §3 and §5.7, `spec/data-model.md` §5 and `SPEC.md` §6 and §8, through the protocol. After T-JM-195, and after T-JM-192, which takes away the notification switches that do nothing: this gives parents one that works
 - Done when:
@@ -2070,7 +2070,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-196, T-JM-209 and T-JM-210 since 2026-12-30
+- State: held by June-05 for T-JM-209 and T-JM-210 since 2026-12-30
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -2080,5 +2080,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-196 and T-JM-209 to T-JM-211 since 2026-12-30
+- State: held by June-05 for T-JM-209 to T-JM-211 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
