@@ -38,7 +38,8 @@ way. Those sections describe the Standard view.
   code (optional)** ("Your school gives you this code. You can also add it later in Settings."); a
   wrong one shows "This professor code isn't right. Check it, or leave it empty." and creates no
   account (T-JM-171). A professor who skipped confirming their email sees "Have a professor code from
-  your school? Confirm your email, then add the code in Settings." instead (T-JM-177).
+  your school? Confirm your email, then add the code in Settings." instead (T-JM-177). Everyone agrees
+  to the Privacy Notice, and a student says whether they are 18 (F31).
 - **Passwords:** at least 8 characters, with an uppercase letter, a number and a special character. At
   most 72 ("Use 72 characters or fewer."), because the server's hash reads no more. The most common
   ones, also with numbers or signs added, are refused: "This password is too common. Choose another
@@ -54,9 +55,9 @@ way. Those sections describe the Standard view.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/`, `/reset-password`, `/link` and `/changelog` needs a signed-in
-  account of the route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
-  `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
+- **Route guards:** every route except `/`, `/reset-password`, `/link`, `/stop-emails`, `/privacy`,
+  `/consent` and `/changelog` needs a signed-in account of the route's role: `/student/…` a student, `/professor/…` a
+  professor, `/parent…` a parent, and `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
   419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
   to its own landing page.
@@ -360,12 +361,14 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
       changed or removed (after a confirmation). Empty fields and an email that isn't one are
       caught in the browser with the API's own messages ("Full name is required.", "Enter a
       valid email address."). With none: "No guardian details yet", with "Add a guardian".
+  - A link to the Privacy Notice (F31), for every role
+  - **I'm 18 now** (F31), for a student whose parent or guardian agreed
   - Account, **Verification** (professors only, T-JM-171): "Verified", or "Not verified" ("Students
     and parents see "Not verified" beside your name.") with **Professor code** and **Verify**. Saving
     a changed name while verified first asks "Change your name?" ("You'll be shown as not verified
     until you type the professor code again.", **Keep my name** or **Change name**)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
-  - No Notifications section (T-JM-192): nothing sends notifications yet, so there is no switch for them. The saved choices stay on the account (`spec/data-model.md` §5)
+  - Notifications, for a parent only, where the site can send emails: one switch, "Weekly email about new scores", saved at once (`spec/roles/parent.md` §8). Students and professors have no such section (T-JM-192)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
@@ -731,3 +734,30 @@ The answer says "Saving your goal…", then "Your goal is saved."
 - Answers describe only what the app does. The CSV export that the old pop-up promised isn't
   mentioned.
 - **Files:** `frontend/src/pages/{Help,SimpleHelp}.jsx`, `frontend/src/features/help/`
+
+### F31. Privacy Notice and consent — [BUILT] (T-JM-128)
+
+- **`/privacy`** shows the Privacy Notice (`spec/privacy-notice.md`) to everyone, signed in or not.
+- **Registering:** a box, not ticked in advance, "I have read the Privacy Notice and agree to it."
+  Without it: "Read the Privacy Notice and tick this box to continue." A student first answers "How old
+  are you?" with **18 or older** or **Under 18**; without an answer: "Choose one." Under 18, **Your
+  parent's or guardian's email** takes the box's place. The student's own email isn't accepted: "Use
+  your parent's or guardian's own email, not yours." Where the site can't send emails: "This site can't
+  send emails, so it can't ask your parent or guardian."
+- **Waiting:** every address shows "Waiting for your parent or guardian", with the email the link went
+  to, until when it works, **Send again**, **Use another email**, Download account data, Delete my
+  account and Log Out. It opens by itself once they agree, or with a reload.
+- **The email** ("A student needs your agreement") has no name, because the student typed it.
+- **`/consent`,** from the link, works without an account. It shows the student's name, a short version
+  of the notice and the notice itself, and asks for **Your full name**, **Your relationship to the
+  student** and the box "I am this student's parent or legal guardian, and I agree to the Privacy Notice
+  for them." Then **I agree** or **I don't agree**, which asks once more. After agreeing, the same link
+  shows when, with **Take back my agreement**. An old or used link: "This link doesn't work any more.
+  Ask the student to send a new one."
+- **After a refusal,** an account used before shows "Your parent or guardian didn't agree", the day it
+  will be deleted, and **Ask again**.
+- **An account made before this** shows "Before you continue" once, with the same questions as
+  registering. Its records stay.
+- **I'm 18 now** in Settings shows the notice and the box. Then the student's own agreement counts, and
+  the parent's link stops working.
+- A change to the notice that matters gets a new version, and everyone is asked again.

@@ -113,7 +113,8 @@ goes out when the service next wakes after it is due, not at a fixed hour.
 **Limits.** At most 50 of these a day, those waiting longest first, because the email plan allows
 [100 a day](https://resend.com/docs/knowledge-base/what-is-resend-pricing) for everything. That is about
 350 parents a week. Each parent is marked before sending, so two runs can't email them twice, and the
-mark is undone if sending fails. Without an email key nothing is sent and the choice isn't offered.
+mark is undone if the email surely didn't go out. If the email service doesn't answer in time, the
+email may still arrive, so the mark stays and the parent waits a week. Without an email key nothing is sent and the choice isn't offered.
 Emails to demo and QA accounts go to the test inbox, as every email does (T-JM-182).
 
 **Stored data (LOCK-data), one migration:**

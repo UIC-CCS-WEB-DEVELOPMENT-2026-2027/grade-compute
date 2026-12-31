@@ -22,6 +22,8 @@ function registration(array $overrides = []): array
         'password' => 'Maroon#123',
         'passwordConfirmation' => 'Maroon#123',
         'role' => 'student',
+        'isMinor' => false,
+        'privacyAccepted' => true,
     ], $overrides);
 }
 
@@ -37,6 +39,8 @@ describe('register', function () {
                 'role' => 'student',
                 'status' => 'active',
                 'mustChangePassword' => false,
+                'consent' => 'given',
+                'isMinor' => false,
                 'hasPhoto' => false,
             ]]);
 

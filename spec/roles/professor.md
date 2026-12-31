@@ -616,7 +616,8 @@ follows F23's empty-state and "couldn't load" pattern, with the wording in §2 t
 ## 14. Not in this version
 
 - importing a whole school's records at once (`SPEC.md` §8)
-- notifying students or parents when scores are posted (`SPEC.md` §8)
+- notifying students or parents as soon as scores are posted (`SPEC.md` §2). A parent can get one
+  email a week (`spec/roles/parent.md` §8)
 - several professors on one class
 
 ## 15. Final grades — `[BUILT]` (T-JM-120)

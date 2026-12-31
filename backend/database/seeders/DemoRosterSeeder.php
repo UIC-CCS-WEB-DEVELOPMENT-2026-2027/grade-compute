@@ -9,6 +9,7 @@ use App\Models\Subject;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\ClassMembership;
+use App\Support\PrivacyConsent;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -237,8 +238,8 @@ class DemoRosterSeeder extends Seeder
             ]);
             // Set before saving: the creating hook only fills an empty one.
             $student->qa_tester_id = $qaTesterId;
-            // Nobody reads a demo account's email (T-JM-177).
-            $student->email_verified_at = now();
+            // Nobody reads a demo account's email (T-JM-177), and it is nobody's (T-JM-128).
+            $student->forceFill(['email_verified_at' => now(), ...PrivacyConsent::agreement()]);
             $student->save();
             $student->profile()->create($profile);
         } elseif ($class->enrolments()->withEnded()->where('student_id', $student->id)->exists()) {

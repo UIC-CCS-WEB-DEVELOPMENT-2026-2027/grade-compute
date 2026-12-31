@@ -21,6 +21,7 @@ class AccountController extends Controller
     public const EXPORTED = [
         'profile' => 'profile',
         'guardians' => 'guardians',
+        'parentalConsent' => 'parentalConsent',
         'rules' => 'computationRules',
         'enrolments' => 'enrolments',
         'classesCreated' => 'createdClasses',
@@ -78,7 +79,8 @@ class AccountController extends Controller
         $file = [
             'exportedAt' => now()->toJSON(),
             'account' => Arr::only($user->toArray(), [
-                'id', 'name', 'email', 'role', 'status', 'created_at',
+                'id', 'name', 'email', 'role', 'status', 'is_minor', 'privacy_accepted_at',
+                'privacy_notice_version', 'created_at',
             ]),
         ];
         foreach (self::EXPORTED as $key => $relation) {
@@ -105,7 +107,7 @@ class AccountController extends Controller
 
     /**
      * DELETE /api/user, for students and parents: the account and everything it
-     * owns, in one transaction, the same way the two-year clean-up deletes an
+     * owns, in one transaction, the same way the clean-up deletes an
      * account (User::pruning()). Every session is signed out.
      */
     public function destroy(DeleteAccountRequest $request): Response
@@ -116,7 +118,7 @@ class AccountController extends Controller
         UserSessions::signOutCurrent($request);
         DB::transaction(function () use ($user) {
             UserSessions::signOutOthers($user, null);
-            $user->prune();
+            $user->deleteWithRecords();
         });
 
         return response()->noContent();

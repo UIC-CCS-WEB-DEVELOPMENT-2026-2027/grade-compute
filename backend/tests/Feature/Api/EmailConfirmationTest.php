@@ -31,7 +31,8 @@ beforeEach(function () {
     $this->wrong = fn (): string => ($this->code)() === '000000' ? '111111' : '000000';
     $this->register = fn (array $fields = []) => $this->postJson('/api/register', [
         'name' => 'Ana Reyes', 'email' => 'ana@student.edu', 'password' => 'Maroon#123',
-        'passwordConfirmation' => 'Maroon#123', 'role' => 'student', ...$fields,
+        'passwordConfirmation' => 'Maroon#123', 'role' => 'student',
+        'isMinor' => false, 'privacyAccepted' => true, ...$fields,
     ]);
     $this->unconfirmed = fn (string $role = 'student', array $fields = []) => User::factory()->unverified()
         ->create(['role' => $role, 'password' => 'Maroon#123', ...$fields]);

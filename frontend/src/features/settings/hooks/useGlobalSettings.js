@@ -9,18 +9,14 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { resizePhoto } from "@/features/settings/resizePhoto";
-import {
-    clearDisplayPreferences,
-    setDisplayPreferences,
-    useDisplayPreferences,
-} from "@/hooks/useDisplayPreferences";
+import { useAccountActions } from "@/features/settings/hooks/useAccountActions";
+import { useStatusWrites } from "@/features/settings/hooks/useStatusWrites";
+import { setDisplayPreferences, useDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
 import { getSession, signOut, updateUser } from "@/services/auth";
 import {
     changePassword,
-    deleteAccount,
-    downloadAccountData,
     endOtherSessions,
     endSession,
     fetchPhoto,
@@ -99,9 +95,9 @@ export function useGlobalSettings() {
     const [selectedImage, setSelectedImage] = useState("");
     // The photo just saved, shown before (or without) reading it back.
     const [savedPhoto, setSavedPhoto] = useState(null);
-    const [statusMessage, setStatusMessage] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const writes = useStatusWrites();
+    const { statusMessage, updateStatus, busy, setBusy, write } = writes;
+    const accountActions = useAccountActions(writes);
     const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
     const [passwordFieldErrors, setPasswordFieldErrors] = useState({});
     const [visiblePasswords, setVisiblePasswords] = useState({});
@@ -111,9 +107,6 @@ export function useGlobalSettings() {
     const [sessionDetails, setSessionDetails] = useState(null);
     const [confirmCurrentLogout, setConfirmCurrentLogout] = useState(false);
     const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-    const [deletePassword, setDeletePassword] = useState("");
-    const [showDeleteAccount, setShowDeleteAccount] = useState(false);
-    const [deleteError, setDeleteError] = useState("");
 
     const profile = {
         ...toForm(apiProfile),
@@ -122,29 +115,6 @@ export function useGlobalSettings() {
         loginSessions: (sessionsRead.data ?? []).map(toSession),
     };
     const displayPreferences = useDisplayPreferences();
-
-    const updateStatus = (message) => {
-        setStatusMessage(message);
-        window.clearTimeout(updateStatus.timeoutId);
-        updateStatus.timeoutId = window.setTimeout(() => setStatusMessage(""), 4000);
-    };
-
-    // Runs one write at a time; the status line says what went wrong.
-    async function write(action, success) {
-        if (busy) return false;
-        setBusy(true);
-        try {
-            await action();
-            if (success) updateStatus(success);
-            return true;
-        } catch (failure) {
-            const problem = describeApiError(failure);
-            if (problem) updateStatus(problem.message);
-            return false;
-        } finally {
-            setBusy(false);
-        }
-    }
 
     const chooseSection = (section) => {
         setActiveSection(section);
@@ -239,6 +209,13 @@ export function useGlobalSettings() {
     const easierReading = displayPreferences.reading === "easier";
     const toggleEasierReading = () => saveDisplay({ reading: easierReading ? null : "easier" });
 
+    // A parent's weekly email about new scores (spec/roles/parent.md §8).
+    const weeklyEmail = apiProfile?.gradeNotifications ?? true;
+    const toggleWeeklyEmail = () =>
+        write(async () => {
+            profileRead.setData(await saveProfile({ gradeNotifications: !weeklyEmail }));
+        });
+
     // Simple view (F29), for students.
     const simpleView = displayPreferences.view === "simple";
     const toggleSimpleView = () => saveDisplay({ view: simpleView ? null : "simple" });
@@ -314,34 +291,6 @@ export function useGlobalSettings() {
         setSessionDetails(null);
     };
 
-    const downloadData = () => write(() => downloadAccountData(), "Your data was downloaded.");
-
-    const confirmDeleteAccount = async () => {
-        setDeleteError("");
-        if (!deletePassword) {
-            setDeleteError("Enter your password to delete your account.");
-            return;
-        }
-        if (busy) return;
-        setBusy(true);
-        try {
-            await deleteAccount(deletePassword);
-            clearDisplayPreferences();
-            if (await signOut()) navigate("/");
-        } catch (failure) {
-            const problem = describeApiError(failure);
-            if (problem) setDeleteError(problem.fieldErrors.password ?? problem.message);
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    // The confirmed Log Out signs out and opens the login page (AUDIT B1).
-    const confirmLogout = async () => {
-        setShowLogoutConfirm(false);
-        if (await signOut()) navigate("/");
-    };
-
     const profileInitials = getSpaceSplitInitials(profile.fullName);
     const passwordRequirements = [
         { label: "At least 1 uppercase", met: /[A-Z]/.test(passwordForm.next) },
@@ -403,20 +352,13 @@ export function useGlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
+        weeklyEmail,
+        toggleWeeklyEmail,
         easierReading,
         toggleEasierReading,
         simpleView,
         toggleSimpleView,
-        showLogoutConfirm,
-        setShowLogoutConfirm,
-        confirmLogout,
-        downloadData,
-        showDeleteAccount,
-        setShowDeleteAccount,
-        deletePassword,
-        setDeletePassword,
-        deleteError,
-        confirmDeleteAccount,
+        ...accountActions,
         security,
         statusMessage,
     };
