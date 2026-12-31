@@ -299,7 +299,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-192 · No notification switches until something uses them
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_fix-notification-switches
+- State: done in PR #392
 - Areas: settings (`NotificationsSection.jsx`, `GlobalSettings.jsx` and their tests); SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F14. The wording goes through the protocol first (LOCK-spec). The three switches are saved, but nothing in the app or the API reads them, and one promises "Get reminded when tasks are graded or submitted." With T-1 and T-2, which show new scores
 - Done when:
@@ -1040,7 +1040,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-128 · Consent for students under 18
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-privacy-consent
+- State: done in PR #393
 - Areas: auth; settings; app (two routes in `App.jsx`, `RequireRole.jsx`); help; shared (`frontend/src/services/auth.js`, the fake API in `frontend/src/test/`); backend-api; backend-data (migrations, seeders, factories, LOCK-data); backend-config (`AppServiceProvider.php`, `backend/routes/console.php`); docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30 (`docs/proposals/consent.md`, on the task's branch): F1, F14 and a new F31, `spec/privacy-notice.md`, `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and `SPEC.md` §6, through the protocol. After T-JM-192, before T-JM-196. The Terms and Conditions stay in T-JM-48, the school's own consent is T-JM-206
 - Done when:
@@ -1191,7 +1191,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-195 · A parent links from one link or QR code
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-parent-link-qr
+- State: done in PR #390
 - Areas: parent; settings; auth; app (the route in `App.jsx`); subjects; dashboard; simple-view; help; `frontend/package.json` (LOCK-deps); tooling (`frontend/e2e/`); docs/qa/; AGENTS.md §4; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30 (`docs/proposals/parent-workflow.md` §5), with the new dependency `qrcode.react`. `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29, through the protocol. After T-JM-194. No API or database change
 - Done when:
@@ -2070,15 +2070,15 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-128, T-JM-196, T-JM-209 and T-JM-210 since 2026-12-30
+- State: held by June-05 for T-JM-196, T-JM-209 and T-JM-210 since 2026-12-30
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-195 since 2026-12-30
+- State: free
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-195, T-JM-200 to T-JM-203 and T-JM-209 to T-JM-212 since 2026-12-30
+- State: held by June-05 for T-JM-196, T-JM-200 to T-JM-203 and T-JM-209 to T-JM-212 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
