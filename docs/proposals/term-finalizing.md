@@ -1,7 +1,7 @@
 # Finalizing grades every term
 
 **Status:** approved by the owner, 2026-12-31. The build plan is
-[`term-finalizing-plan.md`](term-finalizing-plan.md). No code, spec text or board task exists yet.
+[`term-finalizing-plan.md`](term-finalizing-plan.md). No code or spec text exists yet.
 Building starts once the branches in §11 are merged.
 
 **Decided by the owner, 2026-12-31**
@@ -10,8 +10,8 @@ Building starts once the branches in §11 are merged.
   grade, and the final grade for the semester is the average of the terms, final once every term is.
 - Every term keeps the review step: release, students check, finalize.
 - The status is stored in a new table (§6, option A).
-- The work waits until T-JM-128 and T-JM-196 are merged and their locks are free.
-
+- The work waits for the finished branches in §11. T-JM-128 and T-JM-196 hold it up only until the
+  others are merged.
 - The design below, with the choices in §12.
 
 ## 1. Why
@@ -307,9 +307,11 @@ before it, all terms of a class always have the same status.
 | 3. Professor screens | §3, QA, end-to-end tests, Help, changelog | Terms can be finalized | `professor.md` §5, §8, §10, §15, §16, `features.md` F30 |
 
 Tasks 1 and 2 need LOCK-data, and all three need LOCK-spec. Each part of the spec text goes through
-both approvals (`AGENTS.md` §2). T-JM-209 was the next free number on 2026-12-31.
+both approvals (`AGENTS.md` §2). On the board they are T-JM-209, T-JM-210 and T-JM-211.
 
-**Before task 1 starts**, these are merged, because they change the same screens or hold the locks:
+**Before task 1 starts**, these are merged, because they change the same screens or hold the locks.
+T-JM-128 and T-JM-196 are the exception: if the school's answer comes later than the other merges,
+task 1 goes before them (owner, 2026-12-31).
 
 - Parent: T-JM-195, 192, 128, 196
 - Student: T-JM-188, 189, 193, 190, 191

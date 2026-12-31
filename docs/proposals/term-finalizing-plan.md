@@ -8,13 +8,14 @@
 
 **Tech Stack:** Laravel 13, Pest 4; React 19 + Vite, shadcn/ui on Base UI, Vitest, Playwright Test. No new dependency.
 
-**Spec:** [`term-finalizing.md`](term-finalizing.md) (approved by the owner, 2026-12-31)
+**Spec:** [`term-finalizing.md`](term-finalizing.md) (approved by the owner, 2026-12-31, as is this plan)
 
 ## Global Constraints
 
-- **Don't start Task 2 before** T-JM-195, 192, 128, 196, 188, 189, 193, 190, 191, 207, 208, 200, 201 and 202 are merged and LOCK-data and LOCK-spec are free. Task 1's draft needs neither.
+- **Don't start Task 2 before** T-JM-195, 192, 188, 189, 193, 190, 191, 207, 208, 200, 201 and 202 are merged and LOCK-data and LOCK-spec are free. Task 1's draft needs neither.
+- **T-JM-128 and T-JM-196** come first too, unless the school's answer comes later than those merges. Then this goes first and uses both locks first (owner, 2026-12-31). Ask the owner before taking them.
 - The names below were read on `main` at `579f8187` and on those branches' tips. **Check each name against the merged `main` first**; if one moved, follow the code and note it in the pull request.
-- Three board tasks, three branches, three pull requests, merged in order. The owner okays the board tasks and opens and merges every pull request.
+- Three board tasks (T-JM-209, T-JM-210, T-JM-211), three branches, three pull requests, merged in order. Built with superpowers:subagent-driven-development (owner, 2026-12-31). The owner opens and merges every pull request.
 - Every lock is `FOR UPDATE` on the class's row first. Never a shared lock, never a lock on `class_term_grades` alone: TiDB refuses the first, and the second adds a new lock order.
 - Migrations only add. Use only `enum`, `timestamp`, `date`, `foreignId` and `unique`.
 - Your own worktree and SQLite database, never MySQL's `webdev2`. API on port 8013 and Vite on 5213; check that both are free. Full tests and end-to-end tests only while no other session is testing.
