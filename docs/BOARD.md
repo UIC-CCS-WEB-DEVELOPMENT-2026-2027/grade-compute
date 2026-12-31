@@ -1245,7 +1245,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-200 · The class record draws only what's in view, with a plainer look
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-grid
+- State: done in PR #395
 - Areas: professor; tooling (`frontend/scripts/`, `frontend/e2e/`); `frontend/src/index.css` (tokens); docs/LOAD_PERFORMANCE.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-30: our own grid, no grid library. `docs/proposals/class-record-upgrade.md` §3 and §4. Part B of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-199
 - Done when:
@@ -1255,28 +1255,28 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-201 · One bar over the class record, which can be hidden
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-bar
+- State: done in PR #396
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-30. `docs/proposals/class-record-upgrade.md` §5. Part C of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-200
 - Done when: the toolbar and the cell bar are one row; one button at one spot hides and shows it, as does Ctrl+Shift+F; Save shows whenever something is unsaved; checked at 375, 768, 1024 and 1440
 
 ### T-JM-202 · Fill corner, cut and Find a student in the class record
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-record-fill-find
+- State: done in PR #397
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30. `docs/proposals/class-record-upgrade.md` §6.1 to §6.4. Part D of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-201
 - Done when: dragging the fill corner repeats the scores down or right; Ctrl+X cuts; Ctrl+F finds a student whose row isn't drawn; dragging past the sheet's edge scrolls it
 
 ### T-JM-203 · Column widths in the class record
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-record-widths
+- State: done in PR #398
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-30, and may be dropped. `docs/proposals/class-record-upgrade.md` §6.5. Part E of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-202
 - Done when: a task's column and the name column can be made wider or narrower, by dragging and from the menu, and the widths stay in the browser
 
 ### T-JM-212 · Alt+Down opens a heading's menu in the class record
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_fix-record-menu-key
+- State: done in PR #399
 - Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2026-12-31. The key was meant to do this since T-JM-96, but the arrow keys took it first. `spec/roles/professor.md` §11 (Menus) names it once the owner has approved the text. After T-JM-203, whose branch it starts from
 - Done when: Alt+Down on a heading with a menu opens it, on any other cell it moves down as before, and the keyboard shortcuts list it, with tests
@@ -2080,5 +2080,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-196, T-JM-200 to T-JM-203 and T-JM-209 to T-JM-212 since 2026-12-30
+- State: held by June-05 for T-JM-196 and T-JM-209 to T-JM-211 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
