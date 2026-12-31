@@ -140,14 +140,15 @@ class ClassController extends Controller
         Gate::authorize('delete', $class);
 
         return GradeStatus::whileOpen($class, function () use ($class) {
-            if ($class->enrolments()->exists()) {
-                return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
-            }
+            // Before the students: a class with a finalized term can't go even when empty.
             $finalized = $class->finalizedTerms();
             if ($finalized !== []) {
                 throw ValidationException::withMessages([
                     'class' => GradeStatus::sayFinalized($class, $finalized, ", so this class can't be deleted. Reopen :them first."),
                 ]);
+            }
+            if ($class->enrolments()->exists()) {
+                return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
             }
             $class->delete();
 

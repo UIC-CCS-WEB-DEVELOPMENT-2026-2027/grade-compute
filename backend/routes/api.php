@@ -171,7 +171,8 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     });
 
     // Professors' classes, join codes, rosters, tasks and official scores (§5.6).
-    // Every write is refused once the class's grades are finalized (grades.open).
+    // Every write is refused once the class's grades are finalized (grades.open),
+    // and a change to a finalized term's tasks and sessions too.
     Route::middleware(['role:professor', 'grades.open'])->group(function () {
         Route::get('/classes', [ClassController::class, 'index']);
         Route::post('/classes', [ClassController::class, 'store'])->middleware('confirmed');

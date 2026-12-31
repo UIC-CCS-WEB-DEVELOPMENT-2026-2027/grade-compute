@@ -272,15 +272,24 @@ it("names the finalized terms the write touches, in the class's order", function
 });
 
 it('adds no term for a task or session that isn\'t the class\'s', function () {
+    $this->class->update(['attendance' => attendanceSettings()]);
     termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
-    $elsewhere = Task::factory()->create(['term' => 'prelim']);
+    $other = SchoolClass::factory()->forProfessor($this->professor)->create(['attendance' => attendanceSettings()]);
+    $task = Task::factory()->create(['school_class_id' => $other->id, 'term' => 'prelim']);
+    $session = $other->sessions()->create(['held_on' => '2026-12-08', 'term' => 'prelim']);
     [, $path, $body] = recordSave([
-        'deletedTasks' => [['id' => $elsewhere->id, 'updatedAt' => null]],
+        'deletedTasks' => [['id' => $task->id, 'updatedAt' => $task->fresh()->updated_at->toJSON()]],
+        'deletedSessions' => [['id' => $session->id]],
         'scores' => [scoreCell(taskIn('midterm')->id)],
     ]);
+    // Deleting is capped at what this class has.
+    taskIn('midterm');
+    sessionIn('midterm');
 
-    $this->actingAs($this->professor)->putJson('/api'.$path, ['deletedTasks' => []] + $body)->assertSuccessful();
-    expect($elsewhere->fresh())->not->toBeNull();
+    $this->actingAs($this->professor)->putJson('/api'.$path, $body)->assertSuccessful()
+        ->assertJsonPath('data.deletedTasks', [])->assertJsonPath('data.deletedSessions', []);
+
+    expect($task->fresh())->not->toBeNull()->and($session->fresh())->not->toBeNull();
 });
 
 it("uses the class's own name for a term", function () {
@@ -296,9 +305,22 @@ it("keeps today's sentence for a class with one period, and once every term is f
     termsAre(array_fill_keys($this->class->terms(), 'finalized'));
 
     $this->actingAs($this->professor)->deleteJson("/api/tasks/{$this->task->id}")
-        ->assertForbidden()->assertJsonPath('message', GradeStatus::CLOSED);
+        ->assertForbidden()->assertJsonPath('message', GradeStatus::CLOSED)->assertJsonMissingPath('terms');
     expect($this->task->fresh())->not->toBeNull();
 })->with(['whole-course', 'prelim-midterm-finals']);
+
+it('names no terms once the whole class is finalized', function (string $periods, Closure $write) {
+    $this->class->update(['grading_periods' => $periods]);
+    [$method, $path, $body] = $write->call($this);
+    termsAre(array_fill_keys($this->class->terms(), 'finalized'));
+
+    $this->actingAs($this->professor)->{$method.'Json'}('/api'.$path, $body)
+        ->assertForbidden()->assertJsonPath('message', GradeStatus::CLOSED)->assertJsonMissingPath('terms');
+})->with([
+    'the record save' => ['prelim-midterm-finals', fn () => recordSave(['scores' => [scoreCell($this->task->id)]])],
+    'a task less' => ['prelim-midterm-finals', fn () => ['delete', "/tasks/{$this->task->id}", []]],
+    "a hidden term's task" => ['whole-course', fn () => ['delete', '/tasks/'.taskIn('midterm')->id, []]],
+]);
 
 it('starts Midterm and Finals entering when a one-period class under review gets three', function (string $periods) {
     $this->class->update(['grading_periods' => 'whole-course']);
@@ -372,6 +394,15 @@ it('locks the rule, the periods and deleting the class once a term is finalized'
     $this->deleteJson("/api/classes/{$this->class->id}")->assertJsonValidationErrors([
         'class' => "Prelim and Midterm are finalized, so this class can't be deleted. Reopen them first.",
     ]);
+});
+
+it('says a finalized term stops the deletion before asking to empty the roster', function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+
+    $this->actingAs($this->professor)->deleteJson("/api/classes/{$this->class->id}")
+        ->assertUnprocessable()->assertJsonValidationErrors([
+            'class' => "Prelim is finalized, so this class can't be deleted. Reopen it first.",
+        ]);
 });
 
 it('locks the attendance settings once a finalized term has a session', function () {

@@ -49,7 +49,7 @@ class StudentEdits
     public static function ensureNotFinalized(Enrolment $enrolment, string $term): void
     {
         $class = SchoolClass::whereKey($enrolment->school_class_id)->lockForUpdate()->firstOrFail();
-        GradeStatus::ensureTermsOpen($class, [$term], self::finalizedReason($class, $term));
+        GradeStatus::refuseFinalized($class, [$term], self::finalizedReason($class, $term));
     }
 
     /**

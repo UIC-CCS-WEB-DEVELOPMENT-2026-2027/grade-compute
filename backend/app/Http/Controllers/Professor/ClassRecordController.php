@@ -69,8 +69,8 @@ class ClassRecordController extends Controller
      */
     private static function terms(SchoolClass $class, array $data): array
     {
-        $newTasks = collect($data['tasks'])->whereNull('id')->pluck('term', 'key');
-        $newSessions = collect($data['sessions'] ?? [])->pluck('term', 'key');
+        $newTasks = collect($data['tasks'])->whereNull('id')->pluck('term');
+        $newSessions = collect($data['sessions'] ?? [])->pluck('term');
         $taskIds = collect($data['tasks'])->pluck('id')
             ->merge(collect($data['deletedTasks'] ?? [])->pluck('id'))
             ->merge(collect($data['scores'])->pluck('taskId'));
@@ -79,7 +79,7 @@ class ClassRecordController extends Controller
         $tasks = $class->tasks()->whereNull('enrolment_id')->whereKey($taskIds->filter(fn ($id) => is_int($id))->all())->pluck('term');
         $sessions = $class->sessions()->whereKey($sessionIds->filter(fn ($id) => is_int($id))->all())->pluck('term');
 
-        return $newTasks->values()->merge($newSessions->values())->merge($tasks)->merge($sessions)
+        return $newTasks->merge($newSessions)->merge($tasks)->merge($sessions)
             ->unique()->values()->all();
     }
 

@@ -141,7 +141,7 @@ class RuleController extends Controller
      * The `schoolClasses` relation limited to the user's own classes (taught or
      * taken), with their subjects and terms: RuleResource's usage.
      *
-     * @return array<int|string, callable|string>
+     * @return array<string, callable>
      */
     public static function usageFor(User $user): array
     {
@@ -150,10 +150,9 @@ class RuleController extends Controller
                 ->where(fn ($mine) => $mine
                     ->where('professor_id', $user->id)
                     ->orWhereHas('enrolments', fn ($enrolments) => $enrolments->where('student_id', $user->id)))
-                ->with('subject')
+                ->with(['subject', 'termGrades'])
                 ->withCount('enrolments')
                 ->orderBy('id'),
-            'schoolClasses.termGrades',
         ];
     }
 

@@ -116,23 +116,21 @@ class GradeStatus
     }
 
     /**
-     * Refuses a change when the class is finalized, or one of the terms it touches
-     * is (403, with those `terms`). It takes the class as given, without a lock.
+     * Refuses a change when the class is finalized (403), or one of the terms it
+     * touches is (403, with those `terms`, so no `terms` means the whole class).
+     * It takes the class as given, without a lock.
      *
      * @param  list<string>  $terms
      */
     public static function refuseFinalized(SchoolClass $class, array $terms, ?string $message = null): void
     {
+        // With no term left open, and so with one period, there is no term to single out.
+        abort_if($class->isFinalized(), 403, $message ?? self::CLOSED);
         $finalized = $terms === [] ? [] : array_values(array_intersect($class->finalizedTerms(), $terms));
         if ($finalized === []) {
-            abort_if($class->isFinalized(), 403, $message ?? self::CLOSED);
-
             return;
         }
-        // With no term left open, and so with one period, there is no term to single out.
-        $message ??= $class->isFinalized()
-            ? self::CLOSED
-            : self::sayFinalized($class, $finalized, '. Reopen :them to make changes.');
+        $message ??= self::sayFinalized($class, $finalized, '. Reopen :them to make changes.');
         throw new HttpResponseException(response()->json(['message' => $message, 'terms' => $finalized], 403));
     }
 

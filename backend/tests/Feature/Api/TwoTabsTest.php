@@ -178,6 +178,12 @@ describe("a student's subject", function () {
         'removing it' => [fn () => ['delete', "/enrolments/{$this->enrolment->id}", []]],
     ]);
 
+    dataset('student term writes past the first check', [
+        'a score' => [fn () => ['put', "/enrolments/{$this->enrolment->id}/scores/{$this->task->id}", ['studentReportedScore' => '15']]],
+        'a task of their own' => [fn () => ['post', "/enrolments/{$this->enrolment->id}/tasks", ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'Mine', 'maxScore' => 10]]],
+        'the plan' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}/terms/prelim", ['desiredFinalGrade' => 80]]],
+    ]);
+
     /** Every row one of those writes could touch. */
     function studentRows(): array
     {
@@ -196,6 +202,19 @@ describe("a student's subject", function () {
             ->assertForbidden()->assertJsonPath('message', "The grades of this subject are finalized, so it can't be changed.");
         expect(studentRows())->toBe($before);
     })->with('student writes');
+
+    it('refuses a change already past the first check when its term was finalized', function (Closure $write) {
+        [$method, $path, $body] = $write->call($this);
+        $before = studentRows();
+        // The first check reads the terms: Prelim is finalized just after it.
+        meanwhile('class_term_grades', fn () => DB::table('class_term_grades')->insert([
+            'school_class_id' => $this->class->id, 'term' => 'prelim', 'status' => 'finalized',
+        ]));
+
+        $this->actingAs($this->student)->{$method.'Json'}('/api'.$path, $body)
+            ->assertForbidden()->assertJsonPath('message', "Prelim is finalized, so it can't be changed.");
+        expect(studentRows())->toBe($before);
+    })->with('student term writes past the first check');
 
     it('answers 404 to a change when the subject was just removed', function (Closure $write) {
         [$method, $path, $body] = $write->call($this);
