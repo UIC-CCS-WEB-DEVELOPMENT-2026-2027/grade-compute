@@ -179,7 +179,8 @@ parts in *italics* need the owner.
 > - Photos and PDFs in a question: one year after the class's grades are final, or two years if they
 >   never are.
 > - A record of important changes to accounts: two years.
-> - An account of someone under 18 that no parent or guardian agreed to: 14 days.
+> - If you are under 18 and no parent or guardian agrees: a new account is deleted when they say no, or 14
+>   days after our last email to them. An account you already used is deleted 30 days after they say no.
 >
 > **If you are under 18.** You need your parent or guardian to agree before you can use CompUGrade. We
 > send them a link. They can say no, or change their mind later. Then your account closes, and it is

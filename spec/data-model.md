@@ -29,7 +29,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 
 #### Tables
 
-**`users`** (Laravel's, with seven columns added)
+**`users`** (Laravel's, with nine columns added)
 
 | Column | Type | Notes |
 | --- | --- | --- |
