@@ -22,7 +22,7 @@ export const NOTICE = {
         },
         {
             heading: "Who runs CompUGrade.",
-            text: "CompUGrade is a student project run by [name]. Questions or requests about your data: [email address].",
+            text: "CompUGrade is a student project run by the CompUGrade dev team, students of the University of the Immaculate Conception. Questions or requests about your data: privacy@junmm.me.",
         },
         {
             heading: "What we keep",
