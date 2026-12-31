@@ -263,7 +263,8 @@ class GradeStatus
 
     /**
      * Moves one term, with one history row, or nothing. A term in any other status
-     * now (another tab moved it) is a 409. The class is held, so no question can be sent between the check and the move.
+     * now (another tab moved it) is a 409. The class is held, so no question can be
+     * sent between the check and the move.
      *
      * @param  array<string, mixed>  $columns
      */
