@@ -196,6 +196,39 @@ describe("a linked parent", () => {
         ]);
     });
 
+    it("keeps one parent's change when another's is saved after it", async () => {
+        const LITO = {
+            ...ROSA,
+            id: 10,
+            weeklyEmail: true,
+            parent: { name: "Lito Ang", email: "lito@example.com" },
+        };
+        // The server saves each at once, and answers when the test says so.
+        const stored = { 9: { ...ROSA, weeklyEmail: true }, 10: LITO };
+        const answer = {};
+        await serve({
+            routes: {
+                "GET /parent-links": () => ({ data: Object.values(stored) }),
+                "PATCH /parent-links/:id": ({ params: { id }, body }) => {
+                    stored[id] = { ...stored[id], ...body };
+                    return new Promise((resolve) => {
+                        answer[id] = () => resolve({ data: stored[id] });
+                    });
+                },
+            },
+        });
+        const isOn = (name) =>
+            requests()
+                .getByRole("switch", { name: `Weekly email to ${name}` })
+                .getAttribute("aria-checked");
+        await click(weekly());
+        await click(requests().getByRole("switch", { name: "Weekly email to Lito Ang" }));
+        await act(async () => answer[9]());
+        await act(async () => answer[10]());
+        await waitFor(() => expect(isOn("Lito Ang")).toBe("false"));
+        expect(isOn("Rosa Ang")).toBe("false");
+    });
+
     it("keeps the switch and says why when it isn't saved", async () => {
         await serve({
             links: [ROSA],

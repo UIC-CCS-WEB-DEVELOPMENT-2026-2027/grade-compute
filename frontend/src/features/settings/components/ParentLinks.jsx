@@ -174,7 +174,8 @@ export function ParentLinks() {
     const removal = useApiAction(removeParentLink);
 
     function showChange(changed) {
-        read.setData(links.map((link) => (link.id === changed.id ? changed : link)));
+        // The links as they are now: another switch may have been saved meanwhile.
+        read.setData((current) => current.map((link) => (link.id === changed.id ? changed : link)));
     }
 
     async function confirmRemove() {
