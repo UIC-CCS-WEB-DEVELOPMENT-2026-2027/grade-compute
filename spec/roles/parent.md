@@ -206,14 +206,16 @@ official scores, if the student agreed.
   switch beside each linked parent changes it. Links made before this start with it off.
 - **The parent** gets the emails without doing anything, and is told when linking: "We'll email you
   once a week when there are new scores. You can turn this off in Settings." Settings, Notifications
-  has one switch, "Weekly email about new scores", and names any linked student who hasn't agreed.
+  has one switch, "Weekly email about new scores", names any linked student who hasn't agreed, and
+  says when the parent still has to confirm their email.
 - **The email:** "New scores in CompUGrade": "New scores were posted for a student you follow. Sign in
   to see them.", with **See the scores** and **Stop these emails**. It never has a name, a subject or a
   grade. One email covers all of a parent's students.
 - **Stop these emails** opens `/stop-emails`, which works without signing in and asks once: "Stop the
   weekly emails?", with **Stop them**. Then: "You won't get these emails any more. You can turn them on
   again in Settings."
-- **When:** at most once every 7 days, when an official score was first entered since the last email
-  and since the student agreed, within the last 14 days. A corrected score or a released grade sends
-  nothing. A deactivated student or parent, an unconfirmed email and a removed link send nothing.
+- **When:** at most once every 7 days, when an official score in the current semester was first entered
+  since the last email and since the student agreed, within the last 14 days. A corrected score or a
+  released grade sends nothing. A deactivated student or parent, an unconfirmed email and a removed
+  link send nothing.
 - At most 50 are sent a day on a site; the parents who waited longest are first.

@@ -113,7 +113,8 @@ the student's own choice at any school level; a class never turns it on.
 
 **Approved, each built only once its spec is written and approved:**
 
-- email and SMS notifications and alerts (owner decision, 2026-12-01)
+- SMS notifications and alerts, and email ones other than a parent's weekly email
+  (`spec/roles/parent.md` §8; owner decision, 2026-12-01)
 - chat, tickets and "Report a problem" (T-JM-36 to T-JM-38; owner decision, 2026-12-01)
 
 **Excluded for now:**
@@ -537,3 +538,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
 - **2026-12-31:** `spec/privacy-notice.md`: the notice says who runs CompUGrade and where to write (T-JM-128, owner approved).
 - **2026-12-31:** §6, §8, `spec/roles/parent.md` §6, §7 and a new §8, F1 and F14 (`spec/features.md`), `spec/api.md` §3 and §5.7, and `spec/data-model.md` §5: a parent gets one email a week when there are new official scores, if the student agrees (T-JM-196, owner approved).
+- **2026-12-31:** §2, `spec/data-model.md` §5, `spec/roles/parent.md` §8 and `spec/roles/professor.md` §14: only the current semester's scores send the weekly email, and lines the email made out of date (T-JM-196, owner approved).

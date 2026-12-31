@@ -64,7 +64,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `program_section` | string(30), null | Students only. A new student gets `New Student`, as today |
 | `bio` | string(500), null | |
 | `photo` | mediumText, null | A data URL, at most 300 KB (owner decision, CP3, 2026-11-29) |
-| `email_notifications` | boolean | Three notification choices, with their defaults. Settings doesn't show them while nothing uses them (F14) |
+| `email_notifications` | boolean | This and `system_notifications`: two notification choices, with their defaults. Settings doesn't show them while nothing uses them (F14) |
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | A parent's switch for the weekly email (F14) |
 | `grades_emailed_at` | timestamp, null | The parent's last weekly email |
