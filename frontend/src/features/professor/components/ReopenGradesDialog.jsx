@@ -19,9 +19,10 @@ import { Textarea } from "@/components/ui/textarea";
 
 const MAX = 200;
 
-// termName: the term that is reopened, or null with one period. action:
-// useApiAction's reopen. onConfirm(reason). onClose().
-export function ReopenGradesDialog({ termName = null, action, onConfirm, onClose }) {
+// termName: the term that is reopened, or null with one period. label: the
+// confirming button's words, the card's. action: useApiAction's reopen.
+// onConfirm(reason). onClose().
+export function ReopenGradesDialog({ termName = null, label, action, onConfirm, onClose }) {
     const id = useId();
     const [reason, setReason] = useState("");
     const [missing, setMissing] = useState(false);
@@ -42,9 +43,9 @@ export function ReopenGradesDialog({ termName = null, action, onConfirm, onClose
                 <AlertDialogHeader>
                     <AlertDialogTitle>Reopen {termName ?? "these grades"}?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        They go back under review: you can change scores again, and your students
-                        see that their grades aren't final any more. Finalize them again when you're
-                        done.
+                        {termName ? "Its grades" : "They"} go back under review: you can change
+                        scores again, and your students see that their grades aren't final any more.
+                        Finalize them again when you're done.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <Field data-invalid={Boolean(reasonError)}>
@@ -54,17 +55,17 @@ export function ReopenGradesDialog({ termName = null, action, onConfirm, onClose
                         maxLength={MAX}
                         value={reason}
                         aria-invalid={Boolean(reasonError)}
-                        aria-describedby={reasonError ? `${id}-error` : undefined}
+                        aria-describedby={`${id}-help ${id}-class${reasonError ? ` ${id}-error` : ""}`}
                         onChange={(event) => {
                             setReason(event.target.value);
                             setMissing(false);
                             action.clearError();
                         }}
                     />
-                    <FieldDescription>
+                    <FieldDescription id={`${id}-help`}>
                         Your students see it with the date. Up to {MAX} characters.
                     </FieldDescription>
-                    <FieldDescription>
+                    <FieldDescription id={`${id}-class`}>
                         The whole class sees the reason, so don't name a student.
                     </FieldDescription>
                     {reasonError && <FieldError id={`${id}-error`}>{reasonError}</FieldError>}
@@ -79,7 +80,7 @@ export function ReopenGradesDialog({ termName = null, action, onConfirm, onClose
                     <AlertDialogCancel disabled={action.pending}>Keep them final</AlertDialogCancel>
                     <AlertDialogAction disabled={action.pending} onClick={handleConfirm}>
                         {action.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {action.pending ? "Reopening…" : `Reopen ${termName ?? "grades"}`}
+                        {action.pending ? "Reopening…" : label}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

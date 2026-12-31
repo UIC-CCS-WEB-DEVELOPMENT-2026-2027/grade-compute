@@ -221,7 +221,25 @@ describe("FinalGradesTab", () => {
         expect(
             dialog.getByText("The whole class sees the reason, so don't name a student."),
         ).toBeTruthy();
+        expect(
+            dialog.getByText(
+                "They go back under review: you can change scores again, and your students see that their grades aren't final any more. Finalize them again when you're done.",
+            ),
+        ).toBeTruthy();
+        // A screen reader hears both notes with the field, and the error too.
+        const describedBy = () =>
+            dialog
+                .getByLabelText("Reason")
+                .getAttribute("aria-describedby")
+                .split(" ")
+                .map((id) => document.getElementById(id).textContent);
+        const notes = [
+            "Your students see it with the date. Up to 200 characters.",
+            "The whole class sees the reason, so don't name a student.",
+        ];
+        expect(describedBy()).toEqual(notes);
         await press("Reopen grades", dialog);
+        expect(describedBy()).toEqual([...notes, "Give the reason. Your students see it."]);
         expect(dialog.getByText("Give the reason. Your students see it.")).toBeTruthy();
         expect(server.callsTo("POST", "/classes/4/grades/prelim/reopen")).toHaveLength(0);
 
@@ -372,6 +390,32 @@ describe("FinalGradesTab with more than one period (T-JM-211)", () => {
         expect(screen.queryByRole("heading", { name: "Missing scores" })).toBeNull();
     });
 
+    it("says the grades couldn't be loaded when the answer has no terms, and reads again", async () => {
+        // An API that is still deploying, or an answer kept from before it.
+        let grades = ENTERING;
+        const server = renderTerms(MIXED, {
+            routes: { "GET /classes/:id/grades": () => ({ data: grades }) },
+        });
+        expect(await screen.findByText("The final grades couldn't be loaded")).toBeTruthy();
+        const reads = server.callsTo("GET", "/classes/4/grades").length;
+
+        grades = MIXED;
+        await press("Try again");
+        expect(server.callsTo("GET", "/classes/4/grades")).toHaveLength(reads + 1);
+        expect(await screen.findByRole("button", { name: "Finalize Midterm" })).toBeTruthy();
+        expect(screen.queryByText("The final grades couldn't be loaded")).toBeNull();
+    });
+
+    it("puts a term's button and its message above the missing scores", async () => {
+        renderTerms();
+        const midterm = await card("Midterm");
+        const button = midterm.getByRole("button", { name: "Finalize Midterm" });
+        const list = midterm.getByRole("list", { name: "Missing scores in Midterm" });
+        const after = Node.DOCUMENT_POSITION_FOLLOWING;
+        expect(button.compareDocumentPosition(midterm.getByRole("status")) & after).toBeTruthy();
+        expect(midterm.getByRole("status").compareDocumentPosition(list) & after).toBeTruthy();
+    });
+
     it("says a class with no students has none, and shows no term's missing scores", async () => {
         renderTerms(MIXED, { schoolClass: { ...THREE_PERIODS, studentCount: 0 } });
         expect(
@@ -466,6 +510,11 @@ describe("FinalGradesTab with more than one period (T-JM-211)", () => {
         const server = renderTerms();
         const dialog = within(await open("Reopen Prelim"));
         expect(dialog.getByRole("heading", { name: "Reopen Prelim?" })).toBeTruthy();
+        expect(
+            dialog.getByText(
+                "Its grades go back under review: you can change scores again, and your students see that their grades aren't final any more. Finalize them again when you're done.",
+            ),
+        ).toBeTruthy();
         expect(
             dialog.getByText("The whole class sees the reason, so don't name a student."),
         ).toBeTruthy();

@@ -16,13 +16,15 @@ import { countQuestions } from "@/lib/questions";
 import { UnsavedNote } from "@/features/professor/components/UnsavedNote";
 
 // schoolClass: the class. termName: the term that is finalized, or null with
-// one period. isLastTerm: every other term is finalized already. unsavedCount:
-// the class record's unsaved changes in the term. unansweredCount: its students'
-// questions about it without a reply (§16). action: useApiAction's finalize.
-// onConfirm(). onClose().
+// one period. label: the confirming button's words, the card's. isLastTerm:
+// every other term is finalized already. unsavedCount: the class record's
+// unsaved changes in the term. unansweredCount: its students' questions about
+// it without a reply (§16). action: useApiAction's finalize. onConfirm().
+// onClose().
 export function FinalizeGradesDialog({
     schoolClass,
     termName = null,
+    label,
     isLastTerm = false,
     unsavedCount,
     unansweredCount = 0,
@@ -57,7 +59,7 @@ export function FinalizeGradesDialog({
                     <AlertDialogCancel disabled={action.pending}>Not yet</AlertDialogCancel>
                     <AlertDialogAction disabled={action.pending} onClick={onConfirm}>
                         {action.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {action.pending ? "Finalizing…" : `Finalize ${termName ?? "grades"}`}
+                        {action.pending ? "Finalizing…" : label}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

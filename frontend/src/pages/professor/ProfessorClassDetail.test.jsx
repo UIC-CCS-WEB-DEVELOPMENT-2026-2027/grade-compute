@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
+import { notifyDataChanged } from "@/services/api";
 import { loadSession } from "@/services/auth";
 import { TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -619,6 +620,114 @@ describe("ProfessorClassDetail", () => {
             await open("All classes");
             expect(await screen.findByText("All classes page")).toBeTruthy();
         });
+    });
+
+    it("counts a change in the record with its own term's dialog (T-JM-211)", async () => {
+        const record = RECORD_ROUTES["GET /classes/:id"]().data;
+        const [lab] = record.tasks;
+        const lab2 = { ...lab, id: 2, term: "midterm", sequenceNumber: 2, title: "Lab 2" };
+        const [ana] = RECORD_ROUTES["GET /classes/:id/students"]().data;
+        const statuses = { prelim: "finalized", midterm: "under_review", finals: "entering" };
+        await renderPage(
+            {
+                ...RECORD_ROUTES,
+                "GET /classes/:id": () => ({ data: { ...record, tasks: [lab, lab2] } }),
+                "GET /classes/:id/students": () => ({
+                    data: [
+                        {
+                            ...ana,
+                            grades: {
+                                ...ana.grades,
+                                midterm: {
+                                    labs: [{ id: 2, maxScore: 50, officialScore: null }],
+                                },
+                            },
+                        },
+                    ],
+                }),
+                "GET /classes/:id/grades": () => ({
+                    data: {
+                        status: "entering",
+                        missingScores: [],
+                        history: [],
+                        terms: Object.entries(statuses).map(([term, status]) => ({
+                            term,
+                            status,
+                            missingScores: [],
+                            hasScores: true,
+                            unacknowledgedQuestions: 0,
+                            unansweredQuestions: 0,
+                        })),
+                    },
+                }),
+            },
+            "?tab=scores&term=midterm",
+        );
+        await screen.findByRole("grid", { name: "Midterm sheet", hidden: true });
+        const cell = document.querySelector('[data-cell="10|task:2"]');
+        fireEvent.pointerDown(cell, { button: 0, pointerType: "mouse" });
+        fireEvent.keyDown(cell, { key: "4" });
+        fireEvent.change(cell.querySelector("input"), { target: { value: "40" } });
+        fireEvent.keyDown(cell.querySelector("input"), { key: "Enter" });
+        await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Final grades" })));
+
+        fireEvent.click(await screen.findByRole("button", { name: "Finalize Midterm" }));
+        let dialog = within(await screen.findByRole("alertdialog"));
+        expect(
+            dialog.getByText(
+                "The class record has 1 unsaved change in Midterm. Save it first if it should count.",
+            ),
+        ).toBeTruthy();
+        await press("Not yet", dialog);
+
+        fireEvent.click(screen.getByRole("button", { name: "Release Finals for review" }));
+        dialog = within(await screen.findByRole("alertdialog"));
+        expect(dialog.queryByText(/unsaved change/)).toBeNull();
+    });
+
+    // A choice can be made before a term is finalized elsewhere. The page then
+    // reads the class again, and must not show or send the choice.
+    it("drops a choice made before the lock arrived (T-JM-211)", async () => {
+        const saved = {
+            ...CLASS,
+            gradingPeriods: "prelim-midterm-finals",
+            officialScoreCount: 0,
+            attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+        };
+        let current = saved;
+        const server = await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: current }),
+                "GET /classes/:id/attendance": () => ({
+                    data: [{ id: 1, term: "prelim", heldOn: "2026-10-01", marks: {} }],
+                }),
+                "PATCH /classes/:id": ({ body }) => ({ data: { ...current, ...body } }),
+            },
+            "?tab=settings",
+        );
+        const rule = await screen.findByLabelText("Grading rule");
+        const periods = screen.getByLabelText("Grading periods");
+        const late = screen.getByLabelText("A late counts");
+        fireEvent.change(rule, { target: { value: "8" } });
+        fireEvent.change(periods, { target: { value: "three-terms" } });
+        fireEvent.change(late, { target: { value: "0.9" } });
+        fireEvent.click(screen.getByRole("switch", { name: "Take attendance" }));
+        expect(screen.queryByLabelText("A late counts")).toBeNull();
+
+        current = { ...saved, termGrades: { prelim: { gradeStatus: "finalized" } } };
+        await act(async () => notifyDataChanged());
+
+        await waitFor(() => expect(rule.disabled).toBe(true));
+        expect(rule.value).toBe("7");
+        expect(periods.value).toBe("prelim-midterm-finals");
+        expect((await screen.findByLabelText("A late counts")).value).toBe("0.5");
+        expect(screen.queryByRole("button", { name: "Save attendance" })).toBeNull();
+        await press("Save changes");
+        expect(server.callsTo("PATCH", "/classes/4")).toHaveLength(0);
+        await press("Save grading");
+        expect(server.callsTo("PATCH", "/classes/4")[0].body.gradingPeriods).toBe(
+            "prelim-midterm-finals",
+        );
     });
 
     describe("the class record in full screen (T-JM-96)", () => {

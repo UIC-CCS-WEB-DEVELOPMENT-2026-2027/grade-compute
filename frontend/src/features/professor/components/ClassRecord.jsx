@@ -275,8 +275,8 @@ function focusSheet(sheetArea, barArea) {
 // onOpenPart(tab): opens another part of the class from full screen.
 // questions: the students' questions about their scores (§16), once loaded.
 // readOnly: the class is finalized. onUnsavedChange(counts): how many changes
-// aren't saved in each term (countChangesByTerm). onRefused(): a save was refused because the class was
-// finalized meanwhile; what was typed stays.
+// aren't saved in each term (countChangesByTerm). onRefused(): a save was
+// refused because the class was finalized meanwhile; what was typed stays.
 export function ClassRecord(props) {
     const { schoolClass } = props;
     const [searchParams, setSearchParams] = useSearchParams();

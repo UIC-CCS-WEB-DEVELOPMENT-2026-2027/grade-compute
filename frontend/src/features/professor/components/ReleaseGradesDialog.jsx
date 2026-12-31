@@ -1,6 +1,7 @@
 // "Release for review" on the Final grades tab (spec/roles/professor.md §15,
-// T-JM-120, T-JM-211), for one term: the scores still missing and the tasks in hidden terms (T-JM-164),
-// which only warn, an optional date to review until, and what changes for the students. There is no way back.
+// T-JM-120, T-JM-211), for one term: the scores still missing and the tasks in
+// hidden terms (T-JM-164), which only warn, an optional date to review until,
+// and what changes for the students. There is no way back.
 import { useId, useState } from "react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -20,13 +21,14 @@ import { UnsavedNote } from "@/features/professor/components/UnsavedNote";
 import { missingText } from "@/features/professor/lib/gradeStatus";
 
 // termName: the term that is released, or null with one period, which names no
-// term. missingScores: the term's, by task. hasNoScores: nobody has an official
-// score in it, which is said instead of naming every task. hiddenWarning:
-// hiddenTerms.js's, or "". unsavedCount: the class record's unsaved changes in
-// the term. action: useApiAction's release. onConfirm(reviewUntil or null).
-// onClose().
+// term. label: the confirming button's words, the card's. missingScores: the
+// term's, by task. hasNoScores: nobody has an official score in it, which is
+// said instead of naming every task. hiddenWarning: hiddenTerms.js's, or "".
+// unsavedCount: the class record's unsaved changes in the term. action:
+// useApiAction's release. onConfirm(reviewUntil or null). onClose().
 export function ReleaseGradesDialog({
     termName = null,
+    label,
     missingScores,
     hasNoScores = false,
     hiddenWarning = "",
@@ -106,9 +108,7 @@ export function ReleaseGradesDialog({
                         onClick={() => onConfirm(reviewUntil || null)}
                     >
                         {action.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {action.pending
-                            ? "Releasing…"
-                            : `Release ${termName ? `${termName} ` : ""}for review`}
+                        {action.pending ? "Releasing…" : label}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

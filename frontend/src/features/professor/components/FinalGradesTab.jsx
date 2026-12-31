@@ -192,7 +192,9 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
     const isOnePeriod = terms.length === 1;
     const hasStudents = schoolClass.studentCount !== 0;
 
-    if (read.error && !grades) {
+    // With more than one period the cards need `terms`, which an API still being
+    // deployed, or an answer kept from before it, doesn't have.
+    if ((read.error && !grades) || (grades && !isOnePeriod && !grades.terms)) {
         return <LoadError what="The final grades" error={read.error} onRetry={read.reload} />;
     }
     if (!grades) {
@@ -214,6 +216,11 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
     // The term's name in sentences; none with one period.
     const nameOf = (key) => (isOnePeriod ? null : getTermLabel(key, terms));
     const messageFor = (key) => (message?.term === key ? message.text : "");
+    // What a term's button says, and the button that confirms it.
+    const labelOf = (key) => {
+        const { status } = gradeOf(grades, key);
+        return isOnePeriod ? STATUSES[status].action : TERM_ACTIONS[status](nameOf(key));
+    };
 
     async function move(action, ...args) {
         const term = asking;
@@ -285,7 +292,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
                             variant={grades.status === "finalized" ? "outline" : "default"}
                             onClick={() => askFirst(first)}
                         >
-                            {STATUSES[grades.status].action}
+                            {labelOf(first)}
                         </Button>
                         <p
                             role="status"
@@ -308,7 +315,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
                             name={nameOf(grade.term)}
                             grade={grade}
                             hasStudents={hasStudents}
-                            action={TERM_ACTIONS[grade.status](nameOf(grade.term))}
+                            action={labelOf(grade.term)}
                             message={messageFor(grade.term)}
                             onAsk={() => askFirst(grade.term)}
                         />
@@ -332,6 +339,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
             {asked?.status === "entering" && (
                 <ReleaseGradesDialog
                     termName={nameOf(asking)}
+                    label={labelOf(asking)}
                     // Only a one-period class hides terms, and its release is the last one.
                     hiddenWarning={getReleaseWarning(schoolClass)}
                     missingScores={asked.missingScores}
@@ -346,6 +354,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
                 <FinalizeGradesDialog
                     schoolClass={schoolClass}
                     termName={nameOf(asking)}
+                    label={labelOf(asking)}
                     isLastTerm={
                         !isOnePeriod &&
                         grades.terms.every(
@@ -362,6 +371,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
             {asked?.status === "finalized" && (
                 <ReopenGradesDialog
                     termName={nameOf(asking)}
+                    label={labelOf(asking)}
                     action={reopen}
                     onConfirm={(reason) => move(reopen, reason)}
                     onClose={() => close(reopen)}
