@@ -500,9 +500,10 @@ function LoadedRecord({
     );
     // Clears the save's message and an edited cell's API error: { tasks: ref,
     // cells: key, sessions: ref, marks: key }.
-    function commit(next) {
+    // from: what an undo goes back to.
+    function commit(next, from = edits) {
         if (readOnly) return;
-        setPast((current) => [...current, edits].slice(-200));
+        setPast((current) => [...current, from].slice(-200));
         setFuture([]);
         setEdits(next);
     }
@@ -542,12 +543,13 @@ function LoadedRecord({
 
     // A new session on a date, with every student present (spec §11): its key.
     function addSessionOn(date) {
-        let { edits: next, key } = addNewSession(edits, sheet);
+        const typed = typedEdits();
+        let { edits: next, key } = addNewSession(typed, sheet);
         next = editSessionDate(next, key, date);
         roster.forEach((entry) => {
             next = editMark(next, cellKey(entry.id, key), "P");
         });
-        commit(next);
+        commit(next, typed);
         setStatus("");
         return key;
     }
@@ -873,10 +875,18 @@ function LoadedRecord({
         setCellEdit({ cell, text, mode, bar: false });
     }
 
+    // The record with what's being typed in it. A press on a + column keeps the
+    // typing and adds in the same event, before "edits" has it (T-JM-208).
+    function typedEdits() {
+        if (!cellEdit || cellEdit.text === typedText(cellEdit.cell)) return edits;
+        return writeCell(edits, cellEdit.cell, cellEdit.text);
+    }
+
     // Keeps what was typed (one undo step) and moves the chosen cell.
     function commitEdit(move) {
-        if (cellEdit && cellEdit.text !== typedText(cellEdit.cell)) {
-            commit(writeCell(edits, cellEdit.cell, cellEdit.text));
+        const typed = typedEdits();
+        if (typed !== edits) {
+            commit(typed);
             setStatus("");
         }
         setCellEdit(null);
@@ -888,8 +898,8 @@ function LoadedRecord({
 
     // "+": the group's next task, with its last number of items, whose Number
     // of items cell is chosen (spec §11).
-    const groupTasks = (column) =>
-        recordTasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
+    const groupTasks = (column, tasks) =>
+        tasks.filter((item) => item.term === sheet && item.criterionKey === column.leafId);
 
     function addNext(column) {
         if (column.key === "add-session") {
@@ -899,16 +909,18 @@ function LoadedRecord({
             return;
         }
         const source = column.source;
-        const last = groupTasks(source).at(-1);
-        let { edits: next, key } = addNewTask(edits, sheet, source.leafId);
+        const typed = typedEdits();
+        const tasks = getRecordTasks(classTasks, typed);
+        const last = groupTasks(source, tasks).at(-1);
+        let { edits: next, key } = addNewTask(typed, sheet, source.leafId);
         next = editTask(
             next,
             key,
             "title",
-            getNextTitle(source, { recordTasks, rule, term: sheet }),
+            getNextTitle(source, { recordTasks: tasks, rule, term: sheet }),
         );
         if (last?.maxText) next = editTask(next, key, "maxScore", String(last.maxText));
-        commit(next);
+        commit(next, typed);
         setStatus("");
         const cell = { row: "items", column: `task:${key}` };
         select({ anchor: cell, focus: cell });
@@ -1471,6 +1483,10 @@ function LoadedRecord({
                         }
                         onEnter={(shift) => commitEdit(enterFrom(layout, cellBarCell, { shift }))}
                         onEscape={() => setCellEdit(null)}
+                        onLeave={() => {
+                            // Not a cell's own typing, which takes the focus from the field.
+                            if (cellEdit?.bar) commitEdit(null);
+                        }}
                         onShowChanges={() => showChanges(cellBarCell)}
                         inputRef={cellBarInputRef}
                         marks={cellBarEditable && cellKind(layout, cellBarCell) === "mark"}
@@ -1544,6 +1560,7 @@ function LoadedRecord({
                                                     ? cellEdit.text
                                                     : null
                                             }
+                                            typingIn={cellEdit?.cell ?? null}
                                             sortBy={sorts[sheet] ?? null}
                                             read={read}
                                             menuItems={menuItems}
