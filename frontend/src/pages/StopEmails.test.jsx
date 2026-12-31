@@ -82,6 +82,15 @@ describe("Stop these emails", () => {
         expect(screen.getByText(STOPPED)).toBeTruthy();
     });
 
+    it("still stops them after being open for hours", async () => {
+        // The page's CSRF token has expired by then.
+        const answers = [{ status: 419, data: {} }, { status: 204 }];
+        const server = openLink({ answer: () => answers.shift() });
+        await click("Stop them");
+        expect(screen.getByText(STOPPED)).toBeTruthy();
+        expect(stops(server)).toEqual([{ token: "5-abc" }, { token: "5-abc" }]);
+    });
+
     it("asks for the email's link after a reload", () => {
         openLink({ hash: "" });
         expect(screen.getByText(/Open the link in our email again/)).toBeTruthy();
