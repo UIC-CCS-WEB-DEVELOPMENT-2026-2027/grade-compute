@@ -8,7 +8,74 @@ app went live with its back end. Items with no `(#n)` were committed straight to
 spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
 [`/changelog`](https://grade-compute.vercel.app/changelog).
 
-## [1.5.0] – 2026-12-24
+## [1.6.0] – 2026-12-31
+**Summary:** Each grading term is released and finalized on its own, emails can be confirmed and
+passwords reset, and everyone agrees to a Privacy Notice.
+
+#### Added
+- Each grading term is released for review, finalized and reopened on its own, in any order. The
+  final grade is the average of the terms, is final once every term is, and shows as "Final grade so
+  far" before that; parents see each term's status
+- A Privacy Notice that everyone agrees to; a parent or guardian agrees for a student under 18
+  (#393)
+- Confirm your email with a 6-digit code, which can be skipped; joining classes, inviting, new
+  classes and parent links wait for it (#368)
+- Reset a forgotten password through a link sent by email (#370)
+- Students and parents see a professor's email and "Not verified" until the professor types the
+  school's code (#354)
+- Students accept an invitation to a class, and can leave a class without losing their records; a
+  professor sees former students and can allow them to rejoin (#347, #355)
+- A student gives a parent a link as a QR code, a link or a code, and a parent's request shows above
+  the subjects (#390)
+- A parent can get one email a week about new official scores, if the student agrees, and can stop
+  it from the email (#394)
+- Parents see "Grade so far" until a grade is released, and new scores on each student's card (#374)
+- The Dashboard shows one next step (#390)
+- The sandbox plans a final grade for the whole course (#389)
+- A student moves their own subject to another grading rule and chooses where its tasks count (#391)
+- A task can be added with its score, and "Save and add another" keeps the form open (#388)
+- A preview of Standard and Simple when a student creates an account (#372)
+- Class record: one bar that can be hidden, fill by dragging, Cut, Find a student, and column widths
+  (#396, #397, #398)
+
+#### Changed
+- A released term counts official scores only, its sandbox closes, and the grade review is about
+  that term; a finalized term can't be changed, and its class record sheet is read-only
+- A term a class doesn't show doesn't count in the final grade, with a warning before the change and
+  before release (#348)
+- Task names can't repeat within a term (#382)
+- A first subject asks for its grading rule (#380)
+- Subject Detail, the sandbox and the grade history open on the last term with a score (#387)
+- The class record draws only what's in view, so a large class stays fast, and has a plainer look
+  (#395)
+- A parent is linked with a link code or guardian details; a declined request can only be followed
+  by a link code (#353)
+
+#### Removed
+- Settings' notification switches that did nothing (#392)
+- Linking a parent by the student's name and student number (#353)
+
+#### Fixed
+- Official scores always fit their task's maximum, and a lowered maximum is checked against official
+  scores only; a student's own score above it is kept and doesn't count (#343, #349)
+- Grading rules are checked before they are saved, and a rule that can't be read says what to do
+  (#346)
+- A score typed just before the sandbox opens, or while a subject loads, is saved and counted (#376)
+- A score typed in the class record is kept when another cell is pressed, the record stays open when
+  a right-clicked column is gone, the chosen cell shows its border, and Alt+Down opens a heading's
+  menu (#378, #383, #384, #399)
+- Passwords that start or end with a space work, and a malformed email gets a normal message (#337,
+  #338)
+- The account export matches what the screens show (#334, #344)
+- The product name is spelled CompUGrade (#332)
+
+#### Security
+- Signing in, passwords, sessions, links and requests are safer, and private information stays more
+  private (#333, #335, #339, #340, #342, #344, #349, #350, #351, #352, #353, #356, #373)
+
+<details>
+<summary><b>[1.5.0] – 2026-12-24</b> — A new look and Simple view</summary>
+
 **Summary:** A new look on every screen, Simple view for students who want less on the screen, and
 a Help page.
 
@@ -42,6 +109,8 @@ a Help page.
 - The grade review says so when a student entered no scores of their own to compare
 - The greeting uses a professor's first name, not "Prof.", and old wording about requests,
   verification and simulated sessions is gone
+
+</details>
 
 <details>
 <summary><b>[1.4.0] – 2026-12-24</b> — A semester that ends properly</summary>
