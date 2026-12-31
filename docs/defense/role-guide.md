@@ -1185,7 +1185,7 @@ You defend **the automatic safety net** and the final checks.
 | Back end | audit, Pint, Pest | A broken endpoint or access rule |
 | End to end | Playwright against the API on a fresh database | Parts that work alone but not together |
 
-- On 2026-12-31 there were 1,635 Pest tests, 1,583 Vitest tests and 27 Playwright tests.
+- On 2026-12-31 there were 1,635 Pest tests, 1,583 Vitest tests and 28 Playwright tests.
 - **Playwright waits for things, not for time.** `expect(...).toBeVisible()` keeps looking until it
   appears or the time is up. Fixed waits make tests that fail at random.
 - **Tests find things as a user does:** by label and by role, such as `getByLabel("Subject code")`. That
