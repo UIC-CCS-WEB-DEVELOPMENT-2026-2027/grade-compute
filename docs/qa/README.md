@@ -90,8 +90,8 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `finals` | QA-45 | Both Final Exams |
 | `professor-finals` | QA-53 (role) | QA203 BSIT-2A's Finals tasks Lab 3 (50) and Final Exam (100), with the student's official 40 and 84, and their own 43 for Lab 3 |
 | `score-question` | QA-54 (role) | The student's question about Lab 3, with their 43 and a photo (a blank one), acknowledged by the professor |
-| `under-review` | QA-55 (role) | QA203 BSIT-2A's grades under review since yesterday, to be checked within a week |
-| `finalized` | QA-56 (role) | Lab 3 corrected from 40 to 43 with its reason, the question answered, the grades finalized |
+| `under-review` | QA-55 (role) | QA203 BSIT-2A's Prelim and Midterm finalized, and its Finals under review since yesterday, to be checked within a week |
+| `finalized` | QA-56 (role) | Lab 3 corrected from 40 to 43 with its reason, the question answered, the Finals finalized, so every term is |
 | `short-course` | QA-59 | QA205 Basic First Aid (Ms. Dina Flores, the template), BSIT-2A |
 | `short-course-work` | QA-60 | QA205's Worksheet 1, 15/20, and Practice 1, 9/10, in the Prelim |
 | `short-course-goal` | QA-61 | A Prelim target of 80 for QA205 |
