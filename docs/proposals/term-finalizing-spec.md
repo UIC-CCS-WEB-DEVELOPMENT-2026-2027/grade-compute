@@ -3,7 +3,7 @@
 Written 2026-12-31 for the owner's approval, as one bundle in three parts (`AGENTS.md` §2). The reasons
 are in [`term-finalizing.md`](term-finalizing.md), which is approved, and the build in
 [`term-finalizing-plan.md`](term-finalizing-plan.md). **Approved and confirmed by the owner,
-2026-12-31. Nothing is applied yet: it waits for LOCK-spec.**
+2026-12-31. Part 1 is written in the spec (T-JM-209); parts 2 and 3 go in with their tasks.**
 
 Each part goes into the spec with its own task, once LOCK-spec is free. "Before" is the text on the
 branch this is built on, which has T-JM-188 to T-JM-193, 195, 200 to 202, 207 and 208 but not all of

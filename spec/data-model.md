@@ -119,10 +119,10 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `computation_rule_id` | foreign key to `computation_rules`, restrict on delete | A rule in use can't be deleted without a replacement (F10) |
 | `status` | enum: `verified`, `pending`, `rejected` | A professor's class is `verified`, and a student-made one, the student's own subject, is `pending`; a link replaces it with an enrolment in the professor's class (`spec/roles/professor.md` §6). `rejected` is no longer used (T-JM-117) |
 | `join_code` | string(8), null, unique | Professor's classes only. Null when turned off |
-| `grade_status` | enum: `entering`, `under_review`, `finalized`, default `entering` | `[BUILT]` (T-JM-120, as are the next three): `spec/roles/professor.md` §15. A student-made class stays `entering` |
-| `released_at` | timestamp, null | When the grades were released for review; kept by a reopening |
-| `review_until` | date, null | The date students see. Nothing happens by itself when it passes |
-| `finalized_at` | timestamp, null | Cleared by a reopening |
+| `grade_status` | enum: `entering`, `under_review`, `finalized`, default `entering` | `[BUILT]` (T-JM-120, as are the next three). The class as a whole, worked out from the terms it shows (`class_term_grades`) and saved with each move: `entering` while a term is, `finalized` once every term is, otherwise `under_review`. A student-made class stays `entering` |
+| `released_at` | timestamp, null | The latest release of its terms, once all are released |
+| `review_until` | date, null | The latest review date of its terms, once all are released |
+| `finalized_at` | timestamp, null | When the last term was finalized; null unless every term is |
 | timestamps | | |
 
 **`enrolments`** (one student in one class: today's `studentRecords[]` entry)
@@ -236,12 +236,31 @@ it; it then doesn't count (F8, `spec/roles/professor.md` §3).
 A row is written only when a saved official score changes or is cleared; entering a first score
 isn't a change. Rows are never edited.
 
-**`grade_status_changes`** `[BUILT]` (T-JM-120; every move of a class's grade status)
+**`class_term_grades`** `[BUILT]` (T-JM-209; the grade status of one term of a class)
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | id | |
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `term` | enum: `prelim`, `midterm`, `finals` | Unique with `school_class_id` |
+| `status` | enum: `entering`, `under_review`, `finalized` | `spec/roles/professor.md` §15. No row means `entering` |
+| `released_at` | timestamp, null | When the term was released for review; kept by a reopening |
+| `review_until` | date, null | The date students see. Nothing happens by itself when it passes |
+| `finalized_at` | timestamp, null | Cleared by a reopening |
+| timestamps | | |
+
+A term the class doesn't show keeps its row and doesn't count in the class's status. If the terms
+don't add up to the class's own `grade_status`, every term has the class's status and dates, and the
+next move writes them to the terms. The grade itself isn't stored: it is worked out from the rule and
+the scores, which are locked.
+
+**`grade_status_changes`** `[BUILT]` (T-JM-120; every move of a term's grade status)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `school_class_id` | foreign key to `school_classes`, cascade on delete | |
+| `term` | enum: `prelim`, `midterm`, `finals`, null | The term that moved (T-JM-209). Null is the whole class: the moves made before terms had their own status |
 | `from_status` | string(20) | |
 | `to_status` | string(20) | |
 | `reason` | string(200), null | Required for a reopening, null for the others |
@@ -262,8 +281,9 @@ isn't a change. Rows are never edited.
 | `replied_at` | timestamp, null | |
 | timestamps | | `created_at` is when it was sent |
 
-The status isn't stored: it is `answered` with a reply, else `closed` in a finalized class, else
-`seen` once acknowledged, else `sent`. A task has at most one question without a reply per student.
+The status isn't stored: it is `answered` with a reply, else `closed` once its task's term is
+finalized, else `seen` once acknowledged, else `sent`. A task has at most one question without a
+reply per student.
 
 **`score_question_files`** `[BUILT]` (T-JM-123; the evidence, one file per row)
 
