@@ -779,6 +779,138 @@ describe("ClassRecord shortcuts", () => {
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
     });
 
+    describe("a value typed but not entered yet (T-JM-208)", () => {
+        const BEN_LAB = "Ben Dela Cruz · Lab 1 · out of 50";
+
+        // Types into the field above the sheet, without Enter or Done.
+        function typeInBar(value) {
+            choose(cellOf("Ben Dela Cruz", "Lab 1"));
+            const bar = screen.getByLabelText(BEN_LAB);
+            act(() => bar.focus());
+            fireEvent.change(bar, { target: { value } });
+            return bar;
+        }
+
+        it("is kept from the field above the sheet when another cell is pressed, and typing there leaves it", async () => {
+            renderRecord();
+            await findGrid();
+            typeInBar("33");
+            // A tap that scrolls the sheet moves the choice, not the focus.
+            fireEvent.pointerDown(cellOf("Ana Cruz", "Lab 1"), {
+                button: 0,
+                pointerType: "touch",
+            });
+            expect(saveButton().textContent).toContain("1");
+            fireEvent.change(screen.getByLabelText("Ana Cruz · Lab 1 · out of 50"), {
+                target: { value: "46" },
+            });
+            choose(cellOf("Ben Dela Cruz", "Lab 1"));
+
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+            expect(textOf("Ana Cruz", "Lab 1")).toBe("46");
+            expect(saveButton().textContent).toContain("2");
+        });
+
+        it("is kept when the field is left, as one undo step", async () => {
+            renderRecord();
+            await findGrid();
+            const bar = typeInBar("33");
+            act(() => bar.blur());
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+            expect(saveButton().disabled).toBe(false);
+
+            fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+            expect(screen.getByRole("button", { name: "Undo" }).disabled).toBe(true);
+        });
+
+        it("is dropped with Esc, also once the field is left", async () => {
+            renderRecord();
+            await findGrid();
+            const bar = typeInBar("33");
+            press(bar, "Escape");
+            act(() => bar.blur());
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+            expect(saveButton().disabled).toBe(true);
+        });
+
+        it("leaves a cell open for typing when the focus comes from the field", async () => {
+            renderRecord();
+            await findGrid();
+            const cell = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+            act(() => screen.getByLabelText(BEN_LAB).focus());
+            fireEvent.doubleClick(cell);
+            expect(document.activeElement).toBe(cell.querySelector("input"));
+        });
+
+        it.each([
+            ["the field above the sheet", () => typeInBar("33")],
+            [
+                "its cell",
+                () => {
+                    const cell = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+                    press(cell, "3");
+                    fireEvent.change(cell.querySelector("input"), { target: { value: "33" } });
+                },
+            ],
+        ])(
+            "is kept from %s when a + column adds a task, each its own undo step",
+            async (_, type) => {
+                renderRecord();
+                await findGrid();
+                type();
+                choose(screen.getByRole("columnheader", { name: "Add Lab 2" }));
+                expect(textOf("title", "Lab 2")).toBe("Lab 2");
+                expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+
+                const undo = screen.getByRole("button", { name: "Undo" });
+                fireEvent.click(undo);
+                expect(screen.queryByRole("columnheader", { name: "Add Lab 2" })).toBeTruthy();
+                expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+                fireEvent.click(undo);
+                expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+                expect(undo.disabled).toBe(true);
+            },
+        );
+
+        it("keeps a tap on the cell it began on, when the bars above grow and move the sheet under it", async () => {
+            renderRecord();
+            await findGrid();
+            typeInBar("33");
+            const ana = cellOf("Ana Cruz", "Lab 1");
+            const menu = screen.getByRole("button", { name: "Menu for Lab 1" });
+            fireEvent.pointerDown(ana, { button: 0, pointerType: "touch" });
+            // The browser ends the tap on what is under the finger by then.
+            fireEvent.mouseDown(menu, { detail: 1 });
+            fireEvent.click(menu, { detail: 1 });
+            expect(screen.queryByRole("menu")).toBeNull();
+            expect(document.activeElement).toBe(ana);
+
+            // The menu's own tap still opens it.
+            fireEvent.pointerDown(menu, { button: 0, pointerType: "touch" });
+            fireEvent.mouseDown(menu, { detail: 1 });
+            fireEvent.click(menu, { detail: 1 });
+            expect(await screen.findByRole("menuitem", { name: "Edit details…" })).toBeTruthy();
+        });
+
+        it("counts for the task a + column adds: a typed name isn't used twice, and its number of items goes along", async () => {
+            renderRecord();
+            await findGrid();
+            const type = (cell, value) => {
+                press(choose(cell), "x");
+                fireEvent.change(cell.querySelector("input"), { target: { value } });
+            };
+            type(cellOf("items", "Lab 1"), "40");
+            choose(screen.getByRole("columnheader", { name: "Add Lab 2" }));
+            expect(textOf("items", "Lab 2")).toBe("40");
+
+            type(cellOf("title", "Lab 2"), "Lab 3");
+            choose(screen.getByRole("columnheader", { name: "Add Lab 3" }));
+            expect(textOf("title", "Lab 3")).toBe("Lab 3");
+            expect(textOf("title", "Lab 4")).toBe("Lab 4");
+        });
+    });
+
     it("copies the block as rows and tabs, clears it with Delete, and counts, sums and averages it", async () => {
         renderRecord({ roster: ROSTER3 });
         await findGrid();
