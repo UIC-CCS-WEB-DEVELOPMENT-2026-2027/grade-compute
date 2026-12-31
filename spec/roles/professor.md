@@ -497,7 +497,8 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   sheet keeps its own selection, by student and task: sorting keeps the chosen cell, and collapsing
   keeps only what still shows.
 - **Copying:** Ctrl+C (⌘C on a Mac) copies the selection as rows and tabs for Excel or Google
-  Sheets; Delete or Backspace clears its scores and marks.
+  Sheets; Ctrl+X, or **Cut** in a cell's menu or the **⋯** menu, copies it and clears its scores and
+  marks at once, as one undo step; Delete or Backspace only clears them.
 - **Pasting:** a block copied from Excel or Google Sheets fills the scores (or the marks) from the
   chosen cell, one value per task (or session); the **+** columns aren't counted. A block that would
   reach a collapsed group's columns isn't pasted, because a block from a spreadsheet has a value for
@@ -512,7 +513,15 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   and word order ("Dela Cruz, Juan" matches "Juan Dela Cruz"). Rows that match no student, or more
   than one, aren't pasted: "Not pasted, no single student matches: &lt;names&gt;."
 - **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right from
-  its left cell, as pasting does across the **+** and collapsed columns.
+  its left cell, as pasting does across the **+** and collapsed columns. Dragging the small square at
+  the selection's bottom-right corner down or right does the same, repeating the selection's values;
+  it never counts up. The square isn't shown on touch screens, or on cells that can't be changed.
+- **Finding a student:** Ctrl+F, or **Find a student** in the **⋯** menu, opens a field over the
+  sheet. It goes to the first student whose name has what's typed, ignoring capitals and accents;
+  Enter goes to the next and Shift+Enter to the one before, with "2 of 3" beside it, or "No student
+  matches." Esc closes it, with that student's cell chosen in the same column as before.
+- **Dragging past the edge** of the sheet, to select a block or to fill, scrolls it that way, faster
+  the further out.
 - **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes, one
   entered cell, paste, fill, new or deleted task or session, or task's details at a time. Saving or
   discarding clears them. In a field outside the sheet (the reason, the task form), the keys undo
@@ -520,8 +529,8 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 - **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10
   or the Menu key from the keyboard) opens its menu: a task's (§5), a session's (§10), a group's
   and the computed columns' (collapsing, below), and the name's, the term grade's and Absences'
-  (sorting, below). A cell's menu has **Copy**, **Paste**, **Clear**, **Fill down**, **Fill right**
-  and, for a score with a history, **Changes**.
+  (sorting, below). A cell's menu has **Cut**, **Copy**, **Paste**, **Clear**, **Fill down**,
+  **Fill right** and, for a score with a history, **Changes**.
 - **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the bar's
   field, or the chosen cell again, edits it in the bar, and **Done** or the keyboard's Enter keeps
   it and moves down. For a mark the bar has **P**, **L**, **A** and **Clear** in the field's place.
@@ -563,8 +572,8 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   browser's Back button) with unsaved changes asks first: "Leave without saving?" ("Your &lt;n&gt;
   unsaved changes in this class record will be lost.", **Stay** or **Leave**). Closing or
   reloading the tab asks too (the browser's own question).
-- **Esc** closes an open menu; otherwise stops editing; otherwise shrinks a block to its chosen
-  cell; otherwise leaves full screen.
+- **Esc** closes an open menu or Find a student; otherwise stops editing; otherwise shrinks a block
+  to its chosen cell; otherwise leaves full screen.
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 

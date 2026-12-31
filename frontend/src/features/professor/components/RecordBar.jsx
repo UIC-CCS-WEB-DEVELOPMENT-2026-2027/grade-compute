@@ -8,7 +8,7 @@
 // tablet, because typing happens there. A finalized class's record (§15,
 // T-JM-120) has only what looks and copies: "Finalized" stands where Save was,
 // and Discard changes stays while something typed is unsaved.
-import { memo } from "react";
+import { memo, useRef } from "react";
 import {
     EllipsisIcon,
     LockIcon,
@@ -115,6 +115,7 @@ const BarEnd = memo(function BarEnd({
     fullScreen,
 }) {
     const hasDiscard = !readOnly || changeCount > 0;
+    const isFinding = useRef(false);
     return (
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
             <DropdownMenu>
@@ -133,9 +134,27 @@ const BarEnd = memo(function BarEnd({
                 >
                     <EllipsisIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-auto">
+                <DropdownMenuContent
+                    align="end"
+                    className="w-auto"
+                    // Find a student opens its field, which the focus goes to.
+                    finalFocus={() => {
+                        const field = isFinding.current && cellTools?.findRef.current;
+                        isFinding.current = false;
+                        return field || true;
+                    }}
+                >
                     {cellTools && (
                         <DropdownMenuGroup>
+                            <DropdownMenuItem
+                                onClick={() => {
+                                    isFinding.current = true;
+                                    cellTools.onFind();
+                                }}
+                                disabled={!cellTools.canFind}
+                            >
+                                Find a student
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                                 onClick={cellTools.onCopy}
                                 disabled={!cellTools.hasSelection}
@@ -144,6 +163,12 @@ const BarEnd = memo(function BarEnd({
                             </DropdownMenuItem>
                             {!readOnly && (
                                 <>
+                                    <DropdownMenuItem
+                                        onClick={cellTools.onCut}
+                                        disabled={!cellTools.hasSelection}
+                                    >
+                                        Cut
+                                    </DropdownMenuItem>
                                     <DropdownMenuItem
                                         onClick={cellTools.onClear}
                                         disabled={!cellTools.hasSelection}
@@ -323,8 +348,8 @@ function BarCell({
 // cell: BarCell's, or null on the Summary sheet. changeCount: unsaved changes.
 // saving: the save is running. readOnly: nothing can be typed or saved. lead:
 // full screen's class menu. cellTools: null on the Summary sheet, else {
-// hasSelection, canFill, extendNext, onSelectToHere, onCopy, onClear,
-// onFillDown, onFillRight }. itemsRow ("above" | "below") and onItemsRow.
+// hasSelection, canFill, canFind, findRef (Find a student's field), extendNext,
+// onFind, onSelectToHere, onCopy, onCut, onClear, onFillDown, onFillRight }. itemsRow ("above" | "below") and onItemsRow.
 // shortcuts: { open, onOpenChange }. fullScreen: { on, onToggle }. onToggle:
 // RecordBarToggle's.
 export function RecordBar({

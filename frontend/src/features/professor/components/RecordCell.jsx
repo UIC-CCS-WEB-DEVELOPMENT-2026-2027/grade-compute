@@ -9,7 +9,8 @@ const CORNER = "absolute size-0 border-transparent";
 // changes, has a question) and, while it's edited, its text box.
 // as: "td" or "th". cell: { row, column }. index: its column's place in the
 // whole sheet, from 0. chosen: it's the chosen cell; selected: it's in the
-// selected block; tabStop: Tab reaches it. editor: the text box's props
+// selected block; tabStop: Tab reaches it. withSquare: it has the square that
+// fills when it's dragged (T-JM-202). editor: the text box's props
 // (RecordCellEditor), or null. error, unsaved, changes, question: as
 // lib/recordCells.js gives them. children: what it shows.
 export function RecordCell({
@@ -20,6 +21,7 @@ export function RecordCell({
     chosen = false,
     selected = false,
     tabStop = false,
+    withSquare = false,
     editor = null,
     error = "",
     unsaved = false,
@@ -93,6 +95,17 @@ export function RecordCell({
                     />
                     <span className="sr-only"> Has a question</span>
                 </>
+            )}
+            {withSquare && (
+                // For the mouse only: Ctrl+D and Ctrl+R fill from the keyboard.
+                <span
+                    data-fill-corner
+                    aria-hidden="true"
+                    title="Drag to fill"
+                    className="absolute right-0 bottom-0 flex size-3 cursor-crosshair items-end justify-end pointer-coarse:hidden"
+                >
+                    <span className="size-2 border-t border-l border-card bg-primary" />
+                </span>
             )}
         </Tag>
     );

@@ -416,6 +416,120 @@ test.describe("in a class of 60 (T-JM-200)", () => {
         await expect.poll(() => shown(first)).toBe("55");
         await expect(await cellIn(sheet, NAMES[1], TITLES[0])).toBeFocused();
     });
+
+    // The middle of the selection's square, and of a cell (T-JM-202).
+    const middle = async (locator) => {
+        const box = await locator.boundingBox();
+        return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+
+    test("the selection's square fills the scores it's dragged over", async ({ page }) => {
+        const { sheet, first } = await openLargeClass(page, "E2E313");
+        const square = sheet.locator("[data-fill-corner]");
+        const score = async (row, column) => shown(await cellIn(sheet, NAMES[row], TITLES[column]));
+        await page.keyboard.type("17");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("18");
+        await page.keyboard.press("Enter");
+
+        // The two scores, down four more rows: 17, 18, 17, 18.
+        await first.click();
+        await page.keyboard.press("Shift+ArrowDown");
+        await page.mouse.move(...(await middle(square)));
+        await page.mouse.down();
+        await page.mouse.move(...(await middle(await cellIn(sheet, NAMES[5], TITLES[0]))), {
+            steps: 5,
+        });
+        await page.mouse.up();
+        for (const [index, expected] of ["17", "18", "17", "18", "17", "18", ""].entries()) {
+            await expect.poll(() => score(index, 0)).toBe(expected);
+        }
+
+        // One score, right over two tasks.
+        await first.click();
+        await page.mouse.move(...(await middle(square)));
+        await page.mouse.down();
+        await page.mouse.move(...(await middle(await cellIn(sheet, NAMES[0], TITLES[2]))), {
+            steps: 5,
+        });
+        await page.mouse.up();
+        await expect.poll(() => score(0, 2)).toBe("17");
+        await expect.poll(() => score(1, 2)).toBe("");
+        await page.getByRole("button", { name: "Save 8 changes" }).click();
+        await expect(page.getByText("Saved.")).toBeVisible();
+    });
+
+    test("dragging past the sheet's bottom edge scrolls it, to select and to fill", async ({
+        page,
+    }) => {
+        const { sheet, first } = await openLargeClass(page, "E2E314");
+        const area = sheet.locator("xpath=..");
+        const box = await area.boundingBox();
+        const last = sheet.getByRole("rowheader", { name: NAMES[59], exact: true });
+        const [x, y] = await middle(first);
+        const scrolled = () => area.evaluate((element) => element.scrollTop);
+        // Drags to a little past the bottom edge and holds the mouse still there.
+        const dragPastBottom = async (from) => {
+            await page.mouse.move(...from);
+            await page.mouse.down();
+            await page.mouse.move(x, y + 60, { steps: 3 });
+            await page.mouse.move(x, box.y + box.height + 20, { steps: 3 });
+            await expect(last).toBeInViewport();
+        };
+
+        await dragPastBottom([x, y]);
+        await expect(sheet.locator('[aria-selected="true"]').last()).toBeInViewport();
+        await page.mouse.up();
+        await expect(page.getByLabel(/^(Student 60|Passed).* 6\d cells selected$/)).toBeVisible();
+        // Let go, it stays where it is.
+        const stopped = await scrolled();
+        await page.waitForTimeout(200);
+        expect(await scrolled()).toBe(stopped);
+
+        await page.keyboard.press("Control+Home");
+        await page.keyboard.type("25");
+        await page.keyboard.press("Enter");
+        await first.click();
+        await dragPastBottom(await middle(sheet.locator("[data-fill-corner]")));
+        await page.mouse.up();
+        for (const row of [59, 30, 1]) {
+            await expect
+                .poll(async () => shown(await cellIn(sheet, NAMES[row], TITLES[0])))
+                .toBe("25");
+        }
+        await page.getByRole("button", { name: "Save 60 changes" }).click();
+        await expect(page.getByText("Saved.")).toBeVisible();
+    });
+
+    test("Find a student goes to one whose row wasn't drawn, and typing goes on there", async ({
+        page,
+    }) => {
+        const { sheet } = await openLargeClass(page, "E2E315");
+        const row = sheet.getByRole("rowheader", { name: NAMES[56], exact: true });
+        await expect(row).toHaveCount(0);
+        await page.keyboard.press("Control+F");
+        const field = page.getByRole("textbox", { name: "Find a student" });
+        await expect(field).toBeFocused();
+        await field.pressSequentially("student 5");
+        await expect(page.getByText("1 of 10")).toBeVisible();
+        await field.pressSequentially("7");
+        await expect(page.getByText("1 of 1")).toBeVisible();
+        await expect(row).toBeInViewport({ ratio: 0.95 });
+        await page.keyboard.press("Escape");
+        await expect(field).toHaveCount(0);
+        await page.keyboard.type("64");
+        await page.keyboard.press("Enter");
+        await expect.poll(async () => shown(await cellIn(sheet, NAMES[56], TITLES[0]))).toBe("64");
+
+        // Cut and paste, with the browser's own clipboard keys.
+        const cell = await cellIn(sheet, NAMES[56], TITLES[0]);
+        await cell.click();
+        await page.keyboard.press("Control+X");
+        await expect.poll(() => shown(cell)).toBe("");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Control+V");
+        await expect.poll(async () => shown(await cellIn(sheet, NAMES[57], TITLES[0]))).toBe("64");
+    });
 });
 
 test.describe("hiding the class record's bar (T-JM-201)", () => {

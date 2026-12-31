@@ -82,3 +82,21 @@ export function getColumnSegments({ firstColumn, lastColumn }, total, chosen) {
         ),
     ];
 }
+
+// How far past a box's edges ({ left, top, right, bottom }) a point is, each
+// way: 0 inside, negative to the left or above (T-JM-202).
+export function getOvershoot({ x, y }, { left, top, right, bottom }) {
+    const past = (at, low, high) => (at < low ? at - low : at > high ? at - high : 0);
+    return { x: past(x, left, right), y: past(y, top, bottom) };
+}
+
+// How fast the sheet scrolls while something is dragged past its edge, in
+// pixels a frame, by how far past it the mouse is: about eight rows a second
+// just outside, and up to about 45.
+const SLOWEST = 3;
+const FASTEST = 24;
+
+export function dragScrollSpeed(distance) {
+    if (!distance) return 0;
+    return Math.sign(distance) * Math.min(SLOWEST + Math.abs(distance) / 4, FASTEST);
+}

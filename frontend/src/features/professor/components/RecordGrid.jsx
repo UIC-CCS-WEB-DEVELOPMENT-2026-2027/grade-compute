@@ -28,12 +28,15 @@ import { RecordFooter } from "@/features/professor/components/RecordFooter";
 import { RecordHeadings } from "@/features/professor/components/RecordHeadings";
 import { RecordRow } from "@/features/professor/components/RecordRow";
 import { useRecordWindow } from "@/features/professor/hooks/useRecordWindow";
+import { useSheetDrag } from "@/features/professor/hooks/useSheetDrag";
 import {
     FOOTER_ROWS,
     boundsOf,
+    canFillFrom,
     cellId,
     cellKind,
     enterFrom,
+    fillTo,
     firstCell,
     isEditable,
     moveFrom,
@@ -88,7 +91,9 @@ function MenuItems({ items }) {
 // stands beside "Student" (RecordCorner): "toggle", or "save" with Save too.
 // sortBy: the sort the rows were last put in, { by, descending }, or null.
 // read(cell): a cell's text. menuItems(cell) and groupMenu(group): a heading's
-// menu, [{ label, onSelect, destructive, note }]. on…: what the professor did.
+// menu, [{ label, onSelect, destructive, note }]. follow: the chosen cell comes
+// into view while the focus is outside the sheet (Find a student). on…: what the
+// professor did; onFill(cell): the selection's square was dragged to a cell.
 export function RecordGrid({
     termLabel,
     columns,
@@ -104,6 +109,7 @@ export function RecordGrid({
     draft = null,
     typingIn,
     corner = null,
+    follow = false,
     sortBy,
     read,
     menuItems,
@@ -116,13 +122,15 @@ export function RecordGrid({
     onAction,
     onPaste,
     onCopy,
+    onCut,
+    onFill,
 }) {
     const tableRef = useRef(null);
-    const dragging = useRef(false);
     const isTouched = useRef(false); // the last press was a tap
     const committing = useRef(false);
     const tapped = useRef(null);
     const [menu] = useState(createDropdownMenuHandle);
+    const [fillCell, setFillCell] = useState(null); // where the square is dragged to
     const focus = selection?.focus ?? null;
     const first = useMemo(() => firstCell(layout), [layout]);
     const tabStop = focus ?? first;
@@ -147,46 +155,68 @@ export function RecordGrid({
     // Rows of the page above the sheet's own: the groups'.
     const above = columns.depth;
 
-    // The selected block, when it's more than the chosen cell.
-    const bounds = useMemo(
-        () =>
-            selection && !sameCell(selection.anchor, selection.focus)
-                ? boundsOf(layout, selection)
-                : null,
-        [layout, selection],
-    );
+    // The selected block, when it's more than the chosen cell; while the square
+    // is dragged, with what it would fill.
+    const bounds = useMemo(() => {
+        const block =
+            selection && fillCell
+                ? fillTo(layout, selection, fillCell, () => "").selection
+                : selection;
+        return block && !sameCell(block.anchor, block.focus) ? boundsOf(layout, block) : null;
+    }, [layout, selection, fillCell]);
+    // The cell with the square: the selection's last one.
+    const square = useMemo(() => {
+        if (editing || !canFillFrom(layout, selection)) return null;
+        const { bottom, right } = boundsOf(layout, selection);
+        return { row: layout.rows[bottom], column: layout.columns[right].key };
+    }, [layout, selection, editing]);
     const firstFooter = firstStudent + rows.length;
     const isInFooter = focus !== null && FOOTER_ROWS.includes(focus.row);
+
+    const { start: startDrag, isMoving } = useSheetDrag(tableRef, {
+        cellOf,
+        onReach: (mode, cell) => {
+            if (sameCell(mode === "fill" ? fillCell : focus, cell)) return;
+            if (mode === "fill") setFillCell(cell);
+            else choose(cell, true);
+        },
+        onDrop: (mode, cell) => {
+            setFillCell(null);
+            if (mode === "fill" && cell) onFill(cell);
+        },
+    });
 
     // The chosen cell takes the keyboard focus, while the sheet has it.
     useEffect(() => {
         const table = tableRef.current;
         if (!table || editing || !focus) return;
-        if (!table.contains(document.activeElement) && document.activeElement !== document.body) {
-            return;
-        }
+        const active = document.activeElement;
+        const hasFocus = table.contains(active) || active === document.body;
         const cell = table.querySelector(`[data-cell="${cellId(focus)}"]`);
-        if (cell && document.activeElement !== cell) {
-            cell.focus({ preventScroll: true });
-            // Into view past the frozen rows and names (the scroll padding).
-            cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-        }
-    }, [focus, editing]);
+        if (!cell || cell === active || !(hasFocus || follow)) return;
+        if (hasFocus) cell.focus({ preventScroll: true });
+        // Into view past the frozen rows and names (the scroll padding). A drag
+        // scrolls by itself.
+        if (!isMoving()) cell.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }, [focus, editing, follow, isMoving]);
 
-    // Copy and paste reach the sheet through the document: Firefox sends them
+    // Copy, cut and paste reach the sheet through the document: Firefox sends them
     // to the page's body, not to the chosen cell (R1, checked in Chromium,
     // Firefox and WebKit).
     useEffect(() => {
         const inSheet = () => tableRef.current?.contains(document.activeElement);
         const paste = (event) => inSheet() && onPaste(event);
         const copy = (event) => inSheet() && onCopy(event);
+        const cut = (event) => inSheet() && onCut(event);
         document.addEventListener("paste", paste);
         document.addEventListener("copy", copy);
+        document.addEventListener("cut", cut);
         return () => {
             document.removeEventListener("paste", paste);
             document.removeEventListener("copy", copy);
+            document.removeEventListener("cut", cut);
         };
-    }, [onPaste, onCopy]);
+    }, [onPaste, onCopy, onCut]);
 
     // The rows a screen holds under the headings, less one that stays in sight.
     const pageSize = () => {
@@ -351,6 +381,10 @@ export function RecordGrid({
         const cell = cellOf(event.target);
         isTouched.current = event.pointerType === "touch";
         if (event.button !== 0 || !cell) return;
+        if (event.target.closest("[data-fill-corner]")) {
+            startDrag(event, "fill");
+            return;
+        }
         // A press in the text box moves its caret.
         if (editing && sameCell(editing.cell, cell)) return;
         // On a touch screen, tapping the chosen cell again edits it in the
@@ -376,23 +410,12 @@ export function RecordGrid({
         if (kind === "title" && cell.column.startsWith("task:")) onAction("selectColumn", cell);
         else if (kind === "name") onAction("selectRow", cell);
         else choose(cell);
-        dragging.current =
-            event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY } : false;
-    }
-
-    // Dragging selects a block, but only when the mouse itself moves: a click
-    // that scrolls its cell into view slides other cells under it.
-    function handlePointerOver(event) {
-        const start = dragging.current;
-        if (!start || !selection) return;
-        if (event.clientX === start.x && event.clientY === start.y) return;
-        const cell = cellOf(event.target);
-        if (cell && !sameCell(focus, cell)) choose(cell, true);
+        if (event.pointerType === "mouse") startDrag(event, "select");
     }
 
     function handleDoubleClick(event) {
         // Two quick taps: the second already edits the cell in the bar.
-        if (isTouched.current) return;
+        if (isTouched.current || event.target.closest("[data-fill-corner]")) return;
         const cell = cellOf(event.target);
         if (!cell || !isEditable(layout, cell) || sameCell(editing?.cell, cell)) return;
         onStartEdit(cell, read(cell), "edit");
@@ -442,10 +465,6 @@ export function RecordGrid({
                 onKeyDown={handleKeyDown}
                 onPointerDown={handlePointerDown}
                 {...tap}
-                onPointerOver={handlePointerOver}
-                onPointerUp={() => {
-                    dragging.current = false;
-                }}
                 onDoubleClick={handleDoubleClick}
                 onFocus={handleFocus}
             >
@@ -511,6 +530,7 @@ export function RecordGrid({
                                 tabStop={tabStop.row === row.id ? tabStop.column : null}
                                 from={isInBlock ? bounds.left : -1}
                                 to={isInBlock ? bounds.right : -1}
+                                square={square?.row === row.id ? square.column : null}
                                 editor={isFocused ? editor : null}
                                 draft={isFocused ? draft : null}
                             />

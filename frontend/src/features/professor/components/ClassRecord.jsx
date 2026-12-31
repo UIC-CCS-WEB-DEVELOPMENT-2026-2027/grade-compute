@@ -40,9 +40,11 @@ import { ClassPartsMenu } from "@/features/professor/components/ClassPartsMenu";
 import { RecordBar } from "@/features/professor/components/RecordBar";
 import { RecordCorner } from "@/features/professor/components/RecordCorner";
 import { RecordDialogs } from "@/features/professor/components/RecordDialogs";
+import { RecordFind } from "@/features/professor/components/RecordFind";
 import { RecordGrid } from "@/features/professor/components/RecordGrid";
 import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
 import { RecordSummary } from "@/features/professor/components/RecordSummary";
+import { useFindStudent } from "@/features/professor/hooks/useFindStudent";
 import { useRecordRows } from "@/features/professor/hooks/useRecordRows";
 import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
@@ -84,6 +86,8 @@ import {
     columnSelection,
     enterFrom,
     fillTargets,
+    fillTo,
+    firstCell,
     getGridLayout,
     isEditable,
     keepSelection,
@@ -791,6 +795,11 @@ function LoadedRecord({
         [layout, chosen],
     );
     const focus = selection?.focus ?? null;
+    const canFind = isTerm && rows.length > 0;
+    const find = useFindStudent(rows, {
+        onGoTo: goToStudent,
+        onClose: () => focusSheet(sheetRef.current, barRef.current),
+    });
     const columnOf = (key) => layout.columns[layout.columnAt.get(key)];
     // Every student counts in the footer, so it follows right after the score
     // that was typed instead of holding it up (T-JM-200).
@@ -923,6 +932,7 @@ function LoadedRecord({
     function startEdit(cell, text, mode) {
         if (readOnly) return;
         setStatus("");
+        find.close();
         setCellEdit({ cell, text, mode, bar: false });
     }
 
@@ -988,11 +998,41 @@ function LoadedRecord({
         setAnnouncement(direction === "down" ? "Filled down." : "Filled right.");
     }
 
+    // The selection's square was dragged to a cell (T-JM-202). What's typed in
+    // the bar's field and not entered yet is kept with it, as one undo step.
+    function fillToCell(to) {
+        const { selection: filled, changes, folded } = fillTo(layout, selection, to, read);
+        if (folded) setStatus(pasteMessage({ hiddenGroup: folded, leftOver: 0 }, "fill"));
+        if (!changes.length) return;
+        const typed = cellEdit ? [{ cell: cellEdit.cell, value: cellEdit.text }] : [];
+        setCellEdit(null);
+        writeCells([...typed, ...changes]);
+        select(filled);
+        setAnnouncement(`Filled ${plural(changes.length, "cell")}.`);
+    }
+
+    function clearCells(cells) {
+        writeCells(cells.map((cell) => ({ cell, value: "" })));
+    }
+
     function clearSelection() {
         if (!selection) return;
         const { cells } = selectionTargets(layout, selection);
-        writeCells(cells.map((cell) => ({ cell, value: "" })));
+        clearCells(cells);
         setAnnouncement(`Cleared ${plural(cells.length, "cell")}.`);
+    }
+
+    // Find a student came to one (T-JM-202): their cell in the chosen cell's
+    // column, or their first score when no student has a cell there.
+    function goToStudent(id) {
+        const here = { row: id, column: focus?.column };
+        const cell = cellKind(layout, here) ? here : { row: id, column: firstCell(layout).column };
+        setSelections((current) => ({ ...current, [sheet]: { anchor: cell, focus: cell } }));
+    }
+
+    function openFind() {
+        if (cellEdit) commitEdit(null);
+        find.open();
     }
 
     function sortSheet(sort) {
@@ -1148,6 +1188,7 @@ function LoadedRecord({
         }
         const history = historyOf(cell);
         return [
+            ...(readOnly ? [] : [{ label: "Cut", onSelect: cutButton }]),
             copyItem,
             ...(readOnly
                 ? []
@@ -1334,9 +1375,40 @@ function LoadedRecord({
         }
     }
 
+    // Clears onto the changes as they are when it's called, not when it was asked.
+    const later = useStableHandlers({ clearCells });
+
+    // Cut copies and clears at once, as one undo step (spec §11, T-JM-202).
+    function handleCut(event) {
+        if (cellEdit || !selection) return;
+        if (readOnly) {
+            event.preventDefault();
+            setStatus(CLOSED_MESSAGE);
+            return;
+        }
+        handleCopy(event);
+        clearSelection();
+        setAnnouncement(`Cut ${plural(blockSize, "cell")}.`);
+    }
+
+    async function cutButton() {
+        if (!selection) return;
+        if (cellEdit) commitEdit(null);
+        const { cells } = selectionTargets(layout, selection);
+        try {
+            await navigator.clipboard.writeText(tsv());
+        } catch {
+            // Nothing is cleared that wasn't copied.
+            setStatus("This browser didn't let CompUGrade cut. Use Ctrl+X instead.");
+            return;
+        }
+        later.clearCells(cells);
+        setAnnouncement(`Cut ${plural(blockSize, "cell")}.`);
+    }
+
     // Keys for the whole record: undo and redo (except in a field outside the
-    // sheet, which undoes its own typing), Ctrl+S, Ctrl+/, Ctrl+Shift+F, Esc
-    // and F6.
+    // sheet, which undoes its own typing), Ctrl+S, Ctrl+/, Ctrl+F,
+    // Ctrl+Shift+F, Esc and F6.
     function handleRecordKeys(event) {
         const ctrl = event.ctrlKey || event.metaKey;
         const key = event.key.toLowerCase();
@@ -1347,6 +1419,11 @@ function LoadedRecord({
         }
         // Esc from a menu or dialog (drawn outside the record) only closes it.
         const inRecord = event.currentTarget.contains(event.target);
+        if (event.key === "Escape" && inRecord && find.field && !cellEdit) {
+            event.preventDefault();
+            find.field.onClose();
+            return;
+        }
         if (event.key === "Escape" && inRecord && selection && blockSize > 1 && !cellEdit) {
             event.preventDefault();
             select({ anchor: selection.focus, focus: selection.focus });
@@ -1377,6 +1454,12 @@ function LoadedRecord({
         if (key === "f" && event.shiftKey) {
             event.preventDefault();
             toggleBar();
+            return;
+        }
+        // The Summary sheet draws every row, so there the browser's Find works.
+        if (key === "f" && !event.altKey && inRecord && canFind) {
+            event.preventDefault();
+            openFind();
             return;
         }
         const field = event.target.closest?.("input, textarea, select, [contenteditable]");
@@ -1446,7 +1529,9 @@ function LoadedRecord({
         discard,
         undo,
         redo,
+        findStudent: openFind,
         copy: copyButton,
+        cut: cutButton,
         clear: clearSelection,
         fillDown: () => fill("down"),
         fillRight: () => fill("right"),
@@ -1466,21 +1551,26 @@ function LoadedRecord({
     });
     const hasSelection = Boolean(selection);
     const canFill = blockSize > 1;
+    const { inputRef: findRef } = find;
     const cellTools = useMemo(
         () =>
             isTerm
                 ? {
                       hasSelection,
                       canFill,
+                      canFind,
+                      findRef,
                       extendNext,
+                      onFind: act.findStudent,
                       onSelectToHere: act.selectToHere,
                       onCopy: act.copy,
+                      onCut: act.cut,
                       onClear: act.clear,
                       onFillDown: act.fillDown,
                       onFillRight: act.fillRight,
                   }
                 : null,
-        [isTerm, hasSelection, canFill, extendNext, act],
+        [isTerm, hasSelection, canFill, canFind, findRef, extendNext, act],
     );
     const shortcuts = useMemo(
         () => ({ open: shortcutsOpen, onOpenChange: setShortcutsOpen }),
@@ -1511,6 +1601,7 @@ function LoadedRecord({
                 value={sheet}
                 onValueChange={(value) => {
                     if (cellEdit) commitEdit(null);
+                    find.close();
                     onSheetChange(value);
                 }}
                 className="min-h-0 flex-1 gap-1"
@@ -1539,13 +1630,15 @@ function LoadedRecord({
                                       selectedCount: blockSize,
                                       stats,
                                       changes: barCell ? historyOf(barCell) : 0,
-                                      onChange: (text) =>
+                                      onChange: (text) => {
+                                          find.close();
                                           setCellEdit({
                                               cell: barCell,
                                               text,
                                               mode: "edit",
                                               bar: true,
-                                          }),
+                                          });
+                                      },
                                       onEnter: (shift) =>
                                           commitEdit(enterFrom(layout, barCell, { shift })),
                                       onEscape: () => setCellEdit(null),
@@ -1593,6 +1686,7 @@ function LoadedRecord({
                                 onToggle={act.toggleBar}
                             />
                         )}
+                        {isTerm && find.field && <RecordFind {...find.field} />}
                         <div ref={sheetRef} className="flex min-h-0 flex-1 flex-col">
                             {terms.map((term) => (
                                 <TabsContent
@@ -1661,6 +1755,7 @@ function LoadedRecord({
                                                                 : "toggle"
                                                             : null
                                                     }
+                                                    follow={find.field !== null}
                                                     sortBy={sorts[sheet] ?? null}
                                                     read={read}
                                                     menuItems={menuItems}
@@ -1678,6 +1773,8 @@ function LoadedRecord({
                                                     onAction={handleAction}
                                                     onPaste={handlePaste}
                                                     onCopy={handleCopy}
+                                                    onCut={handleCut}
+                                                    onFill={fillToCell}
                                                 />
                                             </ContextMenuTrigger>
                                             {menuCell && (

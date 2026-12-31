@@ -8,11 +8,13 @@ import {
     allSelection,
     blockOf,
     boundsOf,
+    canFillFrom,
     cellId,
     cellKind,
     columnSelection,
     enterFrom,
     fillTargets,
+    fillTo,
     firstCell,
     getGridLayout,
     isEditable,
@@ -333,5 +335,103 @@ describe("the selection", () => {
             read,
         );
         expect(right.map((change) => change.cell.column)).toEqual(["task:2", "task:3"]);
+    });
+});
+
+describe("filling by dragging the selection's square (T-JM-202)", () => {
+    // Three students' scores in Lab 1, and what each cell holds.
+    const TEXTS = { "10|task:1": "17", "11|task:1": "18", "10|task:2": "25", "10|session:7": "0" };
+    const read = (at) => TEXTS[cellId(at)] ?? "";
+    const one = (at) => ({ anchor: at, focus: at });
+    const filled = ({ changes }) => changes.map(({ cell: at, value }) => [cellId(at), value]);
+
+    it("repeats one score down, never counting up, and ends at the last student", () => {
+        const result = fillTo(LAYOUT, one(cell(10, "task:1")), cell("rate", "task:1"), read);
+        expect(filled(result)).toEqual([
+            ["11|task:1", "17"],
+            ["12|task:1", "17"],
+        ]);
+        expect(result.selection).toEqual({
+            anchor: cell(10, "task:1"),
+            focus: cell(12, "task:1"),
+        });
+    });
+
+    it("repeats a block's rows in turn, whichever corner was chosen first", () => {
+        const tall = getGridLayout({
+            columns: getSheetColumns(RULE, getRecordTasks(TASKS, EMPTY_EDITS), "prelim"),
+            sessions: null,
+            rowIds: [10, 11, 12, 13, 14, 15],
+            itemsBelow: false,
+            withOutcomes: false,
+        });
+        const block = { anchor: cell(11, "task:1"), focus: cell(10, "task:1") };
+        const result = fillTo(tall, block, cell(15, "task:1"), read);
+        expect(result.changes.map((change) => change.value)).toEqual(["17", "18", "17", "18"]);
+        expect(result.selection).toEqual({
+            anchor: cell(10, "task:1"),
+            focus: cell(15, "task:1"),
+        });
+    });
+
+    it("goes right over the + columns, and never puts a score in a date", () => {
+        const right = fillTo(LAYOUT, one(cell(10, "task:1")), cell(10, "session:7"), read);
+        expect(filled(right)).toEqual([
+            ["10|task:2", "17"],
+            ["10|task:3", "17"],
+        ]);
+        const pair = { anchor: cell(10, "task:1"), focus: cell(10, "task:2") };
+        expect(filled(fillTo(LAYOUT, pair, cell(10, "task:3"), read))).toEqual([
+            ["10|task:3", "17"],
+        ]);
+    });
+
+    it("goes the way it was dragged further, and nowhere when dragged back", () => {
+        const from = one(cell(10, "task:1"));
+        const down = fillTo(LAYOUT, from, cell(12, "task:2"), read);
+        expect(down.selection.focus).toEqual(cell(12, "task:1"));
+        const back = one(cell(11, "task:2"));
+        expect(fillTo(LAYOUT, back, cell(10, "task:1"), read)).toEqual({
+            selection: back,
+            changes: [],
+            folded: null,
+        });
+    });
+
+    it("changes nothing when it would reach a collapsed group, and names it", () => {
+        const layout = layoutOf({ collapsed: new Set(["exam"]) });
+        const from = one(cell(10, "task:1"));
+        expect(fillTo(layout, from, cell(10, "computed:0"), read)).toEqual({
+            selection: from,
+            changes: [],
+            folded: "Exam",
+        });
+        const across = { anchor: cell(10, "task:1"), focus: cell(10, "session:7") };
+        expect(fillTo(layout, across, cell(12, "session:7"), read).folded).toBe("Exam");
+    });
+
+    it("leaves a deleted task's cells as they are", () => {
+        const edits = { ...EMPTY_EDITS, deletedTasks: { 2: true } };
+        const layout = layoutOf({ edits });
+        const result = fillTo(layout, one(cell(10, "task:1")), cell(10, "task:3"), read);
+        expect(filled(result)).toEqual([["10|task:3", "17"]]);
+    });
+
+    it("starts only from a student's scores or marks that can be changed", () => {
+        expect(canFillFrom(LAYOUT, one(cell(10, "task:1")))).toBe(true);
+        expect(canFillFrom(LAYOUT, one(cell(10, "session:7")))).toBe(true);
+        for (const at of [
+            cell(10, "name"),
+            cell(10, "computed:0"),
+            cell(10, "absences"),
+            cell("title", "task:1"),
+            cell("items", "task:1"),
+        ]) {
+            expect(canFillFrom(LAYOUT, one(at))).toBe(false);
+        }
+        const withHeading = { anchor: cell("title", "task:1"), focus: cell(10, "task:1") };
+        expect(canFillFrom(LAYOUT, withHeading)).toBe(false);
+        expect(canFillFrom({ ...LAYOUT, readOnly: true }, one(cell(10, "task:1")))).toBe(false);
+        expect(canFillFrom(LAYOUT, null)).toBe(false);
     });
 });

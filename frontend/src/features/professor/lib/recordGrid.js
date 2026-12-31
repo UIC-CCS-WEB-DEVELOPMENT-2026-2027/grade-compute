@@ -388,3 +388,79 @@ export function fillTargets(layout, selection, direction, read) {
     });
     return changes;
 }
+
+const isFilled = (kind) => kind === "score" || kind === "mark";
+
+// Whether the selection's square can be dragged to fill from it (T-JM-202):
+// only students' rows, ending at a score or a mark that can be changed.
+export function canFillFrom(layout, selection) {
+    if (!selection || layout.readOnly) return false;
+    const { top, bottom, right } = boundsOf(layout, selection);
+    return (
+        isStudent(layout.rows[top]) &&
+        isStudent(layout.rows[bottom]) &&
+        isFilled(cellKind(layout, cellAt(layout, bottom, right)))
+    );
+}
+
+// Dragging the selection's square to a cell (T-JM-202): the selection's values
+// repeated down or right, whichever way it was dragged further. As with
+// pasting, the + columns aren't counted, and nothing is filled when a collapsed
+// group is in the way (folded: its name). Returns { selection, changes, folded }:
+// the block with what was filled, and [{ cell, value }].
+export function fillTo(layout, selection, to, read) {
+    const { top, bottom, left, right } = boundsOf(layout, selection);
+    const target = position(layout, to);
+    const down = target.r - bottom;
+    const across = target.c - right;
+    const nothing = { selection, changes: [], folded: null };
+    if (down <= 0 && across <= 0) return nothing;
+
+    const isDown = down >= across;
+    const end = isDown ? right : target.c;
+    const fold = layout.columns
+        .slice(left, end + 1)
+        .find((column) => column.kind === "folded" && column.source);
+    if (fold) return { ...nothing, folded: fold.source.leafName };
+
+    const changes = [];
+    const repeat = (from, cell) => {
+        const kind = cellKind(layout, cell);
+        if (isFilled(kind) && kind === cellKind(layout, from)) {
+            changes.push({ cell, value: read(from) });
+        }
+    };
+    if (isDown) {
+        const last = Math.min(target.r, layout.rows.findLastIndex(isStudent));
+        const height = bottom - top + 1;
+        for (let r = bottom + 1; r <= last; r += 1) {
+            for (let c = left; c <= right; c += 1) {
+                repeat(cellAt(layout, top + ((r - top) % height), c), cellAt(layout, r, c));
+            }
+        }
+    } else {
+        const holds = (c) => ["task", "session"].includes(layout.columns[c].kind);
+        const places = layout.columns.map((_, c) => c).filter(holds);
+        const sources = places.filter((c) => c >= left && c <= right);
+        const targets = places.filter((c) => c > right && c <= target.c);
+        for (let r = top; r <= bottom; r += 1) {
+            targets.forEach((c, index) =>
+                repeat(cellAt(layout, r, sources[index % sources.length]), cellAt(layout, r, c)),
+            );
+        }
+    }
+    if (!changes.length) return nothing;
+    const reached = changes.map(({ cell }) => position(layout, cell));
+    return {
+        selection: {
+            anchor: cellAt(layout, top, left),
+            focus: cellAt(
+                layout,
+                Math.max(bottom, ...reached.map(({ r }) => r)),
+                Math.max(right, ...reached.map(({ c }) => c)),
+            ),
+        },
+        changes,
+        folded: null,
+    };
+}
