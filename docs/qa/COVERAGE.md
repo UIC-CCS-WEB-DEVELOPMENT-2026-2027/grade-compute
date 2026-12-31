@@ -27,7 +27,7 @@ written against the built screens (T-JM-78).
 | F11 Historical analytics: a subject's term history, the all-subjects chart, the plan line | QA-18, QA-44, QA-47 |
 | F12 Target-reached celebration | QA-36 |
 | F13 Navigation: sidebar (open, minimised, Ctrl/⌘+B), phone menu, subject list, header | QA-37 (phone), QA-65 (a professor's and a parent's, gated), every task (the sidebar's subject list) |
-| F14 Settings: profile, account details, photo, parents and guardians, password, sessions, notifications, display, download, delete my account, log out | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-42, QA-37, QA-50, QA-52, QA-1 (log out) |
+| F14 Settings: profile, account details, photo, parents and guardians, password, sessions, display, download, delete my account, log out | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-37, QA-50, QA-52, QA-1 (log out) |
 | F15 Stored-data upgrade | Removed (T-JM-6): nothing to test |
 | F16 Subject emoji and accent colour | `[PLANNED]`: nothing to test |
 | F17 Gauges | QA-36, QA-37 |
@@ -110,7 +110,7 @@ written against the built screens (T-JM-78).
 | "Confirm your email": Send code, the code, Wrong email? | QA-68, QA-69; what it says to a professor and a parent QA-70 (gated) |
 | Settings' Display: Easier reading, Simple view | QA-37, QA-58, QA-62 |
 | Simple view: its menu, Home's one button, Open, Add a subject, I don't have a code, Save my score, Add my own task, the goals and Another number, Try another goal | QA-58 to QA-61 |
-| Settings: Account edit and photo, Parents and guardians (guardian details, link code, Allow, Decline, Remove), Security (password, sessions), Notifications, Display, Download, Delete my account | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-42, QA-37, QA-50, QA-52 |
+| Settings: Account edit and photo, Parents and guardians (guardian details, link code, Allow, Decline, Remove), Security (password, sessions), Display, Download, Delete my account | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-37, QA-50, QA-52 |
 | Professor's classes: semester picker, New class form, class code (Copy, New code, Turn off), Class settings (Save changes, the rule-change question, Delete class) | QA-16, QA-17, QA-21 (gated) |
 | Professor's Students tab: Add student, the missing-tasks list per student, Remove with its confirmation | QA-22 (gated) |
 | Professor's Class record tab: the toolbar (Save <n> changes with the reason, Discard changes with its question, Undo, Redo, the cell tools, Keyboard shortcuts, View with the Number of items choice, Full screen), the class menu in full screen, the cell bar (and its Changes), the sheet tabs at the bottom (each term and Summary, with the cells to fix), the status bar's messages and Count, Sum and Average, the title, items and score cells, the + columns, headings' menus (Edit details, Delete task, Restore task, Hide and Show, sorting), a cell's right-click menu, paste | QA-16, QA-20, QA-23 to QA-28 (gated) |

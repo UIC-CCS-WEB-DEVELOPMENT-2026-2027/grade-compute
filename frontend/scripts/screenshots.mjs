@@ -123,13 +123,11 @@ const SCREENS = [
     { name: "grade-rules", url: "/student/rules" },
     { name: "rule-detail", url: "{rule}" },
     { name: "rule-new", url: "/student/rules/new" },
-    ...["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"].map(
-        (section) => ({
-            name: `settings-${section.toLowerCase().replace(/\s+/g, "-")}`,
-            url: "/settings",
-            action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
-        }),
-    ),
+    ...["Profile", "Account", "Security", "Display", "Account Actions"].map((section) => ({
+        name: `settings-${section.toLowerCase().replace(/\s+/g, "-")}`,
+        url: "/settings",
+        action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
+    })),
     { name: "help", url: "/help" },
     ...[
         ["home", "/student/dashboard"],

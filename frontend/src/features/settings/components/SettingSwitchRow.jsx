@@ -1,5 +1,5 @@
 // A Settings row with a switch: the setting's name and a line about it, and
-// the switch with its On or Off. Used by Notifications and Display.
+// the switch with its On or Off. Used by Display.
 import { Switch } from "@/components/ui/switch";
 import { SettingText } from "./SettingText";
 

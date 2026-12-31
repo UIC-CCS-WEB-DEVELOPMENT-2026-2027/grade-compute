@@ -239,7 +239,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| L1 | Open Settings | The page shell (sidebar, header, footer), the "Settings" heading, and tabs for Profile, Account, Security, Notifications, Display and Account Actions |
+| L1 | Open Settings | The page shell (sidebar, header, footer), the "Settings" heading, and tabs for Profile, Account, Security, Display and Account Actions |
 | L2 | Profile | Read-only details from the account |
 | L3 | Account: change a field and save | "Account details updated." Kept after a reload. The email is read-only (it's the sign-in name) |
 | L4 | Account: upload a GIF, then a PNG | "Please choose a JPG, JPEG, or PNG image." The PNG is cropped to a square: "Profile picture saved." |
@@ -248,7 +248,6 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L7 | Security › Password: a valid change | "Your password was changed successfully.", and your other sessions are signed out |
 | L8 | Security › Login Activity | Lists your real sessions (browser, device, last active, this one marked). Signing out one, or all the others, removes them |
 | L9 | Security › Two-factor | Not offered: marked as planned |
-| L10 | Notifications: toggle, then reload | Saved at once; kept after the reload |
 | L11 | Display: turn Easier reading on, then reload | Wider letter, word and line spacing everywhere (headings about half as much). Kept after the reload, and applied before the first screen draws |
 | L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
