@@ -540,3 +540,5 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
 - **2026-12-31:** `spec/privacy-notice.md`: the notice says who runs CompUGrade and where to write (T-JM-128, owner approved).
 - **2026-12-31:** `spec/api.md` §3 and §5.1, `spec/data-model.md` §5 and `spec/privacy-notice.md`: the limit per IP address, the day an account is deleted, the 409 answers, and how long an account nobody agreed to is kept (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: the date the notice goes live (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: who runs CompUGrade, until the school and the data protection officer have answered (T-JM-128, owner approved).

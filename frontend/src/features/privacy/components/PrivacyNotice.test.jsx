@@ -23,10 +23,11 @@ describe("the Privacy Notice", () => {
         expect(screen.getByText("Your professors:").tagName).toBe("STRONG");
     });
 
-    it("marks what is still to be filled in: only the date", () => {
+    it("has the day it went live, and nothing left to fill in", () => {
         const { container } = render(<PrivacyNotice />);
-        const marks = [...container.querySelectorAll("mark")].map((mark) => mark.textContent);
-        expect(marks).toEqual(["[date it goes live]"]);
+        screen.getByText("Version 1, December 31, 2026");
+        expect(container.querySelectorAll("mark")).toHaveLength(0);
+        expect(container.textContent).not.toMatch(/[[\]]/);
     });
 });
 

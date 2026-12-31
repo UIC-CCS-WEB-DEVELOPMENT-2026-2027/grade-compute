@@ -1,6 +1,6 @@
 # Privacy Notice
 
-Version 1, [date it goes live]
+Version 1, December 31, 2026
 
 **In short**
 
@@ -11,8 +11,8 @@ Version 1, [date it goes live]
 - We don't sell your data or show ads.
 - You can download your data or delete your account at any time, in Settings.
 
-**Who runs CompUGrade.** CompUGrade is a student project run by the CompUGrade dev team, students of the
-University of the Immaculate Conception. Questions or requests about your data: privacy@junmm.me.
+**Who runs CompUGrade.** CompUGrade is a student project run by the CompUGrade dev team. Questions
+or requests about your data: privacy@junmm.me.
 
 **What we keep**
 
