@@ -4,15 +4,10 @@ import { formatGrade } from "@/lib/format";
 const joinNames = (names) => new Intl.ListFormat("en").format(names);
 const labels = (terms) => terms.map((term) => term.label);
 
-// "The most you can still get in Midterm is 80%, so Finals needs more.", or
-// "" when every open term can reach the average.
-function describeShortTerms(open) {
-    const short = open.filter((term) => term.short);
-    if (!short.length) return "";
-    const most = joinNames(short.map((term) => `in ${term.label} is ${formatGrade(term.best)}`));
-    const others = labels(open.filter((term) => !term.short));
-    const need = others.length > 1 ? "need" : "needs";
-    return ` The most you can still get ${most}, so ${joinNames(others)} ${need} more.`;
+// "96% in Finals" or "an average of 87.5% in Midterm and Finals".
+function describeNeeded(required, terms) {
+    const average = terms.length > 1 ? "an average of " : "";
+    return `${average}${formatGrade(required)} in ${joinNames(labels(terms))}`;
 }
 
 export function describeCoursePlan({ status, goal, required, final, best, terms }) {
@@ -26,8 +21,15 @@ export function describeCoursePlan({ status, goal, required, final, best, terms 
         return `${formatGrade(goal)} is out of reach. The highest final grade you can still get is ${formatGrade(best)}.`;
     }
     const open = terms.filter((term) => !term.done);
-    if (open.length === 1) return `You need ${formatGrade(required)} in ${open[0].label}.`;
-    return `You need an average of ${formatGrade(required)} in ${joinNames(labels(open))}.${describeShortTerms(open)}`;
+    const short = open.filter((term) => term.short);
+    const needed = describeNeeded(
+        required,
+        open.filter((term) => !term.short),
+    );
+    if (!short.length) return `You need ${needed}.`;
+    // A term that can't reach the average needs all it can still get.
+    const most = joinNames(short.map((term) => `${formatGrade(term.required)} in ${term.label}`));
+    return `You need ${most}, the most you can still get there, and ${needed}.`;
 }
 
 // How a term stands: "80% done", "60% so far" or "No scores yet".
