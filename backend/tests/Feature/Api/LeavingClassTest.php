@@ -304,6 +304,6 @@ it('deletes an old account with everything, or changes nothing', function () {
     $own = SchoolClass::factory()->create(['created_by' => $this->student->id]);
     User::deleting(fn () => throw new RuntimeException('The database stopped.'));
 
-    expect(fn () => $this->student->prune())->toThrow(RuntimeException::class);
+    expect(fn () => $this->student->deleteWithRecords())->toThrow(RuntimeException::class);
     expect($own->fresh())->not->toBeNull()->and(DeletedStudentAccount::count())->toBe(0);
 });

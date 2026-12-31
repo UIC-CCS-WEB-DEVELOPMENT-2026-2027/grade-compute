@@ -28,8 +28,9 @@ answered.
 
 - enter their guardian details: name, relationship (for example Mother, Guardian) and email, for
   each parent or guardian (the guardian details way uses them)
-- press "Create a link code". The code (8 letters and digits) is shown once, with when
-  it expires (48 hours later). A new code replaces the old one
+- press "Create a link". It shows, once, a QR code, the link with **Copy link**, and the link code (8
+  letters and digits) for typing, with when they expire (48 hours later). All three are the same code:
+  it works once, and a new one replaces it
 - see each link and request: the parent's name and email, and whether it is waiting for them or
   linked
 
@@ -40,8 +41,13 @@ the API's own messages:
 
 | Way | Line | Fields |
 | --- | --- | --- |
-| **Link code** | "Ask the student to create a link code in their CompUGrade settings and give it to you." | **Relationship**, **Link code** |
+| **Link code** | "Ask the student to create a link in their CompUGrade settings. Open it, or type its code here." | **Relationship**, **Link code** |
 | **Guardian details** | "Use the student's student number, and your name and email exactly as the student entered them in their guardian details." | **Relationship**, **Student number**, **Your full name**, **Your email** |
+
+**A student's link** (`/link`) fills in the code. Someone signed out registers, with Parent already
+chosen, or logs in, and then finds "Link a student" with the code in it. A signed-in parent goes
+straight there. Any other account sees "This link is for a parent's account. Log out, then open it
+again." The code stays in the browser: it follows the # in the address, so no server or log sees it.
 
 - **A link code** that is wrong, expired or used: "This code isn't valid. Ask the student for a new
   one." A used code stops working.
@@ -70,7 +76,8 @@ the API's own messages:
 
 1. **The student agrees.** Making a link code and giving it to the parent is the student's
    agreement, so a right code links at once. A request made with the guardian details waits for the
-   student, in Settings, "Parents and guardians": "*Name* asks to see your official grades as your
+   student. A notice above their subjects, in both views, says so, with **Review**, which opens
+   Settings, "Parents and guardians": "*Name* asks to see your official grades as your
    *relationship*.", with **Allow** and **Decline**. **Allow** links them at once. **Decline** ends
    the request, and the parent sees "This request wasn't approved."; only a link code works after that.
 2. **Once linked**, the parent sees the student, and the student sees the parent under "Parents
@@ -171,6 +178,8 @@ in Simple view it uses the grade shown on the card (F29).
 | --- | --- |
 | `/parent` | Linked students, and "Link a student" |
 | `/parent/students/:studentId` | One student's subjects, and a subject's official grades |
+| `/link` | A student's link; opens registration, Log In or Students |
+| `/stop-emails` | Stops the weekly email, without signing in |
 | `/settings` | Settings (F14) |
 | `/help` | Help (F30) |
 
@@ -182,7 +191,31 @@ with the wording in §2 to §4.
 
 ## 7. Not in this version
 
-- email or SMS summaries and alerts when grades are posted or drop below a threshold
-  (`SPEC.md` §8)
+- texts (SMS), and alerts when a grade drops below a threshold (`SPEC.md` §8)
 - messages to professors
 - a parent account kept only on the device, with no registration (T-JM-126)
+
+## 8. Weekly email — `[BUILT]` (T-JM-196)
+
+Where the site can send emails (`SPEC.md` §6), a parent gets one email a week when there are new
+official scores, if the student agreed.
+
+- **The student decides** when creating a link and when pressing **Allow**: "What can this parent
+  get?", with **Grades, and a weekly email when there are new scores** and **Grades only**. Neither is
+  chosen in advance; without an answer: "Choose what this parent can get." Later, a **Weekly email**
+  switch beside each linked parent changes it. Links made before this start with it off.
+- **The parent** gets the emails without doing anything, and is told when linking: "We'll email you
+  once a week when there are new scores. You can turn this off in Settings." Settings, Notifications
+  has one switch, "Weekly email about new scores", names any linked student who hasn't agreed, and
+  says when the parent still has to confirm their email.
+- **The email:** "New scores in CompUGrade": "New scores were posted for a student you follow. Sign in
+  to see them.", with **See the scores** and **Stop these emails**. It never has a name, a subject or a
+  grade. One email covers all of a parent's students.
+- **Stop these emails** opens `/stop-emails`, which works without signing in and asks once: "Stop the
+  weekly emails?", with **Stop them**. Then: "You won't get these emails any more. You can turn them on
+  again in Settings."
+- **When:** at most once every 7 days, when an official score in the current semester was first entered
+  since the last email and since the student agreed, within the last 14 days. A corrected score or a
+  released grade sends nothing. A deactivated student or parent, an unconfirmed email and a removed
+  link send nothing.
+- At most 50 are sent a day on a site; the parents who waited longest are first.

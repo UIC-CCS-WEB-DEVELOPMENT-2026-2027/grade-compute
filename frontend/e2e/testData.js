@@ -100,6 +100,31 @@ export function createStudents(names) {
     return students.map(({ email }) => email);
 }
 
+// A student whose account is from before the Privacy Notice (F31). Returns their email.
+export function createStudentWithoutConsent(name) {
+    const email = createStudent(name);
+    runPhp(`
+        App\\Models\\User::where('email', ${php(email)})->firstOrFail()
+            ->forceFill(['privacy_accepted_at' => null, 'privacy_notice_version' => null])->save();
+        echo json_encode(['ok' => true]);
+    `);
+    return email;
+}
+
+// Asks a parent to agree for the student, as choosing "Under 18" does (F31), and
+// returns the emailed link's path. The API has no email key here, so the form can't.
+export function askParentToAgree(studentEmail, parentEmail) {
+    const { url } = runPhp(`
+        Illuminate\\Support\\Facades\\Mail::fake();
+        $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
+        App\\Support\\ParentConsent::ask($student, ${php(parentEmail)});
+        $mail = Illuminate\\Support\\Facades\\Mail::sent(App\\Mail\\ParentConsentMail::class)->first();
+        echo json_encode(['url' => $mail->url]);
+    `);
+    const { pathname, hash } = new URL(url);
+    return pathname + hash;
+}
+
 // PHP that adds Prelim tasks ([title, maxScore, score], in $rows) under the
 // first criterion of $rule to $class: the professor's, or with $enrolment the
 // student's own, with their self-reported scores.
@@ -360,7 +385,7 @@ export function createGuardianDetails(studentEmail, { name, email, number }) {
     `);
 }
 
-// The student's link code (spec/roles/parent.md §2), as "Create a link code"
+// The student's link code (spec/roles/parent.md §2), as "Create a link"
 // makes it. Returns { code }.
 export function createLinkCode(studentEmail) {
     return runPhp(`

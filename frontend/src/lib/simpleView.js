@@ -92,9 +92,24 @@ function toStep(kind, enrolment = null) {
     };
 }
 
-// The one thing to do next on Home, the first that applies (F29). enrolments:
-// the current semester's.
-export function getNextStep(enrolments) {
+// How getNextStep reads a subject, as { grade, status }: by the grade Simple
+// view shows, or by its row in Standard's subjects table (getEnrolledSubjects),
+// whose status follows the expected grade, and the final one once released.
+function readShown(enrolment) {
+    return { grade: getShownGrade(enrolment).grade, status: getShownStatus(enrolment).key };
+}
+
+export function readTableRows(rows) {
+    const byId = new Map(rows.map((row) => [row.enrolmentId, row]));
+    return ({ id }) => {
+        const { stage, expectedGrade, officialGrade, status } = byId.get(id);
+        return { grade: stage === "entering" ? expectedGrade : officialGrade, status };
+    };
+}
+
+// The one thing to do next, the first that applies: on Simple view's Home (F29)
+// and Standard's Dashboard (F2). enrolments: the current semester's.
+export function getNextStep(enrolments, read = readShown) {
     if (enrolments.length === 0) return toStep("addSubject");
 
     const review = enrolments.find((item) => getGradeStage(item) === "review");
@@ -102,14 +117,14 @@ export function getNextStep(enrolments) {
 
     const open = enrolments.filter((item) => getClosedMessage(item) === null);
     const [lowest] = open
-        .filter((item) => getShownStatus(item).key === "below")
-        .sort((a, b) => getShownGrade(a).grade - getShownGrade(b).grade);
+        .filter((item) => read(item).status === "below")
+        .sort((a, b) => read(a).grade - read(b).grade);
     if (lowest) return toStep("needsHelp", lowest);
 
     // Nothing can be typed in a closed subject, or in one whose rule can't be
     // read, so only another one asks.
     const scorable = open.find((item) => !item.ruleProblem);
-    if (scorable && enrolments.every((item) => getShownGrade(item).grade === null)) {
+    if (scorable && enrolments.every((item) => read(item).grade === null)) {
         return toStep("addScore", scorable);
     }
     return toStep(open.length === 0 ? "done" : "planGoal");

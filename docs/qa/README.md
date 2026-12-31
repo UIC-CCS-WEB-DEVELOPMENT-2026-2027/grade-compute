@@ -45,7 +45,7 @@ change made by a task with other roles (marked "role" below) is part of the term
 who test all of that task's roles, and their professor's classes and rules are rebuilt with it: the others never got the task, so their checkpoints leave it
 out. A task names the last checkpoint before it, a role one included, so restoring it gives every
 tester the term as far as they got. Account settings that no later task
-depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
+depends on (the photo, the password, Easier reading) aren't part of any checkpoint
 and stay as they are. Neither is Simple view: each task that needs it says to turn it on first.
 
 The class-record tasks that need a full class (marked "needs qa:roster" in `COVERAGE.md`) use 40

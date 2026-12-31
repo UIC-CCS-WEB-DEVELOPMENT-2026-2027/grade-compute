@@ -2,7 +2,7 @@
 // The parent's calls (spec/api.md §5.7, T-JM-76).
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { fetchStudentSubjects, requestParentLink } from "./parent.js";
+import { fetchStudentSubjects, requestParentLink, stopWeeklyEmails } from "./parent.js";
 
 describe("parent service (T-JM-76)", () => {
     it("sends a request and returns it", async () => {
@@ -17,6 +17,14 @@ describe("parent service (T-JM-76)", () => {
             relationship: "Mother",
             code: "ABCD2345",
         });
+    });
+
+    it("stops the weekly emails without an account, and never signs anyone out", async () => {
+        const server = fakeApi({ "POST /parent-emails/stop": () => ({ status: 204 }) });
+        await stopWeeklyEmails("5-abc");
+        const [call] = server.callsTo("POST", "/parent-emails/stop");
+        expect(call.body).toEqual({ token: "5-abc" });
+        expect(call.config.skipSessionRedirect).toBe(true);
     });
 
     it("reads a linked student's subjects for a semester", async () => {

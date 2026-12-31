@@ -61,6 +61,21 @@ class Enrolment extends Model
         $query->withoutGlobalScope(self::CURRENT);
     }
 
+    /**
+     * The official subjects of a semester: a professor's classes, as a parent sees them
+     * (spec/roles/parent.md §4).
+     *
+     * @param  Builder<Enrolment>  $query
+     * @param  array{semester: string, academicYear: string}  $semester
+     */
+    public function scopeOfficialIn(Builder $query, array $semester): void
+    {
+        $query->whereHas('schoolClass', fn (Builder $class) => $class
+            ->whereNotNull('professor_id')
+            ->where('semester', $semester['semester'])
+            ->where('academic_year', $semester['academicYear']));
+    }
+
     /** The student left the class or was removed from it. */
     public function hasEnded(): bool
     {

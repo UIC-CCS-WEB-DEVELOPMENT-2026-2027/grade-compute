@@ -20,8 +20,8 @@ professor works only on their own classes.
   professor has already work as before.
 - **Verification** (T-JM-171): with the school's professor code, when registering or in Settings
   (`SPEC.md` §6, F1, F14).
-- **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions,
-  notifications. A professor's profile has no student number or year level.
+- **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions.
+  A professor's profile has no student number or year level.
 
 ## 2. Classes (`/professor/classes`) — `[BUILT]` (T-JM-65)
 
@@ -612,7 +612,8 @@ follows F23's empty-state and "couldn't load" pattern, with the wording in §2 t
 ## 14. Not in this version
 
 - importing a whole school's records at once (`SPEC.md` §8)
-- notifying students or parents when scores are posted (`SPEC.md` §8)
+- notifying students or parents as soon as scores are posted (`SPEC.md` §2). A parent can get one
+  email a week (`spec/roles/parent.md` §8)
 - several professors on one class
 
 ## 15. Final grades — `[BUILT]` (T-JM-120)
