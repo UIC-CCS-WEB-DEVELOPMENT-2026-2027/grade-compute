@@ -1,7 +1,7 @@
 # Privacy Notice and consent, with a parent for students under 18 (T-JM-128)
 
 **Status:** approved by the owner on 2026-12-30: the design, the notice's wording (§6) and the spec text
-(§7, both approvals). Still needed before it goes live: §8. The build is planned in
+(§7, both approvals). Still open: §8. The build is planned in
 [consent-plan.md](consent-plan.md).
 
 ## 1. Why
@@ -125,12 +125,11 @@ Checking would need an ID or a birth date, which is more data than the app needs
 
 ## 6. The Privacy Notice, version 1
 
-Wording for approval. It becomes `spec/privacy-notice.md`, and `/privacy` shows the same words. The two
-parts in *italics* need the owner.
+Wording for approval. It becomes `spec/privacy-notice.md`, and `/privacy` shows the same words.
 
 > # Privacy Notice
 >
-> Version 1, *date it goes live*
+> Version 1, December 31, 2026
 >
 > **In short**
 >
@@ -141,8 +140,8 @@ parts in *italics* need the owner.
 > - We don't sell your data or show ads.
 > - You can download your data or delete your account at any time, in Settings.
 >
-> **Who runs CompUGrade.** CompUGrade is a student project run by the CompUGrade dev team, students of the
-> University of the Immaculate Conception. Questions or requests about your data: privacy@junmm.me.
+> **Who runs CompUGrade.** CompUGrade is a student project run by the CompUGrade dev team. Questions
+> or requests about your data: privacy@junmm.me.
 >
 > **What we keep**
 >
@@ -304,6 +303,10 @@ Notice themselves (T-JM-128). Null for a student under 18, and until an account 
 
 ## 8. Needed from the owner
 
-1. The date the notice shows. The name and email were given on 2026-12-31. Before it goes live, the
-   address must forward to an inbox somebody reads, and the school must agree to be named.
-2. Before real students use it: the points marked † with the data protection officer.
+The owner decided on 2026-12-31 that the notice goes live that day, before these are settled:
+
+1. `privacy@junmm.me` must forward to an inbox somebody reads. The owner sets it up after the release.
+2. The school hasn't agreed to be named, so the notice leaves it out.
+3. The points marked † with the data protection officer, and whether a team name is enough to say who
+   runs CompUGrade. Naming a person or the school later may be a change that matters: then the notice
+   gets a new version, and everyone is asked again.

@@ -2,7 +2,7 @@
 // The Dashboard through the API: the current semester, the subjects with
 // their loading and couldn't-load states, its empty states (F23, F2a;
 // T-JM-20), and adding a subject.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
@@ -11,6 +11,7 @@ import {
     makeApiEnrolments,
     studentRoutes,
     withCriteria,
+    withGradeStatus,
 } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
@@ -89,6 +90,100 @@ describe("the current semester's subjects", () => {
         fail = false;
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
         expect(await screen.findByRole("link", { name: "Open IT101" })).toBeTruthy();
+    });
+});
+
+// One card above the grade history, with one thing to do (F2, T-JM-190).
+describe("your next step", () => {
+    const card = () => screen.findByRole("region", { name: "Your next step" });
+    const show = (enrolments) => renderPage(studentRoutes({ enrolments }));
+    // Every prelim task of the subject at this official score out of its maximum.
+    const scored = (enrolment, share) => {
+        for (const task of Object.values(enrolment.grades.prelim).flat()) {
+            task.officialScore = task.maxScore * share;
+        }
+        return enrolment;
+    };
+    const unscored = (enrolment) => ({
+        ...enrolment,
+        grades: { prelim: {}, midterm: {}, finals: {} },
+    });
+
+    it("adds a first subject, in the table's form", async () => {
+        show([]);
+        const step = await card();
+        expect(step.textContent).toContain("Add your first subject.");
+        fireEvent.click(within(step).getByRole("button", { name: "Add subject" }));
+        expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
+    });
+
+    it("checks a final grade under review", async () => {
+        const [first, ...rest] = makeApiEnrolments();
+        show([withGradeStatus(first, "under_review"), ...rest]);
+        const step = await card();
+        expect(step.textContent).toContain("Check your final grade in IT101.");
+        expect(within(step).getByRole("link", { name: "Open IT101" }).getAttribute("href")).toBe(
+            "/student/subject/101",
+        );
+    });
+
+    it("opens the sandbox of the subject below passing", async () => {
+        show([scored(makeApiEnrolments()[0], 0.6)]);
+        const step = await card();
+        expect(step.textContent).toContain("IT101 is below passing. See what you need.");
+        expect(
+            within(step).getByRole("link", { name: "Open the sandbox" }).getAttribute("href"),
+        ).toBe("/student/subject/101/sandbox");
+    });
+
+    it("adds a first score", async () => {
+        show(makeApiEnrolments().map(unscored));
+        const step = await card();
+        expect(step.textContent).toContain("Add your first score.");
+        expect(within(step).getByRole("link", { name: "Open IT101" })).toBeTruthy();
+    });
+
+    it("says so when every subject is closed", async () => {
+        show(makeApiEnrolments().map((item) => withGradeStatus(item, "finalized")));
+        const step = await card();
+        expect(step.textContent).toContain("Every subject this semester is closed.");
+        expect(within(step).getByRole("link", { name: "My Subjects" }).getAttribute("href")).toBe(
+            "/student/subject",
+        );
+    });
+
+    it("otherwise plans a grade: the button asks which subject", async () => {
+        show([scored(makeApiEnrolments()[0], 0.9)]);
+        const step = await card();
+        expect(step.textContent).toContain("Plan the grade you want.");
+        fireEvent.click(within(step).getByRole("button", { name: "Target Grade Sandbox" }));
+
+        const picker = await screen.findByRole("dialog");
+        expect(picker.textContent).toContain("Which subject do you want to plan?");
+        expect(within(picker).getByRole("link").getAttribute("href")).toBe(
+            "/student/subject/101/sandbox",
+        );
+        fireEvent.click(within(picker).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("sits above the grade history, once the subjects are read", async () => {
+        renderPage();
+        expect(screen.queryByRole("region", { name: "Your next step" })).toBeNull();
+        const step = await card();
+        const history = screen.getByRole("region", { name: "Prelim Grade History" });
+        expect(
+            step.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it("isn't there when the subjects can't be read", async () => {
+        renderPage({
+            ...studentRoutes(),
+            "GET /enrolments": () => ({ status: 500, data: { message: "Server Error" } }),
+        });
+        expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+        expect(screen.queryByRole("region", { name: "Your next step" })).toBeNull();
     });
 });
 

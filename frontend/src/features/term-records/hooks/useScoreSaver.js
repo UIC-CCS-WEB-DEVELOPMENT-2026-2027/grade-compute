@@ -20,6 +20,8 @@ import { hasOfficialScore } from "../lib/taskText";
 //   checkScore(criterionId, taskId, text)     whether a typed text can be saved
 //   saveTaskScore(criterionId, taskId, text)  resolves to true only when the
 //   retry(criterionId, taskId)                API saved the score
+//   saveNewTaskScore(criterionId, task, text) the same, for a task that was
+//                                  just added to the page's copy
 //   whenSaved(criterionId, taskId)            the same, for the score as it is:
 //                                  waits for its save if one is on its way
 //   getProblem(criterionId, task)  { message, canRetry }, or null
@@ -51,8 +53,12 @@ export function useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused
 
     // Checks a typed score. Shows the problem and returns false if it is not
     // valid, so the keystroke is rejected (or the save is skipped).
-    function checkScore(criterionId, taskId, value) {
-        const selectedAssessment = findTask(criterionId, taskId);
+    function checkScore(
+        criterionId,
+        taskId,
+        value,
+        selectedAssessment = findTask(criterionId, taskId),
+    ) {
         const key = keyOf(criterionId, taskId);
 
         if (hasOfficialScore(selectedAssessment)) {
@@ -76,16 +82,15 @@ export function useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused
     // Saves a score. Called by DraftInput when the box loses focus (or on
     // Enter), not on every keystroke, so the grade and the target
     // celebration only update once the student has finished typing.
-    async function saveTaskScore(criterionId, taskId, text) {
-        if (!checkScore(criterionId, taskId, text)) return false;
+    async function saveTaskScore(criterionId, taskId, text, task = findTask(criterionId, taskId)) {
+        if (!checkScore(criterionId, taskId, text, task)) return false;
         const save = {};
-        save.result = send(save, criterionId, taskId, text);
+        save.result = send(save, criterionId, taskId, text, task);
         return save.result;
     }
 
-    async function send(save, criterionId, taskId, text) {
+    async function send(save, criterionId, taskId, text, task) {
         const key = keyOf(criterionId, taskId);
-        const task = findTask(criterionId, taskId);
         save.confirmed = latestSaves.current[key]?.confirmed ?? task;
         latestSaves.current[key] = save;
         // A newer score for the same task makes this one's answer old.
@@ -137,6 +142,8 @@ export function useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused
         savingScores,
         checkScore,
         saveTaskScore,
+        saveNewTaskScore: (criterionId, task, text) =>
+            saveTaskScore(criterionId, task.id, text, task),
         retry: async (criterionId, taskId) => {
             const score = unsaved[keyOf(criterionId, taskId)];
             return score ? saveTaskScore(criterionId, taskId, score.text) : false;

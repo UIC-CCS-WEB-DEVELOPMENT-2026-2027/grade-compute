@@ -8,7 +8,7 @@ export const NOTICE_VERSION = "1";
 
 export const NOTICE = {
     title: "Privacy Notice",
-    updated: `Version ${NOTICE_VERSION}, [date it goes live]`,
+    updated: `Version ${NOTICE_VERSION}, December 31, 2026`,
     sections: [
         {
             heading: "In short",
@@ -22,7 +22,7 @@ export const NOTICE = {
         },
         {
             heading: "Who runs CompUGrade.",
-            text: "CompUGrade is a student project run by the CompUGrade dev team, students of the University of the Immaculate Conception. Questions or requests about your data: privacy@junmm.me.",
+            text: "CompUGrade is a student project run by the CompUGrade dev team. Questions or requests about your data: privacy@junmm.me.",
         },
         {
             heading: "What we keep",

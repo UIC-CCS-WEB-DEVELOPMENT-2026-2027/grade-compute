@@ -26,9 +26,9 @@ import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/t
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
-// openLatest: without ?term=, open on the last term that has a score, as
-// Simple view does (F29), not the first. celebrationMessages: the screen's own
-// words (lib/celebration.js).
+// openLatest: without ?term=, open on the last term that has a score (F7,
+// F29), not the first. celebrationMessages: the screen's own words
+// (lib/celebration.js).
 export function useSubjectDetail(subjectId, { openLatest = false, celebrationMessages } = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const focusTaskId = searchParams.get("task");
@@ -63,7 +63,8 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
             ? calculateUnofficialGrade(currentRecord, termKey, currentRule)
             : null;
         const achievement = getAchievement(officialGrade, expectedGrade, currentTarget);
-        const key = `${subjectId}:${termKey}`;
+        // Another rule isn't an achievement, so it starts again there (T-JM-191).
+        const key = `${subjectId}:${termKey}:${currentRule?.id}`;
         const previous = previousAchievement.current;
 
         const message = getCelebrationMessage(
@@ -193,6 +194,8 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
         isReleased: found && !showsExpected(enrolment),
         closedMessage: found ? getClosedMessage(enrolment) : null,
         canPlan: found && canPlan(enrolment),
+        canChangeRule:
+            found && !classItem.isProfessorsClass && getClosedMessage(enrolment) === null,
         officialTasks,
         officialAverage,
         expectedAverage,
