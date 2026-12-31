@@ -283,6 +283,16 @@ export function RecordGrid({
             }
             return;
         }
+        // Alt+Down opens the heading's menu. A cell without one moves down.
+        const menuButton =
+            event.altKey &&
+            event.key === "ArrowDown" &&
+            tableRef.current.querySelector(`[data-cell="${cellId(at)}"] button[aria-haspopup]`);
+        if (menuButton) {
+            event.preventDefault();
+            menuButton.click();
+            return;
+        }
         if (MOVE_KEYS.has(event.key) && !(ctrl && event.key === "Tab")) {
             const next = moveFrom(layout, at, event.key, {
                 ctrl,
@@ -336,13 +346,6 @@ export function RecordGrid({
                 event.preventDefault();
                 onAction(actions[key], at);
             }
-            return;
-        }
-        if (event.altKey && event.key === "ArrowDown") {
-            event.preventDefault();
-            tableRef.current
-                ?.querySelector(`[data-cell="${cellId(at)}"] button[aria-haspopup]`)
-                ?.click();
             return;
         }
         if (event.key.length === 1 && !event.altKey) {
