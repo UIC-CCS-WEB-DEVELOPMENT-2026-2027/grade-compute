@@ -123,6 +123,14 @@ describe("describeApiError", () => {
         expect(describeApiError(error).message).toBe("Choose a new password to continue.");
     });
 
+    it("passes on the terms of a 403 for a finalized term, and only those (T-JM-211)", () => {
+        const body = { message: "Prelim is finalized.", terms: ["prelim"] };
+        expect(describeApiError(failed(403, body)).terms).toEqual(["prelim"]);
+        expect(describeApiError(failed(403, { message: "Finalized." }))).not.toHaveProperty(
+            "terms",
+        );
+    });
+
     it("offers Try again for server errors and too many attempts only", () => {
         expect(describeApiError(failed(500)).canRetry).toBe(true);
         expect(describeApiError(failed(429)).canRetry).toBe(true);

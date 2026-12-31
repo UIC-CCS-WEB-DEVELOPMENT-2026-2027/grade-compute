@@ -685,6 +685,19 @@ describe("ProfessorClassDetail", () => {
         expect(dialog.queryByText(/unsaved change/)).toBeNull();
     });
 
+    it("closes a finalized term's sheet in the record (T-JM-211)", async () => {
+        const record = RECORD_ROUTES["GET /classes/:id"]().data;
+        const termGrades = { prelim: { gradeStatus: "finalized" } };
+        await renderPage(
+            { ...RECORD_ROUTES, "GET /classes/:id": () => ({ data: { ...record, termGrades } }) },
+            "?tab=scores&term=prelim",
+        );
+        await screen.findByRole("grid", { name: "Prelim sheet", hidden: true });
+        expect(screen.getByRole("tab", { name: "Prelim, finalized" })).toBeTruthy();
+        expect(screen.getByRole("tab", { name: "Midterm" })).toBeTruthy();
+        expect(anaLab().getAttribute("aria-readonly")).toBe("true");
+    });
+
     // A choice can be made before a term is finalized elsewhere. The page then
     // reads the class again, and must not show or send the choice.
     it("drops a choice made before the lock arrived (T-JM-211)", async () => {

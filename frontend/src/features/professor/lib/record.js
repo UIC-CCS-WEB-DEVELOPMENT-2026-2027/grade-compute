@@ -684,6 +684,84 @@ export function countChangesByTerm(payload, recordTasks, recordSessions) {
     );
 }
 
+// ---------------------------------------------------------------------------
+// Discarding one term's changes (T-JM-211), for a term finalized meanwhile
+// ---------------------------------------------------------------------------
+
+// Says whether a task or session, by its ref, is the term's. own: a step's new
+// ones; records: getRecordTasks' or getRecordSessions' answer. A step's own
+// come first, because the record may no longer have them (added, then undone).
+function isOfTerm(term, own, records) {
+    const terms = new Map(records.map((item) => [String(item.ref), item.term]));
+    (own ?? []).forEach((item) => terms.set(String(item.key), item.term));
+    return (ref) => terms.get(String(ref)) === term;
+}
+
+const without = (map, isGone) =>
+    Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => !isGone(key)));
+// The task or session of a cell's key, "enrolmentId:ref".
+const refOf = (key) => key.slice(key.indexOf(":") + 1);
+
+// The edits without the term's tasks, scores, sessions and marks. nextKey stays.
+export function dropTermEdits(edits, term, recordTasks, recordSessions) {
+    const isTask = isOfTerm(term, edits.newTasks, recordTasks);
+    const isSession = isOfTerm(term, edits.newSessions, recordSessions);
+    return {
+        ...edits,
+        tasks: without(edits.tasks, isTask),
+        newTasks: edits.newTasks.filter((item) => item.term !== term),
+        scores: without(edits.scores, (key) => isTask(refOf(key))),
+        newSessions: edits.newSessions.filter((item) => item.term !== term),
+        marks: without(edits.marks, (key) => isSession(refOf(key))),
+        deletedTasks: without(edits.deletedTasks, isTask),
+        deletedSessions: without(edits.deletedSessions, isSession),
+    };
+}
+
+// The record's refused cells without the term's.
+export function dropTermErrors(errors, term, recordTasks, recordSessions) {
+    const isTask = isOfTerm(term, [], recordTasks);
+    const isSession = isOfTerm(term, [], recordSessions);
+    return {
+        tasks: without(errors.tasks, isTask),
+        cells: without(errors.cells, (key) => isTask(refOf(key))),
+        sessions: without(errors.sessions, isSession),
+        marks: without(errors.marks, (key) => isSession(refOf(key))),
+    };
+}
+
+function isSame(a, b) {
+    if (Object.is(a, b)) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => isSame(a[key], b[key]));
+}
+
+// Two steps that hold the same changes; the next key alone changes nothing.
+const isSameStep = (a, b) => isSame({ ...a, nextKey: 0 }, { ...b, nextKey: 0 });
+
+// The record's history, { past, edits, future }, without the term's changes:
+// Undo and Redo never bring them back. A step left equal to its neighbour is
+// dropped, so one press always changes something.
+export function dropTermHistory(history, term, recordTasks, recordSessions) {
+    const drop = (step) => dropTermEdits(step, term, recordTasks, recordSessions);
+    const edits = drop(history.edits);
+    // Each side is walked away from the edits as they are now.
+    const changing = (steps) => {
+        let last = edits;
+        return steps.filter((step) => {
+            if (isSameStep(step, last)) return false;
+            last = step;
+            return true;
+        });
+    };
+    return {
+        past: changing(history.past.map(drop).reverse()).reverse(),
+        edits,
+        future: changing(history.future.map(drop)),
+    };
+}
+
 // The API's 422 errors by path, on the record's tasks and cells: { tasks,
 // cells, other } (other: messages that belong to no cell).
 export function mapRecordErrors(payload, fieldErrors) {

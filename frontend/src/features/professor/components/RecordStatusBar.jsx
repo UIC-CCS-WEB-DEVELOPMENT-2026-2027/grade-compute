@@ -1,14 +1,17 @@
 // The class record's status bar (spec/roles/professor.md §11, T-JM-96), below
 // the sheet: the sheet tabs at the bottom, like Google Sheets and Excel, the
 // chosen cell's message or the record's last one, with more than one score
-// selected their Count, Sum and Average, and while a saved score is changed the
-// reason for it (§5, T-JM-201).
+// selected their Count, Sum and Average, a button for each finalized term with
+// unsaved changes that removes them (§15, T-JM-211), and while a saved score is
+// changed the reason for it (§5, T-JM-201).
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 // tabs: the sheet tabs (a TabsList). message: what to say. stats: { count,
-// sum, average } or null. reason: { id, value, onChange } or null.
-export function RecordStatusBar({ tabs, message, stats, reason }) {
+// sum, average } or null. reason: { id, value, onChange } or null. blocked: the
+// terms whose changes can't be saved, as { key, label }; onDiscardTerm(term).
+export function RecordStatusBar({ tabs, message, stats, reason, blocked, onDiscardTerm }) {
     return (
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
             <div className="min-w-0 max-w-full overflow-x-auto">{tabs}</div>
@@ -23,6 +26,17 @@ export function RecordStatusBar({ tabs, message, stats, reason }) {
             >
                 {message}
             </p>
+            {blocked.map((term) => (
+                <Button
+                    key={term.key}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onDiscardTerm(term)}
+                >
+                    Discard {term.label} changes
+                </Button>
+            ))}
             {stats && (
                 <p className="m-0 hidden type-small whitespace-nowrap text-muted-foreground sm:block">
                     Count {stats.count} · Sum {stats.sum} · Average {stats.average}

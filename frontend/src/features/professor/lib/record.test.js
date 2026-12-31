@@ -15,6 +15,9 @@ import {
     countErrorsByTerm,
     deleteTask,
     dropTaskEdits,
+    dropTermEdits,
+    dropTermErrors,
+    dropTermHistory,
     editScore,
     editTask,
     formatSheetNumber,
@@ -585,5 +588,106 @@ describe("unsaved changes by term (T-JM-211)", () => {
         expect(countChangesByTerm(scores, recordTasks, [])).toEqual({ midterm: 1 });
         const nothing = { tasks: [], deletedTasks: [], scores: [] };
         expect(countChangesByTerm(nothing, recordTasks, [])).toEqual({});
+    });
+});
+
+describe("discarding one term's changes (T-JM-211)", () => {
+    const task = (ref, term) => ({ ref, term });
+    const recordTasks = [task(1, "prelim"), task(2, "prelim"), task(3, "midterm")];
+    const recordSessions = [task(7, "prelim"), task(8, "midterm")];
+    const newTask = (key, term) => ({ key, term, criterionKey: "labs" });
+    const newSession = (key, term) => ({ key, term, heldOn: "2026-11-03" });
+    const edits = {
+        tasks: { 1: { title: "A" }, 3: { title: "B" }, "new-1": { title: "C" } },
+        newTasks: [newTask("new-1", "prelim"), newTask("new-2", "midterm")],
+        scores: { "101:1": "1", "101:3": "2", "101:new-1": "3", "101:new-2": "4" },
+        newSessions: [newSession("session-3", "prelim"), newSession("session-4", "midterm")],
+        marks: {
+            "101:7": "P",
+            "101:8": "L",
+            "101:session-3": "A",
+            "101:session-4": "P",
+        },
+        deletedTasks: { 2: true, 3: true },
+        deletedSessions: { 7: true, 8: true },
+        nextKey: 9,
+    };
+
+    it("leaves only the other terms' tasks, scores, sessions and marks, and the next key", () => {
+        expect(dropTermEdits(edits, "prelim", recordTasks, recordSessions)).toEqual({
+            tasks: { 3: { title: "B" } },
+            newTasks: [newTask("new-2", "midterm")],
+            scores: { "101:3": "2", "101:new-2": "4" },
+            newSessions: [newSession("session-4", "midterm")],
+            marks: { "101:8": "L", "101:session-4": "P" },
+            deletedTasks: { 3: true },
+            deletedSessions: { 8: true },
+            nextKey: 9,
+        });
+    });
+
+    it("finds a step's own new tasks and sessions, which the record may no longer have", () => {
+        const step = {
+            ...EMPTY_EDITS,
+            newTasks: [newTask("new-5", "prelim")],
+            scores: { "101:new-5": "1", "101:3": "2" },
+            newSessions: [newSession("session-6", "prelim")],
+            marks: { "101:session-6": "P" },
+        };
+        const left = dropTermEdits(step, "prelim", recordTasks, recordSessions);
+        expect(left).toEqual({ ...EMPTY_EDITS, scores: { "101:3": "2" } });
+    });
+
+    const scores = (values, nextKey = 1) => ({ ...EMPTY_EDITS, scores: values, nextKey });
+
+    it("drops the term from every step, then the steps that no longer change anything", () => {
+        const past = [
+            EMPTY_EDITS,
+            scores({ "101:1": "1" }),
+            scores({ "101:1": "1", "101:3": "5" }),
+            // Only the next key differs from the step before once Prelim is gone.
+            scores({ "101:1": "1", "101:3": "5", "101:2": "7" }, 2),
+        ];
+        const now = scores({ "101:1": "2", "101:3": "5", "101:2": "7" }, 2);
+        const future = [
+            scores({ "101:1": "3", "101:3": "5" }, 2),
+            scores({ "101:1": "3", "101:3": "6" }, 2),
+            scores({ "101:1": "4", "101:3": "6" }, 2),
+        ];
+        const left = dropTermHistory(
+            { past, edits: now, future },
+            "prelim",
+            recordTasks,
+            recordSessions,
+        );
+        expect(left.edits.scores).toEqual({ "101:3": "5" });
+        expect(left.past.map((step) => step.scores)).toEqual([{}]);
+        expect(left.future.map((step) => step.scores)).toEqual([{ "101:3": "6" }]);
+    });
+
+    it("leaves nothing to undo when every step was the term's", () => {
+        const left = dropTermHistory(
+            { past: [EMPTY_EDITS], edits: scores({ "101:1": "1" }), future: [] },
+            "prelim",
+            recordTasks,
+            recordSessions,
+        );
+        expect(left.past).toEqual([]);
+        expect(left.future).toEqual([]);
+    });
+
+    it("drops the term's refused cells, tasks, sessions and marks too", () => {
+        const errors = {
+            tasks: { 1: { title: "x" }, 3: { title: "y" } },
+            cells: { "101:2": "x", "101:3": "y" },
+            sessions: { 7: "x", 8: "y" },
+            marks: { "101:7": "x", "101:8": "y" },
+        };
+        expect(dropTermErrors(errors, "prelim", recordTasks, recordSessions)).toEqual({
+            tasks: { 3: { title: "y" } },
+            cells: { "101:3": "y" },
+            sessions: { 8: "y" },
+            marks: { "101:8": "y" },
+        });
     });
 });

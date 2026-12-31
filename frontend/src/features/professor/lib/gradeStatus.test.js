@@ -4,6 +4,8 @@ import {
     getFinalizedTerms,
     isTermFinalized,
     sayCantChange,
+    sayClosed,
+    sayNothingSaved,
 } from "./gradeStatus";
 
 const CLASS = { gradingPeriods: "three-terms", gradeStatus: "entering" };
@@ -47,6 +49,24 @@ describe("a class's finalized terms (T-JM-211)", () => {
         expect(describeFinalizedTerms([{ label: "Prelim" }])).toBe("Prelim is finalized");
         expect(describeFinalizedTerms([{ label: "Prelim" }, { label: "Midterm" }])).toBe(
             "Prelim and Midterm are finalized",
+        );
+    });
+});
+
+describe("what a finalized term's sheet and save say (T-JM-211)", () => {
+    const prelim = [{ label: "Prelim" }];
+    const both = [{ label: "Prelim" }, { label: "Midterm" }];
+
+    it("uses the singular for one term and the plural for two", () => {
+        expect(sayClosed(prelim)).toBe("Prelim is finalized. Reopen it to make changes.");
+        expect(sayClosed(both)).toBe(
+            "Prelim and Midterm are finalized. Reopen them to make changes.",
+        );
+        expect(sayNothingSaved(prelim)).toBe(
+            "Prelim is finalized, so nothing was saved. Discard its changes or reopen it, then save again.",
+        );
+        expect(sayNothingSaved(both)).toBe(
+            "Prelim and Midterm are finalized, so nothing was saved. Discard their changes or reopen them, then save again.",
         );
     });
 });

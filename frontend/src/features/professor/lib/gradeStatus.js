@@ -52,6 +52,16 @@ export function describeFinalizedTerms(terms) {
     return `${names} ${terms.length === 1 ? "is" : "are"} finalized`;
 }
 
+// What a finalized term's sheet says, in the API's words.
+export const sayClosed = (terms) =>
+    `${describeFinalizedTerms(terms)}. Reopen ${terms.length === 1 ? "it" : "them"} to make changes.`;
+
+// What a save says when it holds changes to finalized terms, which it refuses.
+export function sayNothingSaved(terms) {
+    const [its, it] = terms.length === 1 ? ["its", "it"] : ["their", "them"];
+    return `${describeFinalizedTerms(terms)}, so nothing was saved. Discard ${its} changes or reopen ${it}, then save again.`;
+}
+
 // Why a setting can't change while these terms are finalized, in the API's words,
 // or null with none. what: "this class can't be deleted".
 export function sayCantChange(terms, what) {

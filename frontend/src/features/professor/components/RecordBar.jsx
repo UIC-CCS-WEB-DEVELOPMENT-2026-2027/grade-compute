@@ -161,7 +161,7 @@ const BarEnd = memo(function BarEnd({
                             >
                                 Copy
                             </DropdownMenuItem>
-                            {!readOnly && (
+                            {!readOnly && !cellTools.isClosed && (
                                 <>
                                     <DropdownMenuItem
                                         onClick={cellTools.onCut}
@@ -348,7 +348,8 @@ function BarCell({
 // cell: BarCell's, or null on the Summary sheet. changeCount: unsaved changes.
 // saving: the save is running. readOnly: nothing can be typed or saved. lead:
 // full screen's class menu. cellTools: null on the Summary sheet, else {
-// hasSelection, canFill, canFind, findRef (Find a student's field), extendNext,
+// isClosed (nothing on the sheet can be changed), hasSelection, canFill,
+// canFind, findRef (Find a student's field), extendNext,
 // onFind, onSelectToHere, onCopy, onCut, onClear, onFillDown, onFillRight }. itemsRow ("above" | "below") and onItemsRow.
 // shortcuts: { open, onOpenChange }. fullScreen: { on, onToggle }. onToggle:
 // RecordBarToggle's.
