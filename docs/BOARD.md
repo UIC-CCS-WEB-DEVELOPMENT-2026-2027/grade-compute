@@ -1274,6 +1274,20 @@ spec, and adds React screens and the API endpoints behind them.
 - Spec: owner approved, 2026-12-30, and may be dropped. `docs/proposals/class-record-upgrade.md` §6.5. Part E of `docs/proposals/class-record-upgrade-spec.md` goes through the protocol first (LOCK-spec). After T-JM-202
 - Done when: a task's column and the name column can be made wider or narrower, by dragging and from the menu, and the widths stay in the browser
 
+### T-JM-212 · Alt+Down opens a heading's menu in the class record
+
+- State: todo
+- Areas: professor; tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2026-12-31. The key was meant to do this since T-JM-96, but the arrow keys took it first. `spec/roles/professor.md` §11 (Menus) names it once the owner has approved the text. After T-JM-203, whose branch it starts from
+- Done when: Alt+Down on a heading with a menu opens it, on any other cell it moves down as before, and the keyboard shortcuts list it, with tests
+
+### T-JM-213 · One Playwright package for the tests and the screenshots
+
+- State: todo
+- Areas: tooling (`frontend/scripts/screenshots.mjs`); `frontend/package.json`, `frontend/package-lock.json` (LOCK-deps)
+- Spec: none, no user-facing change. Owner decision, 2026-12-31. `playwright` 1.66.1 and `@playwright/test` 1.65.0 each want their own browser, so `npm run screenshots` can't start where only the tests' is installed
+- Done when: the screenshots script uses `@playwright/test`, `playwright` is no longer in `package.json`, and both the script and the end-to-end tests start with the one browser
+
 ### T-JM-204 · Docs and QA tasks after the class record upgrade
 
 - State: todo
