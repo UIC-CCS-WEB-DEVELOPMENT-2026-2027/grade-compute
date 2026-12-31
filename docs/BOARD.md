@@ -35,7 +35,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-190 · Your next step on the Standard Dashboard
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-next-step
+- State: done in PR #390
 - Areas: dashboard; `frontend/src/lib/simpleView.js` (`getNextStep`, shared by both views); its new component in `frontend/src/features/subjects/components/`; `frontend/src/components/SandboxSubjectPicker.jsx`; tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F2. The wording goes through the protocol first (LOCK-spec). The page says "Your subjects, progress, and next step." and shows no next step; Simple view's Home does (F29)
 - Done when:
@@ -113,7 +113,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-191 · A student changes the grading rule of their own subject
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-change-rule
+- State: done in PR #391
 - Areas: subjects; subject-detail; grade-rules (`frontend/src/lib/rules.js`, the impact preview); backend-api (`EnrolmentController`, a Form Request, its policy and tests); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F4, F7, F10 and `spec/api.md` §5.3. The wording goes through the protocol first (LOCK-spec). A subject added with a template rule can't be moved to another rule: templates can't be edited or deleted, so the student has to remove the subject and lose its scores. A professor can already change a class's rule
 - Done when:
@@ -132,7 +132,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-189 · Add a task and its score in one step
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-task-with-score
+- State: done in PR #388
 - Areas: term-records (`AddTaskForm.jsx`, `CurrentTermRecords.jsx` and their tests); Simple view's own-task form, which is the same component (its tests: `frontend/src/pages/student/simple/SimpleSubjectDetail.test.jsx`, `frontend/e2e/simpleView.spec.js`); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F8 and F29. The wording goes through the protocol first (LOCK-spec). Each own task takes two taps and three fields, and its score goes in another box further down once the form has closed
 - Done when:
@@ -158,7 +158,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-188 · Subject Detail opens on the latest term with a score
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_feat-open-latest-term
+- State: done in PR #387
 - Areas: subject-detail; history (`frontend/src/features/history/components/AllSubjectsHistory.jsx`, its starting term); sandbox (`frontend/src/pages/student/TargetGradeSandboxPage.jsx` and its test, its starting term); shared (`frontend/src/hooks/useLatestTerm.js` only); tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F2 and F7. The wording goes through the protocol first (LOCK-spec). Standard always opens on Prelim, also during Finals. Simple view already opens on the last term with a score (`openLatest`, F29)
 - Done when:
@@ -187,7 +187,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-193 · A goal for the whole course, across its terms
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-course-goal
+- State: done in PR #389
 - Areas: sandbox (`frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/`); subject-detail; My Goal in Simple view if its spec says so; tooling (`frontend/e2e/subjects.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: Owner decision, 2026-12-30 (the student workflow review). F9, F29 and `spec/grading-rules.md` §4. The wording goes through the protocol first (LOCK-spec). The sandbox plans one term at a time, so no screen says what the terms left need for the course's final grade
 - Done when:
@@ -2080,5 +2080,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-188 to T-JM-191, T-JM-193, T-JM-195, T-JM-200 to T-JM-203 and T-JM-209 to T-JM-212 since 2026-12-30
+- State: held by June-05 for T-JM-195, T-JM-200 to T-JM-203 and T-JM-209 to T-JM-212 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
