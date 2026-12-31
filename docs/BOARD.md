@@ -2080,5 +2080,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-195 since 2026-12-30
+- State: held by June-05 for T-JM-195, T-JM-200, T-JM-201, T-JM-202, T-JM-203 and T-JM-212 since 2026-12-30
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
