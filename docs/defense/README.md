@@ -6,21 +6,28 @@ chapter by chapter, with a link to the lines behind every claim.
 
 It is not the spec. `SPEC.md` says what CompUGrade should do; this guide explains the code as it is.
 
+## Start here
+
+**[role-guide.md](role-guide.md)** is what to study for each defense: prelim, midterm and final, with a
+section for each role (PM, BE, FE and T), a demo script and what is still missing. The chapters below
+explain one feature each, for when you need more.
+
 ## How to use it
 
-1. **Everyone** knows [architecture.md](architecture.md), [backend.md](backend.md), the grade maths in
+1. **Read your role's section** for the coming defense in [role-guide.md](role-guide.md).
+2. **Everyone** knows [architecture.md](architecture.md), [backend.md](backend.md), the grade maths in
    [features/grade-maths.md](features/grade-maths.md), and the score-entry trace in
    [features/term-records.md](features/term-records.md).
-2. **Each owner** goes deep on their own chapters (see "Who owns what"), starting with the code
+3. **Each Lead** goes deep on their own chapters (see "Who owns what"), starting with the code
    their own commits touched (each chapter's section 7).
-3. **Study with the pictures first.** Each chapter has a diagram of its trace (Mermaid, drawn by
+4. **Study with the pictures first.** Each chapter has a diagram of its trace (Mermaid, drawn by
    GitHub and VS Code's Markdown preview); [diagrams/](diagrams/) holds the two overview pictures,
    which open in draw.io for editing.
-4. **Quiz yourself.** Each chapter's likely questions are folded: read the question, answer out
+5. **Quiz yourself.** Each chapter's likely questions are folded: read the question, answer out
    loud, then open it to check. Then do the self-check without notes and open the links to check.
-5. In the defense, **answer in your own words**. The answers are bullet points on purpose: they are
+6. In the defense, **answer in your own words**. The answers are bullet points on purpose: they are
    things to know, not lines to memorise.
-6. 1–2 weeks before a defense, use its file in [rehearsal/](rehearsal/), and its slide deck and PDF
+7. 1–2 weeks before a defense, use its file in [rehearsal/](rehearsal/), and its slide deck and PDF
    study pack (below).
 
 ## Study pack and slide decks
@@ -43,8 +50,13 @@ before each defense (Trigger B).
 
 ## Status
 
+> **The chapters are behind the code.** They were last checked on 2026-12-03 (`e4aa8de`), and the code
+> of every feature chapter has changed since. [role-guide.md](role-guide.md) was checked on 2026-12-31:
+> where the two differ, trust the role guide. `features/admin.md` describes a role that was removed.
+
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |
+| [role-guide.md](role-guide.md) | The three defenses, by role | `579f8187` | New |
 | [architecture.md](architecture.md) | `app/`, `services/api*`, `auth.js`, the data hooks, configs, routes, migrations | `e4aa8de` | Up to date |
 | [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `e4aa8de` | New |
 | [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `e4aa8de` | Up to date |
@@ -69,24 +81,25 @@ exact paths are in each chapter's "Covers" line.
 
 ## Who owns what
 
-The owner fills this in. Everyone still knows the architecture, the back end and the main trace.
+One person per role. "First" explains the chapter in full; "second" can stand in. Everyone still knows
+the architecture, the back end and the main trace. In the one-on-one, each person also explains every
+file their own commits touched, whatever this table says.
 
-| Chapter | Owner |
-| --- | --- |
-| architecture.md | |
-| backend.md | |
-| features/grade-maths.md | |
-| features/auth.md | |
-| features/subjects.md | |
-| features/term-records.md | |
-| features/grade-rules.md | |
-| features/sandbox.md | |
-| features/history.md | |
-| features/settings.md | |
-| features/professor.md | |
-| features/admin.md | |
-| features/parent.md | |
-| features/qa.md | |
+| Chapter | First | Second |
+| --- | --- | --- |
+| architecture.md | PM | BE |
+| backend.md | BE | T |
+| features/grade-maths.md | FE | PM |
+| features/auth.md | BE | FE |
+| features/subjects.md | FE | BE |
+| features/term-records.md | FE | T |
+| features/grade-rules.md | FE | BE |
+| features/sandbox.md | FE | PM |
+| features/history.md | FE | T |
+| features/settings.md | FE | BE |
+| features/professor.md | BE | FE |
+| features/parent.md | BE | PM |
+| features/qa.md | T | PM |
 
 ## The chapter template
 
@@ -128,6 +141,8 @@ and has these sections, in this order:
 
 - **Every claim links to the file and lines it describes**, as
   `[file.js:12-20](../../../frontend/src/lib/file.js#L12-L20)`.
+  - The role guide links to files and names the function instead. It covers the whole app, so line
+    numbers there would go stale with almost every merge.
 - **Never describe code that isn't there.** Planned work is called planned and named by its board task.
 - **Bullets, not prose to memorise.**
 - **Known bugs are stated plainly**, with their board task. Hiding one in a defense is worse than knowing it.

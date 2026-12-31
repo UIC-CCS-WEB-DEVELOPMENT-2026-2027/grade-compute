@@ -1,7 +1,7 @@
 # The Code Defense Guide by role, and the course's 40 deliverables
 
-Design, 2026-12-31. **Waiting for the owner's approval. Nothing here is built.** It changes the guide
-and adds board tasks; it changes no app code and no spec.
+Design, 2026-12-31. The guide itself is written: [role-guide.md](../defense/role-guide.md). **The board
+tasks in section 7 still wait for the owner.** Nothing here changes app code or the spec.
 
 ## 1. Why
 
@@ -16,11 +16,13 @@ what proves each one, and what to study.
 
 ## 2. Goals and limits
 
-- Each Lead opens one page and knows what to show, what to say and what is still missing.
-- The PM has a page that runs the process: the weekly board update, the signatures and the audits.
-- **One person per role, no names** (owner, 2026-12-31). The pages say "the Backend Lead".
-- The feature chapters stay the only place that explains code. Role pages link to them and never
-  repeat them.
+- **One document, divided into Prelim, Midterm and Final** (owner, 2026-12-31). Each part holds what
+  that term's codebase defense needs: what to know about the code, by role, with questions.
+- Each Lead finds their section and knows what to explain, what to show and what is still missing.
+- The PM's sections also run the process: the weekly board update, the signatures and the audits.
+- **One person per role, no names** (owner, 2026-12-31). The guide says "Lead Backend Developer".
+- The feature chapters stay the place for a feature in full. The role guide explains only what a
+  defense asks for, and links to them for the rest.
 - Not in this work: the GitHub Projects board, which the owner will do later with help; and the
   refresh of the feature chapters, which comes later in the session (section 6).
 
@@ -28,34 +30,28 @@ what proves each one, and what to study.
 
 | | Approach | Trade-off |
 | --- | --- | --- |
-| **A (recommended)** | Add `docs/defense/roles/`, one page per role, on top of the feature chapters | Nothing is written twice. A Lead follows links |
-| B | Reorganise the whole guide by role | One place per person, but most features cross BE, FE and T, so each trace would be cut up or copied three times |
-| C | Only fill in "Who owns what" in the README | Very little work, but it shows no proof, no demo and no gaps |
+| **A (chosen by the owner)** | One document on top of the feature chapters: three parts by term, each with a section per role | Easy to print and to hand to one person. It is long, so each part starts with a table of who reads what |
+| B | One page per role in `docs/defense/roles/` | Shorter pages, but five files, and a term's content is spread over all of them |
+| C | Reorganise the whole guide by role | Most features cross BE, FE and T, so each trace would be cut up or copied three times |
 
-## 4. What gets added
+## 4. What was added
 
-```
-docs/defense/roles/
-  project-manager.md   backend.md   frontend.md   test.md   support.md
-```
+- **[role-guide.md](../defense/role-guide.md).** Each part has: what everyone must know, a section for
+  PM, BE, FE and T with what to know and folded questions, a demo script, and what is still missing.
+  Support studies the section of the Lead they help.
+- **The guide's README:** a "Start here" link, a role for each chapter in place of names, and a note
+  that the chapters are behind the code.
+- **Checked:** every link, every diagram, and the local demo steps in a browser on a test database.
 
-**BE, FE and T pages** have the same parts:
+Found while checking:
 
-1. **Your ten tasks:** week, status (Built, Partly, Not started), the proof, and the gap's board task.
-2. **Show it:** for each built task, what to open or run for the reviewer, in under five minutes.
-3. **Explain it:** the points where our code differs from the slides, and why (section 5).
-4. **Study:** the chapters to know deeply, and the ones to know in outline.
-5. **Likely questions,** folded like the ones in the chapters.
+- **IT101 can't be used in a demo from January.** Its semester ends on 31 December and it becomes
+  read-only for the student. The scripts use a new subject and a new class.
+- **The old chapters say a write without the CSRF token gets a 419.** Laravel 13 also accepts a write
+  the browser marks as same-origin, so that is true only for another site.
 
-**The PM page** has those parts and three checklists: every week (move the cards, collect
-signatures), before each demo, and before each audit. It says to write the real date of each demo and
-never an earlier one.
-
-**The Support page** says how to help each Lead: check seeded rows in MySQL Workbench, click through
-the routes, log defects as GitHub Issues.
-
-**Changed with them:** the README's "Who owns what" gets a Role column in place of names; the
-`defense-update` skill checks the role pages too; the PDF study pack includes them.
+Still to do: the `defense-update` skill and the PDF study pack should use the role guide in place of
+the three `rehearsal/` files. That goes with the chapter refresh (section 6).
 
 ## 5. Where the 40 tasks stand
 
@@ -136,8 +132,8 @@ signature, which every task still needs.
 ## 6. Order
 
 1. **Board tasks,** once the owner says so (section 7).
-2. **The role pages.** They link to chapters, not to line numbers, so waiting branches don't break
-   them.
+2. **The role guide.** Written. It links to files, not to line numbers, so waiting branches don't break
+   it.
 3. **The chapter refresh** (`/defense-update feature`), after the finished branches are merged. Every
    feature chapter's code has changed since 2026-12-03, and 14 claimed tasks would change it again.
    `features/admin.md` is removed then.
@@ -151,7 +147,7 @@ signature, which every task still needs.
    `Manla_docs-board-checklist`, which was never merged, so the live board doesn't have them. Proposed:
    - add ten of them as they are, without the administrator persona in T-JM-104
    - leave out T-JM-102 (the ruleset exists) and T-JM-105 (`RED_TEAM_REVIEW.md` covers it)
-   - add two: the role pages, and a new accessibility audit
+   - add two: this guide, and a new accessibility audit
 2. **Pagination.** The sheet asks for it (BE 10, FE 9); `spec/api.md` §7 says "No pagination: every
    list is bounded by one user's own data". Recommended: paginate one list that can grow, the official
    score changes of a class, through the spec protocol. Not needed before Week 10.
