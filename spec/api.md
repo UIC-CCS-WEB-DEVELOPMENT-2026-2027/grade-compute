@@ -75,7 +75,7 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 wrong tries per code (T-JM-177) | `POST /api/register/email-code/check`, `POST /api/user/email-code/check` |
 | 3 every 15 minutes and 10 a day per email, and 10 a minute and 50 a day per IP address, whether or not an account exists (T-JM-125) | `POST /api/forgot-password` |
 | 10 a minute per IP address (T-JM-125) | `POST /api/reset-password` |
-| 3 every 15 minutes and 10 a day, per account and per parent's email (T-JM-128) | the emails to a parent or guardian |
+| 3 every 15 minutes and 10 a day, per account and per parent's email, and 50 a day per IP address (T-JM-128) | the emails to a parent or guardian |
 | 10 a minute per IP address (T-JM-128) | every `/api/consent` endpoint |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
@@ -138,8 +138,8 @@ are caught before a request is sent.
 | `POST /api/forgot-password` | guest | `email` | `{email}`, whether or not an account uses it, before the link is sent (T-JM-125) | 404 when the site sends no emails; 422: "Email is required.", "Enter a valid email address." |
 | `POST /api/reset-password` | guest | `email`, `token`, `password`, `passwordConfirmation` | 204. Every session of the account is signed out, `mustChangePassword` is cleared and the email is confirmed (T-JM-125) | 422: `token`: "This link has expired or was already used."; F1's password rules |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code). Also `consent` (`given`, `needed`, `waiting` or `refused`), `isMinor` and, while it waits, `parentEmail` and `consentUntil` (T-JM-128) | — |
-| `POST /api/user/consent` | signed in | `privacyAccepted`, `isMinor` (students), `parentEmail` (a student under 18) | the user. For a student under 18, the link was sent (T-JM-128) | 422: F31's messages; 503 (§4) |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code). Also `consent` (`given`, `needed`, `waiting` or `refused`), `isMinor` and, while it waits, `parentEmail` and `consentUntil`. While it waits or after a refusal, also `deletedOn`, if a day is set for deleting the account (T-JM-128) | — |
+| `POST /api/user/consent` | signed in | `privacyAccepted`, `isMinor` (students), `parentEmail` (a student under 18) | the user. For a student under 18, the link was sent (T-JM-128) | 409: "You can use CompUGrade already.", "Your parent or guardian has to agree first." or "This account is about to be deleted."; 422: F31's messages; 503 (§4) |
 | `POST /api/consent/check` | anyone | `token` | the student's name, and when a parent or guardian agreed, if they did (T-JM-128) | 422: "This link doesn't work any more. Ask the student to send a new one." |
 | `POST /api/consent/agree` | anyone | `token`, `name`, `relationship`, `accepted` | 204 (T-JM-128) | 422: the same, "Full name is required.", "Relationship is required." and the box's message |
 | `POST /api/consent/refuse` | anyone | `token` | 204. Also takes an agreement back (T-JM-128) | 422: the same |
