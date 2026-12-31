@@ -30,6 +30,8 @@ export const TEST_STUDENT = {
     role: "student",
     status: "active",
     mustChangePassword: false,
+    consent: "given",
+    isMinor: false,
     hasPhoto: false,
 };
 

@@ -4,7 +4,7 @@
 // test makes its own parent and student with testData.js, so the seed data is
 // never changed.
 import { expect, test } from "@playwright/test";
-import { PASSWORD, newEmail, signInTo } from "./helpers.js";
+import { PASSWORD, agreeToNotice, newEmail, signInTo } from "./helpers.js";
 import {
     createAccount,
     createGuardianDetails,
@@ -45,6 +45,7 @@ test("a parent without an account opens a student's link, registers and is linke
     await theirs.getByLabel("Email", { exact: true }).fill(newEmail("parent"));
     await theirs.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await theirs.getByLabel("Confirm password").fill(PASSWORD);
+    await agreeToNotice(theirs);
     await theirs.getByRole("button", { name: "Create account" }).click();
 
     const form = theirs.getByRole("form", { name: "Link a student" });

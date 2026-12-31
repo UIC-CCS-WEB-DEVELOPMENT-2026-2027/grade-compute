@@ -8,18 +8,19 @@ This file and the files in `spec/` record what CompUGrade is and does. They chan
 
 ## Where things are
 
-Section and feature numbers (§1–§11, F1–F30) are the same in every file, so a reference
+Section and feature numbers (§1–§11, F1–F31) are the same in every file, so a reference
 such as "SPEC.md §4" or "F9" still points to one place.
 
 | Section | File | Read it when the task |
 | --- | --- | --- |
 | §1, §2, §6–§11 | this file | always |
-| §3 Features (F1–F30) | `spec/features.md` | touches a screen or feature. Read only its F entries |
+| §3 Features (F1–F31) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[BUILT]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
 | Parent role `[BUILT]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
 | API `[BUILT]` | `spec/api.md` | reads or writes data through the API, or adds an endpoint |
+| The Privacy Notice's wording (F31) | `spec/privacy-notice.md` | shows or changes the notice |
 
 **Role specs.** The professor and parent workspaces are `[BUILT]` (§6, F20; the role workflow,
 T-JM-62 to T-JM-79), each described in `spec/roles/<role>.md`. A role file describes only what
@@ -163,7 +164,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
 - **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link`
-  (`spec/roles/parent.md` §2) and `/changelog` (F26).
+  (`spec/roles/parent.md` §2), `/privacy` and `/consent` (F31), and `/changelog` (F26).
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
@@ -204,6 +205,20 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   - The new password signs the account out everywhere, replaces a temporary one, and is followed by
     an email that says it was changed. A deactivated account stays deactivated.
   - The app never says whether an email has an account.
+- **Consent** (T-JM-128, owner decision, 2026-12-30). An account opens only once someone has agreed to
+  the Privacy Notice (`spec/privacy-notice.md`): the person themselves or, for a student under 18, a
+  parent or guardian, through a link sent to the email the student gives (F31).
+  - An account keeps only that its student is "18 or older" or "under 18", as they say. Never a birth
+    date or an ID.
+  - Until then, and after a refusal, the account opens only the consent screen, Download account data,
+    Delete my account and Log Out.
+  - A new account that nobody agreed to is deleted: at once on a refusal, or after 14 days without an
+    answer. An account used before stays closed with its records while it waits, and is deleted 30 days
+    after a refusal.
+  - A parent's or guardian's agreement doesn't link them to the student's grades
+    (`spec/roles/parent.md` §2).
+  - Without an email key, a student under 18 can't register.
+  - Demo accounts count as agreed, and on the test site so does every `@qa.test` account.
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
@@ -522,3 +537,8 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
 - **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).
 - **2026-12-31:** F7, `spec/api.md` §5.4 and §6, and `spec/data-model.md` §5: a student moves their own subject to another rule and chooses where its tasks count (T-JM-191, owner approved).
+- **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: the notice says who runs CompUGrade and where to write (T-JM-128, owner approved).
+- **2026-12-31:** `spec/api.md` §3 and §5.1, `spec/data-model.md` §5 and `spec/privacy-notice.md`: the limit per IP address, the day an account is deleted, the 409 answers, and how long an account nobody agreed to is kept (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: the date the notice goes live (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: who runs CompUGrade, until the school and the data protection officer have answered (T-JM-128, owner approved).

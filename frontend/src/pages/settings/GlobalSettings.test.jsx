@@ -105,6 +105,16 @@ describe("the sections", () => {
     });
 });
 
+describe("Privacy (F31, T-JM-128)", () => {
+    it("is in Account only", async () => {
+        renderPage();
+        await open("Account");
+        expect(await screen.findByRole("region", { name: "Privacy" })).toBeTruthy();
+        await open("Security");
+        expect(screen.queryByRole("region", { name: "Privacy" })).toBeNull();
+    });
+});
+
 describe("Help & Resources", () => {
     it.each(SECTIONS)("opens the Help page from %s", async (section) => {
         renderPage();

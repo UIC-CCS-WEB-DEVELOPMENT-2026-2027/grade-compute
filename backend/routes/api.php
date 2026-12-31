@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
@@ -51,16 +52,24 @@ Route::middleware(EnsureFromOwnSite::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:forgot-password');
     Route::post('/reset-password', [PasswordResetController::class, 'save'])->middleware('throttle:reset-password');
+    // A parent's or guardian's answer, from the link they got by email (T-JM-128)
+    Route::middleware('throttle:parent-consent')->group(function () {
+        Route::post('/consent/check', [ConsentController::class, 'check']);
+        Route::post('/consent/agree', [ConsentController::class, 'agreeAsParent'])->name('consent.agree');
+        Route::post('/consent/refuse', [ConsentController::class, 'refuseAsParent']);
+    });
 });
 
 Route::get('/register/options', [VerificationController::class, 'options']);
 
 // Signed in, as the account the tab shows (EnsureSameAccount) and with a usable
 // account (spec/api.md §2). An account that must change its password can only reach
-// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
+// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names, and one without consent
+// those of WITHOUT_CONSENT.
 Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
+    Route::post('/user/consent', [ConsentController::class, 'store'])->name('user.consent');
     Route::post('/user/verification', [VerificationController::class, 'store'])
         ->middleware(['role:professor', 'confirmed', 'throttle:professor-code']);
     Route::post('/user/email-code', [EmailCodeController::class, 'send'])
@@ -80,9 +89,9 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::delete('/sessions', [SessionController::class, 'destroyOthers']);
     Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
-    Route::get('/user/export', [AccountController::class, 'export']);
+    Route::get('/user/export', [AccountController::class, 'export'])->name('user.export');
     Route::delete('/user', [AccountController::class, 'destroy'])
-        ->middleware(['role:student,parent', 'throttle:password']);
+        ->name('user.destroy')->middleware(['role:student,parent', 'throttle:password']);
 
     // Settings: guardian details and the student's side of parent links (§5.2, §5.7)
     Route::middleware('role:student')->group(function () {

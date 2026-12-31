@@ -29,7 +29,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 
 #### Tables
 
-**`users`** (Laravel's, with seven columns added)
+**`users`** (Laravel's, with nine columns added)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -43,8 +43,9 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `deactivated_at` | timestamp, null | Set when a server command deactivates the account, cleared on reactivation. The two-year deletion counts from it (`SPEC.md` §6) |
 | `must_change_password` | boolean, default false | Set by a temporary password (`SPEC.md` §6, Server commands) |
 | `verified_at` | timestamp, null | Professors only (T-JM-171): when they typed the right professor code. Cleared when they change their name |
-| `privacy_accepted_at` | timestamp, null | When the person accepted the Privacy Notice and the Terms and Conditions (owner decision, 2026-11-29). Set by registration once T-JM-48 adds them; null for accounts made before |
+| `privacy_accepted_at` | timestamp, null | When the person agreed to the Privacy Notice themselves (T-JM-128). Null for a student under 18, and until an account made before is asked |
 | `privacy_notice_version` | string(20), null | The version of the Privacy Notice they accepted |
+| `is_minor` | boolean, null | Students only: whether they said they are under 18 (T-JM-128). Null until asked |
 | `qa_tester_id` | foreign key to `qa_testers`, null, set null on delete | Test site only (`SPEC.md` §2): the QA tester the account belongs to. Set when the account is made, if its email is `<lastname>.<role>@qa.test` for a tester who tests that role, or one of the tester's roster students made by `qa:roster` (`<lastname>.s01@qa.test` …). Always null with `APP_ENV=production` |
 | `remember_token` | string, null | Laravel's |
 | timestamps | | |
@@ -358,6 +359,21 @@ Unique on (`parent_id`, `student_id`). A declined request's row stays, so the pa
 | `student_id` | foreign key to `users`, unique, cascade on delete | One code per student; a new one replaces it |
 | `code_hash` | string(64), unique | The SHA-256 of the code. The code itself is shown once and never stored |
 | `expires_at` | timestamp | 48 hours after it's made |
+| timestamps | | |
+
+**`parental_consents`** (T-JM-128; one per student under 18: a parent's or guardian's answer)
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | id | |
+| `user_id` | foreign key to `users`, unique, cascade on delete | The student |
+| `parent_email` | string | Where the link was sent, in lowercase |
+| `token_hash` | string(64), unique | The link's token, hashed |
+| `expires_at` | timestamp | Until when the link can be used to agree |
+| `name`, `relationship` | string(100) and string(50), null | Who agreed |
+| `agreed_at`, `notice_version` | timestamp and string(20), null | When, and to which version |
+| `refused_at` | timestamp, null | When they didn't agree, or took it back |
+| `delete_after` | timestamp, null | When the clean-up deletes the account |
 | timestamps | | |
 
 **`audit_logs`** (the activity log: server commands, and administrators' actions until 2026-12-23)

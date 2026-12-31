@@ -3,7 +3,8 @@
 A manual click-through of every flow, for every role, with the result the app gives **today**: the
 student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's and
 parent's workspaces (sections P and R, T-JM-79), the end of a semester (section S, T-JM-124), and
-Simple view and the Help page (sections T and U, T-JM-143). Sections A to M are the student's
+Simple view and the Help page (sections T and U, T-JM-143), and the Privacy Notice (section V,
+T-JM-128). Sections A to M are the student's
 **Standard** screens, with the look of T-JM-130 to T-JM-138. Section Q, the administrator's, went
 with that role (T-JM-116). Walk through it before a release, and for
 any flow a task touches. Behaviour changes only as a task describes; when one does, update the
@@ -51,12 +52,12 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A3 | Log in with an empty email or password | "Email is required." / "Password is required." under the field, and focus goes to the first error |
 | A4 | Log in with `nobody@x.edu`, then with `ysa@student.edu` and a wrong password | Both say "The email or password is incorrect.", so the page doesn't tell whether an account exists |
 | A5 | The demo hint below the form | "Demo student: ysa@student.edu", "Password: password123" |
-| A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password." |
+| A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password.", and for a student "Choose one." under "How old are you?". Once the rest is right, "Read the Privacy Notice and tick this box to continue." |
 | A7 | Create Account with a bad email, a short password, a password over 72 characters, one with no uppercase, number or special character, a common one (`Password123!`), and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Use 72 characters or fewer." / "Include an uppercase letter, a number, and a special character." / "This password is too common. Choose another one." / "Passwords do not match." |
 | A8 | Create Account with `ysa@student.edu` | "This email is already registered. Please log in." |
-| A9 | Create a **Student** account with valid details | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
-| A10 | Create a **Professor** account | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
-| A11 | Create a **Parent** account | Signed in and sent to `/parent`: "No linked students yet" |
+| A9 | Create a **Student** account with valid details, 18 or older, with the box ticked | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
+| A10 | Create a **Professor** account, with the box for the Privacy Notice ticked | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
+| A11 | Create a **Parent** account, with the box ticked | Signed in and sent to `/parent`: "No linked students yet" |
 | A12 | Log in as `maria@faculty.edu` / `password123` | Goes to `/professor/classes` |
 | A13 | Log in as `parent@compugrade.edu` / `password123` | Goes to `/parent` |
 | A14 | Signed out, open `/student/rules` | Sent to `/`. After logging in, lands on `/student/rules` |
@@ -408,3 +409,28 @@ column, big buttons, and nothing to scroll sideways.
 | U2 | Choose a topic, then a question | The topic's questions show, and the question opens to its answer |
 | U3 | Search "target" (student), "attendance" (professor) or "code" (parent), then "zzz" | Only matching questions. "zzz": "No matching questions", with Show all questions |
 | U4 | Signed out, open `/help` | Sent to `/`; after logging in, lands on `/help` |
+
+## V. Privacy Notice and consent (every role)
+
+The seed accounts have agreed already. V3 and V4 need an account from before the notice
+**(setup)**: in `php artisan tinker`, set its `privacy_accepted_at` to null. The parent's email is
+only sent where the site can send emails (`RESEND_API_KEY`); with `MAIL_MAILER=log` as well, it
+lands in `backend/storage/logs/laravel.log`.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| V1 | Signed out, choose Privacy Notice under the login form; open `/privacy` signed in too | The whole notice, for everyone, with a way back |
+| V2 | Create Account: choose the notice in "I have read the Privacy Notice and agree to it." | It opens in a new tab. What was typed is still there |
+| V3 | Log in with an account that hasn't agreed, and open any address | "Before you continue", with the notice in short and in full. A student is asked "How old are you?" too. Your account still offers Download, Delete and Log Out (not Delete for a professor) |
+| V4 | There, tick the box and choose Continue | The address you asked for opens. It isn't asked again |
+| V5 | Create a student account with **Under 18** and a parent's email | "Waiting for your parent or guardian", with that email, the date the link stops working and the date the account is deleted if they don't agree. No other screen opens. The email "A student needs your agreement" arrives and names nobody |
+| V6 | Create Account with Under 18 and the student's own email as the parent's | "Use your parent's or guardian's own email, not yours." |
+| V7 | Where the site can't send emails, choose Under 18 | "This site can't send emails, so it can't ask your parent or guardian." |
+| V8 | Send again, then Use another email | "We sent a new link. The old one doesn't work any more.", then the new email in place of the old one |
+| V9 | Open the emailed link in another browser | "A student needs your agreement" with the student's name. The address becomes `/consent`, without the key |
+| V10 | Choose I agree with nothing filled in | A message under the name, the relationship and the box |
+| V11 | Fill them in and choose I agree | "Thank you". The student's account opens by itself within half a minute, or on coming back to its tab |
+| V12 | Open the same link again and take the agreement back (confirm) | "Your answer is saved". The student sees "Your parent or guardian didn't agree", with the date the account is deleted (30 days on), and can ask again. Asking keeps that date, and only an agreement cancels it |
+| V13 | Choose I don't agree for an account that was never used | The new account is deleted at once |
+| V14 | Open a used, old or made-up link, then reload the page of a link that works | "This link doesn't work any more. Ask the student to send a new one.", then "Open the link in our email again. This page needs it." |
+| V15 | As a student whose parent agreed: Settings › Account › Privacy, I'm 18 now | They agree themselves, and the parent's link stops working |

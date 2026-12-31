@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Support\PrivacyConsent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -31,6 +32,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'role' => 'student',
             'status' => 'active',
+            ...PrivacyConsent::agreement(),
             'remember_token' => Str::random(10),
         ];
     }
@@ -42,6 +44,15 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** An account made before the Privacy Notice, which nobody was asked about (T-JM-128). */
+    public function withoutConsent(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'privacy_accepted_at' => null,
+            'privacy_notice_version' => null,
         ]);
     }
 

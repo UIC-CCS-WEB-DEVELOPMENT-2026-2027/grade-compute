@@ -25,7 +25,16 @@ import {
     sendRegisterCode,
     signIn,
 } from "@/services/auth";
-import { getEmailError, validateAuthFields } from "@/features/auth/lib/accounts";
+import { NO_CONSENT, getConsentErrors, toConsentFields } from "@/lib/consent";
+import { getEmailError } from "@/lib/email";
+import { validateAuthFields } from "@/features/auth/lib/accounts";
+
+// The answers about consent (lib/consent) and the API's fields.
+const CONSENT_FIELDS = {
+    age: "isMinor",
+    parentEmail: "parentEmail",
+    accepted: "privacyAccepted",
+};
 
 // The API's field names (spec/api.md §5.1) and the form's.
 const FORM_FIELDS = {
@@ -35,6 +44,7 @@ const FORM_FIELDS = {
     passwordConfirmation: "confirmPassword",
     role: "role",
     professorCode: "professorCode",
+    ...Object.fromEntries(Object.values(CONSENT_FIELDS).map((field) => [field, field])),
 };
 
 function toFormErrors(fieldErrors) {
@@ -57,6 +67,7 @@ export function useAuthForm() {
     // How a new student's screens look (F29): "standard" or "simple".
     const [registrationView, setRegistrationView] = useState("standard");
     const [professorCode, setProfessorCode] = useState("");
+    const [consent, setConsent] = useState(NO_CONSENT);
     const [identifier, setIdentifier] = useState(location.state?.email ?? "");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -110,6 +121,7 @@ export function useAuthForm() {
         setRegistrationRole(startRole);
         setRegistrationView("standard");
         setProfessorCode("");
+        setConsent(NO_CONSENT);
         setIdentifier("");
         setPassword("");
         setConfirmPassword("");
@@ -131,8 +143,15 @@ export function useAuthForm() {
         setErrorMessage("");
     };
 
+    const changeConsent = (changes) => {
+        setConsent((previous) => ({ ...previous, ...changes }));
+        Object.keys(changes).forEach((name) => clearFieldError(CONSENT_FIELDS[name]));
+    };
+
     const focusFirstError = (form, errors) => {
-        form.elements.namedItem(Object.keys(errors)[0])?.focus?.();
+        const [field] = Object.keys(errors);
+        const control = document.getElementById(field) ?? form.elements.namedItem(field);
+        control?.focus?.();
     };
 
     const submit = useApiAction(async (fields) => {
@@ -147,6 +166,7 @@ export function useAuthForm() {
                 role: fields.role,
                 displayPreferences,
                 professorCode: (asksProfessorCode && professorCode.trim()) || undefined,
+                ...toConsentFields(consent, fields.role === "student"),
             });
             // The first screen draws with the new account's choice, not with
             // what this browser remembers of another account.
@@ -189,7 +209,14 @@ export function useAuthForm() {
         const form = event.currentTarget;
         setErrorMessage("");
         const fields = { fullName, role: registrationRole, identifier, password, confirmPassword };
-        const invalidFields = validateAuthFields({ ...fields, mode: activeTab });
+        const invalidFields = {
+            ...validateAuthFields({ ...fields, mode: activeTab }),
+            ...(isRegister &&
+                getConsentErrors(consent, {
+                    isStudent: registrationRole === "student",
+                    ownEmail: identifier,
+                })),
+        };
         setFieldErrors(invalidFields);
         setShowPasswordHints(Boolean(isRegister && invalidFields.password));
         if (Object.keys(invalidFields).length) {
@@ -229,6 +256,10 @@ export function useAuthForm() {
         asksProfessorCode,
         professorCode,
         setProfessorCode,
+        consent,
+        changeConsent,
+        // Without emails, the site can't ask a parent or guardian (F31).
+        canAskParent: options.data?.emailCode !== false,
         identifier,
         setIdentifier,
         password,

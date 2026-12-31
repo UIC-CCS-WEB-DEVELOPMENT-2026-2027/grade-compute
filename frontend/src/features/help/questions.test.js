@@ -75,6 +75,10 @@ describe("findQuestions", () => {
         expect(both).toEqual(byQuery.filter((item) => item.topic === "account"));
     });
 
+    it.each(ROLES)("tells a %s where the Privacy Notice is (F31)", (role) => {
+        expect(ids(findQuestions({ role, query: "privacy notice" }))).toEqual([`${role}-privacy`]);
+    });
+
     it("tells a professor how to take attendance", () => {
         expect(ids(findQuestions({ role: "professor", query: "attendance" }))).toEqual([
             "professor-take-attendance",

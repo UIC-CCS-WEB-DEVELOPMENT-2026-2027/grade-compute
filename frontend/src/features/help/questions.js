@@ -293,6 +293,11 @@ const READING = [
     "Can I make the text easier to read?",
     "Yes. Open Settings, then Display, and turn on Easier reading. It adds space between letters, words and lines on every screen.",
 ];
+const PRIVACY = [
+    "privacy",
+    "What does CompUGrade keep about me, and who sees it?",
+    "The Privacy Notice says it all. Open Settings, then Account, and choose Read the Privacy Notice under Privacy.",
+];
 const DOWNLOAD = [
     "download",
     "Can I get a copy of my data?",
@@ -310,9 +315,9 @@ const LOADING = [
 ];
 
 const ACCOUNT_QUESTIONS = {
-    student: [PASSWORD, DEVICES, READING, DOWNLOAD, DELETE, LOADING],
-    professor: [PASSWORD, DEVICES, READING, DOWNLOAD, LOADING],
-    parent: [PASSWORD, DEVICES, READING, DOWNLOAD, DELETE, LOADING],
+    student: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
+    professor: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, LOADING],
+    parent: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
 };
 
 // [{ id, role, topic, question, answer }]
