@@ -533,3 +533,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** §6, `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29 (`spec/features.md`): a student gives a parent one link, as a QR code, a link or a code, and a parent's request shows above the student's subjects (T-JM-195, owner approved).
 - **2026-12-30:** F14 and F21 (`spec/features.md`), `spec/roles/professor.md` §1 and `spec/data-model.md` §5: Settings has no notification switches until something uses them (T-JM-192, owner approved).
 - **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: the notice says who runs CompUGrade and where to write (T-JM-128, owner approved).

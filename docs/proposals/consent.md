@@ -141,8 +141,8 @@ parts in *italics* need the owner.
 > - We don't sell your data or show ads.
 > - You can download your data or delete your account at any time, in Settings.
 >
-> **Who runs CompUGrade.** CompUGrade is a student project run by *name*. Questions or requests about your
-> data: *email address*.
+> **Who runs CompUGrade.** CompUGrade is a student project run by the CompUGrade dev team, students of the
+> University of the Immaculate Conception. Questions or requests about your data: privacy@junmm.me.
 >
 > **What we keep**
 >
@@ -303,5 +303,6 @@ Notice themselves (T-JM-128). Null for a student under 18, and until an account 
 
 ## 8. Needed from the owner
 
-1. The name, the email address and the date the notice shows. The name and email are public.
+1. The date the notice shows. The name and email were given on 2026-12-31. Before it goes live, the
+   address must forward to an inbox somebody reads, and the school must agree to be named.
 2. Before real students use it: the points marked † with the data protection officer.

@@ -11,8 +11,8 @@ Version 1, [date it goes live]
 - We don't sell your data or show ads.
 - You can download your data or delete your account at any time, in Settings.
 
-**Who runs CompUGrade.** CompUGrade is a student project run by [name]. Questions or requests about your
-data: [email address].
+**Who runs CompUGrade.** CompUGrade is a student project run by the CompUGrade dev team, students of the
+University of the Immaculate Conception. Questions or requests about your data: privacy@junmm.me.
 
 **What we keep**
 
