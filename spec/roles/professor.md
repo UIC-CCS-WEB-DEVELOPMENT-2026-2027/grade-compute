@@ -175,7 +175,7 @@ none has one (owner decision, 2026-12-03). With no student: "Students show here 
   sequence number. Each leaf criterion's group ends with a narrow **+** column that adds its next
   task (§11); a leaf criterion with no task shows only that column;
 - the **Number of items** row: each task's maximum score, directly above the task row (default)
-  or below it, as the professor chooses in the record's **View** menu ("Number of items: Above the
+  or below it, as the professor chooses in the bar's **⋯** menu (§11) ("Number of items: Above the
   task names / Below the task names", kept in this browser).
 
 The **raw scores** come first, then the **computed columns**, read only and worked out by the
@@ -258,13 +258,13 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
   cleared when the score is cleared. The history orders tasks by it (`spec/grading-rules.md` §4).
 - **History** (owner decision, CP3, 2026-11-29): every change to a saved official score is
   recorded with the old and new score, who made it, when, and the reason if the professor gives
-  one (optional, up to 200 characters, in "Reason for changing saved scores (optional)" beside
-  Save, which applies to every changed cell of that save: "Your students see it with each change
-  to a score they already had."). A cell with changes has a small mark in its corner, and
-  **Changes** in its menu and in the cell bar lists them ("Changes to &lt;task&gt; for
-  &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no score&gt;, by &lt;who&gt; on
-  &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for their own scores on Subject
-  Detail. Entering a first score isn't a change.
+  one (optional, up to 200 characters, in "Reason for changing saved scores (optional)" in the
+  status bar, shown only while a saved score is changed, which applies to every changed cell of
+  that save: "Your students see it with each change to a score they already had."). A cell with
+  changes has a small mark in its corner, and **Changes** in its menu and in the bar lists them
+  ("Changes to &lt;task&gt; for &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no
+  score&gt;, by &lt;who&gt; on &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for
+  their own scores on Subject Detail. Entering a first score isn't a change.
 - **Someone else changed it:** if a task or score was saved elsewhere after the record loaded
   (another tab), nothing is saved, and that cell is marked, with "This was changed since you opened
   it" in its tooltip and the status bar, and shows the newer value, while the other cells keep what
@@ -447,16 +447,18 @@ The record works like a spreadsheet (owner decision, 2026-12-02: faster, but sti
 professor who used the Excel sheets; redesigned with the owner's decisions of 2026-12-03, T-JM-96).
 
 - **Full screen:** the Class record tab opens in full screen: the sidebar, the app's header and
-  footer, the back link, the class's heading and its tabs are hidden, and the toolbar starts with a
-  menu named by the class's code and section that opens the class's Students, Class record and
-  Class settings (unsaved changes are kept, as with the tabs). **Full screen** in the toolbar, or
-  Esc when nothing else is open
-  (below), leaves it; the choice is kept in this browser. Out of full screen the record fills the
-  window below the class's tabs, without the footer.
-- **The layout:** from top to bottom, the toolbar, the cell bar, the sheet, and the status bar with
-  the sheet tabs. Only the sheet scrolls, with the header rows and the name column kept in view; the
-  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line, and
-  messages never show inside a cell.
+  footer, the back link, the class's heading and its tabs are hidden, and the bar has a menu named
+  by the class's code and section that opens the class's Students, Class record and Class settings
+  (unsaved changes are kept, as with the tabs). **Full screen** in the bar, or Esc when nothing
+  else is open (below), leaves it; the choice is kept in this browser. Out of full screen the
+  record fills the window below the class's tabs, without the footer.
+- **The layout:** from top to bottom, the bar, the sheet, and the status bar with the sheet tabs.
+  Only the sheet scrolls, with the header rows and the name column kept in view; the
+  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line,
+  numbers line up on the right, and messages never show inside a cell. A group's name stays in view
+  while its columns scroll past. Only the rows and columns in view, and a few beyond them, are
+  drawn, so a large class stays fast; screen readers still hear the sheet's full size and each
+  cell's place in it.
 - **Choosing and editing:** a cell is either chosen or being edited, and only the cell being
   edited is a text box. Clicking a cell chooses it; typing replaces what it holds; Enter, F2 or a
   double-click edits what it holds; Esc stops editing without changing it. Enter (down), Shift+Enter
@@ -467,21 +469,36 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   the scores."). Tab and Shift+Tab move along a row and Enter and Shift+Enter down and up a column,
   skipping the computed columns, across the task row, the Number of items row, the scores and the
   attendance marks. Home and End go to the row's first and last cell, Ctrl+Home and Ctrl+End to
-  the sheet's, Page Up and Page Down a screen up or down, and F6 between the toolbar, the cell bar,
-  the sheet and the status bar.
-- **The cell bar**, above the sheet, says where the chosen cell is ("Ana Cruz · Quiz 2 · out of
-  20", "Quiz 2 · Number of items", "Ana Cruz · Dec 2 · P, L or A") and edits its value, and has
-  **Changes** for a score with a history (§5).
+  the sheet's, Page Up and Page Down a screen up or down, and F6 between the bar's buttons, its
+  cell field, the sheet and the status bar, skipping what is hidden.
+- **The bar**, one row above the sheet: the button that hides it (below); in full screen, the
+  class's menu; **Save**, **Discard changes**, **Undo** and **Redo**; where the chosen cell is
+  ("Ana Cruz · Quiz 2 · out of 20", "Quiz 2 · Number of items", "Ana Cruz · Dec 2 · P, L or A")
+  with a field that edits its value, and **Changes** for a score with a history (§5); then **⋯**,
+  **Keyboard shortcuts** (also Ctrl+/, listing every key in this section) and **Full screen**. The
+  **⋯** menu has **Copy**, **Clear**, **Fill down**, **Fill right**, **Select to here** (choose a
+  cell, press it, then choose the block's last cell), and where the Number of items row goes (§5).
+  Buttons without words have their name as a tooltip. On a phone the chosen cell and its field take
+  a second line, and **Discard changes** and **Redo** move into **⋯**.
+- **Hiding the bar** (owner decision, 2026-12-30): **⌃** at the bar's far left hides it, and **⌄**
+  at the same spot, now the sheet's top-left corner beside "Student", shows it again; Ctrl+Shift+F
+  does both, as in Google Sheets. While the bar is hidden, **Save** shows in that corner whenever
+  something is unsaved. The bar shows at first, and the choice is kept in this browser. On a phone
+  only the buttons hide: the chosen cell's line stays, because typing happens there. On a tablet,
+  where that line shares the bar's row, there is no **⌃**.
 - **The status bar**, below the sheet, has the sheet tabs (each with its count of cells to fix),
   the chosen cell's message or the record's last one, and with more than one score selected their
-  **Count**, **Sum** and **Average** (1 decimal), counting only scores entered.
+  **Count**, **Sum** and **Average** (1 decimal), counting only scores entered. While a saved score
+  is changed, it also has the reason for the change (§5).
 - **Selecting:** Shift with the arrow keys, Shift-clicking or dragging selects a block. Clicking a
   task's title selects its column, and clicking a student's name selects their row (also Ctrl+Space
   and Shift+Space); Ctrl+A selects every score and mark on the sheet. The chosen cell has a thick
-  border and its row and column are tinted. Each sheet keeps its own selection, by student and
-  task: sorting keeps the chosen cell, and collapsing keeps only what still shows.
+  border, its row is lightly tinted, and its student's name and column heading are tinted more. Each
+  sheet keeps its own selection, by student and task: sorting keeps the chosen cell, and collapsing
+  keeps only what still shows.
 - **Copying:** Ctrl+C (⌘C on a Mac) copies the selection as rows and tabs for Excel or Google
-  Sheets; Delete or Backspace clears its scores and marks.
+  Sheets; Ctrl+X, or **Cut** in a cell's menu or the **⋯** menu, copies it and clears its scores and
+  marks at once, as one undo step; Delete or Backspace only clears them.
 - **Pasting:** a block copied from Excel or Google Sheets fills the scores (or the marks) from the
   chosen cell, one value per task (or session); the **+** columns aren't counted. A block that would
   reach a collapsed group's columns isn't pasted, because a block from a spreadsheet has a value for
@@ -496,26 +513,27 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   and word order ("Dela Cruz, Juan" matches "Juan Dela Cruz"). Rows that match no student, or more
   than one, aren't pasted: "Not pasted, no single student matches: &lt;names&gt;."
 - **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right from
-  its left cell, as pasting does across the **+** and collapsed columns.
+  its left cell, as pasting does across the **+** and collapsed columns. Dragging the small square at
+  the selection's bottom-right corner down or right does the same, repeating the selection's values;
+  it never counts up. The square isn't shown on touch screens, or on cells that can't be changed.
+- **Finding a student:** Ctrl+F, or **Find a student** in the **⋯** menu, opens a field over the
+  sheet. It goes to the first student whose name has what's typed, ignoring capitals and accents;
+  Enter goes to the next and Shift+Enter to the one before, with "2 of 3" beside it, or "No student
+  matches." Esc closes it, with that student's cell chosen in the same column as before.
+- **Dragging past the edge** of the sheet, to select a block or to fill, scrolls it that way, faster
+  the further out.
 - **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes, one
   entered cell, paste, fill, new or deleted task or session, or task's details at a time. Saving or
   discarding clears them. In a field outside the sheet (the reason, the task form), the keys undo
   that field's own typing only.
-- **The toolbar**, one row: **Save** with the reason beside it (on narrow screens, on a line of
-  its own while a saved score is changed), **Discard changes**, **Undo**, **Redo**, the cell tools
-  (**Copy**, **Clear**, **Fill down**, **Fill right**, and **Select to here**: choose a cell, press
-  it, then choose the block's last cell; on narrow screens one **Cell tools** menu), **Keyboard
-  shortcuts** (also Ctrl+/, listing every key in this section), **View** (Number of items above or
-  below the task names, §5) and **Full screen**. The buttons after Save are icons, each with its
-  name as a tooltip.
 - **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10
   or the Menu key from the keyboard) opens its menu: a task's (§5), a session's (§10), a group's
   and the computed columns' (collapsing, below), and the name's, the term grade's and Absences'
-  (sorting, below). A cell's menu has **Copy**, **Paste**, **Clear**, **Fill down**, **Fill right**
-  and, for a score with a history, **Changes**.
-- **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the cell
-  bar's field, or the chosen cell again, edits it in the cell bar, and **Done** or the keyboard's
-  Enter keeps it and moves down. For a mark the cell bar has **P**, **L**, **A** and **Clear**.
+  (sorting, below). A cell's menu has **Cut**, **Copy**, **Paste**, **Clear**, **Fill down**,
+  **Fill right** and, for a score with a history, **Changes**.
+- **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the bar's
+  field, or the chosen cell again, edits it in the bar, and **Done** or the keyboard's Enter keeps
+  it and moves down. For a mark the bar has **P**, **L**, **A** and **Clear** in the field's place.
   One finger scrolls the sheet; **Select to here** selects a block.
 - **Fill empty cells with 0** (a task's menu) puts 0 in that task's empty cells, as unsaved
   changes. When the rule already counts empty tasks as zero, the menu says so: "This rule already
@@ -541,11 +559,11 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   or highest first. The rows keep that order while scores change, until the professor sorts again
   or the record is opened again (by name at first); a new student goes last. Each sheet has its own
   order. It changes only the order shown.
-- **Colours:** each criterion's group heading is tinted in its rule colour, with a bar in that
-  colour over its tasks' headings; student rows are banded; the computed columns are on a grey
-  tint and the attendance block on a green one. An unsaved cell has a mark in its corner, a refused
-  one is on the warning tint with a mark in the destructive colour, and a deleted task or session is
-  struck through. Colour is never the only sign: each has its words for screen readers.
+- **Colours:** cells are white, with thin lines between them; headings and names are on light grey,
+  and the computed columns on a fainter one. Each criterion's group heading has a line under it in
+  its rule colour. The Summary sheet looks the same. An unsaved cell has a mark in its corner, a
+  refused one is on the warning tint with a mark in the destructive colour, and a deleted task or
+  session is struck through. Colour is never the only sign: each has its words for screen readers.
 - **Highlighting:** a term grade or final grade below the rule's passing grade shows on the warning
   colour's tint with "Below passing" in its name for screen readers; Consult shows on that tint and
   Drop on the destructive colour, beside their words.
@@ -554,8 +572,8 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   browser's Back button) with unsaved changes asks first: "Leave without saving?" ("Your &lt;n&gt;
   unsaved changes in this class record will be lost.", **Stay** or **Leave**). Closing or
   reloading the tab asks too (the browser's own question).
-- **Esc** closes an open menu; otherwise stops editing; otherwise shrinks a block to its chosen
-  cell; otherwise leaves full screen.
+- **Esc** closes an open menu or Find a student; otherwise stops editing; otherwise shrinks a block
+  to its chosen cell; otherwise leaves full screen.
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 
