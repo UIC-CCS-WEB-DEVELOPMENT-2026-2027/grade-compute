@@ -517,3 +517,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** `spec/roles/professor.md` §11: the class record draws only what's in view, with a plainer look (T-JM-200, owner approved).
 - **2026-12-31:** `spec/roles/professor.md` §5 and §11: the toolbar and cell bar become one bar that can be hidden, and the reason moves to the status bar (T-JM-201, owner approved).
 - **2026-12-31:** `spec/roles/professor.md` §11: the fill corner, Cut, Find a student, and scrolling while dragging (T-JM-202, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
