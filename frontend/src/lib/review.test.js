@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { toApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
+import { makeTermsEnrolment, toApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     calculateComparedFinalGrade,
     calculateOfficialFinalGrade,
+    calculateOfficialGrade,
     calculateUnofficialFinalGrade,
 } from "./grades.js";
-import { getGradeGap, getReviewItems } from "./review.js";
+import { getGradeGap, getReviewItems, hasOwnScores } from "./review.js";
 
 const SETTINGS = {
     default: null,
@@ -197,5 +198,58 @@ describe("getReviewItems", () => {
     it("works on a subject as the API returns it", () => {
         const [enrolment] = toApiEnrolments(makeSeedDb());
         expect(() => getReviewItems(withGradeStatus(enrolment, "under_review"))).not.toThrow();
+    });
+});
+
+describe("the review of one term", () => {
+    const record = makeTermsEnrolment();
+
+    it("compares the term's grades", () => {
+        expect(getGradeGap(record, "prelim")).toEqual({
+            own: 88,
+            differences: 0,
+            missing: 0,
+            ownTasks: -1.6,
+            official: 86.4,
+        });
+        expect(getReviewItems(record, "prelim")).toEqual([]);
+    });
+
+    it("leaves the other terms' scores out", () => {
+        const other = makeTermsEnrolment(undefined, {
+            finals: { Labs: [makeTask("f1", 50, 10, 50)], Exam: [] },
+        });
+        expect(getGradeGap(other, "prelim")).toEqual(getGradeGap(record, "prelim"));
+        expect(getReviewItems(other, "prelim")).toEqual([]);
+    });
+
+    it("lists the term's tasks, by how far the term's grade would move", () => {
+        const midterm = {
+            Labs: [makeTask("m1", 100, 80, 90, { title: "Lab 2" })],
+            Exam: [makeTask("m2", 100, 94)],
+        };
+        const other = makeTermsEnrolment(undefined, { midterm });
+        const official = calculateOfficialGrade(other, "midterm", other.rule);
+        expect(official).toBeCloseTo(85.6);
+        expect(getReviewItems(other, "midterm")).toEqual([
+            expect.objectContaining({ taskId: "m1", termKey: "midterm", effect: 6 }),
+        ]);
+    });
+
+    it("knows where the student entered scores", () => {
+        expect(hasOwnScores(record, "prelim")).toBe(true);
+        expect(hasOwnScores(record, "midterm")).toBe(false);
+        expect(getGradeGap(record, "midterm")).toBeNull();
+    });
+
+    it("has nothing to compare in a finalized term without official scores", () => {
+        const late = makeTermsEnrolment(undefined, {
+            prelim: { Labs: [makeTask("p1", 100, null, 90)], Exam: [] },
+        });
+        const { rule } = late;
+        expect(calculateUnofficialFinalGrade(late, rule)).toBeCloseTo(88.4);
+        expect(calculateOfficialFinalGrade(late, rule)).toBeCloseTo(86.6);
+        expect(getGradeGap(late, "prelim")).toBeNull();
+        expect(getReviewItems(late, "prelim")).toEqual([]);
     });
 });

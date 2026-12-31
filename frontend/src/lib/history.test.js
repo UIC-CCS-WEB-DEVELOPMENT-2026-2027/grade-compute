@@ -1,6 +1,6 @@
 // Characterization tests for history.js (grade history and plan points).
 import { describe, expect, it } from "vitest";
-import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, makeTermsEnrolment, withGradeStatus } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import { calculateOfficialGrade } from "./grades.js";
 import {
@@ -505,5 +505,28 @@ describe("target gap and accuracy thresholds", () => {
         expect(isSpotOn(0.049)).toBe(true);
         expect(isSpotOn(-0.049)).toBe(true);
         expect(isSpotOn(0.05)).toBe(false);
+    });
+});
+
+describe("history by the term's status", () => {
+    const record = makeTermsEnrolment();
+
+    it("has no target and official points only for a released term", () => {
+        const [line] = getCoursesHistory([record], "prelim");
+        expect(line.target).toBeNull();
+        expect(line.points.map((point) => point.taskId)).toEqual(["p1", "p3"]);
+        expect(line.points.at(-1).grade).toBeCloseTo(86.4);
+    });
+
+    it("has both for a term still being entered", () => {
+        const [line] = getCoursesHistory([record], "finals");
+        expect(line.target).not.toBeNull();
+        expect(line.points.map((point) => point.taskId)).toContain("f2");
+        expect(line.points.at(-1).grade).toBeCloseTo(85.2);
+    });
+
+    it("draws a released term from official scores, asked for or not", () => {
+        const points = getGradeHistory(record, record.rule, "prelim");
+        expect(points.map((point) => point.taskId)).toEqual(["p1", "p3"]);
     });
 });

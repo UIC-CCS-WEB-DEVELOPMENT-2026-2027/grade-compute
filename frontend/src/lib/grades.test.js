@@ -2,6 +2,7 @@
 // right or wrong (docs/archive/REFACTOR_WORKFLOW.md, Phase 2).
 import { describe, expect, it } from "vitest";
 import { FIXED_NOW_ISO } from "@/test/fixedDate.js";
+import { makeTermsEnrolment } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     updateTermTasks,
@@ -14,6 +15,7 @@ import {
     getOfficialAssessments,
     toTaskList,
     withStudentScore,
+    calculateComparedTermGrade,
 } from "./grades.js";
 
 const rule = makeStandardRule();
@@ -400,5 +402,40 @@ describe("a task's official percentage and a criterion's official grade", () => 
         const flat = { effectiveMultipliers: { AT: 0.7, Exam: 0.3 } };
         const flatRecord = recordWith({ AT: [makeTask("a", 20, 15)] });
         expect(calculateOfficialCriterionGrade(flatRecord, "prelim", flat, "AT")).toBe(75);
+    });
+});
+
+describe("a released term counts official scores only", () => {
+    const record = makeTermsEnrolment();
+
+    it("counts official scores only in a released term", () => {
+        const { rule } = record;
+        expect(calculateUnofficialGrade(record, "prelim", rule)).toBeCloseTo(86.4);
+        expect(calculateUnofficialGrade(record, "Prelim", rule)).toBeCloseTo(86.4);
+        expect(calculateUnofficialGrade(record, "finals", rule)).toBeCloseTo(85.2);
+        expect(calculateUnofficialFinalGrade(record, rule)).toBeCloseTo(87.7333, 3);
+        expect(calculateOfficialFinalGrade(record, rule)).toBeCloseTo(86.5333, 3);
+    });
+
+    it("takes the class's status without termGrades", () => {
+        const older = { ...record, class: { ...record.class, termGrades: undefined } };
+        expect(calculateUnofficialFinalGrade(older, record.rule)).toBeCloseTo(88.2667, 3);
+    });
+
+    it("counts an empty official score as 0 in a released term, under that rule", () => {
+        const prelim = {
+            Labs: [makeTask("a", 100, 84), makeTask("b", 100, null, 90)],
+            Exam: [makeTask("e", 100, 90)],
+        };
+        const zero = { ...record.rule, settings: { emptyTasks: "zero" } };
+        const released = makeTermsEnrolment({ prelim: "finalized" }, { prelim });
+        const open = makeTermsEnrolment({}, { prelim });
+        expect(calculateUnofficialGrade(released, "prelim", zero)).toBeCloseTo(61.2);
+        expect(calculateUnofficialGrade(open, "prelim", zero)).toBeCloseTo(88.2);
+    });
+
+    it("compares a term with the counts it is given, released or not", () => {
+        const counts = { preferOwn: true, ownScores: true, customTasks: true };
+        expect(calculateComparedTermGrade(record, "prelim", record.rule, counts)).toBeCloseTo(88);
     });
 });

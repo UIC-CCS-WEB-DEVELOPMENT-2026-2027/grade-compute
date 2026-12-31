@@ -6,6 +6,7 @@
 //   rule.effectiveMultipliers = { AT: 0.49, TLA: 0.21, Exam: 0.3 }
 //   studentRecord.grades.prelim = { AT: [tasks], TLA: [tasks], Exam: [tasks] }
 
+import { showsExpected } from "./gradeStatus.js";
 import { toNumber } from "./number.js";
 import {
     convertPercent,
@@ -174,9 +175,17 @@ export function calculateOfficialCriterionGrade(studentRecord, term, computation
 }
 
 // Grade including self-reported scores and custom tasks.
-// Official scores still take priority over self-reported ones.
+// Official scores still take priority over self-reported ones. A released term
+// counts official scores only; a record without a class (a roster entry, a
+// chart step) is still entering.
 export function calculateUnofficialGrade(studentRecord, term, computationRule) {
-    return calculateTermGrade(studentRecord, term, computationRule, EXPECTED);
+    const isEntering = showsExpected(studentRecord, term?.toLowerCase());
+    return calculateTermGrade(
+        studentRecord,
+        term,
+        computationRule,
+        isEntering ? EXPECTED : OFFICIAL,
+    );
 }
 
 // Final grade: the terms the class shows count equally (T-JM-164).
@@ -186,11 +195,11 @@ export function calculateUnofficialGrade(studentRecord, term, computationRule) {
 function calculateFinalGrade(
     studentRecord,
     computationRule,
-    counts,
+    gradeTerm,
     gradingPeriods = studentRecord?.class?.gradingPeriods,
 ) {
     const termGrades = getClassTermKeys(gradingPeriods)
-        .map((term) => calculateTermGrade(studentRecord, term, computationRule, counts))
+        .map((term) => gradeTerm(term))
         .filter((grade) => grade !== null);
     return termGrades.length > 0
         ? finishFinalGrade(getRuleSettings(computationRule), average(termGrades))
@@ -198,17 +207,31 @@ function calculateFinalGrade(
 }
 
 export function calculateOfficialFinalGrade(studentRecord, computationRule, gradingPeriods) {
-    return calculateFinalGrade(studentRecord, computationRule, OFFICIAL, gradingPeriods);
+    return calculateFinalGrade(
+        studentRecord,
+        computationRule,
+        (term) => calculateOfficialGrade(studentRecord, term, computationRule),
+        gradingPeriods,
+    );
 }
 
 export function calculateUnofficialFinalGrade(studentRecord, computationRule) {
-    return calculateFinalGrade(studentRecord, computationRule, EXPECTED);
+    return calculateFinalGrade(studentRecord, computationRule, (term) =>
+        calculateUnofficialGrade(studentRecord, term, computationRule),
+    );
 }
 
-// The final grade from a chosen mix of scores, for the grade review:
-// counts is { preferOwn, ownScores, customTasks }, as above.
+// A term's grade and the final grade from a chosen mix of scores, for the grade
+// review, released or not: counts is { preferOwn, ownScores, customTasks }, as
+// above.
+export function calculateComparedTermGrade(studentRecord, term, computationRule, counts) {
+    return calculateTermGrade(studentRecord, term, computationRule, counts);
+}
+
 export function calculateComparedFinalGrade(studentRecord, computationRule, counts) {
-    return calculateFinalGrade(studentRecord, computationRule, counts);
+    return calculateFinalGrade(studentRecord, computationRule, (term) =>
+        calculateComparedTermGrade(studentRecord, term, computationRule, counts),
+    );
 }
 
 // A task after the student saves their own score. studentScoredAt keeps
