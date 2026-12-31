@@ -222,7 +222,7 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Official scores | their own: read, while in the class | their classes': read, write; a former student's: read | linked students': read |
 | Changes to official scores | their own: read | their classes': read | no |
 | A professor's class's grade status, for each term `[BUILT]` (T-JM-120, T-JM-209) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
-| Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
+| Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades of the score's term are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
 | Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
 

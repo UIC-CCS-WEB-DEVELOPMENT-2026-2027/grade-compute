@@ -268,6 +268,22 @@ finalized".
 - **<date>:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).
 ```
 
+### 1.10 `SPEC.md` §6, the table's row about questions
+
+Added 2026-12-31, approved and confirmed the same day.
+
+**Before**
+
+```text
+their own: read; send until the grades are finalized
+```
+
+**After**
+
+```text
+their own: read; send until the grades of the score's term are finalized
+```
+
 ---
 
 ## Part 2. T-JM-210: the student and the parent
@@ -697,6 +713,34 @@ The overall grade is "Grade so far" ("From the scores posted so far. It can stil
 
 ```text
 - **<date>:** F2, F3, F5, F7 to F9, F12, F27 to F29, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).
+```
+
+### 2.14 `SPEC.md`, D3 Celebration
+
+Added 2026-12-31, approved and confirmed the same day.
+
+**Before**
+
+```text
+also fires on the expected grade (F12, AUDIT B17), until the grades are released (F27).
+```
+
+**After**
+
+```text
+also fires on the expected grade (F12, AUDIT B17), until the term's grades are released (F27).
+```
+
+### 2.15 `spec/features.md` F29, Simple view's Subject Detail, after "**Under review:**"
+
+Added 2026-12-31, approved and confirmed the same day.
+
+**Added**
+
+```text
+- **The course,** with more than one period and once a term is released: **Final grade so far**, the
+  teacher's final grade with its status, "From your teacher's scores." and "It's final once every term
+  is." Once every term is finalized it is **Final grade**, with a lock.
 ```
 
 ---
