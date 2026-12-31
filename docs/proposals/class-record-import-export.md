@@ -1,6 +1,7 @@
 # Proposal: Excel and Google Sheets files in the class record
 
-Draft written on 2026-12-31 for the owner to review. It follows `class-record-upgrade.md`.
+Draft written on 2026-12-31 for the owner to review, and updated the same day with the owner's
+answers to three of its four questions. It follows `class-record-upgrade.md`.
 **None of this is the spec, and nothing is built.** Each change to `SPEC.md` or `spec/` goes through
 the protocol in `AGENTS.md` §2.
 
@@ -10,7 +11,7 @@ Marks used below:
 - **[Spec]**: already in `spec/roles/professor.md` §12, which is `[PLANNED]`.
 - **[Proposed]**: a call made while writing this, for the owner to check.
 
-The four questions that need an answer are in §10.
+The one question still open is in §11.
 
 ## 1. Why
 
@@ -22,6 +23,7 @@ file back that looks like the one their department knows.
 
 - A professor brings in their own file and finds their tasks and scores where they expect them.
 - They see everything the import will do before it does it.
+- Their grading rule can be made from the same file, so they don't build it by hand.
 - They can download a file laid out like their own sheet, and it opens in Excel and Google Sheets.
 - A downloaded file can be edited and brought back in.
 
@@ -38,6 +40,7 @@ file back that looks like the one their department knows.
 - a score goes to the wrong student or the wrong task
 - a score is left out and the professor isn't told
 - students see anything before the professor has checked it and pressed Save
+- a rule made from a file grades differently from that file and nobody is told
 
 ## 2. What the owner's two files look like
 
@@ -51,14 +54,17 @@ Both files were read for this draft: headings and formulas, on every sheet.
 | Exam | One column, headed "Score" under "Exam" | Two columns: Midterm Exam and Finals Exam |
 | Term grade | 70% average of the COs + 30% exam | 30% TLA + 40% average of the COs + 30% exams, rounded, then 1.0 to 2.0 |
 | Percentages | score ÷ items × 60 + 40 | the same |
+| An empty score | Counts as 0, so 40% | the same |
 | Attendance | 14 dates; 1 absent, 0.5 late | the same |
 | Size | 79 KB, about 11,100 cells | 34 KB, about 3,600 cells |
 
-Three things in them affect the design:
+Four things in them affect the design:
 
 - **The same marks to look for.** Both have "Number of Items >>" and "Name of Students" in column A.
   That is how the import finds the headings, whichever way round they are.
 - **Unused columns.** The Master's file has TLA 7 to TLA 10 with no number of items and no scores.
+- **Empty scores count as 0.** A rule has a setting for this ("Empty tasks: Counted as zero"), and the
+  college template uses it. With a rule that leaves empty scores out, the grades won't match the file.
 - **"Passed" is counted differently.** The college term sheets count a grade above 75, so exactly 75
   fails. Their Summary counts above 74. CompUGrade counts 75 and up. An exported file follows
   CompUGrade (§6), so its counts can differ from the old file's.
@@ -71,7 +77,7 @@ Three things in them affect the design:
 | B. In the browser, with a library (SheetJS) | Reads many formats, well tested by others | A new dependency. Its makers say the npm version is out of date and to install from their own site instead ([SheetJS docs](https://docs.sheetjs.com/docs/getting-started/installation/frameworks/)), so our usual update checks may not cover it |
 | C. On the server, with PhpSpreadsheet (what the spec recommends today) | The best-known PHP library for this | A new dependency. The whole file is uploaded and read on the slow free server |
 
-**Recommended: A [Proposed].** An `.xlsx` file is a zip of XML files, and today's browsers can open both
+**Chosen: A [Owner].** An `.xlsx` file is a zip of XML files, and today's browsers can open both
 by themselves. The unzipping part has worked in all of them since May 2023
 ([MDN](https://developer.mozilla.org/docs/Web/API/DecompressionStream/DecompressionStream)). We need
 only a small part of the format: sheet names, cells, merged headings and saved results. A short script
@@ -82,13 +88,14 @@ Memory isn't the reason to avoid C. PhpSpreadsheet uses about 1.6 KB a cell
 ([its docs](https://phpspreadsheet.readthedocs.io/en/latest/topics/memory_saving/)), so the college
 file needs about 18 MB of the server's 512 MB. The reasons are the upload, the wait and the dependency.
 
-If A turns out harder than expected, the fallback is C. Sections 4 to 8 stay the same either way,
+If A turns out harder than expected, the fallback is C. Sections 4 to 9 stay the same either way,
 because only the part that opens the file changes.
 
 ## 4. Importing: what the professor does
 
 **Where:** **Import from a file** in the class record's **⋯** menu, and a button in an empty record.
-It isn't offered while the class is under review or finalized, or in a past semester.
+It isn't offered while the class is under review or finalized, or in a past semester. If terms can later
+be finalized one at a time, a finalized term's sheet is listed but can't be imported.
 
 **Google Sheets:** File → Download → Microsoft Excel (.xlsx), then the same steps. The first screen
 says so.
@@ -125,7 +132,8 @@ changed this" warning all apply without new rules.
 **The grade check [Proposed].** The file holds the grades it worked out itself. CompUGrade works them
 out again with the class's rule and lists every student whose term grade differs by 0.1 or more. This
 catches a wrong rule, a wrong weight or a misplaced column before anything is saved. It is a warning
-only, and the file's grades are never saved.
+only, and the file's grades are never saved. If the only cause is empty scores (§2), it says that once
+instead of listing every student.
 
 ## 5. Importing: how things are matched
 
@@ -139,8 +147,8 @@ number typed in before it can be imported. Computed columns are never read as sc
 
 **Criteria.** Headings are matched to the rule's criteria: the CO above the task, then the letters its
 name starts with (TLA, AT). A group that isn't clear has a list to choose from. If the class's rule has
-no place for a group, the preview says so and those tasks aren't imported. Import never changes the
-rule.
+no place for a group, the preview says so and those tasks aren't imported. It then offers **Make a rule
+from this file** (§7). Import never changes the rule by itself.
 
 **Tasks.** Task names don't repeat in a term (T-JM-199), so a name finds one task. When the file itself
 repeats names, they are renumbered:
@@ -174,7 +182,7 @@ don't count.
   one is listed. CompUGrade takes whole numbers only, so 7.5 is refused, not rounded.
 - A cell with a formula gives its saved result. A cell showing an error, such as #REF!, isn't imported.
 
-**Attendance** comes after tasks and scores work (§9): the dates, and 0, 0.5 and 1 as present, late and
+**Attendance** comes after tasks and scores work (§10): the dates, and 0, 0.5 and 1 as present, late and
 absent. A column still headed "Date" is skipped.
 
 ## 6. Exporting
@@ -190,7 +198,7 @@ finalized classes and past semesters.
 - the counts under the table: passed, failed and rate, and each outcome's attainment
 - the headings and the name column stay in place when scrolling
 
-**Grades are formulas where they can be [Proposed].** The professor's own file works this way: change a
+**Grades are formulas where they can be [Owner].** The professor's own file works this way: change a
 score and the grade follows. Each formula cell also stores the grade CompUGrade shows, for viewers that
 don't calculate. Only functions that Excel and Google Sheets share are used. If a rule uses something
 the formulas don't cover, that class's grades are plain numbers, and a line on the sheet says so. A file
@@ -205,7 +213,61 @@ codes.
 **Privacy.** The file has students' names and grades. The download says so in one line: "This file has
 your students' names and grades. Keep it somewhere safe." It has no emails or student numbers.
 
-## 7. When the file can't be read
+## 7. Making the grading rule from a file
+
+**[Owner]** The owner asked to try this instead of leaving it for later. How it works is **[Proposed]**.
+
+**Where:** **Make a rule from a file** on the professor's Grade Rules page, and in the import preview
+when the class's rule doesn't fit the file. A file with no students in it, such as a blank template,
+works too.
+
+**How the rule is found.** Every professor writes formulas differently, so reading them for patterns
+would be fragile. Instead, CompUGrade works like someone testing the file by hand:
+
+1. It finds the criteria from the headings: CO1, CO2, TLA, AT, Exam.
+2. It puts made-up scores through the file's own formulas. Full marks, then one task at 0, shows what
+   that task is worth. All zeros shows the base (40). An empty score shows whether empty counts as 0.
+3. From that it gets the weights, the base, the rounding, and any table such as 1.0 to 2.0.
+4. **It checks itself.** It grades 500 made-up students with the new rule and with the file's formulas.
+   If any grade differs by more than 0.1 before rounding, it says the rule doesn't match the file and
+   shows an example.
+
+**What was tried for this draft.** A throwaway script did steps 2 to 4 on the owner's two files, being
+told which cells hold the tasks and the grade. All 4,000 made-up students got the same grade in each:
+
+| | College file | Master's file |
+| --- | --- | --- |
+| Weights found | Each CO: TLA 7%, AT 16.33%. Exam 30% | TLA 30%, each CO 10%, each exam 15% |
+| Base | 40 | 40 |
+| Empty score | Counts as 0 | Counts as 0 |
+| Rounding | None | Whole number |
+| Scale | None | 99 and up is 1.0, then 0.1 more for every 2 points down; below 81 is 2.0 |
+| Passed | Not in the term grade's formulas | 85 and up; below that, "No Credit" |
+
+Finding the headings by itself hasn't been tried yet. It is the first thing to build and test.
+
+**What the professor does.** The rule opens in the rule editor that exists today, as a new rule that
+isn't saved. A line on top says what was found and whether the check matched. They change what they want
+and press Save.
+
+- If one of their rules, or a template, already gives the same grades, it is offered instead of a copy.
+- It never changes an existing rule or a class by itself.
+- What the file doesn't show, such as the college file's passing grade, starts at the usual setting and
+  is marked "Not in your file. Check this."
+
+**What it can't do**
+
+- **Formulas it doesn't know.** It understands arithmetic, IF, SUM, AVERAGE, COUNT, COUNTA, COUNTBLANK
+  and ROUND, which cover both files. With any other function it names the cell it couldn't read, and
+  opens the editor with the criteria filled in and the weights left to type.
+- **Rules CompUGrade can't hold**, such as dropping the lowest quiz. The check in step 4 finds these.
+- **Weights finer than 0.01%.** Three equal COs become 33.33%, 33.33% and 33.34%, as in the template.
+  Grades can differ from the file by less than 0.01.
+- **Unused COs.** When CO 4 has no tasks yet, the Master's file shares its weight among the other COs
+  only. CompUGrade shares it among everything, exams too. Grades can differ until every CO has a task,
+  and the preview says so.
+
+## 8. When the file can't be read
 
 Each case has its own message and changes nothing.
 
@@ -222,51 +284,62 @@ A protected sheet, like the Master's file, isn't locked. It opens normally.
 **Safety.** The file is treated as untrusted:
 
 - the size limits are checked while it opens, so a small file can't swell and freeze the browser
-- it's read as data only: no formula, macro or link in it is ever run
+- it's read as data only: no macro or link in it is ever run. Formulas are worked out only to make a
+  rule (§7), by our own small calculator, which knows the functions listed there and nothing else
 - everything it holds is shown as plain text
 - in an exported file, names are written as text, so a name that starts with "=" can't become a formula
 
-## 8. How we'll know it works
+## 9. How we'll know it works
 
 - **Test files:** made-up copies of both layouts, from Excel and from Google Sheets, with repeated
   names, missing students, bad scores and swapped rows. Never real students' data.
 - **There and back:** export a class, import the file, and nothing changes.
 - **No wrong places:** import a file with its students in another order and a new column in the middle.
   Every score still lands on its own student and task.
+- **Rules from files:** each test layout gives the right rule, and a file with a changed weight, a
+  dropped lowest score or an unknown function is reported as not matching.
 - **By hand, by the owner:** the exported file opens in Excel and in Google Sheets with no repair
   message, and changing a score there changes the grade. Tests can't check this.
 - **Speed:** the college file is ready to check within 2 seconds on a slow laptop. Saving 40 students ×
   48 scores at once is measured on the QA site first; that many haven't been tried on the free server.
 
-## 9. Order of work
+## 10. Order of work
 
 Each part is its own task and pull request, and is useful by itself.
 
 | # | Part | Needs |
 | --- | --- | --- |
 | 1 | **Import tasks and scores**, with the preview, renumbering and grade check | T-JM-201, for the **⋯** menu |
-| 2 | **Export**, with formulas | T-JM-201 |
-| 3 | **Import attendance** | Part 1 |
-| 4 | **A Master's rule template**, so a professor doesn't build that rule by hand | Nothing |
+| 2 | **Make the grading rule from a file**, with its check | Part 1, which reads the file |
+| 3 | **Export**, with formulas | T-JM-201 |
+| 4 | **Import attendance** | Part 1 |
 
-Import is first because it is what a professor needs on their first day. None of the parts needs a
-database change. Part 4 adds a rule to the seed data.
+Import is first because it is what a professor needs on their first day, and the college file already has
+a matching template. The rule comes next: it helps everyone whose file has none, such as the Master's.
+None of the parts needs a database change.
 
-**Left for later:** working out a rule from a file's formulas, which the spec plans. The college file
-already has a matching template, and part 4 covers the Master's. Guessing weights from formulas is the
-hardest part of the plan and the easiest to get quietly wrong. **[Proposed]**
+**No longer planned:** a ready-made Master's template, because part 2 makes that rule from the file.
+`spec/grading-rules.md` §4 has been waiting for its scale and passing grade; both are in the file (§7).
 
-**Spec changes**, written once this is approved: `spec/roles/professor.md` §5, §11 and §12, `SPEC.md` §2
-and `spec/grading-rules.md` §4 for the template. §12 now names PhpSpreadsheet and reading on the server,
-and says an import can infer the rule, so both would change.
+**Spec changes**, written once this is approved: `spec/roles/professor.md` §4, §5, §11 and §12,
+`spec/features.md` F10, `spec/grading-rules.md` §4 and `SPEC.md` §2. §12 now names PhpSpreadsheet and
+reading on the server, which would change.
 
-## 10. Questions for the owner
+## 11. The question still open
 
-1. **Read files in the browser with our own code (A), or on the server with PhpSpreadsheet (C)?**
-   Recommended: A. The files stay on the professor's computer, and there is no new dependency.
-2. **Should exported grades be formulas, or plain numbers?** Recommended: formulas where possible, as in
-   your own files. Plain numbers are quicker to build, but changing a score in Excel would leave the old
-   grade beside it.
-3. **Can working out a rule from a file wait, with a Master's template instead?** Recommended: yes.
-4. **When a file's score differs from a saved one, which should be chosen at first?** Recommended: keep
-   the saved score, because students have already seen it.
+**A file's score differs from one already saved. Which one is selected at first?**
+
+An example: Ana has 8 saved for Quiz 1, and she can already see it. The professor imports a file that
+says 9. The preview shows "Quiz 1: 8 → 9" with two choices:
+
+- **Keep the saved scores**: Ana stays at 8, and the import only fills in scores that are missing.
+- **Use the file's scores**: Ana's 8 becomes 9, and she sees that it changed.
+
+The professor can always switch before putting anything in the record. The question is only which one is
+already selected if they don't look.
+
+Recommended: **Keep the saved scores**. If the file is an old copy, a professor who doesn't look can't undo
+newer corrections by accident. The cost is that a professor who did correct scores in Excel must switch it.
+
+**Answered on 2026-12-31 [Owner]:** files are read in the browser with our own code (§3); exported grades
+are formulas (§6); and a rule made from a file is tried now, not left for later (§7).
