@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\EmailConfirmation;
+use App\Support\PrivacyConsent;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -95,14 +96,15 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'privacy_accepted_at' => 'datetime',
             'verified_at' => 'datetime',
+            'is_minor' => 'boolean',
         ];
     }
 
     /**
      * On the test site, an account whose email is `<lastname>.<role>@qa.test` belongs
      * to that QA tester (spec/data-model.md §5), and every @qa.test email counts as
-     * confirmed. Set when the account is made, never from a request, and never in
-     * production.
+     * confirmed and its account as having agreed to the Privacy Notice (T-JM-128). Set
+     * when the account is made, never from a request, and never in production.
      */
     protected static function booted(): void
     {
@@ -112,6 +114,9 @@ class User extends Authenticatable
             }
             if (is_string($user->email) && EmailConfirmation::isTestAddress($user->email)) {
                 $user->email_verified_at ??= now();
+                if ($user->privacy_accepted_at === null) {
+                    $user->forceFill(PrivacyConsent::agreement());
+                }
             }
         });
     }
@@ -125,27 +130,42 @@ class User extends Authenticatable
     }
 
     /**
-     * A student's or parent's account still deactivated two years later is deleted
-     * with everything it owns. Professors' accounts are kept.
+     * What the clean-up deletes, with everything it owns: a student's or parent's
+     * account still deactivated two years later, and a student's under 18 that no parent
+     * or guardian agreed to in time (T-JM-128). Professors' accounts are kept.
      */
     public function prunable(): Builder
     {
-        return static::query()
-            ->whereIn('role', self::PRUNABLE_ROLES)
-            ->where('status', 'deactivated')
-            ->where('deactivated_at', '<=', now()->subYears(2));
+        return static::query()->where(fn (Builder $query) => $query
+            ->where(fn (Builder $old) => $old
+                ->whereIn('role', self::PRUNABLE_ROLES)
+                ->where('status', 'deactivated')
+                ->where('deactivated_at', '<=', now()->subYears(2)))
+            ->orWhereHas('parentalConsent', fn (Builder $consent) => $consent
+                ->where('delete_after', '<=', now())));
     }
 
     /**
-     * Deletes the account with everything it owns, all of it or nothing. The daily
-     * clean-up has no transaction of its own.
+     * The clean-up's turn for an account it listed: a parent may have agreed since, or
+     * the account was made active again.
      */
     public function prune(): ?bool
     {
         return DB::transaction(function () {
             $this->hold();
 
-            return $this->pruneNow();
+            return $this->prunable()->whereKey($this->id)->exists() ? $this->pruneNow() : false;
+        });
+    }
+
+    /**
+     * Deletes the account now with everything it owns, all of it or nothing.
+     */
+    public function deleteWithRecords(): void
+    {
+        DB::transaction(function () {
+            $this->hold();
+            $this->pruneNow();
         });
     }
 
@@ -259,6 +279,12 @@ class User extends Authenticatable
     public function guardians(): HasMany
     {
         return $this->hasMany(StudentGuardian::class, 'student_id');
+    }
+
+    /** A parent's or guardian's answer, for a student under 18 (T-JM-128). */
+    public function parentalConsent(): HasOne
+    {
+        return $this->hasOne(ParentalConsent::class);
     }
 
     public function parentLinkCode(): HasOne

@@ -1,6 +1,6 @@
 # QA coverage (reviewer only)
 
-Which tasks in [`TASKS.md`](TASKS.md) exercise each built feature (F1 to F30, `spec/features.md`),
+Which tasks in [`TASKS.md`](TASKS.md) exercise each built feature (F1 to F31, `spec/features.md`),
 workflow and control (T-JM-58). Testers never need this file. When a task is added or changed,
 update its rows here; every feature, workflow and control has at least one task, or says why it
 has none.
@@ -27,7 +27,7 @@ written against the built screens (T-JM-78).
 | F11 Historical analytics: a subject's term history, the all-subjects chart, the plan line | QA-18, QA-44, QA-47 |
 | F12 Target-reached celebration | QA-36 |
 | F13 Navigation: sidebar (open, minimised, Ctrl/⌘+B), phone menu, subject list, header | QA-37 (phone), QA-65 (a professor's and a parent's, gated), every task (the sidebar's subject list) |
-| F14 Settings: profile, account details, photo, parents and guardians, password, sessions, display, download, delete my account, log out | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-37, QA-50, QA-52, QA-1 (log out) |
+| F14 Settings: profile, account details, photo, parents and guardians, password, sessions, notifications (a parent's), display, download, delete my account, log out | QA-2, QA-6, QA-38, QA-39 (gated), QA-40, QA-37, QA-50, QA-52, QA-72 (notifications), QA-1 (log out) |
 | F15 Stored-data upgrade | Removed (T-JM-6): nothing to test |
 | F16 Subject emoji and accent colour | `[PLANNED]`: nothing to test |
 | F17 Gauges | QA-36, QA-37 |
@@ -53,6 +53,8 @@ written against the built screens (T-JM-78).
 | Professor: final grades and questions (`spec/roles/professor.md` §15, §16): the status and its dates, missing scores, release with a date, finalize, reopen with a reason, the history; the questions, their evidence, Acknowledge and Reply, the marked cell; everything read-only once finalized, the class's rule too | QA-54 to QA-57 (gated); questions stop the release: only if the tester skipped QA-54's second part. Covered by `frontend/e2e/semesterEnd.spec.js` and `backend/tests/Feature/Api/GradeStatusTest.php` |
 | F29 Simple view: turned on in Settings or when registering, kept after a reload; Home's next step and cards, My Subjects, adding a subject with a code or without one, My scores, adding an own task, My goal, the final grade, back to Standard with nothing lost | QA-58 to QA-62, QA-66; the final grade needs the professor role (QA-58); joining with a code, Remove, older subjects, Ask my teacher, a grade under review, attendance and changed scores: none, each is the Standard feature with other words. Covered by `frontend/src/pages/student/simple/*.test.jsx` and `frontend/e2e/simpleView.spec.js` |
 | F30 Help page: each role's topics and questions, searching, no match, Show all questions; Simple view's six questions | QA-63 (student), QA-64 (professor and parent, gated), QA-62 (Simple view's) |
+| Parent: the weekly email (`spec/roles/parent.md` §8): the student's answer when linking, the switch beside a linked parent, the parent's own switch, the email, stopping it without signing in | QA-39 (gated, the answer), QA-72; the email and its "Stop these emails": only a reviewer with the test inbox, and at most once a week. Covered by `backend/tests/Feature/Api/WeeklyEmailTest.php`, `frontend/src/features/settings/components/WeeklyEmail.test.jsx`, `frontend/src/pages/settings/Notifications.test.jsx` and `frontend/src/pages/StopEmails.test.jsx` |
+| F31 Privacy Notice and consent: the box while registering, the notice and its page, a student under 18 waiting, the parent's email and page, agreeing, taking it back, the closed account | QA-1, QA-71; the box for a professor and a parent QA-16, QA-39 (gated); an account from before the notice, asking another parent, "I'm 18 now", a refused new account and the deletions: none, each needs an older account or a wait. Covered by `backend/tests/Feature/Api/PrivacyConsentTest.php`, `frontend/src/pages/auth/ConsentFirst.test.jsx` and `frontend/e2e/consent.spec.js` |
 | F25 QA task panel: next task, steps, Done, Skip, parts, a task that opens the next day | Every task; parts QA-16, QA-20, QA-39, QA-49, QA-53 to QA-57, QA-64, QA-65 (gated); the next day QA-5 and every "Opens: the next day" |
 
 ## Workflows
@@ -84,6 +86,8 @@ written against the built screens (T-JM-78).
 | A term in the simpler view: turning it on, a short course added, its scores, a goal that's too far and one that isn't, and back | QA-58 to QA-62 |
 | Starting in the simpler view from the first moment | QA-66 |
 | Confirming an email: with a code while registering, later, and after correcting it | QA-67, QA-68, QA-69 |
+| A student under 18: a parent agrees by email, then takes it back | QA-71 |
+| A weekly email for a parent: the student agrees, the parent stops it and gets it back | QA-72 |
 | Finding an answer without asking anyone | QA-63, QA-64 (gated) |
 | The professor's and the parent's workspaces on a phone | QA-28, QA-65 (gated) |
 | Links that go nowhere | QA-51 |
@@ -93,7 +97,9 @@ written against the built screens (T-JM-78).
 
 | Control | Tasks |
 | --- | --- |
-| Register and sign-in forms, Log Out | QA-1, QA-52, QA-66 (Standard or Simple), QA-67 (the email's code) |
+| Register and sign-in forms, Log Out | QA-1, QA-52, QA-66 (Standard or Simple), QA-67 (the email's code), QA-71 (Under 18) |
+| The parent's page: I agree, I don't agree and its question; the waiting page: Send again, Use another email | QA-71 |
+| Weekly email, beside a linked parent and in a parent's Notifications | QA-72 |
 | Add subject form, its rule picker | QA-4, QA-11 |
 | Subjects table: filter (Needs attention), search | QA-13, QA-35 |
 | Semester picker | QA-13 |

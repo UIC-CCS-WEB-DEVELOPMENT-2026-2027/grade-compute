@@ -3,7 +3,8 @@
 A manual click-through of every flow, for every role, with the result the app gives **today**: the
 student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's and
 parent's workspaces (sections P and R, T-JM-79), the end of a semester (section S, T-JM-124), and
-Simple view and the Help page (sections T and U, T-JM-143). Sections A to M are the student's
+Simple view and the Help page (sections T and U, T-JM-143), and the Privacy Notice (section V,
+T-JM-128). Sections A to M are the student's
 **Standard** screens, with the look of T-JM-130 to T-JM-138. Section Q, the administrator's, went
 with that role (T-JM-116). Walk through it before a release, and for
 any flow a task touches. Behaviour changes only as a task describes; when one does, update the
@@ -51,12 +52,12 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A3 | Log in with an empty email or password | "Email is required." / "Password is required." under the field, and focus goes to the first error |
 | A4 | Log in with `nobody@x.edu`, then with `ysa@student.edu` and a wrong password | Both say "The email or password is incorrect.", so the page doesn't tell whether an account exists |
 | A5 | The demo hint below the form | "Demo student: ysa@student.edu", "Password: password123" |
-| A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password." |
+| A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password.", and for a student "Choose one." under "How old are you?". Once the rest is right, "Read the Privacy Notice and tick this box to continue." |
 | A7 | Create Account with a bad email, a short password, a password over 72 characters, one with no uppercase, number or special character, a common one (`Password123!`), and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Use 72 characters or fewer." / "Include an uppercase letter, a number, and a special character." / "This password is too common. Choose another one." / "Passwords do not match." |
 | A8 | Create Account with `ysa@student.edu` | "This email is already registered. Please log in." |
-| A9 | Create a **Student** account with valid details | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
-| A10 | Create a **Professor** account | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
-| A11 | Create a **Parent** account | Signed in and sent to `/parent`: "No linked students yet" |
+| A9 | Create a **Student** account with valid details, 18 or older, with the box ticked | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
+| A10 | Create a **Professor** account, with the box for the Privacy Notice ticked | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
+| A11 | Create a **Parent** account, with the box ticked | Signed in and sent to `/parent`: "No linked students yet" |
 | A12 | Log in as `maria@faculty.edu` / `password123` | Goes to `/professor/classes` |
 | A13 | Log in as `parent@compugrade.edu` / `password123` | Goes to `/parent` |
 | A14 | Signed out, open `/student/rules` | Sent to `/`. After logging in, lands on `/student/rules` |
@@ -250,6 +251,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L9 | Security › Two-factor | Not offered: marked as planned |
 | L11 | Display: turn Easier reading on, then reload | Wider letter, word and line spacing everywhere (headings about half as much). Kept after the reload, and applied before the first screen draws |
 | L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
+| L11b | As a parent, where the site can send emails: Notifications | "Weekly email about new scores", on at first; it saves at once and is kept after a reload. Linked students who haven't agreed are named under it. A student, a professor, and a parent on a site without emails have no Notifications |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
 | L13 | Account Actions: Delete my account (type the password) | The account and its data are deleted and you're signed out. A wrong password: "The current password is incorrect." |
 | L14 | Account Actions: Log Out (confirm) | Signed out, back on `/` |
@@ -260,12 +262,13 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | M1 | Open the section as Ysa | Links and requests: Liza Ang, Mother, "Linked", with Remove. Guardian details: Liza Ang's, with change and remove |
-| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them |
+| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them. Where the site can send emails, "What can this parent get?" comes first, with nothing chosen: without an answer, "Choose what this parent can get.", and the next link asks again |
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow asks "What can this parent get?" first, where the site can send emails, then "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
+| M8 | Where the site can send emails: turn Weekly email on beside a linked parent, reload, then off | Saved at once and kept |
 
 ## N. QA panel (test site build only)
 
@@ -351,6 +354,9 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R10 | **(setup)** Link code, with a code a student made; then the guardian details | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." Guardian details: "Request sent. The student will check it.", and Requests: "Student number" with what you typed, not the student's name, and "Waiting for the student to confirm" until the student's Allow. After a Decline: "Not approved", and another request says "This student didn't approve your request. Ask them for a link code."; a link code still links |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
 | R12 | **(setup)** Open a link a student made, signed out, then as the parent, then as a student | Signed out: Create Account with Parent chosen; after registering or logging in, "Link a student" has the code filled in and focus is in Relationship. As the parent: the same at once. The address no longer shows the code. As a student or professor: "This link is for a parent's account." |
+| R13 | **(setup)** Where the site can send emails: Link code, with a code made with the weekly email, then one with grades only | The first adds "We'll email you once a week when there are new scores. You can turn this off in Settings." (not if you turned it off before); the second doesn't |
+| R14 | **(setup)** The weekly email: with the email on for both sides and a new official score, run `php artisan app:email-parents` twice | One email, "New scores in CompUGrade", with no name, subject or grade; none the second time, nor for 7 days. A corrected score alone sends nothing |
+| R15 | **(setup)** Open "Stop these emails" from that email, signed out | `/stop-emails`, without the key in the address: "Stop the weekly emails?" Nothing changes until Stop them; then "You won't get these emails any more. You can turn them on again in Settings.", and Settings shows the switch off. After a reload it asks for the email's link again |
 
 ## S. The end of a semester (professor and student)
 
@@ -408,3 +414,28 @@ column, big buttons, and nothing to scroll sideways.
 | U2 | Choose a topic, then a question | The topic's questions show, and the question opens to its answer |
 | U3 | Search "target" (student), "attendance" (professor) or "code" (parent), then "zzz" | Only matching questions. "zzz": "No matching questions", with Show all questions |
 | U4 | Signed out, open `/help` | Sent to `/`; after logging in, lands on `/help` |
+
+## V. Privacy Notice and consent (every role)
+
+The seed accounts have agreed already. V3 and V4 need an account from before the notice
+**(setup)**: in `php artisan tinker`, set its `privacy_accepted_at` to null. The parent's email is
+only sent where the site can send emails (`RESEND_API_KEY`); with `MAIL_MAILER=log` as well, it
+lands in `backend/storage/logs/laravel.log`.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| V1 | Signed out, choose Privacy Notice under the login form; open `/privacy` signed in too | The whole notice, for everyone, with a way back |
+| V2 | Create Account: choose the notice in "I have read the Privacy Notice and agree to it." | It opens in a new tab. What was typed is still there |
+| V3 | Log in with an account that hasn't agreed, and open any address | "Before you continue", with the notice in short and in full. A student is asked "How old are you?" too. Your account still offers Download, Delete and Log Out (not Delete for a professor) |
+| V4 | There, tick the box and choose Continue | The address you asked for opens. It isn't asked again |
+| V5 | Create a student account with **Under 18** and a parent's email | "Waiting for your parent or guardian", with that email, the date the link stops working and the date the account is deleted if they don't agree. No other screen opens. The email "A student needs your agreement" arrives and names nobody |
+| V6 | Create Account with Under 18 and the student's own email as the parent's | "Use your parent's or guardian's own email, not yours." |
+| V7 | Where the site can't send emails, choose Under 18 | "This site can't send emails, so it can't ask your parent or guardian." |
+| V8 | Send again, then Use another email | "We sent a new link. The old one doesn't work any more.", then the new email in place of the old one |
+| V9 | Open the emailed link in another browser | "A student needs your agreement" with the student's name. The address becomes `/consent`, without the key |
+| V10 | Choose I agree with nothing filled in | A message under the name, the relationship and the box |
+| V11 | Fill them in and choose I agree | "Thank you". The student's account opens by itself within half a minute, or on coming back to its tab |
+| V12 | Open the same link again and take the agreement back (confirm) | "Your answer is saved". The student sees "Your parent or guardian didn't agree", with the date the account is deleted (30 days on), and can ask again. Asking keeps that date, and only an agreement cancels it |
+| V13 | Choose I don't agree for an account that was never used | The new account is deleted at once |
+| V14 | Open a used, old or made-up link, then reload the page of a link that works | "This link doesn't work any more. Ask the student to send a new one.", then "Open the link in our email again. This page needs it." |
+| V15 | As a student whose parent agreed: Settings › Account › Privacy, I'm 18 now | They agree themselves, and the parent's link stops working |

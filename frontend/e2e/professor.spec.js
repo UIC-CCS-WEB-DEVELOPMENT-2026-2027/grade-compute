@@ -781,9 +781,22 @@ test("Edit details and a deleted task wait for Save, and undo takes them back", 
     await page.keyboard.press("Control+Y");
     await expect(save(1)).toBeVisible();
 
-    await page.getByRole("button", { name: "Menu for Lab 1", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Edit details…" }).click();
+    // The heading's menu from the keyboard, and on from the heading (T-JM-212).
+    const heading = await cellIn(sheet, "title", "Lab 1");
+    const details = page.getByRole("menuitem", { name: "Edit details…" });
+    await heading.click();
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(details).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    await page.keyboard.press("ArrowDown");
+    await expect(await cellIn(sheet, "Ana Tidy", "Lab 1")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(details).toBeFocused();
+    await page.keyboard.press("Enter");
     const form = page.getByRole("dialog");
+    await expect(form.getByLabel("Task name")).toBeFocused();
     await form.getByLabel("Task name").fill("Lab 1 · Forms");
     await form.getByLabel("Description (optional)").fill("Pairs");
     await form.getByRole("button", { name: "Done" }).click();

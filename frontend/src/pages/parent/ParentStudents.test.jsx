@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
 import { getKeptLinkCode, keepLinkCode } from "@/lib/dom/keptLinkCode";
 import { loadSession } from "@/services/auth";
-import { TEST_STUDENT, fakeApi } from "@/test/api";
+import { TEST_PROFILE, TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { ParentStudents } from "./ParentStudents";
 
@@ -203,6 +203,42 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
             screen.getByText("Linked. You can now follow this student's official grades."),
         ).toBeTruthy();
         expect(field("Link code").value).toBe("");
+    });
+
+    describe("the weekly email (T-JM-196)", () => {
+        const EMAILS =
+            "We'll email you once a week when there are new scores. You can turn this off in Settings.";
+
+        async function linkWith(weeklyEmail, routes = {}) {
+            await renderPage({
+                "POST /parent-links": () => ({
+                    status: 201,
+                    data: { data: link(4, "approved", { weeklyEmail }) },
+                }),
+                ...routes,
+            });
+            type("Relationship", "Mother");
+            type("Link code", "ABCD2345");
+            await send("Link student");
+            expect(await screen.findByText(/^Linked\./)).toBeTruthy();
+        }
+
+        it("is told when the student chose it", async () => {
+            await linkWith(true);
+            expect(screen.getByText(/^Linked\./).textContent).toContain(EMAILS);
+        });
+
+        it("isn't when the student chose grades only", async () => {
+            await linkWith(false);
+            expect(screen.queryByText(/once a week/)).toBeNull();
+        });
+
+        it("isn't when the parent has turned these emails off", async () => {
+            await linkWith(true, {
+                "GET /profile": () => ({ data: { ...TEST_PROFILE, gradeNotifications: false } }),
+            });
+            expect(screen.queryByText(/once a week/)).toBeNull();
+        });
     });
 
     it("keeps the relationship and clears the errors when the way changes", async () => {

@@ -50,6 +50,11 @@ function MenuButton({ menu, label, payload, always = false, className }) {
                         className,
                     )}
                     onPointerDown={(event) => event.stopPropagation()}
+                    // A closed menu leaves the focus here. The arrow keys go on
+                    // from the chosen cell (RecordGrid), not back into the menu.
+                    onKeyDown={(event) => {
+                        if (event.key.startsWith("Arrow")) event.preventBaseUIHandler();
+                    }}
                 />
             }
         >

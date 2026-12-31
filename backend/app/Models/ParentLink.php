@@ -6,6 +6,7 @@ use Database\Factories\ParentLinkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * A parent's link to a student, or a request for one. Only `approved` links show
@@ -40,6 +41,7 @@ class ParentLink extends Model
         'note',
         'decided_by',
         'decided_at',
+        'weekly_email_agreed_at',
     ];
 
     /**
@@ -51,6 +53,7 @@ class ParentLink extends Model
     {
         return [
             'decided_at' => 'datetime',
+            'weekly_email_agreed_at' => 'datetime',
         ];
     }
 
@@ -61,6 +64,15 @@ class ParentLink extends Model
     public function isDeclined(): bool
     {
         return $this->status === 'rejected' && (int) $this->decided_by === (int) $this->student_id;
+    }
+
+    /**
+     * When the student agreed to the weekly email, after choosing it or not (T-JM-196):
+     * now, the time they already agreed, or null.
+     */
+    public function weeklyEmailAgreedAt(bool $chosen): ?Carbon
+    {
+        return $chosen ? $this->weekly_email_agreed_at ?? now() : null;
     }
 
     public function parent(): BelongsTo

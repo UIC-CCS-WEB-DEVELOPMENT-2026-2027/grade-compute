@@ -129,7 +129,7 @@ const QUESTIONS = {
             "account",
             "parents",
             "Can my parent or guardian see my grades?",
-            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link for them, or allow or decline a request. They see official grades only.",
+            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link for them, or allow or decline a request, and choose whether they get a weekly email when there are new scores. They see official grades only.",
         ],
     ],
     professor: [
@@ -257,6 +257,12 @@ const QUESTIONS = {
         ],
         [
             "grades",
+            "weekly-email",
+            "Will I get an email when there are new scores?",
+            "Yes, if the student agrees: at most one weekly email. It says that there are new scores, never which. To stop it or get it back, open Settings, then Notifications.",
+        ],
+        [
+            "grades",
             "labels",
             "What do “Under review” and “Final” mean?",
             "“Under review” means the professor released the grade and it can still change. “Final” means it's finished.",
@@ -293,6 +299,11 @@ const READING = [
     "Can I make the text easier to read?",
     "Yes. Open Settings, then Display, and turn on Easier reading. It adds space between letters, words and lines on every screen.",
 ];
+const PRIVACY = [
+    "privacy",
+    "What does CompUGrade keep about me, and who sees it?",
+    "The Privacy Notice says it all. Open Settings, then Account, and choose Read the Privacy Notice under Privacy.",
+];
 const DOWNLOAD = [
     "download",
     "Can I get a copy of my data?",
@@ -310,9 +321,9 @@ const LOADING = [
 ];
 
 const ACCOUNT_QUESTIONS = {
-    student: [PASSWORD, DEVICES, READING, DOWNLOAD, DELETE, LOADING],
-    professor: [PASSWORD, DEVICES, READING, DOWNLOAD, LOADING],
-    parent: [PASSWORD, DEVICES, READING, DOWNLOAD, DELETE, LOADING],
+    student: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
+    professor: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, LOADING],
+    parent: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
 };
 
 // [{ id, role, topic, question, answer }]

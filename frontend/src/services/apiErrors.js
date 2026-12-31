@@ -6,6 +6,10 @@ import axios from "axios";
 // one signed in (spec/api.md §6, T-JM-166).
 export const ACCOUNT_CHANGED = "Another account is signed in on this browser. Nothing was saved.";
 
+// The API's words for an account nobody agreed to the Privacy Notice for (F31,
+// T-JM-128): it opens only the screen that asks.
+export const CONSENT_NEEDED = "Agree to the Privacy Notice to continue.";
+
 const MESSAGES = {
     offline: "You're offline. Check your connection and try again.",
     unreachable: "CompUGrade can't be reached. Check your connection and try again.",

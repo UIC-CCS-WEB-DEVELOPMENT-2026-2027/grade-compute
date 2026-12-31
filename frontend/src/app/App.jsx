@@ -37,6 +37,15 @@ const ResetPassword = lazy(() =>
 );
 const Changelog = lazy(() => import("@/pages/Changelog").then((m) => ({ default: m.Changelog })));
 
+// The Privacy Notice, and a parent's or guardian's agreement to it (F31, T-JM-128)
+const Privacy = lazy(() => import("@/pages/Privacy").then((m) => ({ default: m.Privacy })));
+const Consent = lazy(() => import("@/pages/Consent").then((m) => ({ default: m.Consent })));
+
+// A parent's "Stop these emails" (T-JM-196)
+const StopEmails = lazy(() =>
+    import("@/pages/StopEmails").then((m) => ({ default: m.StopEmails })),
+);
+
 // Global Settings
 const GlobalSettings = lazy(() =>
     import("@/pages/settings/GlobalSettings").then((m) => ({ default: m.GlobalSettings })),
@@ -137,6 +146,9 @@ const routes = createRoutesFromElements(
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/changelog" element={<Changelog />} />
         <Route path="/link" element={<OpenParentLink />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/consent" element={<Consent />} />
+        <Route path="/stop-emails" element={<StopEmails />} />
 
         {/* Every role */}
         <Route
