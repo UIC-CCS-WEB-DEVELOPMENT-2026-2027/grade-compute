@@ -44,11 +44,13 @@ import { RecordFind } from "@/features/professor/components/RecordFind";
 import { RecordGrid } from "@/features/professor/components/RecordGrid";
 import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
 import { RecordSummary } from "@/features/professor/components/RecordSummary";
+import { useColumnWidths } from "@/features/professor/hooks/useColumnWidths";
 import { useFindStudent } from "@/features/professor/hooks/useFindStudent";
 import { useRecordRows } from "@/features/professor/hooks/useRecordRows";
 import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
+import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
 import { CLOSED_MESSAGE } from "@/features/professor/lib/gradeStatus";
 import {
     EMPTY_EDITS,
@@ -82,6 +84,7 @@ import {
     allSelection,
     blockOf,
     boundsOf,
+    cellId,
     cellKind,
     columnSelection,
     enterFrom,
@@ -138,6 +141,9 @@ import {
 const ITEMS_ROW_KEY = "compugrade-record-items-row";
 const COLLAPSED_KEY = "compugrade-record-collapsed";
 const BAR_KEY = "compugrade-record-bar";
+// Names narrower than this, in pixels, have no room for "Student" beside Save
+// while the bar is hidden. It's how wide they start.
+const ROOM_FOR_SAVE = 208;
 const ZERO_NOTE = "This rule already counts empty tasks as 0.";
 const READ_ONLY = "This column is worked out from the scores.";
 const NO_OUTCOMES_CLOSED = "No course outcomes.";
@@ -364,6 +370,7 @@ function LoadedRecord({
     const [dialog, setDialog] = useState(null);
     const [itemsRow, setItemsRow] = useStoredChoice(ITEMS_ROW_KEY, ["above", "below"]);
     const [collapsed, toggleCollapsed] = useStoredSet(COLLAPSED_KEY);
+    const [widths, setWidth] = useColumnWidths(schoolClass.id);
     const [bar, setBar] = useStoredChoice(BAR_KEY, ["shown", "hidden"]);
     const isBarHidden = bar === "hidden";
     // Undo and redo (T-JM-88): the edits before each change, and those undone.
@@ -1068,6 +1075,20 @@ function LoadedRecord({
         else if (action === "editInBar") barInputRef.current?.focus();
     }
 
+    // Fit to name (T-JM-203): the column is as wide as its name needs, or as its
+    // widest score or student's name does.
+    function fitColumn(key) {
+        const heading = sheetRef.current.querySelector(
+            `[data-cell="${cellId({ row: "title", column: key })}"]`,
+        );
+        const texts = [
+            headings.title[key].text,
+            headings.items[key].text,
+            ...rows.map((row) => row.cells[key].text),
+        ];
+        setWidth(key, getFittingWidth(heading, texts));
+    }
+
     // A heading's menu (the ▾, right-click, Shift+F10).
     function menuItems(cell) {
         const column = columnOf(cell.column);
@@ -1078,8 +1099,14 @@ function LoadedRecord({
             { label: first, onSelect: () => sortSheet({ by, descending: false }) },
             { label: second, onSelect: () => sortSheet({ by, descending: true }) },
         ];
+        const widthItems = [
+            { label: "Fit to name", onSelect: () => fitColumn(cell.column) },
+            ...(widths[cell.column]
+                ? [{ label: "Reset width", onSelect: () => setWidth(cell.column, null) }]
+                : []),
+        ];
         if (kind === "label" && cell.row === "title") {
-            return sortItems("name", ["Sort A to Z", "Sort Z to A"]);
+            return [...sortItems("name", ["Sort A to Z", "Sort Z to A"]), ...widthItems];
         }
         if (kind === "title" && column.kind === "task") {
             const task = taskOf(cell);
@@ -1090,6 +1117,7 @@ function LoadedRecord({
             if (readOnly) {
                 return [
                     { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
+                    ...widthItems,
                     hide,
                 ];
             }
@@ -1107,6 +1135,7 @@ function LoadedRecord({
                 { label: "Fill empty cells with 0", onSelect: () => fillZero(column) },
                 ...(zeroNote ? [{ label: zeroNote, note: true }] : []),
                 { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
+                ...widthItems,
                 hide,
                 {
                     label: "Delete task…",
@@ -1537,6 +1566,8 @@ function LoadedRecord({
         fillRight: () => fill("right"),
         selectToHere: () => setExtendNext((current) => !current),
         placeItemsRow: setItemsRow,
+        setWidth,
+        fitColumn,
         toggleFullScreen: () => onFullScreenChange(!fullScreen),
         openPart: (part) => {
             if (cellEdit) commitEdit(null);
@@ -1673,7 +1704,14 @@ function LoadedRecord({
                         onRedo={act.redo}
                         onItemsRow={act.placeItemsRow}
                     />
-                    <div className="relative flex min-h-0 flex-1 flex-col">
+                    <div
+                        className="record-names relative flex min-h-0 flex-1 flex-col"
+                        style={
+                            isTerm && widths.name
+                                ? { "--record-names-chosen": `${widths.name}px` }
+                                : undefined
+                        }
+                    >
                         {isBarHidden && (
                             <RecordCorner
                                 cornerRef={barRef}
@@ -1698,7 +1736,7 @@ function LoadedRecord({
                                         <ContextMenu>
                                             <ContextMenuTrigger
                                                 className={cn(
-                                                    "relative isolate block min-h-0 flex-1 touch-manipulation overflow-auto scroll-pl-36 sm:scroll-pl-52",
+                                                    "relative isolate block min-h-0 flex-1 touch-manipulation overflow-auto scroll-pl-(--record-names)",
                                                     SCROLL_PAD[columns.depth] ?? SCROLL_PAD[3],
                                                 )}
                                                 onContextMenu={(event) => {
@@ -1749,14 +1787,17 @@ function LoadedRecord({
                                                     }
                                                     typingIn={cellEdit?.cell ?? null}
                                                     corner={
-                                                        isBarHidden
-                                                            ? canSave
-                                                                ? "save"
-                                                                : "toggle"
-                                                            : null
+                                                        !isBarHidden
+                                                            ? null
+                                                            : !canSave
+                                                              ? "toggle"
+                                                              : widths.name < ROOM_FOR_SAVE
+                                                                ? "tightSave"
+                                                                : "save"
                                                     }
                                                     follow={find.field !== null}
                                                     sortBy={sorts[sheet] ?? null}
+                                                    widths={widths}
                                                     read={read}
                                                     menuItems={menuItems}
                                                     groupMenu={groupMenu}
@@ -1775,6 +1816,8 @@ function LoadedRecord({
                                                     onCopy={handleCopy}
                                                     onCut={handleCut}
                                                     onFill={fillToCell}
+                                                    onWidth={act.setWidth}
+                                                    onFit={act.fitColumn}
                                                 />
                                             </ContextMenuTrigger>
                                             {menuCell && (

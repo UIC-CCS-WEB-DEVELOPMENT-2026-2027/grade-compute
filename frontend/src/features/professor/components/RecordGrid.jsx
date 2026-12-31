@@ -88,12 +88,15 @@ function MenuItems({ items }) {
 // "edit"), label (the cell's name) } or null. draft: what's being typed for the
 // chosen cell in the bar, or null. typingIn: the cell being typed into, there
 // or in the bar, or null. corner: null, or while the bar is hidden what
-// stands beside "Student" (RecordCorner): "toggle", or "save" with Save too.
+// stands beside "Student" (RecordCorner): "toggle", or "save" with Save too
+// ("tightSave" when the names are too narrow for all three).
 // sortBy: the sort the rows were last put in, { by, descending }, or null.
 // read(cell): a cell's text. menuItems(cell) and groupMenu(group): a heading's
 // menu, [{ label, onSelect, destructive, note }]. follow: the chosen cell comes
 // into view while the focus is outside the sheet (Find a student). on…: what the
 // professor did; onFill(cell): the selection's square was dragged to a cell.
+// widths: the changed columns' (useColumnWidths; the names' is set around the
+// sheet). onWidth, onFit: a heading's edge was used (RecordColumnEdge).
 export function RecordGrid({
     termLabel,
     columns,
@@ -111,6 +114,7 @@ export function RecordGrid({
     corner = null,
     follow = false,
     sortBy,
+    widths,
     read,
     menuItems,
     groupMenu,
@@ -124,6 +128,8 @@ export function RecordGrid({
     onCopy,
     onCut,
     onFill,
+    onWidth,
+    onFit,
 }) {
     const tableRef = useRef(null);
     const isTouched = useRef(false); // the last press was a tap
@@ -137,7 +143,11 @@ export function RecordGrid({
 
     // What to draw: the rows and columns in view, and always the cell Tab
     // reaches (the chosen one).
-    const shown = useRecordWindow(tableRef, { rowCount: rows.length, columns: layout.columns });
+    const shown = useRecordWindow(tableRef, {
+        rowCount: rows.length,
+        columns: layout.columns,
+        widths,
+    });
     const total = layout.columns.length;
     const tabColumn = layout.columnAt.get(tabStop.column);
     const isTabColumnShown = tabColumn >= shown.firstColumn && tabColumn <= shown.lastColumn;
@@ -469,12 +479,20 @@ export function RecordGrid({
                 onFocus={handleFocus}
             >
                 <colgroup>
-                    {layout.columns.map((column) => (
-                        <col
-                            key={column.key}
-                            className={getColumnWidth(column, columns, footers.outcomes)}
-                        />
-                    ))}
+                    {layout.columns.map((column) => {
+                        const width = column.kind === "task" && widths[column.key];
+                        return (
+                            <col
+                                key={column.key}
+                                className={
+                                    width
+                                        ? "w-(--column-width)"
+                                        : getColumnWidth(column, columns, footers.outcomes)
+                                }
+                                style={width ? { "--column-width": `${width}px` } : undefined}
+                            />
+                        );
+                    })}
                 </colgroup>
                 <RecordHeadings
                     layout={layout}
@@ -490,6 +508,8 @@ export function RecordGrid({
                     editor={editor}
                     draft={draft}
                     corner={corner}
+                    onWidth={onWidth}
+                    onFit={onFit}
                 />
                 <tbody>
                     {rows.length === 0 && (

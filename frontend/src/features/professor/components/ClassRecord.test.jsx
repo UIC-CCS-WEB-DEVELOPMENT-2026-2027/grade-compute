@@ -8,9 +8,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { ClassRecord } from "./ClassRecord";
+
+// jsdom can't measure text.
+vi.mock("@/features/professor/lib/fittingWidth", () => ({ getFittingWidth: vi.fn(() => 100) }));
 
 setupBrowserTests();
 
@@ -1673,6 +1677,175 @@ describe("filling by dragging, cutting and finding (T-JM-202)", () => {
     });
 });
 
+describe("column widths (T-JM-203)", () => {
+    const KEY = "compugrade-record-widths-4";
+    // The record's columns as the page's <col>s, whose width is a variable once changed.
+    const widthOf = (heading) => {
+        const at = Number(cellOf("title", heading).getAttribute("aria-colindex")) - 1;
+        return grid().querySelectorAll("col")[at].style.getPropertyValue("--column-width");
+    };
+    const namesWidth = () =>
+        grid().closest(".record-names").style.getPropertyValue("--record-names-chosen");
+    const edgeOf = (cell) => cell.querySelector("[data-column-edge]");
+    const taskHeading = () => cellOf("title", "Lab 1");
+    const mouse = (at) => ({ button: 0, pointerType: "mouse", clientX: at });
+    // jsdom lays nothing out: every heading is this wide.
+    const lay = (px) => vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(px);
+    const drag = (edge, by) => {
+        fireEvent.pointerDown(edge, mouse(300));
+        fireEvent.pointerMove(edge, mouse(300 + by / 2));
+        fireEvent.pointerMove(edge, mouse(300 + by));
+        fireEvent.pointerUp(edge, mouse(300 + by));
+    };
+    // Once the last menu has closed.
+    const openMenu = async (name) => {
+        await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+        fireEvent.click(screen.getByRole("button", { name }));
+    };
+    const item = (name) => screen.findByRole("menuitem", { name });
+
+    it("changes a task's column as its heading's right edge is dragged, and keeps it here", async () => {
+        lay(76);
+        renderRecord();
+        await findGrid();
+        expect(widthOf("Lab 1")).toBe("");
+        fireEvent.pointerDown(edgeOf(taskHeading()), mouse(300));
+        fireEvent.pointerMove(edgeOf(taskHeading()), mouse(340));
+        expect(widthOf("Lab 1")).toBe("116px");
+        fireEvent.pointerMove(edgeOf(taskHeading()), mouse(280));
+        expect(widthOf("Lab 1")).toBe("56px");
+        fireEvent.pointerUp(edgeOf(taskHeading()), mouse(280));
+        // Let go: the mouse moves on without it.
+        fireEvent.pointerMove(edgeOf(taskHeading()), mouse(500));
+        expect(widthOf("Lab 1")).toBe("56px");
+        expect(JSON.parse(localStorage.getItem(KEY))).toEqual({ "task:1": 56 });
+
+        // Nothing was chosen, and it isn't a change to save.
+        expect(grid().querySelector('[aria-selected="true"]')).toBeNull();
+        expect(saveButton().disabled).toBe(true);
+
+        cleanup();
+        renderRecord();
+        await findGrid();
+        expect(widthOf("Lab 1")).toBe("56px");
+    });
+
+    it("changes the names' width from either of their headings", async () => {
+        lay(208);
+        renderRecord();
+        await findGrid();
+        drag(edgeOf(within(grid()).getByRole("columnheader", { name: "Student" })), 60);
+        expect(namesWidth()).toBe("268px");
+        drag(edgeOf(within(grid()).getByRole("rowheader", { name: /^Task/ })), -300);
+        expect(namesWidth()).toBe("144px");
+        // The Summary sheet's names keep their own.
+        fireEvent.click(screen.getByRole("tab", { name: "Summary" }));
+        expect(document.querySelector(".record-names").getAttribute("style")).toBeFalsy();
+    });
+
+    it("leaves the corner to Save when the names are narrow and the bar is hidden", async () => {
+        localStorage.setItem("compugrade-record-bar", "hidden");
+        localStorage.setItem(KEY, '{"name":180}');
+        renderRecord();
+        await findGrid();
+        const word = () => within(grid()).getByText("Student");
+        expect(word().className).not.toContain("sr-only");
+        enter("Ben Dela Cruz", "Lab 1", "40");
+        // Still there for screen readers.
+        expect(word().className.split(" ")).toContain("sr-only");
+
+        cleanup();
+        localStorage.setItem(KEY, '{"name":208}');
+        renderRecord();
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "40");
+        expect(word().className.split(" ")).not.toContain("sr-only");
+    });
+
+    it("leaves a value being typed as it is", async () => {
+        lay(76);
+        renderRecord();
+        await findGrid();
+        const cell = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(cell, "4");
+        const edge = edgeOf(taskHeading());
+        // The browser would move the focus with this.
+        expect(fireEvent.mouseDown(edge)).toBe(false);
+        drag(edge, 30);
+        expect(cell.querySelector("input").value).toBe("4");
+        expect(widthOf("Lab 1")).toBe("106px");
+    });
+
+    it("fits a column to its name or its widest score on a double-click", async () => {
+        renderRecord();
+        await findGrid();
+        getFittingWidth.mockReturnValueOnce(133);
+        fireEvent.doubleClick(edgeOf(taskHeading()));
+        expect(getFittingWidth).toHaveBeenLastCalledWith(taskHeading(), ["Lab 1", "50", "45", ""]);
+        expect(widthOf("Lab 1")).toBe("133px");
+        // Not a double-click on the heading, which edits it.
+        expect(taskHeading().querySelector("input")).toBeNull();
+
+        getFittingWidth.mockReturnValueOnce(301);
+        fireEvent.doubleClick(edgeOf(within(grid()).getByRole("rowheader", { name: /^Task/ })));
+        expect(getFittingWidth.mock.lastCall[1]).toEqual(["", "", "Ana Cruz", "Ben Dela Cruz"]);
+        expect(namesWidth()).toBe("301px");
+    });
+
+    it("does the same from a heading's menu, and resets it", async () => {
+        renderRecord();
+        await findGrid();
+        await openMenu("Menu for Lab 1");
+        // Nothing to reset yet.
+        expect(await item("Fit to name")).toBeTruthy();
+        expect(screen.queryByRole("menuitem", { name: "Reset width" })).toBeNull();
+        getFittingWidth.mockReturnValueOnce(133);
+        fireEvent.click(await item("Fit to name"));
+        expect(widthOf("Lab 1")).toBe("133px");
+
+        await openMenu("Menu for Lab 1");
+        fireEvent.click(await item("Reset width"));
+        expect(widthOf("Lab 1")).toBe("");
+        expect(JSON.parse(localStorage.getItem(KEY))).toEqual({});
+
+        await openMenu("Menu for the names");
+        getFittingWidth.mockReturnValueOnce(250);
+        fireEvent.click(await item("Fit to name"));
+        expect(namesWidth()).toBe("250px");
+        await openMenu("Menu for the names");
+        fireEvent.click(await item("Reset width"));
+        expect(namesWidth()).toBe("");
+    });
+
+    it("works in a finalized record too", async () => {
+        renderRecord({ readOnly: true });
+        await findGrid();
+        getFittingWidth.mockReturnValueOnce(133);
+        await openMenu("Menu for Lab 1");
+        fireEvent.click(await item("Fit to name"));
+        expect(widthOf("Lab 1")).toBe("133px");
+    });
+
+    it("ignores the width of a task that's gone, and another class's", async () => {
+        localStorage.setItem(KEY, '{"task:99":300}');
+        localStorage.setItem("compugrade-record-widths-5", '{"task:1":300,"name":300}');
+        renderRecord();
+        await findGrid();
+        for (const column of grid().querySelectorAll("col")) {
+            expect(column.getAttribute("style")).toBeNull();
+        }
+        expect(namesWidth()).toBe("");
+    });
+
+    it("has no edge to drag on a computed column or a task that isn't saved yet", async () => {
+        renderRecord();
+        await findGrid();
+        choose(within(grid()).getByRole("columnheader", { name: "Add Lab 2" }));
+        expect(edgeOf(cellOf("title", "Lab 2"))).toBeNull();
+        expect(edgeOf(cellOf("title", "Prelim grade"))).toBeNull();
+    });
+});
+
 describe("ClassRecord, finalized (T-JM-120)", () => {
     const CLOSED = "The grades of this class are finalized. Reopen them to make changes.";
     const TWO_DAYS = [
@@ -1721,7 +1894,11 @@ describe("ClassRecord, finalized (T-JM-120)", () => {
         expect(screen.queryByLabelText(/^Reason for changing/)).toBeNull();
         expect(within(sheet).queryByRole("columnheader", { name: /^Add / })).toBeNull();
         expect(screen.queryByRole("button", { name: /^Menu for Nov 2/ })).toBeNull();
-        expect(await menuOf("Menu for Lab 1")).toEqual(["Select column", "Hide the Labs columns"]);
+        expect(await menuOf("Menu for Lab 1")).toEqual([
+            "Select column",
+            "Fit to name",
+            "Hide the Labs columns",
+        ]);
     });
 
     it("still moves, selects and copies", async () => {
