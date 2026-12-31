@@ -256,6 +256,7 @@ function BarCell({
     onChange,
     onEnter,
     onEscape,
+    onLeave,
     onShowChanges,
     onMark,
 }) {
@@ -283,6 +284,7 @@ function BarCell({
                 value={value}
                 readOnly={!isEditable}
                 onChange={(event) => onChange(event.target.value)}
+                onBlur={onLeave}
                 onKeyDown={(event) => {
                     if (event.key === "Enter") {
                         event.preventDefault();
