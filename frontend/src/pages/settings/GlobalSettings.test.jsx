@@ -2,7 +2,7 @@
 // The Settings page (F14): its sections open one at a time, a student's
 // Account has Parents and guardians, and deleting the account asks for the
 // password. The saving is tested in useGlobalSettings.test.js.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
@@ -16,7 +16,9 @@ import { GlobalSettings } from "./GlobalSettings";
 
 setupBrowserTests();
 
-function renderPage(routes = {}) {
+const SECTIONS = ["Profile", "Account", "Security", "Display", "Account Actions"];
+
+function renderPage(routes = {}, address = "/settings") {
     const server = fakeApi({
         ...studentRoutes(),
         "GET /profile": () => ({ data: TEST_PROFILE }),
@@ -26,7 +28,7 @@ function renderPage(routes = {}) {
         ...routes,
     });
     render(
-        <MemoryRouter initialEntries={["/settings"]}>
+        <MemoryRouter initialEntries={[address]}>
             <Routes>
                 <Route
                     path="/settings"
@@ -50,16 +52,42 @@ async function open(section) {
     });
 }
 
+describe("opened from a parent's request (T-JM-195)", () => {
+    const heading = () => screen.findByRole("heading", { name: "Parents and guardians" });
+
+    it("opens Account at Parents and guardians", async () => {
+        renderPage({}, "/settings?section=parents");
+        const title = await heading();
+        await waitFor(() => expect(document.activeElement).toBe(title));
+    });
+
+    it("goes there only once", async () => {
+        renderPage({}, "/settings?section=parents");
+        const title = await heading();
+        await waitFor(() => expect(document.activeElement).toBe(title));
+        await open("Display");
+        await open("Account");
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(document.activeElement).not.toBe(await heading());
+    });
+});
+
 describe("the sections", () => {
     it.each([
         ["Account", "Full name"],
-        ["Notifications", "Email notifications"],
         ["Display", "Easier reading"],
     ])("opens %s", async (section, control) => {
         renderPage();
         await open(section);
         expect(await screen.findByLabelText(control)).toBeTruthy();
         expect(screen.getByRole("heading", { level: 2, name: section })).toBeTruthy();
+    });
+
+    // Nothing sends notifications yet, so there is no switch for them (T-JM-192).
+    it("are only the ones that do something", async () => {
+        renderPage();
+        await screen.findByRole("tab", { name: "Profile" });
+        expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(SECTIONS);
     });
 
     it("opens Security with the password and the sessions", async () => {
@@ -73,20 +101,17 @@ describe("the sections", () => {
         renderPage();
         await open("Account");
         expect(await screen.findByRole("region", { name: "Parents and guardians" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Create a link code" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Create a link" })).toBeTruthy();
     });
 });
 
 describe("Help & Resources", () => {
-    it.each(["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"])(
-        "opens the Help page from %s",
-        async (section) => {
-            renderPage();
-            await open(section);
-            const help = await screen.findByRole("link", { name: /Help & Resources/ });
-            expect(help.getAttribute("href")).toBe("/help");
-        },
-    );
+    it.each(SECTIONS)("opens the Help page from %s", async (section) => {
+        renderPage();
+        await open(section);
+        const help = await screen.findByRole("link", { name: /Help & Resources/ });
+        expect(help.getAttribute("href")).toBe("/help");
+    });
 });
 
 describe("Simple view", () => {

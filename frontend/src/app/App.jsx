@@ -109,6 +109,9 @@ const ParentStudents = lazy(() =>
 const ParentStudent = lazy(() =>
     import("@/pages/parent/ParentStudent").then((m) => ({ default: m.ParentStudent })),
 );
+const OpenParentLink = lazy(() =>
+    import("@/pages/parent/OpenParentLink").then((m) => ({ default: m.OpenParentLink })),
+);
 
 // Every page: focus moves to its heading after a route change, and the page
 // loading message shows while its chunk downloads.
@@ -133,6 +136,7 @@ const routes = createRoutesFromElements(
         <Route path="/" element={<LoginRegister />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/changelog" element={<Changelog />} />
+        <Route path="/link" element={<OpenParentLink />} />
 
         {/* Every role */}
         <Route

@@ -129,7 +129,7 @@ const QUESTIONS = {
             "account",
             "parents",
             "Can my parent or guardian see my grades?",
-            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link code for them, or allow or decline a request. They see official grades only.",
+            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link for them, or allow or decline a request. They see official grades only.",
         ],
     ],
     professor: [
@@ -211,19 +211,19 @@ const QUESTIONS = {
             "linking",
             "link",
             "How do I link a student?",
-            "Open Students and use “Link a student”. The quickest way is a link code: the student creates it in their Settings and gives it to you. You can also use their guardian details.",
+            "The quickest way is a link from the student: they create it in their Settings, then show you its QR code or send it to you. Open it, or type its code under “Link a student” on Students. You can also use their guardian details there.",
         ],
         [
             "linking",
             "waiting",
             "Why does my request say it's waiting?",
-            "The student has to agree before you can see their grades. Ask them to open Settings, then Account, and choose Allow under Parents and guardians.",
+            "The student has to agree before you can see their grades. Your request shows above their subjects when they open CompUGrade: ask them to choose Review, then Allow.",
         ],
         [
             "linking",
             "code-refused",
-            "The link code doesn't work. What do I do?",
-            "A code works once and stops after 48 hours. Ask the student to create a new one.",
+            "The student's link or code doesn't work. What do I do?",
+            "A link and its code work once and stop after 48 hours. Ask the student to create a new link.",
         ],
         [
             "linking",

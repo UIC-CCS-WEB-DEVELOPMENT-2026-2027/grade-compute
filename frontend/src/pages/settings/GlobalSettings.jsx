@@ -14,7 +14,6 @@ import { AccountSection } from "@/features/settings/components/AccountSection";
 import { ChangeNameDialog } from "@/features/settings/components/ChangeNameDialog";
 import { SecuritySection } from "@/features/settings/components/SecuritySection";
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
-import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
 import { DisplaySection } from "@/features/settings/components/DisplaySection";
 import { GuardiansSection } from "@/features/settings/components/GuardiansSection";
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
@@ -39,11 +38,6 @@ const SECTIONS = [
         label: "Security",
         icon: "security",
         description: "Protect your account with password and session controls.",
-    },
-    {
-        label: "Notifications",
-        icon: "notifications",
-        description: "Choose which alerts and updates you want to receive.",
     },
     {
         label: "Display",
@@ -73,7 +67,8 @@ export function GlobalSettings() {
         deleteError,
         confirmDeleteAccount,
         activeSection,
-        setActiveSection,
+        chooseSection,
+        opensAtParents,
         profile,
         profileInitials,
         selectedImage,
@@ -86,8 +81,6 @@ export function GlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
-        notifications,
-        toggleNotification,
         easierReading,
         toggleEasierReading,
         simpleView,
@@ -142,13 +135,6 @@ export function GlobalSettings() {
                 );
             case "Security":
                 return <SecuritySection security={security} />;
-            case "Notifications":
-                return (
-                    <NotificationsSection
-                        notifications={notifications}
-                        onToggle={toggleNotification}
-                    />
-                );
             case "Display":
                 return (
                     <DisplaySection
@@ -216,7 +202,7 @@ export function GlobalSettings() {
                 <Tabs
                     orientation="vertical"
                     value={activeSection}
-                    onValueChange={setActiveSection}
+                    onValueChange={chooseSection}
                     className="@container flex-col gap-5 xl:flex-row xl:items-start"
                 >
                     <TabsList
@@ -266,7 +252,7 @@ export function GlobalSettings() {
                         {activeSection === "Account" &&
                             user?.role === "student" &&
                             !loading &&
-                            !loadError && <GuardiansSection />}
+                            !loadError && <GuardiansSection opensHere={opensAtParents} />}
                         {activeSection === "Account" &&
                             user?.isVerified !== undefined &&
                             !loading &&

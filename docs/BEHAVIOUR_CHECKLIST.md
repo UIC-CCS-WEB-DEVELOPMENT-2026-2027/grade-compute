@@ -229,7 +229,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| L1 | Open Settings | The page shell (sidebar, header, footer), the "Settings" heading, and tabs for Profile, Account, Security, Notifications, Display and Account Actions |
+| L1 | Open Settings | The page shell (sidebar, header, footer), the "Settings" heading, and tabs for Profile, Account, Security, Display and Account Actions |
 | L2 | Profile | Read-only details from the account |
 | L3 | Account: change a field and save | "Account details updated." Kept after a reload. The email is read-only (it's the sign-in name) |
 | L4 | Account: upload a GIF, then a PNG | "Please choose a JPG, JPEG, or PNG image." The PNG is cropped to a square: "Profile picture saved." |
@@ -238,7 +238,6 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L7 | Security › Password: a valid change | "Your password was changed successfully.", and your other sessions are signed out |
 | L8 | Security › Login Activity | Lists your real sessions (browser, device, last active, this one marked). Signing out one, or all the others, removes them |
 | L9 | Security › Two-factor | Not offered: marked as planned |
-| L10 | Notifications: toggle, then reload | Saved at once; kept after the reload |
 | L11 | Display: turn Easier reading on, then reload | Wider letter, word and line spacing everywhere (headings about half as much). Kept after the reload, and applied before the first screen draws |
 | L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
@@ -251,11 +250,11 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | M1 | Open the section as Ysa | Links and requests: Liza Ang, Mother, "Linked", with Remove. Guardian details: Liza Ang's, with change and remove |
-| M2 | Create a link code | The code shows once, with when it stops working (48 hours later). A new one replaces it |
+| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them |
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
 
 ## N. QA panel (test site build only)
@@ -341,6 +340,7 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
 | R10 | **(setup)** Link code, with a code a student made; then the guardian details | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." Guardian details: "Request sent. The student will check it.", and Requests: "Student number" with what you typed, not the student's name, and "Waiting for the student to confirm" until the student's Allow. After a Decline: "Not approved", and another request says "This student didn't approve your request. Ask them for a link code."; a link code still links |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
+| R12 | **(setup)** Open a link a student made, signed out, then as the parent, then as a student | Signed out: Create Account with Parent chosen; after registering or logging in, "Link a student" has the code filled in and focus is in Relationship. As the parent: the same at once. The address no longer shows the code. As a student or professor: "This link is for a parent's account." |
 
 ## S. The end of a semester (professor and student)
 

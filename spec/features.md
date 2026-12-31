@@ -54,7 +54,7 @@ way. Those sections describe the Standard view.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/`, `/reset-password` and `/changelog` needs a signed-in
+- **Route guards:** every route except `/`, `/reset-password`, `/link` and `/changelog` needs a signed-in
   account of the route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
   `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
@@ -150,6 +150,9 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   **Keep it** or **Decline**). Until the student joins, they aren't in the class, and nobody else
   sees the invitation. A student whose email isn't confirmed sees "Confirm your email" (F1) here
   instead, and their invitations once it is (T-JM-177).
+- **A parent's request** (`spec/roles/parent.md` §2) shows above the subjects on the Dashboard and My
+  Subjects, in both views: "&lt;Name&gt; asks to see your official grades as your
+  &lt;relationship&gt;.", with **Review**, which opens it in Settings. It goes once it is answered.
 - **Joining again** (T-JM-161): a student who left a class (F5) joins it as before, and everything
   comes back: official scores (except one above a lowered maximum) and their history, questions,
   attendance, and the student's own scores, custom tasks, targets and plans. If they link another
@@ -310,7 +313,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
 
 - **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and a "Help & Resources" link to the Help page (F30) on every one. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
   - Profile (read-only; the username line shows only when there is one)
-  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link code** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
+  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
     `spec/api.md` §5.2 and §5.7), in three parts, each with its loading, empty and "couldn't
     load" states. It starts with "A parent sees your official grades only after you agree.":
@@ -320,9 +323,9 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
       your *relationship*." with **Allow** and **Decline**; one that no longer waits shows the
       API's "This request isn't waiting for your answer." Any other link or request has
       **Remove**, after a confirmation. With none: "No parents linked yet".
-    - **Link code:** "Create a link code" shows the new code once, with when it stops working
-      (48 hours later) and "Anyone you give this code to can follow your official grades. Give it
-      only to your parent or guardian."; a new code replaces the old one.
+    - **Link for a parent:** "Create a link" shows a QR code, the link with **Copy link**, and the code,
+      once, with when they stop working (48 hours later) and "Anyone you give this to can follow your
+      official grades. Give it only to your parent or guardian."; a new one replaces the old one.
     - **Guardian details:** name, relationship and email of each parent or guardian, added,
       changed or removed (after a confirmation). Empty fields and an email that isn't one are
       caught in the browser with the API's own messages ("Full name is required.", "Enter a
@@ -332,7 +335,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
     a changed name while verified first asks "Change your name?" ("You'll be shown as not verified
     until you type the professor code again.", **Keep my name** or **Change name**)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
-  - Notifications (toggles, saved at once)
+  - No Notifications section (T-JM-192): nothing sends notifications yet, so there is no switch for them. The saved choices stay on the account (`spec/data-model.md` §5)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
@@ -369,13 +372,13 @@ its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` an
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
-- **Built:** a **Display** section in Settings, after Notifications, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
+- **Built:** a **Display** section in Settings, after Security, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
 - **Easier reading** changes every screen at once, without a reload:
   - letter spacing 0.12 and word spacing 0.16 times the font size, and line height at least 1.5 for the body, small and caption roles (the levels in WCAG 2.2 SC 1.4.12, Text Spacing)
   - headings, the title roles and the header's title get about half: letter spacing 0.05 and word spacing 0.08 times the font size (owner decision, 2026-12-01)
   - headings in General Sans instead of the condensed Khand, at the same sizes and weight
   - no screen scrolls sideways or clips text at 320, 375, 768, 1024 and 1440
-- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
+- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
 - **Before the first screen draws,** the app applies the copy this browser last saved (`compugrade-display`), the sign-in page included. Once the account loads, the account's value replaces that copy. Signing out keeps the copy, so the same person's sign-in page still reads the same way; another account that signs in replaces it. Delete my account removes it.
 - **Planned** (`docs/archive/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
 - **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)
@@ -623,8 +626,8 @@ of the current semester with its grade, status and **Open**. The next step is th
 5. Every subject is closed: "You're all done for this semester!" It opens My Subjects.
 6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
 
-A class invitation (F4) shows above the next step: "Your teacher invited you to &lt;subject&gt;.", with
-**Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
+A class invitation or a parent's request (F4) shows above the next step; an invitation says "Your
+teacher invited you to &lt;subject&gt;.", with **Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
 
 **My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove, or Leave
 for a professor's class (F5).

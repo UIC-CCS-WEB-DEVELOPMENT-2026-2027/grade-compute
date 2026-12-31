@@ -1,12 +1,12 @@
 // Everything the Settings page keeps track of and does, apart from its
 // markup: the open section, the signed-in user's profile and photo from the
-// API (spec/api.md §5.2), the status line, notifications, the logout
+// API (spec/api.md §5.2), the status line, the logout
 // confirmation, and the Security flow (password and sessions). The state
 // lives here, above the sections, so a half-done password change survives a
 // switch to another section. Two-factor sign-in and a
 // code by email aren't offered with the back end (F14).
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { resizePhoto } from "@/features/settings/resizePhoto";
 import {
@@ -26,7 +26,6 @@ import {
     fetchPhoto,
     fetchProfile,
     fetchSessions,
-    saveNotification,
     savePhoto,
     saveProfile,
 } from "@/services/profile";
@@ -44,13 +43,6 @@ const API_FIELDS = {
     program: "program",
     yearLevel: "yearLevel",
     bio: "bio",
-};
-
-// The notification switches and the API's fields.
-const NOTIFICATION_FIELDS = {
-    email: "emailNotifications",
-    system: "systemNotifications",
-    assignments: "gradeNotifications",
 };
 
 function toForm(profile) {
@@ -86,7 +78,13 @@ function toSession(session) {
 
 export function useGlobalSettings() {
     const navigate = useNavigate();
-    const [activeSection, setActiveSection] = useState("Profile");
+    // /settings?section=parents, from a parent's request (F4), opens Account at
+    // Parents and guardians, until another section is chosen.
+    const [searchParams] = useSearchParams();
+    const [opensAtParents, setOpensAtParents] = useState(
+        () => searchParams.get("section") === "parents",
+    );
+    const [activeSection, setActiveSection] = useState(opensAtParents ? "Account" : "Profile");
     const profileRead = useApiData(["profile"], (signal) => fetchProfile({ signal }));
     const apiProfile = profileRead.data;
     const photoRead = useApiData(apiProfile?.hasPhoto ? ["photo"] : null, (signal) =>
@@ -124,11 +122,6 @@ export function useGlobalSettings() {
         loginSessions: (sessionsRead.data ?? []).map(toSession),
     };
     const displayPreferences = useDisplayPreferences();
-    const notifications = {
-        email: apiProfile?.emailNotifications ?? true,
-        system: apiProfile?.systemNotifications ?? true,
-        assignments: apiProfile?.gradeNotifications ?? true,
-    };
 
     const updateStatus = (message) => {
         setStatusMessage(message);
@@ -152,6 +145,11 @@ export function useGlobalSettings() {
             setBusy(false);
         }
     }
+
+    const chooseSection = (section) => {
+        setActiveSection(section);
+        setOpensAtParents(false);
+    };
 
     const handleAccountInput = (event) => {
         const { name, value } = event.target;
@@ -225,13 +223,6 @@ export function useGlobalSettings() {
             Object.fromEntries(Object.entries(prev).filter(([name]) => name !== "fullName")),
         );
         setAsksAboutName(false);
-    };
-
-    const toggleNotification = (key) => {
-        const field = NOTIFICATION_FIELDS[key];
-        write(async () => {
-            profileRead.setData(await saveNotification(field, !notifications[key]));
-        });
     };
 
     // A display choice, saved on the account at once; the others keep their
@@ -398,7 +389,8 @@ export function useGlobalSettings() {
         reload: profileRead.reload,
         busy,
         activeSection,
-        setActiveSection,
+        chooseSection,
+        opensAtParents,
         profile,
         profileInitials,
         selectedImage,
@@ -411,8 +403,6 @@ export function useGlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
-        notifications,
-        toggleNotification,
         easierReading,
         toggleEasierReading,
         simpleView,

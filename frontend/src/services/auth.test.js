@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Who is signed in, through the API (spec/api.md §5.1).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getKeptLinkCode, keepLinkCode } from "@/lib/dom/keptLinkCode";
 import { api } from "@/services/api";
 import { NETWORK_ERROR, TEST_STUDENT, fakeApi } from "@/test/api";
 import { loadShared, peekCached } from "./apiCache.js";
@@ -48,6 +49,12 @@ describe("loadSession", () => {
 });
 
 describe("signing in and out", () => {
+    it("forgets the code of a student's link, for the next person on this computer", async () => {
+        keepLinkCode("K7M2QX9P");
+        await signOut();
+        expect(getKeptLinkCode()).toBe("");
+    });
+
     it("signs in with the email and password", async () => {
         const server = fakeApi({ "POST /login": () => ({ data: TEST_STUDENT }) });
         await signOut();

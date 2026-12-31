@@ -19,8 +19,8 @@ The format is in [`README.md`](README.md), and how to write a task in
 - **Expected result** is for the reviewer only. The panel never shows it.
 - A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
   those roles are added.
-- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117). Their
-  numbers aren't used again.
+- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117), and QA-42 with
+  the notification switches (T-JM-192). Their numbers aren't used again.
 
 ## QA-1 · Create your student account
 
@@ -807,13 +807,13 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 ### Steps
 
 1. Register your parent account as Rosa Villanueva with your QA parent email.
-2. As your parent, ask to be linked to your student as Mother. There are two ways: a link code from the student, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
+2. As your parent, ask to be linked to your student as Mother. There are two ways: a link your student makes, which also has a QR code and a code to type, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
 3. If your student is asked to allow the request, allow it.
 4. Check the link as your student and as your parent.
 
 ### Expected result (reviewer only)
 
-The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). A link code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). The student makes the link in Settings, Account, Parents and guardians ("Create a link"): it shows once, as a QR code, a link and a code. Opened signed out, it shows Create Account with Parent chosen; once the parent is signed in, Students opens with the code filled in and only Relationship left to type. The code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. Until then the student's Dashboard and My Subjects show the request too, with Review. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
 
 ## QA-40 · Keep your account safe
 
@@ -835,26 +835,6 @@ Your student account has a new password of your choosing, and it is signed in on
 ### Expected result (reviewer only)
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
-
-## QA-42 · Choose what CompUGrade tells you
-
-- Roles: student
-- Starts from: parent-link
-
-### Goal
-
-Your student account sends you no email notifications, but still tells you about new grades.
-
-### Steps
-
-1. Sign in as your student.
-2. Find your notification choices.
-3. Turn email notifications off and keep grade notifications on.
-4. Leave and come back to check that they were kept.
-
-### Expected result (reviewer only)
-
-The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
 ## QA-43 · Finals quizzes and activities
 

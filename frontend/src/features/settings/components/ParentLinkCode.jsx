@@ -1,16 +1,28 @@
-// The student's parent link code in Settings, "Parents and guardians"
-// (spec/roles/parent.md §2): "Create a link code" makes a code of
-// 8 letters and digits that works for 48 hours. It is shown only here, once;
-// a new code replaces the old one. Giving it to a parent is the student's
-// agreement, so it links them at once.
-import { useState } from "react";
+// The student's link for a parent in Settings, "Parents and guardians"
+// (spec/roles/parent.md §2, T-JM-195): "Create a link" makes a code of 8 letters
+// and digits and shows it three ways, as a QR code, a link and the code itself.
+// It works once, for 48 hours, and is shown only here, once; a new one replaces
+// it. Giving it to a parent is the student's agreement, so it links them at once.
+import { lazy, Suspense, useState } from "react";
+import { CopyIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useNeedsEmail } from "@/hooks/useNeedsEmail";
+import { makeParentLink } from "@/lib/parentLink";
 import { createParentLinkCode } from "@/services/profile";
+
+// Without its file there is no QR code, but the link and the code still show: an
+// error here would take them away, and they can't be shown again.
+const LinkQrCode = lazy(() =>
+    import("./LinkQrCode").then(
+        (m) => ({ default: m.LinkQrCode }),
+        () => ({ default: () => null }),
+    ),
+);
 
 function formatExpiry(expiresAt) {
     return new Date(expiresAt).toLocaleString("en-PH", {
@@ -18,6 +30,56 @@ function formatExpiry(expiresAt) {
         dateStyle: "medium",
         timeStyle: "short",
     });
+}
+
+// made: { code, expiresAt }.
+function MadeLink({ made }) {
+    const [copied, setCopied] = useState("");
+    const link = makeParentLink(made.code, window.location.origin);
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(link);
+            setCopied("Link copied.");
+        } catch {
+            setCopied("Select the link and copy it yourself.");
+        }
+    }
+
+    return (
+        <div className="flex flex-wrap items-start gap-4 rounded-lg border border-primary/20 bg-secondary p-4">
+            <Suspense fallback={<Skeleton className="size-48 max-w-full rounded-lg" />}>
+                <LinkQrCode link={link} />
+            </Suspense>
+            <div className="flex min-w-0 flex-1 basis-56 flex-col gap-3">
+                <p role="status" className="m-0 type-small text-foreground">
+                    Your link is ready. It shows only now, so let your parent scan it, or send it to
+                    them.
+                </p>
+                <div className="flex flex-col items-start gap-2">
+                    <span className="type-small break-all text-primary">{link}</span>
+                    <Button type="button" variant="outline" onClick={copy}>
+                        <CopyIcon data-icon="inline-start" aria-hidden="true" />
+                        Copy link
+                    </Button>
+                    <span role="status" className="type-small text-muted-foreground empty:hidden">
+                        {copied}
+                    </span>
+                </div>
+                <div className="flex flex-col">
+                    <span className="type-small text-muted-foreground">
+                        Or give them the link code to type:
+                    </span>
+                    <span className="type-section-title tracking-widest break-all text-primary tabular-nums">
+                        {made.code}
+                    </span>
+                </div>
+                <span className="type-small text-muted-foreground">
+                    Works until {formatExpiry(made.expiresAt)}.
+                </span>
+            </div>
+        </div>
+    );
 }
 
 export function ParentLinkCode() {
@@ -32,33 +94,18 @@ export function ParentLinkCode() {
     }
 
     return (
-        <section aria-labelledby="link-code-title" className="flex flex-col gap-3">
+        <section aria-labelledby="parent-link-title" className="flex flex-col gap-3">
             <div>
-                <h4 id="link-code-title" className="m-0 type-body font-semibold text-foreground">
-                    Link code
+                <h4 id="parent-link-title" className="m-0 type-body font-semibold text-foreground">
+                    Link for a parent
                 </h4>
                 <p className="m-0 mt-1 type-small text-muted-foreground">
-                    Anyone you give this code to can follow your official grades. Give it only to
-                    your parent or guardian. It works once, for 48 hours, and a new code replaces
-                    the old one.
+                    Anyone you give this to can follow your official grades. Give it only to your
+                    parent or guardian. It works once, for 48 hours, and a new one replaces the old
+                    one.
                 </p>
             </div>
-            {made && (
-                <div
-                    role="status"
-                    className="flex flex-col gap-1 rounded-lg border border-primary/20 bg-secondary px-4 py-3"
-                >
-                    <span className="type-small text-muted-foreground">
-                        Your link code. It shows only now, so note it down.
-                    </span>
-                    <span className="type-section-title tracking-widest break-all text-primary tabular-nums">
-                        {made.code}
-                    </span>
-                    <span className="type-small text-muted-foreground">
-                        Works until {formatExpiry(made.expiresAt)}.
-                    </span>
-                </div>
-            )}
+            {made && <MadeLink key={made.code} made={made} />}
             <ServerStartingNotice show={create.isSlow} className="m-0" />
             {create.error && (
                 <Alert variant="destructive" aria-live="assertive">
@@ -79,11 +126,7 @@ export function ParentLinkCode() {
                     disabled={create.pending || needsEmail}
                 >
                     {create.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                    {create.pending
-                        ? "Creating…"
-                        : made
-                          ? "Create a new link code"
-                          : "Create a link code"}
+                    {create.pending ? "Creating…" : made ? "Create a new link" : "Create a link"}
                 </Button>
             </div>
         </section>

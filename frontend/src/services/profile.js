@@ -2,7 +2,8 @@
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/profile: name, email, username, phone, studentNumber, program,
-// yearLevel, programSection, bio, hasPhoto and the notification toggles.
+// yearLevel, programSection, bio, hasPhoto and the saved
+// notification choices, which Settings no longer shows (F14).
 export async function fetchProfile({ signal } = {}) {
     const response = await api.get("/profile", { signal });
     return response.data.data;
@@ -13,13 +14,6 @@ export async function fetchProfile({ signal } = {}) {
 export async function saveProfile(changes) {
     const response = await api.patch("/profile", changes);
     notifyDataChanged();
-    return response.data.data;
-}
-
-// One notification switch (emailNotifications, systemNotifications or
-// gradeNotifications), saved at once. Returns the profile.
-export async function saveNotification(field, value) {
-    const response = await api.patch("/profile", { [field]: value });
     return response.data.data;
 }
 

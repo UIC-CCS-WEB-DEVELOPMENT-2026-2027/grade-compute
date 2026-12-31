@@ -267,6 +267,48 @@ describe("creating an account", () => {
     });
 });
 
+// From the page a student's link opens (OpenParentLink).
+describe("from a student's link (T-JM-195)", () => {
+    const FROM_LINK = { from: "/link", registerAs: "parent" };
+
+    it("starts on Create Account with Parent chosen, also after a look at Log In", async () => {
+        const server = fakeApi({
+            "POST /register": ({ body }) => ({
+                status: 201,
+                data: { data: { ...TEST_STUDENT, role: body.role } },
+            }),
+        });
+        renderPage(null, FROM_LINK);
+        await screen.findByLabelText("Full name");
+        const isParent = () =>
+            screen.getByRole("radio", { name: "Parent" }).getAttribute("aria-checked");
+        expect(isParent()).toBe("true");
+
+        fireEvent.click(screen.getByRole("tab", { name: "Log In" }));
+        fireEvent.click(screen.getByRole("tab", { name: "Create Account" }));
+        await screen.findByLabelText("Full name");
+        expect(isParent()).toBe("true");
+
+        typeInto("Full name", "Rosa Ang");
+        typeInto("Email", "rosa@example.com");
+        typeInto("Password", "Maroon#123");
+        typeInto("Confirm password", "Maroon#123");
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+        });
+        expect(await screen.findByText("Opened /parent")).toBeTruthy();
+        expect(server.callsTo("POST", "/register")[0].body.role).toBe("parent");
+    });
+
+    it.each(["parent", "student"])("goes back to the link after a %s logs in", async (role) => {
+        fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role } }) });
+        renderPage(null, FROM_LINK);
+        fireEvent.click(await screen.findByRole("tab", { name: "Log In" }));
+        await logIn();
+        expect(await screen.findByText("Opened /link")).toBeTruthy();
+    });
+});
+
 describe("confirming the email first (T-JM-177)", () => {
     const click = (name) =>
         act(async () => {

@@ -63,7 +63,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `program_section` | string(30), null | Students only. A new student gets `New Student`, as today |
 | `bio` | string(500), null | |
 | `photo` | mediumText, null | A data URL, at most 300 KB (owner decision, CP3, 2026-11-29) |
-| `email_notifications` | boolean | The three Settings toggles (F14), with today's defaults |
+| `email_notifications` | boolean | Three notification choices, with their defaults. Settings doesn't show them while nothing uses them (F14) |
 | `system_notifications` | boolean | |
 | `grade_notifications` | boolean | |
 | `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`, and Simple view, `{"view": "simple"}` (F29). Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
