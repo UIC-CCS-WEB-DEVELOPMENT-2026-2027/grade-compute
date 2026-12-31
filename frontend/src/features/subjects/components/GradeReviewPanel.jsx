@@ -14,7 +14,6 @@ import { formatGrade } from "@/lib/format";
 import { calculateOfficialGrade, toTaskList } from "@/lib/grades";
 import { getGradeStage, getTermGrade } from "@/lib/gradeStatus";
 import { getGradeGap, getReviewItems } from "@/lib/review";
-import { getClassTermKeys } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 import { fetchScoreChanges } from "@/services/enrolments";
 import { GapTable } from "./GapTable";
@@ -118,17 +117,13 @@ function ChangesSinceRelease({ enrolment, termKey }) {
         fetchScoreChanges(enrolment.id, { signal }),
     );
     const releasedAt = Date.parse(getTermGrade(enrolment, termKey).releasedAt);
-    // With one period every task is the term's, also one deleted since.
-    const hasOtherTerms = getClassTermKeys(enrolment.class.gradingPeriods).length > 1;
     const taskIds = new Set(
         Object.values(enrolment.grades?.[termKey] ?? {})
             .flatMap(toTaskList)
             .map((task) => task.id),
     );
     const changes = (data ?? []).filter(
-        (change) =>
-            Date.parse(change.changedAt) > releasedAt &&
-            (!hasOtherTerms || taskIds.has(change.taskId)),
+        (change) => Date.parse(change.changedAt) > releasedAt && taskIds.has(change.taskId),
     );
     if (changes.length === 0) return null;
     return (

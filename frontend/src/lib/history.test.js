@@ -508,7 +508,7 @@ describe("history by the term's status", () => {
         expect(line.points.at(-1).grade).toBeCloseTo(85.2);
     });
 
-    it("draws a released term from official scores, asked for or not", () => {
+    it("draws a released term from official scores alone", () => {
         const points = getGradeHistory(record, record.rule, "prelim");
         expect(points.map((point) => point.taskId)).toEqual(["p1", "p3"]);
     });

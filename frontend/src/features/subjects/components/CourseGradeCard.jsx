@@ -1,6 +1,6 @@
 // The course's final grade beside a class's terms (F27, T-JM-210), once one of
-// them is released: the official grade so far, then each released term's own
-// with its status. It is final once every term is.
+// them is released: the official grade so far, then each term's own, with the
+// status of a released one. It is final once every term is.
 import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { formatGrade } from "@/lib/format";
 import { calculateOfficialFinalGrade, calculateOfficialGrade } from "@/lib/grades";
@@ -36,20 +36,18 @@ export function CourseGradeCard({ enrolment, terms }) {
             }
         >
             <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                {terms
-                    .filter((term) => getGradeStage(enrolment, term.key) !== "entering")
-                    .map((term) => (
-                        <li
-                            key={term.key}
-                            className="flex min-w-32 flex-1 flex-col items-start gap-1 rounded-lg border border-border bg-muted px-3 py-2.5"
-                        >
-                            <span className="type-small text-muted-foreground">{term.label}</span>
-                            <span className="type-card-title text-foreground tabular-nums">
-                                {formatGrade(calculateOfficialGrade(enrolment, term.key, rule))}
-                            </span>
-                            <GradeStageBadge stage={getGradeStage(enrolment, term.key)} />
-                        </li>
-                    ))}
+                {terms.map((term) => (
+                    <li
+                        key={term.key}
+                        className="flex min-w-32 flex-1 flex-col items-start gap-1 rounded-lg border border-border bg-muted px-3 py-2.5"
+                    >
+                        <span className="type-small text-muted-foreground">{term.label}</span>
+                        <span className="type-card-title text-foreground tabular-nums">
+                            {formatGrade(calculateOfficialGrade(enrolment, term.key, rule))}
+                        </span>
+                        <GradeStageBadge stage={getGradeStage(enrolment, term.key)} />
+                    </li>
+                ))}
             </ul>
             {stage !== "final" && (
                 <p className="m-0 type-small text-muted-foreground">

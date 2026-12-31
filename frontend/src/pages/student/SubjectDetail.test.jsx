@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
     UNREADABLE_CRITERIA,
+    inOnePeriod,
     makeApiEnrolments,
     makeOnePeriodEnrolments,
     makeTermsEnrolment,
@@ -599,7 +600,7 @@ describe("final grades by status (F27, T-JM-121)", () => {
     // A one-period class, whose term is the course.
     const onePeriod = () => {
         const [enrolment] = makeApiEnrolments();
-        return { ...enrolment, class: { ...enrolment.class, gradingPeriods: "whole-course" } };
+        return inOnePeriod(enrolment);
     };
     const seed = onePeriod();
     const summary = () => screen.findByRole("region", { name: /^Final grade/ });
@@ -1133,13 +1134,33 @@ describe("each term's status (F27, T-JM-210)", () => {
                 within(card)
                     .getAllByRole("listitem")
                     .map((item) => item.textContent),
-            ).toEqual(["Prelim86.4%Finalized", "Midterm91.6%Under review"]);
+            ).toEqual(["Prelim86.4%Finalized", "Midterm91.6%Under review", "Finals81.6%"]);
             const records = region("Current Term Records");
             expect(
                 card.compareDocumentPosition(records) & Node.DOCUMENT_POSITION_FOLLOWING,
             ).toBeTruthy();
         },
     );
+
+    it("lists an open term with no official score yet with a dash", async () => {
+        open(termsSubject(released, { finals: {} }), "finals");
+
+        const card = await course();
+        expect(within(card).getByText("89%")).toBeTruthy();
+        expect(within(card).getAllByRole("listitem")[2].textContent).toBe("Finals—");
+    });
+
+    it("takes the class's status for every term of an answer without termGrades", async () => {
+        const [enrolment] = makeApiEnrolments();
+        open(withGradeStatus(enrolment, "under_review"));
+
+        expect(
+            await screen.findByRole("region", { name: "Final grade, under review" }),
+        ).toBeTruthy();
+        for (const term of ["Prelim", "Midterm", "Finals"]) {
+            expect(tab(`${term} Under review`)).toBeTruthy();
+        }
+    });
 
     it("calls the course under review once every term is released", async () => {
         const all = { prelim: "finalized", midterm: "under_review", finals: "under_review" };

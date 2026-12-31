@@ -5,7 +5,12 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { makeApiEnrolments, makeTermsEnrolment, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    inOnePeriod,
+    makeApiEnrolments,
+    makeTermsEnrolment,
+    withGradeStatus,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { makeTask } from "@/test/fixtures.js";
 import { GradeReviewPanel } from "./GradeReviewPanel";
@@ -16,8 +21,7 @@ const RELEASED = "2026-11-09T02:00:00.000000Z";
 
 // The seed subject with these prelim AT tasks only.
 function subject(tasks, status = "under_review", settings = null) {
-    const [enrolment] = makeApiEnrolments();
-    enrolment.class.gradingPeriods = "whole-course";
+    const enrolment = inOnePeriod(makeApiEnrolments()[0]);
     enrolment.grades = { prelim: { AT: tasks } };
     enrolment.rule.settings = settings;
     return withGradeStatus(enrolment, status, { releasedAt: RELEASED });
@@ -129,6 +133,7 @@ describe("GradeReviewPanel", () => {
     it("lists only the official scores changed since the release", async () => {
         const change = (id, changedAt, taskTitle) => ({
             id,
+            taskId: 1,
             taskTitle,
             oldScore: 40,
             newScore: 45,

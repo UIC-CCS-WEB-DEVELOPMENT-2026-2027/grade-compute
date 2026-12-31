@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
     UNREADABLE_CRITERIA,
+    inOnePeriod,
     makeApiEnrolments,
     studentRoutes,
     withCriteria,
@@ -130,8 +131,7 @@ describe("your next step", () => {
 
     it("checks a one-period class's final grade under review", async () => {
         const [first, ...rest] = makeApiEnrolments();
-        const whole = { ...first, class: { ...first.class, gradingPeriods: "whole-course" } };
-        show([withGradeStatus(whole, "under_review"), ...rest]);
+        show([withGradeStatus(inOnePeriod(first), "under_review"), ...rest]);
         const step = await card();
         expect(step.textContent).toContain("Check your final grade in IT101.");
         expect(within(step).getByRole("link", { name: "Open IT101" }).getAttribute("href")).toBe(

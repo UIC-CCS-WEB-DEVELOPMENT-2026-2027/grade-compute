@@ -32,6 +32,7 @@ function Harness({ initial, term }) {
                 onEnrolmentChange={setEnrolment}
                 termKey={term.toLowerCase()}
                 term={term}
+                termLabel={term}
             />
         </MemoryRouter>
     );

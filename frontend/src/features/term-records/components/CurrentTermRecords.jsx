@@ -11,7 +11,6 @@ import { toTaskList, updateTermTasks } from "@/lib/grades";
 import { getClosedMessage, getTermGrade, showsExpected } from "@/lib/gradeStatus";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getClassTermKeys } from "@/lib/terms";
 import { canAsk, questionsAbout } from "@/lib/questions";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchMyQuestions } from "@/services/questions";
@@ -54,15 +53,23 @@ function TaskGroup({ title, description, markClassName, children }) {
 // (e.g. AT, TLA, Exam, or any custom criterion). Tasks are stored under the
 // criterion's id in each term.
 // enrolment: the subject's record from the API. termKey: the term its tasks are
-// stored under. term: the class's own name for it. onEnrolmentChange(update):
-// changes the page's copy, so the gauges and the chart follow at once.
+// stored under. term: the class's own name for it. termLabel: that name, or null
+// with one period. onEnrolmentChange(update): changes the page's copy, so the
+// gauges and the chart follow at once.
 // Scores are checked and saved by useScoreSaver.
 // Once the term is released its tasks are in two groups, and a closed term or
 // subject has nothing to type in or add (F27). onRefused(): a change was
 // refused because the subject has just closed (403), so the page reads it again.
 // In a professor's class the student can ask about each of the professor's
 // tasks until its term is finalized, also after the semester (F28).
-export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, termKey, term }) {
+export function CurrentTermRecords({
+    enrolment,
+    onEnrolmentChange,
+    onRefused,
+    termKey,
+    term,
+    termLabel,
+}) {
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
     const saver = useScoreSaver({ enrolment, termKey, onEnrolmentChange, onRefused });
@@ -95,8 +102,8 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     const isReleased = !showsExpected(enrolment, termKey);
     const canEdit = getClosedMessage(enrolment, termKey) === null;
     const { gradeStatus } = getTermGrade(enrolment, termKey);
-    // What the released groups call the grade; one period has no term to name.
-    const gradeName = `${getClassTermKeys(enrolment?.class?.gradingPeriods).length > 1 ? term : "final"} grade`;
+    // What the released groups call the grade.
+    const gradeName = `${termLabel ?? "final"} grade`;
 
     // What is wrong with the scores of this term, task by task.
     const problems = criteria.flatMap((criterion) =>

@@ -328,6 +328,7 @@ export function SubjectDetail() {
                 onRefused={handleRefused}
                 termKey={termKey}
                 term={term}
+                termLabel={termLabel}
             />
 
             <SubjectGradeHistory enrolment={enrolment} termKey={termKey} />

@@ -99,6 +99,11 @@ export function withTermGrades(enrolment, statuses, extra = {}) {
     return withGradeStatus(subject, gradeStatus, extra);
 }
 
+// An enrolment whose class has one grading period (the whole course).
+export function inOnePeriod(enrolment) {
+    return { ...enrolment, class: { ...enrolment.class, gradingPeriods: "whole-course" } };
+}
+
 // A subject under Labs 60%, Exam 40%, with a different state in each term:
 //           official   with the student's own scores
 //   Prelim    86.4       88     (their own task)
@@ -149,10 +154,10 @@ export function makeTermsEnrolment(
 // API answers, with termGrades, and as a kept answer without them.
 export function makeOnePeriodEnrolments(status) {
     const enrolment = makeTermsEnrolment({});
-    const onePeriod = {
+    const onePeriod = inOnePeriod({
         ...enrolment,
-        class: { ...enrolment.class, gradingPeriods: "whole-course", termGrades: undefined },
-    };
+        class: { ...enrolment.class, termGrades: undefined },
+    });
     return [withTermGrades(onePeriod, { prelim: status }), withGradeStatus(onePeriod, status)];
 }
 
