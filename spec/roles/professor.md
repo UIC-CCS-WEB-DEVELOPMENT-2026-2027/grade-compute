@@ -526,10 +526,10 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   entered cell, paste, fill, new or deleted task or session, or task's details at a time. Saving or
   discarding clears them. In a field outside the sheet (the reason, the task form), the keys undo
   that field's own typing only.
-- **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10
-  or the Menu key from the keyboard) opens its menu: a task's (§5), a session's (§10), a group's
-  and the computed columns' (collapsing, below), and the name's, the term grade's and Absences'
-  (sorting, below). A cell's menu has **Cut**, **Copy**, **Paste**, **Clear**, **Fill down**,
+- **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10,
+  the Menu key or Alt+Down from the keyboard) opens its menu: a task's (§5), a session's (§10), a
+  group's and the computed columns' (collapsing, below), and the name's, the term grade's and
+  Absences' (sorting, below). A cell's menu has **Cut**, **Copy**, **Paste**, **Clear**, **Fill down**,
   **Fill right** and, for a score with a history, **Changes**.
 - **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the bar's
   field, or the chosen cell again, edits it in the bar, and **Done** or the keyboard's Enter keeps
