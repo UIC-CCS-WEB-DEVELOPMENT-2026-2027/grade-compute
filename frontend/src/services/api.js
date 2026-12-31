@@ -104,6 +104,17 @@ export function setAccount(id) {
     if (id !== account.id) account = { id, changes: account.changes + 1 };
 }
 
+// Sends a write that needs no session (send returns its request) once more after a 419,
+// which only says that the CSRF token expired: the second try fetches a new one.
+export async function sendWithNewToken(send) {
+    try {
+        return await send();
+    } catch (error) {
+        if (error.response?.status !== 419) throw error;
+        return send();
+    }
+}
+
 // Called as soon as the sign-in page opens, so a sleeping host starts waking
 // while the user types (spec/api.md §6). It asks for the CSRF cookie, which
 // sign-in needs anyway: /sanctum reaches the API through the Vite proxy and

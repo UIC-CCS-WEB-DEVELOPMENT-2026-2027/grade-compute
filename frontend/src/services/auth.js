@@ -15,6 +15,7 @@ import {
     onAccountChanged,
     onConsentNeeded,
     onSessionExpired,
+    sendWithNewToken,
     setAccount,
 } from "@/services/api";
 import { forgetCache, ownCache } from "@/services/apiCache";
@@ -297,11 +298,7 @@ export async function signOut() {
             if (error.response?.status !== 401) throw error;
         });
     try {
-        // A 419 only says that the CSRF token expired: once more, with a new one.
-        await send().catch((error) => {
-            if (error.response?.status !== 419) throw error;
-            return send();
-        });
+        await sendWithNewToken(send);
         if (!isStill()) return false;
         setSession(SIGNED_OUT);
         return true;

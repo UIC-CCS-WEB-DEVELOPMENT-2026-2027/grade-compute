@@ -60,6 +60,17 @@ describe("a parent's or guardian's answer", () => {
         expect(server.callsTo("POST", "/consent/agree")[0].body).toEqual(answer);
         expect(server.callsTo("POST", "/consent/refuse")[0].body).toEqual({ token: "abc" });
     });
+
+    it.each([
+        ["check", () => checkConsentLink("abc")],
+        ["agree", () => agreeAsParent({ token: "abc" })],
+        ["refuse", () => refuseAsParent("abc")],
+    ])("is sent once more when only the CSRF token expired: %s", async (action, send) => {
+        const answers = [{ status: 419, data: {} }, { data: {} }];
+        const server = fakeApi({ [`POST /consent/${action}`]: () => answers.shift() });
+        await send();
+        expect(server.callsTo("POST", `/consent/${action}`)).toHaveLength(2);
+    });
 });
 
 describe("refreshing the account", () => {
