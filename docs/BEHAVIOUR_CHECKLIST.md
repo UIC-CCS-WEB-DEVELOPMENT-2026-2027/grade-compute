@@ -334,6 +334,9 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | P30 | **(setup)** With a professor code set in the API (`PROFESSOR_CODE`): register as a professor with a wrong code, then with none, then (another account) with the right one | Wrong: a message under the code, and no account. None: signed in, Settings › Account › Verification says "Not verified". Right: "Verified" |
 | P31 | **(setup)** Settings › Account › Verification: type the code; then change your name | "Verified"; then a question says the new name needs the code again, with a way to keep the old name |
 | P32 | As a student or parent, look at a class of a professor who isn't verified: the class found by its code, an invitation, the subject and the parent's page | The professor's email with "Not verified"; none of it on a subject the student added |
+| P33 | **(setup)** Finalize Prelim on IT101's Final grades tab (section S). Class settings | Under Grading rule, "Prelim is finalized, so this class's rule can't be changed. Reopen it first.", and the rule can't be chosen; under Grading periods, "Prelim is finalized, so the grading periods can't be changed. Reopen it first."; "Prelim is finalized, so this class can't be deleted. Reopen it first." with Delete class greyed out. The other details, the school level and the course outcomes can still be saved. With an attendance date on Prelim, the Attendance card is greyed out too: "Prelim is finalized, so the attendance settings can't be changed. Reopen it first." |
+| P34 | **(setup)** The same class: Class record, Prelim sheet. Type a number in a score cell, paste, press Delete and Ctrl+D, and press a + column | The Prelim tab has a lock. Nothing changes and Save stays greyed out; typing, or pressing a + column, says "Prelim is finalized. Reopen it to make changes." The other sheets work as usual |
+| P35 | **(setup)** IT101 with Prelim under review and a Midterm task saved. Type a score on Prelim and one on Midterm, don't save; in another tab, finalize Prelim; back in the record, Save 2 changes | Nothing is saved: "Prelim is finalized, so nothing was saved. Discard its changes or reopen it, then save again.", and the Prelim tab is marked. Discard Prelim changes asks "Discard your Prelim changes?" ("Your 1 unsaved change in Prelim is removed, and Undo can't bring it back. Your changes in other terms stay."), with Keep them; then "Prelim changes discarded.", the Midterm score is still unsaved, and Ctrl+Z undoes only that one |
 
 ## R. Parent (`/parent…`)
 
@@ -370,28 +373,21 @@ may still show what it read before. The end-to-end test for this section is
 | S1 | Ysa: IT101, Prelim, type 55 in TLA 1. Then the ⋯ menu of TLA 1, Ask about this score, and send it with Details empty | "Tell your professor what to check.", and nothing is sent |
 | S2 | Write the details, keep "Include my score (55/100)" on, add a photo and send | The dialog closes; TLA 1's row says "Your question: Sent". Its menu has See your question, and no second question can be sent. AT 2, Ysa's own task, and GE101's tasks have no menu |
 | S3 | Add a file that isn't a photo or a PDF, or a photo the browser can't open | The file is refused in words, and the details and the other files stay |
-| S4 | Maria: IT101, Final grades | "Entering scores", Release for review, the question marked "New" with Ysa's score and photo (it opens large), and the tasks with missing scores |
-| S5 | Maria: Release for review before acknowledging | "Acknowledge 1 question from your students first." |
-| S6 | Maria: Acknowledge, then Release for review with a date before today, then with one next week | "Choose today or a later date."; then "Under review", with the date and one line in History. The dialog lists the missing scores as a warning |
-| S7 | Ysa: IT101 | "Prelim grade, under review", 90%, "Check before &lt;date&gt;", with no target, gauges or expected grade, and every term tab says "Under review". Under the grade review and above the records, "Final grade, under review" with each term's grade and status. "Your grade review": 79.5% with her own scores, "No official score" +10.5, "Official Prelim grade" 90%, and TLA 1 to check ("With your score, your Prelim grade would be …"), with See going to its row. The tasks are in "Official grade" and "Not in the official grade". The row says "Seen by your professor" |
-| S8 | Ysa: IT101's sandbox | "The sandbox is closed for this subject", with a link back |
-| S9 | Maria: give TLA 1 a score of 60 in the class record, Reply to the question, then Finalize grades | The reply shows as "Answered"; "Finalized", with a lock. The class record, the roster and the settings are read-only: "The grades of this class are finalized. Reopen them to make changes." |
-| S10 | Ysa: IT101 | "Prelim grade" with a lock and 81% (AT 90%, TLA 60%), and "Final grade" with a lock and 81% above the records; "The grades of this subject are finalized, so it can't be changed."; nothing to type or add; "Your grade review" folded; the reply in See your question |
-| S11 | Liza (`parent@compugrade.edu`): IT101, Prelim | "Prelim grade" and "Final grade" are each marked "Finalized" (and "Under review" before that); on the Students page and the list, the subject's grade is "Final grade", marked the same. No question, grade review, review date or reason shows |
-| S12 | Maria: Reopen grades with no reason, then with one | "Give the reason. Your students see it."; then "Under review", with the reason in History and on Ysa's IT101, on the term's card: "Your professor reopened these grades on &lt;date and time&gt;" |
+| S4 | Maria: IT101, Final grades | The class and each of Prelim, Midterm and Finals say "Entering scores". Each term has its own button ("Release Prelim for review" and so on) and its missing scores (Midterm and Finals: "No official scores yet."). The question is marked "New" with Ysa's score and photo (it opens large) |
+| S5 | Maria: Release Prelim for review before acknowledging | "Acknowledge 1 question from your students first." |
+| S6 | Maria: Acknowledge, then Release Prelim for review with a date before today, then with one next week | "Choose today or a later date."; then Prelim is "Under review" with the date, and History has one line, "Prelim: Entering scores → Under review". The class still says "Entering scores". The dialog lists Prelim's missing scores as a warning |
+| S7 | Ysa: IT101 | "Prelim grade, under review", 90%, "Check before &lt;date&gt;", with no target, gauges or expected grade, and only the Prelim tab says "Under review". Under the grade review and above the records, "Final grade so far" with each term's grade and status, and "It's final once every term is." "Your grade review": 79.5% with her own scores, "No official score" +10.5, "Official Prelim grade" 90%, and TLA 1 to check ("With your score, your Prelim grade would be …"), with See going to its row. The tasks are in "Official grade" and "Not in the official grade". The row says "Seen by your professor" |
+| S8 | Ysa: IT101's sandbox, Prelim tab | "The sandbox is closed for Prelim", "Your official Prelim grade is 90%.", and Plan Midterm |
+| S9 | Maria: give TLA 1 a score of 60 in the class record and save, Reply to the question, then Finalize Prelim | The reply shows as "Answered"; Prelim is "Finalized", with Reopen Prelim. The class still says "Entering scores". For what Prelim locks, see P33 and P34 |
+| S10 | Ysa: IT101 | "Prelim grade" with a lock and 81% (AT 90%, TLA 60%), and "Final grade so far" 81% above the records; "Prelim is finalized, so it can't be changed."; nothing to type or add in Prelim; "Your grade review" folded; the reply in See your question |
+| S11 | Liza (`parent@compugrade.edu`): IT101, Prelim | "Prelim grade" is marked "Finalized" (and "Under review" before that). The course's grade is "Grade so far" with no mark, here, on the Students page and in the list. No question, grade review, review date or reason shows |
+| S12 | Maria: Reopen Prelim with no reason, then with one | "Give the reason. Your students see it."; then Prelim is "Under review" with no review date, with the reason in History and on Ysa's IT101, under the Prelim grade: "Your professor reopened these grades on &lt;date and time&gt;" |
+| S12a | Maria: Finalize Prelim again, then release and finalize Midterm and Finals. Ysa: IT101 | Releasing a term with no official score warns "Midterm has no official scores, so it won't count in the final grade." (and the same for Finals). The last Finalize adds "Every term is then final, so the final grade is too." The class is "Finalized"; its settings show as values and every sheet of the record is read-only: "The grades of this class are finalized. Reopen them to make changes." Ysa: "Final grade" with a lock, and "The grades of this subject are finalized, so it can't be changed." |
 
 ### One term at a time (T-JM-210)
 
-Start from the seed again. Until the professor's screens can move one term (T-JM-211), release or
-finalize it in `backend/` with `php artisan tinker`: the first two lines find Maria and IT101's
-class, `release` is for S13, and `finalize`, after it, for S18.
-
-```
-$professor = App\Models\User::where('email', 'maria@faculty.edu')->firstOrFail();
-$class = App\Models\SchoolClass::whereHas('subject', fn ($q) => $q->where('subject_code', 'IT101'))->where('professor_id', $professor->id)->firstOrFail();
-App\Support\GradeStatus::release($class, $professor, null, 'prelim');
-App\Support\GradeStatus::finalize($class, $professor, 'prelim');
-```
+Start from the seed again. Release Prelim on Maria's Final grades tab for S13, and finalize it there
+for S18.
 
 | # | Do | Expect |
 | --- | --- | --- |
@@ -424,7 +420,7 @@ column, big buttons, and nothing to scroll sideways.
 | T11 | More | Attendance, changed scores and Add my own task, which also takes your score, if you have it. A task added there shows in My scores, with that score. Save and add another keeps the form open |
 | T12 | My Goal: choose IT101, then 85, then Another number | "What grade do you want?" offers 75, 80, 85 and 90. The answer is one sentence with the number needed, and each task still open shows its own number ("18 out of 20"). "Your goal is saved." |
 | T13 | Turn Simple view off and open IT101 | The target is the goal chosen in T12. The sandbox's own target, draft scores and expected percentages are as they were |
-| T14 | **(setup)** The class under review, then finalized (section S, with the score of S1 typed in TLA 1). Open the subject from Home, then choose Prelim | Home: "Check your Finals grade in Computer Systems Servicing." (the latest term under review), and its button opens Finals: "Your Finals grade is ready to check". Prelim: "Your Prelim grade is ready to check" with the date and TLA 1 to check, and "Final grade so far". Once finalized: "Prelim grade" and "Final grade" with locks, and nothing to type. My Goal doesn't list the subject |
+| T14 | **(setup)** Type the score of S1 in TLA 1. As Maria, release Prelim (with a review date), Midterm and Finals. Open the subject from Home, then choose Prelim. Then Maria finalizes all three | Home: "Check your Finals grade in Computer Systems Servicing." (the latest term under review), and its button opens Finals: "Your Finals grade is ready to check". Prelim: "Your Prelim grade is ready to check" with the date and TLA 1 to check, and "Final grade so far". Once finalized: "Prelim grade" and "Final grade" with locks, and nothing to type. My Goal doesn't list the subject |
 | T15 | Help | About six short questions instead of the full page |
 | T16 | Sign out, then sign in as `maria@faculty.edu` in the same browser | The usual professor's screens and text size |
 | T17 | As Ysa again: Settings › Display, turn Simple view off. Then open `/student/goal` | The Standard screens are back. `/student/goal` opens My Subjects |
