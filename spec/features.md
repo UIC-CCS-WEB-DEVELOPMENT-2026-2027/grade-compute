@@ -90,7 +90,19 @@ way. Those sections describe the Standard view.
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
 - current-semester badge, with the semester the API works out in Manila time
-- all-subjects grade-history chart: term switch, subject chips, and clicking a point opens that task
+- **Your next step** (T-JM-190): one card above the grade history, with one thing to do and one button. It shows the first that applies, in Simple view's order (F29):
+
+  | When | Says | Button |
+  | --- | --- | --- |
+  | No subjects | "Add your first subject." | Add subject |
+  | A final grade is under review (F27) | "Check your final grade in &lt;code&gt;." | Open &lt;code&gt; |
+  | A subject that isn't closed is below passing, the lowest first | "&lt;code&gt; is below passing. See what you need." | Open the sandbox (that subject's) |
+  | No subject has a score | "Add your first score." | Open &lt;code&gt; |
+  | Every subject is closed | "Every subject this semester is closed." | My Subjects |
+  | Otherwise | "Plan the grade you want." | Target Grade Sandbox (its subject picker) |
+
+  "Below passing" is the status in the subjects table, from the expected grade, so the card and the table always agree. Simple view uses the grade it shows instead (F29).
+- all-subjects grade-history chart: term switch, starting on the last term that has a score in any of the subjects, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
@@ -182,12 +194,18 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 
 ### F7. Subject Detail (`/student/subject/:subjectId`) — [BUILT]
 
-- term tabs (`?term=`)
+- term tabs (`?term=`). Without `?term=` it opens on the last term that has a score, official or the student's own, or the first term. A score saved in another term doesn't move the student off the open one
 - target grade input, per term
 - official and expected gauges (F17)
 - Current Term Records (F8)
 - grade-history chart with the plan line
 - link to the sandbox
+- **Change rule** (T-JM-191), on the student's own subject while it is open (F27). The dialog lists the rules the student can use. Once one is chosen it shows:
+  - each term's expected grade and the final one, now and with the new rule
+  - each criterion that has tasks, and the criterion they move to. One with the same name is chosen to start with; for the others the student picks one, or "Don't count these"
+  - how many tasks stop counting, if any
+
+  **Change rule** saves it and **Cancel** changes nothing. No task or score is deleted: tasks that don't count stay saved, and the next Change rule lists them under "Not counted now". Targets and draft scores stay; upcoming counts and expected percentages start again, because they belong to the old criteria. A subject in a professor's class follows the professor's rule and has no button.
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
@@ -212,7 +230,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - For each criterion of the subject's rule:
   - official scores are shown and locked
   - tasks without an official score accept a self-reported score
-  - the student can add custom tasks
+  - the student can add custom tasks: criterion, name, maximum score and, if they have it, their score. **Save** closes the form; **Save and add another** keeps it open on the same criterion, ready for the next name
   - an official breakdown is shown
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - A student can ask the professor about a score from the task's **More** menu (F28).
@@ -226,15 +244,27 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
   if the API refuses it, it goes back to the saved one with the API's message, and if the API
-  can't be reached what was typed stays, with Try again.
+  can't be reached what was typed stays, with Try again. A custom task added with a score is saved
+  first, then its score. If only the score fails, the task shows with the score still in its box,
+  the reason, and Try again.
 - **Files:** `frontend/src/features/term-records/components/CurrentTermRecords.jsx`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/scores.js`, `frontend/src/services/enrolments.js`
 
 ### F9. Target Grade Sandbox — [BUILT]
 
-- **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here.
+- **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here. Without `?term=` it opens on the same term as Subject Detail (F7).
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
+- **Whole course** (T-JM-193), a section under the term's plan when the class has more than one term. "What final grade do you want?" starts on the rule's passing grade and isn't saved. Each term shows its grade as "done" or "so far", or "No scores yet". Then one answer:
+
+  | Result | Says |
+  | --- | --- |
+  | Needed | "You need an average of 86.25% in Midterm and Finals." With one term left: "You need 86.25% in Finals." If one of them can't reach it: "You need 80% in Midterm, the most you can still get there, and 96% in Finals." |
+  | Already reached | "You've already reached 75%, whatever you score next." |
+  | Out of reach | "75% is out of reach. The highest final grade you can still get is 72.4%." |
+  | No terms left | "Every term is done. Your final grade is 84%." |
+
+  **Use as my &lt;term&gt; target** sets the open term's sandbox target to the grade needed in that term. It doesn't show for a term that is done. Simple view leaves this section out.
 - **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
 - **Saving:** every change shows at once and is sent with the others in one
   `PATCH .../terms/{term}` 600 ms after the last change ("Saving…"); changes still waiting are
@@ -652,7 +682,7 @@ for a professor's class (F5).
   teacher". The others have a box and **Save my score**, which answers "Score saved!". Leaving the
   box saves too (F8).
 - **Ask my teacher** on a teacher's task is F28, with its form, evidence and statuses.
-- **More** holds attendance, changed scores and adding an own task.
+- **More** holds attendance, changed scores and adding an own task, with its score if they have it (F8).
 - **Under review:** "Your final grade is ready to check", the date if there is one, and each task to
   check: "Your teacher has 15. You wrote 18." or "Your teacher has no score. You wrote 18." Where
   the points come from is under More. **Finalized:** "Final grade" with a lock. A closed subject says

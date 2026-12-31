@@ -317,9 +317,10 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                         criteria={criteria}
                         open={showAddTask}
                         focusRequest={taskFormFocus}
-                        onAdded={(criterionId, task) => {
+                        onAdded={(criterionId, task, { score, another }) => {
                             changeTasks(criterionId, (tasks) => [...tasks, task]);
-                            setShowAddTask(false);
+                            if (score) saver.saveNewTaskScore(criterionId, task, score);
+                            if (!another) setShowAddTask(false);
                         }}
                         onRefused={onRefused}
                         onCancel={() => setShowAddTask(false)}

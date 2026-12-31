@@ -89,7 +89,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", the Prelim Grade History chart, Enrolled Subjects (2) and Recent Updates |
+| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", Your next step, the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
+| C1a | Your next step, above the chart | "Plan the grade you want.", and Target Grade Sandbox asks which subject. With IT101 below 75% expected: "IT101 is below passing. See what you need.", and Open the sandbox opens IT101's. A new student: "Add your first subject.", and Add subject opens the form; then "Add your first score." with Open <code> |
 | C2 | Chart: switch Prelim / Midterm / Finals | The title and lines change to that term. IT101 has points only in Prelim |
 | C3 | Chart: click the IT101 chip, then "Hide all" | The chip hides or shows IT101's line. "Hide all" hides every line |
 | C4 | Chart: click a point | Opens IT101's Subject Detail on Prelim, scrolls to that task, highlights it, and removes `task` from the address |
@@ -140,8 +141,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| G1 | Open the page | Prelim selected. "FIRST SEMESTER · 2026–2027" (the class's own semester). Title "IT101 - Computer Systems Servicing". Prof. Maria Santos, "3 units" |
+| G1 | Open the page | Prelim selected: without `?term=` it opens on the last term with a score, or the first. "FIRST SEMESTER · 2026–2027" (the class's own semester). Title "IT101 - Computer Systems Servicing". Prof. Maria Santos, "3 units" |
 | G2 | Term tabs | The address gets `?term=midterm` (and so on), and the gauges, records and chart follow |
+| G2a | In Midterm, add a custom task and its score. Open the Dashboard, then IT101, then its sandbox from the sidebar | The chart, Subject Detail and the sandbox each open on Midterm. Clear that score: the page stays on Midterm |
 | G3 | Gauges (Prelim) | Official 90%, expected 90%, each with a target marker at 90. The aria label has 2 decimals ("Official grade: 90.00 percent") |
 | G4 | Target: type 85 and press Enter (or blur) | Saved for this term only. The marker moves. Midterm still shows 90 |
 | G5 | Target: type 150, -1, or clear it, then blur | Not saved: "Enter a target grade from 0 to 100." The box goes back to the saved value |
@@ -155,6 +157,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | G13 | Open a subject that isn't yours, or doesn't exist (change the number in the address) | "This subject isn't available", "It may have been removed, or it belongs to another account.", Back to My Subjects |
 | G14 | "Official score changes" card | "No score changes", "When your professor changes one of your official scores, the change and its reason show here." |
 | G15 | **(setup)** A professor changes AT 1 from 18 to 19 with a reason | The card lists it, newest first: the task, 18 → 19, who, when (Manila time) and the reason |
+| G16 | Your own subject (GE101, with a task and a score added): "Change rule", then another rule | Each criterion with tasks starts on the new rule's criterion of the same name; for the others you choose one, or "Don't count these". A table shows each term's expected grade and the final one, now and with the new rule, and "1 task stops counting." shows if one does. Change rule without choosing: "Choose where these tasks go." |
+| G17 | Change rule, then open the dialog again | The scores are kept under the new criteria. Tasks that don't count are under "Not counted now" and can be moved back. Targets and draft scores stay; the sandbox's upcoming tasks and expected percentages start again. No celebration shows |
+| G18 | Change rule: Cancel. Then IT101 | Nothing changes. IT101 is a professor's class, so it has no Change rule button |
 
 ## H. Current Term Records (on Subject Detail)
 
@@ -166,8 +171,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | H4 | Type 101, -1, abc or 0100 into a /100 task | What was typed stays in the box, marked invalid: "Enter a score between 0 and 100." Leaving the box saves nothing (not the 10 of 101 either) and brings the saved score back |
 | H5 | AT 2 (/50): type 50.5 | Refused the same way: scores are whole numbers. "Enter a score between 0 and 50." |
 | H6 | Clear AT 2 and blur | The score is cleared. The expected grade changes |
-| H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits |
-| H8 | Add "Recitation", max 25, criterion AT | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
+| H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits. With max 25, "26" or "12.5" as your score: "Enter a score between 0 and 25.", and nothing is saved |
+| H8 | Add "Recitation", max 25, criterion AT, no score, and Save | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
+| H8a | Add "Seatwork 1", max 20, your score 15, and Save and add another. Then "Seatwork 2" the same way, and Save | Each task shows with its score, and the expected grade follows. After the first the form stays open on the same criterion, empty, with the focus in the name; Save closes it |
 | H9 | Cancel in the add-task form | The form closes and its fields clear |
 | H10 | "View Complete Official Grade Breakdown" | Lists the professor's tasks per criterion with "Recorded by professor" / "Awaiting professor score" and "… of term grade" |
 | H11 | On GE101 (your own rule), change the rule so a criterion with tasks is deleted, then reopen | "N task(s) from criteria that are no longer in this subject's grading rule … hidden and not counted." |
@@ -191,6 +197,10 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | I12 | Official tasks in step 3 | Shown as "18 / 20 official", locked |
 | I13 | Chart and "How this is calculated" | The plan chart shows the dotted plan line. The details section expands and collapses |
 | I14 | A sandbox for a subject that isn't yours | "Sandbox unavailable", "This subject is not available for your account." |
+| I15 | Whole course, under step 3 | "What final grade do you want?" starts on 75, the rule's passing grade. Each term says its grade and "done" or "so far", or "No scores yet". Then "You need an average of …% in Prelim, Midterm, and Finals." |
+| I16 | Whole course: type 60, 99 and 120, each with Enter | The answer follows the goal: needed, "You've already reached …" or "… is out of reach. The highest final grade you can still get is …%." 120: "Enter a final grade from 0 to 100." and the last goal comes back. After a reload it is 75 again |
+| I17 | Whole course: "Use as my Prelim target" | The Prelim target and the result card take the grade needed, and "Your Prelim target is …%." shows beside the button. It is kept after a reload. The button isn't there for a term that is done. With scores so low that Midterm can't reach the average: "You need …% in Midterm, the most you can still get there, and …% in Finals.", and the button sets each term's own number |
+| I18 | The sandbox of a class with one term | No Whole course section |
 
 ## J. Grade Rules (`/student/rules`)
 
@@ -383,7 +393,7 @@ column, big buttons, and nothing to scroll sideways.
 | T8 | My scores: AT 1, then type 80 in TLA 1 and press Save my score | AT 1 is locked, "From your teacher". TLA 1: "Score saved!" once, and "Grade with my scores" shows when it differs from the teacher's grade. Kept after a reload |
 | T9 | Type `abc`, or a score over the maximum | A message at the box, and nothing wrong is saved |
 | T10 | Ask my teacher on AT 1 or TLA 1 | The same form, evidence and statuses as S1 to S3. AT 2, Ysa's own task, doesn't have it |
-| T11 | More | Attendance, changed scores and Add my own task. A task added there shows in My scores |
+| T11 | More | Attendance, changed scores and Add my own task, which also takes your score, if you have it. A task added there shows in My scores, with that score. Save and add another keeps the form open |
 | T12 | My Goal: choose IT101, then 85, then Another number | "What grade do you want?" offers 75, 80, 85 and 90. The answer is one sentence with the number needed, and each task still open shows its own number ("18 out of 20"). "Your goal is saved." |
 | T13 | Turn Simple view off and open IT101 | The target is the goal chosen in T12. The sandbox's own target, draft scores and expected percentages are as they were |
 | T14 | **(setup)** The class under review, then finalized (section S) | "Your final grade is ready to check" with the date and each task to check; then "Final grade" with a lock, and nothing to type. My Goal doesn't list the subject |

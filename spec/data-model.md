@@ -192,7 +192,7 @@ Unique on (`enrolment_id`, `term`). The legacy sandbox keys (`upcomingAT`, `upco
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | |
 | `enrolment_id` | foreign key to `enrolments`, null, cascade on delete | Set for a custom task: it belongs to that student only. Replaces `isCustomTask` |
 | `term` | enum: `prelim`, `midterm`, `finals` | |
-| `criterion_key` | string(60) | The id of a leaf criterion in the class's rule. Replaces `type` |
+| `criterion_key` | string(60) | The id of a leaf criterion in the class's rule. Replaces `type`. A student's own task that stopped counting when they changed the rule (F7, T-JM-191) keeps its old id; if the new rule has a criterion with that id, `~` comes before it, cut to 60 characters. No criterion's id starts with `~`, so the task counts nowhere until the student moves it. |
 | `sequence_number` | unsignedSmallInteger, null | Null for custom tasks |
 | `title` | string(100) | |
 | `description` | string(255), null | |

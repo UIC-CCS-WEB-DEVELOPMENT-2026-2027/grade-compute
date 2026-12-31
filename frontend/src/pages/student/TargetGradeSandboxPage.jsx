@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { canPlan, getClosedMessage } from "@/lib/gradeStatus";
 import { getClassTerms, toTermKey } from "@/lib/terms";
 import { useApiData } from "@/hooks/useApiData";
+import { useLatestTerm } from "@/hooks/useLatestTerm";
 import { fetchEnrolment } from "@/services/enrolments";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,8 @@ function SandboxLoading({ isSlow }) {
 
 export function TargetGradeSandboxPage() {
     const { subjectId } = useParams();
-    // Same ?term= as Subject Detail, so both pages stay on the same term.
+    // Same ?term= as Subject Detail, so both pages stay on the same term, and
+    // the same term without it (F9).
     const [searchParams, setSearchParams] = useSearchParams();
     const enrolmentId = Number(subjectId);
     const validId = Number.isInteger(enrolmentId) && enrolmentId > 0;
@@ -47,7 +49,8 @@ export function TargetGradeSandboxPage() {
     );
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolmentRead.data?.class?.gradingPeriods);
-    const termKey = toTermKey(searchParams.get("term"), terms);
+    const latestTerm = useLatestTerm(enrolmentRead.data, terms);
+    const termKey = toTermKey(searchParams.get("term") ?? latestTerm, terms);
     const enrolment = enrolmentRead.data;
     const rule = enrolment?.rule;
     const notFound = !validId || enrolmentRead.error?.response?.status === 404;
