@@ -6,9 +6,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { AuthTextField } from "@/features/auth/components/AuthTextField";
-import { getEmailError } from "@/features/auth/lib/accounts";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { getEmailError } from "@/lib/email";
 import { fetchRegisterOptions, sendResetLink } from "@/services/auth";
 
 // initialEmail: what was typed in Log In. onBack(email): Log In again.

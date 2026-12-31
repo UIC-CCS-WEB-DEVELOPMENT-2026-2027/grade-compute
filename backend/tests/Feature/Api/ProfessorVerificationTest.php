@@ -22,7 +22,8 @@ beforeEach(function () {
     config(['auth.professor_code' => PROFESSOR_CODE]);
     $this->register = fn (array $fields = []) => $this->postJson('/api/register', [
         'name' => 'Elena Reyes', 'email' => 'elena@faculty.edu', 'password' => 'Maroon#123',
-        'passwordConfirmation' => 'Maroon#123', 'role' => 'professor', ...$fields,
+        'passwordConfirmation' => 'Maroon#123', 'role' => 'professor',
+        'isMinor' => false, 'privacyAccepted' => true, ...$fields,
     ]);
 });
 

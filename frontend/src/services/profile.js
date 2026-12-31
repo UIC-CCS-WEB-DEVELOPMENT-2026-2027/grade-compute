@@ -2,24 +2,19 @@
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/profile: name, email, username, phone, studentNumber, program,
-// yearLevel, programSection, bio, hasPhoto and the notification toggles.
+// yearLevel, programSection, bio, hasPhoto and the saved notification choices. Only
+// gradeNotifications is used: a parent's weekly email (F14).
 export async function fetchProfile({ signal } = {}) {
     const response = await api.get("/profile", { signal });
     return response.data.data;
 }
 
 // PATCH /api/profile: any of name, username, phone, studentNumber, program,
-// yearLevel, programSection, bio. Returns the profile.
+// yearLevel, programSection, bio, displayPreferences, gradeNotifications. Returns the
+// profile.
 export async function saveProfile(changes) {
     const response = await api.patch("/profile", changes);
     notifyDataChanged();
-    return response.data.data;
-}
-
-// One notification switch (emailNotifications, systemNotifications or
-// gradeNotifications), saved at once. Returns the profile.
-export async function saveNotification(field, value) {
-    const response = await api.patch("/profile", { [field]: value });
     return response.data.data;
 }
 
@@ -105,15 +100,16 @@ export async function removeGuardian(id) {
 }
 
 // POST /api/parent-link-codes: a new link code, { code, expiresAt }, shown
-// once. It replaces any earlier one.
-export async function createParentLinkCode() {
-    const response = await api.post("/parent-link-codes");
+// once. It replaces any earlier one. answer: { weeklyEmail }, whether the parent also
+// gets the weekly email; not asked where the site can't send emails.
+export async function createParentLinkCode(answer) {
+    const response = await api.post("/parent-link-codes", answer);
     return response.data.data;
 }
 
 // GET /api/parent-links: the user's links and requests, newest first, each
 // with id, relationship, status (waiting_for_student, approved,
-// rejected), note, createdAt, and parent { name, email } for a student or
+// rejected), note, createdAt, weeklyEmail once approved, and parent { name, email } for a student or
 // student { name, programSection } for a parent (the parent's landing page).
 export async function fetchParentLinks({ signal } = {}) {
     const response = await api.get("/parent-links", { signal });
@@ -121,9 +117,9 @@ export async function fetchParentLinks({ signal } = {}) {
 }
 
 // POST /api/parent-links/{id}/allow: the student agrees, and the parent is
-// linked. Returns the link.
-export async function allowParentLink(id) {
-    const response = await api.post(`/parent-links/${id}/allow`);
+// linked. answer: as for a link code. Returns the link.
+export async function allowParentLink(id, answer) {
+    const response = await api.post(`/parent-links/${id}/allow`, answer);
     notifyDataChanged();
     return response.data.data;
 }
@@ -132,6 +128,14 @@ export async function allowParentLink(id) {
 export async function declineParentLink(id) {
     const response = await api.post(`/parent-links/${id}/decline`);
     notifyDataChanged();
+    return response.data.data;
+}
+
+// PATCH /api/parent-links/{id}: the student turns a linked parent's weekly email on or
+// off. Returns the link.
+export async function saveWeeklyEmail(id, weeklyEmail) {
+    const response = await api.patch(`/parent-links/${id}`, { weeklyEmail });
+    notifyDataChanged([["parent-links"]]);
     return response.data.data;
 }
 

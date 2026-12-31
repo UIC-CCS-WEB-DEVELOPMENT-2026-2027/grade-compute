@@ -37,6 +37,7 @@ describe('the way of linking', function () {
             'password' => 'Maroon#123',
             'passwordConfirmation' => 'Maroon#123',
             'role' => 'parent',
+            'privacyAccepted' => true,
         ])->assertCreated()->assertJsonMissingPath('data.linkVariant');
 
         expect(User::where('email', 'rosa.new@mail.com')->sole()->profile)->not->toBeNull();
