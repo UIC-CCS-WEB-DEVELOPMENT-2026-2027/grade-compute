@@ -1231,14 +1231,14 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-207 · Deleting a task from its right-click menu crashes the class record
 
-- State: claimed by June-05 on 2026-12-30, branch Manla_fix-record-delete-crash
+- State: done in PR #383
 - Areas: professor (`ClassRecord.jsx` and its test)
 - Spec: none. Owner decision, 2026-12-30: its own branch, before T-JM-200, whose branch has the same fix
 - Done when: a task or session deleted from its heading's right-click menu, then saved, leaves the class record open and working, with a test
 
 ### T-JM-208 · A score typed in the class record is kept when another cell is pressed
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_fix-record-lost-score
+- State: done in PR #384
 - Areas: professor (`ClassRecord.jsx`, `RecordGrid.jsx`, `RecordCellBar.jsx` and the test)
 - Spec: none, `spec/roles/professor.md` §11 already says so ("clicking another cell keeps what was typed"). Owner decision, 2026-12-31: its own branch from `main`, then merged into T-JM-200, 201 and 202, whose branches change the same files
 - Done when: a score, mark, title, number of items or date typed in a cell or in the field above the sheet is kept when another cell or a + is pressed, or the field is left, and Esc still drops it, with tests
@@ -1283,7 +1283,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-213 · One Playwright package for the tests and the screenshots
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_fix-one-playwright
+- State: done in PR #385
 - Areas: tooling (`frontend/scripts/screenshots.mjs`); `frontend/package.json`, `frontend/package-lock.json` (LOCK-deps)
 - Spec: none, no user-facing change. Owner decision, 2026-12-31. `playwright` 1.66.1 and `@playwright/test` 1.65.0 each want their own browser, so `npm run screenshots` can't start where only the tests' is installed
 - Done when: the screenshots script uses `@playwright/test`, `playwright` is no longer in `package.json`, and both the script and the end-to-end tests start with the one browser
@@ -2075,7 +2075,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-195 and T-JM-213 since 2026-12-30
+- State: held by June-05 for T-JM-195 since 2026-12-30
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
