@@ -7,6 +7,7 @@ import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { RecordCell } from "@/features/professor/components/RecordCell";
+import { RecordColumnEdge } from "@/features/professor/components/RecordColumnEdge";
 import { RecordTip } from "@/features/professor/components/RecordTip";
 import { cellKind, isEditable, sameCell } from "@/features/professor/lib/recordGrid";
 import {
@@ -59,7 +60,16 @@ function MenuButton({ menu, label, payload, always = false, className }) {
 
 // The groups' rows, one for each level of the rule. columns: getSheetColumns.
 // corner: null, or what stands over "Student" (RecordHeadings').
-const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, menu, corner }) {
+const GroupRows = memo(function GroupRows({
+    layout,
+    columns,
+    colors,
+    sortBy,
+    menu,
+    corner,
+    onWidth,
+    onFit,
+}) {
     const { depth, computedCollapsed } = columns;
     const placeOf = (test) => layout.columns.findIndex(test) + 1;
     const attendance = layout.columns.filter(isAttendance).length;
@@ -80,8 +90,16 @@ const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, men
                         corner && depth > 1 && CORNER_TOP,
                     )}
                 >
-                    {/* On a phone there's no room for it beside Save. */}
-                    <span className={cn(corner === "save" && "max-sm:sr-only")}>Student</span>
+                    {/* On a phone, or over narrow names, there's no room for it beside Save. */}
+                    <span
+                        className={cn(
+                            corner === "save" && "max-sm:sr-only",
+                            corner === "tightSave" && "sr-only",
+                        )}
+                    >
+                        Student
+                    </span>
+                    <RecordColumnEdge column="name" onWidth={onWidth} onFit={onFit} />
                 </th>
             )}
             {groups.map((group) => (
@@ -165,7 +183,7 @@ const GroupRows = memo(function GroupRows({ layout, columns, colors, sortBy, men
 
 // One cell of the Number of items or task row. text, label, hasMenu and the
 // rest of what it shows: getHeadingCells'. active: the chosen cell is in its
-// column.
+// column. onWidth, onFit: RecordColumnEdge's.
 const HeadingCell = memo(function HeadingCell({
     layout,
     row,
@@ -176,6 +194,8 @@ const HeadingCell = memo(function HeadingCell({
     active,
     sorted,
     menu,
+    onWidth,
+    onFit,
     ...info
 }) {
     const column = layout.columns[index];
@@ -208,6 +228,8 @@ const HeadingCell = memo(function HeadingCell({
     const isName = column.kind === "name";
     const name = isName ? (isTitle ? "Task" : "Number of items") : text;
     const deleted = column.deleted && isTitle;
+    // The names, and each task that has been saved.
+    const hasEdge = isTitle && (isName || (column.kind === "task" && hasMenu));
     return (
         <RecordCell
             {...shared}
@@ -231,16 +253,20 @@ const HeadingCell = memo(function HeadingCell({
                 {hasMenu && (
                     <MenuButton
                         menu={menu}
-                        label={isName ? "Sorting by name" : `Menu for ${name}`}
+                        label={`Menu for ${isName ? "the names" : name}`}
                         payload={{ cell }}
                         className={
                             isName
                                 ? "ml-auto tap:opacity-100"
-                                : "absolute top-1/2 right-0.5 -translate-y-1/2 bg-card tap:invisible tap:group-focus-within/heading:visible tap:group-focus-within/heading:delay-300 tap:aria-expanded:visible"
+                                : cn(
+                                      "absolute top-1/2 right-0.5 -translate-y-1/2 bg-card tap:invisible tap:group-focus-within/heading:visible tap:group-focus-within/heading:delay-300 tap:aria-expanded:visible",
+                                      hasEdge && "pointer-fine:right-1.5",
+                                  )
                         }
                     />
                 )}
             </span>
+            {hasEdge && <RecordColumnEdge column={column.key} onWidth={onWidth} onFit={onFit} />}
         </RecordCell>
     );
 });
@@ -248,8 +274,8 @@ const HeadingCell = memo(function HeadingCell({
 // layout: getGridLayout. columns: getSheetColumns. headings: getHeadingCells.
 // parts: the columns to draw (getColumnSegments). colors: each criterion's
 // colour number. sortBy: the sort the rows were last put in, or null. menu: the
-// sheet's menu handle. focus, tabStop, bounds, editor, draft and corner:
-// RecordGrid's.
+// sheet's menu handle. focus, tabStop, bounds, editor, draft, corner, onWidth
+// and onFit: RecordGrid's.
 export function RecordHeadings({
     layout,
     columns,
@@ -264,6 +290,8 @@ export function RecordHeadings({
     editor,
     draft,
     corner,
+    onWidth,
+    onFit,
 }) {
     const headerRows = layout.rows.filter((row) => row === "items" || row === "title");
     const sortOf = (column) => {
@@ -279,6 +307,8 @@ export function RecordHeadings({
                 sortBy={sortBy}
                 menu={menu}
                 corner={corner}
+                onWidth={onWidth}
+                onFit={onFit}
             />
             {headerRows.map((row, place) => (
                 <tr key={row} aria-rowindex={columns.depth + place + 1}>
@@ -315,6 +345,8 @@ export function RecordHeadings({
                                 error={error}
                                 unsaved={unsaved}
                                 menu={menu}
+                                onWidth={onWidth}
+                                onFit={onFit}
                                 active={focus?.column === column.key}
                                 sorted={row === "title" ? sortOf(column) : undefined}
                                 chosen={chosen}

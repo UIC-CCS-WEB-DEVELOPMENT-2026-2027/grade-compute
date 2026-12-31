@@ -662,6 +662,92 @@ test.describe("hiding the class record's bar (T-JM-201)", () => {
     });
 });
 
+test("a heading's edge and its menu change a column's width, which stays after a reload", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const TITLE = "Laboratory exercise 1: linked lists";
+    const LONG_NAME = "Maria Cristina Dela Cruz-Villanueva";
+    const professor = createAccount("professor", "Prof. Wide Column");
+    const [ana, maria] = [createStudent("Ana Edge"), createStudent(LONG_NAME)];
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E316",
+        name: "Width Subject",
+        students: [ana, maria],
+        tasks: [
+            {
+                term: "prelim",
+                criterionKey: "labs",
+                title: TITLE,
+                maxScore: 50,
+                scores: { [ana]: 40 },
+            },
+        ],
+    });
+    await signInTo(page, professor, "/professor/classes");
+    await page.goto(`/professor/classes/${classId}?tab=scores`);
+    const sheet = gridOf(page);
+    const score = await cellIn(sheet, "Ana Edge", TITLE);
+    const heading = await cellIn(sheet, "title", TITLE);
+    const student = sheet.getByRole("columnheader", { name: "Student" });
+    const name = sheet.getByRole("rowheader", { name: LONG_NAME });
+    const edgeOf = (cell) => cell.locator("[data-column-edge]");
+    const widthOf = (cell) => cell.evaluate((element) => element.offsetWidth);
+    const isCut = (cell) =>
+        cell.evaluate((element) => {
+            const text = element.querySelector(".truncate") ?? element;
+            return text.scrollWidth > text.clientWidth;
+        });
+    const drag = async (cell, by) => {
+        const box = await edgeOf(cell).boundingBox();
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + by, y + 40, { steps: 5 });
+        await page.mouse.up();
+    };
+    const openMenu = async (cell, label) => {
+        await cell.hover();
+        await cell.getByRole("button", { name: label }).click();
+    };
+
+    // Dragged wider, with the chosen score still chosen.
+    await score.click();
+    expect(await isCut(heading)).toBe(true);
+    const before = await widthOf(heading);
+    await drag(heading, 60);
+    await expect.poll(() => widthOf(heading)).toBe(before + 60);
+    expect(await widthOf(score)).toBe(before + 60);
+    await expect(score).toBeFocused();
+
+    // Fitted to its name, by the edge and from the menu, and back.
+    await edgeOf(heading).dblclick();
+    await expect.poll(() => isCut(heading)).toBe(false);
+    const fitted = await widthOf(heading);
+    await openMenu(heading, `Menu for ${TITLE}`);
+    await page.getByRole("menuitem", { name: "Reset width" }).click();
+    await expect.poll(() => widthOf(heading)).toBe(before);
+    await openMenu(heading, `Menu for ${TITLE}`);
+    await page.getByRole("menuitem", { name: "Fit to name" }).click();
+    await expect.poll(() => widthOf(heading)).toBe(fitted);
+
+    // The names, and the group's name still starts past them.
+    const names = await widthOf(name);
+    await drag(student, -40);
+    await expect.poll(() => widthOf(name)).toBe(names - 40);
+    expect(await isCut(name)).toBe(true);
+    await openMenu(sheet.getByRole("rowheader", { name: /^Task/ }), "Menu for the names");
+    await page.getByRole("menuitem", { name: "Fit to name" }).click();
+    await expect.poll(() => isCut(name)).toBe(false);
+    const namesFitted = await widthOf(name);
+
+    // Nothing to save, and both widths are there after a reload.
+    await expect(page.getByRole("button", { name: /^Save/ })).toBeDisabled();
+    await page.reload();
+    await expect.poll(() => widthOf(heading)).toBe(fitted);
+    await expect.poll(() => widthOf(name)).toBe(namesFitted);
+});
+
 test("Edit details and a deleted task wait for Save, and undo takes them back", async ({
     page,
 }) => {

@@ -13,9 +13,10 @@ const isSame = (a, b) =>
     a.lastColumn === b.lastColumn;
 
 // tableRef: the sheet's table, with a <col> for each column, in the area that
-// scrolls. rowCount: the students'. columns: the grid's columns (measured again
-// when they change). Returns { firstRow, lastRow, firstColumn, lastColumn }.
-export function useRecordWindow(tableRef, { rowCount, columns }) {
+// scrolls. rowCount: the students'. columns: the grid's columns, and widths: the
+// changed ones' (useColumnWidths), measured again when they change. Returns
+// { firstRow, lastRow, firstColumn, lastColumn }.
+export function useRecordWindow(tableRef, { rowCount, columns, widths }) {
     const [shown, setShown] = useState(START);
     useLayoutEffect(() => {
         const table = tableRef.current;
@@ -50,6 +51,6 @@ export function useRecordWindow(tableRef, { rowCount, columns }) {
             area.removeEventListener("scroll", update);
             observer.disconnect();
         };
-    }, [tableRef, rowCount, columns]);
+    }, [tableRef, rowCount, columns, widths]);
     return shown;
 }

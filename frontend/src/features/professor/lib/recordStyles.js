@@ -13,10 +13,12 @@ export const CORNER_ROOM = "pl-11 tap:pl-13";
 export const CORNER_TOP = "pt-2.5 align-top tap:pt-3.5";
 // A value the record works out, on a fainter grey than the headings.
 export const COMPUTED_CELL = "bg-record-calm text-record-muted-foreground";
-// How wide the names are.
+// How wide the Summary sheet's names are. A term sheet's start as wide, and
+// can be changed (record-names in index.css).
 export const NAME_WIDTH = "w-36 sm:w-52";
 // A group's name stays beside the names while the group's columns scroll past.
-export const GROUP_NAME = "sticky left-38 flex w-fit max-w-full items-center gap-1 sm:left-54";
+export const GROUP_NAME =
+    "sticky left-(--record-names-past) flex w-fit max-w-full items-center gap-1";
 
 // A student's status, beside its word: Consult on the warning tint, Drop on
 // the destructive colour with white text (5.34:1).
@@ -53,7 +55,7 @@ const COMPUTED_WIDTHS = {
 // footer's, by criterion, whose words need more room.
 export function getColumnWidth(column, columns, outcomes) {
     const { kind, source } = column;
-    if (kind === "name") return NAME_WIDTH;
+    if (kind === "name") return "w-(--record-names)";
     if (kind === "folded") return "w-10";
     if (kind === "add") {
         // Alone in its group, it makes room for the group's name.
