@@ -314,6 +314,8 @@ it("takes the class's status without termGrades", () => {          // Review Foc
   - the review of Prelim: own 88, official 86.4, parts adding up to -1.6, all of it "Your own tasks"; Finals' scores don't change it
   - `getCoursePlan`, goal 88, Finals without scores: `required` 86, Prelim and Midterm `done`; a draft score of 100 in Midterm changes nothing
   - with Midterm finalized and no official score: `required` is 89.6 (2 × 88 − 86.4), and `describeCourseTerm` says "No official grade"
+  - with T-JM-193's recalculated targets (owner, 2026-12-31: an open term that can't reach the average needs its most, and the others make up for it), goal 75, Prelim finalized, Midterm still open with Labs 0/100, Finals empty: each term's `required` is `[null, 40, 98.6]`, from Prelim's official 86.4 and not its 88; a released term is never `short`
+  - the same with Prelim finalized without a grade and goal 65: `[null, 40, 90]`, because two terms count
   - `getPlanTermKey`: Prelim final and nothing scored since gives `midterm`; Finals with a score gives `finals`; none open gives the latest
   - `getNextStep`: Midterm under review gives `{kind: "checkGrade", termKey: "midterm", termLabel: "Midterm"}`
   - `getEnrolledSubjects`: 87.73 expected, 86.53 official, and the status follows the expected grade until Finals is released
@@ -472,4 +474,5 @@ countChangesByTerm(payload, recordTasks, recordSessions)         // {prelim: 2, 
 - The owner loads the new QA texts on the test site and checks one class there: finalize Prelim, type a Midterm score as the student, reopen Prelim.
 - On the owner's word: mark the three board tasks done and free the locks.
 - Tell the student session, which can then start T-1 with T-2. `grade_status_changes.term` is there for "Midterm is final"; null means the whole class.
+- Built with T-1 and T-2, not here (owner, 2026-12-31): the course goal is saved, and the student is told when a finalized term changes the grades they need. This feature leaves the finalized term and its time in the history for it.
 - Never go back to a version before pull request 3 while a class has terms with different statuses.
