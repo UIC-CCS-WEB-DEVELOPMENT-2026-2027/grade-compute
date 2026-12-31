@@ -221,17 +221,11 @@ export function calculateUnofficialFinalGrade(studentRecord, computationRule) {
     );
 }
 
-// A term's grade and the final grade from a chosen mix of scores, for the grade
+// A term's grade from a chosen mix of scores, for the grade
 // review, released or not: counts is { preferOwn, ownScores, customTasks }, as
 // above.
 export function calculateComparedTermGrade(studentRecord, term, computationRule, counts) {
     return calculateTermGrade(studentRecord, term, computationRule, counts);
-}
-
-export function calculateComparedFinalGrade(studentRecord, computationRule, counts) {
-    return calculateFinalGrade(studentRecord, computationRule, (term) =>
-        calculateComparedTermGrade(studentRecord, term, computationRule, counts),
-    );
 }
 
 // A task after the student saves their own score. studentScoredAt keeps

@@ -44,9 +44,9 @@ const everything = (enrolment) => ({
     courses: getCoursesHistory([enrolment], "midterm"),
     planPoints: getPlanPoints(enrolment, rule, "midterm", 80).points,
     required: getSandboxPlan(enrolment, rule, "midterm", 80).required,
-    hasOwn: hasOwnScores(enrolment),
-    gap: getGradeGap(enrolment),
-    review: getReviewItems(enrolment),
+    hasOwn: hasOwnScores(enrolment, "midterm"),
+    gap: getGradeGap(enrolment, "midterm"),
+    review: getReviewItems(enrolment, "midterm"),
 });
 
 describe("an own score above the maximum", () => {

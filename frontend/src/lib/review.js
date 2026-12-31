@@ -1,11 +1,8 @@
 // The grade review (F27, T-JM-122): why a released grade differs from the
-// student's own scores, and which tasks to check. It is about one term's grade,
-// or without a termKey the final grade. The method is in spec/grading-rules.md
-// §4. Pure functions over an enrolment as the API returns it.
+// student's own scores, and which tasks to check. It is about one term's grade.
+// The method is in spec/grading-rules.md §4. Pure functions over an enrolment as the API returns it.
 import {
-    calculateComparedFinalGrade,
     calculateComparedTermGrade,
-    calculateOfficialFinalGrade,
     calculateOfficialGrade,
     toTaskList,
     updateTermTasks,
@@ -14,7 +11,6 @@ import { taskLabel } from "./history.js";
 import { toNumber } from "./number.js";
 import { getRuleLeaves } from "./rules.js";
 import { countedOwnScore } from "./scores.js";
-import { getClassTermKeys } from "./terms.js";
 
 // From the grade with the student's own scores to the official one. Each part
 // of the difference is the change from the step before.
@@ -30,18 +26,12 @@ function toShown(value) {
     return Number(value.toFixed(2));
 }
 
-function reviewedTerms(enrolment, termKey) {
-    return termKey ? [termKey] : getClassTermKeys(enrolment?.class?.gradingPeriods);
-}
-
 // Whether the student entered a score that counts under the subject's rule, on
 // one of the professor's tasks or their own.
 export function hasOwnScores(enrolment, termKey) {
-    return reviewedTerms(enrolment, termKey).some((key) =>
-        getRuleLeaves(enrolment?.rule).some((criterion) =>
-            toTaskList(enrolment.grades?.[key]?.[criterion.id]).some(
-                (task) => countedOwnScore(task) !== null,
-            ),
+    return getRuleLeaves(enrolment?.rule).some((criterion) =>
+        toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).some(
+            (task) => countedOwnScore(task) !== null,
         ),
     );
 }
@@ -53,9 +43,7 @@ export function hasOwnScores(enrolment, termKey) {
 export function getGradeGap(enrolment, termKey) {
     if (!hasOwnScores(enrolment, termKey)) return null;
     const grades = STEPS.map((counts) =>
-        termKey
-            ? calculateComparedTermGrade(enrolment, termKey, enrolment?.rule, counts)
-            : calculateComparedFinalGrade(enrolment, enrolment?.rule, counts),
+        calculateComparedTermGrade(enrolment, termKey, enrolment?.rule, counts),
     );
     if (grades.includes(null)) return null;
     const [own, afterOfficial, afterMissing, official] = grades.map(toShown);
@@ -75,37 +63,30 @@ export function getGradeGap(enrolment, termKey) {
 // whichever way it goes, and between equals a missing score.
 export function getReviewItems(enrolment, termKey) {
     const { rule } = enrolment;
-    const officialOf = (record) =>
-        termKey
-            ? calculateOfficialGrade(record, termKey, rule)
-            : calculateOfficialFinalGrade(record, rule);
+    const officialOf = (record) => calculateOfficialGrade(record, termKey, rule);
     const official = officialOf(enrolment);
     if (official === null) return [];
 
-    const items = reviewedTerms(enrolment, termKey).flatMap((key) =>
-        getRuleLeaves(rule).flatMap((criterion) =>
-            toTaskList(enrolment.grades?.[key]?.[criterion.id]).flatMap((task, index) => {
-                const ownScore = countedOwnScore(task);
-                const officialScore = toNumber(task.officialScore);
-                if (task.isCustomTask || ownScore === null || ownScore === officialScore) return [];
+    const items = getRuleLeaves(rule).flatMap((criterion) =>
+        toTaskList(enrolment.grades?.[termKey]?.[criterion.id]).flatMap((task, index) => {
+            const ownScore = countedOwnScore(task);
+            const officialScore = toNumber(task.officialScore);
+            if (task.isCustomTask || ownScore === null || ownScore === officialScore) return [];
 
-                const corrected = updateTermTasks(enrolment, key, criterion.id, (tasks) =>
-                    tasks.map((item) =>
-                        item === task ? { ...item, officialScore: ownScore } : item,
-                    ),
-                );
-                return {
-                    taskId: task.id,
-                    termKey: key,
-                    title: taskLabel(task, criterion.name, index),
-                    kind: officialScore === null ? "missing" : "different",
-                    ownScore,
-                    officialScore,
-                    maxScore: toNumber(task.maxScore),
-                    effect: toShown(officialOf(corrected) - official),
-                };
-            }),
-        ),
+            const corrected = updateTermTasks(enrolment, termKey, criterion.id, (tasks) =>
+                tasks.map((item) => (item === task ? { ...item, officialScore: ownScore } : item)),
+            );
+            return {
+                taskId: task.id,
+                termKey,
+                title: taskLabel(task, criterion.name, index),
+                kind: officialScore === null ? "missing" : "different",
+                ownScore,
+                officialScore,
+                maxScore: toNumber(task.maxScore),
+                effect: toShown(officialOf(corrected) - official),
+            };
+        }),
     );
     return items.sort(
         (a, b) =>

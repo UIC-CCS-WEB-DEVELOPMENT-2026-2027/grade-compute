@@ -68,11 +68,11 @@ describe("tasks in a term the class doesn't show", () => {
         const hidden = enrolmentOf("whole-course");
         expect(getCoursesHistory([hidden], "midterm")[0].points).toEqual([]);
         expect(getCoursesHistory([hidden], "prelim")[0].points).toHaveLength(1);
-        expect(getReviewItems(hidden).map(({ title }) => title)).toEqual(["Quiz 1"]);
-        expect(getGradeGap(hidden)).toMatchObject({ own: 95, official: 90 });
+        expect(getReviewItems(hidden, "prelim").map(({ title }) => title)).toEqual(["Quiz 1"]);
+        expect(getGradeGap(hidden, "prelim")).toMatchObject({ own: 95, official: 90 });
 
         const shown = enrolmentOf("three-terms");
         expect(getCoursesHistory([shown], "midterm")[0].points).toHaveLength(1);
-        expect(getReviewItems(shown)).toHaveLength(2);
+        expect(getReviewItems(shown, "midterm")).toHaveLength(1);
     });
 });
