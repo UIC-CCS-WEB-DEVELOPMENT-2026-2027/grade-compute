@@ -22,10 +22,11 @@ import { missingText } from "@/features/professor/lib/gradeStatus";
 
 // termName: the term that is released, or null with one period, which names no
 // term. label: the confirming button's words, the card's. missingScores: the
-// term's, by task. hasNoScores: nobody has an official score in it, which is
-// said instead of naming every task. hiddenWarning: hiddenTerms.js's, or "".
-// unsavedCount: the class record's unsaved changes in the term. action:
-// useApiAction's release. onConfirm(reviewUntil or null). onClose().
+// term's, by task. hasNoScores: the term has no grade (no official score, and
+// no empty task counted as 0), which is said instead of naming every task.
+// hiddenWarning: hiddenTerms.js's, or "". unsavedCount: the class record's
+// unsaved changes in the term. action: useApiAction's release.
+// onConfirm(reviewUntil or null). onClose().
 export function ReleaseGradesDialog({
     termName = null,
     label,

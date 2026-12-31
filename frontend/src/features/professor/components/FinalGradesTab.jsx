@@ -33,6 +33,7 @@ import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { formatWhen } from "@/lib/format";
 import { countAnswer, countQuestions } from "@/lib/questions";
+import { getRuleSettings } from "@/lib/ruleSettings";
 import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { fetchGradeStatus, finalizeTerm, releaseTerm, reopenTerm } from "@/services/classes";
 
@@ -266,6 +267,11 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
         ? Object.values(unsavedCounts).reduce((total, count) => total + count, 0)
         : (unsavedCounts[asking] ?? 0);
     const dates = getStatusDates(grades);
+    // With no official score a term has no grade, unless the rule counts its
+    // unscored tasks as 0.
+    const countsEmpty = getRuleSettings(schoolClass.rule).emptyTasks === "zero";
+    const hasNoGrade =
+        asked && !asked.hasScores && !(countsEmpty && asked.missingScores.length > 0);
 
     return (
         <div className="flex flex-col gap-6">
@@ -343,7 +349,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
                     // Only a one-period class hides terms, and its release is the last one.
                     hiddenWarning={getReleaseWarning(schoolClass)}
                     missingScores={asked.missingScores}
-                    hasNoScores={!isOnePeriod && !asked.hasScores}
+                    hasNoScores={!isOnePeriod && hasNoGrade}
                     unsavedCount={unsavedCount}
                     action={release}
                     onConfirm={(until) => move(release, until)}

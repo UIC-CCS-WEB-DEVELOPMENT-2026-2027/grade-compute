@@ -457,6 +457,36 @@ describe("FinalGradesTab with more than one period (T-JM-211)", () => {
         expect(finals.getByRole("status").textContent).toBe("Finals is now under review.");
     });
 
+    // A rule that counts an empty task as 0 gives the term a grade with nothing
+    // entered, so "won't count" would be false.
+    const ZERO = { ...THREE_PERIODS, rule: { settings: { emptyTasks: "zero" } } };
+    const unscored = (missingScores) =>
+        gradesOf(
+            term("prelim", "finalized"),
+            term("midterm", "finalized"),
+            term("finals", "entering", { hasScores: false, missingScores }),
+        );
+
+    it("names a term's unscored tasks when the rule counts them as zero", async () => {
+        renderTerms(unscored([{ taskId: 8, title: "Final Exam", term: "finals", count: 5 }]), {
+            schoolClass: ZERO,
+        });
+        const dialog = within(await open("Release Finals for review"));
+        expect(dialog.getByText("5 students have no score for Final Exam.")).toBeTruthy();
+        expect(dialog.getByText("Release anyway?")).toBeTruthy();
+        expect(dialog.queryByText(/won't count in the final grade/)).toBeNull();
+    });
+
+    it("still says an empty term won't count when a zero rule has no task in it", async () => {
+        renderTerms(unscored([]), { schoolClass: ZERO });
+        const dialog = within(await open("Release Finals for review"));
+        expect(
+            dialog.getByText(
+                "Finals has no official scores, so it won't count in the final grade.",
+            ),
+        ).toBeTruthy();
+    });
+
     it("names the term's missing scores when some are entered", async () => {
         renderTerms(
             gradesOf(
