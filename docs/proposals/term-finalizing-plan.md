@@ -12,9 +12,9 @@
 
 ## Global Constraints
 
-- **Don't start Task 2 before** T-JM-195, 192, 188, 189, 193, 190, 191, 207, 208, 200, 201 and 202 are merged and LOCK-data and LOCK-spec are free. Task 1's draft needs neither.
-- **T-JM-128 and T-JM-196** come first too, unless the school's answer comes later than those merges. Then this goes first and uses both locks first (owner, 2026-12-31). Ask the owner before taking them.
-- The names below were read on `main` at `579f8187` and on those branches' tips. **Check each name against the merged `main` first**; if one moved, follow the code and note it in the pull request.
+- **Built before the merges** (owner, 2026-12-31): the owner merges every branch at once when all sessions are done. `Manla_feat-term-status-api` starts from a local merge of T-JM-192 (with 195), T-JM-191 (with 188, 189, 193, 190) and T-JM-202 (with 207, 208, 200, 201). T-JM-128 and T-JM-196 are left out, so the school's answer can't hold this up. Merge the other branches' new commits in before each pull request's first task, and try a merge with T-JM-196's branch at the end.
+- LOCK-data is shared with T-JM-128 and T-JM-196. LOCK-spec isn't held: no spec file changes until the owner has approved the text twice and the lock is free. Skip the "apply the spec text" steps until then.
+- **Check each name below against the code first.** If one moved, follow the code and note it in your report.
 - Three board tasks (T-JM-209, T-JM-210, T-JM-211), three branches, three pull requests, merged in order. Built with superpowers:subagent-driven-development (owner, 2026-12-31). The owner opens and merges every pull request.
 - Every lock is `FOR UPDATE` on the class's row first. Never a shared lock, never a lock on `class_term_grades` alone: TiDB refuses the first, and the second adds a new lock order.
 - Migrations only add. Use only `enum`, `timestamp`, `date`, `foreignId` and `unique`.
@@ -440,7 +440,12 @@ countChangesByTerm(payload, recordTasks, recordSessions)         // {prelim: 2, 
 // onUnsavedChange(counts) gives countChangesByTerm's answer
 ```
 
+T-JM-200 to T-JM-208 changed this file: `ClassRecord` loads and `LoadedRecord` does the work; `RecordBar`
+replaced the toolbar and the cell bar; `commit(next, from = edits)` takes what an undo goes back to;
+`typedEdits()` gives the edits with a value still being typed; `fillToCell` and `clearCells` also write cells.
+
 - [ ] **Step 1: Write the failing tests**
+  - a value still being typed in a term finalized meanwhile is kept with that term's changes, and discarded with them
   - `dropTermEdits` on edits with a changed, a new and a deleted task, scores, a new and a deleted session and marks in Prelim and in Midterm: only Midterm's stay, the scores of a new Midterm task too; `nextKey` is kept
   - Prelim closed: typing, pasting, cutting, filling and the + columns do nothing there and say why; copying works; Midterm takes a score and saves
   - its sheet tab is named "Prelim, finalized"
