@@ -99,6 +99,7 @@ import {
     firstCell,
     getGridLayout,
     isEditable,
+    isEntry,
     keepSelection,
     parseCellId,
     rowSelection,
@@ -210,7 +211,9 @@ const SheetTabs = memo(function SheetTabs({ terms, errorCounts, closedTerms, blo
         >
             {[...terms, { key: "summary", label: "Summary" }].map((item) => {
                 const unsaveable = blocked.find((term) => term.key === item.key)?.count;
-                const isLocked = closedTerms.includes(item.key) || unsaveable > 0;
+                // A one-period class keeps today's tab: its bar says "Finalized".
+                const isLocked =
+                    terms.length > 1 && (closedTerms.includes(item.key) || unsaveable > 0);
                 return (
                     <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
                         {isLocked && <LockIcon aria-hidden="true" />}
@@ -285,11 +288,18 @@ function focusFirst(area) {
     });
 }
 
-// Puts the focus on the sheet's chosen cell, without scrolling to it. The
-// Summary sheet has none, so there it goes to the button that hides the bar.
+// Where the focus goes back to: the sheet's chosen cell. The Summary sheet has
+// none, so there it's the button that hides the bar.
+function sheetTarget(sheetArea, barArea) {
+    return (
+        sheetArea?.querySelector('[role="grid"] [tabindex="0"]') ??
+        barArea?.querySelector("[data-bar-toggle]")
+    );
+}
+
+// Puts the focus there, without scrolling to it.
 function focusSheet(sheetArea, barArea) {
-    const cell = sheetArea?.querySelector('[role="grid"] [tabindex="0"]');
-    (cell ?? barArea?.querySelector("[data-bar-toggle]"))?.focus({ preventScroll: true });
+    sheetTarget(sheetArea, barArea)?.focus({ preventScroll: true });
 }
 
 // schoolClass: the class, with its rule, tasks and course outcomes.
@@ -559,17 +569,31 @@ function LoadedRecord({
     );
 
     // The terms whose unsaved changes can't be saved, as { key, label, count }. A
-    // class finalized as a whole keeps today's Discard changes instead.
+    // class finalized as a whole keeps today's Discard changes instead. What the
+    // payload leaves out, a mark that can't be read or a new session without a
+    // date, counts too: its cell can't be fixed on a closed sheet.
     const refused = refusal?.of === closedTerms ? refusal.terms : NONE;
     const blocked = useMemo(() => {
         if (readOnly || (!closedTerms.length && !refused.length)) return NONE;
+        const undated = recordSessions.filter((item) => !item.session && !item.heldOn);
+        const unsent = countAttendanceErrorsByTerm(
+            {
+                sessions: Object.fromEntries(undated.map((item) => [item.ref, true])),
+                marks: browserAttendance.marks,
+            },
+            recordSessions,
+        );
         const found = terms
             .filter(({ key }) => closedTerms.includes(key) || refused.includes(key))
-            .filter(({ key }) => termCounts[key] > 0)
-            .map(({ key, label }) => ({ key, label, count: termCounts[key] }));
+            .map(({ key, label }) => ({
+                key,
+                label,
+                count: (termCounts[key] ?? 0) + (unsent[key] ?? 0),
+            }))
+            .filter(({ count }) => count > 0);
         // One empty list, so the sheet tabs aren't drawn again for it.
         return found.length ? found : NONE;
-    }, [readOnly, terms, closedTerms, refused, termCounts]);
+    }, [readOnly, terms, closedTerms, refused, termCounts, recordSessions, browserAttendance]);
 
     // Hiding or showing the bar takes its button away with it. After a click
     // the typing goes on in the chosen cell; after a key the focus stays on the
@@ -615,8 +639,6 @@ function LoadedRecord({
             ),
         [questions],
     );
-    // Clears the save's message and an edited cell's API error: { tasks: ref,
-    // cells: key, sessions: ref, marks: key }.
     // from: what an undo goes back to.
     function keep(next, from = edits) {
         setPast((current) => [...current, from].slice(-200));
@@ -656,6 +678,8 @@ function LoadedRecord({
         setAnnouncement("Redone.");
     }
 
+    // Clears the save's message and an edited cell's API error: { tasks: ref,
+    // cells: key, sessions: ref, marks: key }.
     function clearMessages(which) {
         setStatus("");
         setApiErrors((current) => {
@@ -708,8 +732,7 @@ function LoadedRecord({
     function discardFocus() {
         if (!hasDiscardedTerm.current) return true;
         hasDiscardedTerm.current = false;
-        const cell = sheetRef.current?.querySelector('[role="grid"] [tabindex="0"]');
-        return cell ?? barRef.current?.querySelector("[data-bar-toggle]") ?? true;
+        return sheetTarget(sheetRef.current, barRef.current) ?? true;
     }
 
     async function handleSave() {
@@ -720,9 +743,7 @@ function LoadedRecord({
         setStatus("");
         setRefusal(null);
         // Changes to a term already known to be finalized aren't sent.
-        const closedChanges = terms.filter(
-            ({ key }) => closedTerms.includes(key) && termCounts[key] > 0,
-        );
+        const closedChanges = blocked.filter(({ key }) => closedTerms.includes(key));
         if (closedChanges.length) {
             setStatus(sayNothingSaved(closedChanges));
             return;
@@ -1180,7 +1201,16 @@ function LoadedRecord({
             const whole = columnSelection(layout, cell.column);
             select(whole ? { anchor: whole.anchor, focus: cell } : { anchor: cell, focus: cell });
         } else if (action === "readonly") setStatus(READ_ONLY);
-        else if (action === "editInBar") barInputRef.current?.focus();
+        else if (action === "editInBar") {
+            if (!isSheetClosed) barInputRef.current?.focus();
+            else sayIfSheetClosed();
+        } else if (action === "edit") sayIfSheetClosed();
+    }
+
+    // Starting to type where a finalized term's sheet takes nothing. A class
+    // finalized as a whole stays silent, as before.
+    function sayIfSheetClosed() {
+        if (isSheetClosed && !readOnly) setStatus(closedMessage);
     }
 
     // Fit to name (T-JM-203): the column is as wide as its name needs, or as its
@@ -1796,6 +1826,10 @@ function LoadedRecord({
                                           if (cellEdit?.bar) commitEdit(null);
                                       },
                                       onShowChanges: () => showChanges(barCell),
+                                      onTry:
+                                          barCell && isEntry(layout, barCell)
+                                              ? sayIfSheetClosed
+                                              : undefined,
                                       onMark: (value) => {
                                           writeCells([{ cell: barCell, value }]);
                                           const next = enterFrom(layout, barCell);

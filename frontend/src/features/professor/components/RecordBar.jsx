@@ -259,6 +259,7 @@ function BarCell({
     onLeave,
     onShowChanges,
     onMark,
+    onTry,
 }) {
     return (
         <div className="flex min-w-0 items-center gap-2">
@@ -284,6 +285,8 @@ function BarCell({
                 value={value}
                 readOnly={!isEditable}
                 onChange={(event) => onChange(event.target.value)}
+                onFocus={isEditable ? undefined : onTry}
+                onClick={isEditable ? undefined : onTry}
                 onBlur={onLeave}
                 onKeyDown={(event) => {
                     if (event.key === "Enter") {
