@@ -535,6 +535,23 @@
     height: calc(var(--spacing-record-row) * var(--record-gap, 0));
 }
 
+/* How wide the names of a class record's term sheet are (T-JM-203): 144px on
+   phones and 208px from sm, or what the professor dragged them to, never over 60%
+   of the screen. What lies over the names is as wide less 4px on each side, and
+   what stays beside them starts 8px past them. */
+@utility record-names {
+    --record-names-start: calc(var(--spacing) * 36);
+    --record-names: max(
+        calc(var(--spacing) * 36),
+        min(var(--record-names-chosen, var(--record-names-start)), 60vw)
+    );
+    --record-names-inside: calc(var(--record-names) - var(--spacing) * 2);
+    --record-names-past: calc(var(--record-names) + var(--spacing) * 2);
+    @media (width >= 40rem) {
+        --record-names-start: calc(var(--spacing) * 52);
+    }
+}
+
 /* Text roles (AGENTS.md section 7, docs/archive/TASKS.md 4.2). Each role sets its
    font, weight, size and line height, with the phone size first. */
 @utility type-display {

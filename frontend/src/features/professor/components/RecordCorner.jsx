@@ -28,7 +28,7 @@ export function RecordCorner({
             role="toolbar"
             aria-label="Class record"
             className={cn(
-                "pointer-events-none absolute left-1 z-10 flex w-34 items-center justify-between *:pointer-events-auto sm:w-50",
+                "pointer-events-none absolute left-1 z-10 flex w-(--record-names-inside) items-center justify-between *:pointer-events-auto",
                 isShort ? "top-0.5 tap:top-0" : "top-1 tap:top-0.5",
             )}
         >

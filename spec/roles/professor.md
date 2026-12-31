@@ -554,6 +554,10 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 - **A new date column** starts with every student present, so only lates and absences are typed.
 - **Collapsing:** a group's menu and the computed columns' menu collapse their columns to one
   narrow column and back; kept in this browser.
+- **Column widths:** dragging the right edge of a task's heading, or of the name column, changes its
+  width, and double-clicking the edge fits it to its name. **Fit to name** and **Reset width** in the
+  heading's menu do it without dragging. Kept in this browser; copying, pasting and saving don't
+  depend on it.
 - **Sorting:** the menus of the name, term grade and Absences headings (on the Summary sheet, the
   name, each term grade, the final grade and Absences) sort the rows once, A to Z or Z to A, lowest
   or highest first. The rows keep that order while scores change, until the professor sorts again
