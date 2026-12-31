@@ -446,7 +446,7 @@ describe("the whole course", () => {
         expect(course().textContent).toContain(
             "You need an average of 87.5% in Midterm and Finals.",
         );
-        expect(course().textContent).not.toContain("The most you can still get");
+        expect(course().textContent).not.toContain("the most you can still get");
         expect(page.enrolment.targetGradeSandbox).toEqual({});
         expect(server.callsTo("PATCH", "/enrolments/101/terms/midterm")).toHaveLength(0);
     });
@@ -456,13 +456,50 @@ describe("the whole course", () => {
         expect(course().textContent).toContain("You need 70% in Finals.");
     });
 
-    it("says so when one term can't reach the average", () => {
+    // AT is 0 for 49% of the term, so it ends at 51% at most.
+    const capped = (term, score = 0) => ({ ...none, AT: scored(term, score).AT });
+
+    it("works out the other terms again when one can't reach the average", () => {
         const enrolment = withGrades({ prelim: 80 });
-        enrolment.grades.midterm = { ...none, AT: scored("midterm", 0).AT };
+        enrolment.grades.midterm = capped("midterm");
         renderSandbox(enrolment);
         expect(course().textContent).toContain(
-            "You need an average of 72.5% in Midterm and Finals. The most you can still get in Midterm is 51%, so Finals needs more.",
+            "You need 51% in Midterm, the most you can still get there, and 94% in Finals.",
         );
+    });
+
+    it("gives the terms that can reach it one average", () => {
+        const enrolment = withGrades({});
+        enrolment.grades.prelim = capped("prelim");
+        renderSandbox(enrolment);
+        setGoal("70");
+        expect(course().textContent).toContain(
+            "You need 51% in Prelim, the most you can still get there, and an average of 79.5% in Midterm and Finals.",
+        );
+    });
+
+    it("names each term that can't reach it", () => {
+        const enrolment = withGrades({});
+        enrolment.grades.prelim = capped("prelim");
+        enrolment.grades.midterm = capped("midterm", 60);
+        renderSandbox(enrolment);
+        expect(course().textContent).toContain(
+            "You need 51% in Prelim and 80.4% in Midterm, the most you can still get there, and 93.6% in Finals.",
+        );
+    });
+
+    it.each([
+        ["midterm", "Midterm", 51],
+        ["finals", "Finals", 94],
+    ])("uses the grade %s itself needs as its target", (termKey, label, needed) => {
+        const enrolment = withGrades({ prelim: 80 });
+        enrolment.grades.midterm = capped("midterm");
+        renderSandbox(enrolment, termKey);
+        fireEvent.click(useButton());
+        expect(screen.getByLabelText(`${label} target grade`).value).toBe(String(needed));
+        expect(course().textContent).toContain(`Your ${label} target is ${needed}%.`);
+        // A target it can reach: the plan above doesn't call it out of reach.
+        expect(result().textContent).toContain(`To reach ${needed}% in ${label}`);
     });
 
     it("says when the goal is reached, out of reach, or every term is done", () => {

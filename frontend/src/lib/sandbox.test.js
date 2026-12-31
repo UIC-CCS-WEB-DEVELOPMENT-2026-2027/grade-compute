@@ -545,6 +545,7 @@ describe("getCoursePlan", () => {
             { key: "midterm", label: "Midterm", done: false, grade: null, short: false },
             { key: "finals", label: "Finals", done: false, grade: null, short: false },
         ]);
+        expect(plan.terms.map((term) => term.required)).toEqual([null, 87.5, 87.5]);
         expect(plan.terms[0].grade).toBeCloseTo(80, 10);
     });
 
@@ -565,21 +566,54 @@ describe("getCoursePlan", () => {
         expect(plan.required).toBe(75);
     });
 
-    it("names the open terms that can't reach the average", () => {
-        // AT is 0 for 49% of the term, so Midterm ends at 51% at most.
-        const plan = planFor(
-            { prelim: doneTerm(80), midterm: { ...none, AT: [makeTask("a", 100, 0)] } },
-            75,
-        );
-        // (225 − 80) / 2 = 72.5
-        expect(plan).toMatchObject({ status: "required", required: 72.5 });
+    // AT is 49% of the term, so with this AT score it ends at 51 + 0.49 × score
+    // at most.
+    const cappedTerm = (score, maxScore = 100) => ({
+        ...none,
+        AT: [makeTask("a", maxScore, score)],
+    });
+
+    it("a term that can't reach the average needs its most, and the others make up for it", () => {
+        const plan = planFor({ prelim: doneTerm(80), midterm: cappedTerm(0) }, 75);
+        // The average is (225 − 80) / 2 = 72.5, and Midterm ends at 51 at most:
+        // Finals needs 225 − 80 − 51.
+        expect(plan).toMatchObject({ status: "required", required: 94 });
+        expect(plan.terms.map((term) => term.required)).toEqual([null, 51, 94]);
         expect(plan.terms.map((term) => term.short)).toEqual([false, true, false]);
         expect(plan.terms[1].best).toBeCloseTo(51, 10);
+    });
+
+    it("the terms that can reach it share what is left", () => {
+        const plan = planFor({ prelim: cappedTerm(0) }, 70);
+        // (210 − 51) / 2
+        expect(plan.required).toBe(79.5);
+        expect(plan.terms.map((term) => term.required)).toEqual([51, 79.5, 79.5]);
+    });
+
+    it("works it out again when the new average is too high for another term", () => {
+        const plan = planFor({ prelim: cappedTerm(0), midterm: cappedTerm(60) }, 75);
+        // Midterm can reach 75, but not (225 − 51) / 2 = 87: it ends at 80.4 at most.
+        expect(plan.terms.map((term) => term.short)).toEqual([true, true, false]);
+        expect(plan.terms.map((term) => term.required)).toEqual([51, 80.4, 93.6]);
+        expect(plan.required).toBe(93.6);
+    });
+
+    it("rounds a term's most down, so it can be reached", () => {
+        const plan = planFor({ prelim: doneTerm(80), midterm: cappedTerm(1, 3) }, 75);
+        // Midterm ends at 67.333… at most, and Finals needs 77.666…
+        expect(plan.terms.map((term) => term.required)).toEqual([null, 67.33, 77.67]);
+    });
+
+    it("needs full marks everywhere for the highest final grade that is left", () => {
+        const plan = planFor({ prelim: doneTerm(80), midterm: cappedTerm(0) }, 77);
+        expect(plan.status).toBe("required");
+        expect(plan.terms.map((term) => term.required)).toEqual([null, 51, 100]);
     });
 
     it('status "reached": the lowest final grade is already enough', () => {
         const plan = planFor({ prelim: doneTerm(100), midterm: doneTerm(95) }, 65);
         expect(plan).toMatchObject({ status: "reached", required: null });
+        expect(plan.terms.map((term) => term.required)).toEqual([null, null, null]);
         expect(planFor({ prelim: doneTerm(100), midterm: doneTerm(95) }, 65.01).status).toBe(
             "required",
         );

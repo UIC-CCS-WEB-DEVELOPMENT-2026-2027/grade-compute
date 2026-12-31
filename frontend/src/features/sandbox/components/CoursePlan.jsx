@@ -17,7 +17,7 @@ import { describeCoursePlan, describeCourseTerm } from "../lib/coursePlanText";
 
 // enrolment: the page's copy, drafts included. terms: the class's own.
 // termKey: the term that is open on the page, and target: its sandbox target.
-// onUseTarget(grade): makes the grade needed that term's sandbox target.
+// onUseTarget(grade): makes the grade that term needs its sandbox target.
 export function CoursePlan({ enrolment, terms, termKey, target, onUseTarget }) {
     const [goal, setGoal] = useState(() => getRuleSettings(enrolment.rule).passingGrade);
     // The text while the student types, or null.
@@ -104,12 +104,12 @@ export function CoursePlan({ enrolment, terms, termKey, target, onUseTarget }) {
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => onUseTarget(plan.required)}
+                        onClick={() => onUseTarget(openTerm.required)}
                     >
                         Use as my {openTerm.label} target
                     </Button>
                     <span role="status" className="type-small text-muted-foreground empty:hidden">
-                        {target === plan.required
+                        {target === openTerm.required
                             ? `Your ${openTerm.label} target is ${formatGrade(target)}.`
                             : ""}
                     </span>
