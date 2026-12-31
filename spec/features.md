@@ -233,6 +233,16 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
+- **Whole course** (T-JM-193), a section under the term's plan when the class has more than one term. "What final grade do you want?" starts on the rule's passing grade and isn't saved. Each term shows its grade as "done" or "so far", or "No scores yet". Then one answer:
+
+  | Result | Says |
+  | --- | --- |
+  | Needed | "You need an average of 86.25% in Midterm and Finals." With one term left: "You need 86.25% in Finals." If one of them can't reach it: "You need 80% in Midterm, the most you can still get there, and 96% in Finals." |
+  | Already reached | "You've already reached 75%, whatever you score next." |
+  | Out of reach | "75% is out of reach. The highest final grade you can still get is 72.4%." |
+  | No terms left | "Every term is done. Your final grade is 84%." |
+
+  **Use as my &lt;term&gt; target** sets the open term's sandbox target to the grade needed in that term. It doesn't show for a term that is done. Simple view leaves this section out.
 - **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
 - **Saving:** every change shows at once and is sent with the others in one
   `PATCH .../terms/{term}` 600 ms after the last change ("Saving…"); changes still waiting are
