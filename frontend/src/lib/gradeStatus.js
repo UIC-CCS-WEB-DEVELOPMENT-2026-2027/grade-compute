@@ -13,6 +13,7 @@ export const SUBJECT_FINALIZED_MESSAGE =
     "The grades of this subject are finalized, so it can't be changed.";
 
 const STAGES = { under_review: "review", finalized: "final" };
+const STAGE_LABELS = { review: "Under review", final: "Finalized" };
 
 // { gradeStatus, releasedAt, reviewUntil, finalizedAt, reopened } of a term. An
 // answer without termGrades (kept by the browser, or from an API that is behind)
@@ -26,6 +27,11 @@ export function getTermGrade(enrolment, termKey) {
 // "entering", "review" (released, the student checks it) or "final".
 export function getGradeStage(enrolment, termKey) {
     return STAGES[getTermGrade(enrolment, termKey).gradeStatus] ?? "entering";
+}
+
+// A released stage in words (a tab, a badge), or null while entering.
+export function getStageLabel(stage) {
+    return STAGE_LABELS[stage] ?? null;
 }
 
 // The expected grade, the target and the plan are for scores that are still

@@ -5,6 +5,7 @@ import {
     canPlan,
     getClosedMessage,
     getGradeStage,
+    getStageLabel,
     getPlanTerms,
     getTermGrade,
     isAnyTermReleased,
@@ -29,6 +30,14 @@ describe("getGradeStage", () => {
     it("is entering for a subject that says nothing about it", () => {
         expect(getGradeStage({ class: {} })).toBe("entering");
         expect(getGradeStage(undefined)).toBe("entering");
+    });
+});
+
+describe("getStageLabel", () => {
+    it("says a released stage in words, and nothing while entering", () => {
+        expect(getStageLabel("review")).toBe("Under review");
+        expect(getStageLabel("final")).toBe("Finalized");
+        expect(getStageLabel("entering")).toBeNull();
     });
 });
 

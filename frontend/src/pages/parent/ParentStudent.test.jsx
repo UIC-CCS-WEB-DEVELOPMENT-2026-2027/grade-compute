@@ -230,8 +230,8 @@ describe("ParentStudent (T-JM-77)", () => {
         });
 
         it.each([
-            ["under_review", "Under review", "Final"],
-            ["finalized", "Final", "Under review"],
+            ["under_review", "Under review", "Finalized"],
+            ["finalized", "Finalized", "Under review"],
         ])("says so for a grade that is %s", async (status, badge, other) => {
             await renderAt("/parent/students/3", released(status));
             const item = (await screen.findByText("QA203 Web Development")).closest("li");
@@ -250,7 +250,7 @@ describe("ParentStudent (T-JM-77)", () => {
             await renderAt("/parent/students/3", released("entering"));
             await screen.findByText("QA203 Web Development");
             expect(screen.queryByText("Under review")).toBeNull();
-            expect(screen.queryByText("Final")).toBeNull();
+            expect(screen.queryByText("Finalized")).toBeNull();
         });
     });
 

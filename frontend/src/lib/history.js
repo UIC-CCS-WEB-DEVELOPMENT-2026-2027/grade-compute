@@ -118,15 +118,16 @@ function withOfficialScoresOnly(studentRecord, termKey) {
 }
 
 // History points for one subject and term. A released term is drawn from the
-// official scores alone (F27), as is any term with officialOnly.
+// official scores alone (F27).
 // Each point: { step, grade, label, termLabel, criterionId, criterionName,
 //   taskId, percent, isOfficial, replacedEntry, ghostGrade }
 // ghostGrade: the grade at that step if your own entry had been used instead
 // of the official score that replaced it (null when nothing was replaced).
-export function getGradeHistory(studentRecord, rule, termKey, { officialOnly = false } = {}) {
+export function getGradeHistory(studentRecord, rule, termKey) {
     if (!studentRecord || !rule) return [];
-    const isOfficial = officialOnly || !showsExpected(studentRecord, termKey);
-    const record = isOfficial ? withOfficialScoresOnly(studentRecord, termKey) : studentRecord;
+    const record = showsExpected(studentRecord, termKey)
+        ? studentRecord
+        : withOfficialScoresOnly(studentRecord, termKey);
     const scored = getScoredTasks(record, rule, termKey);
 
     return scored.map((item, index) => {

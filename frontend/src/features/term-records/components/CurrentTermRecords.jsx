@@ -8,9 +8,10 @@ import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
 import { toTaskList, updateTermTasks } from "@/lib/grades";
-import { getClosedMessage, showsExpected } from "@/lib/gradeStatus";
+import { getClosedMessage, getTermGrade, showsExpected } from "@/lib/gradeStatus";
 import { formatPercent, getHierarchyRows, getRuleLeaves, ruleToTree } from "@/lib/rules";
 import { getRuleSettings } from "@/lib/ruleSettings";
+import { getClassTermKeys } from "@/lib/terms";
 import { canAsk, questionsAbout } from "@/lib/questions";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchMyQuestions } from "@/services/questions";
@@ -56,11 +57,11 @@ function TaskGroup({ title, description, markClassName, children }) {
 // stored under. term: the class's own name for it. onEnrolmentChange(update):
 // changes the page's copy, so the gauges and the chart follow at once.
 // Scores are checked and saved by useScoreSaver.
-// Once the final grades are released the tasks are in two groups, and a closed
+// Once the term is released its tasks are in two groups, and a closed term or
 // subject has nothing to type in or add (F27). onRefused(): a change was
 // refused because the subject has just closed (403), so the page reads it again.
 // In a professor's class the student can ask about each of the professor's
-// tasks until its grades are finalized, also after the semester (F28).
+// tasks until its term is finalized, also after the semester (F28).
 export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, termKey, term }) {
     const [showAddTask, setShowAddTask] = useState(false);
     const [showBreakdown, setShowBreakdown] = useState(false);
@@ -90,9 +91,12 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     // A term with no tasks at all shows one message instead of one per criterion (F23).
     const termIsEmpty = criteria.every((criterion) => tasksFor(criterion.id).length === 0);
 
-    // By the class's grade status, and whether the student can still change it.
-    const isReleased = !showsExpected(enrolment);
-    const canEdit = getClosedMessage(enrolment) === null;
+    // By the term's grade status, and whether the student can still change it.
+    const isReleased = !showsExpected(enrolment, termKey);
+    const canEdit = getClosedMessage(enrolment, termKey) === null;
+    const { gradeStatus } = getTermGrade(enrolment, termKey);
+    // What the released groups call the grade; one period has no term to name.
+    const gradeName = `${getClassTermKeys(enrolment?.class?.gradingPeriods).length > 1 ? term : "final"} grade`;
 
     // What is wrong with the scores of this term, task by task.
     const problems = criteria.flatMap((criterion) =>
@@ -128,8 +132,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
     function questionProps(task, category, group) {
         if (!isProfessorsClass || group === "own") return {};
         // Once final, only the tasks with a question have the menu.
-        const withMenu =
-            enrolment.class.gradeStatus !== "finalized" || Boolean(questionsRead.data?.length);
+        const withMenu = gradeStatus !== "finalized" || Boolean(questionsRead.data?.length);
         if (task.isCustomTask) return { withMenu };
         const questions = questionsAbout(questionsRead.data, task.id);
         const open = (kind) => (button) =>
@@ -137,7 +140,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
         return {
             withMenu,
             questionStatus: questions[0]?.status,
-            onAsk: canAsk(questions, enrolment.class.gradeStatus) ? open("ask") : null,
+            onAsk: canAsk(questions, gradeStatus) ? open("ask") : null,
             onSeeQuestion: questions.length ? open("see") : null,
         };
     }
@@ -365,7 +368,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                     <>
                         <TaskGroup
                             title="Official grade"
-                            description="Your professor's tasks. Only these make your final grade."
+                            description={`Your professor's tasks. Only these make your ${gradeName}.`}
                             markClassName="bg-official"
                         >
                             {renderCriteria(officialTasks, "official")}
@@ -373,7 +376,7 @@ export function CurrentTermRecords({ enrolment, onEnrolmentChange, onRefused, te
                         {criteria.some((criterion) => ownTasks(criterion.id).length > 0) && (
                             <TaskGroup
                                 title="Not in the official grade"
-                                description="Your own scores and tasks. They don't change your final grade."
+                                description={`Your own scores and tasks. They don't change your ${gradeName}.`}
                                 markClassName="bg-self-reported"
                             >
                                 {renderCriteria(ownTasks, "own")}
