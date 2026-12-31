@@ -409,6 +409,150 @@ describe("ProfessorClassDetail", () => {
         });
     });
 
+    describe("a class with a finalized term (T-JM-211)", () => {
+        const termGrades = (...finalized) =>
+            Object.fromEntries(
+                ["prelim", "midterm", "finals"].map((term) => [
+                    term,
+                    { gradeStatus: finalized.includes(term) ? "finalized" : "entering" },
+                ]),
+            );
+        const locked = {
+            ...CLASS,
+            gradeStatus: "entering",
+            termGrades: termGrades("prelim"),
+            gradingPeriods: "prelim-midterm-finals",
+            schoolLevel: "college",
+            officialScoreCount: 0,
+            attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+        };
+        const session = (id, term) => ({ id, term, heldOn: `2026-10-0${id}`, marks: {} });
+        const open = (schoolClass = locked, sessions = [session(1, "prelim")], routes = {}) =>
+            renderPage(
+                {
+                    "GET /classes/:id": () => ({ data: schoolClass }),
+                    "GET /classes/:id/attendance": () => ({ data: sessions }),
+                    "PATCH /classes/:id": ({ body }) => ({ data: { ...schoolClass, ...body } }),
+                    ...routes,
+                },
+                "?tab=settings",
+            );
+        const describedBy = (element) =>
+            document.getElementById(element.getAttribute("aria-describedby"))?.textContent;
+        const attendanceSwitch = () => screen.getByRole("switch", { name: "Take attendance" });
+        const isOff = (element) =>
+            element.disabled || element.getAttribute("aria-disabled") === "true";
+        const ATTENDANCE_REASON =
+            "Prelim is finalized, so the attendance settings can't be changed. Reopen it first.";
+
+        it("can't have another rule or other grading periods, with the reason beside each", async () => {
+            const server = await open();
+            const rule = await screen.findByLabelText("Grading rule");
+            expect(rule.disabled).toBe(true);
+            expect(describedBy(rule)).toBe(
+                "Prelim is finalized, so this class's rule can't be changed. Reopen it first.",
+            );
+            const periods = screen.getByLabelText("Grading periods");
+            expect(periods.disabled).toBe(true);
+            expect(describedBy(periods)).toBe(
+                "Prelim is finalized, so the grading periods can't be changed. Reopen it first.",
+            );
+
+            // The rest still saves.
+            fireEvent.change(screen.getByLabelText("Section"), { target: { value: "BSIT-2B" } });
+            await press("Save changes");
+            expect(server.callsTo("PATCH", "/classes/4")[0].body).toEqual({
+                programSection: "BSIT-2B",
+                updatedAt: "t1",
+            });
+            fireEvent.change(screen.getByLabelText("School level"), { target: { value: "" } });
+            await press("Save grading");
+            expect(server.callsTo("PATCH", "/classes/4")[1].body).toMatchObject({
+                gradingPeriods: "prelim-midterm-finals",
+                schoolLevel: null,
+            });
+            expect(screen.getByRole("button", { name: "Add an outcome" })).toBeTruthy();
+        });
+
+        it("can't be deleted, and says why", async () => {
+            await open({ ...locked, studentCount: 0 });
+            const button = await screen.findByRole("button", { name: "Delete class" });
+            expect(button.disabled).toBe(true);
+            expect(describedBy(button)).toBe(
+                "Prelim is finalized, so this class can't be deleted. Reopen it first.",
+            );
+            expect(screen.queryByText("Only a class with no students can be deleted.")).toBeNull();
+        });
+
+        it("names both finalized terms in the plural", async () => {
+            await open({ ...locked, termGrades: termGrades("prelim", "midterm") });
+            expect(
+                await screen.findByText(
+                    "Prelim and Midterm are finalized, so this class's rule can't be changed. Reopen them first.",
+                ),
+            ).toBeTruthy();
+        });
+
+        it("can't change attendance once a finalized term has a session", async () => {
+            await open();
+            expect(await screen.findByText(ATTENDANCE_REASON)).toBeTruthy();
+            expect(isOff(attendanceSwitch())).toBe(true);
+            expect(screen.getByLabelText("A late counts").disabled).toBe(true);
+            expect(screen.queryByRole("button", { name: "Save attendance" })).toBeNull();
+        });
+
+        it("names only the finalized terms that have a session", async () => {
+            await open({ ...locked, termGrades: termGrades("prelim", "midterm") }, [
+                session(2, "midterm"),
+            ]);
+            expect(
+                await screen.findByText(
+                    "Midterm is finalized, so the attendance settings can't be changed. Reopen it first.",
+                ),
+            ).toBeTruthy();
+        });
+
+        it("leaves attendance open while no finalized term has a session", async () => {
+            await open(locked, [session(2, "midterm")]);
+            const save = await screen.findByRole("button", { name: "Save attendance" });
+            await waitFor(() => expect(save.disabled).toBe(false));
+            expect(isOff(attendanceSwitch())).toBe(false);
+            expect(screen.queryByText(/attendance settings can't/)).toBeNull();
+        });
+
+        it("keeps attendance disabled, without a reason, until the sessions are read", async () => {
+            await open(locked, [], {
+                "GET /classes/:id/attendance": () => new Promise(() => {}),
+            });
+            const save = await screen.findByRole("button", { name: "Save attendance" });
+            expect(save.disabled).toBe(true);
+            expect(screen.getByLabelText("A late counts").disabled).toBe(true);
+            expect(screen.queryByText(/attendance settings can't/)).toBeNull();
+        });
+
+        it("leaves attendance open when the sessions can't be read, and shows the API's refusal", async () => {
+            await open(locked, [], {
+                "GET /classes/:id/attendance": () => ({ status: 500 }),
+                "PATCH /classes/:id": () => ({
+                    status: 422,
+                    data: { errors: { attendance: [ATTENDANCE_REASON] } },
+                }),
+            });
+            const save = await screen.findByRole("button", { name: "Save attendance" });
+            await waitFor(() => expect(save.disabled).toBe(false));
+            await press("Save attendance");
+            expect(screen.getByText(ATTENDANCE_REASON)).toBeTruthy();
+        });
+
+        it("doesn't read the sessions while no term is finalized", async () => {
+            const server = await open({ ...locked, termGrades: termGrades() });
+            expect((await screen.findByLabelText("Grading rule")).disabled).toBe(false);
+            expect(screen.getByLabelText("Grading periods").disabled).toBe(false);
+            expect(screen.getByRole("button", { name: "Delete class" }).disabled).toBe(false);
+            expect(server.callsTo("GET", "/classes/4/attendance")).toHaveLength(0);
+        });
+    });
+
     describe("unsaved changes in the class record (T-JM-95)", () => {
         // Types into Ana's Lab 1 cell as the grid takes it (T-JM-96): choose
         // it, type, Enter.

@@ -3,7 +3,8 @@
 // Midterm and Finals; one period; or Term 1 to Term 3. The school level only
 // suggests templates. Any criterion of the class's rule can be a course
 // outcome, with a passing mark and a target. Once the class has official
-// scores, a change asks first, and says what it hides (T-JM-164).
+// scores, a change asks first, and says what it hides (T-JM-164). The periods
+// can't change while a term is finalized (T-JM-211).
 import { useId, useState } from "react";
 import { PlusIcon, XIcon } from "lucide-react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -24,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { GRADING_PERIOD_LABELS, SCHOOL_LEVEL_LABELS } from "@/features/professor/lib/classes";
+import { getFinalizedTerms, sayCantChange } from "@/features/professor/lib/gradeStatus";
 import { getHiddenNote, getHidingWarning } from "@/features/professor/lib/hiddenTerms";
 import { getCriterionChoices } from "@/features/professor/lib/outcomes";
 import { useApiAction } from "@/hooks/useApiAction";
@@ -147,6 +149,12 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
     };
 
     const hiddenNote = getHiddenNote(schoolClass);
+    const periodsLock = sayCantChange(
+        getFinalizedTerms(schoolClass),
+        "the grading periods can't be changed",
+    );
+    // A choice made before the lock arrived isn't sent or shown.
+    const shownPeriods = periodsLock ? schoolClass.gradingPeriods : periods;
 
     return (
         <div className="flex flex-col gap-6">
@@ -158,7 +166,7 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                         onSubmit={(event) => {
                             event.preventDefault();
                             submit("grading", {
-                                gradingPeriods: periods,
+                                gradingPeriods: shownPeriods,
                                 schoolLevel: level || null,
                             });
                         }}
@@ -169,7 +177,11 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                                 <FieldLabel htmlFor={`${id}-periods`}>Grading periods</FieldLabel>
                                 <NativeSelect
                                     id={`${id}-periods`}
-                                    value={periods}
+                                    value={shownPeriods}
+                                    disabled={Boolean(periodsLock)}
+                                    aria-describedby={
+                                        periodsLock ? `${id}-periods-lock` : undefined
+                                    }
                                     onChange={(event) => setPeriods(event.target.value)}
                                 >
                                     {Object.entries(GRADING_PERIOD_LABELS).map(([value, label]) => (
@@ -178,8 +190,11 @@ export function ClassGradingSettings({ schoolClass, onSaved }) {
                                         </NativeSelectOption>
                                     ))}
                                 </NativeSelect>
-                                <FieldDescription>
-                                    The terms your students see on their subject and plan.
+                                <FieldDescription
+                                    id={periodsLock ? `${id}-periods-lock` : undefined}
+                                >
+                                    {periodsLock ??
+                                        "The terms your students see on their subject and plan."}
                                 </FieldDescription>
                             </Field>
                             <Field>

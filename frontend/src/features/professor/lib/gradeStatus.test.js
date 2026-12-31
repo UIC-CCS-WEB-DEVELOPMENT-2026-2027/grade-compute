@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeFinalizedTerms, getFinalizedTerms, isTermFinalized } from "./gradeStatus";
+import {
+    describeFinalizedTerms,
+    getFinalizedTerms,
+    isTermFinalized,
+    sayCantChange,
+} from "./gradeStatus";
 
 const CLASS = { gradingPeriods: "three-terms", gradeStatus: "entering" };
 const termGrades = (prelim, midterm, finals) => ({
@@ -29,6 +34,13 @@ describe("a class's finalized terms (T-JM-211)", () => {
     it("takes the class's own status when the answer has no term's", () => {
         expect(getFinalizedTerms(CLASS)).toEqual([]);
         expect(getFinalizedTerms({ ...CLASS, gradeStatus: "finalized" })).toHaveLength(3);
+    });
+
+    it("says why a setting can't change, and nothing with no term finalized", () => {
+        expect(sayCantChange([{ label: "Prelim" }], "this class can't be deleted")).toBe(
+            "Prelim is finalized, so this class can't be deleted. Reopen it first.",
+        );
+        expect(sayCantChange([], "this class can't be deleted")).toBeNull();
     });
 
     it("says which are finalized, in the plural from two", () => {

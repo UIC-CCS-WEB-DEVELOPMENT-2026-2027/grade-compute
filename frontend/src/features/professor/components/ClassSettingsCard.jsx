@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { ClassForm } from "@/features/professor/components/ClassForm";
 import { getChangedClassFields } from "@/features/professor/lib/classes";
+import { getFinalizedTerms, sayCantChange } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
 import { updateClass } from "@/services/classes";
 
@@ -73,6 +74,10 @@ export function ClassSettingsCard({ schoolClass, rules, onSaved }) {
                         submitLabel="Save changes"
                         busyLabel="Saving…"
                         onSave={handleSave}
+                        ruleLock={sayCantChange(
+                            getFinalizedTerms(schoolClass),
+                            "this class's rule can't be changed",
+                        )}
                     />
                     <p role="status" className="m-0 type-small text-muted-foreground empty:hidden">
                         {saved}

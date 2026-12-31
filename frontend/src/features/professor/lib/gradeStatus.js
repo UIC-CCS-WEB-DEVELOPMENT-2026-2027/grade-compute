@@ -52,6 +52,13 @@ export function describeFinalizedTerms(terms) {
     return `${names} ${terms.length === 1 ? "is" : "are"} finalized`;
 }
 
+// Why a setting can't change while these terms are finalized, in the API's words,
+// or null with none. what: "this class can't be deleted".
+export function sayCantChange(terms, what) {
+    if (terms.length === 0) return null;
+    return `${describeFinalizedTerms(terms)}, so ${what}. Reopen ${terms.length === 1 ? "it" : "them"} first.`;
+}
+
 // "4 students have no score", for a task's missing official scores.
 export function missingText(count) {
     return count === 1 ? "1 student has no score" : `${count} students have no score`;
