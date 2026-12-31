@@ -106,8 +106,8 @@ in Simple view it uses the grade shown on the card (F29).
   "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
   official subjects in the current semester ("&lt;Semester&gt; &lt;year&gt;"): each subject's
   code and name, its official grade (one decimal, "—" with none) and status; the
-  semester's name above them. The grade says "Grade so far" until the professor releases the class's
-  grades, then "Final grade". Each subject opens its page (§4). With none:
+  semester's name above them. The grade says "Grade so far" until the professor has released every
+  term's grades, then "Final grade". Each subject opens its page (§4). With none:
   "No official subjects this semester" ("Subjects show here once the student is in their
   professors' classes."). Each card has its own loading and "couldn't load" state.
 - **New scores** on each card: the official scores first entered in the last 14 days in the current
@@ -145,15 +145,16 @@ in Simple view it uses the grade shown on the card (F29).
   &lt;section&gt; · &lt;semester&gt;". The class's own terms (`spec/roles/professor.md` §8) as
   buttons when it has more than one; "&lt;term&gt; grade" and the overall grade, two decimals, each
   with its status. The overall grade is "Grade so far" ("From the scores posted so far. It can still
-  change.") until the professor releases the class's grades, then "Final grade". Then each criterion
+  change.") until the professor has released every term's grades, then "Final grade". Then each criterion
   of the rule, named with its parents ("Classwork · AT")
   and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
   &lt;max&gt;", or "No score yet". Where the class counts empty tasks as zero: "No score yet. It
   counts as 0 until there is one." A criterion with no task in the term: "No tasks yet."
-- **Under review or final** `[BUILT]` (T-JM-121): once the professor releases the class's grades
-  (`spec/roles/professor.md` §15), the official final grade has a badge, "Under review" or "Final", here,
-  in the list and on the student's card (§3). The student can still ask about a score while it says
-  "Under review", so the grade may change.
+- **Under review or finalized** `[BUILT]` (T-JM-121, T-JM-210): once the professor releases a term's
+  grades (`spec/roles/professor.md` §15), that term's grade has a badge, "Under review" or
+  "Finalized". The official final grade has one once every term is released: here, in the list and on
+  the student's card (§3). The student can still ask about a score while its term says "Under review",
+  so the grade may change.
 - **A deactivated student** (T-JM-161): here and on the student's card (§3), "This student's account is
   deactivated, so their grades aren't shown." The link stays, and the grades come back when the
   account is active again.

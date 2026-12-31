@@ -326,7 +326,7 @@ None at the moment. The last one, what linking a student-made subject overwrites
 **Recorded as the code behaves:**
 
 - **D1 Official scores:** entered by the class's professor in the professor workspace (F6, T-JM-67).
-- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the grades are released (F27).
+- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the term's grades are released (F27).
 - **D4 Historical analytics:** term grade only; GPA and category trends are `[PARTIAL]` (F11).
 - **D6 Subject emoji and accent colour:** `[PLANNED]` (F16).
 - **D7 Mascot:** `[PLANNED]` (F19).
@@ -554,3 +554,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** `spec/privacy-notice.md`: who runs CompUGrade, until the school and the data protection officer have answered (T-JM-128, owner approved).
 - **2026-12-31:** §6, §8, `spec/roles/parent.md` §6, §7 and a new §8, F1 and F14 (`spec/features.md`), `spec/api.md` §3 and §5.7, and `spec/data-model.md` §5: a parent gets one email a week when there are new official scores, if the student agrees (T-JM-196, owner approved).
 - **2026-12-31:** §2, `spec/data-model.md` §5, `spec/roles/parent.md` §8 and `spec/roles/professor.md` §14: only the current semester's scores send the weekly email, and lines the email made out of date (T-JM-196, owner approved).
+- **2026-12-31:** F2, F3, F5, F7 to F9, F12, F27 to F29, §10 D3, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).
