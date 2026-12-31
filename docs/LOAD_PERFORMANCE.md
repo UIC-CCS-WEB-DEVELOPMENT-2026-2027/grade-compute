@@ -282,3 +282,36 @@ the two columns, not these figures with §4's.
 Both pages are still over 2.5 s on a phone. What's left is the page's own code arriving in a chain
 (the entry script, then the page, then its shared chunks) before React can draw anything; the
 API (T-JM-6) will change what the pages load, so it's worth measuring again then.
+
+## 7. The class record in a large class (T-JM-200)
+
+**What is measured.** How long the page takes to show what a key did, in the class record of a class with
+60 students and 60 tasks in one term, with the processor slowed 4 times. `node
+scripts/class-record-speed.mjs` in `frontend/` measures it in about a minute. It builds the app, makes up
+the class itself (so it needs no API and saves nothing), and fails when half of the keys take longer than
+the target.
+
+**Results (2026-12-31, on a laptop with a 13th-generation Intel Core i5-1334U).** Half of the keys show
+within:
+
+| Key | Target | Before | After, over 5 runs |
+| --- | --- | --- | --- |
+| Arrow keys | 50 ms | 432 ms | 24 to 48 ms |
+| A digit | 50 ms | 424 ms | 16 to 40 ms |
+| Enter | 100 ms | not measured | 32 to 80 ms |
+
+The same code varies up to two times between runs, because the laptop slows its processor down as it warms
+up. Measure on a quiet computer that is plugged in, and twice before believing a slow result.
+
+"Before" is `main` at `579f818`. It could only be measured once: in the next two runs the page crashed or
+stopped answering while scores were typed. That hasn't happened with the new sheet, here or in the
+end-to-end test that types 100 scores 20 ms apart.
+
+**What made it slow, and what changed:**
+
+- Every cell was on the page: 8,479 cells for this class. Now only the ones in view and a few beyond them
+  are, about 490.
+- Each key drew every row again. Now a student's row is drawn again only when something it shows changes.
+- Each key also drew the toolbar and the dialogs again and worked out the Summary sheet, open or not. Now
+  they wait until something of theirs changes.
+- The footer counts every student, so it follows just after the typed score instead of holding it up.

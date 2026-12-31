@@ -6,6 +6,9 @@ function DropdownMenu({ ...props }) {
     return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
+// Lets one DropdownMenu serve triggers drawn elsewhere: give both its handle.
+const createDropdownMenuHandle = MenuPrimitive.createHandle;
+
 function DropdownMenuPortal({ ...props }) {
     return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
@@ -199,6 +202,7 @@ function DropdownMenuShortcut({ className, ...props }) {
 }
 
 export {
+    createDropdownMenuHandle,
     DropdownMenu,
     DropdownMenuPortal,
     DropdownMenuTrigger,

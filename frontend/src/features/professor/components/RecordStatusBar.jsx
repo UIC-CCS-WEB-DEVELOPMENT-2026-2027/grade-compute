@@ -1,14 +1,16 @@
 // The class record's status bar (spec/roles/professor.md §11, T-JM-96), below
 // the sheet: the sheet tabs at the bottom, like Google Sheets and Excel, the
-// chosen cell's message or the record's last one, and with more than one
-// score selected their Count, Sum and Average.
+// chosen cell's message or the record's last one, with more than one score
+// selected their Count, Sum and Average, and while a saved score is changed the
+// reason for it (§5, T-JM-201).
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 // tabs: the sheet tabs (a TabsList). message: what to say. stats: { count,
-// sum, average } or null.
-export function RecordStatusBar({ tabs, message, stats }) {
+// sum, average } or null. reason: { id, value, onChange } or null.
+export function RecordStatusBar({ tabs, message, stats, reason }) {
     return (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
             <div className="min-w-0 max-w-full overflow-x-auto">{tabs}</div>
             <p
                 role="status"
@@ -25,6 +27,24 @@ export function RecordStatusBar({ tabs, message, stats }) {
                 <p className="m-0 hidden type-small whitespace-nowrap text-muted-foreground sm:block">
                     Count {stats.count} · Sum {stats.sum} · Average {stats.average}
                 </p>
+            )}
+            {reason && (
+                <div className="basis-full sm:w-64 sm:basis-auto">
+                    <Input
+                        id={reason.id}
+                        maxLength={200}
+                        placeholder="Reason (optional)"
+                        aria-label="Reason for changing saved scores (optional)"
+                        aria-describedby={`${reason.id}-help`}
+                        title="Your students see it with each change to a score they already had."
+                        className="h-control-sm rounded-md"
+                        value={reason.value}
+                        onChange={(event) => reason.onChange(event.target.value)}
+                    />
+                    <p id={`${reason.id}-help`} className="sr-only">
+                        Your students see it with each change to a score they already had.
+                    </p>
+                </div>
             )}
         </div>
     );

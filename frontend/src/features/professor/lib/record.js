@@ -37,6 +37,9 @@ export const EMPTY_EDITS = {
 
 export const MAX_MESSAGE = "Please enter a whole-number maximum score greater than zero.";
 
+// "1 change", "3 changes".
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 // The key of one cell: a student's enrolment and a task (its id or new key).
 export function cellKey(enrolmentId, ref) {
     return `${enrolmentId}:${ref}`;
@@ -261,8 +264,8 @@ const leavesOf = (node) => (node.children.length ? node.children.flatMap(leavesO
 
 // A term's sheet. Returns { depth, groupRows, leaves, raw, computed }:
 // - groupRows: one header row per level of the rule, each cell { id, name,
-//   colSpan, rowSpan, leaf } over its leaves' raw columns (a leaf above the
-//   deepest level reaches down to it)
+//   start (its first raw column's place), colSpan, rowSpan, leaf } over its
+//   leaves' raw columns (a leaf above the deepest level reaches down to it)
 // - raw: the raw columns, leaf by leaf: { ref, leafId, leafName, recordTask }
 //   for each task, then { ref, leafId, leafName, placeholder: true } (the +
 //   column, T-JM-96); a collapsed criterion (collapsed: a Set of criterion
@@ -338,20 +341,26 @@ export function getSheetColumns(
               : width[node.id];
 
     const groupRows = Array.from({ length: depth }, () => []);
-    const visit = (node) => {
+    const visit = (node, start) => {
         const leaf = node.children.length === 0;
         const folded = collapsed.has(node.id);
         groupRows[node.depth - 1].push({
             id: node.id,
             name: node.name,
+            start,
             colSpan: span(node),
             rowSpan: leaf || folded ? depth - node.depth + 1 : 1,
             leaf,
             collapsed: folded,
         });
-        if (!folded) node.children.forEach(visit);
+        if (!folded) visitAll(node.children, start);
     };
-    tree.forEach(visit);
+    const visitAll = (nodes, start) =>
+        nodes.reduce((at, node) => {
+            visit(node, at);
+            return at + span(node);
+        }, start);
+    visitAll(tree, 0);
 
     const settings = getRuleSettings(rule);
     const criteria = [];
@@ -526,26 +535,52 @@ const isChangedTask = (item, edits) =>
                 item.description.trim() !== (item.task.description ?? "") ||
                 String(item.maxText).trim() !== String(item.task.maxScore))));
 
+// The saved scores that don't fit their task: { key: message }. A Number of
+// items typed lower than them can do that.
+export function getSavedCellErrors(recordTasks, enrolmentIds, savedCells) {
+    const cells = {};
+    for (const item of recordTasks) {
+        if (item.deleted) continue;
+        for (const enrolmentId of enrolmentIds) {
+            const key = cellKey(enrolmentId, item.ref);
+            const message = getCellError(savedText(savedCells, key), item.maxScore);
+            if (message) cells[key] = message;
+        }
+    }
+    return cells;
+}
+
 // What the browser refuses before saving: { tasks: { ref: { title, maxScore } },
 // repeated: the ones of those that say a name is used (T-JM-199), which show
-// as the name is typed, cells: { key: message } }, every sheet's.
-export function getRecordErrors(recordTasks, enrolmentIds, edits, savedCells) {
+// as the name is typed, cells: { key: message } }, every sheet's. savedErrors:
+// getSavedCellErrors', given while a score is typed so that only the typed
+// scores are checked again.
+export function getRecordErrors(
+    recordTasks,
+    enrolmentIds,
+    edits,
+    savedCells,
+    savedErrors = getSavedCellErrors(recordTasks, enrolmentIds, savedCells),
+) {
     const repeated = Object.fromEntries(
         Object.entries(getRepeatedTitles(recordTasks)).map(([ref, title]) => [ref, { title }]),
     );
     const tasks = {};
-    const cells = {};
     for (const item of recordTasks) {
-        if (item.deleted) continue;
-        if (isChangedTask(item, edits)) {
-            const found = { ...repeated[item.ref], ...getTaskErrors(item) };
-            if (Object.keys(found).length) tasks[item.ref] = found;
-        }
-        for (const enrolmentId of enrolmentIds) {
-            const key = cellKey(enrolmentId, item.ref);
-            const message = getCellError(getCellText(edits, savedCells, key), item.maxScore);
-            if (message) cells[key] = message;
-        }
+        if (!isChangedTask(item, edits)) continue;
+        const found = { ...repeated[item.ref], ...getTaskErrors(item) };
+        if (Object.keys(found).length) tasks[item.ref] = found;
+    }
+    const cells = { ...savedErrors };
+    const taskOf = new Map(recordTasks.map((item) => [String(item.ref), item]));
+    const enrolled = new Set(enrolmentIds.map(String));
+    for (const [key, typed] of Object.entries(edits.scores)) {
+        const split = key.indexOf(":");
+        const item = taskOf.get(key.slice(split + 1));
+        if (!item || item.deleted || !enrolled.has(key.slice(0, split))) continue;
+        const message = getCellError(typed, item.maxScore);
+        if (message) cells[key] = message;
+        else delete cells[key];
     }
     return { tasks, repeated, cells };
 }
