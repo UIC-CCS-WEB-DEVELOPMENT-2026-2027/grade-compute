@@ -26,7 +26,9 @@ their spec text. Where another approved text changes the same lines first, the c
    - finalizing: "This locks the Midterm grades of &lt;code&gt; &lt;section&gt;. Students see them as
      final."
    - Simple view: "Your Midterm grade is ready to check"
-6. **The CSV, Excel and registrar parts** of the spec aren't touched.
+6. **A class that goes from one period to three while under review** (3.3): only its first term stays
+   under review. The other two start as entering scores, because nobody has released them.
+7. **The CSV, Excel and registrar parts** of the spec aren't touched.
 
 ---
 
@@ -741,6 +743,10 @@ first." and "Prelim is finalized, so the grading periods can't be changed. Reope
 worked out from the rule each time they are shown, so another rule would change a finalized grade. The
 class's details, school level, course outcomes, roster and join code still change until every term is
 finalized.
+
+**When the grading periods change,** a term shown again has the status it had, and a term shown for the
+first time is entering scores. So a class with one period under review that becomes Prelim, Midterm and
+Finals has Prelim under review and the other two still to release.
 ```
 
 ### 3.4 `spec/roles/professor.md` §10, after "**Class settings, Attendance**"

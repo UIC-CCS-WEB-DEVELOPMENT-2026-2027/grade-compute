@@ -151,7 +151,7 @@ it("sums up the class from its terms", function (array $terms, string $class) {
   - three finalized rows and a class set to `under_review` with the query builder, as the old version's reopen leaves it: every term is `under_review` and `finalizedTerms()` is `[]`; finalizing the class then works and puts the rows right
   - `hasScores` is false for a term without tasks, and for one whose only scores are under a criterion the rule no longer has
   - **Review Focus 5:** with Prelim and Midterm under review and Finals entering, `whole-course` makes the class `under_review`; back to `prelim-midterm-finals` makes it `entering`, with Midterm still `under_review`
-  - a class under review with no rows (only its columns say so) is still under review after its periods change
+  - a three-term class under review with no rows (only its columns say so) is still under review after its periods change
   - in a finalized `whole-course` class, `gradeStatusOf('midterm')` is `finalized`
 
 - [ ] **Step 2: Write the failing tests for the copy**, requiring the file as `RetireAdministratorTest` does. Set the old columns with the query builder first:
@@ -207,6 +207,7 @@ it('saves nothing of a record that mixes a finalized and an open term', …);  /
 ```
 
   Also:
+  - in `TermGradeStatusTest`, Task 2's missing direction: a `whole-course` class under review that switches to `prelim-midterm-finals` or `three-terms` has Prelim still under review with its dates, Midterm and Finals entering, and the class entering; Prelim can then be finalized on its own; switching back makes the class under review again
   - the same writes to Midterm succeed
   - a class with Term 1 to Term 3 says "Term 1 is finalized…"; a one-period class keeps `GRADES_CLOSED`
   - with Prelim finalized, these still work: details, outcomes, join code, invitations, removing and allowing back a student, joining, leaving, the course goal (`PATCH /api/enrolments/{id}`)
