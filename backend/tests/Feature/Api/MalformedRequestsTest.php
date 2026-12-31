@@ -60,7 +60,9 @@ function bodiesWith(array $body, mixed $bad): Generator
 }
 
 const WRITES = [
-    'register' => [null, 'POST', '/api/register', ['name' => 'Ana', 'email' => 'ana@student.edu', 'password' => 'Maroon#123', 'passwordConfirmation' => 'Maroon#123', 'role' => 'student', 'displayPreferences' => ['view' => 'simple']]],
+    'register' => [null, 'POST', '/api/register', ['name' => 'Ana', 'email' => 'ana@student.edu', 'password' => 'Maroon#123', 'passwordConfirmation' => 'Maroon#123', 'role' => 'student', 'isMinor' => true, 'parentEmail' => 'rosa@home.test', 'displayPreferences' => ['view' => 'simple']]],
+    'consent' => ['student', 'POST', '/api/user/consent', ['isMinor' => true, 'parentEmail' => 'rosa@home.test', 'privacyAccepted' => true]],
+    "a parent's answer" => [null, 'POST', '/api/consent/agree', ['token' => 'abc', 'name' => 'Rosa', 'relationship' => 'Mother', 'accepted' => true]],
     'sign in' => [null, 'POST', '/api/login', ['email' => 'ana@student.edu', 'password' => 'Maroon#123']],
     'password' => ['student', 'PUT', '/api/user/password', ['currentPassword' => 'Maroon#123', 'password' => 'Better#4567', 'passwordConfirmation' => 'Better#4567']],
     'delete the account' => ['parent', 'DELETE', '/api/user', ['password' => 'Wrong#123']],

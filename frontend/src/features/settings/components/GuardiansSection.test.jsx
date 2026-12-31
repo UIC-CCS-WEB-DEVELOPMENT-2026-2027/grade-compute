@@ -2,7 +2,7 @@
 // "Parents and guardians" in Settings (F14, T-JM-55): guardian details, the
 // parent link code, and the parents' links and requests.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { GuardiansSection } from "./GuardiansSection";
@@ -157,15 +157,52 @@ describe("GuardiansSection guardian details", () => {
     });
 });
 
-describe("GuardiansSection link code", () => {
-    it("shows a new code once, with when it stops working", async () => {
+describe("GuardiansSection link for a parent (T-JM-195)", () => {
+    const LINK = `${window.location.origin}/link#code=K7M2QX9P`;
+
+    async function createLink() {
         serve();
+        fireEvent.click(screen.getByRole("button", { name: "Create a link" }));
+        await screen.findByText("K7M2QX9P");
+    }
 
-        fireEvent.click(screen.getByRole("button", { name: "Create a link code" }));
+    function allowCopying(writeText) {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    }
 
-        expect(await screen.findByText("K7M2QX9P")).toBeTruthy();
+    it("shows a QR code, the link and the code once, with when they stop working", async () => {
+        await createLink();
+
+        expect(screen.getByText(LINK)).toBeTruthy();
+        expect(await screen.findByRole("img", { name: "QR code of the link" })).toBeTruthy();
         expect(screen.getByText(/Works until Dec 3, 2026/)).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Create a new link code" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Create a new link" })).toBeTruthy();
+    });
+
+    it("says who to give it to, before one is made", () => {
+        serve();
+        expect(
+            screen.getByText(
+                /Anyone you give this to can follow your official grades\. Give it only to your parent or guardian\./,
+            ),
+        ).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+    });
+
+    it("copies the link", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        allowCopying(writeText);
+        await createLink();
+        fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+        expect(await screen.findByText("Link copied.")).toBeTruthy();
+        expect(writeText).toHaveBeenCalledWith(LINK);
+    });
+
+    it("says so when the browser doesn't let it copy", async () => {
+        allowCopying(() => Promise.reject(new Error("denied")));
+        await createLink();
+        fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+        expect(await screen.findByText("Select the link and copy it yourself.")).toBeTruthy();
     });
 });
 

@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
+import { NextStep } from "@/features/subjects/components/NextStep";
+import { ParentRequestNotices } from "@/features/subjects/components/ParentRequestNotices";
 import { AllSubjectsHistory } from "@/features/history/components/AllSubjectsHistory";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { useApiData } from "@/hooks/useApiData";
@@ -27,8 +29,10 @@ export function StudentDashboard() {
     const enrolments = enrolmentsRead.data;
     const semester = semesterRead.data;
     const subjects = enrolments && getEnrolledSubjects(enrolments);
-    // Raised by the empty grade history's "Add subject" to open the table's form.
+    // Raised by the next step's and the empty grade history's "Add subject" to
+    // open the table's form.
     const [addRequest, setAddRequest] = useState(0);
+    const requestAdd = () => setAddRequest((count) => count + 1);
 
     return (
         <PageShell>
@@ -65,6 +69,7 @@ export function StudentDashboard() {
             <ServerStartingNotice show={enrolmentsRead.isSlow} className="m-0 mb-4" />
 
             <ClassInvitations className="mb-8" />
+            <ParentRequestNotices className="mb-8" />
 
             {enrolmentsRead.error && !enrolments ? (
                 <LoadError
@@ -74,11 +79,18 @@ export function StudentDashboard() {
                 />
             ) : (
                 <>
+                    {/* --- YOUR NEXT STEP --- */}
+                    {enrolments && (
+                        <NextStep
+                            enrolments={enrolments}
+                            subjects={subjects}
+                            onAddSubject={requestAdd}
+                            className="mb-8"
+                        />
+                    )}
+
                     {/* --- GRADE HISTORY (all subjects, one term) --- */}
-                    <AllSubjectsHistory
-                        enrolments={enrolments}
-                        onAddSubject={() => setAddRequest((count) => count + 1)}
-                    />
+                    <AllSubjectsHistory enrolments={enrolments} onAddSubject={requestAdd} />
 
                     {/* --- ENROLLED SUBJECTS TABLE SECTION --- */}
                     <EnrolledSubjectsTable

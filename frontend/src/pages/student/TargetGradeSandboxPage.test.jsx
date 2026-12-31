@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The sandbox page through the API: the subject from GET /api/enrolments/{id},
 // its loading and couldn't-load states, and "Sandbox unavailable" for a 404.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
+import { makeTask } from "@/test/fixtures.js";
 import { RequireStudent } from "@/app/RequireStudent";
 import { SubjectDetail } from "./SubjectDetail";
 import { TargetGradeSandboxPage } from "./TargetGradeSandboxPage";
@@ -89,6 +90,24 @@ describe("TargetGradeSandboxPage", () => {
         ).toBeTruthy();
         expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe(
             "/student/subject/101?term=midterm",
+        );
+    });
+
+    // As from the sidebar's picker, which has no term to give (F9, T-JM-188).
+    it.each([
+        ["", "Midterm"],
+        ["?term=prelim", "Prelim"],
+        ["?term=finals", "Finals"],
+    ])("opens with %j on %s, when Midterm has the last score", async (query, term) => {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.grades.midterm.AT = [makeTask("m1", 20, 15)];
+        renderPage(`/student/subject/101/sandbox${query}`, {
+            "GET /enrolments/:id": () => ({ data: enrolment }),
+        });
+        const terms = await screen.findByRole("group", { name: "Term" });
+        expect(within(terms).getByRole("button", { pressed: true }).textContent).toBe(term);
+        expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe(
+            `/student/subject/101?term=${term.toLowerCase()}`,
         );
     });
 

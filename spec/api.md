@@ -43,7 +43,10 @@ Every endpoint goes through these checks, in order:
 1. **Signed in** (`auth:sanctum`), except the guest endpoints in §5.1. Otherwise 401.
 2. **Account status:** an account that `mustChangePassword` can call only
    `GET /api/user`, `PUT /api/user/password` and `POST /api/logout`; anything else gets 403 with
-   "Choose a new password to continue." A `deactivated` account can't sign in.
+   "Choose a new password to continue." A `deactivated` account can't sign in. An account without
+   consent (`SPEC.md` §6) can call only `GET /api/user`, `POST /api/logout`,
+   `POST /api/user/consent`, `GET /api/user/export`, `DELETE /api/user` and `PUT /api/user/password`;
+   anything else gets 403 with "Agree to the Privacy Notice to continue."
 3. **Role:** each endpoint below names the roles that may call it. Another role gets 403.
 4. **Confirmed email** (T-JM-177): the endpoints that connect an account to other people need one;
    without it, 403 with "Confirm your email to do this." They are `POST /api/user/verification`,
@@ -72,6 +75,9 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 wrong tries per code (T-JM-177) | `POST /api/register/email-code/check`, `POST /api/user/email-code/check` |
 | 3 every 15 minutes and 10 a day per email, and 10 a minute and 50 a day per IP address, whether or not an account exists (T-JM-125) | `POST /api/forgot-password` |
 | 10 a minute per IP address (T-JM-125) | `POST /api/reset-password` |
+| 3 every 15 minutes and 10 a day, per account and per parent's email, and 50 a day per IP address (T-JM-128) | the emails to a parent or guardian |
+| 10 a minute per IP address (T-JM-128) | every `/api/consent` endpoint |
+| 10 a minute per IP address (T-JM-196) | `POST /api/parent-emails/stop` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
 | 5 a minute and 20 a day per user | `POST /api/user/verification` (T-JM-171) |
@@ -123,7 +129,7 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171); `privacyAccepted`, `isMinor` (students) and `parentEmail` (a student under 18) (T-JM-128) | 201, the user, `active` and signed in | 422: F1's and F31's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
 | `GET /api/register/options` | anyone | — | `{professorCode, emailCode}`: whether the site has a professor code (T-JM-171), and whether it confirms emails (T-JM-177) | — |
 | `POST /api/register/email-code` | guest | `email` | `{email, confirmed}`: a code was sent, or `confirmed` when the email needs none (T-JM-177) | 404 when the site sends no emails; 422: F1's email messages; 503 (§4) |
 | `POST /api/register/email-code/check` | the browser that asked for the code | `code` | `{email, confirmed: true}`. The session remembers it, and `POST /api/register` with that email makes a confirmed account (T-JM-177) | 404 as above; 422: F1's code messages |
@@ -133,7 +139,11 @@ are caught before a request is sent.
 | `POST /api/forgot-password` | guest | `email` | `{email}`, whether or not an account uses it, before the link is sent (T-JM-125) | 404 when the site sends no emails; 422: "Email is required.", "Enter a valid email address." |
 | `POST /api/reset-password` | guest | `email`, `token`, `password`, `passwordConfirmation` | 204. Every session of the account is signed out, `mustChangePassword` is cleared and the email is confirmed (T-JM-125) | 422: `token`: "This link has expired or was already used."; F1's password rules |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code). Also `consent` (`given`, `needed`, `waiting` or `refused`), `isMinor` and, while it waits, `parentEmail` and `consentUntil`. While it waits or after a refusal, also `deletedOn`, if a day is set for deleting the account (T-JM-128) | — |
+| `POST /api/user/consent` | signed in | `privacyAccepted`, `isMinor` (students), `parentEmail` (a student under 18) | the user. For a student under 18, the link was sent (T-JM-128) | 409: "You can use CompUGrade already.", "Your parent or guardian has to agree first." or "This account is about to be deleted."; 422: F31's messages; 503 (§4) |
+| `POST /api/consent/check` | anyone | `token` | the student's name, and when a parent or guardian agreed, if they did (T-JM-128) | 422: "This link doesn't work any more. Ask the student to send a new one." |
+| `POST /api/consent/agree` | anyone | `token`, `name`, `relationship`, `accepted` | 204 (T-JM-128) | 422: the same, "Full name is required.", "Relationship is required." and the box's message |
+| `POST /api/consent/refuse` | anyone | `token` | 204. Also takes an agreement back (T-JM-128) | 422: the same |
 | `POST /api/user/verification` | professor | `professorCode` | the user, now verified (T-JM-171) | 404 when the site has no code; 422: "This professor code isn't right." |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
 
@@ -189,6 +199,7 @@ changes.
 | `GET /api/enrolments/{id}/score-changes` | its student | — | the history of the official scores in this enrolment: each change's task, old and new score, who made it, when, and the reason | 404 |
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: a whole number as digits in text, or null or "" to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
 | `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target grade from 0 to 100." |
+| `PATCH /api/enrolments/{id}/rule` | its student | `computationRuleId`; `moves`: `{criterionKey: newCriterionKey or null}`, one for each criterion that has tasks (null: not counted) | the record. The rule and the tasks change together or not at all (T-JM-191) | 403: "Your professor chooses this class's rule."; 403 when the subject is closed (§5.10); 422: a rule the student can't use; 422 (`moves`): "The tasks changed since you opened this. Look at the change again." |
 | `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168) | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
 | `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
 
@@ -265,11 +276,13 @@ as `spec/roles/professor.md` §5 does.
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
-| `POST /api/parent-link-codes` | student | — | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | — |
-| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `approved`, `rejected`) and, when rejected, its note, if any: for a student, the parents' names and emails; for a parent, an approved link's student with `id`, name and section, and for any other request only `typedStudentNumber`, or null for one made before T-JM-169 | — |
+| `POST /api/parent-link-codes` | student | `weeklyEmail` (boolean, required where the site can send emails, T-JM-196) | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | 422: "Choose what this parent can get." |
+| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `approved`, `rejected`) and, when rejected, its note, if any: for a student, the parents' names and emails; for a parent, an approved link's student with `id`, name and section, and for any other request only `typedStudentNumber`, or null for one made before T-JM-169. An approved link also has `weeklyEmail`, for both sides (T-JM-196) | — |
 | `POST /api/parent-links` | parent | `relationship`, `method`, and that method's fields (`spec/roles/parent.md` §2): `code`: `code`; `details`: `studentNumber`, `name`, `email`. Another method's fields are ignored | `code`: 201, the link, `approved`; the code stops working. `details`: 201, the request, `waiting_for_student`. A student is matched among active students by their student number and a guardian detail with the same name (ignoring case) and email. A request the student declined is replaced only by a `code` link; one rejected when the school's approval step was removed is replaced by any new request (T-JM-169) | 422: "Choose how to link." (`method`); the field messages of `spec/roles/parent.md` §2; 422 (`code`): "This code isn't valid. Ask the student for a new one." (wrong, expired or used); 422 (`details`): "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for them to confirm."; `details`, 409: "This student didn't approve your request. Ask them for a link code." (T-JM-169); 429 after five a minute |
-| `POST /api/parent-links/{id}/allow` | the link's student | — | the link, now `approved` | 404; 409 if it isn't waiting for the student |
+| `POST /api/parent-links/{id}/allow` | the link's student | `weeklyEmail`, as for a link code (T-JM-196) | the link, now `approved` | 404; 409 if it isn't waiting for the student; 422: "Choose what this parent can get." |
 | `POST /api/parent-links/{id}/decline` | the link's student | — | the request, now `rejected` | 404; 409 as above |
+| `PATCH /api/parent-links/{id}` (T-JM-196) | the link's student | `weeklyEmail` | the link | 404; 409 if it isn't approved |
+| `POST /api/parent-emails/stop` (T-JM-196) | anyone | `token`, from the email | 204 | 422: "This link doesn't work. Turn the emails off in Settings." |
 | `DELETE /api/parent-links/{id}` | the link's student or parent | — | 204, the link or the waiting request removed | 404; 403 for a request the student declined (T-JM-169) |
 | `GET /api/parent/students/{studentId}/enrolments` | a parent with an approved link to the student | `semester`, `academicYear` (the current semester by default) | the student's enrolments in professors' classes that semester, official data only: `id`, `class` (`id`, `subjectCode`, `subjectName`, `professorName`, `programSection`, `semester`, `academicYear`, `units`, `gradingPeriods`), `rule` (`ruleName`, `criteria`, `effectiveMultipliers`, `settings`) and `grades` (by term and criterion, the class's tasks: `id`, `type`, `sequenceNumber`, `title`, `maxScore`, `officialScore`, `officialScoredAt`). No custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked, or the link isn't approved; 403: "This student's account is deactivated, so their grades aren't shown." (T-JM-161); 422: "Choose first, second or summer." or "Write the academic year as 2026-2027." |
 
@@ -410,7 +423,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
-| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}` |
+| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}`, `rules` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}`, `PATCH enrolments/{id}/rule` |
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
 | Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |

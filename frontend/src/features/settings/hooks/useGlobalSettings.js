@@ -1,32 +1,27 @@
 // Everything the Settings page keeps track of and does, apart from its
 // markup: the open section, the signed-in user's profile and photo from the
-// API (spec/api.md §5.2), the status line, notifications, the logout
+// API (spec/api.md §5.2), the status line, the logout
 // confirmation, and the Security flow (password and sessions). The state
 // lives here, above the sections, so a half-done password change survives a
 // switch to another section. Two-factor sign-in and a
 // code by email aren't offered with the back end (F14).
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getSpaceSplitInitials } from "@/lib/format";
 import { resizePhoto } from "@/features/settings/resizePhoto";
-import {
-    clearDisplayPreferences,
-    setDisplayPreferences,
-    useDisplayPreferences,
-} from "@/hooks/useDisplayPreferences";
+import { useAccountActions } from "@/features/settings/hooks/useAccountActions";
+import { useStatusWrites } from "@/features/settings/hooks/useStatusWrites";
+import { setDisplayPreferences, useDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { useApiData } from "@/hooks/useApiData";
 import { describeApiError } from "@/services/apiErrors";
 import { getSession, signOut, updateUser } from "@/services/auth";
 import {
     changePassword,
-    deleteAccount,
-    downloadAccountData,
     endOtherSessions,
     endSession,
     fetchPhoto,
     fetchProfile,
     fetchSessions,
-    saveNotification,
     savePhoto,
     saveProfile,
 } from "@/services/profile";
@@ -44,13 +39,6 @@ const API_FIELDS = {
     program: "program",
     yearLevel: "yearLevel",
     bio: "bio",
-};
-
-// The notification switches and the API's fields.
-const NOTIFICATION_FIELDS = {
-    email: "emailNotifications",
-    system: "systemNotifications",
-    assignments: "gradeNotifications",
 };
 
 function toForm(profile) {
@@ -86,7 +74,13 @@ function toSession(session) {
 
 export function useGlobalSettings() {
     const navigate = useNavigate();
-    const [activeSection, setActiveSection] = useState("Profile");
+    // /settings?section=parents, from a parent's request (F4), opens Account at
+    // Parents and guardians, until another section is chosen.
+    const [searchParams] = useSearchParams();
+    const [opensAtParents, setOpensAtParents] = useState(
+        () => searchParams.get("section") === "parents",
+    );
+    const [activeSection, setActiveSection] = useState(opensAtParents ? "Account" : "Profile");
     const profileRead = useApiData(["profile"], (signal) => fetchProfile({ signal }));
     const apiProfile = profileRead.data;
     const photoRead = useApiData(apiProfile?.hasPhoto ? ["photo"] : null, (signal) =>
@@ -101,9 +95,9 @@ export function useGlobalSettings() {
     const [selectedImage, setSelectedImage] = useState("");
     // The photo just saved, shown before (or without) reading it back.
     const [savedPhoto, setSavedPhoto] = useState(null);
-    const [statusMessage, setStatusMessage] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const writes = useStatusWrites();
+    const { statusMessage, updateStatus, busy, setBusy, write } = writes;
+    const accountActions = useAccountActions(writes);
     const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
     const [passwordFieldErrors, setPasswordFieldErrors] = useState({});
     const [visiblePasswords, setVisiblePasswords] = useState({});
@@ -113,9 +107,6 @@ export function useGlobalSettings() {
     const [sessionDetails, setSessionDetails] = useState(null);
     const [confirmCurrentLogout, setConfirmCurrentLogout] = useState(false);
     const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-    const [deletePassword, setDeletePassword] = useState("");
-    const [showDeleteAccount, setShowDeleteAccount] = useState(false);
-    const [deleteError, setDeleteError] = useState("");
 
     const profile = {
         ...toForm(apiProfile),
@@ -124,34 +115,11 @@ export function useGlobalSettings() {
         loginSessions: (sessionsRead.data ?? []).map(toSession),
     };
     const displayPreferences = useDisplayPreferences();
-    const notifications = {
-        email: apiProfile?.emailNotifications ?? true,
-        system: apiProfile?.systemNotifications ?? true,
-        assignments: apiProfile?.gradeNotifications ?? true,
-    };
 
-    const updateStatus = (message) => {
-        setStatusMessage(message);
-        window.clearTimeout(updateStatus.timeoutId);
-        updateStatus.timeoutId = window.setTimeout(() => setStatusMessage(""), 4000);
+    const chooseSection = (section) => {
+        setActiveSection(section);
+        setOpensAtParents(false);
     };
-
-    // Runs one write at a time; the status line says what went wrong.
-    async function write(action, success) {
-        if (busy) return false;
-        setBusy(true);
-        try {
-            await action();
-            if (success) updateStatus(success);
-            return true;
-        } catch (failure) {
-            const problem = describeApiError(failure);
-            if (problem) updateStatus(problem.message);
-            return false;
-        } finally {
-            setBusy(false);
-        }
-    }
 
     const handleAccountInput = (event) => {
         const { name, value } = event.target;
@@ -227,13 +195,6 @@ export function useGlobalSettings() {
         setAsksAboutName(false);
     };
 
-    const toggleNotification = (key) => {
-        const field = NOTIFICATION_FIELDS[key];
-        write(async () => {
-            profileRead.setData(await saveNotification(field, !notifications[key]));
-        });
-    };
-
     // A display choice, saved on the account at once; the others keep their
     // value. It changes every screen only once the API has saved it, so a
     // failed save leaves the switch as it was, with the API's message.
@@ -247,6 +208,13 @@ export function useGlobalSettings() {
     // Easier reading (F21).
     const easierReading = displayPreferences.reading === "easier";
     const toggleEasierReading = () => saveDisplay({ reading: easierReading ? null : "easier" });
+
+    // A parent's weekly email about new scores (spec/roles/parent.md §8).
+    const weeklyEmail = apiProfile?.gradeNotifications ?? true;
+    const toggleWeeklyEmail = () =>
+        write(async () => {
+            profileRead.setData(await saveProfile({ gradeNotifications: !weeklyEmail }));
+        });
 
     // Simple view (F29), for students.
     const simpleView = displayPreferences.view === "simple";
@@ -323,34 +291,6 @@ export function useGlobalSettings() {
         setSessionDetails(null);
     };
 
-    const downloadData = () => write(() => downloadAccountData(), "Your data was downloaded.");
-
-    const confirmDeleteAccount = async () => {
-        setDeleteError("");
-        if (!deletePassword) {
-            setDeleteError("Enter your password to delete your account.");
-            return;
-        }
-        if (busy) return;
-        setBusy(true);
-        try {
-            await deleteAccount(deletePassword);
-            clearDisplayPreferences();
-            if (await signOut()) navigate("/");
-        } catch (failure) {
-            const problem = describeApiError(failure);
-            if (problem) setDeleteError(problem.fieldErrors.password ?? problem.message);
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    // The confirmed Log Out signs out and opens the login page (AUDIT B1).
-    const confirmLogout = async () => {
-        setShowLogoutConfirm(false);
-        if (await signOut()) navigate("/");
-    };
-
     const profileInitials = getSpaceSplitInitials(profile.fullName);
     const passwordRequirements = [
         { label: "At least 1 uppercase", met: /[A-Z]/.test(passwordForm.next) },
@@ -398,7 +338,8 @@ export function useGlobalSettings() {
         reload: profileRead.reload,
         busy,
         activeSection,
-        setActiveSection,
+        chooseSection,
+        opensAtParents,
         profile,
         profileInitials,
         selectedImage,
@@ -411,22 +352,13 @@ export function useGlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
-        notifications,
-        toggleNotification,
+        weeklyEmail,
+        toggleWeeklyEmail,
         easierReading,
         toggleEasierReading,
         simpleView,
         toggleSimpleView,
-        showLogoutConfirm,
-        setShowLogoutConfirm,
-        confirmLogout,
-        downloadData,
-        showDeleteAccount,
-        setShowDeleteAccount,
-        deletePassword,
-        setDeletePassword,
-        deleteError,
-        confirmDeleteAccount,
+        ...accountActions,
         security,
         statusMessage,
     };

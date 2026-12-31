@@ -30,7 +30,8 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+// The browser the end-to-end tests use, so there is no other to install.
+import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 import { FIXED_NOW } from "../src/test/fixedDate.js";
 
@@ -122,13 +123,11 @@ const SCREENS = [
     { name: "grade-rules", url: "/student/rules" },
     { name: "rule-detail", url: "{rule}" },
     { name: "rule-new", url: "/student/rules/new" },
-    ...["Profile", "Account", "Security", "Notifications", "Display", "Account Actions"].map(
-        (section) => ({
-            name: `settings-${section.toLowerCase().replace(/\s+/g, "-")}`,
-            url: "/settings",
-            action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
-        }),
-    ),
+    ...["Profile", "Account", "Security", "Display", "Account Actions"].map((section) => ({
+        name: `settings-${section.toLowerCase().replace(/\s+/g, "-")}`,
+        url: "/settings",
+        action: (page) => page.getByRole("tab", { name: section, exact: true }).click(),
+    })),
     { name: "help", url: "/help" },
     ...[
         ["home", "/student/dashboard"],

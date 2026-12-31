@@ -144,6 +144,7 @@ function Subject({ detail }) {
                     <SimpleMore
                         {...changes}
                         criteria={criteria}
+                        saver={saver}
                         open={showsMore}
                         onOpenChange={setShowsMore}
                         isAdding={isAdding}

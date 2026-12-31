@@ -15,6 +15,7 @@ use App\Support\Qa\QaSite;
 use App\Support\Qa\TaskList;
 use App\Support\Qa\TaskLoader;
 use App\Support\SavedRules;
+use App\Support\WeeklyEmail;
 use Database\Seeders\DemoRosterSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
@@ -232,6 +233,13 @@ Artisan::command('rules:check', function () {
 Schedule::command('model:prune')->daily();
 // Old links for a forgotten password: each row has an email (T-JM-125).
 Schedule::command('auth:clear-resets')->daily();
+
+// The weekly email about new scores (spec/roles/parent.md §8, T-JM-196): nobody gets it
+// twice in 7 days, however often this runs. docker/start.sh runs it on every start too.
+Artisan::command('app:email-parents', function () {
+    $this->info('Weekly emails sent: '.WeeklyEmail::send().'.');
+})->purpose('Email the parents who have new scores to see');
+Schedule::command('app:email-parents')->daily();
 
 // QA (SPEC.md §2, docs/qa/README.md): test site and local only. Each command
 // refuses to run when APP_ENV=production.
