@@ -25,10 +25,16 @@
 // Draft scores are "what if" scores for tasks already added. They are used
 // only inside the sandbox (withDraftScores) and never change the task's
 // real studentReportedScore.
-import { toTaskList } from "./grades.js";
+import { calculateUnofficialGrade, toTaskList } from "./grades.js";
 import { clamp, toNumber } from "./number.js";
 import { getRuleLeaves, TOTAL_SHARE } from "./rules.js";
-import { finishTermGrade, getRuleSettings, neededTermGrade } from "./ruleSettings.js";
+import {
+    convertPercent,
+    finishFinalGrade,
+    finishTermGrade,
+    getRuleSettings,
+    neededTermGrade,
+} from "./ruleSettings.js";
 import { countedOwnScore } from "./scores.js";
 import { getSandboxTarget } from "./targets.js";
 
@@ -324,5 +330,80 @@ export function withoutPlanSettings(studentRecord, termKey) {
     return {
         ...studentRecord,
         targetGradeSandbox: { ...config, terms: { ...config.terms, [termKey]: kept } },
+    };
+}
+
+// For sums of term grades, which can miss a whole number by a tiny bit.
+const TOLERANCE = 1e-9;
+
+// The plan for the whole course: the average the open terms need for a final
+// grade of `goal` (T-JM-193). terms: the class's own, from getClassTerms.
+// Each term has its sandbox plan, as the student has set it, drafts included.
+// It is done when nothing in that plan is left to score, and open otherwise.
+// Returns {
+//   goal, status,
+//   required,  the average for each open term, or null when not "required"
+//   final,     the final grade when every term is done, or null
+//   best,      the highest final grade still possible
+//   terms: [{ key, label, done, grade, best, short }]
+// }
+// A term's grade is its projected one when done, otherwise the one so far
+// (null without scores). short: an open term that can't reach the average.
+// status:
+//   "complete"   - every term is done
+//   "reached"    - the goal is reached with every open term at its lowest
+//   "impossible" - it isn't reached with every open term at its highest
+//   "required"   - the open terms need an average of `required`
+export function getCoursePlan(studentRecord, rule, goal, terms) {
+    const settings = getRuleSettings(rule);
+    const planned = terms.map(({ key, label }) => {
+        const record = withDraftScores(studentRecord, key);
+        const plan = getSandboxPlan(record, rule, key);
+        const done = plan.status === "complete";
+        if (done) {
+            const grade = plan.projected;
+            return { key, label, done, grade, best: grade, worst: grade };
+        }
+        return {
+            key,
+            label,
+            done,
+            grade: calculateUnofficialGrade(record, key, rule),
+            // A term with nothing to plan yet can still end anywhere.
+            best: plan.best ?? finishTermGrade(settings, 100),
+            worst: plan.worst ?? finishTermGrade(settings, convertPercent(settings, 0)),
+        };
+    });
+
+    const sum = (pick) => planned.reduce((total, term) => total + pick(term), 0);
+    const bestMean = sum((term) => term.best) / terms.length;
+    const worstMean = sum((term) => term.worst) / terms.length;
+    const open = planned.filter((term) => !term.done);
+    const doneSum = sum((term) => (term.done ? term.grade : 0));
+    // The lowest mean that finishes at the goal. A conversion table is for
+    // term grades, so only the rounding counts here.
+    const neededMean = neededTermGrade({ ...settings, conversion: "none" }, goal);
+    const average = open.length ? (terms.length * neededMean - doneSum) / open.length : null;
+
+    let status = "required";
+    if (!open.length) status = "complete";
+    else if (worstMean >= neededMean - TOLERANCE) status = "reached";
+    else if (bestMean < neededMean - TOLERANCE) status = "impossible";
+    const isRequired = status === "required";
+
+    return {
+        goal,
+        status,
+        required: isRequired ? Math.min(100, roundUp2(average)) : null,
+        final: status === "complete" ? finishFinalGrade(settings, bestMean) : null,
+        best: finishFinalGrade(settings, bestMean),
+        terms: planned.map(({ key, label, done, grade, best }) => ({
+            key,
+            label,
+            done,
+            grade,
+            best,
+            short: isRequired && !done && best < average - TOLERANCE,
+        })),
     };
 }

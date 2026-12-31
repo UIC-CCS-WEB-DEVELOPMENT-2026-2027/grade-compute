@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
+    getCoursePlan,
     getCriterionSettings,
     getSandboxPlan,
     MAX_UPCOMING,
@@ -14,6 +15,7 @@ import {
     withoutPlanSettings,
     toUpcomingCount,
 } from "./sandbox.js";
+import { getClassTerms } from "./terms.js";
 
 const rule = makeStandardRule();
 
@@ -511,5 +513,157 @@ describe("withoutPlanSettings", () => {
         expect(withoutPlanSettings({ grades: {} }, "prelim")).toEqual({ grades: {} });
         const other = { targetGradeSandbox: { terms: { midterm: settings } } };
         expect(withoutPlanSettings(other, "prelim")).toEqual(other);
+    });
+});
+
+// The plan for the whole course (spec/grading-rules.md §4, T-JM-193).
+describe("getCoursePlan", () => {
+    const TERMS = getClassTerms();
+    // Every criterion scored, so nothing is left in the term.
+    const doneTerm = (grade) => ({
+        AT: [makeTask("a", 100, grade)],
+        TLA: [makeTask("t", 100, grade)],
+        Exam: [makeTask("e", 100, grade)],
+    });
+    const none = { AT: [], TLA: [], Exam: [] };
+    const recordWith = (grades, terms = {}) => ({ grades, targetGradeSandbox: { terms } });
+    const withSettings = (settings) => ({ ...rule, settings });
+    const planFor = (grades, goal, { terms, settings } = {}) =>
+        getCoursePlan(
+            recordWith({ prelim: none, midterm: none, finals: none, ...grades }, terms),
+            settings ? withSettings(settings) : rule,
+            goal,
+            TERMS,
+        );
+
+    it("needs the same average on every open term", () => {
+        const plan = planFor({ prelim: doneTerm(80) }, 85);
+        // (3 × 85 − 80) / 2
+        expect(plan).toMatchObject({ goal: 85, status: "required", required: 87.5 });
+        expect(plan.terms).toMatchObject([
+            { key: "prelim", label: "Prelim", done: true, short: false },
+            { key: "midterm", label: "Midterm", done: false, grade: null, short: false },
+            { key: "finals", label: "Finals", done: false, grade: null, short: false },
+        ]);
+        expect(plan.terms[0].grade).toBeCloseTo(80, 10);
+    });
+
+    it("rounds the average up to 2 decimals, so scoring it reaches the goal", () => {
+        const plan = planFor({ prelim: doneTerm(80), midterm: doneTerm(81) }, 75.004);
+        // 3 × 75.004 − 161 = 64.012
+        expect(plan.required).toBe(64.02);
+    });
+
+    it("starts from the whole goal when no term has a score", () => {
+        expect(planFor({}, 75)).toMatchObject({ status: "required", required: 75 });
+    });
+
+    it("a term with some scores is open, with its grade so far", () => {
+        const plan = planFor({ prelim: { ...none, AT: [makeTask("a", 100, null, 60)] } }, 75);
+        expect(plan.terms[0]).toMatchObject({ done: false });
+        expect(plan.terms[0].grade).toBeCloseTo(60, 10);
+        expect(plan.required).toBe(75);
+    });
+
+    it("names the open terms that can't reach the average", () => {
+        // AT is 0 for 49% of the term, so Midterm ends at 51% at most.
+        const plan = planFor(
+            { prelim: doneTerm(80), midterm: { ...none, AT: [makeTask("a", 100, 0)] } },
+            75,
+        );
+        // (225 − 80) / 2 = 72.5
+        expect(plan).toMatchObject({ status: "required", required: 72.5 });
+        expect(plan.terms.map((term) => term.short)).toEqual([false, true, false]);
+        expect(plan.terms[1].best).toBeCloseTo(51, 10);
+    });
+
+    it('status "reached": the lowest final grade is already enough', () => {
+        const plan = planFor({ prelim: doneTerm(100), midterm: doneTerm(95) }, 65);
+        expect(plan).toMatchObject({ status: "reached", required: null });
+        expect(planFor({ prelim: doneTerm(100), midterm: doneTerm(95) }, 65.01).status).toBe(
+            "required",
+        );
+    });
+
+    it('status "impossible": gives the highest final grade that is left', () => {
+        const plan = planFor({ prelim: doneTerm(50), midterm: doneTerm(60) }, 75);
+        expect(plan).toMatchObject({ status: "impossible", required: null });
+        expect(plan.best).toBeCloseTo(70, 10);
+        expect(planFor({ prelim: doneTerm(50), midterm: doneTerm(60) }, 70)).toMatchObject({
+            status: "required",
+            required: 100,
+        });
+    });
+
+    it('status "complete": the final grade, reached or not', () => {
+        const grades = { prelim: doneTerm(80), midterm: doneTerm(85), finals: doneTerm(87) };
+        const plan = planFor(grades, 90);
+        expect(plan).toMatchObject({ status: "complete", required: null });
+        expect(plan.final).toBeCloseTo(84, 10);
+    });
+
+    it("uses each term's own plan: draft scores, upcoming tasks and expected percentages", () => {
+        const midterm = { ...none, AT: [makeTask("a", 100, null, 50)] };
+        const settings = {
+            midterm: {
+                draftScores: { a: "90" },
+                criteria: { TLA: { expected: 90 }, Exam: { expected: 90 } },
+            },
+        };
+        const plan = planFor({ prelim: doneTerm(80), midterm }, 85, { terms: settings });
+        expect(plan.terms[1].done).toBe(true);
+        expect(plan.terms[1].grade).toBeCloseTo(90, 10);
+        // 3 × 85 − 80 − 90
+        expect(plan.required).toBe(85);
+
+        settings.midterm.criteria.AT = { upcoming: 1 };
+        const open = planFor({ prelim: doneTerm(80), midterm }, 85, { terms: settings });
+        expect(open.terms[1].done).toBe(false);
+        expect(open.terms[1].grade).toBeCloseTo(90, 10);
+    });
+
+    it("a term with nothing to plan is open, from 0 to 100", () => {
+        const empty = { AT: { upcoming: 0 }, TLA: { upcoming: 0 }, Exam: { upcoming: 0 } };
+        const terms = { finals: { criteria: empty } };
+        const grades = { prelim: doneTerm(80), midterm: doneTerm(80) };
+        expect(planFor(grades, 75, { terms })).toMatchObject({ status: "required", required: 65 });
+        const beyond = planFor(grades, 90, { terms });
+        expect(beyond.status).toBe("impossible");
+        expect(beyond.best).toBeCloseTo(260 / 3, 10);
+    });
+
+    it("whole-number rounding needs half a point less than the goal", () => {
+        const settings = { rounding: "whole" };
+        const grades = { prelim: doneTerm(80), midterm: doneTerm(80) };
+        // 3 × 74.5 − 160
+        expect(planFor(grades, 75, { settings })).toMatchObject({
+            status: "required",
+            required: 63.5,
+        });
+        // The highest is (160 + 100) / 3 = 86.67, which rounds to 87.
+        expect(planFor(grades, 87, { settings }).status).toBe("required");
+        expect(planFor(grades, 88, { settings })).toMatchObject({ status: "impossible", best: 87 });
+    });
+
+    it("follows the rule's conversion", () => {
+        const linear = { conversion: "linear", conversionBase: 50 };
+        // Every score of 60 becomes 80, and an open term ends at 50 at least.
+        const grades = { prelim: doneTerm(60), midterm: doneTerm(60) };
+        const plan = planFor(grades, 75, { settings: linear });
+        expect(plan.terms[0].grade).toBeCloseTo(80, 10);
+        expect(plan).toMatchObject({ status: "required", required: 65 });
+        expect(planFor(grades, 70, { settings: linear }).status).toBe("reached");
+
+        const empty = { AT: { upcoming: 0 }, TLA: { upcoming: 0 }, Exam: { upcoming: 0 } };
+        const terms = { finals: { criteria: empty } };
+        expect(planFor(grades, 70, { settings: linear, terms }).status).toBe("reached");
+    });
+
+    it("counts only the class's own terms", () => {
+        const record = recordWith({ prelim: doneTerm(80), finals: doneTerm(0) });
+        const plan = getCoursePlan(record, rule, 90, getClassTerms("whole-course"));
+        expect(plan).toMatchObject({ status: "complete" });
+        expect(plan.terms).toHaveLength(1);
+        expect(plan.final).toBeCloseTo(80, 10);
     });
 });

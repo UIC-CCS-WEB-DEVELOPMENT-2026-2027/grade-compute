@@ -381,3 +381,159 @@ describe("a term with no tasks yet (F23)", () => {
         expect(screen.queryByText(/this plan assumes one task per criterion/)).toBeNull();
     });
 });
+
+// A goal for the final grade, under the term's plan (F9, T-JM-193).
+describe("the whole course", () => {
+    const TASKS = { AT: "a", TLA: "t", Exam: "e" };
+    // Every criterion of the term has one task with this score out of 100.
+    const scored = (term, grade) =>
+        Object.fromEntries(
+            Object.entries(TASKS).map(([criterionId, id]) => [
+                criterionId,
+                [
+                    {
+                        id: `${term}-${id}`,
+                        title: `${term} ${id}`,
+                        maxScore: 100,
+                        officialScore: grade,
+                        studentReportedScore: null,
+                        isCustomTask: false,
+                    },
+                ],
+            ]),
+        );
+    const none = { AT: [], TLA: [], Exam: [] };
+    // grades: { prelim: 80 } for a term that is done; the others have no tasks.
+    const withGrades = (grades, extra = {}) => {
+        const enrolment = makeEnrolment();
+        enrolment.targetGradeSandbox = {};
+        enrolment.grades = Object.fromEntries(
+            ["prelim", "midterm", "finals"].map((term) => [
+                term,
+                term in grades ? scored(term, grades[term]) : none,
+            ]),
+        );
+        return { ...enrolment, ...extra };
+    };
+    const course = () => screen.getByRole("region", { name: "Whole course" });
+    const goal = () => within(course()).getByLabelText("What final grade do you want?");
+    const setGoal = (value) => {
+        fireEvent.change(goal(), { target: { value } });
+        fireEvent.blur(goal());
+    };
+    const useButton = () => within(course()).queryByRole("button", { name: /^Use as my/ });
+
+    it("starts on the rule's passing grade and shows how each term stands", () => {
+        const enrolment = withGrades({ prelim: 80 });
+        enrolment.grades.midterm = { ...none, AT: scored("midterm", 60).AT };
+        enrolment.rule.settings = { passingGrade: 70 };
+        renderSandbox(enrolment);
+        expect(goal().value).toBe("70");
+        const terms = within(course()).getAllByRole("listitem");
+        expect(terms.map((term) => term.textContent)).toEqual([
+            "Prelim80% done",
+            "Midterm60% so far",
+            "FinalsNo scores yet",
+        ]);
+    });
+
+    it("says the average the open terms need, and follows the goal without saving it", () => {
+        const server = renderSandbox(withGrades({ prelim: 80 }), "midterm");
+        expect(course().textContent).toContain(
+            "You need an average of 72.5% in Midterm and Finals.",
+        );
+        setGoal("85");
+        expect(course().textContent).toContain(
+            "You need an average of 87.5% in Midterm and Finals.",
+        );
+        expect(course().textContent).not.toContain("The most you can still get");
+        expect(page.enrolment.targetGradeSandbox).toEqual({});
+        expect(server.callsTo("PATCH", "/enrolments/101/terms/midterm")).toHaveLength(0);
+    });
+
+    it("says what the last term needs", () => {
+        renderSandbox(withGrades({ prelim: 80, midterm: 75 }), "finals");
+        expect(course().textContent).toContain("You need 70% in Finals.");
+    });
+
+    it("says so when one term can't reach the average", () => {
+        const enrolment = withGrades({ prelim: 80 });
+        enrolment.grades.midterm = { ...none, AT: scored("midterm", 0).AT };
+        renderSandbox(enrolment);
+        expect(course().textContent).toContain(
+            "You need an average of 72.5% in Midterm and Finals. The most you can still get in Midterm is 51%, so Finals needs more.",
+        );
+    });
+
+    it("says when the goal is reached, out of reach, or every term is done", () => {
+        const { unmount } = render(<Harness initial={withGrades({ prelim: 100, midterm: 95 })} />);
+        setGoal("65");
+        expect(course().textContent).toContain(
+            "You've already reached 65%, whatever you score next.",
+        );
+        setGoal("99");
+        expect(course().textContent).toContain(
+            "99% is out of reach. The highest final grade you can still get is 98.33%.",
+        );
+        expect(useButton()).toBeNull();
+        unmount();
+
+        render(<Harness initial={withGrades({ prelim: 80, midterm: 85, finals: 87 })} />);
+        expect(course().textContent).toContain("Every term is done. Your final grade is 84%.");
+        expect(useButton()).toBeNull();
+    });
+
+    it("uses the grade needed as the open term's sandbox target", async () => {
+        const server = renderSandbox(withGrades({ prelim: 80 }), "midterm");
+        setGoal("85");
+        expect(useButton().textContent).toBe("Use as my Midterm target");
+        fireEvent.click(useButton());
+        expect(result().textContent).toContain("To reach 87.5% in Midterm");
+        expect(screen.getByLabelText("Midterm target grade").value).toBe("87.5");
+        expect(course().textContent).toContain("Your Midterm target is 87.5%.");
+        await vi.waitFor(
+            () =>
+                expect(
+                    server
+                        .callsTo("PATCH", "/enrolments/101/terms/midterm")
+                        .map((call) => call.body),
+                ).toEqual([{ sandboxDesiredFinalGrade: 87.5 }]),
+            { timeout: 10_000 },
+        );
+    });
+
+    it("offers no target for a term that is done", () => {
+        renderSandbox(withGrades({ prelim: 80 }), "prelim");
+        expect(course().textContent).toContain("You need an average of");
+        expect(useButton()).toBeNull();
+    });
+
+    it("refuses a goal outside 0–100 and keeps the last one", () => {
+        renderSandbox(withGrades({ prelim: 80 }));
+        setGoal("85");
+        setGoal("120");
+        expect(within(course()).getByRole("alert").textContent).toBe(
+            "Enter a final grade from 0 to 100.",
+        );
+        expect(goal().value).toBe("85");
+        expect(goal().getAttribute("aria-invalid")).toBe("true");
+        setGoal("80");
+        expect(within(course()).queryByRole("alert")).toBeNull();
+    });
+
+    it("follows a draft score as it is typed", () => {
+        renderSandbox();
+        expect(within(course()).getAllByRole("listitem")[0].textContent).toBe("Prelim90% so far");
+        fireEvent.change(draftInput("TLA 1"), { target: { value: "50" } });
+        expect(within(course()).getAllByRole("listitem")[0].textContent).not.toBe(
+            "Prelim90% so far",
+        );
+    });
+
+    it("isn't there for a class with one term", () => {
+        const enrolment = withGrades({ prelim: 80 });
+        enrolment.class.gradingPeriods = "whole-course";
+        renderSandbox(enrolment);
+        expect(screen.queryByRole("region", { name: "Whole course" })).toBeNull();
+    });
+});

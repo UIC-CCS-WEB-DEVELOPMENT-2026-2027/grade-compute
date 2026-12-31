@@ -2,7 +2,8 @@
 // subject, add a task, enter a score and see the grade change, keep the
 // target and the sandbox plan across a reload, and remove the subject.
 import { expect, test } from "@playwright/test";
-import { SESSIONS, addSubject } from "./helpers.js";
+import { SESSIONS, addSubject, newEmail, register, signInTo } from "./helpers.js";
+import { createStudent } from "./testData.js";
 
 test.use({ storageState: SESSIONS.subjects });
 
@@ -27,7 +28,7 @@ test("a subject from adding it to removing it", async ({ page }) => {
     await page.getByRole("button", { name: "Add custom task", exact: true }).click();
     await page.getByLabel("Sandbox task name").fill("Recitation");
     await page.getByLabel("Maximum score").fill("25");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     const score = page.getByLabel(/^Private score for .*Recitation$/);
     await expect(score).toBeVisible();
 
@@ -82,4 +83,168 @@ test("a subject from adding it to removing it", async ({ page }) => {
         .click({ force: true });
     await page.getByRole("button", { name: "Yes, remove it" }).click();
     await expect(page.getByRole("link", { name: "Open E2E101" })).toHaveCount(0);
+});
+
+// Each with a student of its own: the one above is close to the API's 60
+// requests a minute by now.
+test.describe("a new student", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    // Two tasks and their scores without leaving the form (F8, T-JM-189).
+    test("adds tasks with their scores one after another", async ({ page }) => {
+        await register(page, { name: "Quick Student", email: newEmail("quick") });
+        await addSubject(page, "E2E189");
+        await page.getByRole("link", { name: "Open E2E189" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+
+        const name = page.getByLabel("Sandbox task name");
+        await name.fill("Seatwork 1");
+        await page.getByLabel("Maximum score").fill("20");
+        await page.getByLabel("Your score (optional)").fill("15");
+        await page.getByRole("button", { name: "Save and add another" }).click();
+        await expect(page.getByLabel(/^Private score for .*Seatwork 1$/)).toHaveValue("15");
+        await expect(name).toBeFocused();
+        await expect(name).toHaveValue("");
+
+        await page.keyboard.type("Seatwork 2");
+        await page.getByLabel("Maximum score").fill("20");
+        await page.getByLabel("Your score (optional)").fill("17");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(page.getByLabel(/^Private score for .*Seatwork 2$/)).toHaveValue("17");
+        await expect(name).toHaveCount(0);
+        await expect(page.getByLabel("Expected grade: 80.00 percent")).toBeVisible();
+
+        await expect(page.getByText("Saving…")).toHaveCount(0);
+        await page.reload();
+        await expect(page.getByLabel(/^Private score for .*Seatwork 1$/)).toHaveValue("15");
+        await expect(page.getByLabel(/^Private score for .*Seatwork 2$/)).toHaveValue("17");
+    });
+
+    // Without a term in the address, each screen opens on the last one with a
+    // score (F2, F7, F9; T-JM-188).
+    test("the last term with a score opens first", async ({ page }) => {
+        await register(page, { name: "Term Student", email: newEmail("term") });
+        await addSubject(page, "E2E188");
+        await page.getByRole("link", { name: "Open E2E188" }).click();
+        const terms = page.getByRole("group", { name: "Term", exact: true });
+        await expect(terms.getByRole("button", { name: "Prelim", pressed: true })).toBeVisible();
+
+        await terms.getByRole("button", { name: "Midterm" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+        await page.getByLabel("Sandbox task name").fill("Recitation");
+        await page.getByLabel("Maximum score").fill("25");
+        await page.getByLabel("Your score (optional)").fill("20");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(page.getByLabel(/^Private score for .*Recitation$/)).toHaveValue("20");
+        await expect(page.getByLabel(/^Expected grade:/)).not.toHaveAttribute(
+            "aria-label",
+            "Expected grade: no grade yet",
+        );
+
+        const menu = page.getByRole("navigation").first();
+        await menu.getByRole("link", { name: "Dashboard" }).click();
+        await expect(page.getByRole("heading", { name: "Midterm Grade History" })).toBeVisible();
+
+        // Your next step can link to the subject too.
+        const subjects = page.getByRole("region", { name: "Enrolled Subjects" });
+        await subjects.getByRole("link", { name: "Open E2E188" }).click();
+        await expect(page).toHaveURL(/\/student\/subject\/\d+$/);
+        await expect(terms.getByRole("button", { name: "Midterm", pressed: true })).toBeVisible();
+
+        await page.goto(`${page.url()}/sandbox`);
+        await expect(terms.getByRole("button", { name: "Midterm", pressed: true })).toBeVisible();
+        await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute(
+            "href",
+            /\?term=midterm$/,
+        );
+    });
+
+    // The goal for the final grade isn't saved; the target it sets is (F9,
+    // T-JM-193).
+    test("plans the whole course from the sandbox", async ({ page }) => {
+        await register(page, { name: "Course Student", email: newEmail("course") });
+        await addSubject(page, "E2E193");
+        await page.getByRole("link", { name: "Open E2E193" }).click();
+        await page.getByRole("link", { name: "Target grade sandbox" }).click();
+
+        const course = page.getByRole("region", { name: "Whole course" });
+        const goal = course.getByLabel("What final grade do you want?");
+        await expect(goal).toHaveValue("75");
+        await expect(course).toContainText(
+            "You need an average of 75% in Prelim, Midterm, and Finals.",
+        );
+        await goal.fill("82.5");
+        await goal.press("Enter");
+        await expect(course).toContainText("You need an average of 82.5%");
+
+        await course.getByRole("button", { name: "Use as my Prelim target" }).click();
+        await expect(page.getByText("Saving…")).toBeVisible();
+        await expect(page.getByText("Saving…")).toHaveCount(0);
+        await page.reload();
+        await expect(page.getByLabel("Prelim target grade")).toHaveValue("82.5");
+        await expect(goal).toHaveValue("75");
+    });
+
+    // One thing to do, which follows what the student did last (F2, T-JM-190).
+    test("the Dashboard says the next step", async ({ page }) => {
+        await register(page, { name: "Step Student", email: newEmail("step") });
+        const step = page.getByRole("region", { name: "Your next step" });
+        await expect(step).toContainText("Add your first subject.");
+        await step.getByRole("button", { name: "Add subject" }).click();
+        await expect(page.getByLabel("Subject code")).toBeFocused();
+
+        await addSubject(page, "E2E190");
+        await page.goto("/student/dashboard");
+        await expect(step).toContainText("Add your first score.");
+        await step.getByRole("link", { name: "Open E2E190" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+        await page.getByLabel("Sandbox task name").fill("Recitation");
+        await page.getByLabel("Maximum score").fill("25");
+        await page.getByLabel("Your score (optional)").fill("10");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(page.getByLabel("Expected grade: 40.00 percent")).toBeVisible();
+
+        await page.getByRole("navigation").first().getByRole("link", { name: "Dashboard" }).click();
+        await expect(step).toContainText("E2E190 is below passing. See what you need.");
+        await step.getByRole("link", { name: "Open the sandbox" }).click();
+        await expect(page).toHaveURL(/\/student\/subject\/\d+\/sandbox$/);
+    });
+
+    // The scores stay, wherever the tasks go (F7, T-JM-191). This student isn't
+    // registered here: the API allows 5 registrations a minute.
+    test("moves a subject to another rule and back", async ({ page }) => {
+        await signInTo(page, createStudent("Rule Student"), "/student/dashboard");
+        await addSubject(page, "E2E191");
+        await page.getByRole("link", { name: "Open E2E191" }).click();
+        await page.getByRole("button", { name: "Add custom task", exact: true }).click();
+        await page.getByLabel("Sandbox task name").fill("Seatwork");
+        await page.getByLabel("Maximum score").fill("20");
+        await page.getByLabel("Your score (optional)").fill("16");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        const score = page.getByLabel(/^Private score for .*Seatwork$/);
+        await expect(score).toHaveValue("16");
+
+        const dialog = page.getByRole("dialog");
+        const change = async (rule, criterion) => {
+            await page.getByRole("button", { name: "Change rule" }).click();
+            await dialog.getByLabel("New rule").selectOption(rule);
+            await dialog.getByLabel(/Seatwork/).selectOption(criterion);
+            await dialog.getByRole("button", { name: "Change rule" }).click();
+            await expect(dialog).toHaveCount(0);
+        };
+        const deped = "DepEd: English, Filipino, Math, Science, AP, GMRC/VE (from SY 2027–2028)";
+
+        await change(deped, "Performance Tasks");
+        await expect(page.getByLabel(/^Private score for Performance Tasks/)).toHaveValue("16");
+        await expect(page.getByLabel("Expected grade: 80.00 percent")).toBeVisible();
+
+        await change("Standard IT Rule (70/30)", "Don't count these");
+        await expect(score).toHaveCount(0);
+        await expect(page.getByLabel("Expected grade: no grade yet")).toBeVisible();
+
+        await change("Standard IT Rule (70/30) (now)", "Exam");
+        await page.reload();
+        await expect(score).toHaveValue("16");
+        await expect(page.getByLabel("Expected grade: 80.00 percent")).toBeVisible();
+    });
 });
