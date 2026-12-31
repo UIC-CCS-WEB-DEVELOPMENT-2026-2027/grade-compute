@@ -4,7 +4,7 @@
 // choose a new one.
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { loadSession } from "@/services/auth";
 import { TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -88,5 +88,33 @@ describe("RequireRole", () => {
         expect(screen.getByRole("heading", { name: "Choose a new password" })).toBeTruthy();
         expect(screen.queryByText("Settings page")).toBeNull();
         expect(screen.getByRole("button", { name: "Log Out" })).toBeTruthy();
+    });
+
+    describe("consent to the Privacy Notice (F31, T-JM-128)", () => {
+        // The guard loads it when it's needed, which can take a moment the first time.
+        beforeAll(() => import("@/pages/auth/ConsentFirst"));
+
+        it.each(["needed", "waiting", "refused"])(
+            "opens no page while it is %s",
+            async (consent) => {
+                const day = "2026-11-25T02:00:00.000000Z";
+                await signInAs({ consent, consentUntil: day, deletedOn: day });
+                renderGuard("/student/dashboard");
+                expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+                expect(screen.queryByText("Student page")).toBeNull();
+            },
+        );
+
+        it("comes after a temporary password", async () => {
+            await signInAs({ consent: "needed", mustChangePassword: true });
+            renderGuard("/student/dashboard");
+            expect(screen.getByRole("heading", { name: "Choose a new password" })).toBeTruthy();
+        });
+
+        it.each(["given", undefined])("opens the page once it is %s", async (consent) => {
+            await signInAs({ consent });
+            renderGuard("/student/dashboard");
+            expect(screen.getByText("Student page")).toBeTruthy();
+        });
     });
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ParentLink\StoreParentLinkRequest;
+use App\Http\Requests\ParentLink\WeeklyEmailChoiceRequest;
 use App\Http\Resources\ParentLinkResource;
 use App\Models\ParentLink;
 use App\Models\ParentLinkCode;
@@ -25,6 +26,8 @@ use Illuminate\Validation\ValidationException;
 class ParentLinkController extends Controller
 {
     public const NOT_WAITING = "This request isn't waiting for your answer.";
+
+    public const NOT_LINKED = "This parent isn't linked to you.";
 
     public const CODE_NOT_VALID = "This code isn't valid. Ask the student for a new one.";
 
@@ -65,11 +68,28 @@ class ParentLinkController extends Controller
 
     /**
      * POST /api/parent-links/{parentLink}/allow: the student agrees, and the
-     * parent is linked.
+     * parent is linked, with what the student chose they can get.
      */
-    public function allow(Request $request, ParentLink $parentLink): ParentLinkResource
+    public function allow(WeeklyEmailChoiceRequest $request, ParentLink $parentLink): ParentLinkResource
     {
-        return $this->answer($request->user(), $parentLink, 'approved');
+        return $this->answer($request->user(), $parentLink, 'approved', $request->wantsEmail());
+    }
+
+    /**
+     * PATCH /api/parent-links/{parentLink}: the student turns the weekly email on or off
+     * for a parent they are linked to (spec/roles/parent.md §8).
+     */
+    public function update(WeeklyEmailChoiceRequest $request, ParentLink $parentLink): ParentLinkResource
+    {
+        $link = DB::transaction(function () use ($request, $parentLink) {
+            $stored = ParentLink::whereKey($parentLink->id)->lockForUpdate()->firstOrFail();
+            abort_if($stored->status !== 'approved', 409, self::NOT_LINKED);
+            $stored->update(['weekly_email_agreed_at' => $stored->weeklyEmailAgreedAt($request->wantsEmail())]);
+
+            return $stored;
+        });
+
+        return new ParentLinkResource($link->load('parent'));
     }
 
     /**
@@ -111,8 +131,9 @@ class ParentLinkController extends Controller
             $parent->hold();
             abort_if($this->hasOpenLink($parent, $code->student), 409, self::ALREADY_LINKED);
             // A used code stops working. The count is checked, so two parents
-            // sending the same code at the same moment can't both be linked.
-            if (ParentLinkCode::whereKey($code->id)->delete() === 0) {
+            // sending the same code at the same moment can't both be linked, and a
+            // code replaced meanwhile (in the same row) doesn't link with its old choice.
+            if (ParentLinkCode::whereKey($code->id)->where('code_hash', $code->code_hash)->delete() === 0) {
                 throw ValidationException::withMessages(['code' => self::CODE_NOT_VALID]);
             }
 
@@ -120,6 +141,8 @@ class ParentLinkController extends Controller
                 'status' => 'approved',
                 'decided_by' => $code->student->id,
                 'decided_at' => now(),
+                // The student agreed when they made the code.
+                'weekly_email_agreed_at' => $code->weekly_email ? $code->updated_at : null,
             ]);
         });
 
@@ -213,10 +236,10 @@ class ParentLinkController extends Controller
      * Only its student answers, and only while the request waits for them (409
      * otherwise). The request is held, so two tabs can't both answer it.
      */
-    private function answer(User $student, ParentLink $parentLink, string $status): ParentLinkResource
+    private function answer(User $student, ParentLink $parentLink, string $status, bool $weeklyEmail = false): ParentLinkResource
     {
         Gate::authorize('respond', $parentLink);
-        DB::transaction(function () use ($student, $parentLink, $status) {
+        DB::transaction(function () use ($student, $parentLink, $status, $weeklyEmail) {
             $stored = ParentLink::whereKey($parentLink->id)->lockForUpdate()->firstOrFail();
             abort_if($stored->status !== 'waiting_for_student', 409, self::NOT_WAITING);
             $parentLink->update([
@@ -224,6 +247,7 @@ class ParentLinkController extends Controller
                 'note' => null,
                 'decided_by' => $student->id,
                 'decided_at' => now(),
+                'weekly_email_agreed_at' => $parentLink->weeklyEmailAgreedAt($weeklyEmail),
             ]);
         });
 

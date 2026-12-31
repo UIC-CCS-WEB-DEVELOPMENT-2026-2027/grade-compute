@@ -22,7 +22,7 @@ const STUDENT_NUMBER = {
 export const LINK_METHODS = {
     code: {
         label: "Link code",
-        line: "Ask the student to create a link code in their CompUGrade settings and give it to you.",
+        line: "Ask the student to create a link in their CompUGrade settings. Open it, or type its code here.",
         fields: [
             RELATIONSHIP,
             {

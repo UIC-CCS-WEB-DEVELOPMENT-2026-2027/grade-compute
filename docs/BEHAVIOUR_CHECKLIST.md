@@ -3,7 +3,8 @@
 A manual click-through of every flow, for every role, with the result the app gives **today**: the
 student experience on the API as of 2026-12-01 (after T-JM-57), and the professor's and
 parent's workspaces (sections P and R, T-JM-79), the end of a semester (section S, T-JM-124), and
-Simple view and the Help page (sections T and U, T-JM-143). Sections A to M are the student's
+Simple view and the Help page (sections T and U, T-JM-143), and the Privacy Notice (section V,
+T-JM-128). Sections A to M are the student's
 **Standard** screens, with the look of T-JM-130 to T-JM-138. Section Q, the administrator's, went
 with that role (T-JM-116). Walk through it before a release, and for
 any flow a task touches. Behaviour changes only as a task describes; when one does, update the
@@ -51,12 +52,12 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | A3 | Log in with an empty email or password | "Email is required." / "Password is required." under the field, and focus goes to the first error |
 | A4 | Log in with `nobody@x.edu`, then with `ysa@student.edu` and a wrong password | Both say "The email or password is incorrect.", so the page doesn't tell whether an account exists |
 | A5 | The demo hint below the form | "Demo student: ysa@student.edu", "Password: password123" |
-| A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password." |
+| A6 | Create Account: submit it empty | "Full name is required.", "Email is required.", "Password is required.", "Please confirm your password.", and for a student "Choose one." under "How old are you?". Once the rest is right, "Read the Privacy Notice and tick this box to continue." |
 | A7 | Create Account with a bad email, a short password, a password over 72 characters, one with no uppercase, number or special character, a common one (`Password123!`), and a confirmation that doesn't match | "Enter a valid email address." / "Use at least 8 characters." / "Use 72 characters or fewer." / "Include an uppercase letter, a number, and a special character." / "This password is too common. Choose another one." / "Passwords do not match." |
 | A8 | Create Account with `ysa@student.edu` | "This email is already registered. Please log in." |
-| A9 | Create a **Student** account with valid details | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
-| A10 | Create a **Professor** account | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
-| A11 | Create a **Parent** account | Signed in and sent to `/parent`: "No linked students yet" |
+| A9 | Create a **Student** account with valid details, 18 or older, with the box ticked | "How should your screens look?" offers Standard (chosen) and Simple, with "You can change this anytime in Settings." With Standard: signed in and sent to `/student/dashboard`, with no subjects. With Simple: see T2. The question isn't asked of a professor or parent |
+| A10 | Create a **Professor** account, with the box for the Privacy Notice ticked | Signed in and sent to `/professor/classes`, with no classes. No approval is needed |
+| A11 | Create a **Parent** account, with the box ticked | Signed in and sent to `/parent`: "No linked students yet" |
 | A12 | Log in as `maria@faculty.edu` / `password123` | Goes to `/professor/classes` |
 | A13 | Log in as `parent@compugrade.edu` / `password123` | Goes to `/parent` |
 | A14 | Signed out, open `/student/rules` | Sent to `/`. After logging in, lands on `/student/rules` |
@@ -88,7 +89,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", the Prelim Grade History chart, Enrolled Subjects (2) and Recent Updates |
+| C1 | Open the Dashboard | "Student Overview", the badge "First Semester · 2026–2027", Your next step, the Prelim Grade History chart (it starts on the last term with a score in any subject), Enrolled Subjects (2) and Recent Updates |
+| C1a | Your next step, above the chart | "Plan the grade you want.", and Target Grade Sandbox asks which subject. With IT101 below 75% expected: "IT101 is below passing. See what you need.", and Open the sandbox opens IT101's. A new student: "Add your first subject.", and Add subject opens the form; then "Add your first score." with Open <code> |
 | C2 | Chart: switch Prelim / Midterm / Finals | The title and lines change to that term. IT101 has points only in Prelim |
 | C3 | Chart: click the IT101 chip, then "Hide all" | The chip hides or shows IT101's line. "Hide all" hides every line |
 | C4 | Chart: click a point | Opens IT101's Subject Detail on Prelim, scrolls to that task, highlights it, and removes `task` from the address |
@@ -139,8 +141,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| G1 | Open the page | Prelim selected. "FIRST SEMESTER · 2026–2027" (the class's own semester). Title "IT101 - Computer Systems Servicing". Prof. Maria Santos, "3 units" |
+| G1 | Open the page | Prelim selected: without `?term=` it opens on the last term with a score, or the first. "FIRST SEMESTER · 2026–2027" (the class's own semester). Title "IT101 - Computer Systems Servicing". Prof. Maria Santos, "3 units" |
 | G2 | Term tabs | The address gets `?term=midterm` (and so on), and the gauges, records and chart follow |
+| G2a | In Midterm, add a custom task and its score. Open the Dashboard, then IT101, then its sandbox from the sidebar | The chart, Subject Detail and the sandbox each open on Midterm. Clear that score: the page stays on Midterm |
 | G3 | Gauges (Prelim) | Official 90%, expected 90%, each with a target marker at 90. The aria label has 2 decimals ("Official grade: 90.00 percent") |
 | G4 | Target: type 85 and press Enter (or blur) | Saved for this term only. The marker moves. Midterm still shows 90 |
 | G5 | Target: type 150, -1, or clear it, then blur | Not saved: "Enter a target grade from 0 to 100." The box goes back to the saved value |
@@ -154,6 +157,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | G13 | Open a subject that isn't yours, or doesn't exist (change the number in the address) | "This subject isn't available", "It may have been removed, or it belongs to another account.", Back to My Subjects |
 | G14 | "Official score changes" card | "No score changes", "When your professor changes one of your official scores, the change and its reason show here." |
 | G15 | **(setup)** A professor changes AT 1 from 18 to 19 with a reason | The card lists it, newest first: the task, 18 → 19, who, when (Manila time) and the reason |
+| G16 | Your own subject (GE101, with a task and a score added): "Change rule", then another rule | Each criterion with tasks starts on the new rule's criterion of the same name; for the others you choose one, or "Don't count these". A table shows each term's expected grade and the final one, now and with the new rule, and "1 task stops counting." shows if one does. Change rule without choosing: "Choose where these tasks go." |
+| G17 | Change rule, then open the dialog again | The scores are kept under the new criteria. Tasks that don't count are under "Not counted now" and can be moved back. Targets and draft scores stay; the sandbox's upcoming tasks and expected percentages start again. No celebration shows |
+| G18 | Change rule: Cancel. Then IT101 | Nothing changes. IT101 is a professor's class, so it has no Change rule button |
 
 ## H. Current Term Records (on Subject Detail)
 
@@ -165,8 +171,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | H4 | Type 101, -1, abc or 0100 into a /100 task | What was typed stays in the box, marked invalid: "Enter a score between 0 and 100." Leaving the box saves nothing (not the 10 of 101 either) and brings the saved score back |
 | H5 | AT 2 (/50): type 50.5 | Refused the same way: scores are whole numbers. "Enter a score between 0 and 50." |
 | H6 | Clear AT 2 and blur | The score is cleared. The expected grade changes |
-| H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits |
-| H8 | Add "Recitation", max 25, criterion AT | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
+| H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits. With max 25, "26" or "12.5" as your score: "Enter a score between 0 and 25.", and nothing is saved |
+| H8 | Add "Recitation", max 25, criterion AT, no score, and Save | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
+| H8a | Add "Seatwork 1", max 20, your score 15, and Save and add another. Then "Seatwork 2" the same way, and Save | Each task shows with its score, and the expected grade follows. After the first the form stays open on the same criterion, empty, with the focus in the name; Save closes it |
 | H9 | Cancel in the add-task form | The form closes and its fields clear |
 | H10 | "View Complete Official Grade Breakdown" | Lists the professor's tasks per criterion with "Recorded by professor" / "Awaiting professor score" and "… of term grade" |
 | H11 | On GE101 (your own rule), change the rule so a criterion with tasks is deleted, then reopen | "N task(s) from criteria that are no longer in this subject's grading rule … hidden and not counted." |
@@ -190,6 +197,10 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | I12 | Official tasks in step 3 | Shown as "18 / 20 official", locked |
 | I13 | Chart and "How this is calculated" | The plan chart shows the dotted plan line. The details section expands and collapses |
 | I14 | A sandbox for a subject that isn't yours | "Sandbox unavailable", "This subject is not available for your account." |
+| I15 | Whole course, under step 3 | "What final grade do you want?" starts on 75, the rule's passing grade. Each term says its grade and "done" or "so far", or "No scores yet". Then "You need an average of …% in Prelim, Midterm, and Finals." |
+| I16 | Whole course: type 60, 99 and 120, each with Enter | The answer follows the goal: needed, "You've already reached …" or "… is out of reach. The highest final grade you can still get is …%." 120: "Enter a final grade from 0 to 100." and the last goal comes back. After a reload it is 75 again |
+| I17 | Whole course: "Use as my Prelim target" | The Prelim target and the result card take the grade needed, and "Your Prelim target is …%." shows beside the button. It is kept after a reload. The button isn't there for a term that is done. With scores so low that Midterm can't reach the average: "You need …% in Midterm, the most you can still get there, and …% in Finals.", and the button sets each term's own number |
+| I18 | The sandbox of a class with one term | No Whole course section |
 
 ## J. Grade Rules (`/student/rules`)
 
@@ -229,7 +240,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| L1 | Open Settings | The page shell (sidebar, header, footer), the "Settings" heading, and tabs for Profile, Account, Security, Notifications, Display and Account Actions |
+| L1 | Open Settings | The page shell (sidebar, header, footer), the "Settings" heading, and tabs for Profile, Account, Security, Display and Account Actions |
 | L2 | Profile | Read-only details from the account |
 | L3 | Account: change a field and save | "Account details updated." Kept after a reload. The email is read-only (it's the sign-in name) |
 | L4 | Account: upload a GIF, then a PNG | "Please choose a JPG, JPEG, or PNG image." The PNG is cropped to a square: "Profile picture saved." |
@@ -238,9 +249,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L7 | Security › Password: a valid change | "Your password was changed successfully.", and your other sessions are signed out |
 | L8 | Security › Login Activity | Lists your real sessions (browser, device, last active, this one marked). Signing out one, or all the others, removes them |
 | L9 | Security › Two-factor | Not offered: marked as planned |
-| L10 | Notifications: toggle, then reload | Saved at once; kept after the reload |
 | L11 | Display: turn Easier reading on, then reload | Wider letter, word and line spacing everywhere (headings about half as much). Kept after the reload, and applied before the first screen draws |
 | L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
+| L11b | As a parent, where the site can send emails: Notifications | "Weekly email about new scores", on at first; it saves at once and is kept after a reload. Linked students who haven't agreed are named under it. A student, a professor, and a parent on a site without emails have no Notifications |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
 | L13 | Account Actions: Delete my account (type the password) | The account and its data are deleted and you're signed out. A wrong password: "The current password is incorrect." |
 | L14 | Account Actions: Log Out (confirm) | Signed out, back on `/` |
@@ -251,12 +262,13 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | # | Do | Expect |
 | --- | --- | --- |
 | M1 | Open the section as Ysa | Links and requests: Liza Ang, Mother, "Linked", with Remove. Guardian details: Liza Ang's, with change and remove |
-| M2 | Create a link code | The code shows once, with when it stops working (48 hours later). A new one replaces it |
+| M2 | Create a link, then Copy link | A QR code, the link and the code to type show once, with when they stop working (48 hours later). "Link copied." Create a new link replaces them. Where the site can send emails, "What can this parent get?" comes first, with nothing chosen: without an answer, "Choose what this parent can get.", and the next link asks again |
 | M3 | Add a guardian with empty fields, then a bad email | "Full name is required." … / "Enter a valid email address." |
 | M4 | Add, change, then remove a guardian (confirm) | Each shows at once and is kept after a reload |
 | M5 | Remove the link to Liza Ang (confirm) | The link goes; "No parents linked yet" |
-| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow: "Linked" at once. Decline: "Not approved", with no Remove |
+| M6 | **(setup)** A parent's request waiting for you | "<Name> asks to see your official grades as your <relationship>.", with Allow and Decline. Allow asks "What can this parent get?" first, where the site can send emails, then "Linked" at once. Decline: "Not approved", with no Remove. Until you answer, the request also shows above your subjects on the Dashboard and My Subjects, in both views, with Review, which opens this section |
 | M7 | **(setup)** Allow a request that no longer waits | "This request isn't waiting for your answer." |
+| M8 | Where the site can send emails: turn Weekly email on beside a linked parent, reload, then off | Saved at once and kept |
 
 ## N. QA panel (test site build only)
 
@@ -341,6 +353,10 @@ Mother). The end-to-end tests for this section are `frontend/e2e/parent.spec.js`
 | R9 | Remove the link with Ysa Ang (confirm) | "Remove the link with Ysa Ang?", with Keep it and Remove link; then "No linked students yet", and Ysa's Settings no longer lists Liza |
 | R10 | **(setup)** Link code, with a code a student made; then the guardian details | A wrong code: "This code isn't valid. Ask the student for a new one."; the right one: "Linked. You can now follow this student's official grades." Guardian details: "Request sent. The student will check it.", and Requests: "Student number" with what you typed, not the student's name, and "Waiting for the student to confirm" until the student's Allow. After a Decline: "Not approved", and another request says "This student didn't approve your request. Ask them for a link code."; a link code still links |
 | R11 | Open another role's address, such as `/student/dashboard` | Back to `/parent` |
+| R12 | **(setup)** Open a link a student made, signed out, then as the parent, then as a student | Signed out: Create Account with Parent chosen; after registering or logging in, "Link a student" has the code filled in and focus is in Relationship. As the parent: the same at once. The address no longer shows the code. As a student or professor: "This link is for a parent's account." |
+| R13 | **(setup)** Where the site can send emails: Link code, with a code made with the weekly email, then one with grades only | The first adds "We'll email you once a week when there are new scores. You can turn this off in Settings." (not if you turned it off before); the second doesn't |
+| R14 | **(setup)** The weekly email: with the email on for both sides and a new official score, run `php artisan app:email-parents` twice | One email, "New scores in CompUGrade", with no name, subject or grade; none the second time, nor for 7 days. A corrected score alone sends nothing |
+| R15 | **(setup)** Open "Stop these emails" from that email, signed out | `/stop-emails`, without the key in the address: "Stop the weekly emails?" Nothing changes until Stop them; then "You won't get these emails any more. You can turn them on again in Settings.", and Settings shows the switch off. After a reload it asks for the email's link again |
 
 ## S. The end of a semester (professor and student)
 
@@ -382,7 +398,7 @@ column, big buttons, and nothing to scroll sideways.
 | T8 | My scores: AT 1, then type 80 in TLA 1 and press Save my score | AT 1 is locked, "From your teacher". TLA 1: "Score saved!" once, and "Grade with my scores" shows when it differs from the teacher's grade. Kept after a reload |
 | T9 | Type `abc`, or a score over the maximum | A message at the box, and nothing wrong is saved |
 | T10 | Ask my teacher on AT 1 or TLA 1 | The same form, evidence and statuses as S1 to S3. AT 2, Ysa's own task, doesn't have it |
-| T11 | More | Attendance, changed scores and Add my own task. A task added there shows in My scores |
+| T11 | More | Attendance, changed scores and Add my own task, which also takes your score, if you have it. A task added there shows in My scores, with that score. Save and add another keeps the form open |
 | T12 | My Goal: choose IT101, then 85, then Another number | "What grade do you want?" offers 75, 80, 85 and 90. The answer is one sentence with the number needed, and each task still open shows its own number ("18 out of 20"). "Your goal is saved." |
 | T13 | Turn Simple view off and open IT101 | The target is the goal chosen in T12. The sandbox's own target, draft scores and expected percentages are as they were |
 | T14 | **(setup)** The class under review, then finalized (section S) | "Your final grade is ready to check" with the date and each task to check; then "Final grade" with a lock, and nothing to type. My Goal doesn't list the subject |
@@ -398,3 +414,28 @@ column, big buttons, and nothing to scroll sideways.
 | U2 | Choose a topic, then a question | The topic's questions show, and the question opens to its answer |
 | U3 | Search "target" (student), "attendance" (professor) or "code" (parent), then "zzz" | Only matching questions. "zzz": "No matching questions", with Show all questions |
 | U4 | Signed out, open `/help` | Sent to `/`; after logging in, lands on `/help` |
+
+## V. Privacy Notice and consent (every role)
+
+The seed accounts have agreed already. V3 and V4 need an account from before the notice
+**(setup)**: in `php artisan tinker`, set its `privacy_accepted_at` to null. The parent's email is
+only sent where the site can send emails (`RESEND_API_KEY`); with `MAIL_MAILER=log` as well, it
+lands in `backend/storage/logs/laravel.log`.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| V1 | Signed out, choose Privacy Notice under the login form; open `/privacy` signed in too | The whole notice, for everyone, with a way back |
+| V2 | Create Account: choose the notice in "I have read the Privacy Notice and agree to it." | It opens in a new tab. What was typed is still there |
+| V3 | Log in with an account that hasn't agreed, and open any address | "Before you continue", with the notice in short and in full. A student is asked "How old are you?" too. Your account still offers Download, Delete and Log Out (not Delete for a professor) |
+| V4 | There, tick the box and choose Continue | The address you asked for opens. It isn't asked again |
+| V5 | Create a student account with **Under 18** and a parent's email | "Waiting for your parent or guardian", with that email, the date the link stops working and the date the account is deleted if they don't agree. No other screen opens. The email "A student needs your agreement" arrives and names nobody |
+| V6 | Create Account with Under 18 and the student's own email as the parent's | "Use your parent's or guardian's own email, not yours." |
+| V7 | Where the site can't send emails, choose Under 18 | "This site can't send emails, so it can't ask your parent or guardian." |
+| V8 | Send again, then Use another email | "We sent a new link. The old one doesn't work any more.", then the new email in place of the old one |
+| V9 | Open the emailed link in another browser | "A student needs your agreement" with the student's name. The address becomes `/consent`, without the key |
+| V10 | Choose I agree with nothing filled in | A message under the name, the relationship and the box |
+| V11 | Fill them in and choose I agree | "Thank you". The student's account opens by itself within half a minute, or on coming back to its tab |
+| V12 | Open the same link again and take the agreement back (confirm) | "Your answer is saved". The student sees "Your parent or guardian didn't agree", with the date the account is deleted (30 days on), and can ask again. Asking keeps that date, and only an agreement cancels it |
+| V13 | Choose I don't agree for an account that was never used | The new account is deleted at once |
+| V14 | Open a used, old or made-up link, then reload the page of a link that works | "This link doesn't work any more. Ask the student to send a new one.", then "Open the link in our email again. This page needs it." |
+| V15 | As a student whose parent agreed: Settings › Account › Privacy, I'm 18 now | They agree themselves, and the parent's link stops working |

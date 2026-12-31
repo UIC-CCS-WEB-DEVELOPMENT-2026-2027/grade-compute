@@ -129,7 +129,7 @@ const QUESTIONS = {
             "account",
             "parents",
             "Can my parent or guardian see my grades?",
-            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link code for them, or allow or decline a request. They see official grades only.",
+            "Only after you agree. In Settings, open Account and find Parents and guardians. You can create a link for them, or allow or decline a request, and choose whether they get a weekly email when there are new scores. They see official grades only.",
         ],
     ],
     professor: [
@@ -211,19 +211,19 @@ const QUESTIONS = {
             "linking",
             "link",
             "How do I link a student?",
-            "Open Students and use “Link a student”. The quickest way is a link code: the student creates it in their Settings and gives it to you. You can also use their guardian details.",
+            "The quickest way is a link from the student: they create it in their Settings, then show you its QR code or send it to you. Open it, or type its code under “Link a student” on Students. You can also use their guardian details there.",
         ],
         [
             "linking",
             "waiting",
             "Why does my request say it's waiting?",
-            "The student has to agree before you can see their grades. Ask them to open Settings, then Account, and choose Allow under Parents and guardians.",
+            "The student has to agree before you can see their grades. Your request shows above their subjects when they open CompUGrade: ask them to choose Review, then Allow.",
         ],
         [
             "linking",
             "code-refused",
-            "The link code doesn't work. What do I do?",
-            "A code works once and stops after 48 hours. Ask the student to create a new one.",
+            "The student's link or code doesn't work. What do I do?",
+            "A link and its code work once and stop after 48 hours. Ask the student to create a new link.",
         ],
         [
             "linking",
@@ -254,6 +254,12 @@ const QUESTIONS = {
             "so-far",
             "What does “Grade so far” mean?",
             "It's the grade from the scores posted up to now. It can still go up or down. It becomes “Final grade” once the professor releases it.",
+        ],
+        [
+            "grades",
+            "weekly-email",
+            "Will I get an email when there are new scores?",
+            "Yes, if the student agrees: at most one weekly email. It says that there are new scores, never which. To stop it or get it back, open Settings, then Notifications.",
         ],
         [
             "grades",
@@ -293,6 +299,11 @@ const READING = [
     "Can I make the text easier to read?",
     "Yes. Open Settings, then Display, and turn on Easier reading. It adds space between letters, words and lines on every screen.",
 ];
+const PRIVACY = [
+    "privacy",
+    "What does CompUGrade keep about me, and who sees it?",
+    "The Privacy Notice says it all. Open Settings, then Account, and choose Read the Privacy Notice under Privacy.",
+];
 const DOWNLOAD = [
     "download",
     "Can I get a copy of my data?",
@@ -310,9 +321,9 @@ const LOADING = [
 ];
 
 const ACCOUNT_QUESTIONS = {
-    student: [PASSWORD, DEVICES, READING, DOWNLOAD, DELETE, LOADING],
-    professor: [PASSWORD, DEVICES, READING, DOWNLOAD, LOADING],
-    parent: [PASSWORD, DEVICES, READING, DOWNLOAD, DELETE, LOADING],
+    student: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
+    professor: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, LOADING],
+    parent: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
 };
 
 // [{ id, role, topic, question, answer }]

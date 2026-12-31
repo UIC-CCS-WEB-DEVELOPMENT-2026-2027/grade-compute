@@ -38,7 +38,8 @@ way. Those sections describe the Standard view.
   code (optional)** ("Your school gives you this code. You can also add it later in Settings."); a
   wrong one shows "This professor code isn't right. Check it, or leave it empty." and creates no
   account (T-JM-171). A professor who skipped confirming their email sees "Have a professor code from
-  your school? Confirm your email, then add the code in Settings." instead (T-JM-177).
+  your school? Confirm your email, then add the code in Settings." instead (T-JM-177). Everyone agrees
+  to the Privacy Notice, and a student says whether they are 18 (F31).
 - **Passwords:** at least 8 characters, with an uppercase letter, a number and a special character. At
   most 72 ("Use 72 characters or fewer."), because the server's hash reads no more. The most common
   ones, also with numbers or signs added, are refused: "This password is too common. Choose another
@@ -54,9 +55,9 @@ way. Those sections describe the Standard view.
 - **Every role signs in** (T-JM-62): after registering or signing in, each role opens its own
   landing page (`SPEC.md` §6), or the address of its own it was sent away from, with its query.
   The coming-soon messages are gone.
-- **Route guards:** every route except `/`, `/reset-password` and `/changelog` needs a signed-in
-  account of the route's role: `/student/…` a student, `/professor/…` a professor, `/parent…` a parent, and
-  `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
+- **Route guards:** every route except `/`, `/reset-password`, `/link`, `/stop-emails`, `/privacy`,
+  `/consent` and `/changelog` needs a signed-in account of the route's role: `/student/…` a student, `/professor/…` a
+  professor, `/parent…` a parent, and `/settings` and `/help` any of them. While the API is asked, the page's shape shows. Anyone not
   signed in is sent to `/`, and comes back to the same path and query after signing in; a 401 or
   419 from any request does the same (`spec/api.md` §4). A signed-in account of another role goes
   to its own landing page.
@@ -89,7 +90,19 @@ way. Those sections describe the Standard view.
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
 - current-semester badge, with the semester the API works out in Manila time
-- all-subjects grade-history chart: term switch, subject chips, and clicking a point opens that task
+- **Your next step** (T-JM-190): one card above the grade history, with one thing to do and one button. It shows the first that applies, in Simple view's order (F29):
+
+  | When | Says | Button |
+  | --- | --- | --- |
+  | No subjects | "Add your first subject." | Add subject |
+  | A final grade is under review (F27) | "Check your final grade in &lt;code&gt;." | Open &lt;code&gt; |
+  | A subject that isn't closed is below passing, the lowest first | "&lt;code&gt; is below passing. See what you need." | Open the sandbox (that subject's) |
+  | No subject has a score | "Add your first score." | Open &lt;code&gt; |
+  | Every subject is closed | "Every subject this semester is closed." | My Subjects |
+  | Otherwise | "Plan the grade you want." | Target Grade Sandbox (its subject picker) |
+
+  "Below passing" is the status in the subjects table, from the expected grade, so the card and the table always agree. Simple view uses the grade it shows instead (F29).
+- all-subjects grade-history chart: term switch, starting on the last term that has a score in any of the subjects, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
@@ -150,6 +163,9 @@ The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state 
   **Keep it** or **Decline**). Until the student joins, they aren't in the class, and nobody else
   sees the invitation. A student whose email isn't confirmed sees "Confirm your email" (F1) here
   instead, and their invitations once it is (T-JM-177).
+- **A parent's request** (`spec/roles/parent.md` §2) shows above the subjects on the Dashboard and My
+  Subjects, in both views: "&lt;Name&gt; asks to see your official grades as your
+  &lt;relationship&gt;.", with **Review**, which opens it in Settings. It goes once it is answered.
 - **Joining again** (T-JM-161): a student who left a class (F5) joins it as before, and everything
   comes back: official scores (except one above a lowered maximum) and their history, questions,
   attendance, and the student's own scores, custom tasks, targets and plans. If they link another
@@ -178,12 +194,18 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 
 ### F7. Subject Detail (`/student/subject/:subjectId`) — [BUILT]
 
-- term tabs (`?term=`)
+- term tabs (`?term=`). Without `?term=` it opens on the last term that has a score, official or the student's own, or the first term. A score saved in another term doesn't move the student off the open one
 - target grade input, per term
 - official and expected gauges (F17)
 - Current Term Records (F8)
 - grade-history chart with the plan line
 - link to the sandbox
+- **Change rule** (T-JM-191), on the student's own subject while it is open (F27). The dialog lists the rules the student can use. Once one is chosen it shows:
+  - each term's expected grade and the final one, now and with the new rule
+  - each criterion that has tasks, and the criterion they move to. One with the same name is chosen to start with; for the others the student picks one, or "Don't count these"
+  - how many tasks stop counting, if any
+
+  **Change rule** saves it and **Cancel** changes nothing. No task or score is deleted: tasks that don't count stay saved, and the next Change rule lists them under "Not counted now". Targets and draft scores stay; upcoming counts and expected percentages start again, because they belong to the old criteria. A subject in a professor's class follows the professor's rule and has no button.
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
@@ -208,7 +230,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - For each criterion of the subject's rule:
   - official scores are shown and locked
   - tasks without an official score accept a self-reported score
-  - the student can add custom tasks
+  - the student can add custom tasks: criterion, name, maximum score and, if they have it, their score. **Save** closes the form; **Save and add another** keeps it open on the same criterion, ready for the next name
   - an official breakdown is shown
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - A student can ask the professor about a score from the task's **More** menu (F28).
@@ -222,15 +244,27 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - **Saving:** a score is saved with `PUT .../scores/{taskId}` when its box loses focus, and a
   custom task with `POST .../tasks` (its button shows that it's working). A score shows at once;
   if the API refuses it, it goes back to the saved one with the API's message, and if the API
-  can't be reached what was typed stays, with Try again.
+  can't be reached what was typed stays, with Try again. A custom task added with a score is saved
+  first, then its score. If only the score fails, the task shows with the score still in its box,
+  the reason, and Try again.
 - **Files:** `frontend/src/features/term-records/components/CurrentTermRecords.jsx`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/scores.js`, `frontend/src/services/enrolments.js`
 
 ### F9. Target Grade Sandbox — [BUILT]
 
-- **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here.
+- **Where:** `/student/subject/:subjectId/sandbox`. The sidebar's "Target Grade Sandbox" button opens a subject picker that leads here. Without `?term=` it opens on the same term as Subject Detail (F7).
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
+- **Whole course** (T-JM-193), a section under the term's plan when the class has more than one term. "What final grade do you want?" starts on the rule's passing grade and isn't saved. Each term shows its grade as "done" or "so far", or "No scores yet". Then one answer:
+
+  | Result | Says |
+  | --- | --- |
+  | Needed | "You need an average of 86.25% in Midterm and Finals." With one term left: "You need 86.25% in Finals." If one of them can't reach it: "You need 80% in Midterm, the most you can still get there, and 96% in Finals." |
+  | Already reached | "You've already reached 75%, whatever you score next." |
+  | Out of reach | "75% is out of reach. The highest final grade you can still get is 72.4%." |
+  | No terms left | "Every term is done. Your final grade is 84%." |
+
+  **Use as my &lt;term&gt; target** sets the open term's sandbox target to the grade needed in that term. It doesn't show for a term that is done. Simple view leaves this section out.
 - **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
 - **Saving:** every change shows at once and is sent with the others in one
   `PATCH .../terms/{term}` 600 ms after the last change ("Saving…"); changes still waiting are
@@ -310,7 +344,7 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
 
 - **Built:** on the shared page shell (sidebar, header and footer), with the sections as tabs and a "Help & Resources" link to the Help page (F30) on every one. The account is the signed-in user's, kept by the API (`spec/api.md` §5.2); the page shows its shape while it loads, and "couldn't load" with Try again. Sections:
   - Profile (read-only; the username line shows only when there is one)
-  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link code** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
+  - Account (edit details and photo; the email is the sign-in name and is read-only; one that isn't confirmed yet is confirmed or corrected in the notice above, F1, and until then **Allow**, **Create a link** and the professor code say to do that first, T-JM-177). A chosen JPG or PNG is cropped to its centred square and resized to 256 by 256 px (JPEG) before it is saved. One still over 300 KB is refused with "This photo is too large.", and a file that can't be read shows "That image couldn't be read. Try another file." (T-26)
   - Account, **Parents and guardians** (students only, T-JM-55; `spec/roles/parent.md` §2,
     `spec/api.md` §5.2 and §5.7), in three parts, each with its loading, empty and "couldn't
     load" states. It starts with "A parent sees your official grades only after you agree.":
@@ -320,19 +354,21 @@ Behaviour is in §4. It differs from the project details (§10, D3). From releas
       your *relationship*." with **Allow** and **Decline**; one that no longer waits shows the
       API's "This request isn't waiting for your answer." Any other link or request has
       **Remove**, after a confirmation. With none: "No parents linked yet".
-    - **Link code:** "Create a link code" shows the new code once, with when it stops working
-      (48 hours later) and "Anyone you give this code to can follow your official grades. Give it
-      only to your parent or guardian."; a new code replaces the old one.
+    - **Link for a parent:** "Create a link" shows a QR code, the link with **Copy link**, and the code,
+      once, with when they stop working (48 hours later) and "Anyone you give this to can follow your
+      official grades. Give it only to your parent or guardian."; a new one replaces the old one.
     - **Guardian details:** name, relationship and email of each parent or guardian, added,
       changed or removed (after a confirmation). Empty fields and an email that isn't one are
       caught in the browser with the API's own messages ("Full name is required.", "Enter a
       valid email address."). With none: "No guardian details yet", with "Add a guardian".
+  - A link to the Privacy Notice (F31), for every role
+  - **I'm 18 now** (F31), for a student whose parent or guardian agreed
   - Account, **Verification** (professors only, T-JM-171): "Verified", or "Not verified" ("Students
     and parents see "Not verified" beside your name.") with **Professor code** and **Verify**. Saving
     a changed name while verified first asks "Change your name?" ("You'll be shown as not verified
     until you type the professor code again.", **Keep my name** or **Change name**)
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
-  - Notifications (toggles, saved at once)
+  - Notifications, for a parent only, where the site can send emails: one switch, "Weekly email about new scores", saved at once (`spec/roles/parent.md` §8). Students and professors have no such section (T-JM-192)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
   - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
@@ -369,13 +405,13 @@ its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` an
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
-- **Built:** a **Display** section in Settings, after Notifications, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
+- **Built:** a **Display** section in Settings, after Security, with one switch so far: **Easier reading**, off by default. Its description: "More space between letters, words and lines, and headings in the body font." The section's line: "Choose how text looks on every screen." Turned off, every screen looks exactly as it does without the feature.
 - **Easier reading** changes every screen at once, without a reload:
   - letter spacing 0.12 and word spacing 0.16 times the font size, and line height at least 1.5 for the body, small and caption roles (the levels in WCAG 2.2 SC 1.4.12, Text Spacing)
   - headings, the title roles and the header's title get about half: letter spacing 0.05 and word spacing 0.08 times the font size (owner decision, 2026-12-01)
   - headings in General Sans instead of the condensed Khand, at the same sizes and weight
   - no screen scrolls sideways or clips text at 320, 375, 768, 1024 and 1440
-- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once, like the Notifications toggles. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
+- **Saved on the account** (`profiles.display_preferences`, `spec/api.md` §5.2), so it follows the student to every device. The switch saves at once. If the save fails, the switch goes back and shows the API's message (`spec/api.md` §4).
 - **Before the first screen draws,** the app applies the copy this browser last saved (`compugrade-display`), the sign-in page included. Once the account loads, the account's value replaces that copy. Signing out keeps the copy, so the same person's sign-in page still reads the same way; another account that signs in replaces it. Delete my account removes it.
 - **Planned** (`docs/archive/ACCESSIBILITY_PLAN.md` §2): further options, a dark theme among them, each decided with the owner before it is built.
 - **Files:** `frontend/src/features/settings/components/DisplaySection.jsx`, `frontend/src/hooks/useDisplayPreferences.js`, `frontend/src/index.css` (`data-reading`), `frontend/src/app/main.jsx` (applies the saved copy)
@@ -623,8 +659,8 @@ of the current semester with its grade, status and **Open**. The next step is th
 5. Every subject is closed: "You're all done for this semester!" It opens My Subjects.
 6. Otherwise: "You're doing well! See what you need for your goal." It opens My Goal.
 
-A class invitation (F4) shows above the next step: "Your teacher invited you to &lt;subject&gt;.", with
-**Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
+A class invitation or a parent's request (F4) shows above the next step; an invitation says "Your
+teacher invited you to &lt;subject&gt;.", with **Look at it**. "Confirm your email" (F1) shows there instead until the email is confirmed.
 
 **My Subjects** (`/student/subject`): the same cards, each with **More**, which holds Remove, or Leave
 for a professor's class (F5).
@@ -646,7 +682,7 @@ for a professor's class (F5).
   teacher". The others have a box and **Save my score**, which answers "Score saved!". Leaving the
   box saves too (F8).
 - **Ask my teacher** on a teacher's task is F28, with its form, evidence and statuses.
-- **More** holds attendance, changed scores and adding an own task.
+- **More** holds attendance, changed scores and adding an own task, with its score if they have it (F8).
 - **Under review:** "Your final grade is ready to check", the date if there is one, and each task to
   check: "Your teacher has 15. You wrote 18." or "Your teacher has no score. You wrote 18." Where
   the points come from is under More. **Finalized:** "Final grade" with a lock. A closed subject says
@@ -698,3 +734,30 @@ The answer says "Saving your goal…", then "Your goal is saved."
 - Answers describe only what the app does. The CSV export that the old pop-up promised isn't
   mentioned.
 - **Files:** `frontend/src/pages/{Help,SimpleHelp}.jsx`, `frontend/src/features/help/`
+
+### F31. Privacy Notice and consent — [BUILT] (T-JM-128)
+
+- **`/privacy`** shows the Privacy Notice (`spec/privacy-notice.md`) to everyone, signed in or not.
+- **Registering:** a box, not ticked in advance, "I have read the Privacy Notice and agree to it."
+  Without it: "Read the Privacy Notice and tick this box to continue." A student first answers "How old
+  are you?" with **18 or older** or **Under 18**; without an answer: "Choose one." Under 18, **Your
+  parent's or guardian's email** takes the box's place. The student's own email isn't accepted: "Use
+  your parent's or guardian's own email, not yours." Where the site can't send emails: "This site can't
+  send emails, so it can't ask your parent or guardian."
+- **Waiting:** every address shows "Waiting for your parent or guardian", with the email the link went
+  to, until when it works, **Send again**, **Use another email**, Download account data, Delete my
+  account and Log Out. It opens by itself once they agree, or with a reload.
+- **The email** ("A student needs your agreement") has no name, because the student typed it.
+- **`/consent`,** from the link, works without an account. It shows the student's name, a short version
+  of the notice and the notice itself, and asks for **Your full name**, **Your relationship to the
+  student** and the box "I am this student's parent or legal guardian, and I agree to the Privacy Notice
+  for them." Then **I agree** or **I don't agree**, which asks once more. After agreeing, the same link
+  shows when, with **Take back my agreement**. An old or used link: "This link doesn't work any more.
+  Ask the student to send a new one."
+- **After a refusal,** an account used before shows "Your parent or guardian didn't agree", the day it
+  will be deleted, and **Ask again**.
+- **An account made before this** shows "Before you continue" once, with the same questions as
+  registering. Its records stay.
+- **I'm 18 now** in Settings shows the notice and the box. Then the student's own agreement counts, and
+  the parent's link stops working.
+- A change to the notice that matters gets a new version, and everyone is asked again.

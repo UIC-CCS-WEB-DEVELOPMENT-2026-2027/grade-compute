@@ -1,40 +1,45 @@
-// The Notifications section of Settings. The switches change for this visit
-// only; they aren't saved (docs/AUDIT.md B3). The state stays in
-// GlobalSettings, so it lives on while another section is open.
+// A parent's Notifications in Settings (F14, spec/roles/parent.md §8): the weekly
+// email, saved at once, and why nothing comes: an email that isn't confirmed yet, or the
+// linked students who haven't agreed to it.
+import { LoadError } from "@/components/LoadError";
+import { useApiData } from "@/hooks/useApiData";
+import { useNeedsEmail } from "@/hooks/useNeedsEmail";
+import { fetchParentLinks } from "@/services/profile";
 import { SettingSwitchRow } from "./SettingSwitchRow";
 
-const ROWS = [
-    {
-        key: "email",
-        title: "Email notifications",
-        description: "Receive important updates through email.",
-    },
-    {
-        key: "system",
-        title: "Important system notifications",
-        description: "Platform alerts for deadlines, outages, and account changes.",
-    },
-    {
-        key: "assignments",
-        title: "Assignment and grade notifications",
-        description: "Get reminded when tasks are graded or submitted.",
-    },
-];
+const NAMES = new Intl.ListFormat("en", { type: "conjunction" });
 
-// notifications: { email, system, assignments } booleans.
-// onToggle(key): flips one of them.
-export function NotificationsSection({ notifications, onToggle }) {
+// weeklyEmail: whether the parent has it on. onToggle(): flips it.
+export function NotificationsSection({ weeklyEmail, onToggle }) {
+    const needsEmail = useNeedsEmail();
+    const links = useApiData(["parent-links"], (signal) => fetchParentLinks({ signal }));
+    const without = (links.data ?? []).filter(
+        (link) => link.status === "approved" && !link.weeklyEmail,
+    );
+
     return (
-        <div className="flex flex-col">
-            {ROWS.map(({ key, title, description }) => (
-                <SettingSwitchRow
-                    key={key}
-                    title={title}
-                    description={description}
-                    checked={notifications[key]}
-                    onToggle={() => onToggle(key)}
-                />
-            ))}
+        <div className="flex flex-col gap-4">
+            <SettingSwitchRow
+                title="Weekly email about new scores"
+                description="At most one email a week. It has no names or grades."
+                checked={weeklyEmail}
+                onToggle={onToggle}
+            />
+            {needsEmail && (
+                <p className="m-0 type-small text-foreground">
+                    To get these emails, confirm your email first, under Account.
+                </p>
+            )}
+            {links.error && !links.data && (
+                <LoadError what="Your students" error={links.error} onRetry={links.reload} />
+            )}
+            {without.length > 0 && (
+                <p className="m-0 type-small wrap-anywhere text-foreground">
+                    {NAMES.format(without.map((link) => link.student.name))}{" "}
+                    {without.length === 1 ? "hasn't" : "haven't"} agreed to this email. Students
+                    turn it on in their own Settings, under Parents and guardians.
+                </p>
+            )}
         </div>
     );
 }

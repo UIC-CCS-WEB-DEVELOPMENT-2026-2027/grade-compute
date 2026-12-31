@@ -19,8 +19,8 @@ The format is in [`README.md`](README.md), and how to write a task in
 - **Expected result** is for the reviewer only. The panel never shows it.
 - A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
   those roles are added.
-- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117). Their
-  numbers aren't used again.
+- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117), and QA-42 with
+  the notification switches (T-JM-192). Their numbers aren't used again.
 
 ## QA-1 · Create your student account
 
@@ -29,17 +29,17 @@ The format is in [`README.md`](README.md), and how to write a task in
 
 ### Goal
 
-You can sign in to CompUGrade as a student with your QA student email (yourlastname.student@qa.test) and a password you chose. Use a made-up full name, not your real one.
+You can sign in to CompUGrade as a student with your QA student email (yourlastname.student@qa.test) and a password you chose. Use a made-up full name, not your real one. The made-up student is 18 or older.
 
 ### Steps
 
 1. Open the test site.
-2. Register a new account as a student, with your QA student email, a made-up full name and a password of your own.
+2. Register a new account as a student who is 18 or older, with your QA student email, a made-up full name and a password of your own. Read what you're asked to agree to first.
 3. Sign out, then sign in again with the same email and password.
 
 ### Expected result (reviewer only)
 
-The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. It also asks "How old are you?" ("Choose one." when it's left out) and for the box "I have read the Privacy Notice and agree to it." ("Read the Privacy Notice and tick this box to continue."); the notice opens in a new tab, so nothing typed is lost. A student who chose Under 18 waits for a parent's agreement instead (QA-71): with a qa.test account that needs a reset to `start`.
 
 ## QA-2 · Complete your student details
 
@@ -359,7 +359,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, this seme
 
 ### Expected result (reviewer only)
 
-The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A professor isn't asked their age, only to agree to the Privacy Notice.
 
 ## QA-17 · A second section
 
@@ -796,7 +796,7 @@ One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lower
 
 ### Goal
 
-Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Each of your accounts shows the link.
+Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Your parent can see your grades, and gets no emails about them. Each of your accounts shows the link.
 
 ### Parts
 
@@ -807,13 +807,13 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 ### Steps
 
 1. Register your parent account as Rosa Villanueva with your QA parent email.
-2. As your parent, ask to be linked to your student as Mother. There are two ways: a link code from the student, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
-3. If your student is asked to allow the request, allow it.
+2. As your parent, ask to be linked to your student as Mother. There are two ways: a link your student makes, which also has a QR code and a code to type, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
+3. If your student is asked to allow the request, allow it. When you're asked what your parent can get, choose the answer without emails.
 4. Check the link as your student and as your parent.
 
 ### Expected result (reviewer only)
 
-The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). A link code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). The student makes the link in Settings, Account, Parents and guardians ("Create a link"): it shows once, as a QR code, a link and a code. Opened signed out, it shows Create Account with Parent chosen; once the parent is signed in, Students opens with the code filled in and only Relationship left to type. The code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. Until then the student's Dashboard and My Subjects show the request too, with Review. Before the link is made, or before Allow, the student is asked "What can this parent get?", with nothing chosen: "Grades, and a weekly email when there are new scores" or "Grades only" ("Choose what this parent can get." without an answer). With "Grades only" the parent isn't told about any emails, and the student's Weekly email switch beside the parent is off. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A parent isn't asked their age, only to agree to the Privacy Notice.
 
 ## QA-40 · Keep your account safe
 
@@ -835,26 +835,6 @@ Your student account has a new password of your choosing, and it is signed in on
 ### Expected result (reviewer only)
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
-
-## QA-42 · Choose what CompUGrade tells you
-
-- Roles: student
-- Starts from: parent-link
-
-### Goal
-
-Your student account sends you no email notifications, but still tells you about new grades.
-
-### Steps
-
-1. Sign in as your student.
-2. Find your notification choices.
-3. Turn email notifications off and keep grade notifications on.
-4. Leave and come back to check that they were kept.
-
-### Expected result (reviewer only)
-
-The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
 ## QA-43 · Finals quizzes and activities
 
@@ -1470,3 +1450,53 @@ You know what a new professor and a new parent have to wait with until they conf
 ### Expected result (reviewer only)
 
 Neither QA account shows "Confirm your email": every qa.test email counts as confirmed. The spare professor sees it above their classes and in place of the new class's form: "You need it to create a class, invite students, make a new class code and use your school's professor code." If the test site has a professor code, registering says "Have a professor code from your school? Confirm your email, then add the code in Settings." The spare parent sees "You need it to link a student." in place of the form. No code was asked for, so no email went to example.com. The spare professor stays, with made-up data only; deleting isn't offered to professors.
+
+## QA-71 · A student under 18
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+You know how a student under 18 gets into CompUGrade, and what their parent is asked. You made a spare student account for someone under 18, with a made-up name and email (yourlastname.minor@example.com), and gave an email of your own as the parent's (with Gmail, add +qa71 before the @). As the parent, you agreed as Elena Villanueva, the Mother, and later took it back. Then you deleted the spare account.
+
+### Steps
+
+1. Sign out, and register the spare student account as someone under 18, with your own email as the parent's.
+2. Read what the student can do while they wait.
+3. Find the email the parent got. Look in your spam folder too. Open what it links to in another browser, or in a private window.
+4. Read what the parent is asked, then agree as Elena Villanueva, the student's Mother.
+5. Go back to the student, and check that their account is open. Find where it says that a parent agreed for them.
+6. As the parent, open the email's link again, and take your agreement back.
+7. As the student, read what happens to the account now.
+8. Delete the spare account, confirming with its password.
+
+### Expected result (reviewer only)
+
+After "Under 18" the form asks for the parent's or guardian's email instead of the box. The account is made, but every address shows "Waiting for your parent or guardian", with the email it went to, the date the link stops working (14 days on), Send again and Use another email; downloading the data, deleting the account and logging out still work. The email's subject is "A student needs your agreement"; it names no student. Its link opens "A student needs your agreement" with the student's name, the notice in short and in full, and asks for a full name, a relationship and a box. After "I agree" it says "Thank you", and the student's account opens by itself within half a minute, or as soon as the tester comes back to it. Settings' Account says under Privacy "Your parent or guardian agreed to the Privacy Notice for you.", with "I'm 18 now" for later; it doesn't repeat the parent's name. The same link then says "Your agreement" and can take it back. After that the student sees "Your parent or guardian didn't agree", with the date the account is deleted, 30 days on, and can ask again. Deleting works from there with the password. The spare account never belonged to the tester, so it had no QA task panel. If the account was refused before anyone agreed, it is deleted at once and signing in says "The email or password is incorrect."
+
+## QA-72 · An email when there are new scores
+
+- Roles: student, parent
+- Starts from: short-course-goal
+
+### Goal
+
+Your parent gets at most one email a week when you have new official scores, because your student agreed to it. Your parent knows how to stop these emails and get them back. In the end they are on for both of you.
+
+### Parts
+
+1. As your parent: find out whether you get an email when your student has new scores, and why.
+2. As your student: let your parent get the weekly email.
+3. As your parent: check that it is on now, stop the emails, then turn them on again.
+
+### Steps
+
+1. As your parent, find where you choose which emails you get. Read what it says about your student.
+2. As your student, find who follows your grades, and let your parent get the weekly email.
+3. As your parent, look at the same place again. What changed?
+4. As your parent, turn the emails off, leave and come back to check that this was kept, then turn them on again.
+
+### Expected result (reviewer only)
+
+The parent's Settings has Notifications, with one switch, "Weekly email about new scores", which is on from the start; under it, "<the student's name> hasn't agreed to this email. Students turn it on in their own Settings, under Parents and guardians." The student's Settings, Account, Parents and guardians has a Weekly email switch beside the linked parent; it saves at once. After that the parent's line about the student is gone. The parent's switch saves at once, says Off, is still off after leaving, and is on again in the end. The student and a professor have no Notifications in Settings. The emails themselves never reach a qa.test address. A reviewer with the test inbox (`docs/qa/SETUP.md`) can find one there, at most one every 7 days and only after a new official score: "New scores in CompUGrade", with no name, subject or grade, "See the scores" and "Stop these emails", which asks "Stop the weekly emails?" without signing in.
