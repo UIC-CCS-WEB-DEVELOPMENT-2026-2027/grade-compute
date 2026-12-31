@@ -2,6 +2,8 @@
 // asks the API. They use the API's words (spec/api.md §4), so a message
 // reads the same whichever caught it. Only the API knows the most common
 // passwords. Pure functions.
+import { getEmailError } from "@/lib/email";
+
 export const PASSWORD_REQUIREMENTS = [
     { label: "At least 8 characters", test: (value) => value.length >= 8 },
     { label: "Special character", test: (value) => /[^A-Za-z0-9\s]/.test(value) },
@@ -20,12 +22,6 @@ export const VIEW_CHOICES = [
     { value: "standard", label: "Standard", line: "Charts and every detail" },
     { value: "simple", label: "Simple", line: "Bigger text, one thing at a time" },
 ];
-
-export function getEmailError(email) {
-    if (!email.trim()) return "Email is required.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Enter a valid email address.";
-    return "";
-}
 
 // The errors of a new password typed twice: { password, confirmPassword }, or {}.
 export function getNewPasswordErrors(password, confirmPassword) {

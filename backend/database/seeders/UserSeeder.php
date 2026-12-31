@@ -3,13 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Support\PrivacyConsent;
 use Illuminate\Database\Seeder;
 
 /**
  * db.json's student and professor, and a parent to try the portal. Every account gets
- * the demo password `password123` and a confirmed email (T-JM-177), and the professor
- * is verified (T-JM-171).
- * `privacy_accepted_at` stays empty, as for every account made before T-JM-48.
+ * the demo password `password123` and a confirmed email (T-JM-177), and counts as having
+ * agreed to the Privacy Notice (T-JM-128). The professor is verified (T-JM-171).
  */
 class UserSeeder extends Seeder
 {
@@ -50,7 +50,7 @@ class UserSeeder extends Seeder
             'role' => $role,
             'status' => 'active',
         ]);
-        $user->forceFill(['email_verified_at' => now()])->save();
+        $user->forceFill(['email_verified_at' => now(), ...PrivacyConsent::agreement()])->save();
 
         return $user;
     }

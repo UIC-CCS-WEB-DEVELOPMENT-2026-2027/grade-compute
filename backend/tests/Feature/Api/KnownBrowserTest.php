@@ -47,6 +47,7 @@ it('still signs in from a browser that did before, while other browsers use up t
 it('knows the browser an account was registered in', function () {
     $answer = $this->postJson('/api/register', [
         'name' => 'Ben Cruz', 'email' => 'Ben@student.edu', 'password' => 'Maroon#123', 'passwordConfirmation' => 'Maroon#123', 'role' => 'student',
+        'isMinor' => false, 'privacyAccepted' => true,
     ])->assertCreated();
     foreach (range(1, 20) as $n) {
         ($this->signIn)($n, null, 'Wrong#123', 'ben@student.edu')->assertUnprocessable();

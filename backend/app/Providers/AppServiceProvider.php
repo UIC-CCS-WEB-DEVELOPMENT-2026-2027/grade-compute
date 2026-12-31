@@ -118,6 +118,10 @@ class AppServiceProvider extends ServiceProvider
             ...self::emailsPerAddress($request->input('email')),
         ]);
         RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // A parent's or guardian's link (T-JM-128). Its emails are counted by ParentConsent.
+        RateLimiter::for('parent-consent', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // "Stop these emails", from an email (T-JM-196).
+        RateLimiter::for('stop-emails', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         // Shared by changing the password, deleting the account and correcting its email:
         // each checks it.
         RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)

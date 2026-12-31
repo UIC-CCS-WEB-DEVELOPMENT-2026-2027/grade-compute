@@ -19,6 +19,8 @@
 //   another one is signed in by now, the API saves nothing and answers 409,
 //   and the handler registered with onAccountChanged shows that account
 //   (spec/api.md §6, T-JM-166).
+// - 403 for want of consent calls the handler registered with onConsentNeeded, which
+//   reads the account again, so the screen that asks shows (F31, T-JM-128).
 // - A refusal of a request sent before a newer sign-in or sign-out says
 //   nothing about the account now on screen, so it calls no handler. Only a
 //   save refused for another account does (isLate): the user still has to know.
@@ -30,7 +32,7 @@ import {
     startWrite,
     wasWriteCutOff,
 } from "@/services/apiCache";
-import { ACCOUNT_CHANGED } from "@/services/apiErrors";
+import { ACCOUNT_CHANGED, CONSENT_NEEDED } from "@/services/apiErrors";
 
 const API_TIMEOUT_MS = 20_000;
 const WAKING_TIMEOUT_MS = 90_000;
@@ -58,6 +60,7 @@ let lastAnswerAt = null;
 let csrfReady = false;
 let sessionExpiredHandler = null;
 let accountChangedHandler = null;
+let consentNeededHandler = null;
 // The account this tab shows, and how often that changed.
 let account = { id: null, changes: 0 };
 
@@ -89,10 +92,27 @@ export function onAccountChanged(handler) {
     accountChangedHandler = handler;
 }
 
+// handler() runs when the API refused a request because nobody has agreed to the
+// Privacy Notice for the account, or took it back.
+export function onConsentNeeded(handler) {
+    consentNeededHandler = handler;
+}
+
 // The account this tab shows from now on (its id), or null for none
 // (services/auth.js).
 export function setAccount(id) {
     if (id !== account.id) account = { id, changes: account.changes + 1 };
+}
+
+// Sends a write that needs no session (send returns its request) once more after a 419,
+// which only says that the CSRF token expired: the second try fetches a new one.
+export async function sendWithNewToken(send) {
+    try {
+        return await send();
+    } catch (error) {
+        if (error.response?.status !== 419) throw error;
+        return send();
+    }
 }
 
 // Called as soon as the sign-in page opens, so a sleeping host starts waking
@@ -168,6 +188,9 @@ api.interceptors.response.use(
             // A 419 means the CSRF token expired with the session.
             csrfReady = false;
             if (!config.skipSessionRedirect && isForThisAccount) sessionExpiredHandler?.();
+        }
+        if (status === 403 && error.response.data?.message === CONSENT_NEEDED && isForThisAccount) {
+            consentNeededHandler?.();
         }
         if (status === 409 && error.response.data?.message === ACCOUNT_CHANGED) {
             accountChangedHandler?.({ isWrite: !isRead(config), isLate: !isForThisAccount });

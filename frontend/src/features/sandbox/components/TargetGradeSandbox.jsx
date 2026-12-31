@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { useTermPlanSaver } from "@/features/sandbox/hooks/useTermPlanSaver";
+import { CoursePlan } from "./CoursePlan";
 import { DraftScores } from "./DraftScores";
 import { SandboxCriteriaTable } from "./SandboxCriteriaTable";
 import { SandboxResult } from "./SandboxResult";
@@ -68,7 +69,8 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
     // The message a wrong draft-score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
 
-    const termLabel = getTermLabel(termKey, getClassTerms(enrolment?.class?.gradingPeriods));
+    const terms = getClassTerms(enrolment?.class?.gradingPeriods);
+    const termLabel = getTermLabel(termKey, terms);
     const studentRecord = enrolment;
     const rule = enrolment?.rule;
 
@@ -128,6 +130,13 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
         setTargetError("");
         setTargetInput(null);
         saveSettings({ sandboxDesiredFinalGrade: value });
+    }
+
+    // The grade the whole-course plan needs, as this term's target.
+    function takeCourseTarget(grade) {
+        setTargetError("");
+        setTargetInput(null);
+        saveSettings({ sandboxDesiredFinalGrade: grade });
     }
 
     // Stores a draft for the task. The real self-reported score is untouched.
@@ -366,6 +375,24 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                             </CardContent>
                         </Card>
                     </section>
+
+                    {/* Every term together, for the course's final grade */}
+                    {terms.length > 1 && (
+                        <section aria-labelledby="sandbox-course">
+                            <Card className="gap-0">
+                                <CardContent>
+                                    <SandboxStep id="sandbox-course">Whole course</SandboxStep>
+                                    <CoursePlan
+                                        enrolment={enrolment}
+                                        terms={terms}
+                                        termKey={termKey}
+                                        target={target}
+                                        onUseTarget={takeCourseTarget}
+                                    />
+                                </CardContent>
+                            </Card>
+                        </section>
+                    )}
                 </div>
             </div>
         </div>

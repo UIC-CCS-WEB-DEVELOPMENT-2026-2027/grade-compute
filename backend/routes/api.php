@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\Parent\StudentEnrolmentController;
+use App\Http\Controllers\Parent\WeeklyEmailController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
@@ -51,16 +53,26 @@ Route::middleware(EnsureFromOwnSite::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:forgot-password');
     Route::post('/reset-password', [PasswordResetController::class, 'save'])->middleware('throttle:reset-password');
+    // A parent's or guardian's answer, from the link they got by email (T-JM-128)
+    Route::middleware('throttle:parent-consent')->group(function () {
+        Route::post('/consent/check', [ConsentController::class, 'check']);
+        Route::post('/consent/agree', [ConsentController::class, 'agreeAsParent'])->name('consent.agree');
+        Route::post('/consent/refuse', [ConsentController::class, 'refuseAsParent']);
+    });
+    // "Stop these emails", from a parent's weekly email (§5.7, T-JM-196)
+    Route::post('/parent-emails/stop', [WeeklyEmailController::class, 'stop'])->middleware('throttle:stop-emails');
 });
 
 Route::get('/register/options', [VerificationController::class, 'options']);
 
 // Signed in, as the account the tab shows (EnsureSameAccount) and with a usable
 // account (spec/api.md §2). An account that must change its password can only reach
-// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
+// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names, and one without consent
+// those of WITHOUT_CONSENT.
 Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
+    Route::post('/user/consent', [ConsentController::class, 'store'])->name('user.consent');
     Route::post('/user/verification', [VerificationController::class, 'store'])
         ->middleware(['role:professor', 'confirmed', 'throttle:professor-code']);
     Route::post('/user/email-code', [EmailCodeController::class, 'send'])
@@ -80,9 +92,9 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::delete('/sessions', [SessionController::class, 'destroyOthers']);
     Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
-    Route::get('/user/export', [AccountController::class, 'export']);
+    Route::get('/user/export', [AccountController::class, 'export'])->name('user.export');
     Route::delete('/user', [AccountController::class, 'destroy'])
-        ->middleware(['role:student,parent', 'throttle:password']);
+        ->name('user.destroy')->middleware(['role:student,parent', 'throttle:password']);
 
     // Settings: guardian details and the student's side of parent links (§5.2, §5.7)
     Route::middleware('role:student')->group(function () {
@@ -93,6 +105,7 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store'])->middleware('confirmed');
         Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow'])
             ->middleware('confirmed')->whereNumber('parentLink');
+        Route::patch('/parent-links/{parentLink}', [ParentLinkController::class, 'update'])->whereNumber('parentLink');
         Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline'])->whereNumber('parentLink');
     });
     Route::post('/parent-links', [ParentLinkController::class, 'store'])
@@ -127,6 +140,7 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
 
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
+        Route::patch('/enrolments/{enrolment}/rule', [EnrolmentController::class, 'changeRule'])->whereNumber('enrolment');
         Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store'])->whereNumber('enrolment');
         Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index'])->whereNumber('enrolment');
         Route::get('/enrolments/{enrolment}/attendance', [AttendanceController::class, 'mine'])->whereNumber('enrolment');
