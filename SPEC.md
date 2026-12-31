@@ -541,12 +541,6 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
 - **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).
 - **2026-12-31:** F7, `spec/api.md` §5.4 and §6, and `spec/data-model.md` §5: a student moves their own subject to another rule and chooses where its tasks count (T-JM-191, owner approved).
-- **2026-12-31:** `spec/roles/professor.md` §11: the class record draws only what's in view, with a plainer look (T-JM-200, owner approved).
-- **2026-12-31:** `spec/roles/professor.md` §5 and §11: the toolbar and cell bar become one bar that can be hidden, and the reason moves to the status bar (T-JM-201, owner approved).
-- **2026-12-31:** `spec/roles/professor.md` §11: the fill corner, Cut, Find a student, and scrolling while dragging (T-JM-202, owner approved).
-- **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
-- **2026-12-31:** `spec/roles/professor.md` §11: Alt+Down opens a heading's menu (T-JM-212, owner approved).
-- **2026-12-31:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).
 - **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
 - **2026-12-31:** `spec/privacy-notice.md`: the notice says who runs CompUGrade and where to write (T-JM-128, owner approved).
 - **2026-12-31:** `spec/api.md` §3 and §5.1, `spec/data-model.md` §5 and `spec/privacy-notice.md`: the limit per IP address, the day an account is deleted, the 409 answers, and how long an account nobody agreed to is kept (T-JM-128, owner approved).
@@ -554,4 +548,10 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** `spec/privacy-notice.md`: who runs CompUGrade, until the school and the data protection officer have answered (T-JM-128, owner approved).
 - **2026-12-31:** §6, §8, `spec/roles/parent.md` §6, §7 and a new §8, F1 and F14 (`spec/features.md`), `spec/api.md` §3 and §5.7, and `spec/data-model.md` §5: a parent gets one email a week when there are new official scores, if the student agrees (T-JM-196, owner approved).
 - **2026-12-31:** §2, `spec/data-model.md` §5, `spec/roles/parent.md` §8 and `spec/roles/professor.md` §14: only the current semester's scores send the weekly email, and lines the email made out of date (T-JM-196, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: the class record draws only what's in view, with a plainer look (T-JM-200, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §5 and §11: the toolbar and cell bar become one bar that can be hidden, and the reason moves to the status bar (T-JM-201, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: the fill corner, Cut, Find a student, and scrolling while dragging (T-JM-202, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: Alt+Down opens a heading's menu (T-JM-212, owner approved).
+- **2026-12-31:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).
 - **2026-12-31:** F2, F3, F5, F7 to F9, F12, F27 to F29, §10 D3, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).
