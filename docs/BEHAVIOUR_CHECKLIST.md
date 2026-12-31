@@ -166,8 +166,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | H4 | Type 101, -1, abc or 0100 into a /100 task | What was typed stays in the box, marked invalid: "Enter a score between 0 and 100." Leaving the box saves nothing (not the 10 of 101 either) and brings the saved score back |
 | H5 | AT 2 (/50): type 50.5 | Refused the same way: scores are whole numbers. "Enter a score between 0 and 50." |
 | H6 | Clear AT 2 and blur | The score is cleared. The expected grade changes |
-| H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits |
-| H8 | Add "Recitation", max 25, criterion AT | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
+| H7 | "+ Add Custom Task": submit empty, then name it without a max score, then type "2.5" in max score | "Please enter a task name." / "Please enter a whole-number maximum score greater than zero." The max score box only accepts digits. With max 25, "26" or "12.5" as your score: "Enter a score between 0 and 25.", and nothing is saved |
+| H8 | Add "Recitation", max 25, criterion AT, no score, and Save | It appears under Classwork › AT with the "Custom Addition" tag. The form closes. It counts in the expected grade only |
+| H8a | Add "Seatwork 1", max 20, your score 15, and Save and add another. Then "Seatwork 2" the same way, and Save | Each task shows with its score, and the expected grade follows. After the first the form stays open on the same criterion, empty, with the focus in the name; Save closes it |
 | H9 | Cancel in the add-task form | The form closes and its fields clear |
 | H10 | "View Complete Official Grade Breakdown" | Lists the professor's tasks per criterion with "Recorded by professor" / "Awaiting professor score" and "… of term grade" |
 | H11 | On GE101 (your own rule), change the rule so a criterion with tasks is deleted, then reopen | "N task(s) from criteria that are no longer in this subject's grading rule … hidden and not counted." |
@@ -383,7 +384,7 @@ column, big buttons, and nothing to scroll sideways.
 | T8 | My scores: AT 1, then type 80 in TLA 1 and press Save my score | AT 1 is locked, "From your teacher". TLA 1: "Score saved!" once, and "Grade with my scores" shows when it differs from the teacher's grade. Kept after a reload |
 | T9 | Type `abc`, or a score over the maximum | A message at the box, and nothing wrong is saved |
 | T10 | Ask my teacher on AT 1 or TLA 1 | The same form, evidence and statuses as S1 to S3. AT 2, Ysa's own task, doesn't have it |
-| T11 | More | Attendance, changed scores and Add my own task. A task added there shows in My scores |
+| T11 | More | Attendance, changed scores and Add my own task, which also takes your score, if you have it. A task added there shows in My scores, with that score. Save and add another keeps the form open |
 | T12 | My Goal: choose IT101, then 85, then Another number | "What grade do you want?" offers 75, 80, 85 and 90. The answer is one sentence with the number needed, and each task still open shows its own number ("18 out of 20"). "Your goal is saved." |
 | T13 | Turn Simple view off and open IT101 | The target is the goal chosen in T12. The sandbox's own target, draft scores and expected percentages are as they were |
 | T14 | **(setup)** The class under review, then finalized (section S) | "Your final grade is ready to check" with the date and each task to check; then "Final grade" with a lock, and nothing to type. My Goal doesn't list the subject |

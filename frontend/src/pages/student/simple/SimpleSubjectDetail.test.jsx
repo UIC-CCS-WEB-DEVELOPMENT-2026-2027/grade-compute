@@ -708,7 +708,7 @@ describe("More", () => {
         fireEvent.change(screen.getByLabelText("What is the highest score?"), {
             target: { value: "20" },
         });
-        fireEvent.click(screen.getByRole("button", { name: "Add my task" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
         expect(await screen.findByRole("heading", { level: 4, name: "Reading" })).toBeTruthy();
         expect(server.callsTo("POST", "/enrolments/7/tasks")[0].body).toEqual({
             term: "prelim",
@@ -716,6 +716,45 @@ describe("More", () => {
             title: "Reading",
             maxScore: 20,
         });
+    });
+
+    it("adds it with its score, which stays to save again if only the score fails (F8)", async () => {
+        let fail = true;
+        const reading = (score) => task(90, "Reading", null, score, { isCustomTask: true });
+        let stored = makeSubject({ prelim: QUIZZES });
+        const keep = (added) => {
+            stored = makeSubject({ prelim: { Q: [...QUIZZES.Q, added] } });
+            return { data: added };
+        };
+        const { server } = await renderPage(stored, {
+            routes: {
+                "GET /enrolments/:id": () => ({ data: stored }),
+                "POST /enrolments/:id/tasks": () => ({ status: 201, data: keep(reading(null)) }),
+                "PUT /enrolments/:id/scores/:taskId": () =>
+                    fail ? NETWORK_ERROR : keep(reading(15)),
+            },
+        });
+        openMore();
+        fireEvent.click(await screen.findByRole("button", { name: "Add my own task" }));
+        const fill = (label, value) =>
+            fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        fill("What is it called?", "Reading");
+        fill("What is the highest score?", "20");
+        fill("What is your score? (optional)", "15");
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        await screen.findByRole("heading", { level: 4, name: "Reading" });
+        expect(await within(row("Reading")).findByText(/can't be reached/)).toBeTruthy();
+        expect(box("Reading").value).toBe("15");
+
+        fail = false;
+        await press(
+            within(row("Reading")).getByRole("button", { name: /Try again/ }),
+            box("Reading"),
+        );
+        expect(puts(server).at(-1).body).toEqual({ studentReportedScore: "15" });
+        expect(server.callsTo("POST", "/enrolments/7/tasks")).toHaveLength(1);
+        expect(within(row("Reading")).queryByText(/can't be reached/)).toBeNull();
     });
 });
 

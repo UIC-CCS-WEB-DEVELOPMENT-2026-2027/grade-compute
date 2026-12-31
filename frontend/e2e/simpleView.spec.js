@@ -37,7 +37,7 @@ test("a subject, a score and a goal in Simple view, then in Standard", async ({ 
     await page.getByRole("button", { name: "Add my own task" }).first().click();
     await page.getByLabel("What is it called?").fill("Seatwork");
     await page.getByLabel("What is the highest score?").fill("20");
-    await page.getByRole("button", { name: "Add my task" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     const score = page.getByRole("textbox", { name: /Seatwork/ });
     await score.fill("16");
     await page.getByRole("button", { name: /Save my score/ }).click();
