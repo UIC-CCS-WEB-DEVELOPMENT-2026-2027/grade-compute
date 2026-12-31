@@ -519,3 +519,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** F2, F7, F9: without a term in the address, Subject Detail, the sandbox and the Dashboard's grade history open on the last term that has a score (T-JM-188, owner approved).
 - **2026-12-31:** F8, F29: a custom task can be added with its score, and Save and add another keeps the form open (T-JM-189, owner approved).
 - **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
+- **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).

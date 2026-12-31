@@ -89,6 +89,18 @@ way. Those sections describe the Standard view.
 ### F2. Student Hub (`/student/dashboard`) — [BUILT]
 
 - current-semester badge, with the semester the API works out in Manila time
+- **Your next step** (T-JM-190): one card above the grade history, with one thing to do and one button. It shows the first that applies, in Simple view's order (F29):
+
+  | When | Says | Button |
+  | --- | --- | --- |
+  | No subjects | "Add your first subject." | Add subject |
+  | A final grade is under review (F27) | "Check your final grade in &lt;code&gt;." | Open &lt;code&gt; |
+  | A subject that isn't closed is below passing, the lowest first | "&lt;code&gt; is below passing. See what you need." | Open the sandbox (that subject's) |
+  | No subject has a score | "Add your first score." | Open &lt;code&gt; |
+  | Every subject is closed | "Every subject this semester is closed." | My Subjects |
+  | Otherwise | "Plan the grade you want." | Target Grade Sandbox (its subject picker) |
+
+  "Below passing" is the status in the subjects table, from the expected grade, so the card and the table always agree. Simple view uses the grade it shows instead (F29).
 - all-subjects grade-history chart: term switch, starting on the last term that has a score in any of the subjects, subject chips, and clicking a point opens that task
 - enrolled-subjects table for the current semester: filter, search, add subject. Each row shows code, name, professor ("Awaiting assignment" if there is none), official grade, expected grade and status
 - Once a professor releases the final grades, or the semester has passed, F27 says what changes here.
