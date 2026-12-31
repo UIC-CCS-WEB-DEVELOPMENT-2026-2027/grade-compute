@@ -1,7 +1,7 @@
 # Proposal: Excel and Google Sheets files in the class record
 
 Draft written on 2026-12-31 for the owner to review, and updated the same day with the owner's
-answers to three of its four questions. It follows `class-record-upgrade.md`.
+answers to its four questions (§11). It follows `class-record-upgrade.md`.
 **None of this is the spec, and nothing is built.** Each change to `SPEC.md` or `spec/` goes through
 the protocol in `AGENTS.md` §2.
 
@@ -11,7 +11,7 @@ Marks used below:
 - **[Spec]**: already in `spec/roles/professor.md` §12, which is `[PLANNED]`.
 - **[Proposed]**: a call made while writing this, for the owner to check.
 
-The one question still open is in §11.
+No question is open. What is marked **[Proposed]** is still for the owner to check.
 
 ## 1. Why
 
@@ -39,6 +39,7 @@ file back that looks like the one their department knows.
 
 - a score goes to the wrong student or the wrong task
 - a score is left out and the professor isn't told
+- a saved score is replaced without the professor choosing it
 - students see anything before the professor has checked it and pressed Save
 - a rule made from a file grades differently from that file and nobody is told
 
@@ -113,27 +114,81 @@ Sheets      Prelim  →  Prelim   [change]
 
 Tasks       12 already in your class · 3 new · 8 renamed             [see all]
               AT1 under CO 2   →  AT3   (this file uses AT1 four times)
-Students    36 matched · 2 to check · 4 haven't joined               [see all]
-              "Dela Cruz, Juan P."   →  [Juan Dela Cruz? Choose…]
-Scores      540 new · 6 change a saved score · 2 can't be used       [see all]
-              Ana Santos, TLA.4: 12 is more than its 10 items
+Students    36 matched · 4 haven't joined                            [see all]
+Scores      540 new                                                  [see all]
 Grades      35 of 36 Prelim grades match your file                   [see all]
 
-                                     [Cancel]   [Put in the class record]
+10 conflicts need your choice: 2 students, 8 scores.
+Nothing is changed until you've gone through them.
+
+                                        [Cancel]   [Resolve 10 conflicts]
 ```
 
-3. **Put in the class record.** The tasks and scores appear in the record as **unsaved changes**, just
+3. **Resolve the conflicts**, one at a time (below). A file with none skips this step.
+4. **Put in the class record.** The tasks and scores appear in the record as **unsaved changes**, just
    as if they had been typed. Ctrl+Z takes the whole import back in one step.
-4. **Save**, as always. Students see nothing until then. All of it is saved, or none of it.
+5. **Save**, as always. Students see nothing until then. All of it is saved, or none of it.
 
 Because the last two steps are the record's own, its checks, its change history and its "someone else
 changed this" warning all apply without new rules.
 
-**The grade check [Proposed].** The file holds the grades it worked out itself. CompUGrade works them
+### Resolving conflicts, one at a time
+
+**[Owner]** The professor must know about every conflict and choose how to resolve it. Several conflicts
+come as a queue that says how many are left and helps with each one. The details are **[Proposed]**.
+
+```
+Scores · Conflict 3 of 8 · 5 left after this
+
+Ana Santos · TLA.4 (Prelim), out of 10
+Your file has a different score from the one already saved.
+
+  ┌──────────────────────────────┐  ┌──────────────────────────────┐
+  │ Keep 8                       │  │ Use 9                        │
+  │ Saved in CompUGrade          │  │ In your file                 │
+  │ Changed on Dec 12:           │  │ File last saved on Dec 5     │
+  │ "Rechecked item 4"           │  │                              │
+  │ Prelim grade stays 84.5      │  │ Prelim grade becomes 84.6    │
+  └──────────────────────────────┘  └──────────────────────────────┘
+
+The saved score changed after this file was last saved, so the file may be an old copy.
+
+[Back]   [Decide later]                    [Do the same for the other 3…]
+```
+
+- **Nothing is chosen in advance**, and no choice looks like the recommended one. The line under the
+  choices gives facts, such as which score is newer. It is left out when the file has no saved date.
+- **Every conflict must be resolved** before **Put in the class record** appears. **Decide later** moves
+  one to the end of the queue. **Back** returns to the last one, to change it.
+- **For many alike, Do the same for the other 3…** lists the ones of the same kind first, each with its
+  old and new score, and asks once: "Keep the saved score for these 3?" Without it, an old file with 200 differences would
+  mean 200 presses.
+- **At the end** it says what was chosen: "All 10 resolved. Kept 4 saved scores, used 2 from your file,
+  corrected 2 and matched 2 students." Each one can still be opened and changed.
+- **Leaving early** asks first and changes nothing in the class.
+
+The queue goes tasks, then students, then scores, because each answer decides what comes next. Matching a
+student can bring up new score conflicts, so the number left counts one kind at a time.
+
+| Kind | The conflict | The choices |
+| --- | --- | --- |
+| Tasks | It isn't clear which criterion a group belongs to | Choose the criterion, or leave the group out |
+| Tasks | The number of items differs: 10 in the class, 15 in the file | Keep 10, or Use 15. It says how many saved scores' percentages would change |
+| Tasks | Scores with no number of items | Type the number, or leave the task out |
+| Students | A name is close but not the same, or two students share it | Choose the student, or leave the row out |
+| Scores | The score differs from the saved one | Keep the saved one, or use the file's |
+| Scores | The score can't be used: 12 out of 10, or 7.5 | Type the right score, or leave it out |
+
+Renamed tasks and students who haven't joined need no choice, so they are only listed on the first screen.
+
+### The grade check
+
+**[Proposed]** The file holds the grades it worked out itself. CompUGrade works them
 out again with the class's rule and lists every student whose term grade differs by 0.1 or more. This
 catches a wrong rule, a wrong weight or a misplaced column before anything is saved. It is a warning
 only, and the file's grades are never saved. If the only cause is empty scores (§2), it says that once
-instead of listing every student.
+instead of listing every student. It is shown again once the conflicts are resolved, because they can
+change it.
 
 ## 5. Importing: how things are matched
 
@@ -142,11 +197,11 @@ goes to a class with one period for the whole course. If a sheet's term isn't cl
 picks it. Summary sheets are skipped.
 
 **Columns.** A column is a task when it has a number of items. A column with neither a number of items
-nor scores is skipped, and the preview counts it. A column with scores but no number of items needs a
-number typed in before it can be imported. Computed columns are never read as scores.
+nor scores is skipped, and the preview counts it. A column with scores but no number of items is a
+conflict (§4). Computed columns are never read as scores.
 
 **Criteria.** Headings are matched to the rule's criteria: the CO above the task, then the letters its
-name starts with (TLA, AT). A group that isn't clear has a list to choose from. If the class's rule has
+name starts with (TLA, AT). A group that isn't clear is a conflict (§4). If the class's rule has
 no place for a group, the preview says so and those tasks aren't imported. It then offers **Make a rule
 from this file** (§7). Import never changes the rule by itself.
 
@@ -159,16 +214,15 @@ repeats names, they are renumbered:
   second AT under CO 2 is always the class's second AT under CO 2. Otherwise, adding an AT3 under CO 1
   would push every later number up by one and put scores in the wrong tasks. The new one takes the next
   free name, AT9.
-- A task whose number of items differs from the class's is shown with both numbers. The class's number
-  stays unless the professor chooses the file's.
+- A task whose number of items differs from the class's is a conflict (§4).
 - A task that is in the class but not in the file is left alone. Import never deletes.
 
 **Students.** By name, as pasting by name does today: capitals, commas, extra spaces and word order
 don't count.
 
 - A name that is close but not the same, such as one with a middle initial, is **suggested, never
-  matched by itself**. The professor confirms it.
-- Two students with the same name, in the file or in the class, are always the professor's choice.
+  matched by itself**. It is a conflict (§4).
+- Two students with the same name, in the file or in the class, are a conflict too.
 - **Students who haven't joined can't get scores**, because an account belongs to the student. The
   preview names them. The professor imports the same file again after they join, and only the missing
   scores are added.
@@ -176,11 +230,11 @@ don't count.
 **Scores.**
 
 - An empty cell in the file changes nothing. It never clears a saved score.
-- A score that differs from a saved one is listed as old → new, with **Keep the saved scores** or **Use
-  the file's scores** for the whole import. It starts on **Keep the saved scores**. **[Proposed]**
-- A score that isn't a whole number, is below 0, or is above the number of items isn't imported. Each
-  one is listed. CompUGrade takes whole numbers only, so 7.5 is refused, not rounded.
-- A cell with a formula gives its saved result. A cell showing an error, such as #REF!, isn't imported.
+- A score that differs from a saved one is a conflict (§4). **[Owner]** One that is the same is skipped.
+- A score that isn't a whole number, is below 0, or is above the number of items is a conflict too.
+  CompUGrade takes whole numbers only, so 7.5 is never rounded for the professor.
+- A cell with a formula gives its saved result. A cell showing an error, such as #REF!, can't be used, so
+  it is a conflict as well.
 
 **Attendance** comes after tasks and scores work (§10): the dates, and 0, 0.5 and 1 as present, late and
 absent. A column still headed "Date" is skipped.
@@ -296,6 +350,10 @@ A protected sheet, like the Master's file, isn't locked. It opens normally.
 - **There and back:** export a class, import the file, and nothing changes.
 - **No wrong places:** import a file with its students in another order and a new column in the middle.
   Every score still lands on its own student and task.
+- **Conflicts:** nothing is chosen in advance, the number left is always right, and nothing reaches the
+  record while one is left. "Do the same" changes only the ones it listed.
+- **By keyboard and screen reader:** each new conflict and the number left are read out, and the whole
+  queue works without a mouse. On a phone, the two choices stack.
 - **Rules from files:** each test layout gives the right rule, and a file with a changed weight, a
   dropped lowest score or an unknown function is reported as not matching.
 - **By hand, by the owner:** the exported file opens in Excel and in Google Sheets with no repair
@@ -309,7 +367,7 @@ Each part is its own task and pull request, and is useful by itself.
 
 | # | Part | Needs |
 | --- | --- | --- |
-| 1 | **Import tasks and scores**, with the preview, renumbering and grade check | T-JM-201, for the **⋯** menu |
+| 1 | **Import tasks and scores**, with the preview, the conflict queue, renumbering and grade check | T-JM-201, for the **⋯** menu |
 | 2 | **Make the grading rule from a file**, with its check | Part 1, which reads the file |
 | 3 | **Export**, with formulas | T-JM-201 |
 | 4 | **Import attendance** | Part 1 |
@@ -325,21 +383,12 @@ None of the parts needs a database change.
 `spec/features.md` F10, `spec/grading-rules.md` §4 and `SPEC.md` §2. §12 now names PhpSpreadsheet and
 reading on the server, which would change.
 
-## 11. The question still open
+## 11. The owner's answers
 
-**A file's score differs from one already saved. Which one is selected at first?**
+All on 2026-12-31 **[Owner]**:
 
-An example: Ana has 8 saved for Quiz 1, and she can already see it. The professor imports a file that
-says 9. The preview shows "Quiz 1: 8 → 9" with two choices:
-
-- **Keep the saved scores**: Ana stays at 8, and the import only fills in scores that are missing.
-- **Use the file's scores**: Ana's 8 becomes 9, and she sees that it changed.
-
-The professor can always switch before putting anything in the record. The question is only which one is
-already selected if they don't look.
-
-Recommended: **Keep the saved scores**. If the file is an old copy, a professor who doesn't look can't undo
-newer corrections by accident. The cost is that a professor who did correct scores in Excel must switch it.
-
-**Answered on 2026-12-31 [Owner]:** files are read in the browser with our own code (§3); exported grades
-are formulas (§6); and a rule made from a file is tried now, not left for later (§7).
+1. Files are read in the browser, with our own code (§3).
+2. Exported grades are formulas (§6).
+3. Making a rule from a file or a template is tried now, not left for later (§7).
+4. When a file and the class disagree, neither is chosen in advance. The professor resolves each conflict
+   in a queue that shows how many are left and helps them through it (§4).
