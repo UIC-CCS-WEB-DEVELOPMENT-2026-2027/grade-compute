@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,8 +16,10 @@ use Illuminate\Validation\ValidationException;
  * under review, then finalized, and back under review with a reason. Every
  * move and every check of a finalized class goes through here.
  *
- * The class's row is locked with FOR UPDATE, never FOR SHARE: TiDB, the hosted
- * database, refuses shared locks.
+ * Each term moves on its own, and the class's status sums up its terms. The
+ * class's row is locked with FOR UPDATE, never FOR SHARE: TiDB, the hosted
+ * database, refuses shared locks. class_term_grades is never locked on its own,
+ * only read inside the class's lock.
  */
 class GradeStatus
 {
@@ -102,15 +105,64 @@ class GradeStatus
     }
 
     /**
-     * Makes a professor's change to a class unless its grades are finalized by
-     * now, and returns what $write returns. The class is held meanwhile, so its
-     * changes are made one after the other, and $class is as it is now.
+     * ensureOpen for a change to these terms: it is refused if one of them is
+     * finalized too.
+     *
+     * @param  list<string>  $terms
      */
-    public static function whileOpen(SchoolClass $class, Closure $write): mixed
+    public static function ensureTermsOpen(SchoolClass $class, array $terms, ?string $message = null): void
     {
-        return DB::transaction(function () use ($class, $write) {
+        self::refuseFinalized(SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail(), $terms, $message);
+    }
+
+    /**
+     * Refuses a change when the class is finalized, or one of the terms it touches
+     * is (403, with those `terms`). It takes the class as given, without a lock.
+     *
+     * @param  list<string>  $terms
+     */
+    public static function refuseFinalized(SchoolClass $class, array $terms, ?string $message = null): void
+    {
+        $finalized = $terms === [] ? [] : array_values(array_intersect($class->finalizedTerms(), $terms));
+        if ($finalized === []) {
+            abort_if($class->isFinalized(), 403, $message ?? self::CLOSED);
+
+            return;
+        }
+        // With no term left open, and so with one period, there is no term to single out.
+        $message ??= $class->isFinalized()
+            ? self::CLOSED
+            : self::sayFinalized($class, $finalized, '. Reopen :them to make changes.');
+        throw new HttpResponseException(response()->json(['message' => $message, 'terms' => $finalized], 403));
+    }
+
+    /**
+     * "Prelim is finalized" or "Prelim and Midterm are finalized", then the rest of
+     * the sentence, where `:them` is "it" or "them".
+     *
+     * @param  list<string>  $terms
+     */
+    public static function sayFinalized(SchoolClass $class, array $terms, string $rest): string
+    {
+        $names = implode(' and ', array_map($class->termLabel(...), $terms));
+        [$verb, $them] = count($terms) === 1 ? ['is', 'it'] : ['are', 'them'];
+
+        return "$names $verb finalized".str_replace(':them', $them, $rest);
+    }
+
+    /**
+     * Makes a professor's change to a class unless its grades, or those of a term
+     * it touches, are finalized by now, and returns what $write returns. The class
+     * is held meanwhile, so its changes are made one after the other, and $class
+     * is as it is now.
+     *
+     * @param  list<string>  $terms
+     */
+    public static function whileOpen(SchoolClass $class, Closure $write, array $terms = []): mixed
+    {
+        return DB::transaction(function () use ($class, $write, $terms) {
             $stored = SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
-            abort_if($stored->isFinalized(), 403, self::CLOSED);
+            self::refuseFinalized($stored, $terms);
             $class->setRawAttributes($stored->getAttributes(), true)->setRelations([]);
 
             return $write();

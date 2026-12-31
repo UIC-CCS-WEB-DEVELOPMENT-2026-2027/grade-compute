@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ScoreQuestionResource extends JsonResource
 {
     /** What it reads, so a list takes a fixed number of queries. */
-    public const RELATIONS = ['enrolment.schoolClass', 'enrolment.student', 'files'];
+    public const RELATIONS = ['task', 'enrolment.schoolClass.termGrades', 'enrolment.student', 'files'];
 
     /**
      * @return array<string, mixed>

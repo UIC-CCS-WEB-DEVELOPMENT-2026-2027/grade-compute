@@ -31,7 +31,7 @@ class UpdateTermPlanRequest extends FormRequest
     public function authorize(): bool
     {
         Gate::authorize('update', $this->route('enrolment'));
-        StudentEdits::ensureOpen($this->route('enrolment'));
+        StudentEdits::ensureOpen($this->route('enrolment'), $this->route('term'));
 
         return true;
     }

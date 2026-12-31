@@ -130,6 +130,24 @@ describe('a professor\'s class', function () {
     });
 });
 
+it('takes a question on an open term of a passed semester, not on a finalized one', function () {
+    $midterm = Task::factory()->create(['school_class_id' => $this->class->id, 'term' => 'midterm', 'criterion_key' => 'AT']);
+    $this->class->termGrades()->make()->forceFill(['term' => 'prelim', 'status' => 'finalized'])->save();
+    $this->travelTo('2027-02-10 02:00:00');
+    $url = "/api/enrolments/{$this->enrolment->id}";
+    $this->actingAs($this->student);
+
+    $this->postJson("$url/tasks/{$this->task->id}/questions", ['details' => 'Please check.'])
+        ->assertForbidden()->assertJsonPath('message', "Prelim is finalized, so it can't be changed.");
+    $this->postJson("$url/tasks/$midterm->id/questions", ['details' => 'Please check.'])->assertCreated();
+
+    // The finalized term is the reason given first, then the semester.
+    $this->putJson("$url/scores/{$this->task->id}", ['studentReportedScore' => '15'])
+        ->assertForbidden()->assertJsonPath('message', "Prelim is finalized, so it can't be changed.");
+    $this->putJson("$url/scores/$midterm->id", ['studentReportedScore' => '15'])
+        ->assertForbidden()->assertJsonPath('message', SEMESTER_ENDED);
+});
+
 it('never closes the student\'s own subject', function () {
     $own = SchoolClass::factory()->create(['computation_rule_id' => $this->rule->id, 'created_by' => $this->student->id]);
     $enrolment = Enrolment::factory()->create(['school_class_id' => $own->id, 'student_id' => $this->student->id]);

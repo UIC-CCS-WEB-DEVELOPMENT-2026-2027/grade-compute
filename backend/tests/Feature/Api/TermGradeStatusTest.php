@@ -3,6 +3,7 @@
 // A grade status for each term of a class (T-JM-209): each term is released,
 // finalized and reopened on its own, and the class's own status sums them up.
 
+use App\Models\ClassSession;
 use App\Models\ClassTermGrade;
 use App\Models\ComputationRule;
 use App\Models\Enrolment;
@@ -10,11 +11,15 @@ use App\Models\GradeStatusChange;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\ScoreQuestion;
+use App\Models\ScoreQuestionFile;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\GradeStatus;
+use App\Support\StudentEdits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -90,6 +95,388 @@ function expectMovedOn(Closure $move): void
         expect($refused->getStatusCode())->toBe(409)->and($refused->getMessage())->toBe(GradeStatus::MOVED);
     }
 }
+
+/** A session of the class on the term. */
+function sessionIn(string $term, string $heldOn = '2026-12-08'): ClassSession
+{
+    return test()->class->sessions()->create(['held_on' => $heldOn, 'term' => $term]);
+}
+
+/** A class task on the term, without a score. */
+function taskIn(string $term): Task
+{
+    return Task::factory()->create([
+        'school_class_id' => test()->class->id, 'term' => $term, 'criterion_key' => 'AT', 'max_score' => 20,
+    ]);
+}
+
+/** The class's attendance settings, as Class settings sends them. */
+function attendanceSettings(): array
+{
+    return ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6];
+}
+
+/** A record save holding only these changes. */
+function recordSave(array $changes): array
+{
+    return ['put', '/classes/'.test()->class->id.'/record', ['tasks' => [], 'scores' => [], ...$changes]];
+}
+
+function recordTask(?Task $task, string $term, array $columns = []): array
+{
+    return [
+        'id' => $task?->id, 'term' => $term, 'criterionKey' => 'AT', 'title' => 'Renamed', 'maxScore' => 20,
+        'updatedAt' => $task?->fresh()->updated_at->toJSON(), ...$columns,
+    ];
+}
+
+function scoreCell(int|string $taskId): array
+{
+    return ['taskId' => $taskId, 'enrolmentId' => test()->enrolment->id, 'officialScore' => '15', 'updatedAt' => null];
+}
+
+function markOf(int|string $sessionId): array
+{
+    return ['sessionId' => $sessionId, 'enrolmentId' => test()->enrolment->id, 'status' => 'late'];
+}
+
+function questionIn(string $term): ScoreQuestion
+{
+    return ScoreQuestion::factory()->create(['task_id' => taskIn($term)->id, 'enrolment_id' => test()->enrolment->id]);
+}
+
+/** Every row a write to a term could touch. */
+function termRows(): array
+{
+    return array_map(
+        fn (string $table) => DB::table($table)->orderBy('id')->get()->toJson(),
+        ['school_classes', 'tasks', 'scores', 'score_changes', 'class_sessions', 'attendance_marks', 'term_plans', 'score_questions'],
+    );
+}
+
+// Every write a professor can make to one term, each as [method, path, body].
+dataset('term writes', [
+    'a new task' => [fn (string $term) => ['post', "/classes/{$this->class->id}/tasks", ['term' => $term, 'criterionKey' => 'AT', 'title' => 'New', 'maxScore' => 10]]],
+    'a changed task' => [function (string $term) {
+        $task = taskIn($term);
+
+        return ['patch', "/tasks/$task->id", ['title' => 'Renamed', 'updatedAt' => $task->fresh()->updated_at->toJSON()]];
+    }],
+    'a task less' => [fn (string $term) => ['delete', '/tasks/'.taskIn($term)->id, []]],
+    'official scores' => [fn (string $term) => ['put', "/classes/{$this->class->id}/official-scores", ['entries' => [scoreCell(taskIn($term)->id)]]]],
+    "the record's new task" => [fn (string $term) => recordSave(['tasks' => [recordTask(null, $term, ['key' => 'new'])]])],
+    "the record's changed task" => [fn (string $term) => recordSave(['tasks' => [recordTask(taskIn($term), $term)]])],
+    "the record's deleted task" => [function (string $term) {
+        $task = taskIn($term);
+
+        return recordSave(['deletedTasks' => [['id' => $task->id, 'updatedAt' => $task->fresh()->updated_at->toJSON()]]]);
+    }],
+    "the record's score" => [fn (string $term) => recordSave(['scores' => [scoreCell(taskIn($term)->id)]])],
+    "the record's score of a new task" => [fn (string $term) => recordSave([
+        'tasks' => [recordTask(null, $term, ['key' => 'new'])], 'scores' => [scoreCell('new')],
+    ])],
+    "the record's new session" => [fn (string $term) => recordSave(['sessions' => [['key' => 'day', 'term' => $term, 'heldOn' => '2026-12-09']]])],
+    "the record's deleted session" => [fn (string $term) => recordSave(['deletedSessions' => [['id' => sessionIn($term)->id]]])],
+    "the record's mark" => [fn (string $term) => recordSave(['marks' => [markOf(sessionIn($term)->id)]])],
+    "the record's mark of a new session" => [fn (string $term) => recordSave([
+        'sessions' => [['key' => 'day', 'term' => $term, 'heldOn' => '2026-12-09']], 'marks' => [markOf('day')],
+    ])],
+    'a new session' => [fn (string $term) => ['post', "/classes/{$this->class->id}/sessions", ['heldOn' => '2026-12-09', 'term' => $term]]],
+    'a session less' => [fn (string $term) => ['delete', '/class-sessions/'.sessionIn($term)->id, []]],
+    'attendance marks' => [fn (string $term) => ['put', '/class-sessions/'.sessionIn($term)->id.'/marks', ['marks' => [
+        ['enrolmentId' => $this->enrolment->id, 'status' => 'late'],
+    ]]]],
+    'an acknowledged question' => [fn (string $term) => ['post', '/score-questions/'.questionIn($term)->id.'/acknowledge', []]],
+    'a reply' => [fn (string $term) => ['post', '/score-questions/'.questionIn($term)->id.'/reply', ['reply' => 'Checked.']]],
+]);
+
+it('refuses a write to a finalized term and changes nothing', function (Closure $write) {
+    $this->class->update(['attendance' => attendanceSettings()]);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    [$method, $path, $body] = $write->call($this, 'prelim');
+    $before = termRows();
+
+    $this->actingAs($this->professor)->{$method.'Json'}('/api'.$path, $body)
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Prelim is finalized. Reopen it to make changes.')
+        ->assertJsonPath('terms', ['prelim']);
+
+    expect(termRows())->toBe($before);
+})->with('term writes');
+
+it('allows the same write to an open term', function (Closure $write) {
+    $this->class->update(['attendance' => attendanceSettings()]);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    [$method, $path, $body] = $write->call($this, 'midterm');
+
+    $this->actingAs($this->professor)->{$method.'Json'}('/api'.$path, $body)->assertSuccessful();
+})->with('term writes');
+
+it('refuses a write that was past the first check when its term was finalized', function (Closure $write) {
+    $this->class->update(['attendance' => attendanceSettings()]);
+    termsAre(['prelim' => 'under_review', 'midterm' => 'entering', 'finals' => 'entering']);
+    [$method, $path, $body] = $write->call($this, 'prelim');
+    // The policy runs after the route's check: another tab finalizes just then.
+    $before = null;
+    Gate::before(function () use (&$before) {
+        if ($before === null) {
+            termsAre(['prelim' => 'finalized']);
+            $before = termRows();
+        }
+    });
+
+    $this->actingAs($this->professor)->{$method.'Json'}('/api'.$path, $body)
+        ->assertForbidden()->assertJsonPath('terms', ['prelim']);
+
+    expect($before)->not->toBeNull()->and(termRows())->toBe($before);
+})->with('term writes');
+
+it('reads the terms inside the lock, never from a relation loaded before', function () {
+    $stale = $this->class->load('termGrades');
+    $this->enrolment->load('schoolClass.termGrades');
+    $this->class = $stale->fresh();
+    termsAre(['prelim' => 'finalized']);
+    $written = false;
+    $write = function () use (&$written) {
+        $written = true;
+    };
+
+    expect(fn () => GradeStatus::whileOpen($stale, $write, ['prelim']))->toThrow(HttpResponseException::class)
+        ->and(fn () => StudentEdits::whileOpen($this->enrolment, $write, 'prelim'))
+        ->toThrow(HttpException::class, "Prelim is finalized, so it can't be changed.")
+        ->and($written)->toBeFalse();
+});
+
+it('saves nothing of a record that mixes a finalized and an open term', function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    $midterm = taskIn('midterm');
+    [$method, $path, $body] = recordSave(['scores' => [scoreCell($midterm->id), scoreCell($this->task->id)]]);
+    $before = termRows();
+
+    $this->actingAs($this->professor)->putJson('/api'.$path, $body)
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Prelim is finalized. Reopen it to make changes.')
+        ->assertJsonPath('terms', ['prelim']);
+
+    expect(termRows())->toBe($before)->and(Score::where('task_id', $midterm->id)->value('official_score'))->toBeNull();
+});
+
+it("names the finalized terms the write touches, in the class's order", function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'finalized', 'finals' => 'entering']);
+    [, $path, $body] = recordSave(['scores' => [scoreCell(taskIn('finals')->id), scoreCell(taskIn('midterm')->id), scoreCell($this->task->id)]]);
+
+    $this->actingAs($this->professor)->putJson('/api'.$path, $body)
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Prelim and Midterm are finalized. Reopen them to make changes.')
+        ->assertJsonPath('terms', ['prelim', 'midterm']);
+});
+
+it('adds no term for a task or session that isn\'t the class\'s', function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    $elsewhere = Task::factory()->create(['term' => 'prelim']);
+    [, $path, $body] = recordSave([
+        'deletedTasks' => [['id' => $elsewhere->id, 'updatedAt' => null]],
+        'scores' => [scoreCell(taskIn('midterm')->id)],
+    ]);
+
+    $this->actingAs($this->professor)->putJson('/api'.$path, ['deletedTasks' => []] + $body)->assertSuccessful();
+    expect($elsewhere->fresh())->not->toBeNull();
+});
+
+it("uses the class's own name for a term", function () {
+    $this->class->update(['grading_periods' => 'three-terms']);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+
+    $this->actingAs($this->professor)->deleteJson("/api/tasks/{$this->task->id}")
+        ->assertForbidden()->assertJsonPath('message', 'Term 1 is finalized. Reopen it to make changes.');
+});
+
+it("keeps today's sentence for a class with one period, and once every term is finalized", function (string $periods) {
+    $this->class->update(['grading_periods' => $periods]);
+    termsAre(array_fill_keys($this->class->terms(), 'finalized'));
+
+    $this->actingAs($this->professor)->deleteJson("/api/tasks/{$this->task->id}")
+        ->assertForbidden()->assertJsonPath('message', GradeStatus::CLOSED);
+    expect($this->task->fresh())->not->toBeNull();
+})->with(['whole-course', 'prelim-midterm-finals']);
+
+it('starts Midterm and Finals entering when a one-period class under review gets three', function (string $periods) {
+    $this->class->update(['grading_periods' => 'whole-course']);
+    GradeStatus::release($this->class, $this->professor, '2026-12-15');
+
+    changePeriods($periods);
+
+    $class = $this->class->fresh();
+    expect(termStatuses())->toBe(['under_review', 'entering', 'entering'])
+        ->and($class->grade_status)->toBe('entering')
+        ->and($class->termGrade('prelim')['released_at']->toDateString())->toBe('2026-12-10')
+        ->and($class->termGrade('prelim')['review_until']->toDateString())->toBe('2026-12-15');
+
+    GradeStatus::finalize($this->class, $this->professor, 'prelim');
+    expect(termStatuses())->toBe(['finalized', 'entering', 'entering']);
+
+    GradeStatus::reopen($this->class, $this->professor, 'A mistake.', 'prelim');
+    changePeriods('whole-course');
+    expect($this->class->fresh()->grade_status)->toBe('under_review');
+})->with(['prelim-midterm-finals', 'three-terms']);
+
+it('still lets the class itself be run while one term is finalized', function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    $url = "/api/classes/{$this->class->id}";
+    $this->actingAs($this->professor);
+    $save = fn (array $changes) => $this->patchJson($url, [...$changes, 'updatedAt' => $this->class->fresh()->updated_at->toJSON()]);
+
+    $save(['programSection' => 'BSIT-2B', 'units' => 5])->assertOk();
+    $save(['courseOutcomes' => [['criterionKey' => 'AT', 'label' => 'CO1', 'passingMark' => 75, 'target' => 80]]])->assertOk();
+    $this->postJson("$url/join-code")->assertSuccessful();
+    $this->postJson("$url/invitations", ['emails' => ['new@student.edu']])->assertSuccessful();
+    $this->deleteJson("$url/invitations/{$this->class->invitations()->sole()->id}")->assertSuccessful();
+    $this->deleteJson("$url/invitations")->assertSuccessful();
+    $this->deleteJson("$url/students/{$this->student->id}")->assertSuccessful();
+    $this->postJson("$url/former-students/{$this->student->id}/allow")->assertSuccessful();
+    $code = $this->class->fresh()->join_code;
+    $this->deleteJson("$url/join-code")->assertSuccessful();
+    $this->class->update(['join_code' => $code]);
+
+    $this->actingAs($this->student)->postJson('/api/enrolments/join', ['joinCode' => $code])->assertSuccessful();
+    $enrolment = Enrolment::where('student_id', $this->student->id)->sole();
+    $this->patchJson("/api/enrolments/$enrolment->id", ['desiredFinalGrade' => 90])->assertOk();
+    $this->deleteJson("/api/enrolments/$enrolment->id")->assertSuccessful();
+});
+
+/** Saves the class's settings. */
+function saveSettings(array $changes)
+{
+    return test()->actingAs(test()->professor)->patchJson('/api/classes/'.test()->class->id, [
+        ...$changes, 'updatedAt' => test()->class->fresh()->updated_at->toJSON(),
+    ]);
+}
+
+it('locks the rule, the periods and deleting the class once a term is finalized', function () {
+    $other = ComputationRule::factory()->create(['user_id' => $this->professor->id]);
+    $this->enrolment->delete();
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+
+    saveSettings(['computationRuleId' => $other->id])->assertUnprocessable()->assertJsonValidationErrors([
+        'computationRuleId' => "Prelim is finalized, so this class's rule can't be changed. Reopen it first.",
+    ]);
+    saveSettings(['gradingPeriods' => 'three-terms'])->assertUnprocessable()->assertJsonValidationErrors([
+        'gradingPeriods' => "Prelim is finalized, so the grading periods can't be changed. Reopen it first.",
+    ]);
+    $this->deleteJson("/api/classes/{$this->class->id}")->assertUnprocessable()->assertJsonValidationErrors([
+        'class' => "Prelim is finalized, so this class can't be deleted. Reopen it first.",
+    ]);
+    expect($this->class->fresh())->computation_rule_id->toBe($this->rule->id)->grading_periods->toBe('prelim-midterm-finals');
+
+    termsAre(['midterm' => 'finalized']);
+    $this->deleteJson("/api/classes/{$this->class->id}")->assertJsonValidationErrors([
+        'class' => "Prelim and Midterm are finalized, so this class can't be deleted. Reopen them first.",
+    ]);
+});
+
+it('locks the attendance settings once a finalized term has a session', function () {
+    $this->class->update(['attendance' => attendanceSettings()]);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    sessionIn('midterm');
+
+    saveSettings(['attendance' => [...attendanceSettings(), 'dropAfter' => 7]])->assertOk();
+    saveSettings(['attendance' => attendanceSettings()])->assertOk();
+    sessionIn('prelim', '2026-12-07');
+    $message = "Prelim is finalized, so the attendance settings can't be changed. Reopen it first.";
+    foreach ([[...attendanceSettings(), 'dropAfter' => 7], null] as $attendance) {
+        saveSettings(['attendance' => $attendance])->assertUnprocessable()->assertJsonValidationErrors(['attendance' => $message]);
+    }
+    expect($this->class->fresh()->attendance)->toEqual(attendanceSettings());
+});
+
+it('saves a form that sends the locked settings back unchanged', function () {
+    $this->class->update(['attendance' => attendanceSettings(), 'grading_periods' => 'prelim-midterm-finals']);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    sessionIn('prelim');
+
+    saveSettings([
+        'programSection' => 'BSIT-2C',
+        'computationRuleId' => $this->rule->id,
+        'gradingPeriods' => 'prelim-midterm-finals',
+        'attendance' => array_reverse(attendanceSettings(), true),
+    ])->assertOk()->assertJsonPath('data.programSection', 'BSIT-2C');
+});
+
+it('locks the rule itself while any of its classes has a finalized term', function () {
+    $other = ComputationRule::factory()->create(['user_id' => $this->professor->id]);
+    SchoolClass::factory()->forProfessor($this->professor)->create(['computation_rule_id' => $this->rule->id]);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    $this->actingAs($this->professor);
+
+    $this->getJson("/api/rules/{$this->rule->id}")->assertJsonPath('data.isLocked', true);
+    expect(collect($this->getJson('/api/rules')->assertOk()->json('data'))->pluck('isLocked', 'id'))
+        ->get($this->rule->id)->toBeTrue()
+        ->get($other->id)->toBeFalse();
+    $this->putJson("/api/rules/{$this->rule->id}", [
+        'ruleName' => 'Changed', 'tags' => ['Undergraduate'], 'schools' => ['Any'],
+        'criteria' => $this->rule->criteria, 'effectiveMultipliers' => $this->rule->effective_multipliers,
+        'updatedAt' => $this->rule->fresh()->updated_at->toJSON(),
+    ])->assertUnprocessable()->assertJsonValidationErrors(['rule' => GradeStatus::RULE_LOCKED]);
+    $this->deleteJson("/api/rules/{$this->rule->id}", ['replacementRuleId' => $other->id])
+        ->assertUnprocessable()->assertJsonValidationErrors(['rule' => GradeStatus::RULE_LOCKED]);
+    expect($this->rule->fresh()->rule_name)->toBe($this->rule->rule_name);
+});
+
+// Every write a student can make to one term, each as [method, path, body].
+dataset('student term writes', [
+    'a score' => [fn (string $term) => ['put', "/enrolments/{$this->enrolment->id}/scores/".taskIn($term)->id, ['studentReportedScore' => '15']]],
+    'an own task' => [fn (string $term) => ['post', "/enrolments/{$this->enrolment->id}/tasks", ['term' => $term, 'criterionKey' => 'AT', 'title' => 'Mine', 'maxScore' => 10]]],
+    "a term's plan" => [fn (string $term) => ['patch', "/enrolments/{$this->enrolment->id}/terms/$term", ['desiredFinalGrade' => 80]]],
+    'a question' => [fn (string $term) => ['post', "/enrolments/{$this->enrolment->id}/tasks/".taskIn($term)->id.'/questions', ['details' => 'Please check.']]],
+]);
+
+it("refuses a student's write to a finalized term, and allows it to an open one", function (Closure $write) {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    [$method, $path, $body] = $write->call($this, 'prelim');
+    $before = termRows();
+
+    $this->actingAs($this->student)->{$method.'Json'}('/api'.$path, $body)
+        ->assertForbidden()->assertJsonPath('message', "Prelim is finalized, so it can't be changed.");
+    expect(termRows())->toBe($before);
+
+    [$method, $path, $body] = $write->call($this, 'midterm');
+    $this->{$method.'Json'}('/api'.$path, $body)->assertSuccessful();
+})->with('student term writes');
+
+it('lets a student join and link after Prelim is finalized, keeping their own Prelim task', function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    $newcomer = User::factory()->create();
+    $ownClass = SchoolClass::factory()->create([
+        'created_by' => $newcomer->id, 'subject_id' => $this->class->subject_id,
+        'semester' => $this->class->semester, 'academic_year' => $this->class->academic_year,
+    ]);
+    $own = Enrolment::factory()->create(['school_class_id' => $ownClass->id, 'student_id' => $newcomer->id]);
+    $kept = Task::factory()->create([
+        'school_class_id' => $ownClass->id, 'enrolment_id' => $own->id, 'term' => 'prelim', 'criterion_key' => 'AT', 'title' => 'My quiz',
+    ]);
+
+    $this->actingAs($newcomer)->postJson('/api/enrolments/join', [
+        'joinCode' => $this->class->join_code, 'linkEnrolmentId' => $own->id,
+        'outcomes' => [['ownTaskId' => $kept->id, 'action' => 'keep']],
+    ])->assertSuccessful();
+
+    expect($kept->fresh())->school_class_id->toBe($this->class->id)->term->toBe('prelim');
+});
+
+it('keeps evidence until a year after the whole class is finalized, not its first term', function () {
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    ScoreQuestionFile::factory()->create(['score_question_id' => questionIn('prelim')->id]);
+
+    $this->travelTo('2027-06-01 02:00:00');
+    termsAre(['midterm' => 'finalized', 'finals' => 'finalized']);
+    // Prelim has been final for over a year, the class for half of one.
+    $this->travelTo('2027-12-20 02:00:00');
+    expect((new ScoreQuestionFile)->prunable()->count())->toBe(0);
+
+    // Still within two years of the question, so it is the class's year that ends here.
+    $this->travelTo('2028-06-02 02:00:00');
+    expect((new ScoreQuestionFile)->prunable()->count())->toBe(1);
+});
 
 it('moves one term and leaves the others', function () {
     GradeStatus::release($this->class, $this->professor, '2026-12-15', 'prelim');

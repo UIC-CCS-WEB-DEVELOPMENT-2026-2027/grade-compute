@@ -16,6 +16,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A professor's classes (spec/api.md §5.6, spec/roles/professor.md §2): list
@@ -117,6 +118,7 @@ class ClassController extends Controller
                     $request->user(),
                 )->id;
             }
+            self::ensureSettingsOpen($class, $changes);
             // Other grading periods show other terms: each keeps its own status, and
             // the class's is summed up again.
             $periodsChange = isset($changes['grading_periods']) && $changes['grading_periods'] !== $class->grading_periods;
@@ -141,6 +143,12 @@ class ClassController extends Controller
             if ($class->enrolments()->exists()) {
                 return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
             }
+            $finalized = $class->finalizedTerms();
+            if ($finalized !== []) {
+                throw ValidationException::withMessages([
+                    'class' => GradeStatus::sayFinalized($class, $finalized, ", so this class can't be deleted. Reopen :them first."),
+                ]);
+            }
             $class->delete();
 
             return response()->noContent();
@@ -163,6 +171,40 @@ class ClassController extends Controller
         GradeStatus::whileOpen($class, fn () => $class->update(['join_code' => null]));
 
         return response()->noContent();
+    }
+
+    /**
+     * Refuses the settings a finalized term's grade depends on: its rule and grading
+     * periods, and its attendance settings once it has a session. Only a change is
+     * refused, so a form that sends the same value back still saves.
+     *
+     * @param  array<string, mixed>  $changes  the columns the request sets
+     *
+     * @throws ValidationException
+     */
+    private static function ensureSettingsOpen(SchoolClass $class, array $changes): void
+    {
+        $finalized = $class->finalizedTerms();
+        if ($finalized === []) {
+            return;
+        }
+        $errors = [];
+        if (isset($changes['computation_rule_id']) && (int) $changes['computation_rule_id'] !== (int) $class->computation_rule_id) {
+            $errors['computationRuleId'] = GradeStatus::sayFinalized($class, $finalized, ", so this class's rule can't be changed. Reopen :them first.");
+        }
+        if (isset($changes['grading_periods']) && $changes['grading_periods'] !== $class->grading_periods) {
+            $errors['gradingPeriods'] = GradeStatus::sayFinalized($class, $finalized, ", so the grading periods can't be changed. Reopen :them first.");
+        }
+        // Compared by value: the order of the keys means nothing.
+        if (array_key_exists('attendance', $changes) && $changes['attendance'] != $class->attendance) {
+            $held = $class->sessions()->whereIn('term', $finalized)->pluck('term')->all();
+            if ($held !== []) {
+                $errors['attendance'] = GradeStatus::sayFinalized($class, array_values(array_intersect($finalized, $held)), ", so the attendance settings can't be changed. Reopen :them first.");
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /**

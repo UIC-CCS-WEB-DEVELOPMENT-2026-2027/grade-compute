@@ -59,6 +59,30 @@ class ClassRecordController extends Controller
         return [$saved, $answered];
     }
 
+    /**
+     * The terms of everything the save touches. A task's and a session's term never
+     * change, so they can be read before the class is held. An id that isn't the
+     * class's adds none: it is dealt with as the save goes.
+     *
+     * @param  array<string, mixed>  $data  the validated request
+     * @return list<string>
+     */
+    private static function terms(SchoolClass $class, array $data): array
+    {
+        $newTasks = collect($data['tasks'])->whereNull('id')->pluck('term', 'key');
+        $newSessions = collect($data['sessions'] ?? [])->pluck('term', 'key');
+        $taskIds = collect($data['tasks'])->pluck('id')
+            ->merge(collect($data['deletedTasks'] ?? [])->pluck('id'))
+            ->merge(collect($data['scores'])->pluck('taskId'));
+        $sessionIds = collect($data['deletedSessions'] ?? [])->pluck('id')
+            ->merge(collect($data['marks'] ?? [])->pluck('sessionId'));
+        $tasks = $class->tasks()->whereNull('enrolment_id')->whereKey($taskIds->filter(fn ($id) => is_int($id))->all())->pluck('term');
+        $sessions = $class->sessions()->whereKey($sessionIds->filter(fn ($id) => is_int($id))->all())->pluck('term');
+
+        return $newTasks->values()->merge($newSessions->values())->merge($tasks)->merge($sessions)
+            ->unique()->values()->all();
+    }
+
     /** PUT /api/classes/{class}/record */
     public function update(SaveClassRecordRequest $request, SchoolClass $class): JsonResponse
     {
@@ -156,6 +180,6 @@ class ClassRecordController extends Controller
                 'deletedTasks' => $doomed->pluck('id')->values()->all(),
                 'deletedSessions' => $doomedSessions->pluck('id')->values()->all(),
             ]]);
-        });
+        }, self::terms($class, $request->validated()));
     }
 }

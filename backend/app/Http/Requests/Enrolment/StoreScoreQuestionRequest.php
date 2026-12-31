@@ -4,7 +4,6 @@ namespace App\Http\Requests\Enrolment;
 
 use App\Models\ScoreQuestion;
 use App\Support\EvidenceFile;
-use App\Support\GradeStatus;
 use App\Support\StudentEdits;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -14,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
 /**
  * POST /api/enrolments/{enrolment}/tasks/{task}/questions (spec/api.md §5.10): a
  * question about the score of one of the professor's tasks. It stays possible
- * after the semester, until the grades are finalized.
+ * after the semester, until the grades of the task's term are finalized.
  */
 class StoreScoreQuestionRequest extends FormRequest
 {
@@ -36,7 +35,7 @@ class StoreScoreQuestionRequest extends FormRequest
                 || (int) $task->school_class_id !== (int) $enrolment->school_class_id,
             404,
         );
-        GradeStatus::ensureOpen($enrolment->schoolClass, StudentEdits::FINALIZED);
+        StudentEdits::ensureNotFinalized($enrolment, $task->term);
 
         return true;
     }
