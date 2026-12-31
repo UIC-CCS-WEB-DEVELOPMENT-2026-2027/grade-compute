@@ -271,7 +271,8 @@ function GridCell({
 // colors: each criterion's colour number (lib/rules.js getCriterionColors).
 // passingGrade:
 // the rule's. selection: { anchor, focus } or null. editing: { cell, text,
-// mode ("replace" when typing began it, else "edit") } or null. sortBy: the
+// mode ("replace" when typing began it, else "edit") } or null. typingIn: the
+// cell being typed into, there or in the cell bar, or null. sortBy: the
 // sort the rows were last put in, { by, descending }, or null.
 // read(cell): a cell's text. labelOf(cell): its name ("Lab 1 for Ana Cruz").
 // errorOf(cell), unsaved(cell), historyOf(cell) (how many changes),
@@ -290,6 +291,7 @@ export function RecordGrid({
     passingGrade,
     selection,
     editing,
+    typingIn,
     sortBy,
     read,
     labelOf,
@@ -313,6 +315,7 @@ export function RecordGrid({
     const tableRef = useRef(null);
     const dragging = useRef(false);
     const committing = useRef(false);
+    const tapped = useRef(null);
     const focus = selection?.focus ?? null;
     const block = selection ? blockOf(layout, selection).flat() : [];
     const selected = new Set(block.length > 1 ? block.map(idOf) : []);
@@ -518,6 +521,38 @@ export function RecordGrid({
         }
     }
 
+    // A tap chooses as it begins, and the bars above can grow with that (a
+    // longer place, the reason field), so the sheet moves and the browser ends
+    // the tap on another cell or its menu: only the tapped cell counts.
+    const tap = {
+        onPointerDownCapture: (event) => {
+            tapped.current =
+                event.pointerType === "touch" && !event.target.closest("button")
+                    ? (event.target.closest("[data-cell]")?.dataset.cell ?? null)
+                    : null;
+        },
+        onPointerCancel: () => {
+            tapped.current = null;
+        },
+        onMouseDownCapture: (event) => {
+            if (!strayed(event)) return;
+            event.preventDefault();
+            tableRef.current
+                .querySelector(`[data-cell="${tapped.current}"]`)
+                ?.focus({ preventScroll: true });
+        },
+        onClickCapture: (event) => {
+            strayed(event);
+            tapped.current = null;
+        },
+    };
+    function strayed(event) {
+        const at = event.target.closest("[data-cell]")?.dataset.cell;
+        if (!tapped.current || at === tapped.current) return false;
+        event.stopPropagation();
+        return true;
+    }
+
     // Pointer: a press chooses (Shift extends), dragging selects a block, a
     // task's title selects its column and a name its row; a double-click edits.
     const pointer = (cell) => ({
@@ -536,7 +571,7 @@ export function RecordGrid({
                 onAction("editInBar", cell);
                 return;
             }
-            if (editing && !sameCell(editing.cell, cell)) commitAndMove(null);
+            if (typingIn && !sameCell(typingIn, cell)) commitAndMove(null);
             const kind = cellKind(layout, cell);
             if (event.shiftKey && selection) {
                 choose(cell, true);
@@ -951,6 +986,7 @@ export function RecordGrid({
             aria-multiselectable="true"
             className="border-separate border-spacing-0 type-small select-none"
             onKeyDown={handleKeyDown}
+            {...tap}
         >
             <thead className="sticky top-0 z-20">
                 {groupRows}

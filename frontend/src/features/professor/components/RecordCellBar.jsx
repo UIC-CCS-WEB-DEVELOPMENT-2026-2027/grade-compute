@@ -23,6 +23,7 @@ export function RecordCellBar({
     onChange,
     onEnter,
     onEscape,
+    onLeave,
     onShowChanges,
     inputRef = null,
     marks = false,
@@ -49,6 +50,7 @@ export function RecordCellBar({
                 value={value}
                 readOnly={!editable}
                 onChange={(event) => onChange(event.target.value)}
+                onBlur={onLeave}
                 onKeyDown={(event) => {
                     if (event.key === "Enter") {
                         event.preventDefault();
