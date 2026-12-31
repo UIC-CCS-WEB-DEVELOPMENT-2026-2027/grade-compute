@@ -97,6 +97,7 @@ public function reopenings(): HasMany;                 // from_status 'finalized
 public static function release(SchoolClass $class, User $professor, ?string $reviewUntil, ?string $term = null): void;
 public static function finalize(SchoolClass $class, User $professor, ?string $term = null): void;
 public static function reopen(SchoolClass $class, User $professor, string $reason, ?string $term = null): void;
+public static function settleTerms(SchoolClass $class): void; // inside the lock: writes termGrade()'s answer to each shown term's row
 public static function summarize(SchoolClass $class): void;   // inside the lock: the four columns from the shown terms
 public static function missingScores(SchoolClass $class, ?string $term = null): array;
 public static function unacknowledgedQuestions(SchoolClass $class, ?string $term = null): int;
@@ -106,8 +107,11 @@ public static function hasScores(SchoolClass $class, string $term): bool;   // u
 
 **The class decides when its terms don't add up to it.** `termGrade()` reads the term's row only if the
 shown terms' rows sum up to the class's `grade_status`; otherwise every term takes the class's status
-and dates. Every move first writes that answer to the rows, then moves. This is what keeps a class
-right when the old version reopens it just after the copy (the design's §9, point 3).
+and dates. Every move first writes that answer to the rows (`settleTerms`), then moves. This is what
+keeps a class right when the old version reopens it just after the copy (the design's §9, point 3).
+
+**Terms the class doesn't show:** in a finalized class they are finalized too, so nothing in it can be
+changed, as today. Otherwise they take their own row's status. They never count in the summary.
 
 `ClassTermGrade` has no fillable columns, as the status on the class isn't mass assignable today. `GradeStatusChange` gets `term`.
 
@@ -145,13 +149,15 @@ it("sums up the class from its terms", function (array $terms, string $class) {
   - three finalized rows and a class set to `under_review` with the query builder, as the old version's reopen leaves it: every term is `under_review` and `finalizedTerms()` is `[]`; finalizing the class then works and puts the rows right
   - `hasScores` is false for a term without tasks, and for one whose only scores are under a criterion the rule no longer has
   - **Review Focus 5:** with Prelim and Midterm under review and Finals entering, `whole-course` makes the class `under_review`; back to `prelim-midterm-finals` makes it `entering`, with Midterm still `under_review`
+  - a class under review with no rows (only its columns say so) is still under review after its periods change
+  - in a finalized `whole-course` class, `gradeStatusOf('midterm')` is `finalized`
 
 - [ ] **Step 2: Write the failing tests for the copy**, requiring the file as `RetireAdministratorTest` does. Set the old columns with the query builder first:
   - a finalized three-term class gets three `finalized` rows with its three dates; a one-period class gets only `prelim`; an entering class and a student's own subject get none
   - running it twice changes nothing
   - rows that don't sum up to the class are put right; rows that do keep their `id` and dates, mixed ones too
 - [ ] **Step 3:** Run `vendor/bin/pest --filter='TermGradeStatus|CopyGradeStatuses'`. Expected: FAIL (no table `class_term_grades`).
-- [ ] **Step 4:** Implement. The copy uses only the query builder and its own list of terms per grading period, never app classes, because it runs against future code. `summarize()` rules: all finalized gives `finalized`; all released gives `under_review`; else `entering`. `released_at` and `review_until` are the latest among the terms and null while `entering`. `ClassController::update` calls it after `grading_periods` changes.
+- [ ] **Step 4:** Implement. The copy uses only the query builder and its own list of terms per grading period, never app classes, because it runs against future code. `summarize()` rules: all finalized gives `finalized`; all released gives `under_review`; else `entering`. `released_at` and `review_until` are the latest among the terms and null while `entering`. `ClassController::update` calls `settleTerms` before and `summarize` after `grading_periods` changes. The database runs `READ COMMITTED` (`config/database.php`), so inside the class's lock a plain read of the terms is up to date; read them after the lock, never from a relation loaded before it.
 - [ ] **Step 5:** Run the same command, then all of `vendor/bin/pest`. Expected: PASS, with `GradeStatusTest` unchanged: its helper sets only the class's columns, and those decide.
 - [ ] **Step 6:** Commit: `feat(api): a grade status for each term`.
 
