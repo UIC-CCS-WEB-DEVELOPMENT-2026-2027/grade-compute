@@ -336,6 +336,20 @@ export function createTeachingClass(
     `);
 }
 
+// Releases these terms of the professor's class, and with finalize finalizes
+// them too, for a test whose point comes after that.
+export function releaseTerms(classId, professorEmail, terms, { finalize = false } = {}) {
+    runPhp(`
+        $class = App\\Models\\SchoolClass::findOrFail(${Number(classId)});
+        $professor = App\\Models\\User::where('email', ${php(professorEmail)})->firstOrFail();
+        foreach (json_decode(${php(JSON.stringify(terms))}, true) as $term) {
+            App\\Support\\GradeStatus::release($class, $professor, null, $term);
+            ${finalize ? "App\\Support\\GradeStatus::finalize($class, $professor, $term);" : ""}
+        }
+        echo json_encode(['ok' => true]);
+    `);
+}
+
 // A subject the student added themselves this semester (F4), on the first
 // template rule.
 export function createOwnSubject(studentEmail, code, name, professorName = "Prof. Elena Reyes") {

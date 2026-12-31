@@ -2,11 +2,17 @@
 // F27 and F28, spec/roles/professor.md §15 and §16). One story follows Prelim: a
 // student asks about a score with a photo, the professor can't release it until
 // they acknowledge the question, the student checks the grade under review, the
-// professor corrects the score and finalizes, Prelim is closed while Midterm
-// stays open, and reopening says why. Another finalizes every term.
+// professor corrects the score and finalizes, and Prelim is closed while Midterm
+// stays open. Then reopening a finalized term says why, and finalizing every
+// term makes the final grade final.
+//
+// The API allows 60 requests a minute per user, and each grade move reads again
+// about everything the professor has open. So each test has its own professor,
+// who starts on the class's Final grades tab, and what a test isn't about is
+// made with testData.js.
 import { expect, test } from "@playwright/test";
-import { cellIn, gridOf, signInTo, typeInto } from "./helpers.js";
-import { createAccount, createStudent, createTeachingClass } from "./testData.js";
+import { cellIn, gridOf, signIn, signInTo, typeInto } from "./helpers.js";
+import { createAccount, createStudent, createTeachingClass, releaseTerms } from "./testData.js";
 
 // A step that gets stuck says so at once, instead of using up the test's time.
 test.use({ actionTimeout: 10_000 });
@@ -36,14 +42,13 @@ async function openFresh(page, url = page.url()) {
     await page.goto(url);
 }
 
-// The professor's page on a class's Final grades tab, from the classes list.
-async function openFinalGrades(professor, professorEmail, code) {
-    await signInTo(professor, professorEmail, "/professor/classes");
-    await professor
-        .getByRole("main")
-        .getByRole("link", { name: new RegExp(code) })
-        .click();
-    await professor.getByRole("tab", { name: /^Final grades/ }).click();
+// Signs the professor in straight to a class's Final grades tab: the login page
+// brings them back to the address they asked for.
+async function openFinalGrades(professor, professorEmail, classId) {
+    const address = `/professor/classes/${classId}?tab=grades`;
+    await professor.goto(address);
+    await signIn(professor, { email: professorEmail });
+    await professor.waitForURL(`**${address}`);
 }
 
 // Presses a term's button on the Final grades tab and confirms it in the dialog,
@@ -58,14 +63,14 @@ async function moveTerm(professor, action, done) {
 const termButton = (page, term) =>
     page.getByRole("group", { name: "Term" }).getByRole("button", { name: new RegExp(`^${term}`) });
 
-test("Prelim goes from a question about a score to final, and back with a reason", async ({
+test("Prelim goes from a question about a score to final, while Midterm stays open", async ({
     page: student,
     browser,
 }) => {
     test.setTimeout(90_000);
     const professorEmail = createAccount("professor", "Prof. Term Closer");
     const studentEmail = createStudent("Tess Closing");
-    createTeachingClass(professorEmail, {
+    const { classId } = createTeachingClass(professorEmail, {
         code: "E2E390",
         name: "Closing Subject",
         students: [studentEmail],
@@ -91,8 +96,7 @@ test("Prelim goes from a question about a score to final, and back with a reason
     const professor = await (await browser.newContext({ timezoneId: "Asia/Manila" })).newPage();
 
     // Opens another part of the class from the class record, which is in full
-    // screen. Moving inside the app keeps the professor under the API's 60
-    // requests a minute.
+    // screen. Moving inside the app costs fewer requests than a page load.
     async function leaveRecord(part) {
         await professor.getByRole("button", { name: "E2E390 BSIT-3C: the class's parts" }).click();
         await professor.getByRole("menuitem", { name: part }).click();
@@ -113,7 +117,7 @@ test("Prelim goes from a question about a score to final, and back with a reason
     });
 
     await test.step("Prelim can't be released before the professor reads it", async () => {
-        await openFinalGrades(professor, professorEmail, "E2E390");
+        await openFinalGrades(professor, professorEmail, classId);
         const question = professor.getByRole("listitem", { name: /^Tess Closing, / });
         await expect(question).toContainText("My paper says 45.");
         await expect(question).toContainText("45 / 50");
@@ -200,8 +204,32 @@ test("Prelim goes from a question about a score to final, and back with a reason
         await expect(score).toHaveValue("18");
     });
 
-    await test.step("reopening Prelim shows its reason to both", async () => {
-        const reason = "The exam's bonus item was left out.";
+    await professor.context().close();
+});
+
+test("reopening a finalized term shows its reason to both", async ({ page: student, browser }) => {
+    const professorEmail = createAccount("professor", "Prof. Term Reopener");
+    const studentEmail = createStudent("Rey Reopening");
+    const { classId } = createTeachingClass(professorEmail, {
+        code: "E2E392",
+        name: "Reopened Subject",
+        students: [studentEmail],
+        tasks: [
+            {
+                term: "prelim",
+                criterionKey: "exam",
+                title: "Prelim Exam",
+                maxScore: 100,
+                scores: { [studentEmail]: 81 },
+            },
+        ],
+    });
+    releaseTerms(classId, professorEmail, ["prelim"], { finalize: true });
+    const professor = await (await browser.newContext({ timezoneId: "Asia/Manila" })).newPage();
+    const reason = "The exam's bonus item was left out.";
+
+    await test.step("the professor reopens it, with a reason", async () => {
+        await openFinalGrades(professor, professorEmail, classId);
         await professor.getByRole("button", { name: "Reopen Prelim" }).click();
         const dialog = professor.getByRole("alertdialog");
         await dialog.getByRole("button", { name: "Reopen Prelim" }).click();
@@ -211,9 +239,11 @@ test("Prelim goes from a question about a score to final, and back with a reason
         const history = professor.getByRole("list", { name: "History" });
         await expect(history).toContainText("Prelim: Finalized → Under review");
         await expect(history).toContainText(reason);
+    });
 
-        await openFresh(student);
-        await termButton(student, "Prelim").click();
+    await test.step("the student reads why", async () => {
+        await signInTo(student, studentEmail, "/student/dashboard");
+        await student.getByLabel("Open E2E392").click();
         const grade = student.getByRole("region", { name: "Prelim grade, under review" });
         await expect(grade).toContainText("Your professor reopened these grades on");
         await expect(grade).toContainText(reason);
@@ -227,7 +257,7 @@ test("finalizing every term makes the final grade final", async ({ page: student
     const professorEmail = createAccount("professor", "Prof. Whole Semester");
     const studentEmail = createStudent("Fe Finishing");
     // One exam each term: 80, 90 and 85, which average 85.
-    createTeachingClass(professorEmail, {
+    const { classId } = createTeachingClass(professorEmail, {
         code: "E2E391",
         name: "Finished Subject",
         students: [studentEmail],
@@ -243,12 +273,12 @@ test("finalizing every term makes the final grade final", async ({ page: student
             scores: { [studentEmail]: score },
         })),
     });
+    releaseTerms(classId, professorEmail, ["prelim", "midterm", "finals"]);
     const professor = await (await browser.newContext({ timezoneId: "Asia/Manila" })).newPage();
 
-    await test.step("the professor releases and finalizes each term", async () => {
-        await openFinalGrades(professor, professorEmail, "E2E391");
+    await test.step("the professor finalizes each term", async () => {
+        await openFinalGrades(professor, professorEmail, classId);
         for (const term of ["Prelim", "Midterm", "Finals"]) {
-            await moveTerm(professor, `Release ${term} for review`, `${term} is now under review.`);
             await professor.getByRole("button", { name: `Finalize ${term}` }).click();
             const dialog = professor.getByRole("alertdialog");
             await expect(dialog).toContainText(`This locks the ${term} grades`);
