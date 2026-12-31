@@ -77,7 +77,9 @@ const ariaSort = (sortBy, by) =>
 // in the order shown. footers: { pass: { term or "final": summary }, outcomes:
 // [attainment] }. outcomes: the class's course outcomes. withAttendance: the
 // class takes it. sortBy: the last sort ({ by: "name", a term's key, "final"
-// or "absences", descending }) or null; onSort(sort).
+// or "absences", descending }) or null; onSort(sort). withCorner: the bar is
+// hidden, so "Student" and its menu stand under what's in the corner, where
+// Save can't cover them (T-JM-201).
 export function SummarySheet({
     rule,
     terms,
@@ -87,6 +89,7 @@ export function SummarySheet({
     withAttendance = false,
     sortBy = null,
     onSort = () => {},
+    withCorner = false,
 }) {
     const settings = getRuleSettings(rule);
     const parts = [
@@ -127,7 +130,7 @@ export function SummarySheet({
             role="region"
             aria-label="Summary sheet"
             tabIndex={-1}
-            className="relative min-h-0 flex-1 overflow-auto rounded-lg border border-border"
+            className="relative isolate min-h-0 flex-1 overflow-auto"
         >
             <table className="border-separate border-spacing-0 type-small">
                 <thead className="sticky top-0 z-20">
@@ -136,7 +139,11 @@ export function SummarySheet({
                             scope="col"
                             rowSpan={2}
                             aria-sort={ariaSort(sortBy, "name")}
-                            className={cn(NAME, "z-30 font-semibold")}
+                            className={cn(
+                                NAME,
+                                "z-30 font-semibold",
+                                withCorner && "pt-9 align-bottom tap:pt-12",
+                            )}
                         >
                             <span className="flex items-center gap-1">
                                 Student

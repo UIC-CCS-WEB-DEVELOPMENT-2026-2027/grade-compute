@@ -418,6 +418,136 @@ test.describe("in a class of 60 (T-JM-200)", () => {
     });
 });
 
+test.describe("hiding the class record's bar (T-JM-201)", () => {
+    // A class with one saved score, open on it.
+    async function openScoredClass(page, code) {
+        const professor = createAccount("professor", "Prof. Bar Keeper");
+        const ana = createStudent("Ana Bar");
+        const { classId } = createTeachingClass(professor, {
+            code,
+            name: "Bar Subject",
+            students: [ana],
+            tasks: [
+                {
+                    term: "prelim",
+                    criterionKey: "labs",
+                    title: "Lab 1",
+                    maxScore: 50,
+                    scores: { [ana]: 40 },
+                },
+            ],
+        });
+        await signInTo(page, professor, "/professor/classes");
+        await page.goto(`/professor/classes/${classId}?tab=scores`);
+        const cell = await cellIn(gridOf(page), "Ana Bar", "Lab 1");
+        await cell.click();
+        return {
+            cell,
+            hide: page.getByRole("button", { name: "Hide the toolbar" }),
+            show: page.getByRole("button", { name: "Show the toolbar" }),
+            save: page.getByRole("button", { name: "Save 1 change" }),
+            // The chosen cell's field in the bar.
+            field: page.getByLabel(/^Ana Bar · Lab 1/),
+        };
+    }
+    const scrollsSideways = (page) =>
+        page.evaluate(() => document.scrollingElement.scrollWidth > innerWidth);
+
+    test("on a computer, one spot hides and shows it, and the sheet goes on without it", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        const { cell, hide, show, save, field } = await openScoredClass(page, "E2E311");
+
+        // The mouse stays where it is, and each click does the other.
+        const spot = await hide.boundingBox();
+        const at = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+        await page.mouse.click(...at);
+        await expect(show).toBeVisible();
+        await expect(field).toBeHidden();
+        await page.mouse.click(...at);
+        await expect(hide).toBeVisible();
+        await page.mouse.click(...at);
+        await expect(show).toBeVisible();
+
+        // Typing goes on in the chosen cell. What's wrong with it, the reason and
+        // Save are all in view.
+        await expect(cell).toBeFocused();
+        await page.keyboard.type("51");
+        await page.keyboard.press("Enter");
+        await cell.click();
+        await expect(page.getByRole("status", { name: "Sheet message" })).toHaveText(
+            "Enter a score between 0 and 50.",
+        );
+        await expect(page.getByLabel("Reason for changing saved scores (optional)")).toBeVisible();
+        await expect(save).toBeInViewport({ ratio: 1 });
+
+        // F6 passes the hidden field: the status bar, the corner, the sheet.
+        await page.keyboard.press("F6");
+        await expect(page.getByRole("tab", { name: "Prelim" })).toBeFocused();
+        await page.keyboard.press("F6");
+        await expect(show).toBeFocused();
+        await page.keyboard.press("F6");
+        await expect(cell).toBeFocused();
+
+        // On the Summary sheet, Save leaves the names' sorting menu alone.
+        await page.getByRole("tab", { name: "Summary" }).click();
+        await expect(save).toBeInViewport({ ratio: 1 });
+        await page.getByRole("button", { name: "Menu for Student" }).click();
+        await page.getByRole("menuitem", { name: "Sort Z to A" }).click();
+        await expect(page.getByRole("columnheader", { name: /^Student/ })).toHaveAttribute(
+            "aria-sort",
+            "descending",
+        );
+
+        await page.getByRole("tab", { name: "Prelim" }).click();
+        await typeInto(page, cell, "45");
+        await save.click();
+        await expect(page.getByText("Saved.")).toBeVisible();
+        await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
+        await page.reload();
+        await expect(show).toBeVisible();
+        await cell.click();
+        await page.keyboard.press("Control+Shift+F");
+        await expect(hide).toBeVisible();
+        await expect(cell).toBeFocused();
+    });
+
+    test("on a tablet it stays, and on a phone only its buttons hide", async ({ page }) => {
+        await page.setViewportSize({ width: 768, height: 900 });
+        const { cell, hide, show, save, field } = await openScoredClass(page, "E2E312");
+        await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+        await expect(hide).toBeHidden();
+        await expect(field).toBeVisible();
+        expect(await scrollsSideways(page)).toBe(false);
+
+        await page.setViewportSize({ width: 375, height: 667 });
+        expect(await scrollsSideways(page)).toBe(false);
+        await hide.click();
+        await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+        await field.fill("44");
+        await page.getByRole("button", { name: "Done" }).click();
+        await expect.poll(() => shown(cell)).toBe("44");
+        await expect(save).toBeInViewport({ ratio: 1 });
+        expect(await scrollsSideways(page)).toBe(false);
+
+        // Back on a tablet, the button that shows it is still there.
+        await page.setViewportSize({ width: 768, height: 900 });
+        await expect(field).toBeVisible();
+        await show.click();
+        await page.setViewportSize({ width: 375, height: 667 });
+
+        // What a phone's row has no room for is in ⋯.
+        await page.getByRole("button", { name: "Undo" }).click();
+        await expect.poll(() => shown(cell)).toBe("40");
+        await page.getByRole("button", { name: "More" }).click();
+        await page.getByRole("menuitem", { name: "Redo" }).click();
+        await expect.poll(() => shown(cell)).toBe("44");
+        await save.click();
+        await expect(page.getByText("Saved.")).toBeVisible();
+    });
+});
+
 test("Edit details and a deleted task wait for Save, and undo takes them back", async ({
     page,
 }) => {
@@ -471,7 +601,7 @@ test("Edit details and a deleted task wait for Save, and undo takes them back", 
 test.describe("on a phone", () => {
     test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
-    test("the class record opens in full screen, and a second tap edits a cell in the cell bar", async ({
+    test("the class record opens in full screen, and a second tap edits a cell in the bar", async ({
         page,
     }) => {
         const professor = createAccount("professor", "Prof. Phone Keeper");
@@ -494,7 +624,7 @@ test.describe("on a phone", () => {
         );
 
         // A tap chooses the cell without a text box (no keyboard); a second tap
-        // edits it in the cell bar.
+        // edits it in the bar.
         const cell = await cellIn(sheet, "Ana Phone", "Lab 1");
         await cell.tap();
         await expect(cell.locator("input")).toHaveCount(0);

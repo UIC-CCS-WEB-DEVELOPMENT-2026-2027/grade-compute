@@ -4,8 +4,8 @@
 // first and typed into second, its rows and computed columns, adding a task
 // with its + column, one save for the whole record, refused cells with their
 // message outside the cell, a 409, discarding, the Summary sheet, the menus,
-// the cell bar, the status bar, and where the Number of items row goes.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+// the bar and hiding it, the status bar, and where the Number of items row goes.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
@@ -305,6 +305,7 @@ describe("ClassRecord", () => {
         await findGrid();
 
         enter("items", "Lab 1", "46");
+        enter("Ana Cruz", "Lab 1", "44");
         fireEvent.change(screen.getByLabelText("Reason for changing saved scores (optional)"), {
             target: { value: "Rubric fixed" },
         });
@@ -566,7 +567,7 @@ describe("ClassRecord", () => {
         });
     });
 
-    it("puts the Number of items row below the task names from View, and remembers it in this browser", async () => {
+    it("puts the Number of items row below the task names from the ⋯ menu, and remembers it in this browser", async () => {
         renderRecord();
         const sheet = await findGrid();
         const order = () =>
@@ -575,7 +576,7 @@ describe("ClassRecord", () => {
                 .map((cell) => cell.textContent.trim());
         expect(order()).toEqual(["Number of items", "Task"]);
 
-        fireEvent.click(screen.getByRole("button", { name: "View" }));
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "Below the task names" }));
 
         expect(order()).toEqual(["Task", "Number of items"]);
@@ -710,7 +711,7 @@ describe("ClassRecord", () => {
             expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
         });
 
-        it("edits in the cell bar on a touch screen: a second tap, Done, and P, L or A for a mark (T-JM-96)", async () => {
+        it("edits in the bar on a touch screen: a second tap, Done, and P, L or A for a mark (T-JM-96)", async () => {
             withSessions();
             await findGrid();
             const tap = (cell) => fireEvent.pointerDown(cell, { button: 0, pointerType: "touch" });
@@ -720,6 +721,10 @@ describe("ClassRecord", () => {
             expect(ben.querySelector("input")).toBeNull();
             tap(ben);
             const bar = screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50");
+            expect(document.activeElement).toBe(bar);
+            // Two quick taps are a double-click too, which only a mouse edits with.
+            fireEvent.doubleClick(ben);
+            expect(ben.querySelector("input")).toBeNull();
             expect(document.activeElement).toBe(bar);
             fireEvent.change(bar, { target: { value: "33" } });
             fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -1176,6 +1181,7 @@ describe("ClassRecord shortcuts", () => {
         renderRecord();
         await findGrid();
         enter("Ben Dela Cruz", "Lab 1", "30");
+        enter("Ana Cruz", "Lab 1", "40");
         const reason = screen.getByLabelText("Reason for changing saved scores (optional)");
         const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true });
         fireEvent(reason, undo);
@@ -1194,7 +1200,167 @@ describe("ClassRecord shortcuts", () => {
 
         // In the sheet itself the keys still undo.
         press(lab("Ben Dela Cruz"), "z", { ctrlKey: true });
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        press(lab("Ben Dela Cruz"), "z", { ctrlKey: true });
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+    });
+});
+
+describe("the bar (T-JM-201)", () => {
+    const BAR_KEY = "compugrade-record-bar";
+    const REASON = "Reason for changing saved scores (optional)";
+    const hideButton = () => screen.queryByRole("button", { name: "Hide the toolbar" });
+    const showButton = () => screen.queryByRole("button", { name: "Show the toolbar" });
+    const click = (button) => fireEvent.click(button, { detail: 1 });
+    const byKey = (button) => fireEvent.click(button, { detail: 0 });
+    const chosenCell = () => grid().querySelector('[tabindex="0"]');
+
+    it("hides with ⌃ and shows with ⌄, and keeps the choice in this browser", async () => {
+        renderRecord();
+        await findGrid();
+        expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+        expect(showButton()).toBeNull();
+
+        click(hideButton());
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+        expect(hideButton()).toBeNull();
+        expect(localStorage.getItem(BAR_KEY)).toBe("hidden");
+
+        cleanup();
+        renderRecord();
+        await findGrid();
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        click(showButton());
+        expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+        expect(localStorage.getItem(BAR_KEY)).toBe("shown");
+    });
+
+    it("goes on in the chosen cell after a click, and stays on the button after a key", async () => {
+        renderRecord();
+        await findGrid();
+        choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        hideButton().focus();
+        click(hideButton());
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+
+        showButton().focus();
+        byKey(showButton());
+        expect(document.activeElement).toBe(hideButton());
+        byKey(hideButton());
+        expect(document.activeElement).toBe(showButton());
+    });
+
+    it("hides and shows with Ctrl+Shift+F, keeping what's being typed", async () => {
+        renderRecord();
+        await findGrid();
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(ben, "3");
+        press(ben.querySelector("input"), "F", { ctrlKey: true, shiftKey: true });
+        expect(hideButton()).toBeNull();
+        expect(ben.querySelector("input").value).toBe("3");
+        expect(document.activeElement).toBe(ben.querySelector("input"));
+        press(ben.querySelector("input"), "F", { ctrlKey: true, shiftKey: true });
+        expect(hideButton()).toBeTruthy();
+
+        // Typed in the bar's own field, it's kept as the field goes.
+        press(ben.querySelector("input"), "Escape");
+        const field = screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50");
+        field.focus();
+        fireEvent.change(field, { target: { value: "31" } });
+        press(field, "F", { ctrlKey: true, shiftKey: true });
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("31");
+        expect(document.activeElement).toBe(ben);
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 1 change");
+    });
+
+    it("has Save beside ⌄ only while something is unsaved, and still saves with Ctrl+S", async () => {
+        localStorage.setItem(BAR_KEY, "hidden");
+        const server = renderRecord({
+            routes: { "PUT /classes/:id/record": () => ({ data: { tasks: [], scores: [] } }) },
+        });
+        await findGrid();
+        expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+
+        enter("Ben Dela Cruz", "Lab 1", "30");
+        saveButton().focus();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(1);
+        expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+        // Save went away with the focus on it, which goes back to the sheet.
+        expect(document.activeElement).toBe(chosenCell());
+
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(ben, "4");
+        await act(async () => press(ben.querySelector("input"), "s", { ctrlKey: true }));
+        await act(async () => new Promise((done) => requestAnimationFrame(done)));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(2);
+    });
+
+    it("opens the keyboard shortcuts with Ctrl+/ while it's hidden", async () => {
+        localStorage.setItem(BAR_KEY, "hidden");
+        renderRecord();
+        await findGrid();
+        expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).toBeNull();
+        press(choose(cellOf("Ben Dela Cruz", "Lab 1")), "/", { ctrlKey: true });
+        const words = await screen.findByText("Hide or show the toolbar");
+        // Closed, there's no button to go back to, so typing goes on in the cell.
+        act(() => words.closest('[role="dialog"]').focus());
+        press(document.activeElement, "Escape");
+        await waitFor(() => expect(screen.queryByText("Hide or show the toolbar")).toBeNull());
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+    });
+
+    it("goes round with F6: the buttons, the cell's field, the sheet, the status bar", async () => {
+        renderRecord();
+        await findGrid();
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        const f6 = (extra) => press(document.activeElement, "F6", extra);
+        f6();
+        expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Prelim" }));
+        f6();
+        expect(document.activeElement).toBe(hideButton());
+        f6();
+        expect(document.activeElement).toBe(
+            screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50"),
+        );
+        f6();
+        expect(document.activeElement).toBe(ben);
+        // From a button at the bar's other end, as from its first.
+        screen.getByRole("button", { name: "Full screen" }).focus();
+        f6({ shiftKey: true });
+        expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Prelim" }));
+
+        // Hidden, its place is the corner's.
+        ben.focus();
+        press(ben, "F", { ctrlKey: true, shiftKey: true });
+        f6();
+        f6();
+        expect(document.activeElement).toBe(showButton());
+    });
+
+    it("asks for the reason only while a saved score is changed", async () => {
+        renderRecord();
+        await findGrid();
+        expect(screen.queryByLabelText(REASON)).toBeNull();
+        // Ben has no score yet, so his first one needs no reason.
+        enter("Ben Dela Cruz", "Lab 1", "30");
+        expect(screen.queryByLabelText(REASON)).toBeNull();
+        enter("Ana Cruz", "Lab 1", "44");
+        expect(screen.getByLabelText(REASON).maxLength).toBe(200);
+        expect(screen.getByLabelText(REASON).getAttribute("aria-describedby")).toBeTruthy();
+        enter("Ana Cruz", "Lab 1", "45");
+        expect(screen.queryByLabelText(REASON)).toBeNull();
+    });
+
+    it("has the cell tools in ⋯", async () => {
+        renderRecord();
+        await findGrid();
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        press(cellOf("Ana Cruz", "Lab 1"), "ArrowDown", { shiftKey: true });
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Fill down" }));
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("45");
     });
 });
 

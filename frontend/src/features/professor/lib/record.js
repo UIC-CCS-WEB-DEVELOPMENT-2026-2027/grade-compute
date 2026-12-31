@@ -37,6 +37,9 @@ export const EMPTY_EDITS = {
 
 export const MAX_MESSAGE = "Please enter a whole-number maximum score greater than zero.";
 
+// "1 change", "3 changes".
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 // The key of one cell: a student's enrolment and a task (its id or new key).
 export function cellKey(enrolmentId, ref) {
     return `${enrolmentId}:${ref}`;

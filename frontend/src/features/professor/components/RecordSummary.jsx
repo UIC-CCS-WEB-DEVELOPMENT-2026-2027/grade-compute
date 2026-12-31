@@ -13,7 +13,8 @@ import { getPassSummary } from "@/lib/passSummary";
 // schoolClass: the class. terms: its terms. outcomes: its course outcomes.
 // entries: useRecordRows'. sessions: every session of the class; edits and
 // savedMarks: their marks. order: the students' ids as the last sort left them,
-// or undefined; sortBy: that sort, or null. onSort(sort, order).
+// or undefined; sortBy: that sort, or null. onSort(sort, order). withCorner: the
+// bar is hidden, so the corner makes room for what stands there (RecordCorner).
 export function RecordSummary({
     schoolClass,
     terms,
@@ -25,6 +26,7 @@ export function RecordSummary({
     order,
     sortBy,
     onSort,
+    withCorner,
 }) {
     const { rule, gradingPeriods, attendance: settings } = schoolClass;
     const termKeys = useMemo(() => terms.map((term) => term.key), [terms]);
@@ -76,6 +78,7 @@ export function RecordSummary({
             footers={footers}
             sortBy={sortBy}
             onSort={(sort) => onSort(sort, sortOrder(rows, sort))}
+            withCorner={withCorner}
         />
     );
 }

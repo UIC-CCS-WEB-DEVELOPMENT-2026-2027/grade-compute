@@ -83,11 +83,12 @@ function MenuItems({ items }) {
 // getCriterionColors). passingGrade: the rule's. selection: { anchor, focus }
 // or null. editing: { cell, text, mode ("replace" when typing began it, else
 // "edit"), label (the cell's name) } or null. draft: what's being typed for the
-// chosen cell in the cell bar, or null. typingIn: the cell being typed into,
-// there or in the cell bar, or null. sortBy: the sort the rows were last put
-// in, { by, descending }, or null. read(cell): a cell's text. menuItems(cell)
-// and groupMenu(group): a heading's menu, [{ label, onSelect, destructive,
-// note }]. on…: what the professor did.
+// chosen cell in the bar, or null. typingIn: the cell being typed into, there
+// or in the bar, or null. corner: null, or while the bar is hidden what
+// stands beside "Student" (RecordCorner): "toggle", or "save" with Save too.
+// sortBy: the sort the rows were last put in, { by, descending }, or null.
+// read(cell): a cell's text. menuItems(cell) and groupMenu(group): a heading's
+// menu, [{ label, onSelect, destructive, note }]. on…: what the professor did.
 export function RecordGrid({
     termLabel,
     columns,
@@ -102,6 +103,7 @@ export function RecordGrid({
     editing,
     draft = null,
     typingIn,
+    corner = null,
     sortBy,
     read,
     menuItems,
@@ -117,6 +119,7 @@ export function RecordGrid({
 }) {
     const tableRef = useRef(null);
     const dragging = useRef(false);
+    const isTouched = useRef(false); // the last press was a tap
     const committing = useRef(false);
     const tapped = useRef(null);
     const [menu] = useState(createDropdownMenuHandle);
@@ -346,14 +349,15 @@ export function RecordGrid({
     // task's title selects its column and a name its row; a double-click edits.
     function handlePointerDown(event) {
         const cell = cellOf(event.target);
+        isTouched.current = event.pointerType === "touch";
         if (event.button !== 0 || !cell) return;
         // A press in the text box moves its caret.
         if (editing && sameCell(editing.cell, cell)) return;
         // On a touch screen, tapping the chosen cell again edits it in the
-        // cell bar, above the keyboard.
+        // bar, above the keyboard.
         if (event.pointerType === "touch" && sameCell(focus, cell) && isEditable(layout, cell)) {
             // No emulated mouse events after the tap, which would take the
-            // focus back from the cell bar.
+            // focus back from the bar.
             event.preventDefault();
             onAction("editInBar", cell);
             return;
@@ -387,6 +391,8 @@ export function RecordGrid({
     }
 
     function handleDoubleClick(event) {
+        // Two quick taps: the second already edits the cell in the bar.
+        if (isTouched.current) return;
         const cell = cellOf(event.target);
         if (!cell || !isEditable(layout, cell) || sameCell(editing?.cell, cell)) return;
         onStartEdit(cell, read(cell), "edit");
@@ -464,6 +470,7 @@ export function RecordGrid({
                     bounds={bounds}
                     editor={editor}
                     draft={draft}
+                    corner={corner}
                 />
                 <tbody>
                     {rows.length === 0 && (

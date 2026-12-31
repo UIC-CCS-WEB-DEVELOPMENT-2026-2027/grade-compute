@@ -21,10 +21,9 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { TaskForm } from "@/features/professor/components/TaskForm";
+import { plural } from "@/features/professor/lib/record";
 import { formatSessionDate } from "@/features/professor/lib/recordAttendance";
 import { formatWhen } from "@/lib/format";
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // A question with two answers: cancel, and the one that can't be undone.
 function Question({ open, title, cancel, action, onCancel, onAction, children }) {
