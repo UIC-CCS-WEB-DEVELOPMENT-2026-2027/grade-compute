@@ -357,17 +357,37 @@ it('asks about Lab 3 with a photo, and the professor has read it', function () {
         ->and($question->files->sole()->only('name', 'type'))->toBe(['name' => 'lab-3.png', 'type' => 'image/png']);
 });
 
-it('puts the grades under review with a week to check them', function () {
+/** Each term's status, and the history: the term, where it went and how many days ago. */
+function qaGradeMoves(SchoolClass $class): array
+{
+    return [
+        array_column($class->termGradeAnswers(), 'gradeStatus'),
+        $class->gradeStatusChanges()->reorder('id')->get()
+            ->map(fn ($change) => [$change->term, $change->to_status, (int) $change->created_at->diffInDays(now())])->all(),
+    ];
+}
+
+it('puts Finals under review since yesterday, after Prelim and Midterm were finalized', function () {
     $professor = qaProfessorTester($this);
+    $this->freezeSecond();
 
     qaReset('reyes', 'under-review')->assertSuccessful();
 
     $class = qaProfessorClass($professor, 'BSIT-2A');
-    expect($class->grade_status)->toBe('under_review')
+    expect(qaGradeMoves($class))->toBe([
+        ['finalized', 'finalized', 'under_review'],
+        [
+            ['prelim', 'under_review', 5], ['prelim', 'finalized', 4],
+            ['midterm', 'under_review', 3], ['midterm', 'finalized', 2],
+            ['finals', 'under_review', 1],
+        ],
+    ])
+        ->and($class->grade_status)->toBe('under_review')
+        ->and($class->released_at->equalTo(now()->subDay()))->toBeTrue()
+        ->and($class->termGrade('midterm')['finalized_at']->equalTo(now()->subDays(2)))->toBeTrue()
         ->and($class->review_until->toDateString())->toBe(now('Asia/Manila')->addWeek()->toDateString())
         ->and($class->finalized_at)->toBeNull()
-        ->and($class->gradeStatusChanges()->sole()->only('from_status', 'to_status', 'changed_by'))
-        ->toBe(['from_status' => 'entering', 'to_status' => 'under_review', 'changed_by' => $professor->id]);
+        ->and($class->gradeStatusChanges->pluck('changed_by')->unique()->all())->toBe([$professor->id]);
 });
 
 it('finalizes the grades after Lab 3 is corrected and the question answered', function () {
@@ -378,13 +398,14 @@ it('finalizes the grades after Lab 3 is corrected and the question answered', fu
     $class = qaProfessorClass($professor, 'BSIT-2A');
     $change = ScoreChange::whereHas('score.task', fn ($task) => $task->where('title', 'Lab 3'))->sole();
     expect($class->grade_status)->toBe('finalized')
+        ->and(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'finalized', 'finalized'])
         ->and(qaOfficialScores($class, 'finals'))->toBe(['Lab 3' => [50, 43], 'Final Exam' => [100, 84]])
         ->and($change->only('old_score', 'new_score', 'reason'))->toBe(['old_score' => 40, 'new_score' => 43, 'reason' => 'Counted again'])
         // The student's grade review lists it as changed since the release.
         ->and($change->created_at->greaterThan($class->released_at))->toBeTrue()
         ->and(qaQuestion($class)->status())->toBe('answered')
         ->and(qaQuestion($class)->reply)->toBe("You're right, it's 43. I corrected it.")
-        ->and($class->gradeStatusChanges()->count())->toBe(2);
+        ->and($class->gradeStatusChanges()->count())->toBe(6);
 });
 
 it('starts again from an earlier checkpoint after the grades were finalized', function () {

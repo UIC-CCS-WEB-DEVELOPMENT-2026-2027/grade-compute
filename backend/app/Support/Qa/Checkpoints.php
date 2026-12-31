@@ -693,25 +693,43 @@ class Checkpoints
         ]);
     }
 
-    /** QA-55: BSIT-2A's grades released yesterday, to be checked within a week. */
+    /**
+     * QA-55: BSIT-2A's Prelim and Midterm released and finalized, then Finals
+     * released yesterday, to be checked within a week.
+     */
     private static function underReview(QaTester $tester): void
     {
         $class = self::professorClassOf($tester, self::PROFILE['program_section']);
-        GradeStatus::release($class, self::professor($tester), Carbon::now(Semesters::TIMEZONE)->addWeek()->toDateString());
+        $professor = self::professor($tester);
+        // Each term's release and finalizing, in days ago.
+        foreach (['prelim' => [5, 4], 'midterm' => [3, 2]] as $term => [$released, $finalized]) {
+            GradeStatus::release($class, $professor, null, $term);
+            self::backDate($class, $term, 'released_at', $released);
+            GradeStatus::finalize($class, $professor, $term);
+            self::backDate($class, $term, 'finalized_at', $finalized);
+        }
+        GradeStatus::release($class, $professor, Carbon::now(Semesters::TIMEZONE)->addWeek()->toDateString(), 'finals');
         // Yesterday, so QA-56's correction counts as a change since the release.
-        $class->forceFill(['released_at' => now()->subDay()])->save();
-        // The terms too: the class's date is summed up from theirs at each move.
-        $class->termGrades()->update(['released_at' => $class->released_at]);
-        $class->gradeStatusChanges()->sole()->forceFill(['created_at' => $class->released_at])->save();
+        self::backDate($class, 'finals', 'released_at', 1);
+        // The class's dates are summed up from its terms'.
+        GradeStatus::summarize($class);
     }
 
-    /** QA-56: Lab 3 corrected, the question answered and the grades finalized. */
+    /** Puts a term's move just made, and its history row, back this many days. */
+    private static function backDate(SchoolClass $class, string $term, string $column, int $days): void
+    {
+        $at = now()->subDays($days);
+        $class->termGrades()->where('term', $term)->update([$column => $at]);
+        $class->gradeStatusChanges()->first()->forceFill(['created_at' => $at])->save();
+    }
+
+    /** QA-56: Lab 3 corrected, the question answered and Finals finalized. */
     private static function finalized(QaTester $tester): void
     {
         self::correctScore($tester, 'Lab 3', self::LAB_3_OWN, self::LAB_3_REASON);
         ScoreQuestion::where('task_id', self::lab3($tester)->id)->sole()
             ->update(['reply' => self::QUESTION['reply'], 'replied_at' => now()]);
-        GradeStatus::finalize(self::professorClassOf($tester, self::PROFILE['program_section']), self::professor($tester));
+        GradeStatus::finalize(self::professorClassOf($tester, self::PROFILE['program_section']), self::professor($tester), 'finals');
     }
 
     private static function lab3(QaTester $tester): Task
