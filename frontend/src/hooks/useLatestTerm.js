@@ -8,13 +8,14 @@ import { isFresh } from "@/services/apiCache";
 // older answer, kept until a newer one loads, the term can change with it.
 //
 // enrolment: the subject, read as ["enrolment", id], or nothing until it's
-// there. terms: its class's.
-export function useLatestTerm(enrolment, terms) {
+// there. terms: its class's. pick: which term, getPlanTermKey on the goal pages
+// (the last open one with a score).
+export function useLatestTerm(enrolment, terms, pick = getLatestTermKey) {
     const [openedOn, setOpenedOn] = useState(null);
     if (!enrolment) return undefined;
     if (openedOn?.id === enrolment.id) return openedOn.termKey;
 
-    const termKey = getLatestTermKey(enrolment, terms);
+    const termKey = pick(enrolment, terms);
     if (isFresh(JSON.stringify(["enrolment", enrolment.id]))) {
         setOpenedOn({ id: enrolment.id, termKey });
     }

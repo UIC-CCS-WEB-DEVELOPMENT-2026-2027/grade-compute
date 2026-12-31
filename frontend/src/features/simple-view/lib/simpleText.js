@@ -29,7 +29,7 @@ export const GAP_WORDS = {
 };
 
 // Home's next step (getNextStep): what it says, and its one button.
-export function getNextStepText({ kind, enrolmentId, subjectName }) {
+export function getNextStepText({ kind, enrolmentId, subjectName, termKey, termLabel }) {
     const open = { button: `Open ${subjectName}`, to: `/student/subject/${enrolmentId}` };
     switch (kind) {
         case "addSubject":
@@ -39,7 +39,13 @@ export function getNextStepText({ kind, enrolmentId, subjectName }) {
                 to: "/student/subject?add=subject",
             };
         case "checkGrade":
-            return { title: `Check your grade in ${subjectName}.`, ...open };
+            // With one period the step names no term.
+            if (!termLabel) return { title: `Check your grade in ${subjectName}.`, ...open };
+            return {
+                title: `Check your ${termLabel} grade in ${subjectName}.`,
+                ...open,
+                to: `${open.to}?term=${termKey}`,
+            };
         case "needsHelp":
             return { title: `${subjectName} needs a little help.`, ...open };
         case "addScore":

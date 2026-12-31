@@ -12,6 +12,7 @@ import {
     SEMESTER_ENDED_MESSAGE,
     showsExpected,
     SUBJECT_FINALIZED_MESSAGE,
+    getTermStages,
 } from "./gradeStatus.js";
 
 const [enrolment] = makeApiEnrolments();
@@ -142,5 +143,19 @@ describe("a term at a time", () => {
         expect(isAnyTermReleased(enrolment)).toBe(false);
         expect(isAnyTermReleased(mixed)).toBe(true);
         expect(isAnyTermReleased(withGradeStatus(wholeCourse, "under_review"))).toBe(true);
+    });
+});
+
+describe("getTermStages", () => {
+    const [enrolment] = makeApiEnrolments();
+
+    it("says each term's stage", () => {
+        const subject = withTermGrades(enrolment, { prelim: "finalized" });
+        const terms = [{ key: "prelim" }, { key: "midterm" }];
+        expect(getTermStages(subject, terms)).toEqual({ prelim: "final", midterm: "entering" });
+    });
+
+    it("says nothing with one period", () => {
+        expect(getTermStages(enrolment, [{ key: "prelim" }])).toBeUndefined();
     });
 });

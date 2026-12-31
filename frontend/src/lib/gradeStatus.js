@@ -34,6 +34,13 @@ export function getStageLabel(stage) {
     return STAGE_LABELS[stage] ?? null;
 }
 
+// Each shown term's stage, for the term buttons: {prelim: "final"}. Nothing
+// with one period, which names no term.
+export function getTermStages(enrolment, terms) {
+    if (terms.length < 2) return undefined;
+    return Object.fromEntries(terms.map(({ key }) => [key, getGradeStage(enrolment, key)]));
+}
+
 // The expected grade, the target and the plan are for scores that are still
 // being entered; from release onward only official scores count.
 export function showsExpected(enrolment, termKey) {

@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RequireStudent } from "@/app/RequireStudent";
 import { clearDisplayPreferences, setDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    makeApiEnrolments,
+    studentRoutes,
+    withGradeStatus,
+    withTermGrades,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { SimpleGoal } from "./SimpleGoal";
 import { SimpleGoalPick } from "./SimpleGoalPick";
@@ -460,5 +465,101 @@ describe("a subject that can't be planned", () => {
     it("says when it isn't the student's, or can't be loaded", async () => {
         await renderAt("/student/subject/99/sandbox");
         expect(title()).toBe("This subject isn't available");
+    });
+});
+
+// A class that releases one term at a time (F27): Prelim is final, at 80%.
+describe("a goal with a term released", () => {
+    const released = (statuses = { prelim: "finalized" }, extra = {}) =>
+        withTermGrades(makeSubject({ gradingPeriods: null, ...extra }), statuses);
+    const tabs = () =>
+        within(screen.getByRole("group", { name: "Term" }))
+            .getAllByRole("button")
+            .map((tab) => tab.textContent);
+
+    it("opens on the first open term", async () => {
+        await renderAt("/student/subject/7/sandbox", { enrolments: [released()] });
+        expect(title()).toBe("What grade do you want?");
+        expect(tabs()).toEqual(["Prelim Finalized", "Midterm", "Finals"]);
+        expect(screen.getByRole("button", { name: "Midterm" }).getAttribute("aria-pressed")).toBe(
+            "true",
+        );
+    });
+
+    it("says the released term can't be planned, with its grade and an open one", async () => {
+        await renderAt(GOAL, { enrolments: [released()] });
+        expect(title()).toBe("You can't plan a goal for Prelim now");
+        expect(screen.getByText("Your teacher's Prelim grade is 80%.")).toBeTruthy();
+        expect(tabs()).toEqual(["Prelim Finalized", "Midterm", "Finals"]);
+        expect(screen.queryByRole("group", { name: "What grade do you want?" })).toBeNull();
+
+        const plan = main().getByRole("link", { name: "Plan Midterm" });
+        expect(plan.getAttribute("href")).toBe("/student/subject/7/sandbox?term=midterm");
+        fireEvent.click(plan);
+        expect(title()).toBe("What grade do you want?");
+    });
+
+    it("says a released term without a grade has none", async () => {
+        await renderAt(GOAL, {
+            enrolments: [released({ prelim: "under_review" }, { prelim: {} })],
+        });
+        expect(screen.getByText("Your teacher has no Prelim grade.")).toBeTruthy();
+    });
+
+    it("lists a subject while one of its terms is open", async () => {
+        await renderAt("/student/goal", { enrolments: [released()] });
+        expect(await main().findByRole("link", { name: "Ethics" })).toBeTruthy();
+    });
+
+    it("shows the term closed when it closes on the answer, and keeps the others open", async () => {
+        let isClosed = false;
+        const open = () => makeSubject({ gradingPeriods: null });
+        await renderAt(GOAL, {
+            routes: {
+                "GET /enrolments/:id": () => ({ data: isClosed ? released() : open() }),
+                "PATCH /enrolments/:id/terms/:term": () => {
+                    isClosed = true;
+                    return { status: 403, data: { message: "Closed." } };
+                },
+            },
+        });
+        await choose(85);
+        expect(await screen.findByText("Your teacher's Prelim grade is 80%.")).toBeTruthy();
+        expect(title()).toBe("You can't plan a goal for Prelim now");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        expect(title()).toBe("What grade do you want?");
+    });
+
+    it("still sends a goal waiting for another term", async () => {
+        let isClosed = false;
+        let refuse;
+        const sent = new Promise((resolve) => (refuse = resolve));
+        const server = await renderAt(GOAL, {
+            routes: {
+                "GET /enrolments/:id": () => ({
+                    data: isClosed ? released() : makeSubject({ gradingPeriods: null }),
+                }),
+                "PATCH /enrolments/:id/terms/:term": async ({ params, body }) => {
+                    if (params.term !== "prelim") return { data: body };
+                    await sent;
+                    isClosed = true;
+                    return { status: 403, data: { message: "Closed." } };
+                },
+            },
+        });
+        await choose(85);
+        fireEvent.click(screen.getByRole("button", { name: "Try another goal" }));
+        fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+        await choose(90);
+        await act(async () => refuse());
+        await waitFor(() =>
+            expect(patches(server).map((call) => call.url)).toEqual([
+                "/enrolments/7/terms/prelim",
+                "/enrolments/7/terms/midterm",
+            ]),
+        );
+        expect(screen.getByText("Ethics · Midterm · My goal 90%")).toBeTruthy();
     });
 });

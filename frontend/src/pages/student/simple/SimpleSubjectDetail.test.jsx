@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RequireStudent } from "@/app/RequireStudent";
 import { clearDisplayPreferences, setDisplayPreferences } from "@/hooks/useDisplayPreferences";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    makeApiEnrolments,
+    studentRoutes,
+    withGradeStatus,
+    withTermGrades,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { SubjectDetail } from "../SubjectDetail";
 import { SimpleSubjectDetail } from "./SimpleSubjectDetail";
@@ -172,7 +177,11 @@ describe("the grade", () => {
         ["under_review", { releasedAt: "2026-11-01T00:00:00Z" }],
         ["finalized", { finalizedAt: "2026-11-05T00:00:00Z" }],
     ])("has the same teacher's grade as Standard, %s", async (status, dates) => {
-        const enrolment = withGradeStatus(makeSubject({ prelim: RELEASED }), status, dates);
+        const enrolment = withGradeStatus(
+            makeSubject({ prelim: RELEASED, gradingPeriods: "whole-course" }),
+            status,
+            dates,
+        );
         const { unmount } = await renderPage(enrolment);
         expect(
             screen.getByRole("img", { name: /^(Teacher's|Final) grade: 87.5 percent/ }),
@@ -575,8 +584,10 @@ describe("asking the teacher", () => {
 });
 
 describe("once the grades are released", () => {
+    // One grading period: the term is the course, so no term is named.
+    const ONE = { gradingPeriods: "whole-course" };
     const review = (extra) =>
-        withGradeStatus(makeSubject({ prelim: RELEASED }), "under_review", {
+        withGradeStatus(makeSubject({ ...ONE, prelim: RELEASED }), "under_review", {
             releasedAt: "2026-11-01T00:00:00Z",
             ...extra,
         });
@@ -591,11 +602,13 @@ describe("once the grades are released", () => {
         expect(screen.queryByRole("link", { name: "Plan my goal" })).toBeNull();
         expect(screen.queryByText(/^My goal/)).toBeNull();
         expect(screen.queryByText(/^Grade with my scores/)).toBeNull();
+        expect(screen.queryByRole("region", { name: /so far/ })).toBeNull();
+        expect(screen.queryByText(/Prelim/)).toBeNull();
     });
 
     it("says there is nothing to check", async () => {
         const same = withGradeStatus(
-            makeSubject({ prelim: { Q: [task(1, "Quiz 1", 15, 15)] } }),
+            makeSubject({ ...ONE, prelim: { Q: [task(1, "Quiz 1", 15, 15)] } }),
             "under_review",
             { releasedAt: "2026-11-01T00:00:00Z" },
         );
@@ -609,7 +622,7 @@ describe("once the grades are released", () => {
 
     it("says there is nothing to compare without a score of the student's own", async () => {
         const none = withGradeStatus(
-            makeSubject({ prelim: { Q: [task(1, "Quiz 1", 15, null)] } }),
+            makeSubject({ ...ONE, prelim: { Q: [task(1, "Quiz 1", 15, null)] } }),
             "under_review",
             { releasedAt: "2026-11-01T00:00:00Z" },
         );
@@ -641,7 +654,7 @@ describe("once the grades are released", () => {
     });
 
     it("has nothing to type in once final", async () => {
-        await renderPage(withGradeStatus(makeSubject({ prelim: RELEASED }), "finalized"));
+        await renderPage(withGradeStatus(makeSubject({ ...ONE, prelim: RELEASED }), "finalized"));
         const final = screen.getByRole("region", { name: "Final grade" });
         expect(final.querySelector("h2 svg")).toBeTruthy();
         expect(screen.queryByRole("textbox")).toBeNull();
@@ -654,9 +667,115 @@ describe("once the grades are released", () => {
     });
 
     it("says why a past semester is closed", async () => {
-        await renderPage(makeSubject({ prelim: QUIZZES, canEdit: false }));
+        await renderPage(makeSubject({ ...ONE, prelim: QUIZZES, canEdit: false }));
         expect(screen.getByText(/^This semester has ended/)).toBeTruthy();
         expect(screen.queryByRole("textbox")).toBeNull();
+    });
+});
+
+// A class that releases one term at a time (F27): Prelim 87.5% (final), Midterm
+// 70% (under review) and Finals still open.
+describe("a class that releases term by term", () => {
+    const MIDTERM = {
+        Q: [task(4, "Quiz 4", 14, 18), task(5, "Practice", null, 12, { isCustomTask: true })],
+    };
+    const FINALS = { Q: [task(6, "Quiz 6", null, 16)] };
+    function released(statuses = { prelim: "finalized", midterm: "under_review" }, term = {}) {
+        const enrolment = withTermGrades(
+            makeSubject({ prelim: RELEASED, midterm: MIDTERM, finals: FINALS }),
+            statuses,
+        );
+        Object.assign(enrolment.class.termGrades.midterm, term);
+        enrolment.grades.finals = FINALS;
+        return enrolment;
+    }
+    const follows = (first, second) =>
+        Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const tabs = () => screen.getByRole("group", { name: "Term" });
+    const scores = () => screen.getByRole("region", { name: "My scores" });
+    const course = (name = "Final grade so far") => screen.queryByRole("region", { name });
+
+    it("says each term's status on its button", async () => {
+        await renderPage(released(), { url: "?term=midterm" });
+        expect(
+            within(tabs())
+                .getAllByRole("button")
+                .map((tab) => tab.textContent),
+        ).toEqual(["Prelim Finalized", "Midterm Under review", "Finals"]);
+    });
+
+    it("asks to check the term under review, under the term buttons", async () => {
+        await renderPage(
+            released(undefined, {
+                reviewUntil: "2026-11-20",
+                reopened: { at: "2026-11-09T02:00:00Z", reason: "One quiz was missing." },
+            }),
+            { url: "?term=midterm" },
+        );
+        const check = screen.getByRole("region", { name: "Your Midterm grade is ready to check" });
+        expect(
+            within(check).getByRole("img", { name: /^Midterm grade: 70.0 percent/ }),
+        ).toBeTruthy();
+        expect(within(check).getByText("Check before Nov 20, 2026")).toBeTruthy();
+        expect(
+            within(check).getByText(/^Your teacher opened these grades again on Nov 9, 2026/),
+        ).toBeTruthy();
+        expect(within(check).getByRole("heading", { level: 3, name: "Quiz 4" })).toBeTruthy();
+        expect(screen.getByText("This doesn't change your Midterm grade.")).toBeTruthy();
+        expect(follows(tabs(), check)).toBe(true);
+        expect(follows(check, course())).toBe(true);
+        expect(follows(course(), scores())).toBe(true);
+        expect(screen.queryByRole("link", { name: "Plan my goal" })).toBeNull();
+        openMore();
+        expect(await screen.findByText("Teacher's Midterm grade")).toBeTruthy();
+    });
+
+    it("shows the course grade so far from the teacher's scores", async () => {
+        await renderPage(released(), { url: "?term=midterm" });
+        const card = course();
+        expect(within(card).getByText("78.8%")).toBeTruthy();
+        expect(within(card).getByText("Doing well")).toBeTruthy();
+        expect(within(card).getByText("From your teacher's scores.")).toBeTruthy();
+        expect(within(card).getByText("It's final once every term is.")).toBeTruthy();
+        expect(within(card).queryByRole("listitem")).toBeNull();
+    });
+
+    it("locks a finalized term, and only that term", async () => {
+        await renderPage(released(), { url: "?term=prelim" });
+        const final = screen.getByRole("region", { name: "Prelim grade" });
+        expect(final.querySelector("h2 svg")).toBeTruthy();
+        expect(
+            within(final).getByRole("img", { name: /^Prelim grade: 87.5 percent/ }),
+        ).toBeTruthy();
+        expect(screen.getByText("Prelim is finalized, so it can't be changed.")).toBeTruthy();
+        expect(screen.queryByRole("textbox")).toBeNull();
+        expect(screen.queryByRole("button", { name: /^Ask/ })).toBeNull();
+        openMore();
+        expect(screen.queryByRole("button", { name: "Add my own task" })).toBeNull();
+    });
+
+    it("keeps an open term as before, with the course grade under it", async () => {
+        await renderPage(released(), { url: "?term=finals" });
+        const grade = screen.getByRole("region", { name: "My grade" });
+        expect(screen.getByRole("link", { name: "Plan my goal" })).toBeTruthy();
+        expect(box("Quiz 6")).toBeTruthy();
+        expect(follows(grade, course())).toBe(true);
+        expect(follows(course(), scores())).toBe(true);
+    });
+
+    it("says the final grade once every term is finalized", async () => {
+        const all = { prelim: "finalized", midterm: "finalized", finals: "finalized" };
+        await renderPage(released(all), { url: "?term=prelim" });
+        const card = course("Final grade");
+        expect(card.querySelector("h2 svg")).toBeTruthy();
+        expect(within(card).getByText("From your teacher's scores.")).toBeTruthy();
+        expect(screen.queryByText("It's final once every term is.")).toBeNull();
+    });
+
+    it("has no course grade before a term is released", async () => {
+        await renderPage(released({}), { url: "?term=midterm" });
+        expect(course()).toBeNull();
+        expect(course("Final grade")).toBeNull();
     });
 });
 

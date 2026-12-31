@@ -5,7 +5,15 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, studentRoutes, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    inOnePeriod,
+    makeApiEnrolments,
+    makeOnePeriodEnrolments,
+    makeTermsEnrolment,
+    studentRoutes,
+    withGradeStatus,
+    withTermGrades,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { makeTask } from "@/test/fixtures.js";
 import { RequireStudent } from "@/app/RequireStudent";
@@ -147,5 +155,95 @@ describe("TargetGradeSandboxPage", () => {
             "/student/subject/101?term=midterm",
         );
         expect(screen.queryByRole("spinbutton")).toBeNull();
+    });
+});
+
+// A class that releases one term at a time (F27): Prelim is final, at 86.4%.
+describe("TargetGradeSandboxPage with a term released", () => {
+    const NOTHING_SINCE = { midterm: {}, finals: {} };
+    const released = (statuses = { prelim: "finalized" }, grades = NOTHING_SINCE) =>
+        makeTermsEnrolment(statuses, grades);
+
+    function open(enrolment, query = "") {
+        renderPage(`/student/subject/101/sandbox${query}`, {
+            "GET /enrolments/:id": () => ({ data: enrolment }),
+        });
+        return screen.findByRole("heading", {
+            level: 1,
+            name: /IT101 - |The sandbox is closed for this subject/,
+        });
+    }
+    const tabs = () => within(screen.getByRole("group", { name: "Term" })).getAllByRole("button");
+    const pressed = () =>
+        within(screen.getByRole("group", { name: "Term" })).getByRole("button", { pressed: true });
+
+    it("opens on the first open term when nothing is scored since", async () => {
+        await open(released());
+        expect(pressed().textContent).toBe("Midterm");
+        expect(tabs().map((tab) => tab.textContent)).toEqual([
+            "Prelim Finalized",
+            "Midterm",
+            "Finals",
+        ]);
+        expect(screen.getByRole("heading", { name: /Set your Midterm target$/ })).toBeTruthy();
+    });
+
+    it("says the released term is closed, with its grade and a way to an open one", async () => {
+        await open(released({ prelim: "finalized", midterm: "under_review" }, {}), "?term=prelim");
+        expect(
+            screen.getByRole("heading", { level: 2, name: "The sandbox is closed for Prelim" }),
+        ).toBeTruthy();
+        expect(screen.getByText("Your official Prelim grade is 86.4%.")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe(
+            "/student/subject/101?term=prelim",
+        );
+        expect(tabs().map((tab) => tab.textContent)).toEqual([
+            "Prelim Finalized",
+            "Midterm Under review",
+            "Finals",
+        ]);
+        expect(screen.queryByRole("spinbutton")).toBeNull();
+
+        const plan = screen.getByRole("link", { name: "Plan Finals" });
+        expect(plan.getAttribute("href")).toBe("/student/subject/101/sandbox?term=finals");
+        fireEvent.click(plan);
+        expect(
+            await screen.findByRole("heading", { name: /Set your Finals target$/ }),
+        ).toBeTruthy();
+    });
+
+    it("says a released term without a grade has none, and the course plan leaves it out", async () => {
+        await open(
+            released({ prelim: "finalized" }, { prelim: {}, midterm: {}, finals: {} }),
+            "?term=prelim",
+        );
+        expect(screen.getByText("Prelim has no official grade.")).toBeTruthy();
+        fireEvent.click(screen.getByRole("link", { name: "Plan Midterm" }));
+        expect(await screen.findByText("No official grade")).toBeTruthy();
+    });
+
+    it("closes for the subject once every term is released, with or without grades", async () => {
+        const all = { prelim: "finalized", midterm: "under_review", finals: "under_review" };
+        await open(released(all, { prelim: {}, midterm: {}, finals: {} }), "?term=prelim");
+        expect(screen.getByText("The sandbox is closed for this subject")).toBeTruthy();
+        expect(screen.getByText("Your professor has released its final grades.")).toBeTruthy();
+        expect(screen.queryByText(/is closed for Prelim/)).toBeNull();
+        expect(screen.queryByRole("group", { name: "Term" })).toBeNull();
+    });
+
+    it.each(makeOnePeriodEnrolments("under_review").map((item, index) => [index, item]))(
+        "closes for the subject with one period, as before (%#)",
+        async (_, enrolment) => {
+            await open(enrolment);
+            expect(screen.getByText("The sandbox is closed for this subject")).toBeTruthy();
+            expect(screen.queryByText(/Prelim/)).toBeNull();
+        },
+    );
+
+    it("names no status on the tab of an open one-period class", async () => {
+        const [enrolment] = makeApiEnrolments();
+        await open(withTermGrades(inOnePeriod(enrolment), {}));
+        expect(tabs()).toHaveLength(1);
+        expect(tabs()[0].textContent).not.toMatch(/Under review|Finalized/);
     });
 });

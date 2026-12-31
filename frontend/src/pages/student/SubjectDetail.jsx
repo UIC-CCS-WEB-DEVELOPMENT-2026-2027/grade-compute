@@ -29,7 +29,7 @@ import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHi
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { formatGrade, getSpaceSplitInitials } from "@/lib/format";
-import { getGradeStage } from "@/lib/gradeStatus";
+import { getTermStages } from "@/lib/gradeStatus";
 import { cn } from "@/lib/utils";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
@@ -121,9 +121,7 @@ export function SubjectDetail() {
     // With one period nothing names the term or says its status on the tab.
     const hasTerms = terms.length > 1;
     const termLabel = hasTerms ? term : null;
-    const stages = hasTerms
-        ? Object.fromEntries(terms.map(({ key }) => [key, getGradeStage(enrolment, key)]))
-        : undefined;
+    const stages = getTermStages(enrolment, terms);
 
     return (
         <PageShell>
