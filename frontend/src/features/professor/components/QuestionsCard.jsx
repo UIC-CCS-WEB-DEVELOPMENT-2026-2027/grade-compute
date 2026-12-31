@@ -196,7 +196,7 @@ export function QuestionsCard({ schoolClass, read, formerIds, onAnswer }) {
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const tasks = new Map((schoolClass.tasks ?? []).map((task) => [task.id, task]));
     const questions = read.data;
-    const waiting = countUnacknowledged(questions, formerIds);
+    const waiting = countUnacknowledged(questions, schoolClass, formerIds);
 
     // With more than one period, a question holds up only its own term (T-JM-211).
     let holds = `The grades can move on once you've read ${waiting === 1 ? "it" : "them"}.`;

@@ -1,6 +1,8 @@
 // Questions about a score (F28): what their status is called, and which ones
 // a task or a cell has. A question's status comes from the API.
 
+import { getClassTermKeys } from "./terms.js";
+
 const STUDENT_STATUS = {
     sent: "Sent",
     seen: "Seen by your professor",
@@ -59,10 +61,17 @@ export function countAnswer(grades, term, before, after) {
     };
 }
 
-// How many of a class's questions its professor hasn't acknowledged. formerIds:
-// the enrolments (a Set) of the students who left the class; theirs don't wait.
-export function countUnacknowledged(questions, formerIds) {
+// How many of a class's questions its professor hasn't acknowledged, counted as
+// the API does: not one on a task that is gone or in a term the class doesn't
+// show. schoolClass: with its gradingPeriods and tasks. formerIds: the
+// enrolments (a Set) of the students who left the class; theirs don't wait.
+export function countUnacknowledged(questions, schoolClass, formerIds) {
+    const shown = getClassTermKeys(schoolClass?.gradingPeriods);
+    const taskIds = new Set(
+        (schoolClass?.tasks ?? []).filter(({ term }) => shown.includes(term)).map(({ id }) => id),
+    );
     return (questions ?? []).filter(
-        ({ status, enrolmentId }) => status === "sent" && !formerIds?.has(enrolmentId),
+        ({ status, taskId, enrolmentId }) =>
+            status === "sent" && taskIds.has(taskId) && !formerIds?.has(enrolmentId),
     ).length;
 }

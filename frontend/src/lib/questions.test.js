@@ -11,6 +11,15 @@ import {
 
 const question = (id, taskId, status) => ({ id, taskId, status });
 
+// A class with three periods, or one, and a task in each of two terms.
+const classOf = (gradingPeriods = "prelim-midterm-finals") => ({
+    gradingPeriods,
+    tasks: [
+        { id: 7, term: "prelim" },
+        { id: 8, term: "midterm" },
+    ],
+});
+
 describe("questionsAbout", () => {
     it("keeps the task's questions in their order", () => {
         const all = [question(3, 7, "sent"), question(2, 8, "sent"), question(1, 7, "answered")];
@@ -70,13 +79,23 @@ it("leaves the counts for a question about a hidden term's task, or a task that 
 
 it("counts questions in words, and those not acknowledged", () => {
     expect([1, 2].map(countQuestions)).toEqual(["1 question", "2 questions"]);
-    expect(countUnacknowledged(["sent", "seen", "sent"].map((s, i) => question(i, 7, s)))).toBe(2);
-    expect(countUnacknowledged(undefined)).toBe(0);
+    const three = ["sent", "seen", "sent"].map((s, i) => question(i, 7, s));
+    expect(countUnacknowledged(three, classOf())).toBe(2);
+    expect(countUnacknowledged(undefined, classOf())).toBe(0);
+    expect(countUnacknowledged(three, undefined)).toBe(0);
 
     // Not one of a student who left the class (T-JM-161).
     const all = [
         { ...question(1, 7, "sent"), enrolmentId: 10 },
         { ...question(2, 7, "sent"), enrolmentId: 11 },
     ];
-    expect(countUnacknowledged(all, new Set([10]))).toBe(1);
+    expect(countUnacknowledged(all, classOf(), new Set([10]))).toBe(1);
+});
+
+it("counts only questions about a task in a term the class shows, as the API does", () => {
+    // On Prelim, on Midterm, and on a task that is gone.
+    const all = [question(1, 7, "sent"), question(2, 8, "sent"), question(3, 99, "sent")];
+    expect(countUnacknowledged(all, classOf())).toBe(2);
+    expect(countUnacknowledged(all, classOf("three-terms"))).toBe(2);
+    expect(countUnacknowledged(all, classOf("whole-course"))).toBe(1);
 });

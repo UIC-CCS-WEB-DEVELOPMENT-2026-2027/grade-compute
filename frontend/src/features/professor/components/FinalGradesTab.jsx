@@ -34,7 +34,7 @@ import { useApiData } from "@/hooks/useApiData";
 import { formatWhen } from "@/lib/format";
 import { countAnswer, countQuestions } from "@/lib/questions";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getClassTerms, getTermLabel } from "@/lib/terms";
+import { TERM_LABELS, getClassTerms, getTermLabel } from "@/lib/terms";
 import { fetchGradeStatus, finalizeTerm, releaseTerm, reopenTerm } from "@/services/classes";
 
 // With one period, each status: what it means now and its one next action.
@@ -104,9 +104,15 @@ function MissingScores({ missingScores, schoolClass }) {
     );
 }
 
-// terms: the class's, for their names; none with one period.
-function History({ history, terms }) {
-    const nameOf = (move) => terms.find((term) => term.key === move.term)?.label;
+// A move names its term, also one the class doesn't show now. It doesn't with one
+// period's own term, or a move of the whole class (term null).
+function History({ history, gradingPeriods }) {
+    const terms = getClassTerms(gradingPeriods);
+    const nameOf = (move) => {
+        const shown = terms.find((term) => term.key === move.term);
+        if (!shown) return TERM_LABELS[move.term];
+        return terms.length === 1 ? undefined : shown.label;
+    };
     return (
         <Card>
             <CardContent className="flex flex-col gap-4">
@@ -340,7 +346,7 @@ export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} 
                 <MissingScores missingScores={grades.missingScores} schoolClass={schoolClass} />
             )}
             <DeletedAccountsNote dates={former?.deletedAccounts ?? []} />
-            <History history={grades.history} terms={isOnePeriod ? [] : terms} />
+            <History history={grades.history} gradingPeriods={schoolClass.gradingPeriods} />
 
             {asked?.status === "entering" && (
                 <ReleaseGradesDialog

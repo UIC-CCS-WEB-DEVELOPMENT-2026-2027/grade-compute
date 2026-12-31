@@ -67,6 +67,7 @@ export function ProfessorClassDetail() {
     const formerRead = useFormerStudents(schoolClass?.id ?? null);
     const waitingQuestions = countUnacknowledged(
         questionsRead.data,
+        schoolClass,
         new Set(formerRead.data?.students.map(({ id }) => id)),
     );
     // Attendance is on the class record's sheets (T-JM-87): its old address opens them.

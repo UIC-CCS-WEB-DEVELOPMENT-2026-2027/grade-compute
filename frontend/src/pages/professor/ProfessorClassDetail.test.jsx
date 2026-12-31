@@ -137,9 +137,21 @@ describe("ProfessorClassDetail", () => {
     });
 
     it("counts the questions to acknowledge on the Final grades tab (T-JM-123)", async () => {
+        // The last is about a task in a term this class doesn't show.
+        const tasks = [
+            { id: 1, term: "prelim" },
+            { id: 2, term: "midterm" },
+        ];
         await renderPage({
+            "GET /classes/:id": () => ({
+                data: { ...CLASS, gradingPeriods: "whole-course", tasks },
+            }),
             "GET /classes/:id/questions": () => ({
-                data: ["sent", "sent", "seen"].map((status, id) => ({ id, status })),
+                data: ["sent", "sent", "seen", "sent"].map((status, id) => ({
+                    id,
+                    status,
+                    taskId: id === 3 ? 2 : 1,
+                })),
             }),
         });
         expect(

@@ -628,6 +628,25 @@ describe("FinalGradesTab with more than one period (T-JM-211)", () => {
         expect(items[1].textContent).toMatch(/^Entering scores → Under review/);
     });
 
+    it("names a hidden term's moves in a one-period class, and not its one term's", async () => {
+        renderTab({
+            ...REVIEW,
+            history: [
+                { ...RELEASED, term: "midterm" },
+                { ...RELEASED, term: "finals" },
+                { ...RELEASED, term: "prelim" },
+                { ...RELEASED, term: null },
+            ],
+        });
+        const items = within(await screen.findByRole("list", { name: "History" })).getAllByRole(
+            "listitem",
+        );
+        expect(items[0].textContent).toMatch(/^Midterm: Entering scores → Under review/);
+        expect(items[1].textContent).toMatch(/^Finals: Entering scores → Under review/);
+        expect(items[2].textContent).toMatch(/^Entering scores → Under review/);
+        expect(items[3].textContent).toMatch(/^Entering scores → Under review/);
+    });
+
     it.each([
         [1, "Its term's grades can move on once you've read it."],
         [2, "Each term's grades can move on once you've read its questions."],
@@ -641,7 +660,10 @@ describe("FinalGradesTab with more than one period (T-JM-211)", () => {
             createdAt: "2026-11-10T02:00:00.000000Z",
             files: [],
         }));
-        renderTerms(MIXED, { questionsRead: { ...NO_QUESTIONS, data } });
+        renderTerms(MIXED, {
+            schoolClass: { ...THREE_PERIODS, tasks: [{ id: 4, term: "midterm", title: "Quiz 4" }] },
+            questionsRead: { ...NO_QUESTIONS, data },
+        });
         expect(await screen.findByText(new RegExp(text))).toBeTruthy();
     });
 });
