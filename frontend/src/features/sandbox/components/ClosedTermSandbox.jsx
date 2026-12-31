@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonVariants } from "@/components/ui/button";
 import { formatGrade } from "@/lib/format";
+import { FOCUS_HEADING } from "@/hooks/useFocusHeading";
 import { calculateOfficialGrade } from "@/lib/grades";
 import { getTermLabel } from "@/lib/terms";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,11 @@ export function ClosedTermSandbox({ enrolment, terms, termKey, openTermKey }) {
                     : `Your official ${label} grade is ${formatGrade(grade)}.`
             }
             actions={
-                <Link to={`?term=${openTermKey}`} className={cn(buttonVariants(), "no-underline")}>
+                <Link
+                    to={`?term=${openTermKey}`}
+                    state={FOCUS_HEADING}
+                    className={cn(buttonVariants(), "no-underline")}
+                >
                     Plan {getTermLabel(openTermKey, terms)}
                 </Link>
             }

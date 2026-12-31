@@ -772,6 +772,20 @@ describe("a class that releases term by term", () => {
         expect(screen.queryByText("It's final once every term is.")).toBeNull();
     });
 
+    // As a browser may have kept it from before the terms had their own status.
+    it("says Under review on every term of an answer without termGrades", async () => {
+        const enrolment = withGradeStatus(makeSubject({ prelim: RELEASED }), "under_review");
+        await renderPage(enrolment, { url: "?term=midterm" });
+        expect(
+            within(tabs())
+                .getAllByRole("button")
+                .map((tab) => tab.textContent),
+        ).toEqual(["Prelim Under review", "Midterm Under review", "Finals Under review"]);
+        expect(
+            screen.getByRole("region", { name: "Your Midterm grade is ready to check" }),
+        ).toBeTruthy();
+    });
+
     it("has no course grade before a term is released", async () => {
         await renderPage(released({}), { url: "?term=midterm" });
         expect(course()).toBeNull();

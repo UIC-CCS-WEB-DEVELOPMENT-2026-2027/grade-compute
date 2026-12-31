@@ -1,6 +1,7 @@
 // The grade review (F27, T-JM-122): why a released grade differs from the
 // student's own scores, and which tasks to check. It is about one term's grade.
-// The method is in spec/grading-rules.md §4. Pure functions over an enrolment as the API returns it.
+// The method is in spec/grading-rules.md §4. Pure functions over an enrolment
+// as the API returns it.
 import {
     calculateComparedTermGrade,
     calculateOfficialGrade,

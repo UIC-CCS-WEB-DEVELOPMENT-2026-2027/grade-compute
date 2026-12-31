@@ -19,7 +19,8 @@ export const CELEBRATION_WORDS = {
     expected: "Your grade with your scores reached your goal!",
 };
 
-// Where the points between the two final grades come from (GapTable).
+// Where the points between a term's two grades, with my scores and the
+// teacher's, come from (GapTable).
 export const GAP_WORDS = {
     own: "Grade with my scores",
     differences: "Scores my teacher and I don't agree on",

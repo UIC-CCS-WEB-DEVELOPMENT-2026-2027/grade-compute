@@ -32,7 +32,6 @@ import {
     InputGroupText,
 } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
-import { useTermPlanSaver } from "@/features/sandbox/hooks/useTermPlanSaver";
 import { CoursePlan } from "./CoursePlan";
 import { DraftScores } from "./DraftScores";
 import { SandboxCriteriaTable } from "./SandboxCriteriaTable";
@@ -58,10 +57,10 @@ function SandboxStep({ id, number, children }) {
 
 // enrolment: the subject to plan, from the API. onEnrolmentChange(update):
 // changes the page's copy, so the plan follows each keystroke; the changes
-// are saved together after a short pause (useTermPlanSaver).
+// are saved together after a short pause by saver (useTermPlanSaver), which the
+// page holds so an unsaved change outlives this component.
 // termKey: "prelim" | "midterm" | "finals".
-export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "prelim" }) {
-    const saver = useTermPlanSaver(enrolment?.id);
+export function TargetGradeSandbox({ enrolment, onEnrolmentChange, saver, termKey = "prelim" }) {
     const [saveError, setSaveError] = useState("");
     const [targetInput, setTargetInput] = useState(null);
     const [targetError, setTargetError] = useState("");

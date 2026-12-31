@@ -5,6 +5,9 @@
 // merges criteria and draft scores per leaf and per task, so only what
 // changed is sent. Changes still waiting are sent when the page closes.
 //
+// onRefused(): a save was refused (403), so the subject has closed since it was
+// read.
+//
 // Returns { queue(term, fields), saving, error, retry }:
 //   queue   adds fields for one term: any of sandboxDesiredFinalGrade,
 //           criteria ({leafId: {upcoming, expected}}), draftScores ({taskId: text})
@@ -31,7 +34,7 @@ function mergeFields(current = {}, next) {
     return merged;
 }
 
-export function useTermPlanSaver(enrolmentId) {
+export function useTermPlanSaver(enrolmentId, { onRefused } = {}) {
     const pending = useRef({});
     const timer = useRef(null);
     // queued: changes waiting for the pause; sending: saves on their way.
@@ -54,11 +57,13 @@ export function useTermPlanSaver(enrolmentId) {
             error: null,
         }));
         let error = null;
+        let isRefused = false;
         for (const term of terms) {
             try {
                 await updateTermPlan(enrolmentId, term, batch[term]);
             } catch (failure) {
                 error = describeApiError(failure);
+                isRefused ||= error?.status === 403;
                 // Kept to send again with Try again, unless the API said no.
                 if (error?.canRetry || error?.status === null) {
                     pending.current[term] = mergeFields(batch[term], pending.current[term] ?? {});
@@ -66,7 +71,8 @@ export function useTermPlanSaver(enrolmentId) {
             }
         }
         setState((current) => ({ ...current, sending: current.sending - 1, error }));
-    }, [enrolmentId]);
+        if (isRefused) onRefused?.();
+    }, [enrolmentId, onRefused]);
 
     const queue = useCallback(
         (term, fields) => {

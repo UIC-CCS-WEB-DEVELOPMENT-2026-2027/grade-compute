@@ -3,6 +3,7 @@
 import { Link } from "react-router-dom";
 import { TargetIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { FOCUS_HEADING } from "@/hooks/useFocusHeading";
 import { calculateOfficialGrade } from "@/lib/grades";
 import { showGrade } from "@/lib/simpleView";
 import { getTermLabel } from "@/lib/terms";
@@ -20,7 +21,11 @@ export function GoalClosed({ enrolment, terms, termKey, openTermKey }) {
                     ? `Your teacher has no ${label} grade.`
                     : `Your teacher's ${label} grade is ${showGrade(grade)}.`}
             </p>
-            <Link to={`?term=${openTermKey}`} className={cn(buttonVariants(), "no-underline")}>
+            <Link
+                to={`?term=${openTermKey}`}
+                state={FOCUS_HEADING}
+                className={cn(buttonVariants(), "no-underline")}
+            >
                 <TargetIcon data-icon="inline-start" aria-hidden="true" />
                 Plan {getTermLabel(openTermKey, terms)}
             </Link>

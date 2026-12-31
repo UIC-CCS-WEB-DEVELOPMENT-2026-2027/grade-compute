@@ -73,6 +73,7 @@ describe("tasks in a term the class doesn't show", () => {
 
         const shown = enrolmentOf("three-terms");
         expect(getCoursesHistory([shown], "midterm")[0].points).toHaveLength(1);
+        expect(getReviewItems(shown, "prelim")).toHaveLength(1);
         expect(getReviewItems(shown, "midterm")).toHaveLength(1);
     });
 });

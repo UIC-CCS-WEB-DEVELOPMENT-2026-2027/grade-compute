@@ -18,6 +18,7 @@ import { GoalQuestion } from "@/features/simple-view/components/GoalQuestion";
 import { NeedsRule } from "@/features/simple-view/components/NeedsRule";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useFocusHeading } from "@/hooks/useFocusHeading";
 import { useLatestTerm } from "@/hooks/useLatestTerm";
 import { canPlan, getClosedMessage, getTermStages } from "@/lib/gradeStatus";
 import { getRuleSettings } from "@/lib/ruleSettings";
@@ -60,6 +61,7 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
     const waiting = useRef(new Map());
     const isSending = useRef(false);
     const pageRef = useRef(null);
+    useFocusHeading();
     const isClosed = !canPlan(enrolment, termKey);
     const isAnswered = !isClosed && chosen?.termKey === termKey;
 

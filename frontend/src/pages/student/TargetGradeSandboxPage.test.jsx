@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // The sandbox page through the API: the subject from GET /api/enrolments/{id},
 // its loading and couldn't-load states, and "Sandbox unavailable" for a 404.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
@@ -11,6 +11,8 @@ import {
     makeOnePeriodEnrolments,
     makeTermsEnrolment,
     studentRoutes,
+    UNREADABLE_CRITERIA,
+    withCriteria,
     withGradeStatus,
     withTermGrades,
 } from "@/test/apiFixtures.js";
@@ -22,8 +24,8 @@ import { TargetGradeSandboxPage } from "./TargetGradeSandboxPage";
 
 setupBrowserTests();
 
-function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = {}) {
-    fakeApi({
+function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = {}, extra = null) {
+    const server = fakeApi({
         ...studentRoutes(),
         "GET /enrolments/:id": ({ params }) =>
             params.id === "101"
@@ -33,6 +35,7 @@ function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = 
     });
     render(
         <MemoryRouter initialEntries={[url]}>
+            {extra}
             <Routes>
                 <Route
                     path="/student/subject/:subjectId"
@@ -53,6 +56,7 @@ function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = 
             </Routes>
         </MemoryRouter>,
     );
+    return server;
 }
 
 describe("TargetGradeSandboxPage", () => {
@@ -210,6 +214,13 @@ describe("TargetGradeSandboxPage with a term released", () => {
         expect(
             await screen.findByRole("heading", { name: /Set your Finals target$/ }),
         ).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+
+        const tab = screen.getByRole("button", { name: /^Prelim/ });
+        tab.focus();
+        fireEvent.click(tab);
+        expect(screen.getByText("Your official Prelim grade is 86.4%.")).toBeTruthy();
+        expect(document.activeElement).toBe(tab);
     });
 
     it("says a released term without a grade has none, and the course plan leaves it out", async () => {
@@ -245,5 +256,110 @@ describe("TargetGradeSandboxPage with a term released", () => {
         await open(withTermGrades(inOnePeriod(enrolment), {}));
         expect(tabs()).toHaveLength(1);
         expect(tabs()[0].textContent).not.toMatch(/Under review|Finalized/);
+    });
+});
+
+// The plan's saving outlives a visit to a closed term, and a refusal reads the
+// subject again.
+describe("TargetGradeSandboxPage saving, with a term released", () => {
+    const open = (statuses = { prelim: "finalized" }, id = 101) => ({
+        ...makeTermsEnrolment(statuses, { midterm: {}, finals: {} }),
+        id,
+    });
+    const NOT_SAVED = /Your plan wasn't saved\./;
+    const tab = (name) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+    const patches = (server) => server.calls.filter((call) => call.method === "PATCH");
+
+    // PATCH answers `failure` the first time, then saves.
+    function renderSaving(failure = NETWORK_ERROR, { read, extra } = {}) {
+        let hasFailed = false;
+        return renderPage(
+            "/student/subject/101/sandbox?term=midterm",
+            {
+                "GET /enrolments/:id": ({ params }) => ({
+                    data: read ? read() : open(undefined, Number(params.id)),
+                }),
+                "PATCH /enrolments/:id/terms/:term": ({ body }) => {
+                    if (hasFailed) return { data: body };
+                    hasFailed = true;
+                    return failure;
+                },
+            },
+            extra,
+        );
+    }
+    async function typeTarget(value) {
+        const box = await screen.findByRole("spinbutton", { name: "Midterm target grade" });
+        fireEvent.change(box, { target: { value } });
+        fireEvent.blur(box);
+    }
+    const findNotSaved = () => screen.findByText(NOT_SAVED, {}, { timeout: 3000 });
+
+    it("still says a plan wasn't saved after a closed term, and sends it again", async () => {
+        const server = renderSaving();
+        await typeTarget("82");
+        await findNotSaved();
+        fireEvent.click(tab("Prelim"));
+        expect(screen.getByText("The sandbox is closed for Prelim")).toBeTruthy();
+
+        fireEvent.click(tab("Midterm"));
+        expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+        expect(patches(server).map((call) => call.body)).toEqual([
+            { sandboxDesiredFinalGrade: 82 },
+            { sandboxDesiredFinalGrade: 82 },
+        ]);
+        expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    });
+
+    it("says so on return when changes still waiting then fail", async () => {
+        const server = renderSaving();
+        await typeTarget("82");
+        fireEvent.click(tab("Prelim"));
+        await waitFor(() => expect(patches(server)).toHaveLength(1), { timeout: 3000 });
+        await act(async () => {});
+        fireEvent.click(tab("Midterm"));
+        expect(await findNotSaved()).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    });
+
+    it("keeps one subject's unsaved plan out of another's", async () => {
+        renderSaving(NETWORK_ERROR, {
+            extra: <Link to="/student/subject/102/sandbox?term=midterm">Other subject</Link>,
+        });
+        await typeTarget("82");
+        await findNotSaved();
+        fireEvent.click(screen.getByRole("link", { name: "Other subject" }));
+        await screen.findByRole("spinbutton", { name: "Midterm target grade" });
+        expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    });
+
+    it("reads the subject again after a refusal, and shows the term closed", async () => {
+        let isClosed = false;
+        renderSaving(
+            { status: 403, data: { message: "Midterm is finalized, so it can't be changed." } },
+            {
+                read: () => {
+                    if (!isClosed) {
+                        isClosed = true;
+                        return open();
+                    }
+                    return open({ prelim: "finalized", midterm: "finalized" });
+                },
+            },
+        );
+        await typeTarget("82");
+        expect(
+            await screen.findByText("The sandbox is closed for Midterm", {}, { timeout: 3000 }),
+        ).toBeTruthy();
+    });
+
+    it("says a released term's rule can't be read, not that it has no grade", async () => {
+        const enrolment = withCriteria(open(), UNREADABLE_CRITERIA["named criteria"]);
+        renderPage("/student/subject/101/sandbox?term=prelim", {
+            "GET /enrolments/:id": () => ({ data: enrolment }),
+        });
+        expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
+        expect(screen.queryByText(/has no official grade/)).toBeNull();
     });
 });

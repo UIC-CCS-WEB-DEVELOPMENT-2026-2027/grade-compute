@@ -497,6 +497,13 @@ describe("a goal with a term released", () => {
         expect(plan.getAttribute("href")).toBe("/student/subject/7/sandbox?term=midterm");
         fireEvent.click(plan);
         expect(title()).toBe("What grade do you want?");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+
+        const tab = screen.getByRole("button", { name: /^Prelim/ });
+        tab.focus();
+        fireEvent.click(tab);
+        expect(title()).toBe("You can't plan a goal for Prelim now");
+        expect(document.activeElement).toBe(tab);
     });
 
     it("says a released term without a grade has none", async () => {

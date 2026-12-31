@@ -221,9 +221,8 @@ export function calculateUnofficialFinalGrade(studentRecord, computationRule) {
     );
 }
 
-// A term's grade from a chosen mix of scores, for the grade
-// review, released or not: counts is { preferOwn, ownScores, customTasks }, as
-// above.
+// A term's grade from a chosen mix of scores, for the grade review, released or
+// not: counts is { preferOwn, ownScores, customTasks }, as above.
 export function calculateComparedTermGrade(studentRecord, term, computationRule, counts) {
     return calculateTermGrade(studentRecord, term, computationRule, counts);
 }
