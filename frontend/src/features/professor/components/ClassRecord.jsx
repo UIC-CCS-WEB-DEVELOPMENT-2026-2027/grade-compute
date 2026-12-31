@@ -57,6 +57,7 @@ import {
     addNewTask,
     cellKey,
     countChanges,
+    countChangesByTerm,
     countErrorsByTerm,
     deleteTask,
     dropTaskEdits,
@@ -240,12 +241,15 @@ function CellMenu({ cell, itemsOf }) {
     );
 }
 
-// Tells the class's page how many changes aren't saved, once they're counted.
-// The page is drawn again after the sheet shows what was typed (T-JM-200).
-function UnsavedReport({ count, onChange }) {
+// Tells the class's page how many changes each term hasn't saved, once they're
+// counted. The page is drawn again after the sheet shows what was typed
+// (T-JM-200). The counts are compared as text, so the page isn't told of equal
+// ones again, which would draw it on every change.
+function UnsavedReport({ counts, onChange }) {
+    const text = JSON.stringify(counts);
     useEffect(() => {
-        startTransition(() => onChange(count));
-    }, [count, onChange]);
+        startTransition(() => onChange(JSON.parse(text)));
+    }, [text, onChange]);
     return null;
 }
 
@@ -270,8 +274,8 @@ function focusSheet(sheetArea, barArea) {
 // fullScreen and onFullScreenChange(on): the record in full screen (T-JM-96).
 // onOpenPart(tab): opens another part of the class from full screen.
 // questions: the students' questions about their scores (§16), once loaded.
-// readOnly: the class is finalized. onUnsavedChange(count): how many changes
-// aren't saved. onRefused(): a save was refused because the class was
+// readOnly: the class is finalized. onUnsavedChange(counts): how many changes
+// aren't saved in each term (countChangesByTerm). onRefused(): a save was refused because the class was
 // finalized meanwhile; what was typed stays.
 export function ClassRecord(props) {
     const { schoolClass } = props;
@@ -515,6 +519,10 @@ function LoadedRecord({
     );
     const changeCount = countChanges(payload);
     unsaved.count = changeCount;
+    const termCounts = useMemo(
+        () => countChangesByTerm(payload, recordTasks, recordSessions),
+        [payload, recordTasks, recordSessions],
+    );
 
     // Hiding or showing the bar takes its button away with it. After a click
     // the typing goes on in the chosen cell; after a key the focus stays on the
@@ -1627,7 +1635,7 @@ function LoadedRecord({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2" onKeyDown={handleRecordKeys}>
-            <UnsavedReport count={changeCount} onChange={onUnsavedChange} />
+            <UnsavedReport counts={termCounts} onChange={onUnsavedChange} />
             <Tabs
                 value={sheet}
                 onValueChange={(value) => {

@@ -203,7 +203,7 @@ describe("FinalGradesTab", () => {
     });
 
     it("says how many unsaved changes in the class record a move would leave out", async () => {
-        renderTab(REVIEW, { unsavedCount: 2 });
+        renderTab(REVIEW, { unsavedCounts: { prelim: 2 } });
         const dialog = within(await open("Finalize grades"));
         expect(
             dialog.getByText(

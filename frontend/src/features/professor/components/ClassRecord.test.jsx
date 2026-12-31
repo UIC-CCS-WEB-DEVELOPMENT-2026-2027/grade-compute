@@ -136,6 +136,30 @@ function enter(row, heading, value, term) {
 }
 
 describe("ClassRecord", () => {
+    it("tells the page how many changes each term hasn't saved, only when the counts change", async () => {
+        const onUnsavedChange = vi.fn();
+        renderRecord({ onUnsavedChange });
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 1 }));
+        const told = onUnsavedChange.mock.calls.length;
+
+        // Another value in the same cell is still one change.
+        enter("Ben Dela Cruz", "Lab 1", "25");
+        await act(async () => {});
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("25");
+        expect(onUnsavedChange).toHaveBeenCalledTimes(told);
+
+        // Typed back to the saved score, nothing is left to save.
+        enter("Ana Cruz", "Lab 1", "40");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 2 }));
+        enter("Ana Cruz", "Lab 1", "45");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 1 }));
+        choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(document.activeElement, "Delete");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({}));
+    });
+
     it("lays out a term's sheet: the groups, the items and task rows, the scores, the computed columns and the footer", async () => {
         renderRecord();
         const sheet = await findGrid();
@@ -1973,16 +1997,6 @@ describe("ClassRecord, finalized (T-JM-120)", () => {
         expect(screen.getByRole("status", { name: "Sheet message" }).textContent).toBe(CLOSED);
         expect(textOf("Ana Cruz", "Lab 1")).toBe("40");
         expect(refused).toEqual([true]);
-    });
-
-    it("reports how many changes aren't saved", async () => {
-        const counts = [];
-        renderRecord({ onUnsavedChange: (count) => counts.push(count) });
-        await findGrid();
-        enter("Ana Cruz", "Lab 1", "40");
-        expect(counts.at(-1)).toBe(1);
-        enter("Ana Cruz", "Lab 1", "45");
-        expect(counts.at(-1)).toBe(0);
     });
 });
 

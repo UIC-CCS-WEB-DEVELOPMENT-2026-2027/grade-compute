@@ -11,6 +11,7 @@ import {
     buildRecordEntry,
     cellKey,
     countChanges,
+    countChangesByTerm,
     countErrorsByTerm,
     deleteTask,
     dropTaskEdits,
@@ -545,5 +546,44 @@ describe("the columns a paste counts across (T-JM-96)", () => {
             [1, 2, 3, 4, 5].map((ref) => ({ ref, index: 0, hidden: true, group: "CO1" })),
         );
         expect(folded[5]).toMatchObject({ ref: 6, hidden: false });
+    });
+});
+
+describe("unsaved changes by term (T-JM-211)", () => {
+    const task = (ref, term) => ({ ref, term });
+    const recordTasks = [task(1, "prelim"), task(2, "midterm"), task("new-1", "finals")];
+    const recordSessions = [task(7, "prelim"), task("new-2", "midterm")];
+    const payload = {
+        tasks: [{ id: null, key: "new-1", term: "finals" }],
+        deletedTasks: [{ id: 2 }],
+        scores: [
+            { taskId: 1, enrolmentId: 101 },
+            { taskId: 1, enrolmentId: 102 },
+            { taskId: "new-1", enrolmentId: 101 },
+        ],
+        sessions: [{ key: "new-2", term: "midterm" }],
+        deletedSessions: [{ id: 7 }],
+        marks: [
+            { sessionId: "new-2", enrolmentId: 101 },
+            { sessionId: 7, enrolmentId: 101 },
+        ],
+    };
+
+    it("counts a cell with its task's term, a mark with its session's, and the rest with their own", () => {
+        const counts = countChangesByTerm(payload, recordTasks, recordSessions);
+        expect(counts).toEqual({ prelim: 4, midterm: 3, finals: 2 });
+        expect(Object.values(counts).reduce((sum, n) => sum + n)).toBe(countChanges(payload));
+    });
+
+    it("counts a change whose task or session is gone too, so the total stays right", () => {
+        const counts = countChangesByTerm(payload, [], []);
+        expect(Object.values(counts).reduce((sum, n) => sum + n)).toBe(countChanges(payload));
+    });
+
+    it("counts a record without attendance, and nothing when nothing changed", () => {
+        const scores = { tasks: [], deletedTasks: [], scores: [{ taskId: 2, enrolmentId: 101 }] };
+        expect(countChangesByTerm(scores, recordTasks, [])).toEqual({ midterm: 1 });
+        const nothing = { tasks: [], deletedTasks: [], scores: [] };
+        expect(countChangesByTerm(nothing, recordTasks, [])).toEqual({});
     });
 });

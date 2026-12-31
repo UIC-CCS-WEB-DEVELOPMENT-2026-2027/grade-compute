@@ -126,9 +126,10 @@ function History({ history }) {
     );
 }
 
-// schoolClass: the class. unsavedCount: how many changes in its class record
-// aren't saved yet. questionsRead: useApiData's read of the students' questions.
-export function FinalGradesTab({ schoolClass, questionsRead, unsavedCount = 0 }) {
+// schoolClass: the class. unsavedCounts: how many changes in its class record
+// aren't saved yet, by term: { prelim: 3 }. questionsRead: useApiData's read of the students' questions.
+export function FinalGradesTab({ schoolClass, questionsRead, unsavedCounts = {} }) {
+    const unsavedCount = Object.values(unsavedCounts).reduce((total, count) => total + count, 0);
     const read = useApiData(["class-grades", schoolClass.id], (signal) =>
         fetchGradeStatus(schoolClass.id, { signal }),
     );

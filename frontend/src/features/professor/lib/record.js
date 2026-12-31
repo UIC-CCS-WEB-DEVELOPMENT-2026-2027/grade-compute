@@ -655,6 +655,35 @@ export function countChanges(payload) {
     );
 }
 
+// countChanges for each term (T-JM-211), so a grade move's dialog can count its
+// own term's: { prelim: 2, midterm: 1 }, a term with none left out. A cell
+// belongs to its task's term, a mark to its session's, and a new or deleted task
+// or session to its own. A change whose task or session is gone counts under
+// "unknown", so the terms still add up to countChanges. recordTasks and
+// recordSessions: getRecordTasks' and getRecordSessions' answers.
+export function countChangesByTerm(payload, recordTasks, recordSessions) {
+    const termOf = (records) => {
+        const terms = new Map(records.map((item) => [String(item.ref), item.term]));
+        return (ref) => terms.get(String(ref)) ?? "unknown";
+    };
+    const ofTask = termOf(recordTasks);
+    const ofSession = termOf(recordSessions);
+    const changed = [
+        ...payload.tasks.map((task) => task.term),
+        ...(payload.deletedTasks ?? []).map((task) => ofTask(task.id)),
+        ...payload.scores.map((score) => ofTask(score.taskId)),
+        ...(payload.sessions ?? []).map((session) => session.term),
+        ...(payload.deletedSessions ?? []).map((session) => ofSession(session.id)),
+        ...(payload.marks ?? []).map((mark) => ofSession(mark.sessionId)),
+    ];
+    // In one order, so equal counts read the same however they were typed.
+    return Object.fromEntries(
+        [...TERM_KEYS, "unknown"]
+            .map((term) => [term, changed.filter((each) => each === term).length])
+            .filter(([, count]) => count > 0),
+    );
+}
+
 // The API's 422 errors by path, on the record's tasks and cells: { tasks,
 // cells, other } (other: messages that belong to no cell).
 export function mapRecordErrors(payload, fieldErrors) {

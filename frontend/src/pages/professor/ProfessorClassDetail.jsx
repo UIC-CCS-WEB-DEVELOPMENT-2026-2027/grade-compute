@@ -75,7 +75,7 @@ export function ProfessorClassDetail() {
     if (tab === "scores" && !recordOpened) setRecordOpened(true);
     const [fullScreenChoice, setFullScreenChoice] = useStoredChoice(FULL_SCREEN_KEY, ["on", "off"]);
     const onRecord = tab === "scores";
-    const [unsavedCount, setUnsavedCount] = useState(0);
+    const [unsavedCounts, setUnsavedCounts] = useState({});
     const openTab = (key) => setSearchParams({ tab: key }, { replace: true });
     const problem = schoolClass?.ruleProblem ? <RuleProblem reader="professor" /> : null;
     const fullScreen = onRecord && Boolean(schoolClass) && !problem && fullScreenChoice === "on";
@@ -177,7 +177,7 @@ export function ProfessorClassDetail() {
                                 onFullScreenChange={(on) => setFullScreenChoice(on ? "on" : "off")}
                                 onOpenPart={openTab}
                                 readOnly={closed}
-                                onUnsavedChange={setUnsavedCount}
+                                onUnsavedChange={setUnsavedCounts}
                                 onRefused={classRead.reload}
                                 questions={questionsRead.data}
                             />
@@ -221,7 +221,7 @@ export function ProfessorClassDetail() {
                         <FinalGradesTab
                             schoolClass={schoolClass}
                             questionsRead={questionsRead}
-                            unsavedCount={unsavedCount}
+                            unsavedCounts={unsavedCounts}
                         />
                     </TabsContent>
                 </Tabs>
