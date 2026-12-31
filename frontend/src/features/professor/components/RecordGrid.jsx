@@ -83,7 +83,8 @@ function MenuItems({ items }) {
 // getCriterionColors). passingGrade: the rule's. selection: { anchor, focus }
 // or null. editing: { cell, text, mode ("replace" when typing began it, else
 // "edit"), label (the cell's name) } or null. draft: what's being typed for the
-// chosen cell in the bar, or null. corner: null, or while the bar is hidden what
+// chosen cell in the bar, or null. typingIn: the cell being typed into, there
+// or in the bar, or null. corner: null, or while the bar is hidden what
 // stands beside "Student" (RecordCorner): "toggle", or "save" with Save too.
 // sortBy: the sort the rows were last put in, { by, descending }, or null.
 // read(cell): a cell's text. menuItems(cell) and groupMenu(group): a heading's
@@ -101,6 +102,7 @@ export function RecordGrid({
     selection,
     editing,
     draft = null,
+    typingIn,
     corner = null,
     sortBy,
     read,
@@ -119,6 +121,7 @@ export function RecordGrid({
     const dragging = useRef(false);
     const isTouched = useRef(false); // the last press was a tap
     const committing = useRef(false);
+    const tapped = useRef(null);
     const [menu] = useState(createDropdownMenuHandle);
     const focus = selection?.focus ?? null;
     const first = useMemo(() => firstCell(layout), [layout]);
@@ -310,6 +313,38 @@ export function RecordGrid({
         }
     }
 
+    // A tap chooses as it begins, and the bars above can grow with that (a
+    // longer place, the reason field), so the sheet moves and the browser ends
+    // the tap on another cell or its menu: only the tapped cell counts.
+    const tap = {
+        onPointerDownCapture: (event) => {
+            tapped.current =
+                event.pointerType === "touch" && !event.target.closest("button")
+                    ? (event.target.closest("[data-cell]")?.dataset.cell ?? null)
+                    : null;
+        },
+        onPointerCancel: () => {
+            tapped.current = null;
+        },
+        onMouseDownCapture: (event) => {
+            if (!strayed(event)) return;
+            event.preventDefault();
+            tableRef.current
+                .querySelector(`[data-cell="${tapped.current}"]`)
+                ?.focus({ preventScroll: true });
+        },
+        onClickCapture: (event) => {
+            strayed(event);
+            tapped.current = null;
+        },
+    };
+    function strayed(event) {
+        const at = event.target.closest("[data-cell]")?.dataset.cell;
+        if (!tapped.current || at === tapped.current) return false;
+        event.stopPropagation();
+        return true;
+    }
+
     // Pointer: a press chooses (Shift extends), dragging selects a block, a
     // task's title selects its column and a name its row; a double-click edits.
     function handlePointerDown(event) {
@@ -327,7 +362,7 @@ export function RecordGrid({
             onAction("editInBar", cell);
             return;
         }
-        if (editing) commitAndMove(null);
+        if (typingIn && !sameCell(typingIn, cell)) commitAndMove(null);
         if (event.shiftKey && selection) {
             choose(cell, true);
             return;
@@ -406,6 +441,7 @@ export function RecordGrid({
                 className="w-0 table-fixed border-separate border-spacing-0 type-small select-none"
                 onKeyDown={handleKeyDown}
                 onPointerDown={handlePointerDown}
+                {...tap}
                 onPointerOver={handlePointerOver}
                 onPointerUp={() => {
                     dragging.current = false;
