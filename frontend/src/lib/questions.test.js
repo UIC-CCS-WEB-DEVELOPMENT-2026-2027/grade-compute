@@ -37,16 +37,35 @@ describe("canAsk", () => {
     });
 });
 
-it("takes an acknowledged or answered question out of the class's counts", () => {
-    const grades = { status: "entering", unacknowledgedQuestions: 2, unansweredQuestions: 3 };
-    const counts = (before, after) => {
-        const next = countAnswer(grades, before, after);
-        return [next.unacknowledgedQuestions, next.unansweredQuestions];
+it("takes an acknowledged or answered question out of the class's counts and its term's", () => {
+    const counted = { unacknowledgedQuestions: 2, unansweredQuestions: 3 };
+    const grades = {
+        status: "entering",
+        ...counted,
+        terms: [
+            { term: "prelim", ...counted },
+            { term: "midterm", ...counted },
+        ],
     };
-    expect(counts("sent", "seen")).toEqual([1, 3]);
-    expect(counts("sent", "answered")).toEqual([1, 2]);
-    expect(counts("seen", "answered")).toEqual([2, 2]);
-    expect(countAnswer(grades, "sent", "seen").status).toBe("entering");
+    const counts = (entry) => [entry.unacknowledgedQuestions, entry.unansweredQuestions];
+    const after = (before, now) => countAnswer(grades, "midterm", before, now);
+
+    expect(counts(after("sent", "seen"))).toEqual([1, 3]);
+    expect(counts(after("sent", "answered"))).toEqual([1, 2]);
+    expect(counts(after("seen", "answered"))).toEqual([2, 2]);
+    expect(counts(after("sent", "answered").terms[1])).toEqual([1, 2]);
+    expect(counts(after("sent", "answered").terms[0])).toEqual([2, 3]);
+    expect(after("sent", "seen").status).toBe("entering");
+});
+
+it("leaves the counts for a question about a hidden term's task, or a task that is gone", () => {
+    const grades = {
+        unacknowledgedQuestions: 2,
+        unansweredQuestions: 3,
+        terms: [{ term: "prelim" }],
+    };
+    expect(countAnswer(grades, "finals", "sent", "answered")).toBe(grades);
+    expect(countAnswer(grades, undefined, "sent", "answered")).toBe(grades);
 });
 
 it("counts questions in words, and those not acknowledged", () => {

@@ -190,17 +190,27 @@ function QuestionItem({ question, onChange, task, where, hasLeft }) {
 
 // schoolClass: the class, with its tasks. read: useApiData's read of its
 // questions. formerIds: the enrolments (a Set) of the students who left the
-// class. onAnswer(before, after): a question's status changed here.
+// class. onAnswer(term, before, after): a question's status changed here; term
+// is its task's, or undefined once the task is gone.
 export function QuestionsCard({ schoolClass, read, formerIds, onAnswer }) {
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const tasks = new Map((schoolClass.tasks ?? []).map((task) => [task.id, task]));
     const questions = read.data;
     const waiting = countUnacknowledged(questions, formerIds);
 
+    // With more than one period, a question holds up only its own term (T-JM-211).
+    let holds = `The grades can move on once you've read ${waiting === 1 ? "it" : "them"}.`;
+    if (terms.length > 1) {
+        holds =
+            waiting === 1
+                ? "Its term's grades can move on once you've read it."
+                : "Each term's grades can move on once you've read its questions.";
+    }
+
     // Shown at once; the list is read again a moment later (spec/api.md §6).
     function showChange(changed) {
         const before = questions.find((question) => question.id === changed.id);
-        onAnswer?.(before?.status, changed.status);
+        onAnswer?.(tasks.get(changed.taskId)?.term, before?.status, changed.status);
         read.setData((current) =>
             current.map((question) => (question.id === changed.id ? changed : question)),
         );
@@ -258,7 +268,7 @@ export function QuestionsCard({ schoolClass, read, formerIds, onAnswer }) {
                     </h2>
                     <p className="m-0 type-small text-muted-foreground">
                         {waiting > 0
-                            ? `${countQuestions(waiting)} to acknowledge. The grades can move on once you've read ${waiting === 1 ? "it" : "them"}.`
+                            ? `${countQuestions(waiting)} to acknowledge. ${holds}`
                             : "What your students asked you to check. Only you and the student see it."}
                     </p>
                 </div>

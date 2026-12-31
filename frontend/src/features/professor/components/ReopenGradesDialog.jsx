@@ -1,6 +1,6 @@
 // "Reopen grades" on the Final grades tab (spec/roles/professor.md §15,
-// T-JM-120): a finalized class goes back under review, with a reason its
-// students see. The browser checks the reason first, in the API's words.
+// T-JM-120, T-JM-211): a finalized term goes back under review, with a reason
+// the class's students see. The browser checks the reason first, in the API's words.
 import { useId, useState } from "react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -19,8 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 
 const MAX = 200;
 
-// action: useApiAction's reopen. onConfirm(reason). onClose().
-export function ReopenGradesDialog({ action, onConfirm, onClose }) {
+// termName: the term that is reopened, or null with one period. action:
+// useApiAction's reopen. onConfirm(reason). onClose().
+export function ReopenGradesDialog({ termName = null, action, onConfirm, onClose }) {
     const id = useId();
     const [reason, setReason] = useState("");
     const [missing, setMissing] = useState(false);
@@ -39,7 +40,7 @@ export function ReopenGradesDialog({ action, onConfirm, onClose }) {
         <AlertDialog open onOpenChange={(open) => !open && !action.pending && onClose()}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Reopen these grades?</AlertDialogTitle>
+                    <AlertDialogTitle>Reopen {termName ?? "these grades"}?</AlertDialogTitle>
                     <AlertDialogDescription>
                         They go back under review: you can change scores again, and your students
                         see that their grades aren't final any more. Finalize them again when you're
@@ -63,6 +64,9 @@ export function ReopenGradesDialog({ action, onConfirm, onClose }) {
                     <FieldDescription>
                         Your students see it with the date. Up to {MAX} characters.
                     </FieldDescription>
+                    <FieldDescription>
+                        The whole class sees the reason, so don't name a student.
+                    </FieldDescription>
                     {reasonError && <FieldError id={`${id}-error`}>{reasonError}</FieldError>}
                 </Field>
                 {otherError && (
@@ -75,7 +79,7 @@ export function ReopenGradesDialog({ action, onConfirm, onClose }) {
                     <AlertDialogCancel disabled={action.pending}>Keep them final</AlertDialogCancel>
                     <AlertDialogAction disabled={action.pending} onClick={handleConfirm}>
                         {action.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {action.pending ? "Reopening…" : "Reopen grades"}
+                        {action.pending ? "Reopening…" : `Reopen ${termName ?? "grades"}`}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

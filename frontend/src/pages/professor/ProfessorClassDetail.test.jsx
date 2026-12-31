@@ -388,6 +388,15 @@ describe("ProfessorClassDetail", () => {
                             finalizedAt: "2026-11-05T02:00:00Z",
                             missingScores: [],
                             history: [],
+                            terms: ["prelim", "midterm", "finals"].map((term) => ({
+                                term,
+                                status: "finalized",
+                                releasedAt: "2026-11-01T02:00:00Z",
+                                reviewUntil: null,
+                                finalizedAt: "2026-11-05T02:00:00Z",
+                                missingScores: [],
+                                hasScores: true,
+                            })),
                         },
                     }),
                 },
@@ -395,7 +404,7 @@ describe("ProfessorClassDetail", () => {
             );
             await screen.findByText("Class details");
             await press("Open Final grades");
-            expect(await screen.findByRole("button", { name: "Reopen grades" })).toBeTruthy();
+            expect(await screen.findByRole("button", { name: "Reopen Term 1" })).toBeTruthy();
             expect(screen.getByRole("tab", { name: "Final grades" })).toBeTruthy();
         });
     });
@@ -553,6 +562,18 @@ describe("acknowledging many questions in a row", () => {
                         unansweredQuestions: 20,
                         missingScores: [],
                         history: [],
+                        terms: ["prelim", "midterm", "finals"].map((term) => ({
+                            term,
+                            status: "entering",
+                            releasedAt: null,
+                            reviewUntil: null,
+                            finalizedAt: null,
+                            missingScores: [],
+                            hasScores: true,
+                            // Every question is about a Prelim task.
+                            unacknowledgedQuestions: term === "prelim" ? waiting() : 0,
+                            unansweredQuestions: term === "prelim" ? 20 : 0,
+                        })),
                     },
                 }),
                 "POST /score-questions/:id/acknowledge": ({ params }) => {
@@ -575,7 +596,7 @@ describe("acknowledging many questions in a row", () => {
         expect(server.calls.length).toBeLessThanOrEqual(60);
 
         // The last one is acknowledged, so the grades can be released at once.
-        await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Release/ })));
+        await press("Release Prelim for review");
         expect(screen.getByRole("alertdialog")).toBeTruthy();
     }, 20_000);
 });

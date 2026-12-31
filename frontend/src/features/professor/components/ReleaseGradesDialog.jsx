@@ -1,5 +1,5 @@
 // "Release for review" on the Final grades tab (spec/roles/professor.md §15,
-// T-JM-120): the scores still missing and the tasks in hidden terms (T-JM-164),
+// T-JM-120, T-JM-211), for one term: the scores still missing and the tasks in hidden terms (T-JM-164),
 // which only warn, an optional date to review until, and what changes for the students. There is no way back.
 import { useId, useState } from "react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -19,12 +19,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { UnsavedNote } from "@/features/professor/components/UnsavedNote";
 import { missingText } from "@/features/professor/lib/gradeStatus";
 
-// missingScores: the class's, by task. hiddenWarning: hiddenTerms.js's, or "".
-// unsavedCount: the class record's
-// unsaved changes. action: useApiAction's release. onConfirm(reviewUntil or
-// null). onClose().
+// termName: the term that is released, or null with one period, which names no
+// term. missingScores: the term's, by task. hasNoScores: nobody has an official
+// score in it, which is said instead of naming every task. hiddenWarning:
+// hiddenTerms.js's, or "". unsavedCount: the class record's unsaved changes in
+// the term. action: useApiAction's release. onConfirm(reviewUntil or null).
+// onClose().
 export function ReleaseGradesDialog({
+    termName = null,
     missingScores,
+    hasNoScores = false,
     hiddenWarning = "",
     unsavedCount,
     action,
@@ -40,27 +44,37 @@ export function ReleaseGradesDialog({
         <AlertDialog open onOpenChange={(open) => !open && !action.pending && onClose()}>
             <AlertDialogContent className="max-h-dvh overflow-y-auto">
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Release these grades for review?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        Release {termName ?? "these grades"} for review?
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        Your students will see their final grade instead of their expected grade,
-                        and their sandbox for this subject closes. You can still change scores, but
-                        you can't go back to entering scores.
+                        {termName
+                            ? `Your students will see their official ${termName} grade instead of their expected one, and their sandbox for ${termName} closes.`
+                            : "Your students will see their final grade instead of their expected grade, and their sandbox for this subject closes."}{" "}
+                        You can still change scores, but you can't go back to entering scores.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                {(missingScores.length > 0 || hiddenWarning) && (
+                {(missingScores.length > 0 || hasNoScores || hiddenWarning) && (
                     <div className="flex flex-col gap-1 rounded-lg bg-warning-soft p-3 type-small text-foreground">
                         <ul className="m-0 flex list-none flex-col gap-1 p-0">
                             {hiddenWarning && <li>{hiddenWarning}</li>}
-                            {missingScores.map((missing) => (
-                                <li key={missing.taskId}>
-                                    {missingText(missing.count)} for {missing.title}.
+                            {hasNoScores ? (
+                                <li>
+                                    {termName} has no official scores, so it won't count in the
+                                    final grade.
                                 </li>
-                            ))}
+                            ) : (
+                                missingScores.map((missing) => (
+                                    <li key={missing.taskId}>
+                                        {missingText(missing.count)} for {missing.title}.
+                                    </li>
+                                ))
+                            )}
                         </ul>
                         <p className="m-0 font-semibold">Release anyway?</p>
                     </div>
                 )}
-                <UnsavedNote count={unsavedCount} />
+                <UnsavedNote count={unsavedCount} termName={termName} />
                 <Field data-invalid={Boolean(dateError)}>
                     <FieldLabel htmlFor={`${id}-until`}>Review until (optional)</FieldLabel>
                     <Input
@@ -92,7 +106,9 @@ export function ReleaseGradesDialog({
                         onClick={() => onConfirm(reviewUntil || null)}
                     >
                         {action.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {action.pending ? "Releasing…" : "Release for review"}
+                        {action.pending
+                            ? "Releasing…"
+                            : `Release ${termName ? `${termName} ` : ""}for review`}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
