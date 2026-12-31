@@ -429,6 +429,29 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         expect(within(row("QA203")).queryByText(/^(Under review|Finalized)$/)).toBeNull();
     });
 
+    it("marks a subject only once every term is released (F27)", async () => {
+        const released = {
+            ...SUBJECT,
+            class: {
+                ...SUBJECT.class,
+                gradeStatus: "entering",
+                termGrades: {
+                    prelim: { gradeStatus: "finalized" },
+                    midterm: { gradeStatus: "under_review" },
+                    finals: { gradeStatus: "entering" },
+                },
+            },
+        };
+        await renderPage({
+            "GET /parent-links": () => ({ data: [link(1, "approved")] }),
+            "GET /parent/students/:id/enrolments": () => ({ data: [released] }),
+        });
+
+        const row = within((await screen.findByText("Web Development")).closest("li"));
+        expect(row.getByText("Grade so far")).toBeTruthy();
+        expect(row.queryByText(/^(Under review|Finalized)$/)).toBeNull();
+    });
+
     describe("the card's subjects and new scores (T-JM-194)", () => {
         // QA203 with Quiz 1's score entered at this time (now is 2026-11-11).
         const scoredAt = (officialScoredAt) => ({

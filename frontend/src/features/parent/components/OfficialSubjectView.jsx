@@ -1,8 +1,10 @@
 // One of a linked student's official subjects, read-only (spec/roles/parent.md
 // §4, T-JM-77): the class's terms, the official term and overall grades with
 // their status, and each criterion's tasks with their official scores, or
-// "No score yet". The overall grade is "Grade so far" until the professor
-// releases it (T-JM-194). Nothing the student entered themselves is here.
+// "No score yet". The term grade says whether that term is under review or
+// finalized (T-JM-210). The overall grade is "Grade so far" until the professor
+// has released every term (T-JM-194). Nothing the student entered themselves is
+// here.
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ProfessorContact } from "@/components/ProfessorContact";
 import { RuleProblem } from "@/components/RuleProblem";
@@ -15,7 +17,7 @@ import { formatPercent } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
 // A grade below passing is on coral; its badge says so in words. note: a line
-// under it, or null. stage: only for the overall grade (GradeStageBadge).
+// under it, or null. stage: the term's or the course's (GradeStageBadge).
 // isFinal: the overall grade's own blue.
 function GradeTile({ label, grade, status, note = null, stage = "entering", isFinal = false }) {
     const below = status.key === "below";
@@ -98,6 +100,7 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                     label={`${termLabel} grade`}
                     grade={view.termGrade}
                     status={view.termStatus}
+                    stage={view.termStage}
                 />
                 <GradeTile
                     label={view.finalLabel}

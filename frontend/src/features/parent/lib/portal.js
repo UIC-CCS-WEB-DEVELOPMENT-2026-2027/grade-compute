@@ -56,7 +56,8 @@ export function getOfficialSubjects(enrolments) {
 
 // One subject in one term: the class's terms, the term shown (an unknown one
 // falls back to the first), its official term grade and the final grade, each
-// with its status, whether a task with no score counts as zero, and each
+// with its status (termStage, the term's own, "entering" with one period, which
+// names no term; finalStage, the course's), whether a task with no score counts as zero, and each
 // criterion of the rule with its share and its tasks in the term ({ id, title,
 // score, maxScore }, score null when there is no official score yet).
 export function getSubjectTerm(enrolment, term) {
@@ -72,6 +73,7 @@ export function getSubjectTerm(enrolment, term) {
         termKey,
         termGrade,
         termStatus: getGradeStatus(settings, termGrade),
+        termStage: terms.length > 1 ? getGradeStage(enrolment, termKey) : "entering",
         finalGrade,
         finalStatus: getGradeStatus(settings, finalGrade),
         finalStage,
