@@ -107,9 +107,27 @@ way. Those sections describe the Standard view.
 - Once a professor releases a term's grades, or the semester has passed, F27 says what changes here.
 - **Files:** `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx`, `frontend/src/features/history/components/AllSubjectsHistory.jsx`
 
-### F2a. "Recent Updates" list — [PARTIAL]
+### F2a. Recent Updates — [BUILT] (T-1)
 
-The Dashboard's "Recent Updates" card has no feed yet. It shows the empty state "No updates yet" (F23). The fixed sample updates it used to show were removed, because a new student could take them for real ones (owner decision, 2026-11-30). A real feed is planned (T-1, §2). `frontend/src/pages/student/StudentDashboard.jsx`
+What happened in the student's professors' classes in the last 14 days, newest first, at most 30.
+The Dashboard's card shows the newest five, and the bell (F13) all of them. Each opens its subject
+at that task, or at that term's grade.
+
+| What happened | Says |
+| --- | --- |
+| A first official score | "New score in IT101: Quiz 1, 18 out of 20." Several in one class on one day are one update: "3 new scores in IT101: Quiz 1, Quiz 2 and Exam." |
+| A changed official score | "Your score changed in IT101: Quiz 1, from 15 to 18." or "Your score was removed in IT101: Quiz 1." |
+| A term's grades released | "Your Midterm grade in IT101 is ready to check." |
+| A term's grades finalized | "Your Midterm grade in IT101 is final." With the last term: "Your Finals grade in IT101 is final, and so is your final grade." |
+| A term's grades reopened | "Your professor reopened the Midterm grades in IT101." |
+| The same for a whole class: one with one grading period, or a move from before terms had their own status | "Your final grade in IT101 is ready to check.", "Your final grade in IT101 is final." or "Your professor reopened the grades in IT101." |
+| A question answered (F28) | "Your professor answered your question about Quiz 1 in IT101." |
+
+The student's own changes aren't updates, a class the student left has none, and nothing is
+emailed. With no updates, F23's "No updates yet". Simple view shows them only in the bell, and says
+"teacher".
+
+- **Files:** `frontend/src/features/updates/`, `frontend/src/pages/student/StudentDashboard.jsx`
 
 ### F3. My Subjects (`/student/subject`) — [BUILT]
 
@@ -338,7 +356,8 @@ Behaviour is in §4. It differs from the project details (§10, D3). Once a term
   If the API can't be reached or fails, the screen says "You may still be signed in on this device.
   Try again before you leave it.", with **Try again**, and not that the user is logged out.
 - **Header:** user initials.
-- **Known issues (AUDIT B13):** the header's bell and profile-chevron buttons do nothing. The features behind them are planned for a follow-up branch (§2).
+  - **The bell** (T-2), for a student: opens Recent Updates (F2a). A dot, and "2 new" for screen readers, mark updates since the student last opened it, on any device.
+  - **The menu beside the name** (T-2), for every role: Settings, Help and Log out.
 - **Footer:** not shown on the Grade Rules pages. Links to What's new (F26).
 - **Files:** `frontend/src/components/layout/{Sidebar,Header,PageFooter}.jsx`, `frontend/src/hooks/useSidebarState.js`, `frontend/src/components/layout/AppSidebarProvider.jsx`, `frontend/src/components/ui/sidebar.jsx`
 
@@ -436,7 +455,7 @@ its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` an
 | Enrolled Subjects, no subjects | No subjects yet | Add the subjects you're taking this semester to track their grades. | Add subject | [BUILT] |
 | Enrolled Subjects, no match | No subjects match | Try another search, or show all subjects. | Clear search / Show all subjects | [BUILT] |
 | Enrolled Subjects, "Needs attention" empty | Nothing needs attention | Subjects below the 75% passing grade show here. | — | [BUILT] |
-| Dashboard, Recent Updates (F2a) | No updates yet | Your professors' posted grades will show here. | — | [BUILT] |
+| Dashboard and the bell, Recent Updates (F2a) | No updates yet | New scores and final grades from your professors show here. | — | [BUILT] |
 | My Subjects, a semester with no subjects | No subjects in &lt;semester&gt; | Add a subject for this semester to track its grades. | Add subject | [BUILT] |
 | Current Term Records, a term with no tasks at all | No &lt;term&gt; tasks yet | Your professor's tasks show here when they're posted. You can also add your own. | Add custom task | [BUILT] |
 | Subject Detail, subject not available | This subject isn't available | It may have been removed, or it belongs to another account. | Back to My Subjects | [BUILT] |

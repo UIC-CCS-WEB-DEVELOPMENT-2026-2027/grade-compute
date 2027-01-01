@@ -181,6 +181,8 @@ are caught before a request is sent.
 | `GET /api/invitations/{id}` | the invited student | — | the class, as `GET /api/classes/join/{code}` answers it | 404; 409 as above |
 | `POST /api/invitations/{id}/accept` | the invited student | `linkEnrolmentId` and `outcomes`, as in `POST /api/enrolments/join` | 201, the record; the invitation is deleted | as `POST /api/enrolments/join` |
 | `POST /api/invitations/{id}/decline` | the invited student | — | 204. The professor's list doesn't change | 404 |
+| `GET /api/updates` | student | — | `{updates: [{kind, at, enrolmentId, subjectCode, gradingPeriods, term, tasks: [{id, title, score, maxScore}], from, to}], unseen}`: the last 14 days in the student's professors' classes, newest first, at most 30. `kind` is `new_scores`, `changed_score`, `released`, `finalized`, `reopened` or `answered`. `term` is null for a move of the whole class. A `finalized` one has `courseFinal`: whether the class's last term became final with it | — |
+| `POST /api/updates/seen` | student | — | 204. The updates so far count as seen | — |
 
 An enrolment that has ended (T-JM-161) is in no answer of the API, except the class's former
 students (§5.6).
@@ -440,6 +442,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
+| Recent Updates, the bell (F2a, F13) | `updates` | `updates/seen` |
 | Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}`, `rules` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}`, `PATCH enrolments/{id}/rule` |
 | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
