@@ -197,7 +197,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-214 · The course goal is saved, and a final term updates the target
 
-- State: todo
+- State: claimed by June-05 on 2027-01-01, branch Manla_feat-goal-follows-terms
 - Areas: sandbox (`frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/`); subject-detail (the sandbox page); updates (`frontend/src/features/updates/`); dashboard; services (`enrolments.js`); shared (the fake API in `frontend/src/test/`); backend-api (`PATCH /api/enrolments/{id}`, `PATCH /api/enrolments/{id}/terms/{term}`, `GET /api/updates` and their tests); backend-data (LOCK-data: `enrolments.course_goal`, `term_plans.follows_goal`, `term_plans.goal_change`); tooling (`frontend/e2e/`); docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner request, 2026-12-31, and its text's first approval, 2027-01-01. F2a, F9, `spec/grading-rules.md` §4, `spec/api.md` §5.3 and §5.4, `spec/data-model.md` §5; the second approval comes before it is written (LOCK-spec). `docs/proposals/updates-and-goal-spec.md`, Part B. After T-1 with T-2, on top of its branch
 - Done when:
