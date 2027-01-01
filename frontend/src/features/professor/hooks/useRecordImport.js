@@ -28,7 +28,9 @@ export function useRecordImport(onStatus, onFail) {
 
     return {
         ImportDialog,
-        hasFile,
+        // The dialog says so a moment after it shows the file, which can be after it
+        // was closed.
+        hasFile: hasFile && ImportDialog !== null,
         setHasFile,
         isAsking,
         open,
