@@ -9,11 +9,11 @@ import {
     InputGroupInput,
     InputGroupText,
 } from "@/components/ui/input-group";
+import { describeCoursePlan, describeCourseTerm } from "@/lib/coursePlanText";
 import { formatGrade } from "@/lib/format";
 import { getRuleSettings } from "@/lib/ruleSettings";
 import { getCoursePlan } from "@/lib/sandbox";
 import { parseTargetInput } from "@/lib/targets";
-import { describeCoursePlan, describeCourseTerm } from "../lib/coursePlanText";
 
 // enrolment: the page's copy, drafts included. terms: the class's own.
 // termKey: the term that is open on the page, and target: its sandbox target.

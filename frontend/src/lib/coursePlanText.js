@@ -1,5 +1,5 @@
 // The whole-course plan in words (F9, T-JM-193). plan: from getCoursePlan.
-import { formatGrade } from "@/lib/format";
+import { formatGrade } from "./format.js";
 
 const joinNames = (names) => new Intl.ListFormat("en").format(names);
 const labels = (terms) => terms.map((term) => term.label);
