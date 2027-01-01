@@ -286,7 +286,7 @@ You know which of your subjects are below the passing grade right now, which of 
 
 ### Expected result (reviewer only)
 
-Only QA204 needs attention (48, Below passing; the passing grade is 75). All three subjects are marked "Your own subject": none is a professor's class yet. Recent Updates says "No updates yet". Nothing is changed.
+Only QA204 needs attention (48, Below passing; the passing grade is 75). All three subjects are marked "Your own subject": none is a professor's class yet. Recent Updates says "No updates yet", on the Dashboard and in the bell at the top, which has no dot. Nothing is changed.
 
 ## QA-14 · Prelim exam week
 
@@ -359,7 +359,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, this seme
 
 ### Expected result (reviewer only)
 
-The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A professor isn't asked their age, only to agree to the Privacy Notice.
+The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Recent Updates, on the Dashboard and in the bell, says "2 new scores in QA203: Lab 1 and Prelim Exam." (in two updates if the tester saved them on two days). Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A professor isn't asked their age, only to agree to the Privacy Notice.
 
 ## QA-17 · A second section
 
@@ -400,7 +400,7 @@ QA201's target grade for the Midterm is 88. You also know the percentage you nee
 
 ### Expected result (reviewer only)
 
-QA201's Midterm target is saved as 88 (Prelim and Finals keep 90). With 90% expected on Quizzes and Activities, the sandbox says 85% is needed on the Exam (25% × 90 + 35% × 90 + 40% × 85 = 88). The real scores don't change: the Prelim grade is still 84.4. A target outside 0 to 100 shows "Enter a target grade from 0 to 100." and goes back to the saved one.
+QA201's Midterm target is saved as 88 (Prelim and Finals keep 90). With 90% expected on Quizzes and Activities, the sandbox says 85% is needed on the Exam (25% × 90 + 35% × 90 + 40% × 85 = 88). The real scores don't change: the Prelim grade is still 84.4. Under the plan, Whole course is another question, about the final grade: it starts on 75, the passing grade, and says "You need an average of 70.3% in Midterm and Finals." Reading it changes nothing. A target outside 0 to 100 shows "Enter a target grade from 0 to 100." and goes back to the saved one.
 
 ## QA-19 · Midterm quizzes and activities
 
@@ -447,7 +447,7 @@ Your professor corrected your Lab 1 score in QA203 BSIT-2A from 42 to 45, with t
 
 ### Expected result (reviewer only)
 
-The reason is typed in the status bar under the sheet, in a field that shows once a saved score is changed ("Reason (optional)"; its name is "Reason for changing saved scores (optional)", up to 200 characters), before saving ("Save 1 change", in the bar above the sheet); the save says "Saved." in the status bar. Lab 1's cell then has a small mark in its corner; with it chosen, the bar above the sheet (and the cell's right-click menu) offers "Changes (1)", which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
+The reason is typed in the status bar under the sheet, in a field that shows once a saved score is changed ("Reason (optional)"; its name is "Reason for changing saved scores (optional)", up to 200 characters), before saving ("Save 1 change", in the bar above the sheet); the save says "Saved." in the status bar. Lab 1's cell then has a small mark in its corner; with it chosen, the bar above the sheet (and the cell's right-click menu) offers "Changes (1)", which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%). Recent Updates says "Your score changed in QA203: Lab 1, from 42 to 45.", and opening it leads to Lab 1.
 
 ## QA-21 · Fix a section's details
 
@@ -875,7 +875,7 @@ Before QA201's Final Exam you know two things: whether a Finals grade of 90 is s
 
 ### Expected result (reviewer only)
 
-With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80.
+With the real scores, 90 is out of reach even with 100% on the exam (25% × 80 + 35% × 80 + 40% × 100 = 88). With a draft Quiz 5 of 20, the sandbox needs 92.5% on the exam. The draft is saved only in the sandbox (`draftScores`); Subject Detail and the list still use 16, and QA201's Finals grade so far is still 80. Whole course, under the plan, starts on 75: "You need 52.3% in Finals." with the real scores, and "You've already reached 75%, whatever you score next." with the draft.
 
 ## QA-45 · Final exams
 
@@ -1048,7 +1048,7 @@ QA203 BSIT-2A has its two Finals tasks: Lab 3 under Labs with 50 items, and Fina
 
 ### Expected result (reviewer only)
 
-Two professor's tasks in Finals, Lab 3 (labs, 50) and Final Exam (exam, 100), with the student's official 40 and 84. Lab 3's row says 40 / 50, "Locked · Official": the official score takes the place of the student's own 43, which is kept and not lost. The official Finals grade is 81.6 (Labs 80%, Exam 84%), and the official final grade 86.53 (the mean of 86.4, 91.6 and 81.6). A reload within half a minute may still show the scores from before; it's the browser's copy, and the next one is right.
+Two professor's tasks in Finals, Lab 3 (labs, 50) and Final Exam (exam, 100), with the student's official 40 and 84. Lab 3's row says 40 / 50, "Locked · Official": the official score takes the place of the student's own 43, which is kept and not lost. The official Finals grade is 81.6 (Labs 80%, Exam 84%), and the official final grade 86.53 (the mean of 86.4, 91.6 and 81.6). Recent Updates says "2 new scores in QA203: Lab 3 and Final Exam." A reload within half a minute may still show the scores from before; it's the browser's copy, and the next one is right.
 
 ## QA-54 · That score looks wrong
 
@@ -1104,7 +1104,7 @@ Your professor made QA203's Prelim and Midterm grades final, and let the class c
 
 ### Expected result (reviewer only)
 
-The Prelim and the Midterm go from "Entering scores" to "Under review" to "Finalized", and the Finals to "Under review" with its dates, with five lines in the history. Before a term is put up for checking, the professor reads that students will see their official grade for that term instead of their expected one, that their sandbox for it closes, and that there is no way back to entering scores. If qa:roster's 40 students are still in the class, the professor is also told which scores are missing, as a warning only (for the Finals, "40 students have no score for Lab 3."). If the tester skipped reading the question in QA-54, the Prelim and Midterm still move, but the Finals say "Acknowledge 1 question from your students first." and stay as they are. The student's QA203 shows "Finals grade, under review": 81.6%, with "Check before <the date>", and "Final grade, under review": 86.53%, Passing, with Prelim 86.4% "Finalized", Midterm 91.6% "Finalized" and Finals 81.6% "Under review"; no expected grade, target or gauges. "Your grade review", on the Finals, goes from 85.2% with the student's own scores to the official 81.6%: "Official score differs from yours" −3.6. Its one task to check is Lab 3, "You entered 43 / 50 · Official score 40 / 50", "With your score, your Finals grade would be 85.2%." The Finals tasks are in two groups, "Official grade" and "Not in the official grade" (the student's own 43 for Lab 3). Planning isn't possible: "The sandbox is closed for this subject". QA201 and QA202 are unchanged.
+The Prelim and the Midterm go from "Entering scores" to "Under review" to "Finalized", and the Finals to "Under review" with its dates, with five lines in the history. Before a term is put up for checking, the professor reads that students will see their official grade for that term instead of their expected one, that their sandbox for it closes, and that there is no way back to entering scores. If qa:roster's 40 students are still in the class, the professor is also told which scores are missing, as a warning only (for the Finals, "40 students have no score for Lab 3."). If the tester skipped reading the question in QA-54, the Prelim and Midterm still move, but the Finals say "Acknowledge 1 question from your students first." and stay as they are. The student's QA203 shows "Finals grade, under review": 81.6%, with "Check before <the date>", and "Final grade, under review": 86.53%, Passing, with Prelim 86.4% "Finalized", Midterm 91.6% "Finalized" and Finals 81.6% "Under review"; no expected grade, target or gauges. "Your grade review", on the Finals, goes from 85.2% with the student's own scores to the official 81.6%: "Official score differs from yours" −3.6. Its one task to check is Lab 3, "You entered 43 / 50 · Official score 40 / 50", "With your score, your Finals grade would be 85.2%." The Finals tasks are in two groups, "Official grade" and "Not in the official grade" (the student's own 43 for Lab 3). Planning isn't possible: "The sandbox is closed for this subject". Recent Updates has each move of the grades, the newest first: "Your Finals grade in QA203 is ready to check.", then the Midterm and the Prelim, each "is final." above its own "is ready to check." They say only that, because no goal is saved for QA203; if the tester saved one while planning, the newest one that is final also gives the grade, and what the goal needs as long as the Finals aren't final. QA201 and QA202 are unchanged.
 
 ## QA-56 · Final grades
 
@@ -1134,7 +1134,7 @@ Your professor found that Lab 3 was counted wrong: your student's official score
 
 ### Expected result (reviewer only)
 
-Before the Finals are made final, the professor reads "Every term is then final, so the final grade is too." The Finals then say "Finalized", with the date and a sixth line in the history, and the class says "Finalized". The student's QA203 shows "Final grade" with a lock: 87.73%, Passing (Finals 85.2%: Labs 86%, Exam 84%), and "The grades of this subject are finalized, so it can't be changed." Lab 3's row says "Your question: Answered", and its menu opens the question with the reply. "Your grade review" is folded; opened, it says "Your official grade matches your own scores. Nothing to check." and lists, under "Changed since release (1)", Lab 3 from 40 to 43 with the reason. There is nothing to type in or add in QA203, for the student or the professor: the class record opens to read and copy only, and typing there says "The grades of this class are finalized. Reopen them to make changes.", as the class's settings do. The professor can't change Web Lab Rule either ("A finalized class uses this rule. Duplicate it to make changes."). QA201, the student's own subject, can still be changed. If the parent is linked (QA-39), they see 87.7% as "Final grade", marked "Finalized".
+Before the Finals are made final, the professor reads "Every term is then final, so the final grade is too." The Finals then say "Finalized", with the date and a sixth line in the history, and the class says "Finalized". The student's QA203 shows "Final grade" with a lock: 87.73%, Passing (Finals 85.2%: Labs 86%, Exam 84%), and "The grades of this subject are finalized, so it can't be changed." Lab 3's row says "Your question: Answered", and its menu opens the question with the reply. "Your grade review" is folded; opened, it says "Your official grade matches your own scores. Nothing to check." and lists, under "Changed since release (1)", Lab 3 from 40 to 43 with the reason. Recent Updates says "Your Finals grade in QA203 is final, and so is your final grade.", "Your professor answered your question about Lab 3 in QA203." and "Your score changed in QA203: Lab 3, from 40 to 43." There is nothing to type in or add in QA203, for the student or the professor: the class record opens to read and copy only, and typing there says "The grades of this class are finalized. Reopen them to make changes.", as the class's settings do. The professor can't change Web Lab Rule either ("A finalized class uses this rule. Duplicate it to make changes."). QA201, the student's own subject, can still be changed. If the parent is linked (QA-39), they see 87.7% as "Final grade", marked "Finalized".
 
 ## QA-57 · One more correction
 
@@ -1162,7 +1162,7 @@ After the grades were final, your professor found that the Final Exam's bonus it
 
 ### Expected result (reviewer only)
 
-Reopening without a reason says "Give the reason. Your students see it." Reopened, the Finals are "Under review" again, without a date to check by, and so is the class, while the Prelim and the Midterm stay "Finalized"; the history shows the reason. The student's QA203 says "Finals grade, under review" and "Your professor reopened these grades on <date and time>", with the reason, and "Final grade, under review", 87.73%. After the correction and making the Finals final again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has eight lines, newest first, the first four for the Finals: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review. The Midterm's and the Prelim's two lines each follow.
+Reopening without a reason says "Give the reason. Your students see it." Reopened, the Finals are "Under review" again, without a date to check by, and so is the class, while the Prelim and the Midterm stay "Finalized"; the history shows the reason. The student's QA203 says "Finals grade, under review" and "Your professor reopened these grades on <date and time>", with the reason, and "Final grade, under review", 87.73%; Recent Updates says "Your professor reopened the Finals grades in QA203." After the correction and making the Finals final again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has eight lines, newest first, the first four for the Finals: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review. The Midterm's and the Prelim's two lines each follow.
 
 ## QA-58 · Less at once
 
@@ -1183,7 +1183,7 @@ Your student account shows CompUGrade in its simpler view, with bigger words and
 
 ### Expected result (reviewer only)
 
-Settings' Display has "Simple view" ("Bigger text and simpler screens, one thing at a time."); turning it on changes the open screen at once, and a reload keeps it, without the usual screens showing first. The menu has only Home, My Subjects, My Goal, Settings, Help and Log out. Home says "Hi, <first name>!" and, under "Your next step", "You're doing well! See what you need for your goal." with "Plan my goal". Its cards show a subject's name, not its code: Data Structures "Grade with my scores: 84%" and Technical Writing "Grade with my scores: 82%", both "Doing well". With the professor role, Web Development's card says "Teacher's grade: 88%" (87.7% after a reset, or if QA-57 was skipped), and opening it shows "Final grade" with a lock and nothing to type. The grades are the usual view's, 83.97 and 82.01, to one decimal. Nothing scrolls sideways on a phone.
+Settings' Display has "Simple view" ("Bigger text and simpler screens, one thing at a time."); turning it on changes the open screen at once, and a reload keeps it, without the usual screens showing first. The menu has only Home, My Subjects, My Goal, Settings, Help and Log out. Home says "Hi, <first name>!" and, under "Your next step", "You're doing well! See what you need for your goal." with "Plan my goal". Its cards show a subject's name, not its code: Data Structures "Grade with my scores: 84%" and Technical Writing "Grade with my scores: 82%", both "Doing well". With the professor role, Web Development's card says "Teacher's grade: 88%" (87.7% after a reset, or if QA-57 was skipped), and opening it shows "Final grade" with a lock and nothing to type. The grades are the usual view's, 83.97 and 82.01, to one decimal. Home has no Recent Updates card: the bell at the top has them, and they say "teacher" where the usual view says "professor". Nothing scrolls sideways on a phone.
 
 ## QA-59 · A short course
 
@@ -1501,3 +1501,93 @@ Your parent gets at most one email a week when you have new official scores, bec
 ### Expected result (reviewer only)
 
 The parent's Settings has Notifications, with one switch, "Weekly email about new scores", which is on from the start; under it, "<the student's name> hasn't agreed to this email. Students turn it on in their own Settings, under Parents and guardians." The student's Settings, Account, Parents and guardians has a Weekly email switch beside the linked parent; it saves at once. After that the parent's line about the student is gone. The parent's switch saves at once, says Off, is still off after leaving, and is on again in the end. The student and a professor have no Notifications in Settings. The emails themselves never reach a qa.test address. A reviewer with the test inbox (`docs/qa/SETUP.md`) can find one there, at most one every 7 days and only after a new official score: "New scores in CompUGrade", with no name, subject or grade, "See the scores" and "Stop these emails", which asks "Stop the weekly emails?" without signing in.
+
+## QA-73 · News from a new class
+
+- Roles: student, professor
+- Starts from: short-course-goal
+- Opens: the next day
+
+### Goal
+
+Your professor account teaches one more class this semester, QA206 Mobile Development, section BSIT-2A, 3 units, graded by Web Lab Rule. Your student joined it with its code. Your professor then gave your student the first score: Lab 1, under Labs in the Prelim, 45 out of 50. Your student found out about it from the news CompUGrade showed, without looking through the subjects.
+
+### Parts
+
+1. As your professor: make the class with Web Lab Rule, and find its code.
+2. As your student: join the class with its code. It isn't one of the subjects you already added.
+3. As your professor: add Lab 1 to the Prelim and save your student's score.
+4. As your student: find out what is new, then go from the news straight to the score.
+
+### Steps
+
+1. As your professor, make the class QA206 Mobile Development for section BSIT-2A, this semester, 3 units, with Web Lab Rule.
+2. Find the class's code and give it to your student.
+3. As your student, join the class with the code. You don't track it yourself yet, so say so when asked.
+4. As your professor, add Lab 1 under Labs with 50 items to the class's Prelim, enter 45 for your student, and save.
+5. As your student, look for a sign that something is new, and read the newest news. If it isn't there yet, wait half a minute and load CompUGrade again.
+6. Open the news, and check that it brings you to the score.
+7. Look for the same sign again. What changed?
+
+### Expected result (reviewer only)
+
+The bell at the top of every screen has a dot, and its name says how many updates are new. Opened, its first line is "New score in QA206: Lab 1, 45 out of 50.", with older news of QA203 from the last 14 days under it. The dot is gone once the list was opened, also on the student's other devices. The Dashboard's Recent Updates shows the newest five, this one first. Opening the update leads to QA206's Prelim, at Lab 1, which is marked and says 45 / 50, official and locked. The official Prelim grade so far is 90. The professor has no bell.
+
+## QA-74 · A target that keeps up
+
+- Roles: student, professor
+- Starts from: news-class
+- Opens: the next day
+
+### Goal
+
+Your student wants a final grade of 85 for the whole course in QA206, and uses what that needs as the Midterm's target. Then your professor gave the Prelim Exam, under Exam with 100 items, a score of 70 and made the Prelim grade final. Your student knows from the news what the final Prelim grade is, what the goal needs now, and what happened to the Midterm's target.
+
+### Parts
+
+1. As your student: plan a final grade of 85 for the whole course in QA206, and use what it needs as the Midterm's target.
+2. As your professor: add the Prelim Exam with your student's score of 70, then make QA206's Prelim grade final. Leave the Midterm and the Finals open.
+3. As your student: read the news about the Prelim, and check the Midterm's target.
+
+### Steps
+
+1. As your student, open QA206 and its Midterm, and find where you plan for a target grade.
+2. Say that you want 85 for the whole course, and read what each term needs.
+3. Use that grade as the Midterm's target, and read what it says about that target from now on.
+4. As your professor, add Prelim Exam under Exam with 100 items to QA206's Prelim, enter 70 for your student, and save.
+5. Let your students check the Prelim grades, then make them final.
+6. As your student, read the newest news. If it isn't there yet, wait half a minute and load CompUGrade again.
+7. Open QA206's Midterm plan again and read its target.
+
+### Expected result (reviewer only)
+
+Whole course starts on 75, the rule's passing grade. With 85 it says "You need an average of 85% in Prelim, Midterm, and Finals." Before the target is used: "Sets your Midterm target to 85%, to reach your goal of 85% for the course. It changes by itself when a term's grade becomes final, and we'll tell you." After: "Your Midterm target is 85%. It changes by itself to fit your goal of 85%." The final Prelim grade is 82% (Labs 90%, Exam 70%). The bell's first line is "Your Prelim grade in QA206 is final: 82%. To reach 85%, you now need an average of 86.5% in Midterm and Finals. Your Midterm target changed from 85% to 86.5%." Under it are "Your Prelim grade in QA206 is ready to check." and "New score in QA206: Prelim Exam, 70 out of 100." The Dashboard says the same. The plan's Midterm target is 86.5, and still is after a reload. The target grade on the subject itself, 90, is another one and stays. Nothing is emailed.
+
+## QA-75 · Your own target, your own choice
+
+- Roles: student, professor
+- Starts from: course-goal
+- Opens: the next day
+
+### Goal
+
+Your student set the Finals target of QA206's plan to 80 without using the goal for it. Then your professor gave two Midterm scores, Lab 2 45 out of 50 under Labs and Midterm Exam 85 out of 100 under Exam, and made the Midterm grade final. CompUGrade asked your student about the Finals target instead of changing it, and your student chose the grade that reaches the goal.
+
+### Parts
+
+1. As your student: set the target in QA206's Finals plan to 80 yourself.
+2. As your professor: add the two Midterm tasks with your student's scores, then make QA206's Midterm grade final.
+3. As your student: answer the question about your Finals target, so that you can still reach 85 for the course.
+
+### Steps
+
+1. As your student, open the plan for QA206's Finals, and set its target to 80. Read what it says about a target you set yourself.
+2. As your professor, add Lab 2 under Labs with 50 items and Midterm Exam under Exam with 100 items to QA206's Midterm, enter 45 and 85 for your student, and save.
+3. Let your students check the Midterm grades, then make them final.
+4. As your student, read the newest news and what it asks you. If it isn't there yet, wait half a minute and load CompUGrade again.
+5. Choose the target that reaches your goal.
+6. Open the plan for QA206's Finals again and read its target.
+
+### Expected result (reviewer only)
+
+After 80 is typed, the plan says "You set this target yourself, so it won't change by itself. We'll ask you first if you need a different one." The final Midterm grade is 88% (Labs 90%, Exam 85%). The bell's first line is "Your Midterm grade in QA206 is final: 88%. To reach 85%, you now need 85% in Finals. Change your Finals target from 80% to 85%?", with "Change to 85%" and "Keep 80%". Until it is answered, the Finals target is still 80. After "Change to 85%" the question is replaced by "Your Finals target changed from 80% to 85%.", in the bell and on the Dashboard, and the plan's Finals target is 85, also after a reload. With "Keep 80%" it would say "You kept 80% for Finals." The Prelim's older update now says only "Your Prelim grade in QA206 is final: 82%." QA206's Finals are still open, and QA201, QA202, QA203 and QA205 are unchanged.

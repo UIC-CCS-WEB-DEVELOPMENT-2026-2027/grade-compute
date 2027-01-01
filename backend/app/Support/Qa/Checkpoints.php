@@ -74,6 +74,8 @@ class Checkpoints
         'short-course',
         'short-course-work',
         'short-course-goal',
+        'news-class',
+        'course-goal',
     ];
 
     /** The changes made by tasks with other roles: the roles each needs. */
@@ -91,6 +93,8 @@ class Checkpoints
         'score-question' => ['student', 'professor'],
         'under-review' => ['student', 'professor'],
         'finalized' => ['student', 'professor'],
+        'news-class' => ['student', 'professor'],
+        'course-goal' => ['student', 'professor'],
     ];
 
     /**
@@ -164,6 +168,12 @@ class Checkpoints
     /** QA-17: the professor's second section of QA203. */
     public const SECOND_SECTION = 'BSIT-2B';
 
+    /** QA-73: the professor's class whose news the student follows. */
+    public const NEWS_SUBJECT = ['code' => 'QA206', 'name' => 'Mobile Development'];
+
+    /** QA-74: the student's goal for QA206, and the Midterm target that follows it, before and after Prelim is final. */
+    public const COURSE_GOAL = ['goal' => 85, 'from' => 85, 'to' => 86.5];
+
     /**
      * The professor's tasks and the student's official scores, by stage: term,
      * criterion, title, maximum and score.
@@ -180,6 +190,12 @@ class Checkpoints
         'professor-finals' => [
             ['finals', 'labs', 'Lab 3', 50, 40],
             ['finals', 'exam', 'Final Exam', 100, 84],
+        ],
+        'news-class' => [
+            ['prelim', 'labs', 'Lab 1', 50, 45],
+        ],
+        'course-goal' => [
+            ['prelim', 'exam', 'Prelim Exam', 100, 70],
         ],
     ];
 
@@ -342,6 +358,8 @@ class Checkpoints
             'attendance' => self::attendance($tester),
             'lab-rule-copy' => self::labRuleCopy($tester),
             'parent-link' => self::parentLink($tester, $student),
+            'news-class' => self::newsClass($tester, $student),
+            'course-goal' => self::courseGoal($tester, $student),
             'drafts' => self::drafts($student),
             'professor-finals' => self::professorFinals($tester),
             'score-question' => self::scoreQuestion($tester),
@@ -608,10 +626,11 @@ class Checkpoints
         self::newProfessorClass(self::professor($tester), self::SECOND_SECTION, self::webLabRule($tester), null);
     }
 
-    private static function newProfessorClass(User $professor, string $section, ComputationRule $rule, ?string $joinCode): SchoolClass
+    /** @param  array{code: string, name: string}  $subject */
+    private static function newProfessorClass(User $professor, string $section, ComputationRule $rule, ?string $joinCode, array $subject = self::PROFESSOR_SUBJECT): SchoolClass
     {
         return SchoolClass::create([
-            'subject_id' => Subject::findOrCreateFor(self::PROFESSOR_SUBJECT['code'], self::PROFESSOR_SUBJECT['name'], $professor)->id,
+            'subject_id' => Subject::findOrCreateFor($subject['code'], $subject['name'], $professor)->id,
             'professor_id' => $professor->id,
             'created_by' => $professor->id,
             'program_section' => $section,
@@ -625,13 +644,13 @@ class Checkpoints
     }
 
     /**
-     * A day's professor's tasks in QA203 BSIT-2A, each numbered next in its
-     * criterion, with the student's official scores, a minute apart.
+     * A day's professor's tasks in BSIT-2A of QA203, or of another subject, each
+     * numbered next in its criterion, with the student's official scores, a minute apart.
      */
-    private static function officialScores(QaTester $tester, string $stage): void
+    private static function officialScores(QaTester $tester, string $stage, string $code = self::PROFESSOR_SUBJECT['code']): void
     {
         $professor = self::professor($tester);
-        $class = self::professorClassOf($tester, self::PROFILE['program_section']);
+        $class = self::professorClassOf($tester, self::PROFILE['program_section'], $code);
         $enrolment = $class->enrolments()->sole();
         $at = self::dayOf($stage);
         foreach (self::OFFICIAL_SCORES[$stage] as [$term, $criterion, $title, $max, $score]) {
@@ -745,6 +764,46 @@ class Checkpoints
         GradeStatus::finalize(self::professorClassOf($tester, self::PROFILE['program_section']), self::professor($tester), 'finals');
     }
 
+    /** QA-73: QA206 BSIT-2A, with the student in it and the official score of Lab 1. */
+    private static function newsClass(QaTester $tester, User $student): void
+    {
+        self::newProfessorClass(
+            self::professor($tester), self::PROFILE['program_section'], self::webLabRule($tester), SchoolClass::newJoinCode(), self::NEWS_SUBJECT,
+        )->enrolments()->create([
+            'student_id' => $student->id,
+            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
+        ]);
+        self::officialScores($tester, 'news-class', self::NEWS_SUBJECT['code']);
+    }
+
+    /**
+     * QA-74: QA206's Prelim finalized after its exam, and the student's goal for the
+     * course with the Midterm target that follows it, moved by that final grade as
+     * the student's browser moves it (spec/features.md F2a).
+     */
+    private static function courseGoal(QaTester $tester, User $student): void
+    {
+        $code = self::NEWS_SUBJECT['code'];
+        $professor = self::professor($tester);
+        $class = self::professorClassOf($tester, self::PROFILE['program_section'], $code);
+        self::officialScores($tester, 'course-goal', $code);
+        GradeStatus::release($class, $professor, null, 'prelim');
+        GradeStatus::finalize($class, $professor, 'prelim');
+        $enrolment = self::enrolment($student, $code);
+        $enrolment->update(['course_goal' => self::COURSE_GOAL['goal']]);
+        $enrolment->termPlans()->create([
+            'term' => 'midterm',
+            'sandbox_desired_final_grade' => self::COURSE_GOAL['to'],
+            'follows_goal' => true,
+            'goal_change' => [
+                'changeId' => $class->gradeStatusChanges()->where('to_status', 'finalized')->sole()->id,
+                'from' => self::COURSE_GOAL['from'],
+                'to' => self::COURSE_GOAL['to'],
+                'answer' => 'followed',
+            ],
+        ]);
+    }
+
     private static function lab3(QaTester $tester): Task
     {
         return self::professorClassOf($tester, self::PROFILE['program_section'])->tasks()->where('title', 'Lab 3')->sole();
@@ -802,14 +861,14 @@ class Checkpoints
             ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no Web Lab Rule: it's made by an earlier task with the student and professor roles.");
     }
 
-    /** The professor's QA203 class for a section, which the professor's stages build on. */
-    private static function professorClassOf(QaTester $tester, string $section): SchoolClass
+    /** The professor's class for a section, of QA203 or another subject, which the professor's stages build on. */
+    private static function professorClassOf(QaTester $tester, string $section, string $code = self::PROFESSOR_SUBJECT['code']): SchoolClass
     {
         return SchoolClass::where('professor_id', self::professor($tester)->id)
             ->where('program_section', $section)
-            ->whereHas('subject', fn ($subject) => $subject->where('subject_code', self::PROFESSOR_SUBJECT['code']))
+            ->whereHas('subject', fn ($subject) => $subject->where('subject_code', $code))
             ->first()
-            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no QA203 {$section}: it's made by an earlier task with the student and professor roles.");
+            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no {$code} {$section}: it's made by an earlier task with the student and professor roles.");
     }
 
     private static function enrolment(User $student, string $code): Enrolment
