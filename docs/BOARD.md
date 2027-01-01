@@ -60,7 +60,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-3 · CSV export promised in the sidebar Help
 
-- State: todo
+- State: blocked: goes with the class record's import and export (`docs/proposals/class-record-import-export.md`), which isn't approved to build yet (owner decision, 2027-01-01)
 - Areas: layout, shared
 - Spec: SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: "Export your gradebook anytime as a CSV" exists, or the owner changes the Help text instead
@@ -265,7 +265,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-9 · Help & Resources opens from every Settings section
 
-- State: proposed
+- State: dropped: Help & Resources already opens from every Settings section (F14; owner decision, 2027-01-01)
 - Areas: settings
 - Spec: F14; AUDIT B2 (bug: needs the owner's approval to fix)
 - Done when: the Help button works in every section, not only Security
@@ -286,7 +286,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-20 · 2FA "Turn on" explains why it can't start
 
-- State: todo
+- State: dropped: Settings no longer offers two-factor sign-in, so there is no "Turn on" (owner decision, 2027-01-01)
 - Areas: settings
 - Spec: F14; AUDIT B21 (owner: fix after the clean-up, 2026-11-13)
 - Done when: with no verified email or phone, "Turn on" shows "Add and verify an email address or phone number before enabling two-factor authentication." (today the message is set but never rendered), and `docs/BEHAVIOUR_CHECKLIST.md` L7 is updated in the same PR
@@ -782,14 +782,14 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-48 · Privacy notice and Terms and Conditions
 
-- State: blocked: waits for T-JM-27's review, and for the owner to check it with the professor or UIC's data protection officer
+- State: blocked: waits for the Terms and Conditions' wording, and for the owner to check it with the professor or UIC's data protection officer
 - Areas: set by T-JM-27's review (the page that shows them); SPEC.md with LOCK-spec
 - Spec: T-JM-27; M14 (CP3, 2026-11-29; `docs/proposals/README.md`); the Week 1 meeting (`docs/proposals/meeting-week1.md`). Split from T-JM-27 (owner decision, 2026-11-29)
 - Done when: the privacy notice's wording and the Terms and Conditions are in `SPEC.md` through its protocol (`AGENTS.md` §2), and the app shows them where T-JM-27's review says
 
 ### T-JM-81 · Parent links: a blind list for name-and-number requests
 
-- State: proposed (owner decision, 2026-12-02: backlog, not scheduled)
+- State: dropped: linking by name and student number was removed in T-JM-169 (owner decision, 2027-01-01)
 - Areas: backend-data (LOCK-data), backend-api, parent (features, pages), settings (unchanged), SPEC with LOCK-spec
 - Spec: `spec/roles/parent.md` §2, `spec/data-model.md` §5 (`parent_links`), `spec/api.md` §5.7, all through the protocol first. After T-JM-76 and T-JM-77. Found in T-JM-76: a name and student number request answers the same whether or not a student matches, but a match then shows in the parent's requests list with the student's name, so the list tells the parent the details belonged to a real student
 - Done when:
@@ -1777,7 +1777,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-83 · Steady timing in the sandbox and Subject Detail tests
 
-- State: proposed
+- State: todo
 - Areas: sandbox (`frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx`); subject-detail (`frontend/src/pages/student/SubjectDetail.test.jsx`). Tests only: the app doesn't change
 - Spec: none. Found in the role workflow (2026-12-02): the sandbox's two "saving through the API" tests wait on the real clock for its 600 ms pause before saving (`SAVE_AFTER_MS`, about 700 ms each, against 15 to 84 ms for the file's other tests) and give up after 3 seconds, so they sometimes fail when the CPU is busy; Subject Detail's "is not range-checked when read" reads the target box with the default 1-second wait
 - Done when: the two saving tests fake only `setTimeout` and `clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), advance 600 ms instead of waiting, check that nothing is sent at 599 ms and that the save is sent at 600 ms, and go back to real timers after each test; the Subject Detail test waits for the page to load before reading the target; each of these tests takes well under 100 ms; the full `npm test` passes three runs in a row while the dev servers run
@@ -1791,7 +1791,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-85 · Docs and comments after the role workflow
 
-- State: proposed
+- State: todo
 - Areas: `AGENTS.md` §4; tooling (`frontend/playwright.config.js`); backend-data (`backend/app/Models/SchoolClass.php`, a docblock only)
 - Spec: none, and no behaviour change. Found in the role workflow (2026-12-02). After the role workflow's pull requests (T-JM-58 to T-JM-80) are merged
 - Done when: `AGENTS.md` §4's test counts match a run on `main` (end-to-end, Vitest and Pest, with the date); `playwright.config.js`'s comment says the tests make their starting records with tinker and drive each role's flows through the app, instead of "the records the app can't make yet"; the docblock "The class's tasks and its students' custom tasks." sits on `SchoolClass::tasks()`, not on `sessions()`
