@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One move of a class's grade status, with the professor's reason for a
- * reopening (spec/roles/professor.md §15). Rows are never edited.
+ * reopening (spec/roles/professor.md §15). A null term is a move of the whole
+ * class. Rows are never edited.
  */
 class GradeStatusChange extends Model
 {
@@ -18,6 +19,7 @@ class GradeStatusChange extends Model
      */
     protected $fillable = [
         'school_class_id',
+        'term',
         'from_status',
         'to_status',
         'reason',

@@ -188,6 +188,25 @@ describe('asking', function () {
         ask()->assertCreated();
     });
 
+    it('closes with its own term, and opens again when the term is reopened', function () {
+        $midterm = Task::factory()->create(['school_class_id' => $this->class->id, 'term' => 'midterm', 'criterion_key' => 'AT']);
+        questionWith();
+        questionWith(['task_id' => $midterm->id]);
+        $statuses = function (string $status) {
+            $row = $this->class->termGrades()->firstWhere('term', 'prelim') ?? $this->class->termGrades()->make();
+            $row->forceFill(['term' => 'prelim', 'status' => $status])->save();
+            $lists = [
+                $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}/questions")->assertOk(),
+                $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}/questions")->assertOk(),
+            ];
+
+            return array_map(fn ($list) => collect($list->json('data'))->sortBy('id')->pluck('status')->all(), $lists);
+        };
+
+        expect($statuses('finalized'))->toBe([['closed', 'sent'], ['closed', 'sent']])
+            ->and($statuses('under_review'))->toBe([['sent', 'sent'], ['sent', 'sent']]);
+    });
+
     it('is only about the professor\'s tasks in the student\'s own class', function () {
         $custom = Task::factory()->create(['school_class_id' => $this->class->id, 'enrolment_id' => $this->enrolment->id]);
         ask(task: $custom)->assertNotFound();

@@ -42,7 +42,7 @@ class ClassTaskController extends Controller
                 'max_score' => $data['maxScore'],
                 'created_by' => $request->user()->id,
             ]);
-        });
+        }, [$data['term']]);
 
         return (new ClassTaskResource($task))->response()->setStatusCode(201);
     }
@@ -64,7 +64,7 @@ class ClassTaskController extends Controller
             ], fn ($value) => $value !== null) + (array_key_exists('description', $data) ? ['description' => $data['description']] : []));
 
             return (new ClassTaskResource($task))->response();
-        });
+        }, [$task->term]);
     }
 
     /** DELETE /api/tasks/{task}: with its scores. */
@@ -72,7 +72,7 @@ class ClassTaskController extends Controller
     {
         abort_if($task->enrolment_id !== null, 404);
         Gate::authorize('delete', $task);
-        GradeStatus::whileOpen($task->schoolClass, fn () => $task->delete());
+        GradeStatus::whileOpen($task->schoolClass, fn () => $task->delete(), [$task->term]);
 
         return response()->noContent();
     }

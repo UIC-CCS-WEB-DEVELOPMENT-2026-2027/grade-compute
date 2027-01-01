@@ -27,7 +27,7 @@ class UpdateScoreRequest extends FormRequest
             $this->route('enrolment')->taskQuery()->whereKey($this->route('task')->id)->exists(),
             404,
         );
-        StudentEdits::ensureOpen($this->route('enrolment'));
+        StudentEdits::ensureOpen($this->route('enrolment'), $this->route('task')->term);
 
         return true;
     }

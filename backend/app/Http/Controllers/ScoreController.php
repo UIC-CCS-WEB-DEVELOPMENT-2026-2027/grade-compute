@@ -45,6 +45,6 @@ class ScoreController extends Controller
             ])->save();
 
             return response()->json(['data' => EnrolmentResource::task($task, $score)]);
-        });
+        }, $task->term);
     }
 }

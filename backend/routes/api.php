@@ -174,6 +174,10 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::post('/release', [GradeStatusController::class, 'release']);
         Route::post('/finalize', [GradeStatusController::class, 'finalize']);
         Route::post('/reopen', [GradeStatusController::class, 'reopen']);
+        // One term's moves; the three above move every shown term (T-JM-211 removes them)
+        Route::post('/{term}/release', [GradeStatusController::class, 'release'])->whereIn('term', Task::TERMS);
+        Route::post('/{term}/finalize', [GradeStatusController::class, 'finalize'])->whereIn('term', Task::TERMS);
+        Route::post('/{term}/reopen', [GradeStatusController::class, 'reopen'])->whereIn('term', Task::TERMS);
     });
 
     // The questions a class's students sent (§5.10). GradeStatus refuses an answer once finalized
@@ -184,7 +188,8 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     });
 
     // Professors' classes, join codes, rosters, tasks and official scores (§5.6).
-    // Every write is refused once the class's grades are finalized (grades.open).
+    // Every write is refused once the class's grades are finalized (grades.open),
+    // and a change to a finalized term's tasks and sessions too.
     Route::middleware(['role:professor', 'grades.open'])->group(function () {
         Route::get('/classes', [ClassController::class, 'index']);
         Route::post('/classes', [ClassController::class, 'store'])->middleware('confirmed');

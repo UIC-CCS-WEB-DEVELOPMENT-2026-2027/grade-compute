@@ -700,6 +700,8 @@ class Checkpoints
         GradeStatus::release($class, self::professor($tester), Carbon::now(Semesters::TIMEZONE)->addWeek()->toDateString());
         // Yesterday, so QA-56's correction counts as a change since the release.
         $class->forceFill(['released_at' => now()->subDay()])->save();
+        // The terms too: the class's date is summed up from theirs at each move.
+        $class->termGrades()->update(['released_at' => $class->released_at]);
         $class->gradeStatusChanges()->sole()->forceFill(['created_at' => $class->released_at])->save();
     }
 

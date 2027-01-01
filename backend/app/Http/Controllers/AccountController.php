@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Account\DeleteAccountRequest;
 use App\Models\Enrolment;
+use App\Models\SchoolClass;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,13 +35,14 @@ class AccountController extends Controller
     private const CLASS_COLUMNS = [
         'id', 'subject_id', 'subject', 'professor_name', 'program_section', 'semester', 'academic_year', 'units',
         'grading_periods', 'school_level', 'computation_rule_id', 'status', 'grade_status', 'released_at',
-        'review_until', 'finalized_at', 'created_at', 'updated_at',
+        'review_until', 'finalized_at', 'term_grades', 'created_at', 'updated_at',
     ];
 
     /**
      * GET /api/user/export: a JSON file of the account and everything it owns,
      * with each enrolment's class, scores, custom tasks, term plans and questions
-     * (their files by name, without the content). Records keep
+     * (their files by name, without the content). Every class has its terms'
+     * grade statuses and dates (`term_grades`). Records keep
      * their database column names: turning every key into camelCase would also
      * rewrite data such as a rule's criterion ids. What the screens never show
      * stays out: of a class the student is in, everything but CLASS_COLUMNS (its
@@ -56,7 +58,13 @@ class AccountController extends Controller
             'enrolments.customTasks',
             'enrolments.termPlans',
             'enrolments.scoreQuestions.files',
+            'enrolments.schoolClass.termGrades',
+            'createdClasses.termGrades',
+            'taughtClasses.termGrades',
         ]);
+        $user->enrolments->pluck('schoolClass')
+            ->concat($user->createdClasses)->concat($user->taughtClasses)
+            ->each(self::addTermGrades(...));
         $user->enrolments->each(function (Enrolment $enrolment) {
             $enrolment->schoolClass->setVisible(self::CLASS_COLUMNS);
             $enrolment->schoolClass->subject->makeHidden('created_by');
@@ -82,6 +90,19 @@ class AccountController extends Controller
         return response()
             ->json($file, 200, [], JSON_PRETTY_PRINT)
             ->header('Content-Disposition', 'attachment; filename="compugrade-export-'.now()->toDateString().'.json"');
+    }
+
+    /**
+     * Each shown term's grade status and dates, read as the screens read them: the
+     * class decides when the stored rows don't add up to it.
+     */
+    private static function addTermGrades(SchoolClass $class): void
+    {
+        $class->setAttribute('term_grades', array_map(
+            fn (string $term) => ['term' => $term, ...$class->termGrade($term)],
+            $class->terms(),
+        ));
+        $class->unsetRelation('termGrades');
     }
 
     /**

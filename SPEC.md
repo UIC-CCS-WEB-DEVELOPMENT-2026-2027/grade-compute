@@ -238,8 +238,8 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Custom tasks | their own: read, write | no | no |
 | Official scores | their own: read, while in the class | their classes': read, write; a former student's: read | linked students': read |
 | Changes to official scores | their own: read | their classes': read | no |
-| A professor's class's grade status `[BUILT]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
-| Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
+| A professor's class's grade status, for each term `[BUILT]` (T-JM-120, T-JM-209) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
+| Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades of the score's term are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
 | Parent links | their own: read, create a link code, allow or decline, choose the weekly email, remove; their guardian details: read, write | no | their own: read, request, remove |
 
@@ -252,8 +252,9 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 - Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans, and
   nothing the API answers them depends on one (T-JM-165). The one exception: a student who asks about a score may include their own score for that task,
   and the class's professor then sees that copy (F28).
-- **A finalized class can't be changed** `[BUILT]` (T-JM-120): its professor reopens it first, with
-  a reason (`spec/roles/professor.md` §15). Its students can't change anything in it either (F27).
+- **A finalized term can't be changed** `[BUILT]` (T-JM-120, T-JM-209): its professor reopens it
+  first, with a reason (`spec/roles/professor.md` §15). Its students can't change anything in it
+  either (F27). Once every term is finalized, the whole class can't be changed.
   A parent sees only what an approved link allows, and only official subjects
   (`spec/roles/parent.md`).
 
@@ -552,3 +553,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** `spec/roles/professor.md` §11: the fill corner, Cut, Find a student, and scrolling while dragging (T-JM-202, owner approved).
 - **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
 - **2026-12-31:** `spec/roles/professor.md` §11: Alt+Down opens a heading's menu (T-JM-212, owner approved).
+- **2026-12-31:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).

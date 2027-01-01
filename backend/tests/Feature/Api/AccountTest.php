@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\GradeStatus;
 use App\Support\UserSessions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -265,6 +266,26 @@ describe('GET /api/user/export', function () {
 
         // The professor's own class is whole.
         $this->actingAs($professor)->get('/api/user/export')->assertJsonPath('classesTaught.0.course_outcomes.CO1', 'Explain');
+    });
+
+    it("holds each term's grade status of every class", function () {
+        $this->travelTo('2026-12-10 02:00:00');
+        $professor = User::factory()->professor()->create();
+        $class = SchoolClass::factory()->forProfessor($professor)->create();
+        Enrolment::factory()->create(['school_class_id' => $class->id, 'student_id' => $this->user->id]);
+        GradeStatus::release($class, $professor, '2026-12-15', 'prelim');
+        $entering = ['status' => 'entering', 'released_at' => null, 'review_until' => null, 'finalized_at' => null];
+        $terms = [
+            ['term' => 'prelim', 'status' => 'under_review', 'released_at' => '2026-12-10T02:00:00.000000Z', 'review_until' => '2026-12-15T00:00:00.000000Z', 'finalized_at' => null],
+            ['term' => 'midterm', ...$entering],
+            ['term' => 'finals', ...$entering],
+        ];
+
+        $this->actingAs($this->user)->get('/api/user/export')->assertOk()
+            ->assertJsonPath('enrolments.0.school_class.term_grades', $terms);
+        $this->actingAs($professor)->get('/api/user/export')->assertOk()
+            ->assertJsonPath('classesTaught.0.term_grades', $terms)
+            ->assertJsonPath('classesCreated.0.term_grades', $terms);
     });
 
     it('gives a parent the student\'s id only on an approved link', function () {

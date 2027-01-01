@@ -18,7 +18,7 @@ class ReplyToQuestionRequest extends FormRequest
     {
         $question = $this->route('question');
         Gate::authorize('respond', $question);
-        GradeStatus::ensureOpen($question->enrolment->schoolClass);
+        GradeStatus::ensureTermsOpen($question->enrolment->schoolClass, [$question->task->term]);
 
         return true;
     }

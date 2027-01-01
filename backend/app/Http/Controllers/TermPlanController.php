@@ -19,7 +19,7 @@ class TermPlanController extends Controller
 {
     public function update(UpdateTermPlanRequest $request, Enrolment $enrolment, string $term): JsonResponse
     {
-        $plan = StudentEdits::whileOpen($enrolment, fn () => self::save($request, $enrolment, $term));
+        $plan = StudentEdits::whileOpen($enrolment, fn () => self::save($request, $enrolment, $term), $term);
 
         return response()->json(['data' => self::plan($plan)]);
     }

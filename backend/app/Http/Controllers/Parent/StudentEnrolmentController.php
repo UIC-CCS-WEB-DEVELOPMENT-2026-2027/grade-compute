@@ -33,6 +33,7 @@ class StudentEnrolmentController extends Controller
                 'schoolClass.subject',
                 'schoolClass.professor',
                 'schoolClass.computationRule',
+                'schoolClass.termGrades',
                 'schoolClass.tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id'),
                 'scores',
             ])
