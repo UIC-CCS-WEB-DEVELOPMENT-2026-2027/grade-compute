@@ -1,7 +1,9 @@
 // The functions the calculator knows: the ones gradebooks use, and the ones in
-// the files CompUGrade makes. Each takes its parts and the calculator's three
+// the files CompUGrade makes. Each takes its parts and the calculator's four
 // ways to read one:
 //   one(part)    a single value
+//   each(part, make)  what make(value) gives for that value, or inside SUMPRODUCT,
+//                which works out whole ranges, for every value in it
 //   many(part)   every value in it, as [{ value, isTyped }]. isTyped: written in
 //                the formula itself, where "5" counts as 5; in a cell it doesn't
 //   table(part)  rows of values
@@ -200,8 +202,8 @@ const text =
 
 const byKind =
     (test) =>
-    ([part], { one }) =>
-        test(part ? one(part) : null);
+    ([part], { each }) =>
+        each(part, test);
 
 const LIST = [
     // Choosing
