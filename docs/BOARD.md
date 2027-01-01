@@ -1966,7 +1966,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-220 · The CI end-to-end job no longer prepares a database nobody uses
 
-- State: todo
+- State: claimed by June-05 on 2027-01-01, branch Manla_chore-ci-e2e-setup
 - Areas: tooling (`.github/workflows/ci.yml`, the `e2e` job only)
 - Spec: none, and no behaviour change. Owner request, 2027-01-01. Found in T-JM-98: each end-to-end run now makes its own database and API (`frontend/e2e/ownApi.js`), so the job's comment (port 8000) is wrong and its seeded `database.sqlite` is never read
 - Done when: the job's comment says what Playwright starts and where; the step before the tests only makes `backend/.env` with its key, with no database; the end-to-end tests pass with that `.env`, and CI passes on the pull request
