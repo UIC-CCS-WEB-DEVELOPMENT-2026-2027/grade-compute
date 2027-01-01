@@ -315,3 +315,30 @@ end-to-end test that types 100 scores 20 ms apart.
 - Each key also drew the toolbar and the dialogs again and worked out the Summary sheet, open or not. Now
   they wait until something of theirs changes.
 - The footer counts every student, so it follows just after the typed score instead of holding it up.
+
+## 8. Saving a whole class at once (T-JM-223)
+
+**What is measured.** How long one save takes that fills a whole class: 48 tasks and 28 dates for every
+student. `node scripts/measure-record-save.mjs` in `frontend/` measures it in about a minute. It signs in
+as a professor of the seed data, adds its own tasks ("Speed test 1" and so on) and dates (in 1999), times
+the save, and deletes only what it added. Set `SITE`, `EMAIL` and `PASSWORD` in the terminal first. It runs
+only against this computer and the QA test site, never production.
+
+**Results (2027-01-02, 40 students: 1,920 scores and 1,120 marks).**
+
+| Where | Before | After |
+| --- | --- | --- |
+| The QA test site | failed with a 500 after 30.3 s | measure it once this is merged |
+| This computer, with SQLite | 4.1 to 4.8 s | 1.0 s |
+
+Smaller saves on the QA test site, before: 200 scores took 3.0 s, 400 scores and 200 marks 8.6 s, and 960
+scores 9.8 s.
+
+**What made it slow, and what changed:**
+
+- Every score and every mark was its own query, or two: 1,841 for 640 scores and 560 marks. Each takes about 10 ms
+  from the host to its database, and the host stops a request after 30 seconds. Now first scores and marks
+  are written many rows at a time, in under 100 queries.
+- A change to a score that is already saved, and a score that is emptied, are still written one at a time,
+  because each also adds a line to the score's history.
+- The app itself stops waiting after 20 seconds (`API_TIMEOUT_MS`), so a save has to finish before that.
