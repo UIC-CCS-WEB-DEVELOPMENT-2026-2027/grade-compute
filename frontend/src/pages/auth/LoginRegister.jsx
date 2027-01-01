@@ -2,17 +2,17 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
+import { RadioChoice } from "@/components/RadioChoice";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { AuthTextField } from "@/features/auth/components/AuthTextField";
 import { ForgotPassword } from "@/features/auth/components/ForgotPassword";
 import { PasswordField } from "@/features/auth/components/PasswordField";
 import { PasswordRequirements } from "@/features/auth/components/PasswordRequirements";
-import { ACCOUNT_ROLES } from "@/features/auth/lib/accounts";
+import { ACCOUNT_ROLES, VIEW_CHOICES } from "@/features/auth/lib/accounts";
 import { wakeHost } from "@/services/api";
 import documentIcon from "@/assets/document-icon.svg";
 import sparkle from "@/assets/decorative-sparkle.svg";
@@ -21,17 +21,34 @@ import sparkleTiny from "@/assets/decorative-sparkle-tiny.svg";
 import { cn } from "@/lib/utils";
 import { RegisterEmailStep, SkipEmailCode } from "@/features/auth/components/RegisterEmailStep";
 import { TryItHero } from "@/features/auth/components/TryItHero";
+import { ViewPicture } from "@/features/auth/components/ViewPicture";
+import { ViewPreview } from "@/features/auth/components/ViewPreview";
 import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
+import { ConsentFields } from "@/features/privacy/components/ConsentFields";
 
 const ROLE_LABELS = { student: "Student", professor: "Professor", parent: "Parent" };
 
-// One choice of a row of them, as a button with its radio.
-function RadioChoice({ value, label }) {
+// A view to choose (F29). Below lg it has its own picture and line; from lg the
+// preview beside the form shows both, and the line is only for screen readers.
+function ViewChoice({ value, label, line }) {
     return (
-        <Label className="min-h-9 min-w-fit flex-1 cursor-pointer justify-center gap-2 rounded-lg border border-input px-2 py-1 font-normal text-muted-foreground transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary has-data-checked:font-semibold has-data-checked:text-primary tap:min-h-11">
-            <RadioGroupItem value={value} />
-            {label}
-        </Label>
+        <RadioChoice className="max-lg:flex-col max-lg:items-stretch max-lg:justify-start max-lg:p-2.5">
+            <ViewPicture view={value} className="lg:hidden" />
+            <span className="flex items-center gap-2">
+                <RadioGroupItem
+                    value={value}
+                    aria-labelledby={`view-${value}`}
+                    aria-describedby={`view-${value}-line`}
+                />
+                <span id={`view-${value}`}>{label}</span>
+            </span>
+            <span
+                id={`view-${value}-line`}
+                className="type-small font-normal text-muted-foreground lg:hidden"
+            >
+                {line}
+            </span>
+        </RadioChoice>
     );
 }
 
@@ -47,6 +64,9 @@ export function LoginRegister() {
         asksProfessorCode,
         professorCode,
         setProfessorCode,
+        consent,
+        changeConsent,
+        canAskParent,
         identifier,
         setIdentifier,
         password,
@@ -85,6 +105,8 @@ export function LoginRegister() {
         clearFieldError("identifier");
     };
 
+    const asksView = isRegister && step === "details" && registrationRole === "student";
+
     // A sleeping host starts waking while the user types (spec/api.md §6).
     useEffect(() => {
         wakeHost();
@@ -119,7 +141,8 @@ export function LoginRegister() {
                         <span>• Simulate your targets</span>
                         <span>• Learn with confidence</span>
                     </div>
-                    <TryItHero />
+                    <TryItHero className={asksView && "lg:hidden"} />
+                    {asksView && <ViewPreview view={registrationView} className="max-lg:hidden" />}
                 </div>
                 {[
                     [sparkle, "top-3/5 left-1/7"],
@@ -255,15 +278,14 @@ export function LoginRegister() {
                                                 className="mb-4 flex flex-wrap gap-2"
                                             >
                                                 {ACCOUNT_ROLES.map((role) => (
-                                                    <RadioChoice
-                                                        key={role}
-                                                        value={role}
-                                                        label={ROLE_LABELS[role]}
-                                                    />
+                                                    <RadioChoice key={role} className="min-w-fit">
+                                                        <RadioGroupItem value={role} />
+                                                        {ROLE_LABELS[role]}
+                                                    </RadioChoice>
                                                 ))}
                                             </RadioGroup>
                                         )}
-                                        {isRegister && registrationRole === "student" && (
+                                        {asksView && (
                                             <div className="mb-4 flex flex-col gap-1.5">
                                                 <p
                                                     id="view-question"
@@ -277,13 +299,14 @@ export function LoginRegister() {
                                                     aria-describedby="view-hint"
                                                     value={registrationView}
                                                     onValueChange={setRegistrationView}
-                                                    className="flex flex-wrap gap-2"
+                                                    className="grid-cols-2"
                                                 >
-                                                    <RadioChoice
-                                                        value="standard"
-                                                        label="Standard"
-                                                    />
-                                                    <RadioChoice value="simple" label="Simple" />
+                                                    {VIEW_CHOICES.map((choice) => (
+                                                        <ViewChoice
+                                                            key={choice.value}
+                                                            {...choice}
+                                                        />
+                                                    ))}
                                                 </RadioGroup>
                                                 <p
                                                     id="view-hint"
@@ -392,26 +415,30 @@ export function LoginRegister() {
                                                 }}
                                             />
                                         )}
-                                        <div
-                                            className={cn(
-                                                "mb-2.5 empty:hidden",
-                                                isRegister && "mb-1.5 min-h-7.5",
-                                            )}
-                                        >
-                                            {isRegister && !errorMessage && (
-                                                <PasswordRequirements
-                                                    password={password}
-                                                    showMissing={showPasswordHints}
+                                        {isRegister && !errorMessage && (
+                                            <PasswordRequirements
+                                                password={password}
+                                                showMissing={showPasswordHints}
+                                            />
+                                        )}
+                                        {isRegister && (
+                                            <div className="my-4">
+                                                <ConsentFields
+                                                    values={consent}
+                                                    onChange={changeConsent}
+                                                    errors={fieldErrors}
+                                                    isStudent={registrationRole === "student"}
+                                                    canSendEmails={canAskParent}
                                                 />
-                                            )}
-                                            {errorMessage && (
-                                                <Alert variant="destructive">
-                                                    <AlertDescription className="text-destructive">
-                                                        {errorMessage}
-                                                    </AlertDescription>
-                                                </Alert>
-                                            )}
-                                        </div>
+                                            </div>
+                                        )}
+                                        {errorMessage && (
+                                            <Alert variant="destructive" className="mb-2.5">
+                                                <AlertDescription className="text-destructive">
+                                                    {errorMessage}
+                                                </AlertDescription>
+                                            </Alert>
+                                        )}
                                         <Button
                                             type="submit"
                                             size="lg"
@@ -470,12 +497,18 @@ export function LoginRegister() {
                         )}
                     </TabsContent>
                 </Tabs>
-                <small className="mt-auto flex items-center gap-2 self-center type-small text-muted-foreground lg:mt-0">
+                <small className="mt-auto flex flex-wrap items-center justify-center gap-x-2 self-center type-small text-muted-foreground lg:mt-0">
                     <Link to="/changelog" className="inline-flex items-center tap:min-h-11">
                         What's new
                     </Link>
                     <span aria-hidden="true">·</span>
-                    <span>© 2026 CompUGrade</span>
+                    <Link to="/privacy" className="inline-flex items-center tap:min-h-11">
+                        Privacy Notice
+                    </Link>
+                    <span aria-hidden="true" className="max-sm:hidden">
+                        ·
+                    </span>
+                    <span className="max-sm:basis-full max-sm:text-center">© 2026 CompUGrade</span>
                 </small>
             </section>
         </main>

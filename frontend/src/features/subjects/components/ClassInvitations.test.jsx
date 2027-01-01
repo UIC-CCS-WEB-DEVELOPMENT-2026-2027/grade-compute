@@ -98,7 +98,8 @@ describe("ClassInvitations", () => {
 
         await waitFor(() => expect(onJoined).toHaveBeenCalledWith({ id: 55 }));
         expect(server.callsTo("POST", "/invitations/5/accept")[0].body).toEqual({});
-        expect(document.activeElement).toBe(await screen.findByText("You joined Data Structures."));
+        const message = await screen.findByText("You joined Data Structures.");
+        await waitFor(() => expect(document.activeElement).toBe(message));
         expect(screen.queryByRole("heading")).toBeNull();
     });
 

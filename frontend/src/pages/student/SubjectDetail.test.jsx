@@ -2,13 +2,16 @@
 // Subject Detail through the API: the target fallback and its save (PATCH
 // .../terms/{term}), the gauges, the target-reached celebration, and the
 // page's loading, couldn't-load and not-found states.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
     UNREADABLE_CRITERIA,
+    inOnePeriod,
     makeApiEnrolments,
+    makeOnePeriodEnrolments,
+    makeTermsEnrolment,
     studentRoutes,
     withCriteria,
     withGradeStatus,
@@ -17,6 +20,8 @@ import { setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW } from "@/test/fixedDate.js";
 import { makeTask } from "@/test/fixtures.js";
 import { RequireStudent } from "@/app/RequireStudent";
+import { notifyDataChanged } from "@/services/api";
+import { clearCache } from "@/services/apiCache";
 import { SubjectDetail } from "./SubjectDetail";
 
 setupBrowserTests();
@@ -45,8 +50,8 @@ function serve(enrolment, routes = {}) {
         },
         "PUT /enrolments/:id/scores/:taskId": ({ params, body }) => {
             const grades = structuredClone(stored.grades);
-            const task = Object.values(grades.prelim)
-                .flat()
+            const task = Object.values(grades)
+                .flatMap((term) => Object.values(term).flat())
                 .find((item) => String(item.id) === params.taskId);
             task.studentReportedScore =
                 body.studentReportedScore === "" ? null : Number(body.studentReportedScore);
@@ -134,6 +139,100 @@ describe("loading the subject", () => {
         expect(
             await screen.findByRole("heading", { name: "This subject isn't available" }),
         ).toBeTruthy();
+    });
+});
+
+// Without ?term= (F7, T-JM-188). The seed subject has scores in Prelim only.
+describe("the term it opens on", () => {
+    const official = makeTask("m1", 20, 15);
+    const own = makeTask("m2", 20, null, 12);
+    const withTasks = (grades) => {
+        const [enrolment] = makeApiEnrolments();
+        for (const [term, task] of Object.entries(grades)) enrolment.grades[term].AT = [task];
+        return enrolment;
+    };
+    const openTerm = async () =>
+        within(await screen.findByRole("group", { name: "Term" })).getByRole("button", {
+            pressed: true,
+        }).textContent;
+
+    it.each([
+        ["an official score", { midterm: official }, "Midterm"],
+        ["the student's own score", { midterm: official, finals: own }, "Finals"],
+        ["a score, not only tasks", { finals: makeTask("f1", 20) }, "Prelim"],
+    ])("is the last one with %s", async (_, grades, term) => {
+        renderPage(withTasks(grades));
+        expect(await openTerm()).toBe(term);
+        expect(await targetInput(term)).toBeTruthy();
+    });
+
+    it("is the first one without any score", async () => {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.grades.prelim = { AT: [], TLA: [], Exam: [] };
+        renderPage(enrolment);
+        expect(await openTerm()).toBe("Prelim");
+    });
+
+    it("is the one in the address, when it has one", async () => {
+        renderPage(withTasks({ midterm: official }), "/student/subject/101?term=prelim");
+        expect(await openTerm()).toBe("Prelim");
+    });
+
+    it("stays open when its only score is cleared", async () => {
+        let stored = withTasks({ midterm: own });
+        const { server } = renderPage(stored, undefined, {
+            "GET /enrolments/:id": () => ({ data: stored }),
+            "PUT /enrolments/:id/scores/:taskId": () => {
+                const cleared = { ...own, studentReportedScore: null };
+                stored = withTasks({ midterm: cleared });
+                return { data: cleared };
+            },
+        });
+        const box = await screen.findByDisplayValue("12");
+        fireEvent.change(box, { target: { value: "" } });
+        await act(async () => fireEvent.blur(box));
+        expect(server.callsTo("PUT", "/enrolments/101/scores/m2")).toHaveLength(1);
+        expect(screen.queryByDisplayValue("12")).toBeNull();
+        expect(await openTerm()).toBe("Midterm");
+    });
+
+    // Reopened after 30 seconds, the page shows the kept answer while a newer one
+    // loads. The professor has posted the first Finals score meanwhile.
+    it("is the last one in the newer answer, not in the older one kept", async () => {
+        let stored = withTasks({ midterm: own });
+        let sent = Promise.resolve();
+        const routes = { "GET /enrolments/:id": () => sent.then(() => ({ data: stored })) };
+        renderPage(stored, undefined, routes);
+        expect(await openTerm()).toBe("Midterm");
+        cleanup();
+        clearCache();
+
+        stored = withTasks({ midterm: own, finals: official });
+        let send;
+        sent = new Promise((resolve) => (send = resolve));
+        const { server } = renderPage(stored, undefined, routes);
+        expect(await openTerm()).toBe("Midterm");
+        await act(async () => send());
+        expect(await openTerm()).toBe("Finals");
+
+        // From then on it stays, also when that score is taken back.
+        stored = withTasks({ midterm: own });
+        await act(async () => notifyDataChanged());
+        expect(server.callsTo("GET", "/enrolments/101")).toHaveLength(2);
+        expect(await openTerm()).toBe("Finals");
+    });
+
+    it("stays open when a later term gets a score", async () => {
+        let stored = withTasks({ midterm: own });
+        const { server } = renderPage(stored, undefined, {
+            "GET /enrolments/:id": () => ({ data: stored }),
+        });
+        expect(await openTerm()).toBe("Midterm");
+
+        stored = withTasks({ midterm: own, finals: official });
+        await act(async () => notifyDataChanged());
+        expect(server.callsTo("GET", "/enrolments/101")).toHaveLength(2);
+        expect(await openTerm()).toBe("Midterm");
     });
 });
 
@@ -498,7 +597,12 @@ describe("a class's grading periods (T-JM-68)", () => {
 });
 
 describe("final grades by status (F27, T-JM-121)", () => {
-    const [seed] = makeApiEnrolments();
+    // A one-period class, whose term is the course.
+    const onePeriod = () => {
+        const [enrolment] = makeApiEnrolments();
+        return inOnePeriod(enrolment);
+    };
+    const seed = onePeriod();
     const summary = () => screen.findByRole("region", { name: /^Final grade/ });
 
     it("replaces the expected grade, target and sandbox with the final grade under review", async () => {
@@ -565,7 +669,10 @@ describe("final grades by status (F27, T-JM-121)", () => {
 
     it("celebrates the official grade only", async () => {
         // The student's own score lifts the expected grade over the target.
-        const enrolment = withGradeStatus(withTarget({ desiredFinalGrade: 95 }), "under_review");
+        const enrolment = withGradeStatus(
+            { ...seed, targetGradeSandbox: { desiredFinalGrade: 95 } },
+            "under_review",
+        );
         enrolment.grades.prelim.AT[0].officialScore = 18; // official 90%
         renderPage(enrolment);
         await summary();
@@ -580,7 +687,7 @@ describe("final grades by status (F27, T-JM-121)", () => {
     });
 
     it("leads from the grade review to the task's official row (T-JM-122)", async () => {
-        const [enrolment] = makeApiEnrolments();
+        const enrolment = onePeriod();
         const [quiz] = enrolment.grades.prelim.AT;
         quiz.studentReportedScore = 20;
         renderPage(withGradeStatus(enrolment, "under_review"));
@@ -729,5 +836,480 @@ describe("a rule that can't be read (T-JM-162)", () => {
         const bad = withCriteria(enrolment, UNREADABLE_CRITERIA["named criteria"]);
         renderPage(withGradeStatus(bad, "under_review"));
         expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
+    });
+});
+
+// The student's own subject moves to another rule (F7, T-JM-191).
+describe("changing the rule", () => {
+    const leaf = (id, name) => ({ id, name, weight: 0.5, children: [] });
+    const newRule = {
+        ...makeApiEnrolments()[0].rule,
+        id: 9,
+        ruleName: "Projects Rule",
+        criteria: [leaf("n-at", "AT"), leaf("n-project", "Projects")],
+        effectiveMultipliers: { "n-at": 0.5, "n-project": 0.5 },
+        settings: null,
+    };
+    const CHANGED = "The tasks changed since you opened this. Look at the change again.";
+
+    // IT101 as a subject of the student's own: AT has two tasks (90%), TLA and
+    // Exam one each. scores: the student's own for those two.
+    function ownSubject({ tla = null, exam = null } = {}) {
+        const [enrolment] = makeApiEnrolments();
+        enrolment.class.isProfessorsClass = false;
+        enrolment.grades.prelim.TLA[0].studentReportedScore = tla;
+        [enrolment.grades.prelim.Exam].flat()[0].studentReportedScore = exam;
+        return enrolment;
+    }
+
+    // Answers with the record moved as the API moves it.
+    function moved(enrolment, { computationRuleId, moves }) {
+        const rule = [enrolment.rule, newRule].find((item) => item.id === computationRuleId);
+        const grades = Object.fromEntries(
+            Object.entries(enrolment.grades).map(([term, criteria]) => {
+                const next = {};
+                Object.entries(criteria).forEach(([key, tasks]) => {
+                    const list = [tasks].flat();
+                    const target = moves[key] ?? key;
+                    if (list.length) next[target] = [...(next[target] ?? []), ...list];
+                });
+                return [term, next];
+            }),
+        );
+        return { ...enrolment, rule, grades };
+    }
+
+    function open(enrolment, routes = {}) {
+        let current = enrolment;
+        const { server } = renderPage(enrolment, undefined, {
+            "GET /rules": () => ({ data: [enrolment.rule, newRule] }),
+            "GET /enrolments/:id": () => ({ data: current }),
+            "PATCH /enrolments/:id/rule": ({ body }) => {
+                current = moved(current, body);
+                return { data: current };
+            },
+            ...routes,
+        });
+        return { server, setCurrent: (next) => (current = next) };
+    }
+
+    const sent = (server) => server.callsTo("PATCH", "/enrolments/101/rule");
+    const dialog = () => screen.getByRole("dialog");
+    const choose = (label, value) =>
+        fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
+    const save = () =>
+        fireEvent.click(within(dialog()).getByRole("button", { name: "Change rule" }));
+    async function openDialog() {
+        fireEvent.click(await screen.findByRole("button", { name: "Change rule" }));
+        await within(await screen.findByRole("dialog")).findByRole("option", {
+            name: "Projects Rule",
+        });
+    }
+    const gradeRows = () =>
+        within(dialog())
+            .getAllByRole("row")
+            .slice(1)
+            .map((row) => [...row.children].map((cell) => cell.textContent));
+
+    it("isn't offered in a professor's class", async () => {
+        renderPage();
+        expect(await screen.findByRole("link", { name: /Target grade sandbox/ })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Change rule" })).toBeNull();
+    });
+
+    it("matches criteria by name, asks for the others, and moves the tasks", async () => {
+        const { server } = open(ownSubject({ tla: 60, exam: 80 }));
+        await openDialog();
+        expect(within(dialog()).getByRole("button", { name: "Change rule" }).disabled).toBe(true);
+        expect(
+            within(dialog()).getByRole("option", { name: "Standard IT Rule (70/30) (now)" }),
+        ).toBeTruthy();
+
+        choose("New rule", "9");
+        expect(within(dialog()).getByLabelText(/AT 1/).value).toBe("n-at");
+        expect(within(dialog()).getByLabelText(/TLA 1/).value).toBe("");
+
+        save();
+        expect(within(dialog()).getAllByText("Choose where these tasks go.")).toHaveLength(2);
+        expect(sent(server)).toHaveLength(0);
+
+        choose(/TLA 1/, "n-project");
+        choose(/Prelim Exam/, "none");
+        await act(async () => save());
+
+        expect(sent(server).map((call) => call.body)).toEqual([
+            {
+                computationRuleId: 9,
+                moves: { AT: "n-at", TLA: "n-project", Exam: null },
+            },
+        ]);
+        expect(screen.queryByRole("dialog")).toBeNull();
+        // (90 + 60) / 2
+        expect(expectedGauge().getAttribute("aria-label")).toBe("Expected grade: 75.00 percent");
+    });
+
+    it("shows the grades before and after, and how many tasks stop counting", async () => {
+        open(ownSubject({ tla: 60, exam: 80 }));
+        await openDialog();
+        expect(within(dialog()).queryByRole("table")).toBeNull();
+        choose("New rule", "9");
+        choose(/TLA 1/, "n-project");
+        choose(/Prelim Exam/, "n-project");
+
+        // Now 0.49 × 90 + 0.21 × 60 + 0.3 × 80; then (90 + 70) / 2.
+        expect(gradeRows()).toEqual([
+            ["Prelim", "80.7%", "80%"],
+            ["Midterm", "—", "—"],
+            ["Finals", "—", "—"],
+            ["Final", "80.7%", "80%"],
+        ]);
+        expect(within(dialog()).queryByText(/stop/)).toBeNull();
+
+        choose(/Prelim Exam/, "none");
+        expect(gradeRows()[0]).toEqual(["Prelim", "80.7%", "75%"]);
+        expect(within(dialog()).getByText("1 task stops counting.")).toBeTruthy();
+        choose(/TLA 1/, "none");
+        expect(within(dialog()).getByText("2 tasks stop counting.")).toBeTruthy();
+    });
+
+    it("lists the tasks that don't count now, so they can count again", async () => {
+        const enrolment = ownSubject({ tla: 60 });
+        const { TLA, ...others } = enrolment.grades.prelim;
+        enrolment.grades.prelim = { ...others, "~TLA": TLA };
+        const { server } = open(enrolment);
+        await openDialog();
+        choose("New rule", "1");
+
+        expect(within(dialog()).getByRole("heading", { name: "Not counted now" })).toBeTruthy();
+        expect(within(dialog()).getByLabelText(/TLA 1/).value).toBe("none");
+        choose(/TLA 1/, "TLA");
+        await act(async () => save());
+        expect(sent(server)[0].body.moves).toEqual({ AT: "AT", Exam: "Exam", "~TLA": "TLA" });
+    });
+
+    it("changes nothing on Cancel", async () => {
+        const { server } = open(ownSubject());
+        await openDialog();
+        choose("New rule", "9");
+        fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(sent(server)).toHaveLength(0);
+    });
+
+    it("shows the tasks as they are now when they changed meanwhile", async () => {
+        const enrolment = ownSubject();
+        const { setCurrent } = open(enrolment, {
+            "PATCH /enrolments/:id/rule": () => ({
+                status: 422,
+                data: { message: CHANGED, errors: { moves: [CHANGED] } },
+            }),
+        });
+        await openDialog();
+        choose("New rule", "9");
+        choose(/TLA 1/, "none");
+        choose(/Prelim Exam/, "none");
+
+        const grades = structuredClone(enrolment.grades);
+        grades.prelim.AT.push(makeTask("new", 10, null, 5, { title: "Added elsewhere" }));
+        setCurrent({ ...enrolment, grades });
+        await act(async () => save());
+
+        expect(within(dialog()).getByRole("alert").textContent).toBe(CHANGED);
+        expect(await within(dialog()).findByLabelText(/Added elsewhere/)).toBeTruthy();
+        expect(within(dialog()).getByLabelText(/TLA 1/).value).toBe("none");
+    });
+
+    it("doesn't celebrate a target the new rule reaches", async () => {
+        const enrolment = ownSubject({ tla: 60, exam: 60 });
+        enrolment.targetGradeSandbox = { desiredFinalGrade: 85 };
+        open(enrolment);
+        await openDialog();
+        choose("New rule", "9");
+        choose(/TLA 1/, "none");
+        choose(/Prelim Exam/, "none");
+        await act(async () => save());
+
+        expect(expectedGauge().getAttribute("aria-label")).toBe("Expected grade: 90.00 percent");
+        expect(screen.queryByText("TARGET ACHIEVED")).toBeNull();
+    });
+});
+
+// Task 5's record: Prelim 86.4 official (88 with the student's own task),
+// Midterm 91.6, Finals 81.6 official and 85.2 with the student's own score.
+describe("each term's status (F27, T-JM-210)", () => {
+    const AT_END = "2026-11-10T02:00:00.000000Z";
+    const released = { prelim: "finalized", midterm: "under_review" };
+
+    function termsSubject(statuses, grades) {
+        const enrolment = makeTermsEnrolment(statuses, grades);
+        const { midterm } = enrolment.class.termGrades;
+        midterm.releasedAt = "2026-11-09T02:00:00.000000Z";
+        if (midterm.gradeStatus === "under_review") midterm.reviewUntil = "2026-12-18";
+        // Another term's old date, which the class still has: never shown.
+        enrolment.class.reviewUntil = "2026-12-01";
+        return enrolment;
+    }
+
+    function open(enrolment, term = "prelim", routes = {}) {
+        return renderPage(enrolment, `/student/subject/101?term=${term}`, {
+            "GET /enrolments/:id/questions": () => ({ data: [] }),
+            ...routes,
+        });
+    }
+
+    const region = (name) => screen.getByRole("region", { name });
+    const course = () => screen.findByRole("region", { name: /^Final grade/ });
+    const tab = (name) => screen.getByRole("button", { name });
+    const privateScores = () => screen.queryAllByLabelText(/^Private score for/);
+    const addTask = () => screen.queryByRole("button", { name: "+ Add Custom Task" });
+
+    it("says each released term's status on its tab", async () => {
+        open(termsSubject(released));
+        expect(await screen.findByRole("button", { name: "Prelim Finalized" })).toBeTruthy();
+        expect(tab("Midterm Under review")).toBeTruthy();
+        expect(tab("Finals")).toBeTruthy();
+    });
+
+    it("shows a finalized term's grade and lets nothing in it change", async () => {
+        open(termsSubject(released));
+
+        const summary = await screen.findByRole("region", { name: "Prelim grade" });
+        expect(within(summary).getByText("86.4%")).toBeTruthy();
+        expect(within(summary).getByRole("heading").querySelector("svg")).toBeTruthy();
+        expect(within(summary).queryByText(/^Check before/)).toBeNull();
+        expect(within(summary).queryByRole("term")).toBeNull();
+        expect(screen.getByRole("note").textContent).toBe(
+            "Prelim is finalized, so it can't be changed.",
+        );
+        expect(privateScores()).toHaveLength(0);
+        expect(addTask()).toBeNull();
+        expect(screen.queryByLabelText("Prelim target grade")).toBeNull();
+        expect(screen.queryByRole("link", { name: "Target grade sandbox" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Plan in sandbox" })).toBeNull();
+        expect(region("Prelim Grade History").textContent).toContain(
+            "Your Prelim grade after each official score.",
+        );
+    });
+
+    it("shows a term under review with its own date", async () => {
+        open(termsSubject(released), "midterm");
+
+        const summary = await screen.findByRole("region", {
+            name: "Midterm grade, under review",
+        });
+        expect(within(summary).getByText("91.6%")).toBeTruthy();
+        expect(within(summary).getByText("Check before Dec 18, 2026")).toBeTruthy();
+        expect(screen.queryByRole("note")).toBeNull();
+        expect(screen.queryByRole("link", { name: "Target grade sandbox" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Plan in sandbox" })).toBeNull();
+        expect(addTask()).toBeTruthy();
+    });
+
+    it("works a term still being entered as before", async () => {
+        open(termsSubject(released), "finals");
+
+        expect(await targetInput("Finals")).toBeTruthy();
+        expect(officialGauge()).toBeTruthy();
+        expect(expectedGauge()).toBeTruthy();
+        expect(privateScores().length).toBeGreaterThan(0);
+        expect(addTask()).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Target grade sandbox" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Plan in sandbox" })).toBeTruthy();
+        expect(screen.queryByRole("region", { name: "Your grade review" })).toBeNull();
+    });
+
+    it.each(["midterm", "finals"])(
+        "shows the course so far after the chosen term (%s)",
+        async (term) => {
+            open(termsSubject(released), term);
+
+            const card = await course();
+            expect(within(card).getByRole("heading").textContent).toBe("Final grade so far");
+            expect(within(card).getByRole("heading").querySelector("svg")).toBeNull();
+            expect(within(card).getByText("86.53%")).toBeTruthy();
+            expect(within(card).getByText("Passing")).toBeTruthy();
+            expect(within(card).getByText("From your professor's official scores.")).toBeTruthy();
+            expect(within(card).getByText("It's final once every term is.")).toBeTruthy();
+            expect(
+                within(card)
+                    .getAllByRole("listitem")
+                    .map((item) => item.textContent),
+            ).toEqual(["Prelim86.4%Finalized", "Midterm91.6%Under review", "Finals81.6%"]);
+            const records = region("Current Term Records");
+            expect(
+                card.compareDocumentPosition(records) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+        },
+    );
+
+    it("lists an open term with no official score yet with a dash", async () => {
+        open(termsSubject(released, { finals: {} }), "finals");
+
+        const card = await course();
+        expect(within(card).getByText("89%")).toBeTruthy();
+        expect(within(card).getAllByRole("listitem")[2].textContent).toBe("Finals—");
+    });
+
+    it("takes the class's status for every term of an answer without termGrades", async () => {
+        const [enrolment] = makeApiEnrolments();
+        open(withGradeStatus(enrolment, "under_review"));
+
+        expect(
+            await screen.findByRole("region", { name: "Final grade, under review" }),
+        ).toBeTruthy();
+        for (const term of ["Prelim", "Midterm", "Finals"]) {
+            expect(tab(`${term} Under review`)).toBeTruthy();
+        }
+    });
+
+    it("calls the course under review once every term is released", async () => {
+        const all = { prelim: "finalized", midterm: "under_review", finals: "under_review" };
+        open(termsSubject(all), "finals");
+
+        const card = await screen.findByRole("region", { name: "Final grade, under review" });
+        expect(within(card).getByText("86.53%")).toBeTruthy();
+        expect(within(card).getAllByRole("listitem")).toHaveLength(3);
+        expect(within(card).getByText("It's final once every term is.")).toBeTruthy();
+    });
+
+    it("calls the course final, with a lock, once every term is finalized", async () => {
+        const all = { prelim: "finalized", midterm: "finalized", finals: "finalized" };
+        open(termsSubject(all), "finals");
+
+        const card = await screen.findByRole("region", { name: "Final grade" });
+        expect(within(card).getByRole("heading").querySelector("svg")).toBeTruthy();
+        expect(within(card).queryByText("It's final once every term is.")).toBeNull();
+        expect(screen.getByRole("note").textContent).toBe(
+            "The grades of this subject are finalized, so it can't be changed.",
+        );
+    });
+
+    it("has no course card until a term is released", async () => {
+        open(termsSubject({}));
+        await targetInput();
+        expect(screen.queryByRole("region", { name: /^Final grade/ })).toBeNull();
+    });
+
+    it("leaves out a released term's missing grade without a NaN", async () => {
+        open(termsSubject(released, { prelim: {} }));
+
+        const card = await course();
+        expect(within(card).getByText("86.6%")).toBeTruthy();
+        expect(within(card).getAllByRole("listitem")[0].textContent).toBe("Prelim—Finalized");
+        const review = region("Your grade review");
+        fireEvent.click(within(review).getByRole("button", { name: "Your grade review" }));
+        expect(within(review).getByText("No official grade yet.")).toBeTruthy();
+        expect(document.body.textContent).not.toContain("NaN");
+    });
+
+    it("says when the term was reopened on that term only", async () => {
+        const enrolment = termsSubject(released);
+        enrolment.class.termGrades.midterm.reopened = { at: AT_END, reason: "A wrong score" };
+        // The class's own: the latest reopening of any term.
+        enrolment.class.reopened = enrolment.class.termGrades.midterm.reopened;
+        open(enrolment, "midterm");
+
+        const summary = await screen.findByRole("region", {
+            name: "Midterm grade, under review",
+        });
+        expect(within(summary).getByText(/reopened these grades on Nov 10, 2026/)).toBeTruthy();
+        fireEvent.click(tab("Prelim Finalized"));
+        expect(region("Prelim grade")).toBeTruthy();
+        expect(screen.queryByText("A wrong score")).toBeNull();
+        fireEvent.click(tab("Finals"));
+        expect(screen.queryByText("A wrong score")).toBeNull();
+    });
+
+    it("lists only the chosen term's changes since its release", async () => {
+        const change = (id, taskId, taskTitle) => ({
+            id,
+            taskId,
+            taskTitle,
+            oldScore: 80,
+            newScore: 90,
+            changedAt: AT_END,
+            changedBy: "Prof. Cruz",
+            reason: "Recheck",
+        });
+        open(termsSubject(released), "midterm", {
+            "GET /enrolments/:id/score-changes": () => ({
+                data: [change(1, "m1", "Lab 2"), change(2, "p1", "Lab 1")],
+            }),
+        });
+
+        const list = await screen.findByRole("list", { name: "Changed since release (1)" });
+        expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+        expect(list.textContent).toContain("Lab 2");
+    });
+
+    it("asks about a score only in a term that isn't finalized", async () => {
+        open(termsSubject(released));
+        await screen.findByRole("region", { name: "Prelim grade" });
+        await act(async () => {});
+        expect(screen.queryByRole("button", { name: /^More for/ })).toBeNull();
+
+        fireEvent.click(tab("Midterm Under review"));
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: /^More for .*Lab 2/ }));
+        });
+        expect(await screen.findByRole("menuitem", { name: "Ask about this score" })).toBeTruthy();
+    });
+
+    it("folds each term's review on its own", async () => {
+        open(termsSubject({ prelim: "finalized", midterm: "finalized" }));
+
+        const fold = () => screen.getByRole("button", { name: "Your grade review" });
+        await screen.findByRole("region", { name: "Prelim grade" });
+        fireEvent.click(fold());
+        expect(fold().getAttribute("aria-expanded")).toBe("true");
+        fireEvent.click(tab("Midterm Finalized"));
+        expect(fold().getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("celebrates an open term's expected grade", async () => {
+        const enrolment = termsSubject(released);
+        enrolment.grades.finals.Labs[1].studentReportedScore = null;
+        enrolment.targetGradeSandbox = { terms: { finals: { desiredFinalGrade: 83 } } };
+        open(enrolment, "finals");
+
+        const input = await screen.findByLabelText("Private score for Lab 4");
+        fireEvent.change(input, { target: { value: "46" } });
+        await act(async () => {
+            fireEvent.blur(input);
+        });
+        expect(screen.getByRole("dialog").textContent).toContain(
+            "Your expected grade reached the target!",
+        );
+    });
+
+    it("never celebrates a released term's own scores", async () => {
+        const enrolment = termsSubject({ prelim: "under_review" });
+        enrolment.grades.prelim.Exam[0].officialScore = null;
+        enrolment.targetGradeSandbox = { terms: { prelim: { desiredFinalGrade: 85 } } };
+        open(enrolment);
+
+        const input = await screen.findByLabelText("Private score for Prelim Exam");
+        fireEvent.change(input, { target: { value: "100" } });
+        await act(async () => {
+            fireEvent.blur(input);
+        });
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it.each([
+        ["under_review", "Final grade, under review"],
+        ["finalized", "Final grade"],
+    ])("names no term in a one-period class that is %s", async (status, title) => {
+        const [enrolment] = makeOnePeriodEnrolments(status);
+        open(enrolment);
+
+        const summary = await screen.findByRole("region", { name: title });
+        expect(within(summary).getByText("86.4%")).toBeTruthy();
+        expect(screen.getAllByRole("region", { name: /^Final grade/ })).toHaveLength(1);
+        expect(tab("Whole course")).toBeTruthy();
+        expect(
+            screen.getByText("Your professor's tasks. Only these make your final grade."),
+        ).toBeTruthy();
+        expect(screen.queryByText("It's final once every term is.")).toBeNull();
     });
 });

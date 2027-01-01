@@ -25,6 +25,7 @@ class OfficialScoreController extends Controller
     {
         $professor = $request->user();
         $entries = $request->validated('entries');
+        $terms = $class->tasks()->whereNull('enrolment_id')->whereKey(array_column($entries, 'taskId'))->pluck('term')->all();
 
         return GradeStatus::whileOpen($class, function () use ($request, $entries, $professor) {
             $scores = [];
@@ -49,7 +50,7 @@ class OfficialScoreController extends Controller
             }
 
             return response()->json(['data' => $saved]);
-        });
+        }, $terms);
     }
 
     /** GET /api/classes/{class}/score-changes: newest first, optionally one task's or student's. */

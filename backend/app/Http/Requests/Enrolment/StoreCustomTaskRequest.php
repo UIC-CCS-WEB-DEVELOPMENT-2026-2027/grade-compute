@@ -29,7 +29,9 @@ class StoreCustomTaskRequest extends FormRequest
     public function authorize(): bool
     {
         Gate::authorize('update', $this->route('enrolment'));
-        StudentEdits::ensureOpen($this->route('enrolment'));
+        // Not validated yet: anything but a term is left to the rules.
+        $term = $this->input('term');
+        StudentEdits::ensureOpen($this->route('enrolment'), in_array($term, Task::TERMS, true) ? $term : null);
 
         return true;
     }

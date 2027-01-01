@@ -3,6 +3,7 @@
 use App\Models\ComputationRule;
 use App\Models\SchoolClass;
 use App\Models\User;
+use App\Support\PrivacyConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 
@@ -25,7 +26,7 @@ test('the three demo accounts are active, with password123 and a profile', funct
         expect($user->status)->toBe('active')
             ->and(Hash::check('password123', $user->password))->toBeTrue()
             ->and($user->profile)->not->toBeNull()
-            ->and($user->privacy_accepted_at)->toBeNull();
+            ->and(PrivacyConsent::isGiven($user))->toBeTrue();
     }
 
     expect($this->student->profile->program_section)->toBe('BSIT-2A')

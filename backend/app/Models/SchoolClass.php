@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * One section of a subject in one semester. Named SchoolClass because `class` is a
@@ -53,6 +53,13 @@ class SchoolClass extends Model
 
     /** The values of the `grade_status` column (spec/roles/professor.md §15). */
     public const GRADE_STATUSES = ['entering', 'under_review', 'finalized'];
+
+    /** What each grading period calls its terms. */
+    private const TERM_LABELS = [
+        'prelim-midterm-finals' => ['prelim' => 'Prelim', 'midterm' => 'Midterm', 'finals' => 'Finals'],
+        'whole-course' => ['prelim' => 'Whole course'],
+        'three-terms' => ['prelim' => 'Term 1', 'midterm' => 'Term 2', 'finals' => 'Term 3'],
+    ];
 
     /** The most course outcomes a class can have. */
     public const MAX_OUTCOMES = 20;
@@ -140,6 +147,122 @@ class SchoolClass extends Model
     public function terms(): array
     {
         return self::PERIOD_TERMS[$this->grading_periods ?? 'prelim-midterm-finals'] ?? self::PERIOD_TERMS['prelim-midterm-finals'];
+    }
+
+    /** The term's name in the class's grading periods; a hidden term keeps its usual one. */
+    public function termLabel(string $term): string
+    {
+        return self::TERM_LABELS[$this->grading_periods ?? 'prelim-midterm-finals'][$term]
+            ?? self::TERM_LABELS['prelim-midterm-finals'][$term];
+    }
+
+    /**
+     * The class's status for these statuses of the terms it shows: finalized or
+     * released once every term is.
+     *
+     * @param  list<string>  $statuses
+     */
+    public static function summaryStatus(array $statuses): string
+    {
+        return match (true) {
+            array_unique($statuses) === ['finalized'] => 'finalized',
+            ! in_array('entering', $statuses, true) => 'under_review',
+            default => 'entering',
+        };
+    }
+
+    /**
+     * Where a term is with its grades. When the shown terms' rows don't add up to
+     * the class's status, the class decides for every term: the version before the
+     * rows moves only the class. A finalized class has no open term, hidden or not.
+     *
+     * @return array{status: string, released_at: ?Carbon, review_until: ?Carbon, finalized_at: ?Carbon}
+     */
+    public function termGrade(string $term): array
+    {
+        $rows = $this->termGrades->keyBy('term');
+        $shown = $this->terms();
+        $agrees = self::summaryStatus(array_map(fn (string $each) => $rows->get($each)?->status ?? 'entering', $shown))
+            === $this->grade_status;
+        $hidden = ! in_array($term, $shown, true);
+        $from = ($hidden ? $this->isFinalized() : ! $agrees) ? $this : $rows->get($term);
+
+        return [
+            'status' => $from === $this ? $this->grade_status : ($from?->status ?? 'entering'),
+            'released_at' => $from?->released_at,
+            'review_until' => $from?->review_until,
+            'finalized_at' => $from?->finalized_at,
+        ];
+    }
+
+    public function gradeStatusOf(string $term): string
+    {
+        return $this->termGrade($term)['status'];
+    }
+
+    /**
+     * A term's dates as the answers give them.
+     *
+     * @return array{releasedAt: ?string, reviewUntil: ?string, finalizedAt: ?string}
+     */
+    public function termDates(string $term): array
+    {
+        $grade = $this->termGrade($term);
+
+        return [
+            'releasedAt' => $grade['released_at']?->toJSON(),
+            'reviewUntil' => $grade['review_until']?->toDateString(),
+            'finalizedAt' => $grade['finalized_at']?->toJSON(),
+        ];
+    }
+
+    /**
+     * The newest reopening as a student sees it: of any term, or with a term the
+     * newest of that term or of the whole class since the term was released. An
+     * older one was of another round of grades, such as before the grading periods
+     * changed.
+     *
+     * @return array{at: string, reason: ?string}|null
+     */
+    public function reopened(?string $term = null): ?array
+    {
+        $released = $term === null ? null : $this->termGrade($term)['released_at'];
+        if ($term !== null && $released === null) {
+            return null;
+        }
+        $change = $this->reopenings->first(fn (GradeStatusChange $change) => $term === null
+            || (in_array($change->term, [null, $term], true) && $change->created_at->gte($released)));
+
+        return $change === null ? null : ['at' => $change->created_at->toJSON(), 'reason' => $change->reason];
+    }
+
+    /**
+     * `termGrades` as a student and the professor see it: each shown term.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function termGradeAnswers(): array
+    {
+        $answers = [];
+        foreach ($this->terms() as $term) {
+            $answers[$term] = [
+                'gradeStatus' => $this->gradeStatusOf($term),
+                ...$this->termDates($term),
+                'reopened' => $this->reopened($term),
+            ];
+        }
+
+        return $answers;
+    }
+
+    /**
+     * The shown terms that are finalized, in order.
+     *
+     * @return list<string>
+     */
+    public function finalizedTerms(): array
+    {
+        return array_values(array_filter($this->terms(), fn (string $term) => $this->gradeStatusOf($term) === 'finalized'));
     }
 
     /**
@@ -244,11 +367,16 @@ class SchoolClass extends Model
         return $this->hasMany(GradeStatusChange::class)->latest('id');
     }
 
-    /** The last time its professor reopened its final grades, if ever. */
-    public function lastReopening(): HasOne
+    /** Each term's grade status; a term without a row is entering scores. */
+    public function termGrades(): HasMany
     {
-        return $this->hasOne(GradeStatusChange::class)
-            ->ofMany(['id' => 'max'], fn ($changes) => $changes->where('from_status', 'finalized'));
+        return $this->hasMany(ClassTermGrade::class);
+    }
+
+    /** Every reopening of its final grades, newest first. */
+    public function reopenings(): HasMany
+    {
+        return $this->gradeStatusChanges()->where('from_status', 'finalized');
     }
 
     /** Its students' questions about their scores (spec/roles/professor.md §16), those who left included. */

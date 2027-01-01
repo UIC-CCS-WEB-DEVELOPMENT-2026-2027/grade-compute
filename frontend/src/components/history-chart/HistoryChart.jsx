@@ -44,7 +44,7 @@ const LEGEND_MARKS = {
 // target / targetLabel: the dashed target line. termLabel: e.g. "Prelim".
 // onSelect(point): called when a real point is clicked (go to that task).
 // heightClass: the plot height as a Tailwind class.
-// officialOnly: the points are official scores alone (a released subject, F27).
+// officialOnly: the points are official scores alone (a released term, F27).
 export function HistoryChart({
     points,
     planPoints = [],

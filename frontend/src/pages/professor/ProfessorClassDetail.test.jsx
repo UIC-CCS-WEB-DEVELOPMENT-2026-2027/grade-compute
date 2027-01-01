@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
+import { notifyDataChanged } from "@/services/api";
 import { loadSession } from "@/services/auth";
 import { TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
@@ -136,9 +137,21 @@ describe("ProfessorClassDetail", () => {
     });
 
     it("counts the questions to acknowledge on the Final grades tab (T-JM-123)", async () => {
+        // The last is about a task in a term this class doesn't show.
+        const tasks = [
+            { id: 1, term: "prelim" },
+            { id: 2, term: "midterm" },
+        ];
         await renderPage({
+            "GET /classes/:id": () => ({
+                data: { ...CLASS, gradingPeriods: "whole-course", tasks },
+            }),
             "GET /classes/:id/questions": () => ({
-                data: ["sent", "sent", "seen"].map((status, id) => ({ id, status })),
+                data: ["sent", "sent", "seen", "sent"].map((status, id) => ({
+                    id,
+                    status,
+                    taskId: id === 3 ? 2 : 1,
+                })),
             }),
         });
         expect(
@@ -388,6 +401,15 @@ describe("ProfessorClassDetail", () => {
                             finalizedAt: "2026-11-05T02:00:00Z",
                             missingScores: [],
                             history: [],
+                            terms: ["prelim", "midterm", "finals"].map((term) => ({
+                                term,
+                                status: "finalized",
+                                releasedAt: "2026-11-01T02:00:00Z",
+                                reviewUntil: null,
+                                finalizedAt: "2026-11-05T02:00:00Z",
+                                missingScores: [],
+                                hasScores: true,
+                            })),
                         },
                     }),
                 },
@@ -395,8 +417,152 @@ describe("ProfessorClassDetail", () => {
             );
             await screen.findByText("Class details");
             await press("Open Final grades");
-            expect(await screen.findByRole("button", { name: "Reopen grades" })).toBeTruthy();
+            expect(await screen.findByRole("button", { name: "Reopen Term 1" })).toBeTruthy();
             expect(screen.getByRole("tab", { name: "Final grades" })).toBeTruthy();
+        });
+    });
+
+    describe("a class with a finalized term (T-JM-211)", () => {
+        const termGrades = (...finalized) =>
+            Object.fromEntries(
+                ["prelim", "midterm", "finals"].map((term) => [
+                    term,
+                    { gradeStatus: finalized.includes(term) ? "finalized" : "entering" },
+                ]),
+            );
+        const locked = {
+            ...CLASS,
+            gradeStatus: "entering",
+            termGrades: termGrades("prelim"),
+            gradingPeriods: "prelim-midterm-finals",
+            schoolLevel: "college",
+            officialScoreCount: 0,
+            attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+        };
+        const session = (id, term) => ({ id, term, heldOn: `2026-10-0${id}`, marks: {} });
+        const open = (schoolClass = locked, sessions = [session(1, "prelim")], routes = {}) =>
+            renderPage(
+                {
+                    "GET /classes/:id": () => ({ data: schoolClass }),
+                    "GET /classes/:id/attendance": () => ({ data: sessions }),
+                    "PATCH /classes/:id": ({ body }) => ({ data: { ...schoolClass, ...body } }),
+                    ...routes,
+                },
+                "?tab=settings",
+            );
+        const describedBy = (element) =>
+            document.getElementById(element.getAttribute("aria-describedby"))?.textContent;
+        const attendanceSwitch = () => screen.getByRole("switch", { name: "Take attendance" });
+        const isOff = (element) =>
+            element.disabled || element.getAttribute("aria-disabled") === "true";
+        const ATTENDANCE_REASON =
+            "Prelim is finalized, so the attendance settings can't be changed. Reopen it first.";
+
+        it("can't have another rule or other grading periods, with the reason beside each", async () => {
+            const server = await open();
+            const rule = await screen.findByLabelText("Grading rule");
+            expect(rule.disabled).toBe(true);
+            expect(describedBy(rule)).toBe(
+                "Prelim is finalized, so this class's rule can't be changed. Reopen it first.",
+            );
+            const periods = screen.getByLabelText("Grading periods");
+            expect(periods.disabled).toBe(true);
+            expect(describedBy(periods)).toBe(
+                "Prelim is finalized, so the grading periods can't be changed. Reopen it first.",
+            );
+
+            // The rest still saves.
+            fireEvent.change(screen.getByLabelText("Section"), { target: { value: "BSIT-2B" } });
+            await press("Save changes");
+            expect(server.callsTo("PATCH", "/classes/4")[0].body).toEqual({
+                programSection: "BSIT-2B",
+                updatedAt: "t1",
+            });
+            fireEvent.change(screen.getByLabelText("School level"), { target: { value: "" } });
+            await press("Save grading");
+            expect(server.callsTo("PATCH", "/classes/4")[1].body).toMatchObject({
+                gradingPeriods: "prelim-midterm-finals",
+                schoolLevel: null,
+            });
+            expect(screen.getByRole("button", { name: "Add an outcome" })).toBeTruthy();
+        });
+
+        it("can't be deleted, and says why", async () => {
+            await open({ ...locked, studentCount: 0 });
+            const button = await screen.findByRole("button", { name: "Delete class" });
+            expect(button.disabled).toBe(true);
+            expect(describedBy(button)).toBe(
+                "Prelim is finalized, so this class can't be deleted. Reopen it first.",
+            );
+            expect(screen.queryByText("Only a class with no students can be deleted.")).toBeNull();
+        });
+
+        it("names both finalized terms in the plural", async () => {
+            await open({ ...locked, termGrades: termGrades("prelim", "midterm") });
+            expect(
+                await screen.findByText(
+                    "Prelim and Midterm are finalized, so this class's rule can't be changed. Reopen them first.",
+                ),
+            ).toBeTruthy();
+        });
+
+        it("can't change attendance once a finalized term has a session", async () => {
+            await open();
+            expect(await screen.findByText(ATTENDANCE_REASON)).toBeTruthy();
+            expect(isOff(attendanceSwitch())).toBe(true);
+            expect(screen.getByLabelText("A late counts").disabled).toBe(true);
+            expect(screen.queryByRole("button", { name: "Save attendance" })).toBeNull();
+        });
+
+        it("names only the finalized terms that have a session", async () => {
+            await open({ ...locked, termGrades: termGrades("prelim", "midterm") }, [
+                session(2, "midterm"),
+            ]);
+            expect(
+                await screen.findByText(
+                    "Midterm is finalized, so the attendance settings can't be changed. Reopen it first.",
+                ),
+            ).toBeTruthy();
+        });
+
+        it("leaves attendance open while no finalized term has a session", async () => {
+            await open(locked, [session(2, "midterm")]);
+            const save = await screen.findByRole("button", { name: "Save attendance" });
+            await waitFor(() => expect(save.disabled).toBe(false));
+            expect(isOff(attendanceSwitch())).toBe(false);
+            expect(screen.queryByText(/attendance settings can't/)).toBeNull();
+        });
+
+        it("keeps attendance disabled, without a reason, until the sessions are read", async () => {
+            await open(locked, [], {
+                "GET /classes/:id/attendance": () => new Promise(() => {}),
+            });
+            const save = await screen.findByRole("button", { name: "Save attendance" });
+            expect(save.disabled).toBe(true);
+            expect(screen.getByLabelText("A late counts").disabled).toBe(true);
+            expect(screen.queryByText(/attendance settings can't/)).toBeNull();
+        });
+
+        it("leaves attendance open when the sessions can't be read, and shows the API's refusal", async () => {
+            await open(locked, [], {
+                "GET /classes/:id/attendance": () => ({ status: 500 }),
+                "PATCH /classes/:id": () => ({
+                    status: 422,
+                    data: { errors: { attendance: [ATTENDANCE_REASON] } },
+                }),
+            });
+            const save = await screen.findByRole("button", { name: "Save attendance" });
+            await waitFor(() => expect(save.disabled).toBe(false));
+            await press("Save attendance");
+            expect(screen.getByText(ATTENDANCE_REASON)).toBeTruthy();
+        });
+
+        it("doesn't read the sessions while no term is finalized", async () => {
+            const server = await open({ ...locked, termGrades: termGrades() });
+            expect((await screen.findByLabelText("Grading rule")).disabled).toBe(false);
+            expect(screen.getByLabelText("Grading periods").disabled).toBe(false);
+            expect(screen.getByRole("button", { name: "Delete class" }).disabled).toBe(false);
+            expect(server.callsTo("GET", "/classes/4/attendance")).toHaveLength(0);
         });
     });
 
@@ -466,6 +632,127 @@ describe("ProfessorClassDetail", () => {
             await open("All classes");
             expect(await screen.findByText("All classes page")).toBeTruthy();
         });
+    });
+
+    it("counts a change in the record with its own term's dialog (T-JM-211)", async () => {
+        const record = RECORD_ROUTES["GET /classes/:id"]().data;
+        const [lab] = record.tasks;
+        const lab2 = { ...lab, id: 2, term: "midterm", sequenceNumber: 2, title: "Lab 2" };
+        const [ana] = RECORD_ROUTES["GET /classes/:id/students"]().data;
+        const statuses = { prelim: "finalized", midterm: "under_review", finals: "entering" };
+        await renderPage(
+            {
+                ...RECORD_ROUTES,
+                "GET /classes/:id": () => ({ data: { ...record, tasks: [lab, lab2] } }),
+                "GET /classes/:id/students": () => ({
+                    data: [
+                        {
+                            ...ana,
+                            grades: {
+                                ...ana.grades,
+                                midterm: {
+                                    labs: [{ id: 2, maxScore: 50, officialScore: null }],
+                                },
+                            },
+                        },
+                    ],
+                }),
+                "GET /classes/:id/grades": () => ({
+                    data: {
+                        status: "entering",
+                        missingScores: [],
+                        history: [],
+                        terms: Object.entries(statuses).map(([term, status]) => ({
+                            term,
+                            status,
+                            missingScores: [],
+                            hasScores: true,
+                            unacknowledgedQuestions: 0,
+                            unansweredQuestions: 0,
+                        })),
+                    },
+                }),
+            },
+            "?tab=scores&term=midterm",
+        );
+        await screen.findByRole("grid", { name: "Midterm sheet", hidden: true });
+        const cell = document.querySelector('[data-cell="10|task:2"]');
+        fireEvent.pointerDown(cell, { button: 0, pointerType: "mouse" });
+        fireEvent.keyDown(cell, { key: "4" });
+        fireEvent.change(cell.querySelector("input"), { target: { value: "40" } });
+        fireEvent.keyDown(cell.querySelector("input"), { key: "Enter" });
+        await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Final grades" })));
+
+        fireEvent.click(await screen.findByRole("button", { name: "Finalize Midterm" }));
+        let dialog = within(await screen.findByRole("alertdialog"));
+        expect(
+            dialog.getByText(
+                "The class record has 1 unsaved change in Midterm. Save it first if it should count.",
+            ),
+        ).toBeTruthy();
+        await press("Not yet", dialog);
+
+        fireEvent.click(screen.getByRole("button", { name: "Release Finals for review" }));
+        dialog = within(await screen.findByRole("alertdialog"));
+        expect(dialog.queryByText(/unsaved change/)).toBeNull();
+    });
+
+    it("closes a finalized term's sheet in the record (T-JM-211)", async () => {
+        const record = RECORD_ROUTES["GET /classes/:id"]().data;
+        const termGrades = { prelim: { gradeStatus: "finalized" } };
+        await renderPage(
+            { ...RECORD_ROUTES, "GET /classes/:id": () => ({ data: { ...record, termGrades } }) },
+            "?tab=scores&term=prelim",
+        );
+        await screen.findByRole("grid", { name: "Prelim sheet", hidden: true });
+        expect(screen.getByRole("tab", { name: "Prelim, finalized" })).toBeTruthy();
+        expect(screen.getByRole("tab", { name: "Midterm" })).toBeTruthy();
+        expect(anaLab().getAttribute("aria-readonly")).toBe("true");
+    });
+
+    // A choice can be made before a term is finalized elsewhere. The page then
+    // reads the class again, and must not show or send the choice.
+    it("drops a choice made before the lock arrived (T-JM-211)", async () => {
+        const saved = {
+            ...CLASS,
+            gradingPeriods: "prelim-midterm-finals",
+            officialScoreCount: 0,
+            attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+        };
+        let current = saved;
+        const server = await renderPage(
+            {
+                "GET /classes/:id": () => ({ data: current }),
+                "GET /classes/:id/attendance": () => ({
+                    data: [{ id: 1, term: "prelim", heldOn: "2026-10-01", marks: {} }],
+                }),
+                "PATCH /classes/:id": ({ body }) => ({ data: { ...current, ...body } }),
+            },
+            "?tab=settings",
+        );
+        const rule = await screen.findByLabelText("Grading rule");
+        const periods = screen.getByLabelText("Grading periods");
+        const late = screen.getByLabelText("A late counts");
+        fireEvent.change(rule, { target: { value: "8" } });
+        fireEvent.change(periods, { target: { value: "three-terms" } });
+        fireEvent.change(late, { target: { value: "0.9" } });
+        fireEvent.click(screen.getByRole("switch", { name: "Take attendance" }));
+        expect(screen.queryByLabelText("A late counts")).toBeNull();
+
+        current = { ...saved, termGrades: { prelim: { gradeStatus: "finalized" } } };
+        await act(async () => notifyDataChanged());
+
+        await waitFor(() => expect(rule.disabled).toBe(true));
+        expect(rule.value).toBe("7");
+        expect(periods.value).toBe("prelim-midterm-finals");
+        expect((await screen.findByLabelText("A late counts")).value).toBe("0.5");
+        expect(screen.queryByRole("button", { name: "Save attendance" })).toBeNull();
+        await press("Save changes");
+        expect(server.callsTo("PATCH", "/classes/4")).toHaveLength(0);
+        await press("Save grading");
+        expect(server.callsTo("PATCH", "/classes/4")[0].body.gradingPeriods).toBe(
+            "prelim-midterm-finals",
+        );
     });
 
     describe("the class record in full screen (T-JM-96)", () => {
@@ -553,6 +840,18 @@ describe("acknowledging many questions in a row", () => {
                         unansweredQuestions: 20,
                         missingScores: [],
                         history: [],
+                        terms: ["prelim", "midterm", "finals"].map((term) => ({
+                            term,
+                            status: "entering",
+                            releasedAt: null,
+                            reviewUntil: null,
+                            finalizedAt: null,
+                            missingScores: [],
+                            hasScores: true,
+                            // Every question is about a Prelim task.
+                            unacknowledgedQuestions: term === "prelim" ? waiting() : 0,
+                            unansweredQuestions: term === "prelim" ? 20 : 0,
+                        })),
                     },
                 }),
                 "POST /score-questions/:id/acknowledge": ({ params }) => {
@@ -575,7 +874,7 @@ describe("acknowledging many questions in a row", () => {
         expect(server.calls.length).toBeLessThanOrEqual(60);
 
         // The last one is acknowledged, so the grades can be released at once.
-        await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Release/ })));
+        await press("Release Prelim for review");
         expect(screen.getByRole("alertdialog")).toBeTruthy();
     }, 20_000);
 });

@@ -31,9 +31,9 @@ const NEW = {
     files: [{ id: 9, name: "quiz.jpg", type: "image/jpeg", size: 4 }],
 };
 
-function Card({ formerIds }) {
+function Card({ formerIds, schoolClass = CLASS }) {
     const read = useApiData(["class-questions", 4], (signal) => fetchClassQuestions(4, { signal }));
-    return <QuestionsCard schoolClass={CLASS} read={read} formerIds={formerIds} />;
+    return <QuestionsCard schoolClass={schoolClass} read={read} formerIds={formerIds} />;
 }
 
 async function renderCard(questions, routes = {}, props = {}) {
@@ -78,6 +78,22 @@ describe("QuestionsCard", () => {
         expect(within(ben).getByRole("button", { name: "Acknowledge" })).toBeTruthy();
         expect(within(ben).queryByText("No longer in this class")).toBeNull();
         expect(screen.getByText(/^1 question to acknowledge/)).toBeTruthy();
+    });
+
+    it("shows a hidden term's question, but not as one the grades wait for", async () => {
+        const schoolClass = {
+            ...CLASS,
+            gradingPeriods: "whole-course",
+            tasks: [{ id: 7, term: "midterm", title: "Quiz 1", maxScore: 20 }],
+        };
+        await renderCard([NEW], {}, { schoolClass });
+        expect(item(/^Ana Cruz, /)).toBeTruthy();
+        expect(screen.queryByText(/to acknowledge/)).toBeNull();
+        expect(
+            screen.getByText(
+                "What your students asked you to check. Only you and the student see it.",
+            ),
+        ).toBeTruthy();
     });
 
     it("shows what the student sent and how many wait", async () => {

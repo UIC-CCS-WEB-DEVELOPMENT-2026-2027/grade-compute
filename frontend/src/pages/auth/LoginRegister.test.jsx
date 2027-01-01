@@ -55,6 +55,13 @@ async function openRegister() {
     await screen.findByLabelText("Full name");
 }
 
+// The Privacy Notice's box, and a student's age before it (F31).
+function agree() {
+    const adult = screen.queryByRole("radio", { name: "18 or older" });
+    if (adult) fireEvent.click(adult);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Privacy Notice/ }));
+}
+
 describe("logging in", () => {
     it("shows a demo account to try, only on Log In", () => {
         renderPage();
@@ -177,6 +184,7 @@ describe("creating an account", () => {
         typeInto("Email", "ysa@student.edu");
         typeInto("Password", "Secret#123");
         typeInto("Confirm password", "Secret#123");
+        agree();
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: "Create account" }));
         });
@@ -202,6 +210,7 @@ describe("creating an account", () => {
         typeInto("Email", "ana@faculty.edu");
         typeInto("Password", "Secret#123");
         typeInto("Confirm password", "Secret#123");
+        agree();
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: "Create account" }));
         });
@@ -236,6 +245,7 @@ describe("creating an account", () => {
             typeInto("Password", "Maroon#123");
             typeInto("Confirm password", "Maroon#123");
             if (code !== undefined) typeInto(CODE, code);
+            agree();
             await act(async () => {
                 fireEvent.click(screen.getByRole("button", { name: "Create account" }));
             });
@@ -264,6 +274,177 @@ describe("creating an account", () => {
             await register({ hasCode: false });
             expect(screen.queryByLabelText(CODE)).toBeNull();
         });
+    });
+});
+
+describe("consent to the Privacy Notice (T-JM-128)", () => {
+    const TICK = "Read the Privacy Notice and tick this box to continue.";
+    const PARENT_EMAIL = "Your parent's or guardian's email";
+    const pick = (name) => fireEvent.click(screen.getByRole("radio", { name }));
+
+    async function openForm(routes = {}) {
+        const server = fakeApi({
+            "POST /register": ({ body }) => ({
+                status: 201,
+                data: { data: { ...TEST_STUDENT, role: body.role } },
+            }),
+            ...routes,
+        });
+        renderPage();
+        await openRegister();
+        typeInto("Full name", "Ana Lim");
+        typeInto("Email", "ana@student.edu");
+        typeInto("Password", "Secret#123");
+        typeInto("Confirm password", "Secret#123");
+        return server;
+    }
+
+    const create = () =>
+        act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+        });
+    const sent = (server) => server.callsTo("POST", "/register").map(({ body }) => body);
+
+    it("sends nothing before a student says their age and agrees", async () => {
+        const server = await openForm();
+        await create();
+        expect(screen.getByText("Choose one.")).toBeTruthy();
+        expect(screen.getByText(TICK)).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByRole("radio", { name: "18 or older" }));
+
+        pick("18 or older");
+        expect(screen.queryByText("Choose one.")).toBeNull();
+        await create();
+        expect(document.activeElement).toBe(
+            screen.getByRole("checkbox", { name: /Privacy Notice/ }),
+        );
+        expect(sent(server)).toHaveLength(0);
+    });
+
+    it("sends a student's own agreement at 18", async () => {
+        const server = await openForm();
+        agree();
+        await create();
+        expect(await screen.findByText("Opened /student/dashboard")).toBeTruthy();
+        expect(sent(server)[0]).toMatchObject({ isMinor: false, privacyAccepted: true });
+        expect(sent(server)[0]).not.toHaveProperty("parentEmail");
+    });
+
+    it("sends a parent's email, and no agreement, under 18", async () => {
+        const server = await openForm();
+        pick("Under 18");
+        await create();
+        expect(screen.getByText("Email is required.")).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByLabelText(PARENT_EMAIL));
+
+        typeInto(PARENT_EMAIL, "ANA@student.edu");
+        await create();
+        expect(
+            screen.getByText("Use your parent's or guardian's own email, not yours."),
+        ).toBeTruthy();
+        expect(sent(server)).toHaveLength(0);
+
+        typeInto(PARENT_EMAIL, "rosa@example.com");
+        await create();
+        expect(await screen.findByText("Opened /student/dashboard")).toBeTruthy();
+        expect(sent(server)[0]).toMatchObject({ isMinor: true, parentEmail: "rosa@example.com" });
+        expect(sent(server)[0]).not.toHaveProperty("privacyAccepted");
+    });
+
+    it("asks a parent only for the box", async () => {
+        const server = await openForm();
+        pick("Parent");
+        expect(screen.queryByText("How old are you?")).toBeNull();
+        await create();
+        expect(screen.getByText(TICK)).toBeTruthy();
+        agree();
+        await create();
+        expect(await screen.findByText("Opened /parent")).toBeTruthy();
+        expect(sent(server)[0]).not.toHaveProperty("isMinor");
+    });
+
+    it("shows the API's message under the parent's email", async () => {
+        const message = "Enter a valid email address.";
+        await openForm({
+            "POST /register": () => ({
+                status: 422,
+                data: { message, errors: { parentEmail: [message] } },
+            }),
+        });
+        pick("Under 18");
+        typeInto(PARENT_EMAIL, "rosa@example.c");
+        await create();
+        expect(screen.getByText(message)).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByLabelText(PARENT_EMAIL));
+    });
+
+    it("says at once where no parent can be asked", async () => {
+        await openForm({
+            "GET /register/options": () => ({ data: { professorCode: false, emailCode: false } }),
+        });
+        pick("Under 18");
+        expect(screen.getByText(/This site can't send emails/)).toBeTruthy();
+    });
+
+    it("asks again after a look at Log In", async () => {
+        await openForm();
+        agree();
+        fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+        await openRegister();
+        const isChecked = (role, name) =>
+            screen.getByRole(role, { name }).getAttribute("aria-checked");
+        expect(isChecked("radio", "18 or older")).toBe("false");
+        expect(isChecked("checkbox", /Privacy Notice/)).toBe("false");
+    });
+
+    it("links to the notice from the foot of the page", () => {
+        renderPage();
+        expect(screen.getByRole("link", { name: "Privacy Notice" }).getAttribute("href")).toBe(
+            "/privacy",
+        );
+    });
+});
+
+// From the page a student's link opens (OpenParentLink).
+describe("from a student's link (T-JM-195)", () => {
+    const FROM_LINK = { from: "/link", registerAs: "parent" };
+
+    it("starts on Create Account with Parent chosen, also after a look at Log In", async () => {
+        const server = fakeApi({
+            "POST /register": ({ body }) => ({
+                status: 201,
+                data: { data: { ...TEST_STUDENT, role: body.role } },
+            }),
+        });
+        renderPage(null, FROM_LINK);
+        await screen.findByLabelText("Full name");
+        const isParent = () =>
+            screen.getByRole("radio", { name: "Parent" }).getAttribute("aria-checked");
+        expect(isParent()).toBe("true");
+
+        fireEvent.click(screen.getByRole("tab", { name: "Log In" }));
+        fireEvent.click(screen.getByRole("tab", { name: "Create Account" }));
+        await screen.findByLabelText("Full name");
+        expect(isParent()).toBe("true");
+
+        typeInto("Full name", "Rosa Ang");
+        typeInto("Email", "rosa@example.com");
+        typeInto("Password", "Maroon#123");
+        typeInto("Confirm password", "Maroon#123");
+        agree();
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+        });
+        expect(await screen.findByText("Opened /parent")).toBeTruthy();
+        expect(server.callsTo("POST", "/register")[0].body.role).toBe("parent");
+    });
+
+    it.each(["parent", "student"])("goes back to the link after a %s logs in", async (role) => {
+        fakeApi({ "POST /login": () => ({ data: { ...TEST_STUDENT, role } }) });
+        renderPage(null, FROM_LINK);
+        fireEvent.click(await screen.findByRole("tab", { name: "Log In" }));
+        await logIn();
+        expect(await screen.findByText("Opened /link")).toBeTruthy();
     });
 });
 
@@ -313,6 +494,7 @@ describe("confirming the email first (T-JM-177)", () => {
         typeInto("Full name", "Ana Lim");
         typeInto("Password", "Secret#123");
         typeInto("Confirm password", "Secret#123");
+        agree();
         await click("Create account");
     }
 
@@ -463,6 +645,7 @@ describe("how a student's screens look", () => {
         typeInto("Email", "ana@student.edu");
         typeInto("Password", "Secret#123");
         typeInto("Confirm password", "Secret#123");
+        agree();
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: "Create account" }));
         });
@@ -483,6 +666,54 @@ describe("how a student's screens look", () => {
             pick(role);
             expect(question()).toBeNull();
         }
+    });
+
+    it("says what each choice looks like, to screen readers too", async () => {
+        fakeApi();
+        renderPage();
+        await openRegister();
+        for (const [name, line] of [
+            ["Standard", "Charts and every detail"],
+            ["Simple", "Bigger text, one thing at a time"],
+        ]) {
+            const radio = screen.getByRole("radio", { name });
+            const description = document.getElementById(radio.getAttribute("aria-describedby"));
+            expect(description.textContent).toBe(line);
+        }
+    });
+
+    // Below 1024 pixels the choices have their own pictures, so there the large
+    // preview is hidden and the try-it card stays (both are CSS).
+    it("shows a preview that follows the choice, in place of the try-it card", async () => {
+        fakeApi();
+        renderPage();
+        const tryIt = () => screen.getByText("Try it").closest(".lg\\:hidden");
+        expect(tryIt()).toBeNull();
+        fireEvent.change(screen.getByLabelText("Target grade (%)"), { target: { value: "95" } });
+
+        await openRegister();
+        expect(tryIt()).toBeTruthy();
+        expect(screen.getByText("Student Overview")).toBeTruthy();
+        pick("Simple");
+        expect(screen.getByText("Hi, Ana!")).toBeTruthy();
+        expect(screen.queryByText("Student Overview")).toBeNull();
+
+        for (const role of ["Professor", "Parent"]) {
+            pick(role);
+            expect(tryIt()).toBeNull();
+            expect(screen.queryByText("Hi, Ana!")).toBeNull();
+        }
+        // What was typed in the card is still there.
+        expect(screen.getByLabelText("Target grade (%)").value).toBe("95");
+    });
+
+    it("keeps the try-it card while the email is being confirmed", async () => {
+        fakeApi({ "GET /register/options": () => ({ data: { emailCode: true } }) });
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+        await screen.findByRole("button", { name: "Send code" });
+        expect(screen.queryByText("Student Overview")).toBeNull();
+        expect(screen.getByText("Try it").closest(".lg\\:hidden")).toBeNull();
     });
 
     it("opens Simple view at once for a student who chose it", async () => {

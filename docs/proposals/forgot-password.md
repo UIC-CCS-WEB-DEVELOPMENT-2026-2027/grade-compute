@@ -85,8 +85,26 @@ link**, which opens step 2.
 - **Sending** uses `defer()`, as the sign-in log does. Measured on 2026-12-30 with Apache and PHP 8.6,
   as on the hosted server, and an email service that takes 4 seconds: Apache held a 204 until the email
   was sent, so a slow answer showed that there was an account. The answer is therefore 200 with a body,
-  its `Content-Length` and `Connection: close`, and now takes 0.04 to 0.05 seconds either way. The
-  hosted server itself still has to be measured once it sends emails.
+  its `Content-Length` and `Connection: close`, and now takes 0.04 to 0.05 seconds either way.
+- **The next request** (T-JM-197). On the hosted test site the answer took the same time either way
+  (0.63 seconds), but the request after it took about 0.95 seconds with an account and 0.33 without:
+  hashing the token keeps the small server busy after it has answered. Without an account, the server
+  now does the same work, keeps no token and sends nothing. Measured on 2026-12-30 with the production
+  image, TiDB and a tenth of a processor, 16 requests each, medians of the next request:
+
+  | | With an account | Without |
+  | --- | --- | --- |
+  | Before | 0.88 s | 0.30 s |
+  | After | 0.75 s | 0.69 s |
+
+  What is left is the sending itself, which only an account has; the two ranges overlap. A stand-in
+  mail server took the emails there. On the hosted test site, with real emails and after the deploy
+  (12 requests each, in two rounds), the next request took 0.92 seconds with an account and 0.96
+  without, and the answer 0.67 and 0.66. The rounds leaned opposite ways, so no gap shows; one under
+  about 0.1 seconds would need many more requests than the limits allow.
+- **The log entry for blocked sign-ins** (T-JM-176) is also written after answering. Measured the same
+  way, 12 each: the 20th wrong try took 2.02 seconds with an account and 1.96 without, and the next
+  request 0.10 either way. The ranges overlap and each sample costs 20 tries, so it stays as it is.
 - **The link** starts with `APP_URL`, never the request's own address. The token and email are after a
   `#`, which browsers send to no server. The page takes them out of the address bar at once and keeps
   them only in memory, so nobody finds them in a shared computer's history. After a reload, the link

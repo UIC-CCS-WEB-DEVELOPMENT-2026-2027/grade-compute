@@ -65,7 +65,7 @@ class AttendanceController extends Controller
             }
 
             return $class->sessions()->create(['held_on' => $data['heldOn'], 'term' => $data['term']]);
-        });
+        }, [$data['term']]);
 
         return response()->json(['data' => self::session($session->load('marks'))], 201);
     }
@@ -74,7 +74,7 @@ class AttendanceController extends Controller
     public function destroySession(ClassSession $session): Response
     {
         Gate::authorize('update', $session->schoolClass);
-        GradeStatus::whileOpen($session->schoolClass, fn () => $session->delete());
+        GradeStatus::whileOpen($session->schoolClass, fn () => $session->delete(), [$session->term]);
 
         return response()->noContent();
     }
@@ -112,7 +112,7 @@ class AttendanceController extends Controller
                     $session->marks()->updateOrCreate(['enrolment_id' => $mark['enrolmentId']], ['status' => $mark['status']]);
                 }
             }
-        });
+        }, [$session->term]);
 
         return response()->json(['data' => self::session($session->load('marks'))]);
     }

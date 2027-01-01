@@ -76,6 +76,18 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
   - otherwise `required`, where `required = min(100, roundUp2(R))` and `roundUp2(v) = ceil(v·100 − 1e-9)/100`
 - **Raw score needed on a task:** `min(max, roundUp2(pct·max/100))`.
 
+**Whole course** (`sandbox.js`, `getCoursePlan`; T-JM-193)
+
+- Each of the class's terms has its sandbox plan, as the student has set it, draft scores and upcoming tasks included. A term is **done** when its plan is `complete`, and **open** otherwise.
+- The average needed on the open terms is `(N × goal − Σ done grades) / open terms`, with `N` the class's terms, rounded up to 2 decimals. A rule that rounds to a whole number needs half a point less than a whole goal.
+- An open term that can't reach that average needs the highest grade it can still get instead. That grade is then counted like a done term's, and the average is worked out again for the other open terms, until each of them can reach it.
+- **Status:**
+  - `complete`: no open terms
+  - `reached`: the final grade is at or above the goal with every open term at its lowest
+  - `impossible`: it is below the goal with every open term at its highest
+  - otherwise `required`
+- **A target that follows the goal** takes its term's grade needed, when the goal changes or a term becomes final and the status is `required`. A typed target is **too low** when it is below its term's grade needed.
+
 **Targets**
 
 - **Default:** 90.
@@ -98,7 +110,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
 **Celebration** (`useSubjectDetail.js`, `celebration.js`)
 
 - Fires when the **official or the expected** term grade goes from below the target to at or above it.
-  From release onward, only the official one (F27).
+  Once the term is released, only the official one (F27).
 - Only while the page is open, on the same subject and term.
 - Shows a message, plays audio and runs confetti for 6 seconds.
 
@@ -209,23 +221,30 @@ of Annex D for SY 2026–2027.
   Exam); component totals; rounded; DepEd's descriptors; the adjusted transmutation table for SY
   2026–2027 and no conversion from SY 2027–2028
 
-**Once the final grades are released — `[BUILT]`** (F27; T-JM-121, T-JM-122)
+**Once a term's grades are released — `[BUILT]`** (F27; T-JM-121, T-JM-122, T-JM-210)
 
-- **The final grade** is the official final grade above, with nothing changed in how it is worked
-  out. The expected grade isn't shown or used.
-- **The review's difference** goes from the grade with the student's own scores to the official one
-  in three steps, so the parts always add up:
+- **The term's grade** is its official grade above, with nothing changed in how it is worked out. In a
+  released term the **expected** grade is the official one: the student's own scores and custom tasks
+  don't count, and "Empty tasks counted as zero" applies.
+- **The expected final grade** is the mean of the terms' expected grades, so it has the official grade
+  of each released term. For example, Prelim finalized at 86.4, Midterm under review at 91.6, and
+  Finals at 85.2 with the student's own scores: (86.4 + 91.6 + 85.2) / 3 = 87.73. Once every term is
+  released it equals the official final grade.
+- **The course goal** (`getCoursePlan`) counts a released term as done with its official grade. One
+  with no official grade isn't in `N`.
+- **The review's difference** goes from the term's grade with the student's own scores to its official
+  one in three steps, so the parts always add up:
 
 | Step | Counts | The part is the change from the step before |
 | --- | --- | --- |
 | Start | the student's own score where there is one, otherwise the official score; custom tasks | "With your own scores" |
 | 1 | the official score where there is one, otherwise the student's own; custom tasks | Official score differs from yours |
 | 2 | official scores only, and custom tasks | No official score |
-| 3 | official scores only: the official final grade | Your own tasks |
+| 3 | official scores only: the term's official grade | Your own tasks |
 
 - "Empty tasks counted as zero" applies from step 2, as it applies only to the official grade. The
   rule's conversion and rounding apply at every step.
-- **A task's effect** is how far the official final grade would move if the task's official score were
+- **A task's effect** is how far the term's official grade would move if the task's official score were
   the student's own. Tasks are listed by the size of the effect, the largest first; between equals, a
   missing official score comes before a different one.
-- With no official final grade there is no difference to show.
+- With no official grade for the term there is no difference to show.

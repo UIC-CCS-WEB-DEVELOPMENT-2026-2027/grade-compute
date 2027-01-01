@@ -51,12 +51,12 @@ class ScoreQuestion extends Model
         ];
     }
 
-    /** Where the question is, for its class as it is now. It isn't stored. */
+    /** Where the question is, for its task's term as it is now. It isn't stored. */
     public function status(): string
     {
         return match (true) {
             $this->replied_at !== null => 'answered',
-            $this->enrolment->schoolClass->isFinalized() => 'closed',
+            $this->enrolment->schoolClass->gradeStatusOf($this->task->term) === 'finalized' => 'closed',
             $this->acknowledged_at !== null => 'seen',
             default => 'sent',
         };

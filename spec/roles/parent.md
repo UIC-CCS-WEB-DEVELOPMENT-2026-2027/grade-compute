@@ -28,8 +28,9 @@ answered.
 
 - enter their guardian details: name, relationship (for example Mother, Guardian) and email, for
   each parent or guardian (the guardian details way uses them)
-- press "Create a link code". The code (8 letters and digits) is shown once, with when
-  it expires (48 hours later). A new code replaces the old one
+- press "Create a link". It shows, once, a QR code, the link with **Copy link**, and the link code (8
+  letters and digits) for typing, with when they expire (48 hours later). All three are the same code:
+  it works once, and a new one replaces it
 - see each link and request: the parent's name and email, and whether it is waiting for them or
   linked
 
@@ -40,8 +41,13 @@ the API's own messages:
 
 | Way | Line | Fields |
 | --- | --- | --- |
-| **Link code** | "Ask the student to create a link code in their CompUGrade settings and give it to you." | **Relationship**, **Link code** |
+| **Link code** | "Ask the student to create a link in their CompUGrade settings. Open it, or type its code here." | **Relationship**, **Link code** |
 | **Guardian details** | "Use the student's student number, and your name and email exactly as the student entered them in their guardian details." | **Relationship**, **Student number**, **Your full name**, **Your email** |
+
+**A student's link** (`/link`) fills in the code. Someone signed out registers, with Parent already
+chosen, or logs in, and then finds "Link a student" with the code in it. A signed-in parent goes
+straight there. Any other account sees "This link is for a parent's account. Log out, then open it
+again." The code stays in the browser: it follows the # in the address, so no server or log sees it.
 
 - **A link code** that is wrong, expired or used: "This code isn't valid. Ask the student for a new
   one." A used code stops working.
@@ -70,7 +76,8 @@ the API's own messages:
 
 1. **The student agrees.** Making a link code and giving it to the parent is the student's
    agreement, so a right code links at once. A request made with the guardian details waits for the
-   student, in Settings, "Parents and guardians": "*Name* asks to see your official grades as your
+   student. A notice above their subjects, in both views, says so, with **Review**, which opens
+   Settings, "Parents and guardians": "*Name* asks to see your official grades as your
    *relationship*.", with **Allow** and **Decline**. **Allow** links them at once. **Decline** ends
    the request, and the parent sees "This request wasn't approved."; only a link code works after that.
 2. **Once linked**, the parent sees the student, and the student sees the parent under "Parents
@@ -98,10 +105,15 @@ in Simple view it uses the grade shown on the card (F29).
 - **A card for each linked student**, by name: the student's name (opening their subjects, §4),
   "&lt;section&gt; · your &lt;relationship&gt;" ("No section yet" without one), and their
   official subjects in the current semester ("&lt;Semester&gt; &lt;year&gt;"): each subject's
-  code and name, its official final grade (one decimal, "—" with none) and status; the
-  semester's name above them. With none:
+  code and name, its official grade (one decimal, "—" with none) and status; the
+  semester's name above them. The grade says "Grade so far" until the professor has released every
+  term's grades, then "Final grade". Each subject opens its page (§4). With none:
   "No official subjects this semester" ("Subjects show here once the student is in their
   professors' classes."). Each card has its own loading and "couldn't load" state.
+- **New scores** on each card: the official scores first entered in the last 14 days in the current
+  semester, newest first, at most five: "&lt;code&gt; · &lt;task&gt;", "&lt;score&gt; / &lt;max&gt;"
+  and the date. Each opens its subject at its term. With none, the list isn't shown. A corrected score
+  isn't new.
 - **Remove** on each card opens "Remove the link with &lt;name&gt;?" ("You won't see their
   grades any more. To follow them again, send a new request."), with **Keep it** and **Remove
   link**; the link is deleted (`DELETE /api/parent-links/{id}`), and the student sees that it's
@@ -124,20 +136,25 @@ in Simple view it uses the grade shown on the card (F29).
 - **As built:** "All students" goes back to `/parent`. The title is the student's name, with
   "&lt;section&gt; · your &lt;relationship&gt;". **Semester** lists last academic year's
   semesters and this one's (`?semester=first-2026-2027`), the current one by default. Each
-  official subject: code and name, "&lt;professor&gt; · &lt;section&gt;", its official final
-  grade (one decimal) and status, and **View grades**. With none: "No official subjects in
+  official subject: code and name, "&lt;professor&gt; · &lt;section&gt;", its official
+  grade (one decimal), called "Grade so far" or "Final grade" as on the card (§3), its status, and
+  **View grades**. With none: "No official subjects in
   &lt;semester&gt;" ("Subjects show here once the student is in their professors' classes.").
 - **A subject** (`?subject=<enrolmentId>&term=<term>`): "All subjects" replaces "All students"
   and goes back to the list; the title is "&lt;code&gt; &lt;name&gt;", with "&lt;professor&gt; ·
   &lt;section&gt; · &lt;semester&gt;". The class's own terms (`spec/roles/professor.md` §8) as
-  buttons when it has more than one; "&lt;term&gt; grade" and "Final grade", two decimals, each
-  with its status. Then each criterion of the rule, named with its parents ("Classwork · AT")
+  buttons when it has more than one; "&lt;term&gt; grade" and the overall grade, two decimals, each
+  with its status. The overall grade is "Grade so far" ("From the scores posted so far. It can still
+  change.") until the professor has released every term's grades, then "Final grade". Then each criterion
+  of the rule, named with its parents ("Classwork · AT")
   and its share ("· 49%"), and its tasks in the term: the title and "&lt;score&gt; /
-  &lt;max&gt;", or "No score yet". A criterion with no task in the term: "No tasks yet."
-- **Under review or final** `[BUILT]` (T-JM-121): once the professor releases the class's grades
-  (`spec/roles/professor.md` §15), the official final grade has a badge, "Under review" or "Final", here,
-  in the list and on the student's card (§3). The student can still ask about a score while it says
-  "Under review", so the grade may change.
+  &lt;max&gt;", or "No score yet". Where the class counts empty tasks as zero: "No score yet. It
+  counts as 0 until there is one." A criterion with no task in the term: "No tasks yet."
+- **Under review or finalized** `[BUILT]` (T-JM-121, T-JM-210): once the professor releases a term's
+  grades (`spec/roles/professor.md` §15), that term's grade has a badge, "Under review" or
+  "Finalized". The official final grade has one once every term is released: here, in the list and on
+  the student's card (§3). The student can still ask about a score while its term says "Under review",
+  so the grade may change.
 - **A deactivated student** (T-JM-161): here and on the student's card (§3), "This student's account is
   deactivated, so their grades aren't shown." The link stays, and the grades come back when the
   account is active again.
@@ -162,6 +179,8 @@ in Simple view it uses the grade shown on the card (F29).
 | --- | --- |
 | `/parent` | Linked students, and "Link a student" |
 | `/parent/students/:studentId` | One student's subjects, and a subject's official grades |
+| `/link` | A student's link; opens registration, Log In or Students |
+| `/stop-emails` | Stops the weekly email, without signing in |
 | `/settings` | Settings (F14) |
 | `/help` | Help (F30) |
 
@@ -173,7 +192,31 @@ with the wording in §2 to §4.
 
 ## 7. Not in this version
 
-- email or SMS summaries and alerts when grades are posted or drop below a threshold
-  (`SPEC.md` §8)
+- texts (SMS), and alerts when a grade drops below a threshold (`SPEC.md` §8)
 - messages to professors
 - a parent account kept only on the device, with no registration (T-JM-126)
+
+## 8. Weekly email — `[BUILT]` (T-JM-196)
+
+Where the site can send emails (`SPEC.md` §6), a parent gets one email a week when there are new
+official scores, if the student agreed.
+
+- **The student decides** when creating a link and when pressing **Allow**: "What can this parent
+  get?", with **Grades, and a weekly email when there are new scores** and **Grades only**. Neither is
+  chosen in advance; without an answer: "Choose what this parent can get." Later, a **Weekly email**
+  switch beside each linked parent changes it. Links made before this start with it off.
+- **The parent** gets the emails without doing anything, and is told when linking: "We'll email you
+  once a week when there are new scores. You can turn this off in Settings." Settings, Notifications
+  has one switch, "Weekly email about new scores", names any linked student who hasn't agreed, and
+  says when the parent still has to confirm their email.
+- **The email:** "New scores in CompUGrade": "New scores were posted for a student you follow. Sign in
+  to see them.", with **See the scores** and **Stop these emails**. It never has a name, a subject or a
+  grade. One email covers all of a parent's students.
+- **Stop these emails** opens `/stop-emails`, which works without signing in and asks once: "Stop the
+  weekly emails?", with **Stop them**. Then: "You won't get these emails any more. You can turn them on
+  again in Settings."
+- **When:** at most once every 7 days, when an official score in the current semester was first entered
+  since the last email and since the student agreed, within the last 14 days. A corrected score or a
+  released grade sends nothing. A deactivated student or parent, an unconfirmed email and a removed
+  link send nothing.
+- At most 50 are sent a day on a site; the parents who waited longest are first.

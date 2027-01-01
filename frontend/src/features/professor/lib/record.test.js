@@ -11,9 +11,13 @@ import {
     buildRecordEntry,
     cellKey,
     countChanges,
+    countChangesByTerm,
     countErrorsByTerm,
     deleteTask,
     dropTaskEdits,
+    dropTermEdits,
+    dropTermErrors,
+    dropTermHistory,
     editScore,
     editTask,
     formatSheetNumber,
@@ -120,6 +124,12 @@ describe("a term's sheet", () => {
             ["TLA", 4],
             ["AT", 3],
         ]);
+        // Each starts where the one before it ends.
+        expect(columns.groupRows.map((groups) => groups.map(({ start }) => start))).toEqual([
+            [0, 21],
+            [0, 7, 14],
+            [0, 4, 7, 11, 14, 18],
+        ]);
         expect(columns.raw.map((column) => column.recordTask?.title ?? "+").join(" ")).toBe(
             "TLA.1 TLA.2 TLA.3 + AT.1 AT.2 + TLA.4 TLA.5 TLA.6 + AT.3 AT.4 + TLA.7 TLA.8 TLA.9 + AT.5 AT.6 + Prelim Exam +",
         );
@@ -176,6 +186,7 @@ describe("collapsing (T-JM-88)", () => {
             collapsed: true,
         });
         expect(columns.groupRows[2].map((cell) => cell.name)).toEqual(["TLA", "AT", "TLA", "AT"]);
+        expect(columns.groupRows[2].map((cell) => cell.start)).toEqual([1, 5, 8, 12]);
         expect(columns.computed[0].label).toBe("TLA.1 %");
         expect(columns.computedCollapsed).toBe(true);
     });
@@ -373,6 +384,23 @@ describe("checking and saving", () => {
         });
     });
 
+    it("checks a typed score instead of the saved one, for the class's students and tasks only (T-JM-200)", () => {
+        const fewer = editTask(EMPTY_EDITS, 3, "maxScore", "4"); // TLA.3: Juan has 6
+        const errorsOf = (edits, ids = [101]) =>
+            getRecordErrors(getRecordTasks(TASKS, edits), ids, edits, SAVED).cells;
+        const saved = cellKey(101, 3);
+        expect(errorsOf(fewer)).toEqual({ [saved]: "Enter a score between 0 and 4." });
+        expect(errorsOf(editScore(fewer, saved, "3"))).toEqual({});
+        expect(errorsOf(editScore(fewer, saved, "5"))).toEqual({
+            [saved]: "Enter a score between 0 and 4.",
+        });
+
+        const left = editScore(EMPTY_EDITS, cellKey(101, 3), "99");
+        expect(errorsOf(left, [102])).toEqual({}); // 101 has left the class
+        expect(errorsOf(editScore(EMPTY_EDITS, cellKey(101, 999), "x"))).toEqual({});
+        expect(errorsOf(deleteTask(left, 3))).toEqual({});
+    });
+
     it("puts the API's errors on their tasks and cells", () => {
         const payload = getRecordPayload(recordTasks, edits, SAVED);
         expect(
@@ -521,5 +549,145 @@ describe("the columns a paste counts across (T-JM-96)", () => {
             [1, 2, 3, 4, 5].map((ref) => ({ ref, index: 0, hidden: true, group: "CO1" })),
         );
         expect(folded[5]).toMatchObject({ ref: 6, hidden: false });
+    });
+});
+
+describe("unsaved changes by term (T-JM-211)", () => {
+    const task = (ref, term) => ({ ref, term });
+    const recordTasks = [task(1, "prelim"), task(2, "midterm"), task("new-1", "finals")];
+    const recordSessions = [task(7, "prelim"), task("new-2", "midterm")];
+    const payload = {
+        tasks: [{ id: null, key: "new-1", term: "finals" }],
+        deletedTasks: [{ id: 2 }],
+        scores: [
+            { taskId: 1, enrolmentId: 101 },
+            { taskId: 1, enrolmentId: 102 },
+            { taskId: "new-1", enrolmentId: 101 },
+        ],
+        sessions: [{ key: "new-2", term: "midterm" }],
+        deletedSessions: [{ id: 7 }],
+        marks: [
+            { sessionId: "new-2", enrolmentId: 101 },
+            { sessionId: 7, enrolmentId: 101 },
+        ],
+    };
+
+    it("counts a cell with its task's term, a mark with its session's, and the rest with their own", () => {
+        const counts = countChangesByTerm(payload, recordTasks, recordSessions);
+        expect(counts).toEqual({ prelim: 4, midterm: 3, finals: 2 });
+        expect(Object.values(counts).reduce((sum, n) => sum + n)).toBe(countChanges(payload));
+    });
+
+    it("counts a change whose task or session is gone too, so the total stays right", () => {
+        const counts = countChangesByTerm(payload, [], []);
+        expect(Object.values(counts).reduce((sum, n) => sum + n)).toBe(countChanges(payload));
+    });
+
+    it("counts a record without attendance, and nothing when nothing changed", () => {
+        const scores = { tasks: [], deletedTasks: [], scores: [{ taskId: 2, enrolmentId: 101 }] };
+        expect(countChangesByTerm(scores, recordTasks, [])).toEqual({ midterm: 1 });
+        const nothing = { tasks: [], deletedTasks: [], scores: [] };
+        expect(countChangesByTerm(nothing, recordTasks, [])).toEqual({});
+    });
+});
+
+describe("discarding one term's changes (T-JM-211)", () => {
+    const task = (ref, term) => ({ ref, term });
+    const recordTasks = [task(1, "prelim"), task(2, "prelim"), task(3, "midterm")];
+    const recordSessions = [task(7, "prelim"), task(8, "midterm")];
+    const newTask = (key, term) => ({ key, term, criterionKey: "labs" });
+    const newSession = (key, term) => ({ key, term, heldOn: "2026-11-03" });
+    const edits = {
+        tasks: { 1: { title: "A" }, 3: { title: "B" }, "new-1": { title: "C" } },
+        newTasks: [newTask("new-1", "prelim"), newTask("new-2", "midterm")],
+        scores: { "101:1": "1", "101:3": "2", "101:new-1": "3", "101:new-2": "4" },
+        newSessions: [newSession("session-3", "prelim"), newSession("session-4", "midterm")],
+        marks: {
+            "101:7": "P",
+            "101:8": "L",
+            "101:session-3": "A",
+            "101:session-4": "P",
+        },
+        deletedTasks: { 2: true, 3: true },
+        deletedSessions: { 7: true, 8: true },
+        nextKey: 9,
+    };
+
+    it("leaves only the other terms' tasks, scores, sessions and marks, and the next key", () => {
+        expect(dropTermEdits(edits, "prelim", recordTasks, recordSessions)).toEqual({
+            tasks: { 3: { title: "B" } },
+            newTasks: [newTask("new-2", "midterm")],
+            scores: { "101:3": "2", "101:new-2": "4" },
+            newSessions: [newSession("session-4", "midterm")],
+            marks: { "101:8": "L", "101:session-4": "P" },
+            deletedTasks: { 3: true },
+            deletedSessions: { 8: true },
+            nextKey: 9,
+        });
+    });
+
+    it("finds a step's own new tasks and sessions, which the record may no longer have", () => {
+        const step = {
+            ...EMPTY_EDITS,
+            newTasks: [newTask("new-5", "prelim")],
+            scores: { "101:new-5": "1", "101:3": "2" },
+            newSessions: [newSession("session-6", "prelim")],
+            marks: { "101:session-6": "P" },
+        };
+        const left = dropTermEdits(step, "prelim", recordTasks, recordSessions);
+        expect(left).toEqual({ ...EMPTY_EDITS, scores: { "101:3": "2" } });
+    });
+
+    const scores = (values, nextKey = 1) => ({ ...EMPTY_EDITS, scores: values, nextKey });
+
+    it("drops the term from every step, then the steps that no longer change anything", () => {
+        const past = [
+            EMPTY_EDITS,
+            scores({ "101:1": "1" }),
+            scores({ "101:1": "1", "101:3": "5" }),
+            // Only the next key differs from the step before once Prelim is gone.
+            scores({ "101:1": "1", "101:3": "5", "101:2": "7" }, 2),
+        ];
+        const now = scores({ "101:1": "2", "101:3": "5", "101:2": "7" }, 2);
+        const future = [
+            scores({ "101:1": "3", "101:3": "5" }, 2),
+            scores({ "101:1": "3", "101:3": "6" }, 2),
+            scores({ "101:1": "4", "101:3": "6" }, 2),
+        ];
+        const left = dropTermHistory(
+            { past, edits: now, future },
+            "prelim",
+            recordTasks,
+            recordSessions,
+        );
+        expect(left.edits.scores).toEqual({ "101:3": "5" });
+        expect(left.past.map((step) => step.scores)).toEqual([{}]);
+        expect(left.future.map((step) => step.scores)).toEqual([{ "101:3": "6" }]);
+    });
+
+    it("leaves nothing to undo when every step was the term's", () => {
+        const left = dropTermHistory(
+            { past: [EMPTY_EDITS], edits: scores({ "101:1": "1" }), future: [] },
+            "prelim",
+            recordTasks,
+            recordSessions,
+        );
+        expect(left.past).toEqual([]);
+        expect(left.future).toEqual([]);
+    });
+
+    it("drops the term's refused cells, tasks, sessions and marks too", () => {
+        const errors = {
+            tasks: { 1: { title: "x" }, 3: { title: "y" } },
+            cells: { "101:2": "x", "101:3": "y" },
+            sessions: { 7: "x", 8: "y" },
+            marks: { "101:7": "x", "101:8": "y" },
+        };
+        expect(dropTermErrors(errors, "prelim", recordTasks, recordSessions)).toEqual({
+            tasks: { 3: { title: "y" } },
+            cells: { "101:3": "y" },
+            sessions: { 8: "y" },
+            marks: { "101:8": "y" },
+        });
     });
 });

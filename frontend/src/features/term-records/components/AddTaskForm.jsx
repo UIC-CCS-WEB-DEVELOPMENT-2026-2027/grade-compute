@@ -1,8 +1,8 @@
-// Adding a task of the student's own to one term (F8): its criterion, name and
-// maximum score. Used by Current Term Records and
-// Simple view (F29), where every field has its question above it.
+// Adding a task of the student's own to one term (F8): its criterion, name,
+// maximum score and, if they have it, their score. Used by Current Term Records
+// and Simple view (F29), where every field has its question above it.
 import { useEffect, useId, useRef, useState } from "react";
-import { PlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -11,15 +11,23 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Spinner } from "@/components/ui/spinner";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useSimpleView } from "@/hooks/useSimpleView";
+import { validateScore } from "@/lib/scores";
 import { addCustomTask } from "@/services/enrolments";
 
 const NO_NAME = "Please enter a task name.";
 const NO_MAX_SCORE = "Please enter a whole-number maximum score greater than zero.";
 // The API's field names for a custom task, and the form's messages.
-const TASK_FIELD_MESSAGES = { title: NO_NAME, maxScore: NO_MAX_SCORE };
+const API_FIELDS = {
+    title: { field: "name", message: NO_NAME },
+    maxScore: { field: "maxScore", message: NO_MAX_SCORE },
+};
+// The inputs' own names.
+const FIELD_NAMES = { name: "taskName", maxScore: "taskMaxScore", score: "taskScore" };
 
-// criteria: the rule's deepest ones. onAdded(criterionId, task): the API saved
-// it. onRefused(): the subject has just closed (403). onCancel(): the form's
+// criteria: the rule's deepest ones. onAdded(criterionId, task, { score,
+// another }): the API saved the task. score is what the student typed for it
+// ("" for none), still to save; another says the form stays open for the next
+// task. onRefused(): the subject has just closed (403). onCancel(): the form's
 // Cancel. open: while false nothing shows, but what was typed is kept.
 // focusRequest: when it is set (not 0) or changes, focus moves to the name.
 export function AddTaskForm({
@@ -36,8 +44,12 @@ export function AddTaskForm({
     const isSimple = useSimpleView();
     const [name, setName] = useState("");
     const [maxScoreText, setMaxScoreText] = useState("");
+    const [scoreText, setScoreText] = useState("");
     const [category, setCategory] = useState("");
-    const [error, setError] = useState("");
+    // What is wrong: { field: "name", "maxScore", "score" or null, message }.
+    const [error, setError] = useState(null);
+    // The button that was pressed: whether it adds another after this one.
+    const [another, setAnother] = useState(false);
     const taskSave = useApiAction((values) => addCustomTask(enrolment.id, values));
     const formRef = useRef(null);
     useEffect(() => {
@@ -48,7 +60,7 @@ export function AddTaskForm({
     const [wasOpen, setWasOpen] = useState(open);
     if (open !== wasOpen) {
         setWasOpen(open);
-        setError("");
+        setError(null);
     }
 
     const selectedCategory = criteria.some((criterion) => criterion.id === category)
@@ -58,47 +70,61 @@ export function AddTaskForm({
     function clear() {
         setName("");
         setMaxScoreText("");
-        setError("");
+        setScoreText("");
+        setError(null);
     }
 
     async function handleSubmit(event) {
         event.preventDefault();
         if (taskSave.pending) return;
+        const { elements } = event.currentTarget;
+        const refuse = (field, message) => {
+            setError({ field, message });
+            elements.namedItem(FIELD_NAMES[field])?.focus();
+        };
         const title = name.trim();
+        const score = scoreText.trim();
         const maxScore = Number(maxScoreText);
         if (!selectedCategory) {
-            setError("This subject's grading rule has no criteria to add tasks to.");
+            refuse(null, "This subject's grading rule has no criteria to add tasks to.");
             return;
         }
         if (!title) {
-            setError(NO_NAME);
-            event.currentTarget.elements.namedItem("taskName")?.focus();
+            refuse("name", NO_NAME);
             return;
         }
         if (!maxScoreText || !Number.isInteger(maxScore) || maxScore <= 0) {
-            setError(NO_MAX_SCORE);
-            event.currentTarget.elements.namedItem("taskMaxScore")?.focus();
+            refuse("maxScore", NO_MAX_SCORE);
+            return;
+        }
+        if (!validateScore(score, maxScore).ok) {
+            refuse("score", `Enter a score between 0 and ${maxScore}.`);
             return;
         }
 
-        setError("");
+        setError(null);
+        const addsAnother = event.nativeEvent.submitter?.value === "another";
+        setAnother(addsAnother);
         const criterionKey = selectedCategory;
         const result = await taskSave.run({ term: termKey, criterionKey, title, maxScore });
         if (result.ok) {
             clear();
-            onAdded(criterionKey, result.data);
+            onAdded(criterionKey, result.data, { score, another: addsAnother });
+            if (addsAnother) elements.namedItem(FIELD_NAMES.name)?.focus();
             return;
         }
         if (!result.error) return;
         if (result.error.status === 403) onRefused?.();
-        const field = Object.keys(result.error.fieldErrors)[0];
-        setError(TASK_FIELD_MESSAGES[field] ?? result.error.message);
+        const field = API_FIELDS[Object.keys(result.error.fieldErrors)[0]];
+        setError(field ?? { field: null, message: result.error.message });
     }
 
     if (!open) return null;
 
-    const nameError = error === NO_NAME;
-    const maxScoreError = error.startsWith("Please enter a whole-number");
+    const messageOf = (field) => (error?.field === field ? error.message : null);
+    const nameError = messageOf("name");
+    const maxScoreError = messageOf("maxScore");
+    const scoreError = messageOf("score");
 
     // The same controls in both layouts.
     const categoryProps = {
@@ -112,33 +138,46 @@ export function AddTaskForm({
     ));
     const nameProps = {
         type: "text",
-        name: "taskName",
+        name: FIELD_NAMES.name,
         value: name,
-        "aria-invalid": nameError,
+        "aria-invalid": Boolean(nameError),
         onChange: (event) => {
             setName(event.target.value);
-            setError("");
+            setError(null);
         },
     };
     const maxScoreProps = {
         type: "text",
-        name: "taskMaxScore",
+        name: FIELD_NAMES.maxScore,
         inputMode: "numeric",
         pattern: "[0-9]*",
         value: maxScoreText,
-        "aria-invalid": maxScoreError,
+        "aria-invalid": Boolean(maxScoreError),
         onChange: (event) => {
             const { value } = event.target;
             if (/^\d*$/.test(value)) {
                 setMaxScoreText(value);
-                setError("");
+                setError(null);
             }
         },
     };
+    const scoreProps = {
+        type: "text",
+        name: FIELD_NAMES.score,
+        inputMode: "numeric",
+        value: scoreText,
+        "aria-invalid": Boolean(scoreError),
+        onChange: (event) => {
+            setScoreText(event.target.value);
+            setError(null);
+        },
+    };
     // Anything that isn't about one field: no criteria, or the API's message.
-    const otherError = error && !nameError && !maxScoreError && (
-        <FieldError className="basis-full">{error}</FieldError>
+    const otherError = error?.field === null && (
+        <FieldError className="basis-full">{error.message}</FieldError>
     );
+    const savesOne = taskSave.pending && !another;
+    const savesAnother = taskSave.pending && another;
     const slowNotice = (
         <ServerStartingNotice show={taskSave.isSlow} className="m-0 basis-full empty:hidden" />
     );
@@ -168,34 +207,58 @@ export function AddTaskForm({
                         </NativeSelect>
                     </Field>
                 )}
-                <Field data-invalid={nameError}>
+                <Field data-invalid={Boolean(nameError)}>
                     <FieldLabel htmlFor={`${id}-name`}>What is it called?</FieldLabel>
                     <Input
                         id={`${id}-name`}
                         {...nameProps}
                         aria-describedby={nameError ? `${id}-name-error` : undefined}
                     />
-                    {nameError && <FieldError id={`${id}-name-error`}>{error}</FieldError>}
+                    {nameError && <FieldError id={`${id}-name-error`}>{nameError}</FieldError>}
                 </Field>
-                <Field data-invalid={maxScoreError}>
+                <Field data-invalid={Boolean(maxScoreError)}>
                     <FieldLabel htmlFor={`${id}-max`}>What is the highest score?</FieldLabel>
                     <Input
                         id={`${id}-max`}
                         {...maxScoreProps}
                         aria-describedby={maxScoreError ? `${id}-max-error` : undefined}
                     />
-                    {maxScoreError && <FieldError id={`${id}-max-error`}>{error}</FieldError>}
+                    {maxScoreError && (
+                        <FieldError id={`${id}-max-error`}>{maxScoreError}</FieldError>
+                    )}
+                </Field>
+                <Field data-invalid={Boolean(scoreError)}>
+                    <FieldLabel htmlFor={`${id}-score`}>What is your score? (optional)</FieldLabel>
+                    <Input
+                        id={`${id}-score`}
+                        {...scoreProps}
+                        aria-describedby={scoreError ? `${id}-score-error` : undefined}
+                    />
+                    {scoreError && <FieldError id={`${id}-score-error`}>{scoreError}</FieldError>}
                 </Field>
                 {otherError}
                 {slowNotice}
                 <div className="flex flex-wrap gap-3">
                     <Button type="submit" disabled={taskSave.pending}>
-                        {taskSave.pending ? (
+                        {savesOne ? (
+                            <Spinner data-icon="inline-start" aria-hidden="true" />
+                        ) : (
+                            <CheckIcon data-icon="inline-start" aria-hidden="true" />
+                        )}
+                        {savesOne ? "Saving…" : "Save"}
+                    </Button>
+                    <Button
+                        type="submit"
+                        value="another"
+                        variant="outline"
+                        disabled={taskSave.pending}
+                    >
+                        {savesAnother ? (
                             <Spinner data-icon="inline-start" aria-hidden="true" />
                         ) : (
                             <PlusIcon data-icon="inline-start" aria-hidden="true" />
                         )}
-                        {taskSave.pending ? "Adding…" : "Add my task"}
+                        {savesAnother ? "Saving…" : "Save and add another"}
                     </Button>
                     <Button type="button" variant="outline" onClick={handleCancel}>
                         <XIcon data-icon="inline-start" aria-hidden="true" />
@@ -220,27 +283,46 @@ export function AddTaskForm({
             >
                 {options}
             </NativeSelect>
-            <Field data-invalid={nameError} className="min-w-45 flex-1 gap-1">
+            <Field data-invalid={Boolean(nameError)} className="min-w-45 flex-1 gap-1">
                 <Input
                     {...nameProps}
                     placeholder="Task name"
                     aria-label="Sandbox task name"
                     className="bg-card"
                 />
-                {nameError && <FieldError>{error}</FieldError>}
+                {nameError && <FieldError>{nameError}</FieldError>}
             </Field>
-            <Field data-invalid={maxScoreError} className="w-32 gap-1">
+            <Field data-invalid={Boolean(maxScoreError)} className="w-32 gap-1">
                 <Input
                     {...maxScoreProps}
                     placeholder="Max score"
                     aria-label="Maximum score"
                     className="bg-card"
                 />
-                {maxScoreError && <FieldError>{error}</FieldError>}
+                {maxScoreError && <FieldError>{maxScoreError}</FieldError>}
+            </Field>
+            <Field data-invalid={Boolean(scoreError)} className="w-32 gap-1">
+                <Input
+                    {...scoreProps}
+                    placeholder="Your score"
+                    aria-label="Your score (optional)"
+                    className="bg-card"
+                />
+                {scoreError && <FieldError>{scoreError}</FieldError>}
             </Field>
             <Button type="submit" disabled={taskSave.pending}>
-                {taskSave.pending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                {taskSave.pending ? "Adding…" : "Add"}
+                {savesOne && <Spinner data-icon="inline-start" aria-hidden="true" />}
+                {savesOne ? "Saving…" : "Save"}
+            </Button>
+            <Button
+                type="submit"
+                value="another"
+                variant="outline"
+                className="bg-card"
+                disabled={taskSave.pending}
+            >
+                {savesAnother && <Spinner data-icon="inline-start" aria-hidden="true" />}
+                {savesAnother ? "Saving…" : "Save and add another"}
             </Button>
             <Button type="button" variant="outline" className="bg-card" onClick={handleCancel}>
                 Cancel

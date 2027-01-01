@@ -1,6 +1,7 @@
 // A class's attendance setting on Class settings (spec/roles/professor.md §10,
 // T-JM-69): on or off, how much an absence and a late count, and the absences
-// after which a student is asked to consult or dropped.
+// after which a student is asked to consult or dropped. None of it can change
+// while a finalized term has a session (T-JM-211).
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,9 +16,11 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Spinner } from "@/components/ui/spinner";
 import { ATTENDANCE_LABELS } from "@/features/professor/lib/classes";
+import { getFinalizedTerms, sayCantChange } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
+import { useApiData } from "@/hooks/useApiData";
 import { DEFAULT_ATTENDANCE } from "@/lib/attendance";
-import { updateClass } from "@/services/classes";
+import { fetchAttendance, updateClass } from "@/services/classes";
 
 // Each setting: the message for a value out of range (the API's), and its highest value.
 const FIELDS = [
@@ -69,6 +72,23 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
     const save = useApiAction((attendance) =>
         updateClass(schoolClass.id, { attendance }, schoolClass.updatedAt),
     );
+    // Only a finalized term's sessions close the card, so they are read once a
+    // term is finalized. If that fails the card stays open: the API refuses the
+    // change anyway.
+    const finalized = getFinalizedTerms(schoolClass);
+    const sessionsRead = useApiData(
+        finalized.length ? ["attendance", schoolClass.id] : null,
+        (signal) => fetchAttendance(schoolClass.id, { signal }),
+    );
+    const lock = sayCantChange(
+        finalized.filter(({ key }) => sessionsRead.data?.some((session) => session.term === key)),
+        "the attendance settings can't be changed",
+    );
+    const isChecking = finalized.length > 0 && !sessionsRead.data && !sessionsRead.error;
+    const isClosed = Boolean(lock) || isChecking;
+    // A change typed before the lock arrived isn't shown as the class's.
+    const shownOn = lock ? schoolClass.attendance !== null : on;
+    const shownValues = lock ? fieldValues(schoolClass) : values;
 
     function showClass(saved) {
         setOn(saved.attendance !== null);
@@ -96,14 +116,16 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
             setStatus("This class was changed since you opened it. Here is the newer version.");
             showClass(result.error.current);
         } else if (result.error) {
+            // "attendance" alone is about the whole setting, not one of its fields.
+            const { attendance: refusal, ...byPath } = result.error.fieldErrors ?? {};
             const fieldErrors = Object.fromEntries(
-                Object.entries(result.error.fieldErrors ?? {}).map(([key, message]) => [
+                Object.entries(byPath).map(([key, message]) => [
                     key.replace("attendance.", ""),
                     message,
                 ]),
             );
             setErrors(fieldErrors);
-            if (!Object.keys(fieldErrors).length) setStatus(result.error.message);
+            if (!Object.keys(fieldErrors).length) setStatus(refusal ?? result.error.message);
         }
     }
 
@@ -115,8 +137,10 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
                     <Field orientation="horizontal">
                         <Switch
                             id={`${id}-on`}
-                            checked={on}
+                            checked={shownOn}
                             onCheckedChange={setOn}
+                            disabled={isClosed}
+                            aria-describedby={lock ? `${id}-lock` : undefined}
                             className="tap:after:-inset-y-3.5"
                         />
                         <FieldContent>
@@ -127,7 +151,7 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
                             </FieldDescription>
                         </FieldContent>
                     </Field>
-                    {on && (
+                    {shownOn && (
                         <div className="grid gap-5 sm:grid-cols-2">
                             {FIELDS.map(([name]) => (
                                 <Field key={name} data-invalid={Boolean(errors[name])}>
@@ -137,7 +161,9 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
                                     <Input
                                         id={`${id}-${name}`}
                                         inputMode="decimal"
-                                        value={values[name]}
+                                        value={shownValues[name]}
+                                        disabled={isClosed}
+                                        aria-describedby={lock ? `${id}-lock` : undefined}
                                         aria-invalid={Boolean(errors[name])}
                                         onChange={(event) => {
                                             const { value } = event.target;
@@ -154,12 +180,18 @@ export function AttendanceSettingsCard({ schoolClass, onSaved }) {
                         </div>
                     )}
                     <div className="flex flex-wrap items-center gap-3">
-                        <Button type="submit" disabled={save.pending}>
-                            {save.pending && (
-                                <Spinner data-icon="inline-start" aria-hidden="true" />
-                            )}
-                            Save attendance
-                        </Button>
+                        {lock ? (
+                            <p id={`${id}-lock`} className="m-0 type-small text-muted-foreground">
+                                {lock}
+                            </p>
+                        ) : (
+                            <Button type="submit" disabled={save.pending || isChecking}>
+                                {save.pending && (
+                                    <Spinner data-icon="inline-start" aria-hidden="true" />
+                                )}
+                                Save attendance
+                            </Button>
+                        )}
                         <p
                             role="status"
                             className="m-0 type-small text-muted-foreground empty:hidden"

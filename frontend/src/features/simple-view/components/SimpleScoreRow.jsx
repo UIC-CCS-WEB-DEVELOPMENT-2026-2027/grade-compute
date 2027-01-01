@@ -12,9 +12,9 @@ import { hasOfficialScore, hasOwnScore } from "@/features/term-records/lib/taskT
 import { describeAboveMaximum, isAboveMaximum } from "@/lib/scores";
 
 // What a task without a teacher's score says under its name.
-function getNote(task, { canEdit, isReleased, zeroEmpty }) {
+function getNote(task, { canEdit, isReleased, termLabel, zeroEmpty }) {
     if (isReleased) {
-        if (task.isCustomTask) return "This doesn't change your final grade.";
+        if (task.isCustomTask) return `This doesn't change your ${termLabel ?? "final"} grade.`;
         return zeroEmpty
             ? "Your teacher has no score for this, so it counts as zero."
             : "Your teacher has no score for this, so it isn't counted.";
@@ -26,7 +26,8 @@ function getNote(task, { canEdit, isReleased, zeroEmpty }) {
 }
 
 // name: the task's. canEdit: whether the student can still type a score.
-// isReleased and zeroEmpty: how a missing teacher's score counts.
+// isReleased and zeroEmpty: how a missing teacher's score counts. termLabel:
+// the term's name, or null with one period.
 // error: what is wrong with this task's score, if anything. acceptTyping(text):
 // false for a text that can't be saved. onSave(text): resolves to true once saved.
 // whenSaved(): resolves to true if the score in the box is saved. onRetry: for a
@@ -36,6 +37,7 @@ export function SimpleScoreRow({
     name,
     canEdit,
     isReleased,
+    termLabel,
     zeroEmpty,
     error,
     acceptTyping,
@@ -97,7 +99,7 @@ export function SimpleScoreRow({
                         </p>
                     ) : (
                         <p className="m-0 type-body text-muted-foreground">
-                            {getNote(task, { canEdit, isReleased, zeroEmpty })}
+                            {getNote(task, { canEdit, isReleased, termLabel, zeroEmpty })}
                         </p>
                     )}
                 </div>

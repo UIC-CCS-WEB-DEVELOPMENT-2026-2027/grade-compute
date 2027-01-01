@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Controllers\Auth\EmailCodeController;
+use App\Http\Requests\Concerns\AsksForConsent;
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Support\CommonPasswords;
 use App\Support\EmailConfirmation;
@@ -18,6 +19,8 @@ use Illuminate\Validation\Rule;
  */
 class RegisterRequest extends FormRequest
 {
+    use AsksForConsent;
+
     /** The roles people can register as. */
     public const ROLES = ['student', 'professor', 'parent'];
 
@@ -53,6 +56,7 @@ class RegisterRequest extends FormRequest
             'role' => ['required', Rule::in(self::ROLES)],
             // Another role's is ignored.
             'professorCode' => [Rule::excludeIf($this->input('role') !== 'professor'), 'bail', 'nullable', $this->confirmedEmail(...), self::rightCode(...)],
+            ...$this->consentRules($this->input('role') === 'student', $this->input('email')),
             ...UpdateProfileRequest::displayPreferenceRules(),
         ];
     }
@@ -69,6 +73,7 @@ class RegisterRequest extends FormRequest
             ...self::passwordMessages(),
             'role.required' => 'Choose Student, Professor or Parent.',
             'role.in' => 'Choose Student, Professor or Parent.',
+            ...$this->consentMessages(),
             ...UpdateProfileRequest::displayPreferenceMessages(),
         ];
     }
@@ -180,5 +185,6 @@ class RegisterRequest extends FormRequest
     {
         $this->merge(['email' => LoginRequest::asStored($this->input('email'))]);
         $this->merge(UpdateProfileRequest::onOneLine($this->only('name')));
+        $this->readParentEmail();
     }
 }

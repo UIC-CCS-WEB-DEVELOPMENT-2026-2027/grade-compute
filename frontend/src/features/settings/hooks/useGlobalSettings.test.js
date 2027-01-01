@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // The Settings hook through the API (F14): the photo (T-26; resizePhoto is
 // mocked, its own tests cover the resizing), the account form, the
-// notification switches, the password change, sessions and deleting the
-// account.
+// password change, sessions and deleting the account.
 import { createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -148,13 +147,6 @@ describe("the account", () => {
         expect(server.callsTo("PATCH", "/profile")[0].body).toEqual({ program: "BSIT" });
         expect(result.current.profile.program).toBe("BSIT");
         expect(result.current.statusMessage).toBe("Account details updated.");
-    });
-
-    it("saves a notification switch at once", async () => {
-        const { server, result } = await renderSettings();
-        await act(() => result.current.toggleNotification("assignments"));
-        expect(server.callsTo("PATCH", "/profile")[0].body).toEqual({ gradeNotifications: false });
-        expect(result.current.notifications.assignments).toBe(false);
     });
 });
 

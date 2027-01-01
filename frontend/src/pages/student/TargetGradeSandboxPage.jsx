@@ -3,15 +3,21 @@ import { BackLink } from "@/components/BackLink";
 import { PageShell } from "@/components/layout/PageShell";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyHeader } from "@/components/ui/empty";
+import { ClosedTermSandbox } from "@/features/sandbox/components/ClosedTermSandbox";
 import { TargetGradeSandbox } from "@/features/sandbox/components/TargetGradeSandbox";
+import { useTermPlanSaver } from "@/features/sandbox/hooks/useTermPlanSaver";
+import { useMovedTargets } from "@/features/updates/hooks/useMovedTargets";
 import { TermNavigation } from "@/components/TermNavigation";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { canPlan, getClosedMessage } from "@/lib/gradeStatus";
+import { canPlan, getClosedMessage, getTermStages } from "@/lib/gradeStatus";
+import { getPlanTermKey } from "@/lib/simpleView";
 import { getClassTerms, toTermKey } from "@/lib/terms";
 import { useApiData } from "@/hooks/useApiData";
+import { useFocusHeading } from "@/hooks/useFocusHeading";
+import { useLatestTerm } from "@/hooks/useLatestTerm";
 import { fetchEnrolment } from "@/services/enrolments";
 import { cn } from "@/lib/utils";
 
@@ -31,23 +37,31 @@ function SandboxLoading({ isSlow }) {
     );
 }
 
-export function TargetGradeSandboxPage() {
-    const { subjectId } = useParams();
+// One subject's sandbox page.
+function SubjectSandbox({ subjectId }) {
     // Same ?term= as Subject Detail, so both pages stay on the same term.
+    // Without it, the last term that has a score and can still be planned (F9).
     const [searchParams, setSearchParams] = useSearchParams();
     const enrolmentId = Number(subjectId);
     const validId = Number.isInteger(enrolmentId) && enrolmentId > 0;
-    // Not live: the sandbox saves as the student types, and a read landing in
-    // the middle would put older values back on screen.
+    // A snapshot: the sandbox saves as the student types, and a read landing in
+    // the middle would put older values back on screen. It starts from every
+    // score saved so far, the one typed just before it opened too (T-JM-186).
     const enrolmentRead = useApiData(
         validId ? ["enrolment", enrolmentId] : null,
         (signal) => fetchEnrolment(enrolmentId, { signal }),
-        { live: false },
+        { snapshot: true },
     );
+    useMovedTargets(enrolmentRead);
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolmentRead.data?.class?.gradingPeriods);
-    const termKey = toTermKey(searchParams.get("term"), terms);
+    const latestTerm = useLatestTerm(enrolmentRead.data, terms, getPlanTermKey);
+    const termKey = toTermKey(searchParams.get("term") ?? latestTerm, terms);
     const enrolment = enrolmentRead.data;
+    // Held here, not by the sandbox: what wasn't saved is still there, and can
+    // be sent again, after a visit to a closed term.
+    const saver = useTermPlanSaver(enrolment?.id, { onRefused: enrolmentRead.reload });
+    useFocusHeading();
     const rule = enrolment?.rule;
     const notFound = !validId || enrolmentRead.error?.response?.status === 404;
 
@@ -118,6 +132,7 @@ export function TargetGradeSandboxPage() {
                         <TermNavigation
                             termKey={termKey}
                             terms={terms}
+                            stages={getTermStages(enrolment, terms)}
                             onTermChange={(nextTerm) =>
                                 setSearchParams({ term: nextTerm }, { replace: true })
                             }
@@ -125,11 +140,23 @@ export function TargetGradeSandboxPage() {
                         />
                     </section>
 
-                    <TargetGradeSandbox
-                        enrolment={enrolment}
-                        onEnrolmentChange={enrolmentRead.setData}
-                        termKey={termKey}
-                    />
+                    {/* Without a rule the sandbox says why, released or not. */}
+                    {!rule || canPlan(enrolment, termKey) ? (
+                        <TargetGradeSandbox
+                            enrolment={enrolment}
+                            onEnrolmentChange={enrolmentRead.setData}
+                            saver={saver}
+                            termKey={termKey}
+                        />
+                    ) : (
+                        // Released while another term is still open (F27).
+                        <ClosedTermSandbox
+                            enrolment={enrolment}
+                            terms={terms}
+                            termKey={termKey}
+                            openTermKey={getPlanTermKey(enrolment, terms)}
+                        />
+                    )}
                 </>
             ) : (
                 <Empty className="mb-8 rounded-xl border border-dashed border-border bg-card p-4 md:p-6">
@@ -148,4 +175,10 @@ export function TargetGradeSandboxPage() {
             )}
         </PageShell>
     );
+}
+
+export function TargetGradeSandboxPage() {
+    const { subjectId } = useParams();
+    // Each subject starts afresh: its unsaved plan is never another's.
+    return <SubjectSandbox key={subjectId} subjectId={subjectId} />;
 }

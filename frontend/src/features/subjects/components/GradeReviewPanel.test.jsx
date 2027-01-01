@@ -5,7 +5,12 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    inOnePeriod,
+    makeApiEnrolments,
+    makeTermsEnrolment,
+    withGradeStatus,
+} from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { makeTask } from "@/test/fixtures.js";
 import { GradeReviewPanel } from "./GradeReviewPanel";
@@ -16,8 +21,8 @@ const RELEASED = "2026-11-09T02:00:00.000000Z";
 
 // The seed subject with these prelim AT tasks only.
 function subject(tasks, status = "under_review", settings = null) {
-    const [enrolment] = makeApiEnrolments();
-    enrolment.grades = { prelim: { AT: tasks }, midterm: {}, finals: {} };
+    const enrolment = inOnePeriod(makeApiEnrolments()[0]);
+    enrolment.grades = { prelim: { AT: tasks } };
     enrolment.rule.settings = settings;
     return withGradeStatus(enrolment, status, { releasedAt: RELEASED });
 }
@@ -32,11 +37,11 @@ function Address() {
     return <output data-testid="address">{useLocation().search}</output>;
 }
 
-function renderPanel(enrolment, changes = []) {
+function renderPanel(enrolment, changes = [], termKey = "prelim", termLabel = null) {
     fakeApi({ "GET /enrolments/:id/score-changes": () => ({ data: changes }) });
     render(
         <MemoryRouter>
-            <GradeReviewPanel enrolment={enrolment} />
+            <GradeReviewPanel enrolment={enrolment} termKey={termKey} termLabel={termLabel} />
             <Address />
         </MemoryRouter>,
     );
@@ -128,6 +133,7 @@ describe("GradeReviewPanel", () => {
     it("lists only the official scores changed since the release", async () => {
         const change = (id, changedAt, taskTitle) => ({
             id,
+            taskId: 1,
             taskTitle,
             oldScore: 40,
             newScore: 45,
@@ -163,5 +169,33 @@ describe("GradeReviewPanel", () => {
     it("shows nothing while scores are being entered", () => {
         renderPanel(subject(TASKS(), "entering"));
         expect(screen.queryByText("Your grade review")).toBeNull();
+    });
+});
+
+describe("GradeReviewPanel on one term of several (T-JM-210)", () => {
+    // Midterm with the student's own 100 beside Lab 2's official 90.
+    const midterm = {
+        Labs: [makeTask("m1", 100, 90, 100, { title: "Lab 2" })],
+        Exam: [makeTask("m2", 100, 94, null, { title: "Midterm Exam" })],
+    };
+
+    it("compares the term's grade, and names it", () => {
+        renderPanel(
+            makeTermsEnrolment({ midterm: "under_review" }, { midterm }),
+            [],
+            "midterm",
+            "Midterm",
+        );
+
+        const rows = within(within(panel()).getByRole("table")).getAllByRole("row");
+        expect(rows.at(-1).textContent).toBe("Official Midterm grade91.6%");
+        const [item] = within(panel()).getAllByRole("listitem");
+        expect(item.textContent).toContain("With your score, your Midterm grade would be 97.6%.");
+        expect(item.textContent).not.toContain("Lab 2 · Midterm");
+    });
+
+    it("shows nothing for a term still being entered", () => {
+        renderPanel(makeTermsEnrolment({ prelim: "finalized" }), [], "finals", "Finals");
+        expect(screen.queryByRole("region", { name: "Your grade review" })).toBeNull();
     });
 });

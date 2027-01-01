@@ -1,8 +1,7 @@
 // Characterization tests for history.js (grade history and plan points).
 import { describe, expect, it } from "vitest";
-import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, makeTermsEnrolment, withGradeStatus } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
-import { calculateOfficialGrade } from "./grades.js";
 import {
     describeTarget,
     getChartScale,
@@ -194,22 +193,6 @@ describe("getGradeHistory", () => {
         const untimed = getGradeHistory(makeMixedRecord(), rule, "prelim");
         expect(untimed[3].grade).toBeCloseTo(77.66666666666669, 10);
         expect(untimed[3].ghostGrade).toBeCloseTo(71.66666666666667, 10);
-    });
-
-    it("with officialOnly, has the official scores alone, in the order they were given (F27)", () => {
-        const record = makeTimedRecord();
-        record.grades.prelim.AT.push(makeTask("mine", 10, null, 10, { isCustomTask: true }));
-        const points = getGradeHistory(record, rule, "prelim", { officialOnly: true });
-        // a1 on 10 September, t1 on the 20th: when the student entered t1 doesn't matter.
-        expect(points.map((point) => point.taskId)).toEqual(["a1", "t1"]);
-        points.forEach((point) =>
-            expect(point).toMatchObject({
-                isOfficial: true,
-                replacedEntry: null,
-                ghostGrade: null,
-            }),
-        );
-        expect(points.at(-1).grade).toBeCloseTo(calculateOfficialGrade(record, "prelim", rule), 10);
     });
 
     it("returns no points without a record or a rule, or for an empty term", () => {
@@ -505,5 +488,28 @@ describe("target gap and accuracy thresholds", () => {
         expect(isSpotOn(0.049)).toBe(true);
         expect(isSpotOn(-0.049)).toBe(true);
         expect(isSpotOn(0.05)).toBe(false);
+    });
+});
+
+describe("history by the term's status", () => {
+    const record = makeTermsEnrolment();
+
+    it("has no target and official points only for a released term", () => {
+        const [line] = getCoursesHistory([record], "prelim");
+        expect(line.target).toBeNull();
+        expect(line.points.map((point) => point.taskId)).toEqual(["p1", "p3"]);
+        expect(line.points.at(-1).grade).toBeCloseTo(86.4);
+    });
+
+    it("has both for a term still being entered", () => {
+        const [line] = getCoursesHistory([record], "finals");
+        expect(line.target).not.toBeNull();
+        expect(line.points.map((point) => point.taskId)).toContain("f2");
+        expect(line.points.at(-1).grade).toBeCloseTo(85.2);
+    });
+
+    it("draws a released term from official scores alone", () => {
+        const points = getGradeHistory(record, record.rule, "prelim");
+        expect(points.map((point) => point.taskId)).toEqual(["p1", "p3"]);
     });
 });

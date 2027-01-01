@@ -8,11 +8,13 @@ use App\Mail\PasswordResetMail;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Sleep;
 use Symfony\Component\Mailer\Exception\TransportException;
 
@@ -56,6 +58,25 @@ describe('asking for a link', function () {
         Mail::assertNothingSent();
         expect(DB::table('password_reset_tokens')->count())->toBe(0);
     });
+
+    it('does the same work for an email no account uses, so the next request takes as long too', function (string $email) {
+        Exceptions::fake();
+        // Mail::fake() writes no email; this mailer writes it and keeps it here.
+        Mail::swap(new MailManager($this->app));
+        config(['mail.default' => 'array']);
+        $written = 0;
+        View::composer(['mail.password-reset', 'mail.password-reset-text'], function () use (&$written) {
+            $written++;
+        });
+        DB::enableQueryLog();
+        ($this->ask)($email)->assertOk();
+        $tokens = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'password_reset_tokens'));
+
+        expect($tokens->map(fn (array $query) => str($query['query'])->before(' ')->value())->values()->all())->toBe(['delete', 'insert'])
+            ->and(collect($tokens->last()['bindings'])->contains(fn (mixed $value) => Hash::isHashed((string) $value)))->toBeTrue()
+            ->and($written)->toBe(2);
+        Exceptions::assertNothingReported();
+    })->with(['an account' => 'ana+cs@student.edu', 'no account' => 'nobody@student.edu']);
 
     it('answers before it looks for the account', function () {
         // Kept back, the work that waits for the answer to be sent never runs.

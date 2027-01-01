@@ -24,6 +24,8 @@ const WRITING_KEY = "compugrade-api-writing";
 // The writes on their way. The tab's sessionStorage notes that there are
 // some, and the note outlives a reload that cuts them off.
 let writing = 0;
+// Who waits for them to finish (whenWritesFinish).
+let waiting = [];
 let writeCutOff = false;
 try {
     writeCutOff = sessionStorage.getItem(WRITING_KEY) !== null;
@@ -44,6 +46,21 @@ export function startWrite() {
 export function finishWrite() {
     writing = Math.max(0, writing - 1);
     if (!writeCutOff) forgetWriting();
+    if (writing > 0 || waiting.length === 0) return;
+    const ready = waiting;
+    waiting = [];
+    // A moment later, once the write's service has said what it changed
+    // (notifyDataChanged), so what they read next isn't the older answer.
+    setTimeout(() => ready.forEach((resolve) => resolve()), 0);
+}
+
+export function isWriting() {
+    return writing > 0;
+}
+
+// Resolves once every write on its way has its answer, or failed.
+export function whenWritesFinish() {
+    return isWriting() ? new Promise((resolve) => waiting.push(resolve)) : Promise.resolve();
 }
 
 function forgetWriting() {

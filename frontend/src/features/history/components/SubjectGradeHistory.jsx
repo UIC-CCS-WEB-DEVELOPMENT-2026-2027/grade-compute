@@ -28,11 +28,11 @@ export function SubjectGradeHistory({ enrolment, termKey }) {
     const termLabel = getTermLabel(termKey, getClassTerms(enrolment?.class?.gradingPeriods));
     if (!record || !rule) return null;
 
-    // Once the final grades are released, the chart is the official scores'
-    // alone; the plan is only for a subject that can still be planned (F27).
-    const officialOnly = !showsExpected(record);
-    const hasSandbox = canPlan(record);
-    const points = getGradeHistory(record, rule, termKey, { officialOnly });
+    // Once the term is released, the chart is the official scores' alone; the
+    // plan is only for a term that can still be planned (F27).
+    const officialOnly = !showsExpected(record, termKey);
+    const hasSandbox = canPlan(record, termKey);
+    const points = getGradeHistory(record, rule, termKey);
     const target = officialOnly ? null : getTermTarget(record, termKey);
     const { plan, points: planPoints } = hasSandbox
         ? getPlanPoints(record, rule, termKey, target, points.length)

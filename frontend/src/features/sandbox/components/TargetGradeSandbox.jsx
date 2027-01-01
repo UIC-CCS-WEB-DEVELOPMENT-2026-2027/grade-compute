@@ -4,6 +4,7 @@
 // are private to the student and never change official scores. Draft
 // scores are stored apart from the real scores and are used only here.
 import { useId, useState } from "react";
+import { getCourseGoal, getFollowedTargets, hasSavedGoal, setCourseGoal } from "@/lib/courseGoal";
 import { calculateOfficialGrade, calculateUnofficialGrade } from "@/lib/grades";
 import {
     getSandboxPlan,
@@ -32,7 +33,7 @@ import {
     InputGroupText,
 } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
-import { useTermPlanSaver } from "@/features/sandbox/hooks/useTermPlanSaver";
+import { CoursePlan } from "./CoursePlan";
 import { DraftScores } from "./DraftScores";
 import { SandboxCriteriaTable } from "./SandboxCriteriaTable";
 import { SandboxResult } from "./SandboxResult";
@@ -57,10 +58,10 @@ function SandboxStep({ id, number, children }) {
 
 // enrolment: the subject to plan, from the API. onEnrolmentChange(update):
 // changes the page's copy, so the plan follows each keystroke; the changes
-// are saved together after a short pause (useTermPlanSaver).
+// are saved together after a short pause by saver (useTermPlanSaver), which the
+// page holds so an unsaved change outlives this component.
 // termKey: "prelim" | "midterm" | "finals".
-export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "prelim" }) {
-    const saver = useTermPlanSaver(enrolment?.id);
+export function TargetGradeSandbox({ enrolment, onEnrolmentChange, saver, termKey = "prelim" }) {
     const [saveError, setSaveError] = useState("");
     const [targetInput, setTargetInput] = useState(null);
     const [targetError, setTargetError] = useState("");
@@ -68,7 +69,8 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
     // The message a wrong draft-score box points to (aria-describedby, AX15).
     const saveErrorId = useId();
 
-    const termLabel = getTermLabel(termKey, getClassTerms(enrolment?.class?.gradingPeriods));
+    const terms = getClassTerms(enrolment?.class?.gradingPeriods);
+    const termLabel = getTermLabel(termKey, terms);
     const studentRecord = enrolment;
     const rule = enrolment?.rule;
 
@@ -108,9 +110,9 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
     ).points;
 
     // Shows a change at once and queues it to be saved.
-    function saveSettings(updates) {
-        onEnrolmentChange((record) => updateSandboxSettings(record, termKey, updates));
-        saver.queue(termKey, updates);
+    function saveSettings(updates, term = termKey) {
+        onEnrolmentChange((record) => updateSandboxSettings(record, term, updates));
+        saver.queue(term, updates);
     }
 
     function saveCriterion(criterionId, values) {
@@ -128,6 +130,33 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
         setTargetError("");
         setTargetInput(null);
         saveSettings({ sandboxDesiredFinalGrade: value });
+    }
+
+    function saveGoal(goal) {
+        onEnrolmentChange((record) => setCourseGoal(record, goal));
+        saver.queueGoal(goal);
+    }
+
+    // A new goal for the course, and the targets that follow it in any term.
+    function changeGoal(goal) {
+        saveGoal(goal);
+        getFollowedTargets(enrolment, goal)
+            .filter(({ from, to }) => from !== to)
+            .forEach(({ term, to }) =>
+                saveSettings({ sandboxDesiredFinalGrade: to, followsGoal: true }, term),
+            );
+    }
+
+    // The grade the whole-course plan needs, as this term's target. In a
+    // professor's class it follows the goal from now on, so the goal is saved too.
+    function takeCourseTarget(grade) {
+        setTargetError("");
+        setTargetInput(null);
+        if (!hasSavedGoal(enrolment)) saveGoal(getCourseGoal(enrolment));
+        saveSettings({
+            sandboxDesiredFinalGrade: grade,
+            ...(enrolment.class.isProfessorsClass && { followsGoal: true }),
+        });
     }
 
     // Stores a draft for the task. The real self-reported score is untouched.
@@ -366,6 +395,25 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, termKey = "pr
                             </CardContent>
                         </Card>
                     </section>
+
+                    {/* Every term together, for the course's final grade */}
+                    {terms.length > 1 && (
+                        <section aria-labelledby="sandbox-course">
+                            <Card className="gap-0">
+                                <CardContent>
+                                    <SandboxStep id="sandbox-course">Whole course</SandboxStep>
+                                    <CoursePlan
+                                        enrolment={enrolment}
+                                        terms={terms}
+                                        termKey={termKey}
+                                        target={target}
+                                        onGoalChange={changeGoal}
+                                        onUseTarget={takeCourseTarget}
+                                    />
+                                </CardContent>
+                            </Card>
+                        </section>
+                    )}
                 </div>
             </div>
         </div>

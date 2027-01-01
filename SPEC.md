@@ -8,18 +8,19 @@ This file and the files in `spec/` record what CompUGrade is and does. They chan
 
 ## Where things are
 
-Section and feature numbers (§1–§11, F1–F30) are the same in every file, so a reference
+Section and feature numbers (§1–§11, F1–F31) are the same in every file, so a reference
 such as "SPEC.md §4" or "F9" still points to one place.
 
 | Section | File | Read it when the task |
 | --- | --- | --- |
 | §1, §2, §6–§11 | this file | always |
-| §3 Features (F1–F30) | `spec/features.md` | touches a screen or feature. Read only its F entries |
+| §3 Features (F1–F31) | `spec/features.md` | touches a screen or feature. Read only its F entries |
 | §4 Grading rules | `spec/grading-rules.md` | computes, rounds or displays a grade, score, target or status |
 | §5 Data model | `spec/data-model.md` | reads or writes stored data |
 | Professor role `[BUILT]` | `spec/roles/professor.md` | touches the professor workspace, a professor's classes, tasks or official scores |
 | Parent role `[BUILT]` | `spec/roles/parent.md` | touches the parent portal, parent links or guardian details |
 | API `[BUILT]` | `spec/api.md` | reads or writes data through the API, or adds an endpoint |
+| The Privacy Notice's wording (F31) | `spec/privacy-notice.md` | shows or changes the notice |
 
 **Role specs.** The professor and parent workspaces are `[BUILT]` (§6, F20; the role workflow,
 T-JM-62 to T-JM-79), each described in `spec/roles/<role>.md`. A role file describes only what
@@ -94,8 +95,8 @@ each in `spec/roles/`):
 
 - **Professor workspace** (`spec/roles/professor.md`, built in T-JM-65 to T-JM-70): classes with
   the professor's own rules, a roster with missing tasks, tasks, and official scores with their
-  change history, class settings, course outcomes and attendance. Releasing and finalizing a
-  class's final grades (§15) and answering questions about a score (§16) are `[BUILT]`
+  change history, class settings, course outcomes and attendance. Releasing and finalizing each
+  term's grades (§15) and answering questions about a score (§16) are `[BUILT]`
   (T-JM-120, T-JM-123). Excel import and export stays `[PLANNED]`, on the back burner.
 - **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
   a linked student's official grades, once the student has agreed to the link.
@@ -112,7 +113,8 @@ the student's own choice at any school level; a class never turns it on.
 
 **Approved, each built only once its spec is written and approved:**
 
-- email and SMS notifications and alerts (owner decision, 2026-12-01)
+- SMS notifications and alerts, and email ones other than a parent's weekly email
+  (`spec/roles/parent.md` §8; owner decision, 2026-12-01)
 - chat, tickets and "Report a problem" (T-JM-36 to T-JM-38; owner decision, 2026-12-01)
 
 **Excluded for now:**
@@ -126,9 +128,9 @@ the student's own choice at any school level; a class never turns it on.
 - **Semesters:** built (T-4, T-JM-6). Each class stores its semester and academic year, Subject
   Detail shows it (AUDIT B7), and the server works out the current semester in Manila time
   (AUDIT B12).
-- **Features the UI already points to:** a real "Recent Updates" feed, and the header bell and
-  profile menu (AUDIT B13). Not built yet (T-1, T-2). The CSV export (T-3) isn't built either; Help
-  no longer mentions it (F30).
+- **Features the UI already points to:** the "Recent Updates" feed, and the header's bell and
+  profile menu (AUDIT B13), are built (T-1, T-2; F2a, F13). The CSV export (T-3) isn't; Help no
+  longer mentions it (F30).
 - **Gauge enhancements (F17):** details to be decided then (T-14).
 
 ## 3. Features
@@ -162,7 +164,9 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
     parent's account that is still deactivated two years later is deleted, with everything it
     owns, by the same daily job as the activity log (owner decision, 2026-11-29). Professors'
     accounts are kept, because classes and official scores refer to them
-- **Not signed in:** only `/` (log in or register), `/reset-password` (F1) and `/changelog` (F26).
+- **Not signed in:** only `/` (log in or register), `/reset-password` (F1), `/link` and
+  `/stop-emails` (`spec/roles/parent.md` §2 and §8), `/privacy` and `/consent` (F31), and `/changelog`
+  (F26).
 - Students, professors and parents register themselves (F1). A student is in a professor's class only
   after agreeing to it: they type the class code, or accept an invitation (owner decisions,
   2026-12-23 and 2026-12-25).
@@ -203,6 +207,20 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
   - The new password signs the account out everywhere, replaces a temporary one, and is followed by
     an email that says it was changed. A deactivated account stays deactivated.
   - The app never says whether an email has an account.
+- **Consent** (T-JM-128, owner decision, 2026-12-30). An account opens only once someone has agreed to
+  the Privacy Notice (`spec/privacy-notice.md`): the person themselves or, for a student under 18, a
+  parent or guardian, through a link sent to the email the student gives (F31).
+  - An account keeps only that its student is "18 or older" or "under 18", as they say. Never a birth
+    date or an ID.
+  - Until then, and after a refusal, the account opens only the consent screen, Download account data,
+    Delete my account and Log Out.
+  - A new account that nobody agreed to is deleted: at once on a refusal, or after 14 days without an
+    answer. An account used before stays closed with its records while it waits, and is deleted 30 days
+    after a refusal.
+  - A parent's or guardian's agreement doesn't link them to the student's grades
+    (`spec/roles/parent.md` §2).
+  - Without an email key, a student under 18 can't register.
+  - Demo accounts count as agreed, and on the test site so does every `@qa.test` account.
 - Registrar and school (client) accounts aren't specified yet (T-JM-35).
 
 **Who may read and write what**
@@ -220,10 +238,10 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 | Custom tasks | their own: read, write | no | no |
 | Official scores | their own: read, while in the class | their classes': read, write; a former student's: read | linked students': read |
 | Changes to official scores | their own: read | their classes': read | no |
-| A professor's class's grade status `[BUILT]` (T-JM-120) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
-| Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades are finalized | their classes': read, acknowledge, reply | no |
+| A professor's class's grade status, for each term `[BUILT]` (T-JM-120, T-JM-209) | its students: read, with the reason for a reopening | its professor: read; release, finalize, reopen | linked parents: read the status only |
+| Questions about a score, and their files `[BUILT]` (T-JM-123) | their own: read; send until the grades of the score's term are finalized | their classes': read, acknowledge, reply | no |
 | Self-reported scores, targets, sandbox plans and draft scores | their own: read, write | no | no |
-| Parent links | their own: read, create a link code, allow or decline, remove; their guardian details: read, write | no | their own: read, request, remove |
+| Parent links | their own: read, create a link code, allow or decline, choose the weekly email, remove; their guardian details: read, write | no | their own: read, request, remove |
 
 - **Official scores are written only by the class's professor.** A student can't write one, even
   on their own student-made class: there, every score is self-reported (F6).
@@ -234,8 +252,9 @@ workspaces are built (T-JM-62 to T-JM-79); each role opens only its own addresse
 - Professors and parents never see self-reported scores, custom tasks, targets or sandbox plans, and
   nothing the API answers them depends on one (T-JM-165). The one exception: a student who asks about a score may include their own score for that task,
   and the class's professor then sees that copy (F28).
-- **A finalized class can't be changed** `[BUILT]` (T-JM-120): its professor reopens it first, with
-  a reason (`spec/roles/professor.md` §15). Its students can't change anything in it either (F27).
+- **A finalized term can't be changed** `[BUILT]` (T-JM-120, T-JM-209): its professor reopens it
+  first, with a reason (`spec/roles/professor.md` §15). Its students can't change anything in it
+  either (F27). Once every term is finalized, the whole class can't be changed.
   A parent sees only what an approved link allows, and only official subjects
   (`spec/roles/parent.md`).
 
@@ -280,7 +299,8 @@ The owner approved every item below on 2026-12-01, but none is scheduled: each i
 changes a lot, so it waits until the owner brings it forward, as its own task with its own spec.
 The professor workspace, once listed here, is planned now (§2, `spec/roles/professor.md`).
 
-- **Parent alerts:** email or SMS summaries and threshold alerts (the parent portal itself is planned in §2).
+- **Parent alerts:** texts (SMS) and threshold alerts. The weekly email is built
+  (`spec/roles/parent.md` §8).
 - **Study-group and peer-tutoring suggestions.**
 - **Integrations:** Google Classroom and Microsoft Teams sync, and bulk import of a whole school's records. (Excel import and export for one class is part of the professor workspace, `spec/roles/professor.md` §12.)
 - **Institutional integration:** automated sectioning, campus-wide adoption, verifiable reports and transcripts.
@@ -306,7 +326,7 @@ None at the moment. The last one, what linking a student-made subject overwrites
 **Recorded as the code behaves:**
 
 - **D1 Official scores:** entered by the class's professor in the professor workspace (F6, T-JM-67).
-- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the grades are released (F27).
+- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the term's grades are released (F27).
 - **D4 Historical analytics:** term grade only; GPA and category trends are `[PARTIAL]` (F11).
 - **D6 Subject emoji and accent colour:** `[PLANNED]` (F16).
 - **D7 Mascot:** `[PLANNED]` (F19).
@@ -510,3 +530,32 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-30:** §6: emails to demo and QA accounts go to one real inbox (T-JM-182, owner approved).
 - **2026-12-30:** §6, F1, `spec/api.md` §1, §3, §5.1 and §6, and `spec/data-model.md` §5: a forgotten password is reset through a link sent by email (T-JM-125, owner approved).
 - **2026-12-30:** `spec/api.md` §5.1: `POST /api/forgot-password` answers with the email instead of 204, because Apache holds a 204 until the link is sent, which showed who has an account (T-JM-125, owner approved).
+- **2026-12-30:** F1 and F29 (`spec/features.md`): a preview of Standard and Simple when a student creates an account (T-JM-183, owner approved).
+- **2026-12-30:** `spec/roles/parent.md` §3 and §4: a parent sees "Grade so far" until the grades are released, whether an empty task counts as 0, and new scores on each student's card, whose subjects open from it (T-JM-194, owner approved).
+- **2026-12-30:** F4: with no subject yet this semester, Add subject asks the student to choose a rule (T-JM-187, owner approved).
+- **2026-12-30:** `spec/roles/professor.md` §5 and §11, `spec/api.md` §5.6: task names don't repeat in a term, and the **+** column continues past every number the term uses (T-JM-199, owner approved).
+- **2026-12-30:** §6, `spec/roles/parent.md` §2 and §6, F1, F4, F14 and F29 (`spec/features.md`): a student gives a parent one link, as a QR code, a link or a code, and a parent's request shows above the student's subjects (T-JM-195, owner approved).
+- **2026-12-30:** F14 and F21 (`spec/features.md`), `spec/roles/professor.md` §1 and `spec/data-model.md` §5: Settings has no notification switches until something uses them (T-JM-192, owner approved).
+- **2026-12-31:** F2, F7, F9: without a term in the address, Subject Detail, the sandbox and the Dashboard's grade history open on the last term that has a score (T-JM-188, owner approved).
+- **2026-12-31:** F8, F29: a custom task can be added with its score, and Save and add another keeps the form open (T-JM-189, owner approved).
+- **2026-12-31:** F9 and grading-rules §4: the sandbox plans a final grade for the whole course (T-JM-193, owner approved).
+- **2026-12-31:** F2: the Standard Dashboard shows one next step above the grade history (T-JM-190, owner approved).
+- **2026-12-31:** F7, `spec/api.md` §5.4 and §6, and `spec/data-model.md` §5: a student moves their own subject to another rule and chooses where its tasks count (T-JM-191, owner approved).
+- **2026-12-31:** §6, F1, F14 and a new F31 (`spec/features.md`), `spec/api.md` §2, §3 and §5.1, `spec/data-model.md` §5 and the new `spec/privacy-notice.md`: everyone agrees to the Privacy Notice, and a parent or guardian agrees for a student under 18 (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: the notice says who runs CompUGrade and where to write (T-JM-128, owner approved).
+- **2026-12-31:** `spec/api.md` §3 and §5.1, `spec/data-model.md` §5 and `spec/privacy-notice.md`: the limit per IP address, the day an account is deleted, the 409 answers, and how long an account nobody agreed to is kept (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: the date the notice goes live (T-JM-128, owner approved).
+- **2026-12-31:** `spec/privacy-notice.md`: who runs CompUGrade, until the school and the data protection officer have answered (T-JM-128, owner approved).
+- **2026-12-31:** §6, §8, `spec/roles/parent.md` §6, §7 and a new §8, F1 and F14 (`spec/features.md`), `spec/api.md` §3 and §5.7, and `spec/data-model.md` §5: a parent gets one email a week when there are new official scores, if the student agrees (T-JM-196, owner approved).
+- **2026-12-31:** §2, `spec/data-model.md` §5, `spec/roles/parent.md` §8 and `spec/roles/professor.md` §14: only the current semester's scores send the weekly email, and lines the email made out of date (T-JM-196, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: the class record draws only what's in view, with a plainer look (T-JM-200, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §5 and §11: the toolbar and cell bar become one bar that can be hidden, and the reason moves to the status bar (T-JM-201, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: the fill corner, Cut, Find a student, and scrolling while dragging (T-JM-202, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
+- **2026-12-31:** `spec/roles/professor.md` §11: Alt+Down opens a heading's menu (T-JM-212, owner approved).
+- **2026-12-31:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).
+- **2026-12-31:** F2, F3, F5, F7 to F9, F12, F27 to F29, §10 D3, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).
+- **2026-12-31:** §2 and `spec/roles/professor.md` §7, §8, §10, §11, §15 and §16: a professor releases, finalizes and reopens each term, and the final grade is final once every term is (T-JM-211, owner approved).
+- **2027-01-01:** `spec/roles/professor.md` §15: under a rule that counts empty tasks as 0, releasing a term with no official score lists its missing scores (T-JM-211, owner approved).
+- **2027-01-01:** F2a, F13, F23, §2, `spec/api.md` §5.3 and §6, and `spec/data-model.md` §5: Recent Updates shows what happened in the student's classes, the bell opens it, and the menu beside the name works (T-1 and T-2, owner approved).
+- **2027-01-01:** F2a, F9, `spec/grading-rules.md` §4, `spec/api.md` §5.3, §5.4 and §6, and `spec/data-model.md` §5: the course goal is saved, and when a term's grade becomes final the student is told what they need now, and their target changes or asks (T-JM-214, owner approved).

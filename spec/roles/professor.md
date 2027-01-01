@@ -20,8 +20,8 @@ professor works only on their own classes.
   professor has already work as before.
 - **Verification** (T-JM-171): with the school's professor code, when registering or in Settings
   (`SPEC.md` §6, F1, F14).
-- **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions,
-  notifications. A professor's profile has no student number or year level.
+- **Settings** (`/settings`) works as it does for students (F14): profile, password, sessions.
+  A professor's profile has no student number or year level.
 
 ## 2. Classes (`/professor/classes`) — `[BUILT]` (T-JM-65)
 
@@ -175,7 +175,7 @@ none has one (owner decision, 2026-12-03). With no student: "Students show here 
   sequence number. Each leaf criterion's group ends with a narrow **+** column that adds its next
   task (§11); a leaf criterion with no task shows only that column;
 - the **Number of items** row: each task's maximum score, directly above the task row (default)
-  or below it, as the professor chooses in the record's **View** menu ("Number of items: Above the
+  or below it, as the professor chooses in the bar's **⋯** menu (§11) ("Number of items: Above the
   task names / Below the task names", kept in this browser).
 
 The **raw scores** come first, then the **computed columns**, read only and worked out by the
@@ -213,6 +213,14 @@ beside their words.
   official score of a student in the class is refused: "Some scores are higher than this maximum."
   Students who left or were removed don't count here (§3). Students' own scores aren't checked and
   aren't mentioned; a student whose own score is now too high is told (F8, T-JM-165).
+- **Names don't repeat in a term** (owner decision, 2026-12-30): a new or renamed task can't have the
+  name of another of the class's tasks in the same term, whatever its criterion. Another term may use
+  the name again. Names are compared ignoring capitals, spaces, dots and dashes ("TLA 1", "TLA.1" and
+  "tla1" are one name), except between two digits ("Quiz 1.1" isn't "Quiz 11"). The heading is marked
+  as soon as the name is typed: "Another task this term is already named &lt;title&gt;.", and nothing
+  is saved until it's changed. What counts is the record as the save leaves it, so two tasks can swap
+  names, and a deleted task's name can be used again in the same save. Names that already repeated
+  before this rule stay until someone changes them.
 - **A task's menu** (the ▾ on its title, or right-clicking or long-pressing it; §11): **Edit
   details** (the task form: Task name, Description (optional), Maximum score; **Done** puts them in
   the record as unsaved changes), **Fill empty cells with 0** (§11), **Select column**, and
@@ -250,13 +258,13 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
   cleared when the score is cleared. The history orders tasks by it (`spec/grading-rules.md` §4).
 - **History** (owner decision, CP3, 2026-11-29): every change to a saved official score is
   recorded with the old and new score, who made it, when, and the reason if the professor gives
-  one (optional, up to 200 characters, in "Reason for changing saved scores (optional)" beside
-  Save, which applies to every changed cell of that save: "Your students see it with each change
-  to a score they already had."). A cell with changes has a small mark in its corner, and
-  **Changes** in its menu and in the cell bar lists them ("Changes to &lt;task&gt; for
-  &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no score&gt;, by &lt;who&gt; on
-  &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for their own scores on Subject
-  Detail. Entering a first score isn't a change.
+  one (optional, up to 200 characters, in "Reason for changing saved scores (optional)" in the
+  status bar, shown only while a saved score is changed, which applies to every changed cell of
+  that save: "Your students see it with each change to a score they already had."). A cell with
+  changes has a small mark in its corner, and **Changes** in its menu and in the bar lists them
+  ("Changes to &lt;task&gt; for &lt;student&gt;", newest first: "&lt;old&gt; → &lt;new or no
+  score&gt;, by &lt;who&gt; on &lt;when&gt;: &lt;reason&gt;"). The student sees the same list for
+  their own scores on Subject Detail. Entering a first score isn't a change.
 - **Someone else changed it:** if a task or score was saved elsewhere after the record loaded
   (another tab), nothing is saved, and that cell is marked, with "This was changed since you opened
   it" in its tooltip and the status bar, and shows the newer value, while the other cells keep what
@@ -323,7 +331,7 @@ opened this. Look at the link again."
 - See or change another professor's classes, tasks or scores.
 - See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6), except a
   score a student includes in a question (§16).
-- Change anything in a class whose grades are finalized, without reopening it (§15).
+- Change anything in a term whose grades are finalized, without reopening it (§15).
 - Write a score in a student-made class.
 - Change a subject's code or name for another professor's classes (a server command does,
   `SPEC.md` §6).
@@ -348,6 +356,17 @@ more. They won't count in the final grade. Nothing is deleted: switch back, and 
 again." (**Keep it as it is** or **Change it**). While tasks are hidden, the Grading card and the
 Final grades tab (§15) say "&lt;n&gt; tasks with scores are hidden and don't count." A new task can
 only be added to a term the class shows.
+
+**While a term is finalized** (T-JM-211), the class's rule and its grading periods can't be changed, and
+the card says so beside them: "Prelim is finalized, so this class's rule can't be changed. Reopen it
+first." and "Prelim is finalized, so the grading periods can't be changed. Reopen it first." Grades are
+worked out from the rule each time they are shown, so another rule would change a finalized grade. The
+class's details, school level, course outcomes, roster and join code still change until every term is
+finalized.
+
+**When the grading periods change,** a term shown again has the status it had, and a term shown for the
+first time is entering scores. So a class with one period under review that becomes Prelim, Midterm and
+Finals has Prelim under review and the other two still to release.
 
 Once the class has official
 scores, saving its grading or its outcomes first asks "Change how this class is graded?" ("It
@@ -398,6 +417,9 @@ Mark criteria as course outcomes in Class settings."
   an absence counts, from 0 to 10.", "Enter how much a late counts, from 0 to 10.", "Enter the
   absences after which a student is asked to consult, from 0 to 100.", "Enter the absences after
   which a student is dropped, from 0 to 100." and "Drop must come after Consult."
+- **While a finalized term has a session** (T-JM-211), none of these settings can be changed, because
+  they change the absences and status on a finalized sheet: "Prelim is finalized, so the attendance
+  settings can't be changed. Reopen it first."
 - **On the class record** (only while attendance is on), each term's sheet has an **Attendance**
   block to the right of the computed columns, as the sheets do: a column per session of that term
   (its date, "Dec 2"), then **Absences** and **Status** for the term. Each session belongs to one
@@ -439,16 +461,18 @@ The record works like a spreadsheet (owner decision, 2026-12-02: faster, but sti
 professor who used the Excel sheets; redesigned with the owner's decisions of 2026-12-03, T-JM-96).
 
 - **Full screen:** the Class record tab opens in full screen: the sidebar, the app's header and
-  footer, the back link, the class's heading and its tabs are hidden, and the toolbar starts with a
-  menu named by the class's code and section that opens the class's Students, Class record and
-  Class settings (unsaved changes are kept, as with the tabs). **Full screen** in the toolbar, or
-  Esc when nothing else is open
-  (below), leaves it; the choice is kept in this browser. Out of full screen the record fills the
-  window below the class's tabs, without the footer.
-- **The layout:** from top to bottom, the toolbar, the cell bar, the sheet, and the status bar with
-  the sheet tabs. Only the sheet scrolls, with the header rows and the name column kept in view; the
-  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line, and
-  messages never show inside a cell.
+  footer, the back link, the class's heading and its tabs are hidden, and the bar has a menu named
+  by the class's code and section that opens the class's Students, Class record and Class settings
+  (unsaved changes are kept, as with the tabs). **Full screen** in the bar, or Esc when nothing
+  else is open (below), leaves it; the choice is kept in this browser. Out of full screen the
+  record fills the window below the class's tabs, without the footer.
+- **The layout:** from top to bottom, the bar, the sheet, and the status bar with the sheet tabs.
+  Only the sheet scrolls, with the header rows and the name column kept in view; the
+  page doesn't scroll. Rows have one height (taller on touch screens), names stay on one line,
+  numbers line up on the right, and messages never show inside a cell. A group's name stays in view
+  while its columns scroll past. Only the rows and columns in view, and a few beyond them, are
+  drawn, so a large class stays fast; screen readers still hear the sheet's full size and each
+  cell's place in it.
 - **Choosing and editing:** a cell is either chosen or being edited, and only the cell being
   edited is a text box. Clicking a cell chooses it; typing replaces what it holds; Enter, F2 or a
   double-click edits what it holds; Esc stops editing without changing it. Enter (down), Shift+Enter
@@ -459,21 +483,44 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   the scores."). Tab and Shift+Tab move along a row and Enter and Shift+Enter down and up a column,
   skipping the computed columns, across the task row, the Number of items row, the scores and the
   attendance marks. Home and End go to the row's first and last cell, Ctrl+Home and Ctrl+End to
-  the sheet's, Page Up and Page Down a screen up or down, and F6 between the toolbar, the cell bar,
-  the sheet and the status bar.
-- **The cell bar**, above the sheet, says where the chosen cell is ("Ana Cruz · Quiz 2 · out of
-  20", "Quiz 2 · Number of items", "Ana Cruz · Dec 2 · P, L or A") and edits its value, and has
-  **Changes** for a score with a history (§5).
-- **The status bar**, below the sheet, has the sheet tabs (each with its count of cells to fix),
+  the sheet's, Page Up and Page Down a screen up or down, and F6 between the bar's buttons, its
+  cell field, the sheet and the status bar, skipping what is hidden.
+- **The bar**, one row above the sheet: the button that hides it (below); in full screen, the
+  class's menu; **Save**, **Discard changes**, **Undo** and **Redo**; where the chosen cell is
+  ("Ana Cruz · Quiz 2 · out of 20", "Quiz 2 · Number of items", "Ana Cruz · Dec 2 · P, L or A")
+  with a field that edits its value, and **Changes** for a score with a history (§5); then **⋯**,
+  **Keyboard shortcuts** (also Ctrl+/, listing every key in this section) and **Full screen**. The
+  **⋯** menu has **Copy**, **Clear**, **Fill down**, **Fill right**, **Select to here** (choose a
+  cell, press it, then choose the block's last cell), and where the Number of items row goes (§5).
+  Buttons without words have their name as a tooltip. On a phone the chosen cell and its field take
+  a second line, and **Discard changes** and **Redo** move into **⋯**.
+- **Hiding the bar** (owner decision, 2026-12-30): **⌃** at the bar's far left hides it, and **⌄**
+  at the same spot, now the sheet's top-left corner beside "Student", shows it again; Ctrl+Shift+F
+  does both, as in Google Sheets. While the bar is hidden, **Save** shows in that corner whenever
+  something is unsaved. The bar shows at first, and the choice is kept in this browser. On a phone
+  only the buttons hide: the chosen cell's line stays, because typing happens there. On a tablet,
+  where that line shares the bar's row, there is no **⌃**.
+- **The status bar**, below the sheet, has the sheet tabs (each with its count of cells to fix, and a
+  lock for a finalized term, "Prelim, finalized" to a screen reader),
   the chosen cell's message or the record's last one, and with more than one score selected their
-  **Count**, **Sum** and **Average** (1 decimal), counting only scores entered.
+  **Count**, **Sum** and **Average** (1 decimal), counting only scores entered. While a saved score
+  is changed, it also has the reason for the change (§5).
+- **A finalized term's sheet** (§15, T-JM-211) is read-only: moving, selecting, copying, sorting and
+  collapsing still work. Typing, pasting, cutting, filling and the **+** columns do nothing there and
+  say "Prelim is finalized. Reopen it to make changes." The other sheets work as always.
+- **A save that holds a change to a term finalized meanwhile** (in another tab, say) saves nothing and
+  keeps what was typed: "Prelim is finalized, so nothing was saved. Discard its changes or reopen it,
+  then save again." That sheet's tab is marked, and **Discard Prelim changes** removes only that term's
+  changes, also from Undo and Redo.
 - **Selecting:** Shift with the arrow keys, Shift-clicking or dragging selects a block. Clicking a
   task's title selects its column, and clicking a student's name selects their row (also Ctrl+Space
   and Shift+Space); Ctrl+A selects every score and mark on the sheet. The chosen cell has a thick
-  border and its row and column are tinted. Each sheet keeps its own selection, by student and
-  task: sorting keeps the chosen cell, and collapsing keeps only what still shows.
+  border, its row is lightly tinted, and its student's name and column heading are tinted more. Each
+  sheet keeps its own selection, by student and task: sorting keeps the chosen cell, and collapsing
+  keeps only what still shows.
 - **Copying:** Ctrl+C (⌘C on a Mac) copies the selection as rows and tabs for Excel or Google
-  Sheets; Delete or Backspace clears its scores and marks.
+  Sheets; Ctrl+X, or **Cut** in a cell's menu or the **⋯** menu, copies it and clears its scores and
+  marks at once, as one undo step; Delete or Backspace only clears them.
 - **Pasting:** a block copied from Excel or Google Sheets fills the scores (or the marks) from the
   chosen cell, one value per task (or session); the **+** columns aren't counted. A block that would
   reach a collapsed group's columns isn't pasted, because a block from a spreadsheet has a value for
@@ -488,35 +535,39 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   and word order ("Dela Cruz, Juan" matches "Juan Dela Cruz"). Rows that match no student, or more
   than one, aren't pasted: "Not pasted, no single student matches: &lt;names&gt;."
 - **Filling:** Ctrl+D fills the selected block down from its top cell; Ctrl+R fills it right from
-  its left cell, as pasting does across the **+** and collapsed columns.
+  its left cell, as pasting does across the **+** and collapsed columns. Dragging the small square at
+  the selection's bottom-right corner down or right does the same, repeating the selection's values;
+  it never counts up. The square isn't shown on touch screens, or on cells that can't be changed.
+- **Finding a student:** Ctrl+F, or **Find a student** in the **⋯** menu, opens a field over the
+  sheet. It goes to the first student whose name has what's typed, ignoring capitals and accents;
+  Enter goes to the next and Shift+Enter to the one before, with "2 of 3" beside it, or "No student
+  matches." Esc closes it, with that student's cell chosen in the same column as before.
+- **Dragging past the edge** of the sheet, to select a block or to fill, scrolls it that way, faster
+  the further out.
 - **Undo and redo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, step through the unsaved changes, one
   entered cell, paste, fill, new or deleted task or session, or task's details at a time. Saving or
   discarding clears them. In a field outside the sheet (the reason, the task form), the keys undo
   that field's own typing only.
-- **The toolbar**, one row: **Save** with the reason beside it (on narrow screens, on a line of
-  its own while a saved score is changed), **Discard changes**, **Undo**, **Redo**, the cell tools
-  (**Copy**, **Clear**, **Fill down**, **Fill right**, and **Select to here**: choose a cell, press
-  it, then choose the block's last cell; on narrow screens one **Cell tools** menu), **Keyboard
-  shortcuts** (also Ctrl+/, listing every key in this section), **View** (Number of items above or
-  below the task names, §5) and **Full screen**. The buttons after Save are icons, each with its
-  name as a tooltip.
-- **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10
-  or the Menu key from the keyboard) opens its menu: a task's (§5), a session's (§10), a group's
-  and the computed columns' (collapsing, below), and the name's, the term grade's and Absences'
-  (sorting, below). A cell's menu has **Copy**, **Paste**, **Clear**, **Fill down**, **Fill right**
-  and, for a score with a history, **Changes**.
-- **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the cell
-  bar's field, or the chosen cell again, edits it in the cell bar, and **Done** or the keyboard's
-  Enter keeps it and moves down. For a mark the cell bar has **P**, **L**, **A** and **Clear**.
+- **Menus:** each heading's ▾, right-clicking it, or long-pressing it on a touch screen (Shift+F10,
+  the Menu key or Alt+Down from the keyboard) opens its menu: a task's (§5), a session's (§10), a
+  group's and the computed columns' (collapsing, below), and the name's, the term grade's and
+  Absences' (sorting, below). A cell's menu has **Cut**, **Copy**, **Paste**, **Clear**, **Fill down**,
+  **Fill right** and, for a score with a history, **Changes**.
+- **Touch screens:** tapping a cell chooses it without opening the keyboard; tapping the bar's
+  field, or the chosen cell again, edits it in the bar, and **Done** or the keyboard's Enter keeps
+  it and moves down. For a mark the bar has **P**, **L**, **A** and **Clear** in the field's place.
   One finger scrolls the sheet; **Select to here** selects a block.
 - **Fill empty cells with 0** (a task's menu) puts 0 in that task's empty cells, as unsaved
   changes. When the rule already counts empty tasks as zero, the menu says so: "This rule already
   counts empty tasks as 0."
 - **The + column** at the end of each leaf criterion's group adds the group's next task, named in
   its tooltip ("Add TLA.4"): the title continues the number at the end of the group's last task
-  (TLA.3 → TLA.4, Quiz 2 → Quiz 3), a title with no number gets " 2", and the first task of an
-  empty group is "&lt;criterion&gt; 1". Its Number of items cell is chosen, holding the group's
-  last maximum (empty for the first task); Enter then moves to the first student's score.
+  (TLA.3 → TLA.4, Quiz 2 → Quiz 3), past every number the term already uses: with TLA.1 to TLA.4 in
+  CO1 and TLA.5 to TLA.8 in CO2, both offer TLA.9. A title with no number gets " 2". The first task
+  of an empty group continues from the groups whose criterion has the same name, or is
+  "&lt;criterion&gt; 1" when none has a task. Adding or deleting a task never renames another. Its
+  Number of items cell is chosen, holding the group's last maximum (empty for the first task); Enter
+  then moves to the first student's score.
 - **The + column** at the end of a term's attendance dates adds today's session ("Add today,
   &lt;date&gt;") while the class has none today (in Manila); otherwise the next meeting's ("Add the
   next meeting, &lt;date&gt;"): the first date after the latest session that falls on a weekday the
@@ -525,16 +576,20 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 - **A new date column** starts with every student present, so only lates and absences are typed.
 - **Collapsing:** a group's menu and the computed columns' menu collapse their columns to one
   narrow column and back; kept in this browser.
+- **Column widths:** dragging the right edge of a task's heading, or of the name column, changes its
+  width, and double-clicking the edge fits it to its name. **Fit to name** and **Reset width** in the
+  heading's menu do it without dragging. Kept in this browser; copying, pasting and saving don't
+  depend on it.
 - **Sorting:** the menus of the name, term grade and Absences headings (on the Summary sheet, the
   name, each term grade, the final grade and Absences) sort the rows once, A to Z or Z to A, lowest
   or highest first. The rows keep that order while scores change, until the professor sorts again
   or the record is opened again (by name at first); a new student goes last. Each sheet has its own
   order. It changes only the order shown.
-- **Colours:** each criterion's group heading is tinted in its rule colour, with a bar in that
-  colour over its tasks' headings; student rows are banded; the computed columns are on a grey
-  tint and the attendance block on a green one. An unsaved cell has a mark in its corner, a refused
-  one is on the warning tint with a mark in the destructive colour, and a deleted task or session is
-  struck through. Colour is never the only sign: each has its words for screen readers.
+- **Colours:** cells are white, with thin lines between them; headings and names are on light grey,
+  and the computed columns on a fainter one. Each criterion's group heading has a line under it in
+  its rule colour. The Summary sheet looks the same. An unsaved cell has a mark in its corner, a
+  refused one is on the warning tint with a mark in the destructive colour, and a deleted task or
+  session is struck through. Colour is never the only sign: each has its words for screen readers.
 - **Highlighting:** a term grade or final grade below the rule's passing grade shows on the warning
   colour's tint with "Below passing" in its name for screen readers; Consult shows on that tint and
   Drop on the destructive colour, beside their words.
@@ -543,8 +598,8 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   browser's Back button) with unsaved changes asks first: "Leave without saving?" ("Your &lt;n&gt;
   unsaved changes in this class record will be lost.", **Stay** or **Leave**). Closing or
   reloading the tab asks too (the browser's own question).
-- **Esc** closes an open menu; otherwise stops editing; otherwise shrinks a block to its chosen
-  cell; otherwise leaves full screen.
+- **Esc** closes an open menu or Find a student; otherwise stops editing; otherwise shrinks a block
+  to its chosen cell; otherwise leaves full screen.
 
 ## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
 
@@ -583,13 +638,15 @@ follows F23's empty-state and "couldn't load" pattern, with the wording in §2 t
 ## 14. Not in this version
 
 - importing a whole school's records at once (`SPEC.md` §8)
-- notifying students or parents when scores are posted (`SPEC.md` §8)
+- notifying students or parents as soon as scores are posted (`SPEC.md` §2). A parent can get one
+  email a week (`spec/roles/parent.md` §8)
 - several professors on one class
 
-## 15. Final grades — `[BUILT]` (T-JM-120)
+## 15. Final grades — `[BUILT]` (T-JM-120, T-JM-211)
 
-A class's grades have one of three statuses, and only its professor moves them, on the **Final
-grades** tab (`?tab=grades`). Dates never move them.
+Each term's grades have one of three statuses, and only the class's professor moves them, on the **Final
+grades** tab (`?tab=grades`). Dates never move them. Terms move on their own, in any order (owner
+decision, 2026-12-31).
 
 ```
 Entering scores ──[Release for review]──▶ Under review ──[Finalize]──▶ Finalized
@@ -597,37 +654,71 @@ Entering scores ──[Release for review]──▶ Under review ──[Finalize
                                               └──────[Reopen]────────────┘
 ```
 
-- **The tab** shows the status and its dates, the scores still missing (each task with how many
-  students have no official score), the one next action, the students' questions (§16), and the
-  history of every move: from, to, who, when, and the reason.
-- **Release for review** lets the students check their final grades before they are final (F27). It
-  is for the whole class at once.
-  - Hidden tasks (§8) are a warning, not a block: "3 tasks with scores are hidden and won't count.
-    Release anyway?" (T-JM-164)
+**The class as a whole** follows its terms. Nobody sets it, and the final grade needs no step of its own:
+
+| Its terms | The class | The final grade |
+| --- | --- | --- |
+| At least one is entering scores | Entering scores | not final |
+| All are released, and at least one isn't finalized | Under review | under review |
+| All are finalized | Finalized | final |
+
+A class with one period has one term, so its term is the class, and no term is named.
+
+- **The tab** says "The final grade is the average of these terms. It's final once every term is." Then
+  it has a card for each term: its status and dates, its scores still missing (each task with how many
+  students have no official score), and its one next action. Below are the students' questions (§16)
+  and the history of every move: the term, from, to, who, when, and the reason.
+- **Release Finals for review** lets the students check that term's grade before it is final (F27).
+  - Hidden tasks (§8) are a warning, not a block, in the dialog that releases the last term: "3 tasks
+    with scores are hidden and won't count. Release anyway?" (T-JM-164)
   - Missing scores are a warning, not a block: "4 students have no score for Finals Exam. Release
     anyway?"
+  - A term with no official score at all: "Midterm has no official scores, so it won't count in the
+    final grade. Release anyway?" Under a rule that counts empty tasks as 0, its tasks count as 0, so
+    the missing scores are listed instead.
   - **Review until** (optional) is a date, today or later ("Choose today or a later date."). Students
     see it; nothing happens by itself when it passes.
-  - The dialog says what changes: "Your students will see their final grade instead of their expected
-    grade, and their sandbox for this subject closes. You can still change scores, but you can't go
-    back to entering scores."
-- **Under review**, the professor can still change everything: tasks, official scores, attendance,
-  the roster and the settings. Students see each change to a score they already had (§5).
-- **Finalize** can be done before the review date. It asks "This locks the final grades of &lt;code&gt;
+  - The dialog says what changes: "Your students will see their official Midterm grade instead of their
+    expected one, and their sandbox for Midterm closes. You can still change scores, but you can't go
+    back to entering scores." With one period: "Your students will see their final grade instead of
+    their expected grade, and their sandbox for this subject closes. You can still change scores, but
+    you can't go back to entering scores."
+- **Under review**, the professor can still change everything in the term. Students see each change to a
+  score they already had (§5).
+- **Finalize Midterm** can be done before the review date. It asks "This locks the Midterm grades of
+  &lt;code&gt; &lt;section&gt;. Students see them as final." On the last term it adds "Every term is then
+  final, so the final grade is too." With one period: "This locks the final grades of &lt;code&gt;
   &lt;section&gt;. Students see them as final."
-- **Finalized:** nothing in the class can be changed through the app: its details, settings, rule,
-  roster, join code, tasks, official scores and attendance. The class record opens read-only; moving,
-  selecting and copying still work. A student can't join it: "The grades of this class are finalized,
-  so it can't be joined." A refused change says "The grades of this class are finalized. Reopen them
-  to make changes.", and a record save refused this way keeps what was typed.
-- **Its rule** can't be edited or deleted while a finalized class uses it, because other classes may
-  share it: "A finalized class uses this rule. Duplicate it to make changes."
-- **Reopen** puts a finalized class back under review. It needs a **reason** (up to 200 characters),
-  which its students see with the date.
-- **Questions first** (owner decision, 2026-12-23): releasing and finalizing are refused while a
-  question isn't acknowledged (§16): "Acknowledge 2 questions from your students first."
+- **What a finalized term locks:**
+
+| Locked | When |
+| --- | --- |
+| A term's tasks, official scores, sessions and marks | That term is finalized |
+| The class's rule: choosing another, and editing or deleting the rule itself | Any term is finalized |
+| The grading periods | Any term is finalized |
+| The attendance settings | A finalized term has a session |
+| Deleting the class | Any term is finalized |
+| Details, course outcomes, school level, roster, invitations, join code, joining | Every term is finalized |
+
+- **What a refused change says:** "Prelim is finalized. Reopen it to make changes." or "Prelim and
+  Midterm are finalized. Reopen them to make changes."; deleting the class, "Prelim is finalized, so
+  this class can't be deleted. Reopen it first."; the settings, §8 and §10. Once every term is
+  finalized, or with one period, "The grades of this class are finalized. Reopen them to make changes."
+  A student can't join the class then: "The grades of this class are finalized, so it can't be joined."
+- **The class record** opens a finalized term's sheet read-only (§11).
+- **Its rule** can't be edited or deleted while a class with a finalized term uses it, because other
+  classes may share it: "A finalized class uses this rule. Duplicate it to make changes."
+- **Reopen Prelim** puts a finalized term back under review, for every student. It needs a **reason**
+  (up to 200 characters), which its students see with the date. The dialog says "The whole class sees
+  the reason, so don't name a student."
+- **Questions first** (owner decision, 2026-12-23): releasing and finalizing a term are refused while a
+  question about one of its tasks isn't acknowledged (§16): "Acknowledge 2 questions from your students
+  first."
+- **Unsaved changes** in the class record are counted for the term the dialog is about.
 - If the status moved elsewhere (another tab), the action is refused: "This class's grades have
   already moved on.", and the tab shows it as it is now.
+- **A late student** can join until every term is finalized. To give them scores in a finalized term,
+  the professor reopens it.
 
 Submitting grades to the registrar happens outside CompUGrade (T-JM-35).
 
@@ -647,6 +738,6 @@ questions aren't acknowledged.
   entered in the class record as always; the student sees it in their score changes (§5).
 - **In the class record**, the cell of a score with a question not yet acknowledged is marked, with
   words in its tooltip.
-- **Finalizing** with acknowledged questions that have no reply says so first: "2 questions have no
-  reply yet. They will be closed." Once finalized, a question can't be answered unless the class is
-  reopened.
+- **Finalizing** a term with acknowledged questions about its tasks that have no reply says so first: "2
+  questions have no reply yet. They will be closed." Once the term is finalized, they can't be answered
+  unless it is reopened.

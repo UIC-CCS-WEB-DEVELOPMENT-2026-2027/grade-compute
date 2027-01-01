@@ -19,8 +19,8 @@ The format is in [`README.md`](README.md), and how to write a task in
 - **Expected result** is for the reviewer only. The panel never shows it.
 - A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
   those roles are added.
-- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117). Their
-  numbers aren't used again.
+- QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117), and QA-42 with
+  the notification switches (T-JM-192). Their numbers aren't used again.
 
 ## QA-1 · Create your student account
 
@@ -29,17 +29,17 @@ The format is in [`README.md`](README.md), and how to write a task in
 
 ### Goal
 
-You can sign in to CompUGrade as a student with your QA student email (yourlastname.student@qa.test) and a password you chose. Use a made-up full name, not your real one.
+You can sign in to CompUGrade as a student with your QA student email (yourlastname.student@qa.test) and a password you chose. Use a made-up full name, not your real one. The made-up student is 18 or older.
 
 ### Steps
 
 1. Open the test site.
-2. Register a new account as a student, with your QA student email, a made-up full name and a password of your own.
+2. Register a new account as a student who is 18 or older, with your QA student email, a made-up full name and a password of your own. Read what you're asked to agree to first.
 3. Sign out, then sign in again with the same email and password.
 
 ### Expected result (reviewer only)
 
-The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The account exists with role student and status active, and belongs to the tester (`qa:report` lists it). Signing in works; a wrong password says "The email or password is incorrect." The new account's section is "New Student". Registering also asks "How should your screens look?": the tasks are written for Standard, which is already chosen. Simple works too (QA-58 to QA-61 use it), and Settings' Display switches back. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. It also asks "How old are you?" ("Choose one." when it's left out) and for the box "I have read the Privacy Notice and agree to it." ("Read the Privacy Notice and tick this box to continue."); the notice opens in a new tab, so nothing typed is lost. A student who chose Under 18 waits for a parent's agreement instead (QA-71): with a qa.test account that needs a reset to `start`.
 
 ## QA-2 · Complete your student details
 
@@ -359,7 +359,7 @@ Your professor account teaches QA203 Web Development, section BSIT-2A, this seme
 
 ### Expected result (reviewer only)
 
-The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The professor account is active as soon as it registers, and opens on its own classes. New class lists only their own rules, so Web Lab Rule comes first. The class is a professor's class, verified, 3 units, with an 8-character code shown with Copy on its Students tab; the class list shows it with "1 student" once the student joins. Finding the class with the code (any case) shows QA203 Web Development, the professor's name, BSIT-2A, this semester and Web Lab Rule, and asks "Do you already track this class yourself?", because the student has subjects of their own (QA201, QA202 and QA204): "Yes, another one" or "No, just join". With "No, just join" the student joins with Join class, and their own subjects stay as they were. ("Yes, another one" would merge a subject into QA203; if the tester chose it, that subject is gone and the later tasks need a reset.) The record opens in full screen (no sidebar or class heading; a menu named "QA203 · BSIT-2A" opens the class's parts). Each criterion's group ends with a narrow + column, whose tooltip names the task it adds ("Add Labs 1", "Add Exam 1"); its Number of items cell is chosen, and the title is typed over in its heading. The tasks and the scores are saved together by the record's one Save ("Save <n> changes", then "Saved."), whether in one save or two; first scores aren't changes, so no cell gets the mark for changes. The student's QA203 shows this semester above its title; both scores are official and locked; the official Prelim grade is 82.8 (Labs 84%, Exam 81%), 83 on the gauge and 82.8 in the list of subjects, Passing. Web Lab Rule says "Your professor's rule. Duplicate it to make your own version." to the student, who can't edit it. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A professor isn't asked their age, only to agree to the Privacy Notice.
 
 ## QA-17 · A second section
 
@@ -447,7 +447,7 @@ Your professor corrected your Lab 1 score in QA203 BSIT-2A from 42 to 45, with t
 
 ### Expected result (reviewer only)
 
-The reason is typed beside Save in the toolbar ("Reason (optional)"; its name is "Reason for changing saved scores (optional)", up to 200 characters) before saving ("Save 1 change"); the save says "Saved." in the status bar under the sheet. Lab 1's cell then has a small mark in its corner; with it chosen, the cell bar (and the cell's right-click menu) offers "Changes (1)", which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
+The reason is typed in the status bar under the sheet, in a field that shows once a saved score is changed ("Reason (optional)"; its name is "Reason for changing saved scores (optional)", up to 200 characters), before saving ("Save 1 change", in the bar above the sheet); the save says "Saved." in the status bar. Lab 1's cell then has a small mark in its corner; with it chosen, the bar above the sheet (and the cell's right-click menu) offers "Changes (1)", which lists "Changes to Lab 1 for <student>", newest first: "42 → 45, by <professor> on <date and time>: Rechecked against the rubric". The student's QA203 shows one change under "Official score changes": Lab 1, 42 → 45, by the professor, with the Manila date and time and the reason. Lab 1 stays official and locked at 45; its first score time is kept, so the history keeps its order. QA203's official Prelim grade becomes 86.4 (Labs 90%, Exam 81%).
 
 ## QA-21 · Fix a section's details
 
@@ -532,7 +532,7 @@ QA203 BSIT-2A now has its whole class: 40 more students the school added, from A
 
 ### Expected result (reviewer only)
 
-The owner ran qa:roster for this tester first (docs/qa/SETUP.md §8); without it the class has only the tester's student, and the tester skips the task. The Prelim sheet lists 41 students by name, the tester's among them, with Lab 1 (50 items) under Labs and Prelim Exam (100) under Exam, each criterion's tasks followed by a narrow + column. The record opens in full screen; its sheet tabs (Prelim, Midterm, Finals, Summary) are at the bottom, and only the sheet scrolls, with the names and the header rows kept in view. Juan Dela Cruz has Lab 1 25 and Prelim Exam 40: 50 and 40 in the computed columns, Labs 50, Exam 40, and a Prelim grade of 46 (50 × 60% + 40 × 40%). Kristine Mendoza and Jerome Valdez have no Lab 1 score and Marco Morales no Prelim Exam score: their grade counts only the other criterion. Under "Official grades only.", the Prelim grade's footer shows Passed 11, Failed 30, Pass rate 26.8% (the tester's student, 86.4, passes). With no course outcomes yet the footer says "No course outcomes yet. Mark criteria as course outcomes in Class settings." where the Attainment row would be. "Below the task names", under View in the toolbar, moves the Number of items row under the task row, and the choice stays in that browser. Selecting cells shows their Count, Sum and Average in the status bar. The Summary sheet shows each student's Prelim, Midterm and Finals grades and Final grade: Juan 46, —, —, 46; the tester's student 86.4, 91.6, —, 89 (the made-up students have no Midterm scores); its footer: Prelim 11 passed, 30 failed, 26.8%; Midterm 1, 0, 100%; Finals "no grades yet"; Final grade 11, 30, 26.8%. Save stays "Save 0 changes", disabled: nothing changed.
+The owner ran qa:roster for this tester first (docs/qa/SETUP.md §8); without it the class has only the tester's student, and the tester skips the task. The Prelim sheet lists 41 students by name, the tester's among them, with Lab 1 (50 items) under Labs and Prelim Exam (100) under Exam, each criterion's tasks followed by a narrow + column. The record opens in full screen; its sheet tabs (Prelim, Midterm, Finals, Summary) are at the bottom, and only the sheet scrolls, with the names and the header rows kept in view. Juan Dela Cruz has Lab 1 25 and Prelim Exam 40: 50 and 40 in the computed columns, Labs 50, Exam 40, and a Prelim grade of 46 (50 × 60% + 40 × 40%). Kristine Mendoza and Jerome Valdez have no Lab 1 score and Marco Morales no Prelim Exam score: their grade counts only the other criterion. Under "Official grades only.", the Prelim grade's footer shows Passed 11, Failed 30, Pass rate 26.8% (the tester's student, 86.4, passes). With no course outcomes yet the footer says "No course outcomes yet. Mark criteria as course outcomes in Class settings." where the Attainment row would be. "Below the task names", under Number of items in the bar's ⋯ menu, moves the Number of items row under the task row, and the choice stays in that browser. Selecting cells shows their Count, Sum and Average in the status bar. The Summary sheet shows each student's Prelim, Midterm and Finals grades and Final grade: Juan 46, —, —, 46; the tester's student 86.4, 91.6, —, 89 (the made-up students have no Midterm scores); its footer: Prelim 11 passed, 30 failed, 26.8%; Midterm 1, 0, 100%; Finals "no grades yet"; Final grade 11, 30, 26.8%. Save stays "Save 0 changes", disabled: nothing changed.
 
 ## QA-25 · Second thoughts
 
@@ -576,7 +576,7 @@ Without saving anything, you tried what makes QA203 BSIT-2A's record quicker to 
 
 ### Expected result (reviewer only)
 
-The owner ran qa:roster for this tester (docs/qa/SETUP.md §8), so the class has 41 students. The + column after Lab 2 ("Add Lab 3" in its tooltip; Lab 2 is the group's last task) adds Lab 3 with Lab 2's 50 items already in its Number of items cell, which is chosen; typing 10 replaces it, and Enter then moves to the first student's score. A cell is chosen first and typed into second: typing replaces it, Enter, F2 or a double-click edits it, Esc goes back. Ctrl+D (or Fill down, in the cell tools) fills the selected column with 8: Save reads "Save 42 changes" (the task and 41 scores). Ctrl+Z (or Undo) leaves only the first 8 ("Save 2 changes"), one step per entered cell or fill, never per key; Ctrl+Y or Ctrl+Shift+Z (or Redo) puts the fill back. Ctrl+C (or Copy) puts five lines of 8 on the clipboard, which paste into a spreadsheet as five rows. Pasting the two rows onto a name sets Juan Dela Cruz's Lab 3 to 6 and says "Not pasted, no single student matches: Someone Else." Hiding Labs (from its heading's menu) leaves one narrow column ("Show the Labs columns"), kept in that browser; a block pasted or filled across it is refused: "This block reaches the hidden Labs columns. Show them first, then paste again, so each value lands on its own task." Sorting the Midterm grade lowest first (its heading's menu) puts Juan first at 60 (Labs: Lab 3 alone, 60%), shown in the warning colour with "Below passing" for screen readers, then the 39 others at 80, then the tester's student at 87.4 (Labs the mean of 94 and 80, 87; Exam 88); the rows then stay in that order while scores change, and highest first reverses it. Closing or reloading the tab before discarding asks first (the browser's own question). Discard changes asks "Discard 42 unsaved changes?" and puts every cell back; nothing was saved.
+The owner ran qa:roster for this tester (docs/qa/SETUP.md §8), so the class has 41 students. The + column after Lab 2 ("Add Lab 3" in its tooltip; Lab 2 is the group's last task) adds Lab 3 with Lab 2's 50 items already in its Number of items cell, which is chosen; typing 10 replaces it, and Enter then moves to the first student's score. A cell is chosen first and typed into second: typing replaces it, Enter, F2 or a double-click edits it, Esc goes back. Ctrl+D (or Fill down, in the bar's ⋯ menu, or dragging the small square at the first 8's corner down to the last student) fills the column with 8: Save reads "Save 42 changes" (the task and 41 scores). Ctrl+Z (or Undo) leaves only the first 8 ("Save 2 changes"), one step per entered cell or fill, never per key; Ctrl+Y or Ctrl+Shift+Z (or Redo) puts the fill back. Ctrl+C (or Copy) puts five lines of 8 on the clipboard, which paste into a spreadsheet as five rows. Pasting the two rows onto a name puts Juan Dela Cruz's 6 in Lab 2, because a row pasted by name fills from the term's first task, and says "Not pasted, no single student matches: Someone Else."; Save then reads "Save 43 changes". Hiding Labs (from its heading's menu) leaves one narrow column ("Show the Labs columns"), kept in that browser; a block pasted or filled across it is refused: "This block reaches the hidden Labs columns. Show them first, then paste again, so each value lands on its own task." Sorting the Midterm grade lowest first (its heading's menu) puts Juan first at 46 (Labs: the mean of Lab 2's 12% and Lab 3's 80%), shown in the warning colour with "Below passing" for screen readers, then the 39 others at 80, then the tester's student at 87.4 (Labs the mean of 94 and 80, 87; Exam 88); the rows then stay in that order while scores change, and highest first reverses it. Closing or reloading the tab before discarding asks first (the browser's own question). Discard changes asks "Discard 43 unsaved changes?" and puts every cell back; nothing was saved.
 
 ## QA-27 · Tidy up the Midterm
 
@@ -597,7 +597,7 @@ In QA203 BSIT-2A's Midterm you renamed Lab 2 to "Lab 2 · Forms" with the descri
 
 ### Expected result (reviewer only)
 
-Nothing is sent until Save. Edit details opens the task form (Task name, Description (optional), Maximum score); its Done puts the new name and description on the sheet as one unsaved change, and Lab 2's heading reads "Lab 2 · Forms". Delete task asks "Delete Midterm Exam?" ("Its 1 official scores in QA203 BSIT-2A will be deleted too when you save.", Keep it or Delete task); the task stays on the sheet, struck through, "(deleted when you save)" for screen readers and in the cell bar, its cells read only, and left out of the computed columns: the student's Midterm grade becomes 94 (Lab 2 alone, 47/50). Save reads "Save 2 changes". Ctrl+Z (or Undo) brings the Midterm Exam back ("Save 1 change", the grade 91.6 again); Ctrl+Y (or Redo) marks it again; its own menu also offers Restore task. Discard changes asks "Discard 2 unsaved changes?" and puts both back: Lab 2 keeps its name, the Midterm Exam its 88, and "Save 0 changes" is disabled. The student sees no change.
+Nothing is sent until Save. Edit details opens the task form (Task name, Description (optional), Maximum score); its Done puts the new name and description on the sheet as one unsaved change, and Lab 2's heading reads "Lab 2 · Forms". Delete task asks "Delete Midterm Exam?" ("Its 1 official scores in QA203 BSIT-2A will be deleted too when you save.", Keep it or Delete task); the task stays on the sheet, struck through, "(deleted when you save)" for screen readers and "deleted when you save" in the bar when one of its cells is chosen, its cells read only, and left out of the computed columns: the student's Midterm grade becomes 94 (Lab 2 alone, 47/50). Save reads "Save 2 changes". Ctrl+Z (or Undo) brings the Midterm Exam back ("Save 1 change", the grade 91.6 again); Ctrl+Y (or Redo) marks it again; its own menu also offers Restore task. Discard changes asks "Discard 2 unsaved changes?" and puts both back: Lab 2 keeps its name, the Midterm Exam its 88, and "Save 0 changes" is disabled. The student sees no change.
 
 ## QA-28 · The Midterm on your phone
 
@@ -617,7 +617,7 @@ On your phone, you looked at QA203 BSIT-2A's Midterm, changed your student's Mid
 
 ### Expected result (reviewer only)
 
-The class record opens in full screen on the phone: no sidebar, app header, back link or class heading, a menu named "QA203" for the class's parts, and the sheet tabs at the bottom; nothing scrolls sideways but the sheet. A first tap on a cell chooses it without opening the keyboard; tapping it again (or the cell bar's field) edits it in the cell bar, which reads "<student> · Midterm Exam · out of 100", above the keyboard; Done (or the keyboard's Enter) keeps 90 and moves down. The Midterm grade becomes 92.4 (Labs 94% × 60% + Exam 90% × 40%) at once, and the reason field shows on its own line because a saved score changed. Save shows its count, 1. Discard changes, in the cell tools on a phone, asks "Discard 1 unsaved change?" and puts 88 back (91.6). With the 40 made-up students (qa:roster), the sheet shows about 4 students at a time on a 667px-tall phone, because the college rule's headings take five rows.
+The class record opens in full screen on the phone: no sidebar, app header, back link or class heading, a menu named "QA203" for the class's parts, and the sheet tabs at the bottom; nothing scrolls sideways but the sheet. A first tap on a cell chooses it without opening the keyboard; tapping it again (or the field in the bar) edits it in the bar at the top, whose second row reads "<student> · Midterm Exam · out of 100" (cut short when it doesn't fit); Done (or the keyboard's Enter) keeps 90 and moves down. The Midterm grade becomes 92.4 (Labs 94% × 60% + Exam 90% × 40%) at once, and the reason field shows on its own line under the sheet tabs because a saved score changed. Save shows its count, 1. Discard changes, in the bar's ⋯ menu on a phone, asks "Discard 1 unsaved change?" and puts 88 back (91.6). With the 40 made-up students (qa:roster), the sheet shows about 8 students at a time on a 667px-tall phone, 7 while the reason field shows.
 
 ## QA-29 · Course outcomes
 
@@ -796,7 +796,7 @@ One guardian detail: Rosa Villanueva, Mother, the tester's parent email in lower
 
 ### Goal
 
-Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Each of your accounts shows the link.
+Your parent account, registered as Rosa Villanueva, is linked to your student account as Mother, because your student agreed to it. Your parent can see your grades, and gets no emails about them. Each of your accounts shows the link.
 
 ### Parts
 
@@ -807,13 +807,13 @@ Your parent account, registered as Rosa Villanueva, is linked to your student ac
 ### Steps
 
 1. Register your parent account as Rosa Villanueva with your QA parent email.
-2. As your parent, ask to be linked to your student as Mother. There are two ways: a link code from the student, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
-3. If your student is asked to allow the request, allow it.
+2. As your parent, ask to be linked to your student as Mother. There are two ways: a link your student makes, which also has a QR code and a code to type, or the guardian details the student gave. Choose one, and get what it asks for from your student account.
+3. If your student is asked to allow the request, allow it. When you're asked what your parent can get, choose the answer without emails.
 4. Check the link as your student and as your parent.
 
 ### Expected result (reviewer only)
 
-The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). A link code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too.
+The parent chose one of two ways and was asked only for its fields besides Relationship: Link code; or Guardian details (Student number, Your full name and Your email). The student makes the link in Settings, Account, Parents and guardians ("Create a link"): it shows once, as a QR code, a link and a code. Opened signed out, it shows Create Account with Parent chosen; once the parent is signed in, Students opens with the code filled in and only Relationship left to type. The code links at once ("Linked. You can now follow this student's official grades.") and stops working. Guardian details say "Request sent. The student will check it."; the parent sees "Student number" with the number they typed and "Waiting for the student to confirm" until the student's Allow, which links them. Until then the student's Dashboard and My Subjects show the request too, with Review. Before the link is made, or before Allow, the student is asked "What can this parent get?", with nothing chosen: "Grades, and a weekly email when there are new scores" or "Grades only" ("Choose what this parent can get." without an answer). With "Grades only" the parent isn't told about any emails, and the student's Weekly email switch beside the parent is off. A wrong or used code says "This code isn't valid. Ask the student for a new one."; details that don't match the student's say "These details don't match a student's guardian details. Ask the student to check their Settings."; a second request says "You're already linked to this student, or waiting for them to confirm." In the end: one parent link, its method the way the parent chose, status approved, decided by the student. The student sees the parent as "Linked"; the parent sees the student, with the student's section, instead of "No linked students yet". The parent sees only official subjects: QA201 and QA202 are the student's own, so they don't appear to the parent. Registering asks for the email first. A qa.test email gets no code: asking for one goes straight on, with "✓ Confirmed", and leaving it for later counts as confirmed too. A parent isn't asked their age, only to agree to the Privacy Notice.
 
 ## QA-40 · Keep your account safe
 
@@ -835,26 +835,6 @@ Your student account has a new password of your choosing, and it is signed in on
 ### Expected result (reviewer only)
 
 The password change needs the current password ("The current password is incorrect." otherwise) and the password rules. Afterwards the other browser is signed out and returns to the sign-in page on its next action; the sessions list shows only the current one. The old password no longer works.
-
-## QA-42 · Choose what CompUGrade tells you
-
-- Roles: student
-- Starts from: parent-link
-
-### Goal
-
-Your student account sends you no email notifications, but still tells you about new grades.
-
-### Steps
-
-1. Sign in as your student.
-2. Find your notification choices.
-3. Turn email notifications off and keep grade notifications on.
-4. Leave and come back to check that they were kept.
-
-### Expected result (reviewer only)
-
-The profile has email notifications off and grade notifications on, saved at once without a separate save. The other toggle keeps its value.
 
 ## QA-43 · Finals quizzes and activities
 
@@ -981,7 +961,7 @@ Your parent account, linked to your student as Mother, sees the same official QA
 
 ### Expected result (reviewer only)
 
-The parent sees one card for the student (their section, "your mother") with this semester's official subjects: only QA203 Web Development, final grade 89% (the mean of 86.4 and 91.6), Passing. QA201 and QA202 are the student's own subjects and don't appear. The student's subjects list says the same, with "Prof. <professor's name> · BSIT-2A". QA203's grades, read-only: Prelim grade 86.4% (Labs 90%: Lab 1 45 / 50; Exam 81%: Prelim Exam 81 / 100), Midterm grade 91.6% (Lab 2 47 / 50, Midterm Exam 88 / 100), Finals "—" with "No grades yet" and "No tasks yet." under Labs 60% and Exam 40%; Final grade 89%. Nothing can be typed or changed, and no self-reported score, custom task, target or plan shows. The professor's roster shows the same 86.4 and 91.6.
+The parent sees one card for the student (their section, "your mother") with this semester's official subjects: only QA203 Web Development, 89% (the mean of 86.4 and 91.6), "Grade so far", Passing. Under them, "New scores" lists the scores entered in the last 14 days, at most five; with older scores only, it doesn't show. QA201 and QA202 are the student's own subjects and don't appear. The student's subjects list says the same, with "Prof. <professor's name> · BSIT-2A". QA203's grades, read-only: Prelim grade 86.4% (Labs 90%: Lab 1 45 / 50; Exam 81%: Prelim Exam 81 / 100), Midterm grade 91.6% (Lab 2 47 / 50, Midterm Exam 88 / 100), Finals "—" with "No grades yet" and "No tasks yet." under Labs 60% and Exam 40%; "Grade so far" 89%, which "can still change". Nothing can be typed or changed, and no self-reported score, custom task, target or plan shows. The professor's roster shows the same 86.4 and 91.6.
 
 ## QA-50 · Keep a copy of your records
 
@@ -1106,24 +1086,25 @@ Every professor's task has a menu with "Ask about this score"; QA201's and QA202
 
 ### Goal
 
-Your professor let the class check QA203's final grades, with a date one week from today to check them by. Your student knows their final grade as it stands, which score to check, and what the final grade would be with their own score.
+Your professor made QA203's Prelim and Midterm grades final, and let the class check the Finals, with a date one week from today to check them by. Your student knows their final grade as it stands, which score to check, and what their Finals grade would be with their own score.
 
 ### Parts
 
-1. As your professor: put QA203 BSIT-2A's grades up for your students to check, until one week from today. Don't make them final yet.
+1. As your professor: make QA203 BSIT-2A's Prelim and Midterm grades final, then put the Finals up for your students to check, until one week from today. Don't make the Finals final yet.
 2. As your student: read your final grade in QA203, find the score that differs from yours, and what it changes.
 
 ### Steps
 
-1. As your professor, open QA203 BSIT-2A and find where its final grades stand.
-2. Let your students check them, with the date one week from today.
-3. As your student, open QA203 and read its final grade and the date to check it by.
-4. Find which score differs from the one you entered, and what your final grade would be with yours.
-5. Try to plan a target for QA203.
+1. As your professor, open QA203 BSIT-2A and find where its grades stand.
+2. For the Prelim, then the Midterm, let your students check the grades, then make them final.
+3. Let your students check the Finals, with the date one week from today.
+4. As your student, open QA203 and read its final grade, and the date to check the Finals by.
+5. Find which score differs from the one you entered, and what your Finals grade would be with yours.
+6. Try to plan a target for QA203.
 
 ### Expected result (reviewer only)
 
-The class goes from "Entering scores" to "Under review", with the dates and one line in its history. Before it does, the professor reads that students will see their final grade instead of their expected grade, that the sandbox closes, and that there is no way back to entering scores. If qa:roster's 40 students are still in the class, it also says "40 students have no score for Lab 3." and the same for the other tasks they have no score for, as a warning only. (If the tester skipped reading the question in QA-54, it says "Acknowledge 1 question from your students first." and nothing moves.) The student's QA203 shows "Final grade, under review": 86.53%, Passing, with "Check before <the date>", and Prelim 86.4%, Midterm 91.6% and Finals 81.6%; no expected grade, target or gauges. "Your grade review" goes from 87.73% with the student's own scores to the official 86.53%: "Official score differs from yours" −1.2. Its one task to check is Lab 3, "You entered 43 / 50 · Official score 40 / 50", "With your score, your final grade would be 87.73%." The Finals tasks are in two groups, "Official grade" and "Not in the official grade" (the student's own 43 for Lab 3). Planning isn't possible: "The sandbox is closed for this subject". QA201 and QA202 are unchanged.
+The Prelim and the Midterm go from "Entering scores" to "Under review" to "Finalized", and the Finals to "Under review" with its dates, with five lines in the history. Before a term is put up for checking, the professor reads that students will see their official grade for that term instead of their expected one, that their sandbox for it closes, and that there is no way back to entering scores. If qa:roster's 40 students are still in the class, the professor is also told which scores are missing, as a warning only (for the Finals, "40 students have no score for Lab 3."). If the tester skipped reading the question in QA-54, the Prelim and Midterm still move, but the Finals say "Acknowledge 1 question from your students first." and stay as they are. The student's QA203 shows "Finals grade, under review": 81.6%, with "Check before <the date>", and "Final grade, under review": 86.53%, Passing, with Prelim 86.4% "Finalized", Midterm 91.6% "Finalized" and Finals 81.6% "Under review"; no expected grade, target or gauges. "Your grade review", on the Finals, goes from 85.2% with the student's own scores to the official 81.6%: "Official score differs from yours" −3.6. Its one task to check is Lab 3, "You entered 43 / 50 · Official score 40 / 50", "With your score, your Finals grade would be 85.2%." The Finals tasks are in two groups, "Official grade" and "Not in the official grade" (the student's own 43 for Lab 3). Planning isn't possible: "The sandbox is closed for this subject". QA201 and QA202 are unchanged.
 
 ## QA-56 · Final grades
 
@@ -1133,11 +1114,11 @@ The class goes from "Entering scores" to "Under review", with the dates and one 
 
 ### Goal
 
-Your professor found that Lab 3 was counted wrong: your student's official score is now 43, with the reason "Counted again", and your professor answered the question with "You're right, it's 43. I corrected it." Then your professor made QA203's grades final. Both accounts know that nothing in QA203 can be changed any more, and your student knows their final grade.
+Your professor found that Lab 3 was counted wrong: your student's official score is now 43, with the reason "Counted again", and your professor answered the question with "You're right, it's 43. I corrected it." Then your professor made the Finals final too, the last term. Both accounts know that nothing in QA203 can be changed any more, and your student knows their final grade.
 
 ### Parts
 
-1. As your professor: correct Lab 3 to 43 with the reason, answer your student's question, then make QA203 BSIT-2A's grades final.
+1. As your professor: correct Lab 3 to 43 with the reason, answer your student's question, then make QA203 BSIT-2A's Finals grades final.
 2. As your student: read the answer, the correction and your final grade, and try to change something in QA203.
 3. As your professor: try to change a score in QA203 BSIT-2A.
 
@@ -1145,15 +1126,15 @@ Your professor found that Lab 3 was counted wrong: your student's official score
 
 1. As your professor, open QA203 BSIT-2A's Finals record, change Lab 3 to 43, give the reason Counted again, and save.
 2. Find your student's question and answer it.
-3. Make the class's grades final.
+3. Make the Finals grades final.
 4. As your student, open QA203 and read your final grade and the answer to your question.
-5. Look for what changed since the grades were put up for checking.
+5. Look for what changed since the Finals were put up for checking.
 6. Look for a way to add a task or a score of your own to QA203, and compare it with QA201, without changing QA201.
 7. As your professor, try to change Lab 3 once more.
 
 ### Expected result (reviewer only)
 
-The class says "Finalized", with the date and a second line in its history. The student's QA203 shows "Final grade" with a lock: 87.73%, Passing (Finals 85.2%: Labs 86%, Exam 84%), and "The grades of this subject are finalized, so it can't be changed." Lab 3's row says "Your question: Answered", and its menu opens the question with the reply. "Your grade review" is folded; opened, it says "Your official grade matches your own scores. Nothing to check." and lists, under "Changed since release (1)", Lab 3 from 40 to 43 with the reason. There is nothing to type in or add in QA203, for the student or the professor: the class record opens to read and copy only, and the class says "The grades of this class are finalized. Reopen them to make changes." The professor can't change Web Lab Rule either ("A finalized class uses this rule. Duplicate it to make changes."). QA201, the student's own subject, can still be changed. If the parent is linked (QA-39), they see 87.73% marked "Final".
+Before the Finals are made final, the professor reads "Every term is then final, so the final grade is too." The Finals then say "Finalized", with the date and a sixth line in the history, and the class says "Finalized". The student's QA203 shows "Final grade" with a lock: 87.73%, Passing (Finals 85.2%: Labs 86%, Exam 84%), and "The grades of this subject are finalized, so it can't be changed." Lab 3's row says "Your question: Answered", and its menu opens the question with the reply. "Your grade review" is folded; opened, it says "Your official grade matches your own scores. Nothing to check." and lists, under "Changed since release (1)", Lab 3 from 40 to 43 with the reason. There is nothing to type in or add in QA203, for the student or the professor: the class record opens to read and copy only, and typing there says "The grades of this class are finalized. Reopen them to make changes.", as the class's settings do. The professor can't change Web Lab Rule either ("A finalized class uses this rule. Duplicate it to make changes."). QA201, the student's own subject, can still be changed. If the parent is linked (QA-39), they see 87.7% as "Final grade", marked "Finalized".
 
 ## QA-57 · One more correction
 
@@ -1163,25 +1144,25 @@ The class says "Finalized", with the date and a second line in its history. The 
 
 ### Goal
 
-After the grades were final, your professor found that the Final Exam's bonus item was left out: your student's official score is now 86, and QA203's grades are final again. Your student saw that the grades weren't final for a while, and why, in your professor's words: "The Final Exam's bonus item was left out."
+After the grades were final, your professor found that the Final Exam's bonus item was left out: your student's official score is now 86, and the Finals are final again. Your student saw that the Finals weren't final for a while, and why, in your professor's words: "The Final Exam's bonus item was left out."
 
 ### Parts
 
-1. As your professor: open QA203 BSIT-2A's grades for changes again, with the reason.
+1. As your professor: open QA203 BSIT-2A's Finals grades for changes again, with the reason.
 2. As your student: find out what happened to your final grade in QA203, and why.
-3. As your professor: correct the Final Exam to 86, then make the grades final again.
+3. As your professor: correct the Final Exam to 86, then make the Finals final again.
 4. As your student: read your final grade.
 
 ### Steps
 
-1. As your professor, find where QA203 BSIT-2A's final grades stand and make them changeable again, with the reason in the goal.
-2. As your student, open QA203 and read what it says about its final grade.
-3. As your professor, change your student's Final Exam to 86 and save, then make the grades final again.
+1. As your professor, find where QA203 BSIT-2A's Finals grades stand and make them changeable again, with the reason in the goal.
+2. As your student, open QA203 and read what it says about your grades.
+3. As your professor, change your student's Final Exam to 86 and save, then make the Finals final again.
 4. As your student, open QA203 again and read its final grade.
 
 ### Expected result (reviewer only)
 
-Reopening without a reason says "Give the reason. Your students see it." Reopened, the class is "Under review" again, without a date to check by, and its history shows the reason. The student's QA203 says "Final grade, under review" and "Your professor reopened these grades on <date and time>", with the reason. After the correction and finalizing again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has four lines, newest first: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review.
+Reopening without a reason says "Give the reason. Your students see it." Reopened, the Finals are "Under review" again, without a date to check by, and so is the class, while the Prelim and the Midterm stay "Finalized"; the history shows the reason. The student's QA203 says "Finals grade, under review" and "Your professor reopened these grades on <date and time>", with the reason, and "Final grade, under review", 87.73%. After the correction and making the Finals final again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has eight lines, newest first, the first four for the Finals: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review. The Midterm's and the Prelim's two lines each follow.
 
 ## QA-58 · Less at once
 
@@ -1330,7 +1311,7 @@ Your professor and parent accounts each found an answer written for them, withou
 
 ### Expected result (reviewer only)
 
-Each role has its own topics and questions. The professor's are "Classes and students", "Scores and final grades" and "Account settings"; the answer is to choose Reopen on the Final grades tab, give a reason, which the students see, correct the score in the class record, then finalize again (what QA-57 did). The parent's are "Linking a student", "Reading grades" and "Account settings"; the answers: "The professor hasn't entered a score in that subject yet. A subject shows only once the student has joined the professor's class." and "Official grades only: scores that professors entered. Scores the student typed, their own tasks and their targets stay private." Neither sees the student's questions, and neither has Simple view in their settings. Nothing is changed.
+Each role has its own topics and questions. The professor's are "Classes and students", "Scores and final grades" and "Account settings"; the answer is to choose Reopen for that term on the Final grades tab ("Reopen Prelim", for example), give a reason, which the students see, correct the score in the class record, then finalize again (what QA-57 did). The parent's are "Linking a student", "Reading grades" and "Account settings"; the answers: "The professor hasn't entered a score in that subject yet. A subject shows only once the student has joined the professor's class." and "Official grades only: scores that professors entered. Scores the student typed, their own tasks and their targets stay private." Neither sees the student's questions, and neither has Simple view in their settings. Nothing is changed.
 
 ## QA-65 · Your other accounts on your phone
 
@@ -1356,7 +1337,7 @@ On your phone, without changing anything, your professor account found how many 
 
 ### Expected result (reviewer only)
 
-On a phone, both open the navigation as a phone menu, and nothing scrolls sideways except the class record's sheet. The professor's BSIT-2A has 1 student, or 41 with the 40 made-up students (qa:roster), and its final grades are "Finalized". The parent sees QA203 at 88%, marked "Final", with the Final Exam at 86 / 100 in the Finals (87.73% and 84 / 100 after a reset, or if QA-57 was skipped). Text is 14px or larger except small labels, and what can be pressed is at least 44px tall. Nothing is changed.
+On a phone, both open the navigation as a phone menu, and nothing scrolls sideways except the class record's sheet. The professor's BSIT-2A has 1 student, or 41 with the 40 made-up students (qa:roster), and its final grades are "Finalized". The parent sees QA203's "Final grade" at 88%, marked "Finalized", with the Final Exam at 86 / 100 in the Finals (87.7% in the list, 87.73% opened, and 84 / 100 after a reset, or if QA-57 was skipped). Text is 14px or larger except small labels, and what can be pressed is at least 44px tall. Nothing is changed.
 
 ## QA-66 · A simple start
 
@@ -1470,3 +1451,53 @@ You know what a new professor and a new parent have to wait with until they conf
 ### Expected result (reviewer only)
 
 Neither QA account shows "Confirm your email": every qa.test email counts as confirmed. The spare professor sees it above their classes and in place of the new class's form: "You need it to create a class, invite students, make a new class code and use your school's professor code." If the test site has a professor code, registering says "Have a professor code from your school? Confirm your email, then add the code in Settings." The spare parent sees "You need it to link a student." in place of the form. No code was asked for, so no email went to example.com. The spare professor stays, with made-up data only; deleting isn't offered to professors.
+
+## QA-71 · A student under 18
+
+- Roles: student
+- Starts from: short-course-goal
+
+### Goal
+
+You know how a student under 18 gets into CompUGrade, and what their parent is asked. You made a spare student account for someone under 18, with a made-up name and email (yourlastname.minor@example.com), and gave an email of your own as the parent's (with Gmail, add +qa71 before the @). As the parent, you agreed as Elena Villanueva, the Mother, and later took it back. Then you deleted the spare account.
+
+### Steps
+
+1. Sign out, and register the spare student account as someone under 18, with your own email as the parent's.
+2. Read what the student can do while they wait.
+3. Find the email the parent got. Look in your spam folder too. Open what it links to in another browser, or in a private window.
+4. Read what the parent is asked, then agree as Elena Villanueva, the student's Mother.
+5. Go back to the student, and check that their account is open. Find where it says that a parent agreed for them.
+6. As the parent, open the email's link again, and take your agreement back.
+7. As the student, read what happens to the account now.
+8. Delete the spare account, confirming with its password.
+
+### Expected result (reviewer only)
+
+After "Under 18" the form asks for the parent's or guardian's email instead of the box. The account is made, but every address shows "Waiting for your parent or guardian", with the email it went to, the date the link stops working (14 days on), Send again and Use another email; downloading the data, deleting the account and logging out still work. The email's subject is "A student needs your agreement"; it names no student. Its link opens "A student needs your agreement" with the student's name, the notice in short and in full, and asks for a full name, a relationship and a box. After "I agree" it says "Thank you", and the student's account opens by itself within half a minute, or as soon as the tester comes back to it. Settings' Account says under Privacy "Your parent or guardian agreed to the Privacy Notice for you.", with "I'm 18 now" for later; it doesn't repeat the parent's name. The same link then says "Your agreement" and can take it back. After that the student sees "Your parent or guardian didn't agree", with the date the account is deleted, 30 days on, and can ask again. Deleting works from there with the password. The spare account never belonged to the tester, so it had no QA task panel. If the account was refused before anyone agreed, it is deleted at once and signing in says "The email or password is incorrect."
+
+## QA-72 · An email when there are new scores
+
+- Roles: student, parent
+- Starts from: short-course-goal
+
+### Goal
+
+Your parent gets at most one email a week when you have new official scores, because your student agreed to it. Your parent knows how to stop these emails and get them back. In the end they are on for both of you.
+
+### Parts
+
+1. As your parent: find out whether you get an email when your student has new scores, and why.
+2. As your student: let your parent get the weekly email.
+3. As your parent: check that it is on now, stop the emails, then turn them on again.
+
+### Steps
+
+1. As your parent, find where you choose which emails you get. Read what it says about your student.
+2. As your student, find who follows your grades, and let your parent get the weekly email.
+3. As your parent, look at the same place again. What changed?
+4. As your parent, turn the emails off, leave and come back to check that this was kept, then turn them on again.
+
+### Expected result (reviewer only)
+
+The parent's Settings has Notifications, with one switch, "Weekly email about new scores", which is on from the start; under it, "<the student's name> hasn't agreed to this email. Students turn it on in their own Settings, under Parents and guardians." The student's Settings, Account, Parents and guardians has a Weekly email switch beside the linked parent; it saves at once. After that the parent's line about the student is gone. The parent's switch saves at once, says Off, is still off after leaving, and is on again in the end. The student and a professor have no Notifications in Settings. The emails themselves never reach a qa.test address. A reviewer with the test inbox (`docs/qa/SETUP.md`) can find one there, at most one every 7 days and only after a new official score: "New scores in CompUGrade", with no name, subject or grade, "See the scores" and "Stop these emails", which asks "Stop the weekly emails?" without signing in.

@@ -28,14 +28,12 @@ class StudentEnrolmentController extends Controller
 
         $semester = [...Semesters::current(), ...$request->validated()];
         $enrolments = Enrolment::where('student_id', $studentId)
-            ->whereHas('schoolClass', fn ($class) => $class
-                ->whereNotNull('professor_id')
-                ->where('semester', $semester['semester'])
-                ->where('academic_year', $semester['academicYear']))
+            ->officialIn($semester)
             ->with([
                 'schoolClass.subject',
                 'schoolClass.professor',
                 'schoolClass.computationRule',
+                'schoolClass.termGrades',
                 'schoolClass.tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id'),
                 'scores',
             ])

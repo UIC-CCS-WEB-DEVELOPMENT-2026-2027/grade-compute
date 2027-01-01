@@ -139,8 +139,10 @@ it('counts a former student nowhere else', function (string $who) {
     expect($this->score->fresh()->official_score)->toBe(18);
 
     // The open question doesn't hold up the class.
-    $this->postJson("/api/classes/{$this->class->id}/grades/release")->assertOk();
-    $this->postJson("/api/classes/{$this->class->id}/grades/finalize")->assertOk();
+    foreach ($this->class->terms() as $term) {
+        $this->postJson("/api/classes/{$this->class->id}/grades/$term/release")->assertOk();
+        $this->postJson("/api/classes/{$this->class->id}/grades/$term/finalize")->assertOk();
+    }
 })->with('who ends it');
 
 it("keeps their questions on the professor's list, but unanswered", function () {
@@ -304,6 +306,6 @@ it('deletes an old account with everything, or changes nothing', function () {
     $own = SchoolClass::factory()->create(['created_by' => $this->student->id]);
     User::deleting(fn () => throw new RuntimeException('The database stopped.'));
 
-    expect(fn () => $this->student->prune())->toThrow(RuntimeException::class);
+    expect(fn () => $this->student->deleteWithRecords())->toThrow(RuntimeException::class);
     expect($own->fresh())->not->toBeNull()->and(DeletedStudentAccount::count())->toBe(0);
 });

@@ -55,8 +55,8 @@ class ClassQuestionController extends Controller
     }
 
     /**
-     * Saves the answer unless the class's grades are finalized by now, or the student
-     * isn't in the class any more.
+     * Saves the answer unless the grades of the task's term are finalized by now, or
+     * the student isn't in the class any more.
      *
      * @param  array<string, mixed>  $columns
      */
@@ -70,7 +70,7 @@ class ClassQuestionController extends Controller
             }
 
             return $question->update(['acknowledged_at' => $question->acknowledged_at ?? now(), ...$columns]);
-        });
+        }, [$question->task->term]);
         $answer = ScoreQuestionResource::make($question->load(ScoreQuestionResource::RELATIONS));
 
         return $isSaved ? $answer : response()->json(['message' => self::ALREADY_REPLIED, 'current' => $answer->resolve()], 409);

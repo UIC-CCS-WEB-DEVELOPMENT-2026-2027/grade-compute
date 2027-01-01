@@ -35,8 +35,10 @@ beforeEach(function () {
 
 function addTask(array $fields = []): Task
 {
+    // Names don't repeat in a term (T-JM-199): Lab 1, Lab 2 and so on.
+    $title = 'Lab '.(Task::count() + 1);
     $id = test()->actingAs(test()->professor)->postJson('/api/classes/'.test()->class->id.'/tasks', [
-        'term' => 'prelim', 'criterionKey' => 'labs', 'title' => 'Lab', 'maxScore' => 50, ...$fields,
+        'term' => 'prelim', 'criterionKey' => 'labs', 'title' => $title, 'maxScore' => 50, ...$fields,
     ])->assertCreated()->json('data.id');
 
     return Task::find($id);
@@ -134,7 +136,7 @@ describe("a student's own score (T-JM-165)", function () {
                 $this->getJson("/api/classes/{$this->class->id}/students"),
                 $this->patchJson("/api/tasks/{$task->id}", ['maxScore' => 40, 'updatedAt' => $task->fresh()->updated_at->toJSON()]),
                 $this->putJson("/api/classes/{$this->class->id}/record", ['scores' => [], 'tasks' => [[
-                    'id' => $task->id, 'key' => null, 'term' => 'prelim', 'criterionKey' => 'labs', 'title' => 'Lab', 'maxScore' => 30,
+                    'id' => $task->id, 'key' => null, 'term' => 'prelim', 'criterionKey' => 'labs', 'title' => $task->title, 'maxScore' => 30,
                     'updatedAt' => $task->fresh()->updated_at->toJSON(),
                 ]]]),
                 // A cell loaded before a score elsewhere, then one loaded now.

@@ -212,11 +212,7 @@ describe("what waits", () => {
             },
         });
         const isDisabled = (name) => screen.getByRole("button", { name }).disabled;
-        expect(["Allow", "Create a link code", "Decline"].map(isDisabled)).toEqual([
-            true,
-            true,
-            false,
-        ]);
+        expect(["Allow", "Create a link", "Decline"].map(isDisabled)).toEqual([true, true, false]);
     });
 
     it("is the professor code", async () => {

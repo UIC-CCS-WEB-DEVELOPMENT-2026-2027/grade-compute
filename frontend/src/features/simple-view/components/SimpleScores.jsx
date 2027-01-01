@@ -10,6 +10,7 @@ import { getRuleSettings } from "@/lib/ruleSettings";
 import { AskTeacher } from "./AskTeacher";
 import { SimpleScoreRow } from "./SimpleScoreRow";
 
+// termKey: the term. termLabel: its name, or null with one period.
 // criteria: the rule's deepest ones. questions: the student's about this
 // subject. saver: the page's useScoreSaver, so a score that wasn't saved is
 // still there after another term. onRefused(): the subject has just closed.
@@ -17,14 +18,15 @@ import { SimpleScoreRow } from "./SimpleScoreRow";
 export function SimpleScores({
     enrolment,
     termKey,
+    termLabel,
     criteria,
     questions,
     saver,
     onRefused,
     onAddTask,
 }) {
-    const canEdit = getClosedMessage(enrolment) === null;
-    const isReleased = !showsExpected(enrolment);
+    const canEdit = getClosedMessage(enrolment, termKey) === null;
+    const isReleased = !showsExpected(enrolment, termKey);
     const zeroEmpty = getRuleSettings(enrolment.rule).emptyTasks === "zero";
     const termGrades = enrolment.grades?.[termKey] ?? {};
     const groups = criteria
@@ -82,6 +84,7 @@ export function SimpleScores({
                                     name={name}
                                     canEdit={canEdit}
                                     isReleased={isReleased}
+                                    termLabel={termLabel}
                                     zeroEmpty={zeroEmpty}
                                     error={problem?.message ?? ""}
                                     acceptTyping={(text) =>
@@ -99,6 +102,7 @@ export function SimpleScores({
                                 >
                                     <AskTeacher
                                         enrolment={enrolment}
+                                        termKey={termKey}
                                         task={task}
                                         name={name}
                                         questions={questions}

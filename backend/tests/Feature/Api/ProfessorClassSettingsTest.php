@@ -147,7 +147,7 @@ it('only adds a new task to a term the class shows (T-JM-164)', function () {
     expect($this->class->tasks()->pluck('id')->all())->toBe([$hidden->id]);
 
     $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/tasks", $task('prelim'))->assertCreated();
-    $record($task('prelim'))->assertOk();
+    $record([...$task('prelim'), 'title' => 'Quiz 2'])->assertOk();
     $this->actingAs($student)->postJson("/api/enrolments/{$enrolment->id}/tasks", $task('prelim'))->assertCreated();
 });
 

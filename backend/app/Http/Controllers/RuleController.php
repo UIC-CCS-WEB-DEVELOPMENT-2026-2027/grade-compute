@@ -123,21 +123,23 @@ class RuleController extends Controller
     }
 
     /**
-     * A finalized class's grades depend on its rule, so the rule can't be edited
-     * or deleted. Its classes are held until the change is saved, so none of them
+     * A finalized term's grade depends on the class's rule, so the rule can't be
+     * edited or deleted. Its classes are held until the change is saved, so none of them
      * can be finalized in between.
      */
     private static function ensureUnlocked(ComputationRule $rule): void
     {
-        $statuses = SchoolClass::where('computation_rule_id', $rule->id)->lockForUpdate()->pluck('grade_status');
-        if ($statuses->contains('finalized')) {
+        $classes = SchoolClass::where('computation_rule_id', $rule->id)->lockForUpdate()->get();
+        // The terms are read once their classes are held.
+        $classes->load('termGrades');
+        if ($classes->contains(fn (SchoolClass $class) => $class->finalizedTerms() !== [])) {
             throw ValidationException::withMessages(['rule' => GradeStatus::RULE_LOCKED]);
         }
     }
 
     /**
      * The `schoolClasses` relation limited to the user's own classes (taught or
-     * taken), with their subjects: RuleResource's usage.
+     * taken), with their subjects and terms: RuleResource's usage.
      *
      * @return array<string, callable>
      */
@@ -148,7 +150,7 @@ class RuleController extends Controller
                 ->where(fn ($mine) => $mine
                     ->where('professor_id', $user->id)
                     ->orWhereHas('enrolments', fn ($enrolments) => $enrolments->where('student_id', $user->id)))
-                ->with('subject')
+                ->with(['subject', 'termGrades'])
                 ->withCount('enrolments')
                 ->orderBy('id'),
         ];

@@ -1,10 +1,10 @@
-// The parent's portal against the real API (T-JM-79, T-JM-115;
-// spec/roles/parent.md): linking a student with a link code or with their
+// The parent's portal against the real API (T-JM-79, T-JM-115, T-JM-195;
+// spec/roles/parent.md): linking a student with their link, a code or their
 // agreement, and reading a linked student's official subjects, read-only. Each
 // test makes its own parent and student with testData.js, so the seed data is
 // never changed.
 import { expect, test } from "@playwright/test";
-import { signInTo } from "./helpers.js";
+import { PASSWORD, agreeToNotice, newEmail, signInTo } from "./helpers.js";
 import {
     createAccount,
     createGuardianDetails,
@@ -17,6 +17,50 @@ import {
 
 // Names unique to this run.
 const RUN = Date.now().toString(36).slice(-5);
+
+test("a parent without an account opens a student's link, registers and is linked", async ({
+    page,
+    browser,
+}) => {
+    const student = `Ana ${RUN}`;
+    await signInTo(page, createStudent(student), "/student/dashboard");
+    await page.goto("/settings?section=parents");
+    const section = page.getByRole("region", { name: "Parents and guardians" });
+    await section.getByRole("button", { name: "Create a link" }).click();
+    await expect(section.getByRole("img", { name: "QR code of the link" })).toBeVisible();
+    const link = await section.getByText(/\/link#code=[A-Z0-9]{8}$/).textContent();
+
+    const theirs = await (await browser.newContext()).newPage();
+    // The code stays in the browser: no request has it until the parent sends the form.
+    const code = link.split("#code=")[1];
+    const asked = [];
+    theirs.on("request", (request) =>
+        asked.push(
+            `${request.url()} ${request.headers().referer ?? ""} ${request.postData() ?? ""}`,
+        ),
+    );
+    await theirs.goto(link);
+    await expect(theirs.getByRole("radio", { name: "Parent" })).toBeChecked();
+    await theirs.getByLabel("Full name").fill(`Rita ${RUN}`);
+    await theirs.getByLabel("Email", { exact: true }).fill(newEmail("parent"));
+    await theirs.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await theirs.getByLabel("Confirm password").fill(PASSWORD);
+    await agreeToNotice(theirs);
+    await theirs.getByRole("button", { name: "Create account" }).click();
+
+    const form = theirs.getByRole("form", { name: "Link a student" });
+    await expect(form.getByRole("textbox", { name: "Link code" })).toHaveValue(code);
+    await expect(theirs).toHaveURL(/\/parent$/);
+    await expect(form.getByLabel("Relationship")).toBeFocused();
+    expect(asked.filter((request) => request.includes(code))).toEqual([]);
+    await form.getByLabel("Relationship").fill("Mother");
+    await form.getByRole("button", { name: "Link student" }).click();
+    await expect(
+        form.getByText("Linked. You can now follow this student's official grades."),
+    ).toBeVisible();
+    await expect(theirs.getByRole("main").getByRole("link", { name: student })).toBeVisible();
+    await theirs.context().close();
+});
 
 test("a link code links a parent at once", async ({ page }) => {
     const student = `Leo ${RUN}`;
@@ -75,8 +119,8 @@ test("a guardian-details request opens the portal once the student allows it", a
 
     const theirs = await (await browser.newContext()).newPage();
     await signInTo(theirs, studentEmail, "/student/dashboard");
-    await theirs.goto("/settings");
-    await theirs.getByRole("tab", { name: "Account", exact: true }).click();
+    // The request waits above their subjects too.
+    await theirs.getByRole("link", { name: `Review ${parentName}'s request` }).click();
     const request = theirs
         .getByRole("region", { name: "Parents and guardians" })
         .getByRole("listitem")
@@ -124,13 +168,27 @@ test("a linked parent reads a student's official subjects, read-only, and remove
     createParentLink(parent, studentEmail, "approved");
     await signInTo(page, parent, "/parent");
 
-    // The card: this semester's official subjects only, with the final grade so far.
+    // The card: this semester's official subjects only, with the grade so far and the
+    // new scores.
     const main = page.getByRole("main");
-    await expect(main.getByText("E2E501")).toBeVisible();
-    await expect(main.getByText("82.8%").first()).toBeVisible();
+    const subject = main.getByRole("link", { name: "E2E501 Seen by Parents" });
+    await expect(subject).toContainText("82.8%");
+    await expect(subject).toContainText("Grade so far");
     await expect(main.getByText("E2E502")).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "New scores" })).toBeVisible();
+    await main.getByRole("link", { name: "E2E501 · Prelim Exam" }).click();
+    await expect(page).toHaveURL(/\?subject=\d+&term=prelim$/);
+    await expect(main.getByText("81 / 100")).toBeVisible();
+    await expect(main.getByText("Grade so far")).toBeVisible();
+    await expect(main.getByText("Final grade")).toHaveCount(0);
+
+    // The card opens a subject too.
+    await page.goto("/parent");
+    await subject.click();
+    await expect(main.getByText("42 / 50")).toBeVisible();
 
     // One subject, read-only, term by term.
+    await page.goto("/parent");
     await main.getByRole("link", { name: student }).click();
     await expect(page).toHaveURL(/\/parent\/students\/\d+/);
     await page.getByRole("link", { name: "View grades for E2E501" }).click();

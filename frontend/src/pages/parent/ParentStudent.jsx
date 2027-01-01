@@ -1,6 +1,6 @@
 // One linked student's official subjects, /parent/students/:studentId
 // (spec/roles/parent.md §4, T-JM-77): a semester picker (?semester=), the
-// subjects with their official final grade and status, and one subject
+// subjects with their official grade and status, and one subject
 // read-only (?subject=, ?term=). A student who isn't linked, or a subject
 // that isn't theirs, says so with a way back.
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -16,7 +16,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
-import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
+import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
 import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjectView";
 import {
@@ -179,8 +179,15 @@ export function ParentStudent() {
                                 </span>
                             </span>
                             <span className="flex flex-wrap items-center gap-3">
-                                <span className="type-section-title tabular-nums text-foreground">
-                                    {formatGrade(subject.finalGrade, { decimals: 1 })}
+                                <span className="flex flex-col">
+                                    <span className="type-section-title tabular-nums text-foreground">
+                                        {formatGrade(subject.finalGrade, { decimals: 1 })}
+                                    </span>
+                                    {!subject.ruleProblem && (
+                                        <span className="type-small text-muted-foreground">
+                                            {subject.gradeLabel}
+                                        </span>
+                                    )}
                                 </span>
                                 {subject.ruleProblem ? (
                                     <DotBadge tone="warning">{RULE_PROBLEM_SHORT}</DotBadge>

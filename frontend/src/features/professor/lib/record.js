@@ -21,6 +21,7 @@ import { ruleToTree } from "@/lib/rules";
 import { validateScore } from "@/lib/scores";
 import { TERM_KEYS, getClassTermKeys } from "@/lib/terms";
 import { getAttainment, getOutcomeGrade } from "@/features/professor/lib/outcomes";
+import { getRepeatedTitles } from "@/features/professor/lib/taskNames";
 
 // newSessions and marks: the attendance block's (recordAttendance.js, T-JM-87).
 export const EMPTY_EDITS = {
@@ -35,6 +36,9 @@ export const EMPTY_EDITS = {
 };
 
 export const MAX_MESSAGE = "Please enter a whole-number maximum score greater than zero.";
+
+// "1 change", "3 changes".
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The key of one cell: a student's enrolment and a task (its id or new key).
 export function cellKey(enrolmentId, ref) {
@@ -260,8 +264,8 @@ const leavesOf = (node) => (node.children.length ? node.children.flatMap(leavesO
 
 // A term's sheet. Returns { depth, groupRows, leaves, raw, computed }:
 // - groupRows: one header row per level of the rule, each cell { id, name,
-//   colSpan, rowSpan, leaf } over its leaves' raw columns (a leaf above the
-//   deepest level reaches down to it)
+//   start (its first raw column's place), colSpan, rowSpan, leaf } over its
+//   leaves' raw columns (a leaf above the deepest level reaches down to it)
 // - raw: the raw columns, leaf by leaf: { ref, leafId, leafName, recordTask }
 //   for each task, then { ref, leafId, leafName, placeholder: true } (the +
 //   column, T-JM-96); a collapsed criterion (collapsed: a Set of criterion
@@ -337,20 +341,26 @@ export function getSheetColumns(
               : width[node.id];
 
     const groupRows = Array.from({ length: depth }, () => []);
-    const visit = (node) => {
+    const visit = (node, start) => {
         const leaf = node.children.length === 0;
         const folded = collapsed.has(node.id);
         groupRows[node.depth - 1].push({
             id: node.id,
             name: node.name,
+            start,
             colSpan: span(node),
             rowSpan: leaf || folded ? depth - node.depth + 1 : 1,
             leaf,
             collapsed: folded,
         });
-        if (!folded) node.children.forEach(visit);
+        if (!folded) visitAll(node.children, start);
     };
-    tree.forEach(visit);
+    const visitAll = (nodes, start) =>
+        nodes.reduce((at, node) => {
+            visit(node, at);
+            return at + span(node);
+        }, start);
+    visitAll(tree, 0);
 
     const settings = getRuleSettings(rule);
     const criteria = [];
@@ -525,24 +535,54 @@ const isChangedTask = (item, edits) =>
                 item.description.trim() !== (item.task.description ?? "") ||
                 String(item.maxText).trim() !== String(item.task.maxScore))));
 
-// What the browser refuses before saving: { tasks: { ref: { title, maxScore } },
-// cells: { key: message } }, every sheet's.
-export function getRecordErrors(recordTasks, enrolmentIds, edits, savedCells) {
-    const tasks = {};
+// The saved scores that don't fit their task: { key: message }. A Number of
+// items typed lower than them can do that.
+export function getSavedCellErrors(recordTasks, enrolmentIds, savedCells) {
     const cells = {};
     for (const item of recordTasks) {
         if (item.deleted) continue;
-        if (isChangedTask(item, edits)) {
-            const found = getTaskErrors(item);
-            if (Object.keys(found).length) tasks[item.ref] = found;
-        }
         for (const enrolmentId of enrolmentIds) {
             const key = cellKey(enrolmentId, item.ref);
-            const message = getCellError(getCellText(edits, savedCells, key), item.maxScore);
+            const message = getCellError(savedText(savedCells, key), item.maxScore);
             if (message) cells[key] = message;
         }
     }
-    return { tasks, cells };
+    return cells;
+}
+
+// What the browser refuses before saving: { tasks: { ref: { title, maxScore } },
+// repeated: the ones of those that say a name is used (T-JM-199), which show
+// as the name is typed, cells: { key: message } }, every sheet's. savedErrors:
+// getSavedCellErrors', given while a score is typed so that only the typed
+// scores are checked again.
+export function getRecordErrors(
+    recordTasks,
+    enrolmentIds,
+    edits,
+    savedCells,
+    savedErrors = getSavedCellErrors(recordTasks, enrolmentIds, savedCells),
+) {
+    const repeated = Object.fromEntries(
+        Object.entries(getRepeatedTitles(recordTasks)).map(([ref, title]) => [ref, { title }]),
+    );
+    const tasks = {};
+    for (const item of recordTasks) {
+        if (!isChangedTask(item, edits)) continue;
+        const found = { ...repeated[item.ref], ...getTaskErrors(item) };
+        if (Object.keys(found).length) tasks[item.ref] = found;
+    }
+    const cells = { ...savedErrors };
+    const taskOf = new Map(recordTasks.map((item) => [String(item.ref), item]));
+    const enrolled = new Set(enrolmentIds.map(String));
+    for (const [key, typed] of Object.entries(edits.scores)) {
+        const split = key.indexOf(":");
+        const item = taskOf.get(key.slice(split + 1));
+        if (!item || item.deleted || !enrolled.has(key.slice(0, split))) continue;
+        const message = getCellError(typed, item.maxScore);
+        if (message) cells[key] = message;
+        else delete cells[key];
+    }
+    return { tasks, repeated, cells };
 }
 
 // How many refused cells each term's sheet has: { term: n }.
@@ -613,6 +653,113 @@ export function countChanges(payload) {
         (payload.sessions?.length ?? 0) +
         (payload.marks?.length ?? 0)
     );
+}
+
+// countChanges for each term (T-JM-211), so a grade move's dialog can count its
+// own term's: { prelim: 2, midterm: 1 }, a term with none left out. A cell
+// belongs to its task's term, a mark to its session's, and a new or deleted task
+// or session to its own. A change whose task or session is gone counts under
+// "unknown", so the terms still add up to countChanges. recordTasks and
+// recordSessions: getRecordTasks' and getRecordSessions' answers.
+export function countChangesByTerm(payload, recordTasks, recordSessions) {
+    const termOf = (records) => {
+        const terms = new Map(records.map((item) => [String(item.ref), item.term]));
+        return (ref) => terms.get(String(ref)) ?? "unknown";
+    };
+    const ofTask = termOf(recordTasks);
+    const ofSession = termOf(recordSessions);
+    const changed = [
+        ...payload.tasks.map((task) => task.term),
+        ...(payload.deletedTasks ?? []).map((task) => ofTask(task.id)),
+        ...payload.scores.map((score) => ofTask(score.taskId)),
+        ...(payload.sessions ?? []).map((session) => session.term),
+        ...(payload.deletedSessions ?? []).map((session) => ofSession(session.id)),
+        ...(payload.marks ?? []).map((mark) => ofSession(mark.sessionId)),
+    ];
+    // In one order, so equal counts read the same however they were typed.
+    return Object.fromEntries(
+        [...TERM_KEYS, "unknown"]
+            .map((term) => [term, changed.filter((each) => each === term).length])
+            .filter(([, count]) => count > 0),
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Discarding one term's changes (T-JM-211), for a term finalized meanwhile
+// ---------------------------------------------------------------------------
+
+// Says whether a task or session, by its ref, is the term's. own: a step's new
+// ones; records: getRecordTasks' or getRecordSessions' answer. A step's own
+// come first, because the record may no longer have them (added, then undone).
+function isOfTerm(term, own, records) {
+    const terms = new Map(records.map((item) => [String(item.ref), item.term]));
+    (own ?? []).forEach((item) => terms.set(String(item.key), item.term));
+    return (ref) => terms.get(String(ref)) === term;
+}
+
+const without = (map, isGone) =>
+    Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => !isGone(key)));
+// The task or session of a cell's key, "enrolmentId:ref".
+const refOf = (key) => key.slice(key.indexOf(":") + 1);
+
+// The edits without the term's tasks, scores, sessions and marks. nextKey stays.
+export function dropTermEdits(edits, term, recordTasks, recordSessions) {
+    const isTask = isOfTerm(term, edits.newTasks, recordTasks);
+    const isSession = isOfTerm(term, edits.newSessions, recordSessions);
+    return {
+        ...edits,
+        tasks: without(edits.tasks, isTask),
+        newTasks: edits.newTasks.filter((item) => item.term !== term),
+        scores: without(edits.scores, (key) => isTask(refOf(key))),
+        newSessions: edits.newSessions.filter((item) => item.term !== term),
+        marks: without(edits.marks, (key) => isSession(refOf(key))),
+        deletedTasks: without(edits.deletedTasks, isTask),
+        deletedSessions: without(edits.deletedSessions, isSession),
+    };
+}
+
+// The record's refused cells without the term's.
+export function dropTermErrors(errors, term, recordTasks, recordSessions) {
+    const isTask = isOfTerm(term, [], recordTasks);
+    const isSession = isOfTerm(term, [], recordSessions);
+    return {
+        tasks: without(errors.tasks, isTask),
+        cells: without(errors.cells, (key) => isTask(refOf(key))),
+        sessions: without(errors.sessions, isSession),
+        marks: without(errors.marks, (key) => isSession(refOf(key))),
+    };
+}
+
+function isSame(a, b) {
+    if (Object.is(a, b)) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => isSame(a[key], b[key]));
+}
+
+// Two steps that hold the same changes; the next key alone changes nothing.
+const isSameStep = (a, b) => isSame({ ...a, nextKey: 0 }, { ...b, nextKey: 0 });
+
+// The record's history, { past, edits, future }, without the term's changes:
+// Undo and Redo never bring them back. A step left equal to its neighbour is
+// dropped, so one press always changes something.
+export function dropTermHistory(history, term, recordTasks, recordSessions) {
+    const drop = (step) => dropTermEdits(step, term, recordTasks, recordSessions);
+    const edits = drop(history.edits);
+    // Each side is walked away from the edits as they are now.
+    const changing = (steps) => {
+        let last = edits;
+        return steps.filter((step) => {
+            if (isSameStep(step, last)) return false;
+            last = step;
+            return true;
+        });
+    };
+    return {
+        past: changing(history.past.map(drop).reverse()).reverse(),
+        edits,
+        future: changing(history.future.map(drop)),
+    };
 }
 
 // The API's 422 errors by path, on the record's tasks and cells: { tasks,

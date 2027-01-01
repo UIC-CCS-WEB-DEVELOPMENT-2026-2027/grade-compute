@@ -18,12 +18,15 @@ function hasDifference(gap) {
     return Boolean(gap && (gap.differences || gap.missing || gap.ownTasks));
 }
 
+// termKey: the term. termLabel: its name, or null with one period.
 // open and onOpenChange: the fold. isAdding and onAddingChange: the task form,
 // which My scores can open too; focusRequest moves the focus into it. criteria,
-// onEnrolmentChange and onRefused: as SimpleScores'.
+// onEnrolmentChange and onRefused: as SimpleScores'. saver: the page's
+// useScoreSaver, for the score of a task just added.
 export function SimpleMore({
     enrolment,
     termKey,
+    termLabel,
     criteria,
     open,
     onOpenChange,
@@ -32,10 +35,15 @@ export function SimpleMore({
     focusRequest,
     onEnrolmentChange,
     onRefused,
+    saver,
 }) {
     const { isProfessorsClass } = enrolment.class;
-    const canAdd = getClosedMessage(enrolment) === null && criteria.length > 0;
-    const gap = getGradeStage(enrolment) === "review" ? getGradeGap(enrolment) : null;
+    const canAdd = getClosedMessage(enrolment, termKey) === null && criteria.length > 0;
+    const isUnderReview = getGradeStage(enrolment, termKey) === "review";
+    const gap = isUnderReview ? getGradeGap(enrolment, termKey) : null;
+    const gapWords = termLabel
+        ? { ...GAP_WORDS, official: `Teacher's ${termLabel} grade` }
+        : GAP_WORDS;
     // A closed subject of the student's own has nothing here.
     if (!canAdd && !isProfessorsClass) return null;
 
@@ -61,14 +69,15 @@ export function SimpleMore({
                         criteria={criteria}
                         open={isAdding}
                         focusRequest={focusRequest}
-                        onAdded={(criterionId, task) => {
+                        onAdded={(criterionId, task, { score, another }) => {
                             onEnrolmentChange((record) =>
                                 updateTermTasks(record, termKey, criterionId, (tasks) => [
                                     ...tasks,
                                     task,
                                 ]),
                             );
-                            onAddingChange(false);
+                            if (score) saver.saveNewTaskScore(criterionId, task, score);
+                            if (!another) onAddingChange(false);
                         }}
                         onRefused={onRefused}
                         onCancel={() => onAddingChange(false)}
@@ -82,7 +91,7 @@ export function SimpleMore({
                         <h2 id="points" className="m-0 type-section-title text-foreground">
                             Where the points come from
                         </h2>
-                        <GapTable gap={gap} words={GAP_WORDS} />
+                        <GapTable gap={gap} words={gapWords} />
                     </section>
                 )}
                 {isProfessorsClass && (

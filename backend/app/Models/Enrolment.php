@@ -31,6 +31,7 @@ class Enrolment extends Model
         'school_class_id',
         'student_id',
         'desired_final_grade',
+        'course_goal',
     ];
 
     /**
@@ -42,6 +43,7 @@ class Enrolment extends Model
     {
         return [
             'desired_final_grade' => 'decimal:2',
+            'course_goal' => 'decimal:2',
             'ended_at' => 'datetime',
         ];
     }
@@ -59,6 +61,21 @@ class Enrolment extends Model
     public function scopeWithEnded(Builder $query): void
     {
         $query->withoutGlobalScope(self::CURRENT);
+    }
+
+    /**
+     * The official subjects of a semester: a professor's classes, as a parent sees them
+     * (spec/roles/parent.md §4).
+     *
+     * @param  Builder<Enrolment>  $query
+     * @param  array{semester: string, academicYear: string}  $semester
+     */
+    public function scopeOfficialIn(Builder $query, array $semester): void
+    {
+        $query->whereHas('schoolClass', fn (Builder $class) => $class
+            ->whereNotNull('professor_id')
+            ->where('semester', $semester['semester'])
+            ->where('academic_year', $semester['academicYear']));
     }
 
     /** The student left the class or was removed from it. */
@@ -120,7 +137,7 @@ class Enrolment extends Model
 
     /**
      * What EnrolmentResource reads: the class with its subject, professor, rule,
-     * last reopening and its own tasks (not other students' custom tasks),
+     * terms' grades, reopenings and its own tasks (not other students' custom tasks),
      * and this enrolment's custom tasks, scores and term plans.
      *
      * @return array<int|string, mixed>
@@ -131,7 +148,8 @@ class Enrolment extends Model
             'schoolClass.subject',
             'schoolClass.professor',
             'schoolClass.computationRule',
-            'schoolClass.lastReopening',
+            'schoolClass.termGrades',
+            'schoolClass.reopenings',
             'schoolClass.tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id'),
             'customTasks',
             'scores',

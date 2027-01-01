@@ -7,8 +7,8 @@
 //   or couldn't be loaded;
 // - saving the target typed in the target box (PATCH .../terms/{term});
 // - the target-reached celebration: the message, its 6-second close and
-//   the audio (lib/celebration.js decides when it fires). Once the final
-//   grades are released only the official grade can reach the target (F27).
+//   the audio (lib/celebration.js decides when it fires). Once a term is
+//   released only its official grade can reach the target (F27).
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApiAction } from "@/hooks/useApiAction";
@@ -26,9 +26,9 @@ import { getSubjectDetailTarget, parseTargetInput, setTermTarget } from "@/lib/t
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
 
-// openLatest: without ?term=, open on the last term that has a score, as
-// Simple view does (F29), not the first. celebrationMessages: the screen's own
-// words (lib/celebration.js).
+// openLatest: without ?term=, open on the last term that has a score (F7,
+// F29), not the first. celebrationMessages: the screen's own words
+// (lib/celebration.js).
 export function useSubjectDetail(subjectId, { openLatest = false, celebrationMessages } = {}) {
     const [searchParams, setSearchParams] = useSearchParams();
     const focusTaskId = searchParams.get("task");
@@ -59,11 +59,12 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
 
         const currentTarget = getSubjectDetailTarget(currentRecord, termKey);
         const officialGrade = calculateOfficialGrade(currentRecord, termKey, currentRule);
-        const expectedGrade = showsExpected(currentRecord)
+        const expectedGrade = showsExpected(currentRecord, termKey)
             ? calculateUnofficialGrade(currentRecord, termKey, currentRule)
             : null;
         const achievement = getAchievement(officialGrade, expectedGrade, currentTarget);
-        const key = `${subjectId}:${termKey}`;
+        // Another rule isn't an achievement, so it starts again there (T-JM-191).
+        const key = `${subjectId}:${termKey}:${currentRule?.id}`;
         const previous = previousAchievement.current;
 
         const message = getCelebrationMessage(
@@ -190,9 +191,12 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
         setTermKey: (nextTerm) => setSearchParams({ term: nextTerm }, { replace: true }),
         classItem,
         professor,
-        isReleased: found && !showsExpected(enrolment),
-        closedMessage: found ? getClosedMessage(enrolment) : null,
-        canPlan: found && canPlan(enrolment),
+        // The chosen term's (T-JM-210); changing the rule is the whole subject's.
+        isReleased: found && !showsExpected(enrolment, termKey),
+        closedMessage: found ? getClosedMessage(enrolment, termKey) : null,
+        canPlan: found && canPlan(enrolment, termKey),
+        canChangeRule:
+            found && !classItem.isProfessorsClass && getClosedMessage(enrolment) === null,
         officialTasks,
         officialAverage,
         expectedAverage,

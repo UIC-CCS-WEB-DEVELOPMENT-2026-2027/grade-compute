@@ -25,10 +25,17 @@
 // Draft scores are "what if" scores for tasks already added. They are used
 // only inside the sandbox (withDraftScores) and never change the task's
 // real studentReportedScore.
-import { toTaskList } from "./grades.js";
+import { calculateOfficialGrade, calculateUnofficialGrade, toTaskList } from "./grades.js";
+import { showsExpected } from "./gradeStatus.js";
 import { clamp, toNumber } from "./number.js";
 import { getRuleLeaves, TOTAL_SHARE } from "./rules.js";
-import { finishTermGrade, getRuleSettings, neededTermGrade } from "./ruleSettings.js";
+import {
+    convertPercent,
+    finishFinalGrade,
+    finishTermGrade,
+    getRuleSettings,
+    neededTermGrade,
+} from "./ruleSettings.js";
 import { countedOwnScore } from "./scores.js";
 import { getSandboxTarget } from "./targets.js";
 
@@ -37,6 +44,11 @@ export const MAX_UPCOMING = 20;
 // Round up to 2 decimals, so scoring the shown value always reaches the target.
 export function roundUp2(value) {
     return Math.ceil(value * 100 - 1e-9) / 100;
+}
+
+// Round down to 2 decimals, so the shown value can always be reached.
+function roundDown2(value) {
+    return Math.floor(value * 100 + 1e-9) / 100;
 }
 
 // A task's percentage under the 3-State rule, or null if it has no score yet.
@@ -230,7 +242,10 @@ export function requiredScore(percent, maxScore) {
 // updates: { sandboxDesiredFinalGrade?, criteria?: { [leafId]: { upcoming?, expected? } } }
 export function updateSandboxSettings(studentRecord, termKey, updates) {
     const config = studentRecord?.targetGradeSandbox ?? {};
-    const termConfig = config.terms?.[termKey] ?? {};
+    const termConfig = { ...config.terms?.[termKey] };
+    // A new target stops following the course goal unless the update says it does
+    // (spec/api.md §5.4, T-JM-214).
+    if ("sandboxDesiredFinalGrade" in updates) delete termConfig.followsGoal;
     const criteria = { ...(termConfig.criteria ?? {}) };
     Object.entries(updates.criteria ?? {}).forEach(([id, values]) => {
         criteria[id] = { ...(criteria[id] ?? {}), ...values };
@@ -324,5 +339,109 @@ export function withoutPlanSettings(studentRecord, termKey) {
     return {
         ...studentRecord,
         targetGradeSandbox: { ...config, terms: { ...config.terms, [termKey]: kept } },
+    };
+}
+
+// For sums of term grades, which can miss a whole number by a tiny bit.
+const TOLERANCE = 1e-9;
+
+// Shares a sum of term grades between the open terms: the same grade for each,
+// except that a term that can't reach it needs its best, and the others share
+// what is left. That raises their share, so it repeats until each can reach it.
+function shareBetween(open, sum) {
+    const short = new Set();
+    for (;;) {
+        const able = open.filter((term) => !short.has(term.key));
+        const shortSum = open
+            .filter((term) => short.has(term.key))
+            .reduce((total, term) => total + term.best, 0);
+        const average = (sum - shortSum) / able.length;
+        const unable = able.filter((term) => term.best < average - TOLERANCE);
+        // The best terms can always reach it when the sum is possible at all.
+        if (!unable.length || unable.length === able.length) return { average, short };
+        for (const term of unable) short.add(term.key);
+    }
+}
+
+// The plan for the whole course: what the open terms need for a final grade
+// of `goal` (T-JM-193). terms: the class's own, from getClassTerms.
+// Each term has its sandbox plan, as the student has set it, drafts included.
+// It is done when nothing in that plan is left to score, and open otherwise. A
+// released term is done with its official grade, whatever its plan says; one
+// without an official grade is left out of the average.
+// Returns {
+//   goal, status,
+//   required,  the average for the open terms that aren't short, or null when
+//              not "required"
+//   final,     the final grade when every term is done, or null
+//   best,      the highest final grade still possible
+//   terms: [{ key, label, done, grade, best, short, required }]
+// }
+// A term's grade is its official one once released, its projected one when
+// done, otherwise the one so far (null without scores). short: an open term
+// that can't reach the average. It needs its best instead, and the average is
+// worked out again for the others.
+// A term's required is what it needs itself, or null.
+// status:
+//   "complete"   - every term is done
+//   "reached"    - the goal is reached with every open term at its lowest
+//   "impossible" - it isn't reached with every open term at its highest
+//   "required"   - the open terms need their `required`
+export function getCoursePlan(studentRecord, rule, goal, terms) {
+    const settings = getRuleSettings(rule);
+    const planned = terms.map(({ key, label }) => {
+        if (!showsExpected(studentRecord, key)) {
+            const grade = calculateOfficialGrade(studentRecord, key, rule);
+            return { key, label, done: true, grade, best: grade, worst: grade };
+        }
+        const record = withDraftScores(studentRecord, key);
+        const plan = getSandboxPlan(record, rule, key);
+        const done = plan.status === "complete";
+        if (done) {
+            const grade = plan.projected;
+            return { key, label, done, grade, best: grade, worst: grade };
+        }
+        return {
+            key,
+            label,
+            done,
+            grade: calculateUnofficialGrade(record, key, rule),
+            // A term with nothing to plan yet can still end anywhere.
+            best: plan.best ?? finishTermGrade(settings, 100),
+            worst: plan.worst ?? finishTermGrade(settings, convertPercent(settings, 0)),
+        };
+    });
+
+    // Only a released term can be done without a grade.
+    const counted = planned.filter((term) => !term.done || term.grade !== null);
+    const sum = (pick) => counted.reduce((total, term) => total + pick(term), 0);
+    const bestMean = sum((term) => term.best) / counted.length;
+    const worstMean = sum((term) => term.worst) / counted.length;
+    const finish = (mean) => (counted.length ? finishFinalGrade(settings, mean) : null);
+    const open = planned.filter((term) => !term.done);
+    const doneSum = sum((term) => (term.done ? term.grade : 0));
+    // The lowest mean that finishes at the goal. A conversion table is for
+    // term grades, so only the rounding counts here.
+    const neededMean = neededTermGrade({ ...settings, conversion: "none" }, goal);
+
+    let status = "required";
+    if (!open.length) status = "complete";
+    else if (worstMean >= neededMean - TOLERANCE) status = "reached";
+    else if (bestMean < neededMean - TOLERANCE) status = "impossible";
+    const share =
+        status === "required" ? shareBetween(open, counted.length * neededMean - doneSum) : null;
+    const required = share && Math.min(100, roundUp2(share.average));
+
+    return {
+        goal,
+        status,
+        required,
+        final: status === "complete" ? finish(bestMean) : null,
+        best: finish(bestMean),
+        terms: planned.map(({ key, label, done, grade, best }) => {
+            const short = share?.short.has(key) ?? false;
+            const needed = short ? roundDown2(best) : required;
+            return { key, label, done, grade, best, short, required: done ? null : needed };
+        }),
     };
 }

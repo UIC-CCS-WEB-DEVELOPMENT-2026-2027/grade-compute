@@ -31,7 +31,8 @@ function startingValues(initial, semester, rules) {
 // initial: the class being edited, or null for a new one. semester: the
 // semester a new class starts in. rules: the professor's own rules.
 // onSave(fields): the write, returning useApiAction's result. onCancel():
-// optional. submitLabel, busyLabel: the button's words.
+// optional. submitLabel, busyLabel: the button's words. ruleLock: why the rule
+// can't be changed, or null (a finalized term's grade depends on it, T-JM-211).
 export function ClassForm({
     initial = null,
     semester,
@@ -42,6 +43,7 @@ export function ClassForm({
     isSlow,
     submitLabel,
     busyLabel,
+    ruleLock = null,
 }) {
     const id = useId();
     const [values, setValues] = useState(() => startingValues(initial, semester, rules));
@@ -60,7 +62,7 @@ export function ClassForm({
         const form = event.currentTarget;
         const check = validateClassFields({
             ...values,
-            computationRuleId: Number(values.computationRuleId) || "",
+            computationRuleId: Number(ruleId) || "",
         });
         setErrors(check.errors);
         if (!check.ok) {
@@ -77,6 +79,9 @@ export function ClassForm({
             setFormError(result.error.message);
         }
     }
+
+    // A rule chosen before the lock arrived isn't sent or shown.
+    const ruleId = ruleLock ? initial.rule?.id : values.computationRuleId;
 
     const text = (name, label, props = {}) => (
         <Field data-invalid={Boolean(errors[name])}>
@@ -124,7 +129,9 @@ export function ClassForm({
                         <NativeSelect
                             id={`${id}-rule`}
                             name="computationRuleId"
-                            value={values.computationRuleId}
+                            value={ruleId}
+                            disabled={Boolean(ruleLock)}
+                            aria-describedby={ruleLock ? `${id}-rule-lock` : undefined}
                             onChange={(event) => change("computationRuleId", event.target.value)}
                         >
                             {rules.map((rule) => (
@@ -142,8 +149,9 @@ export function ClassForm({
                             , or duplicate a template there.
                         </p>
                     )}
-                    <FieldDescription>
-                        One of your own rules. Students in the class can read it but not change it.
+                    <FieldDescription id={ruleLock ? `${id}-rule-lock` : undefined}>
+                        {ruleLock ??
+                            "One of your own rules. Students in the class can read it but not change it."}
                     </FieldDescription>
                     {errors.computationRuleId && (
                         <FieldError>{errors.computationRuleId}</FieldError>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LockIcon, TargetIcon } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
@@ -12,7 +13,7 @@ import { GradeGauge } from "@/components/GradeGauge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupText } from "@/components/ui/input-group";
@@ -20,12 +21,15 @@ import { TermNavigation } from "@/components/TermNavigation";
 import { SubjectGradeHistory } from "@/features/history/components/SubjectGradeHistory";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
 import { AttendanceCard } from "@/features/subjects/components/AttendanceCard";
+import { ChangeRuleDialog } from "@/features/subjects/components/ChangeRuleDialog";
+import { CourseGradeCard } from "@/features/subjects/components/CourseGradeCard";
 import { FinalGradeSummary } from "@/features/subjects/components/FinalGradeSummary";
 import { GradeReviewPanel } from "@/features/subjects/components/GradeReviewPanel";
 import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHistory";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { formatGrade, getSpaceSplitInitials } from "@/lib/format";
+import { getTermStages } from "@/lib/gradeStatus";
 import { cn } from "@/lib/utils";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
@@ -72,6 +76,7 @@ export function SubjectDetail() {
         isReleased,
         closedMessage,
         canPlan,
+        canChangeRule,
         officialTasks,
         officialAverage,
         expectedAverage,
@@ -81,7 +86,8 @@ export function SubjectDetail() {
         celebration,
         closeCelebration,
         celebrationAudioRef,
-    } = useSubjectDetail(subjectId);
+    } = useSubjectDetail(subjectId, { openLatest: true });
+    const [isRuleOpen, setIsRuleOpen] = useState(false);
 
     if (status === "loading") return <SubjectDetailLoading isSlow={isSlow} />;
     if (status === "error") {
@@ -112,6 +118,11 @@ export function SubjectDetail() {
         );
     }
 
+    // With one period nothing names the term or says its status on the tab.
+    const hasTerms = terms.length > 1;
+    const termLabel = hasTerms ? term : null;
+    const stages = getTermStages(enrolment, terms);
+
     return (
         <PageShell>
             <audio ref={celebrationAudioRef} src={congratulationAudio} preload="auto" />
@@ -119,6 +130,7 @@ export function SubjectDetail() {
             <TermNavigation
                 termKey={termKey}
                 terms={terms}
+                stages={stages}
                 onTermChange={setTermKey}
                 note="Official scores and draft notes are separate for each term."
             />
@@ -153,15 +165,26 @@ export function SubjectDetail() {
                         </div>
                         <ProfessorContact of={classItem} className="mt-2" />
                     </div>
-                    {canPlan && (
-                        <Link
-                            className={cn(buttonVariants(), "shrink-0 no-underline")}
-                            to={`/student/subject/${enrolment.id}/sandbox?term=${termKey}`}
-                        >
-                            <TargetIcon data-icon="inline-start" aria-hidden="true" />
-                            Target grade sandbox
-                        </Link>
-                    )}
+                    <div className="flex shrink-0 flex-wrap gap-3 empty:hidden">
+                        {canPlan && (
+                            <Link
+                                className={cn(buttonVariants(), "no-underline")}
+                                to={`/student/subject/${enrolment.id}/sandbox?term=${termKey}`}
+                            >
+                                <TargetIcon data-icon="inline-start" aria-hidden="true" />
+                                Target grade sandbox
+                            </Link>
+                        )}
+                        {canChangeRule && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setIsRuleOpen(true)}
+                            >
+                                Change rule
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {closedMessage && (
@@ -171,11 +194,21 @@ export function SubjectDetail() {
                     </Alert>
                 )}
 
-                {/* The grade summary: the final grade once it's released (F27). */}
+                {/* The grade summary: the official grade once it's released (F27). */}
                 {isReleased ? (
                     <>
-                        <FinalGradeSummary enrolment={enrolment} terms={terms} />
-                        <GradeReviewPanel enrolment={enrolment} />
+                        <FinalGradeSummary
+                            enrolment={enrolment}
+                            termKey={termKey}
+                            termLabel={termLabel}
+                        />
+                        {/* Each term's review is folded on its own. */}
+                        <GradeReviewPanel
+                            key={termKey}
+                            enrolment={enrolment}
+                            termKey={termKey}
+                            termLabel={termLabel}
+                        />
                     </>
                 ) : (
                     <Card className="@container gap-5">
@@ -282,6 +315,8 @@ export function SubjectDetail() {
                         </div>
                     </Card>
                 )}
+
+                <CourseGradeCard enrolment={enrolment} terms={terms} />
             </section>
 
             {/* Current Term Records */}
@@ -291,11 +326,23 @@ export function SubjectDetail() {
                 onRefused={handleRefused}
                 termKey={termKey}
                 term={term}
+                termLabel={termLabel}
             />
 
             <SubjectGradeHistory enrolment={enrolment} termKey={termKey} />
             <ScoreChangeHistory enrolmentId={enrolment.id} />
             <AttendanceCard enrolmentId={enrolment.id} />
+            {isRuleOpen && (
+                <ChangeRuleDialog
+                    enrolment={enrolment}
+                    onClose={() => setIsRuleOpen(false)}
+                    onChanged={(changed) => {
+                        setEnrolment(changed);
+                        setIsRuleOpen(false);
+                    }}
+                    onStale={reload}
+                />
+            )}
             {celebration && <CelebrationDialog message={celebration} onClose={closeCelebration} />}
         </PageShell>
     );

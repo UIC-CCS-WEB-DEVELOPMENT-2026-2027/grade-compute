@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * term plan.
  *
  * Load `schoolClass.subject`, `schoolClass.professor`, `schoolClass.computationRule`,
- * the class's own `schoolClass.tasks` and `scores`.
+ * `schoolClass.termGrades`, the class's own `schoolClass.tasks` and `scores`.
  *
  * @mixin Enrolment
  */
@@ -42,6 +42,9 @@ class ParentEnrolmentResource extends JsonResource
                 'units' => $class->units,
                 'gradingPeriods' => $class->grading_periods,
                 'gradeStatus' => $class->grade_status,
+                // Each term's status alone: its dates and reason aren't a parent's.
+                'termGrades' => collect($class->terms())
+                    ->mapWithKeys(fn (string $term) => [$term => ['gradeStatus' => $class->gradeStatusOf($term)]]),
             ],
             'rule' => [
                 'ruleName' => $rule->rule_name,

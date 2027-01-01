@@ -25,6 +25,7 @@ class ParentLinkCode extends Model
         'student_id',
         'code_hash',
         'expires_at',
+        'weekly_email',
     ];
 
     /**
@@ -45,6 +46,7 @@ class ParentLinkCode extends Model
     {
         return [
             'expires_at' => 'datetime',
+            'weekly_email' => 'boolean',
         ];
     }
 
@@ -64,11 +66,12 @@ class ParentLinkCode extends Model
 
     /**
      * Makes the student a new code, which replaces any earlier one, and returns
-     * it: this is the only time it is seen, since only its hash is stored.
+     * it: this is the only time it is seen, since only its hash is stored. It keeps
+     * whether the parent gets the weekly email (T-JM-196).
      *
      * @return array{code: string, expiresAt: Carbon}
      */
-    public static function issueFor(User $student): array
+    public static function issueFor(User $student, bool $weeklyEmail = false): array
     {
         do {
             $code = SchoolClass::randomCode();
@@ -76,7 +79,11 @@ class ParentLinkCode extends Model
 
         $record = static::updateOrCreate(
             ['student_id' => $student->id],
-            ['code_hash' => self::hashOf($code), 'expires_at' => now()->addHours(self::LIFETIME_HOURS)],
+            [
+                'code_hash' => self::hashOf($code),
+                'expires_at' => now()->addHours(self::LIFETIME_HOURS),
+                'weekly_email' => $weeklyEmail,
+            ],
         );
 
         return ['code' => $code, 'expiresAt' => $record->expires_at];

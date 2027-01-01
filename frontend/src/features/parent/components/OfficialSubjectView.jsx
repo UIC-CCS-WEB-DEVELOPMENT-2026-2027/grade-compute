@@ -1,21 +1,25 @@
 // One of a linked student's official subjects, read-only (spec/roles/parent.md
-// §4, T-JM-77): the class's terms, the official term and final grades with
+// §4, T-JM-77): the class's terms, the official term and overall grades with
 // their status, and each criterion's tasks with their official scores, or
-// "No score yet". Nothing the student entered themselves is here.
+// "No score yet". The term grade says whether that term is under review or
+// finalized (T-JM-210). The overall grade is "Grade so far" until the professor
+// has released every term (T-JM-194). Nothing the student entered themselves is
+// here.
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ProfessorContact } from "@/components/ProfessorContact";
 import { RuleProblem } from "@/components/RuleProblem";
 import { TermNavigation } from "@/components/TermNavigation";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
-import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
+import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { getSubjectTerm } from "@/features/parent/lib/portal";
 import { formatGrade } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
-// A grade below passing is on coral; its badge says so in words. stage: only
-// for the final grade (GradeStageBadge). isFinal: the final grade's own blue.
-function GradeTile({ label, grade, status, stage = "entering", isFinal = false }) {
+// A grade below passing is on coral; its badge says so in words. note: a line
+// under it, or null. stage: the term's or the course's (GradeStageBadge).
+// isFinal: the overall grade's own blue.
+function GradeTile({ label, grade, status, note = null, stage = "entering", isFinal = false }) {
     const below = status.key === "below";
     return (
         <div
@@ -46,6 +50,16 @@ function GradeTile({ label, grade, status, stage = "entering", isFinal = false }
                 <GradeStatusBadge status={status} className="bg-card" />
                 <GradeStageBadge stage={stage} />
             </span>
+            {note && (
+                <span
+                    className={cn(
+                        "type-small",
+                        below ? "text-foreground" : "text-muted-foreground",
+                    )}
+                >
+                    {note}
+                </span>
+            )}
         </div>
     );
 }
@@ -57,6 +71,9 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
     const view = getSubjectTerm(enrolment, term);
     const termLabel = view.terms.find((item) => item.key === view.termKey).label;
     const { class: schoolClass } = enrolment;
+    const noScore = view.emptyCountsAsZero
+        ? "No score yet. It counts as 0 until there is one."
+        : "No score yet";
 
     return (
         <section aria-labelledby="subject-title" className="flex flex-col gap-6">
@@ -83,11 +100,17 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                     label={`${termLabel} grade`}
                     grade={view.termGrade}
                     status={view.termStatus}
+                    stage={view.termStage}
                 />
                 <GradeTile
-                    label="Final grade"
+                    label={view.finalLabel}
                     grade={view.finalGrade}
                     status={view.finalStatus}
+                    note={
+                        view.finalStage === "entering"
+                            ? "From the scores posted so far. It can still change."
+                            : null
+                    }
                     stage={view.finalStage}
                     isFinal
                 />
@@ -123,7 +146,7 @@ export function OfficialSubjectView({ enrolment, term, onTermChange, semesterLab
                                                 }
                                             >
                                                 {task.score === null
-                                                    ? "No score yet"
+                                                    ? noScore
                                                     : `${task.score} / ${task.maxScore}`}
                                             </span>
                                         </li>

@@ -68,6 +68,7 @@ async function renderRecords({ enrolment = makeEnrolment(), questions = [], rout
                 onRefused={onRefused}
                 termKey="prelim"
                 term="Prelim"
+                termLabel="Prelim"
             />
         </MemoryRouter>,
     );

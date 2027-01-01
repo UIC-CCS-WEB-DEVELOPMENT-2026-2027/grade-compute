@@ -101,6 +101,36 @@ describe('a class', function () {
         expect($this->task->fresh()->title)->toBe('Theirs');
     });
 
+    it("doesn't give a task the name another tab just gave one", function (Closure $save) {
+        $begun = false;
+        Event::listen(TransactionBeginning::class, function () use (&$begun) {
+            if (! $begun) {
+                $begun = true;
+                Task::factory()->create([
+                    'school_class_id' => $this->class->id, 'term' => 'prelim', 'criterion_key' => 'AT', 'title' => 'TLA.9', 'max_score' => 20,
+                ]);
+            }
+        });
+
+        [$response, $path] = $save->call($this, ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'TLA 9', 'maxScore' => 20]);
+        $response->assertUnprocessable()->assertJsonValidationErrors([$path => 'Another task this term is already named TLA.9.']);
+        expect(Task::where('title', 'TLA 9')->exists())->toBeFalse();
+    })->with([
+        'a new task' => [fn (array $task) => [
+            $this->actingAs($this->professor)->postJson("/api/classes/{$this->class->id}/tasks", $task), 'title',
+        ]],
+        'a renamed task' => [fn (array $task) => [
+            $this->actingAs($this->professor)->patchJson("/api/tasks/{$this->task->id}", [
+                'title' => $task['title'], 'updatedAt' => $this->task->fresh()->updated_at->toJSON(),
+            ]), 'title',
+        ]],
+        'the class record' => [fn (array $task) => [
+            $this->actingAs($this->professor)->putJson("/api/classes/{$this->class->id}/record", [
+                'tasks' => [['id' => null, 'key' => 'new-1', 'updatedAt' => null, ...$task]], 'scores' => [],
+            ]), 'tasks.0.title',
+        ]],
+    ]);
+
     it("doesn't lower a task's maximum below a score just entered", function () {
         $body = ['maxScore' => 10, 'updatedAt' => $this->task->fresh()->updated_at->toJSON()];
         meanwhile('scores', fn () => Score::factory()->create([
@@ -140,13 +170,19 @@ describe('a class', function () {
 });
 
 describe("a student's subject", function () {
-    dataset('student writes', [
+    // The writes that belong to a term.
+    $termWrites = [
         'a score' => [fn () => ['put', "/enrolments/{$this->enrolment->id}/scores/{$this->task->id}", ['studentReportedScore' => '15']]],
         'a task of their own' => [fn () => ['post', "/enrolments/{$this->enrolment->id}/tasks", ['term' => 'prelim', 'criterionKey' => 'AT', 'title' => 'Mine', 'maxScore' => 10]]],
-        'the target' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}", ['desiredFinalGrade' => 80]]],
         'the plan' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}/terms/prelim", ['desiredFinalGrade' => 80]]],
+    ];
+    dataset('student writes', [
+        ...$termWrites,
+        'the target' => [fn () => ['patch', "/enrolments/{$this->enrolment->id}", ['desiredFinalGrade' => 80]]],
         'removing it' => [fn () => ['delete', "/enrolments/{$this->enrolment->id}", []]],
     ]);
+
+    dataset('student term writes past the first check', $termWrites);
 
     /** Every row one of those writes could touch. */
     function studentRows(): array
@@ -166,6 +202,19 @@ describe("a student's subject", function () {
             ->assertForbidden()->assertJsonPath('message', "The grades of this subject are finalized, so it can't be changed.");
         expect(studentRows())->toBe($before);
     })->with('student writes');
+
+    it('refuses a change already past the first check when its term was finalized', function (Closure $write) {
+        [$method, $path, $body] = $write->call($this);
+        $before = studentRows();
+        // The first check reads the terms: Prelim is finalized just after it.
+        meanwhile('class_term_grades', fn () => DB::table('class_term_grades')->insert([
+            'school_class_id' => $this->class->id, 'term' => 'prelim', 'status' => 'finalized',
+        ]));
+
+        $this->actingAs($this->student)->{$method.'Json'}('/api'.$path, $body)
+            ->assertForbidden()->assertJsonPath('message', "Prelim is finalized, so it can't be changed.");
+        expect(studentRows())->toBe($before);
+    })->with('student term writes past the first check');
 
     it('answers 404 to a change when the subject was just removed', function (Closure $write) {
         [$method, $path, $body] = $write->call($this);

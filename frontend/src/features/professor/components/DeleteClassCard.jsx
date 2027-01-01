@@ -1,6 +1,7 @@
 // Deletes a class while no student is enrolled, after a confirmation
-// (spec/roles/professor.md §2, T-JM-65): the last card of Class settings.
-import { useState } from "react";
+// (spec/roles/professor.md §2, T-JM-65): the last card of Class settings. A
+// class with a finalized term can't be deleted (T-JM-211).
+import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import {
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
+import { getFinalizedTerms, sayCantChange } from "@/features/professor/lib/gradeStatus";
 import { useApiAction } from "@/hooks/useApiAction";
 import { deleteClass } from "@/services/classes";
 
@@ -33,6 +35,8 @@ export function DeleteClassCard({ schoolClass }) {
     const remove = useApiAction(deleteClass);
     const [isDeleting, setIsDeleting] = useState(false);
     const left = describeLeft(useFormerStudents(schoolClass.id).data?.students.length);
+    const reasonId = useId();
+    const lock = sayCantChange(getFinalizedTerms(schoolClass), "this class can't be deleted");
 
     return (
         <>
@@ -42,11 +46,16 @@ export function DeleteClassCard({ schoolClass }) {
                         <h2 className="m-0 type-section-title text-destructive">
                             Delete this class
                         </h2>
-                        <p className="m-0 type-small text-muted-foreground">
-                            Only a class with no students can be deleted.
+                        <p id={reasonId} className="m-0 type-small text-muted-foreground">
+                            {lock ?? "Only a class with no students can be deleted."}
                         </p>
                     </div>
-                    <Button variant="destructive" onClick={() => setIsDeleting(true)}>
+                    <Button
+                        variant="destructive"
+                        disabled={Boolean(lock)}
+                        aria-describedby={lock ? reasonId : undefined}
+                        onClick={() => setIsDeleting(true)}
+                    >
                         Delete class
                     </Button>
                 </CardContent>

@@ -2,7 +2,7 @@
 // spec/features.md F4), for the form in either view. The API's messages come
 // back as field errors, and nothing is sent twice.
 import { useState } from "react";
-import { getInitialRuleId, getLastUsedRuleId } from "@/lib/subjects";
+import { getInitialRuleId } from "@/lib/subjects";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
 import { useTeacherWord } from "@/hooks/useTeacherWord";
@@ -14,9 +14,8 @@ const FORM_FIELDS = { programSection: "section" };
 
 // enrolments: the student's current ones, for the rule the form starts on.
 // initialSection: prefilled program / section (usually the student's own).
-// templatesOnly: list only the shared templates, and start on the one used
-// last or on none, for Simple view (F29). onAdded(enrolment): called after the
-// subject is saved.
+// templatesOnly: list only the shared templates, for Simple view (F29).
+// onAdded(enrolment): called after the subject is saved.
 export function useAddSubjectForm({
     enrolments,
     initialSection = "",
@@ -25,13 +24,10 @@ export function useAddSubjectForm({
 }) {
     const teacherWord = useTeacherWord();
     // Rules are read when the form opens. The form starts on the rule of the
-    // student's most recently added subject (see getInitialRuleId).
+    // student's most recently added subject, or on none (see getInitialRuleId).
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }), { live: false });
     const rules = (rulesRead.data ?? []).filter((rule) => !templatesOnly || rule.isTemplate);
-    const startingRuleId = (templatesOnly ? getLastUsedRuleId : getInitialRuleId)(
-        enrolments,
-        rules,
-    );
+    const startingRuleId = getInitialRuleId(enrolments, rules);
     const [subjectCode, setSubjectCode] = useState("");
     const [subjectName, setSubjectName] = useState("");
     const [professorName, setProfessorName] = useState("");

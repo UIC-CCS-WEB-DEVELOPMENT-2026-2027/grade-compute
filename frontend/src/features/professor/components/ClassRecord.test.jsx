@@ -4,13 +4,18 @@
 // first and typed into second, its rows and computed columns, adding a task
 // with its + column, one save for the whole record, refused cells with their
 // message outside the cell, a 409, discarding, the Summary sheet, the menus,
-// the cell bar, the status bar, and where the Number of items row goes.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+// the bar and hiding it, the status bar, and where the Number of items row goes.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { ClassRecord } from "./ClassRecord";
+
+// jsdom can't measure text.
+vi.mock("@/features/professor/lib/fittingWidth", () => ({ getFittingWidth: vi.fn(() => 100) }));
 
 setupBrowserTests();
 
@@ -64,6 +69,7 @@ function renderRecord({
     roster = ROSTER,
     entry = "/professor/classes/4?tab=scores",
     schoolClass = CLASS,
+    Record = ClassRecord,
     ...props
 } = {}) {
     const server = fakeApi({
@@ -75,7 +81,7 @@ function renderRecord({
         [
             {
                 path: "*",
-                element: <ClassRecord schoolClass={schoolClass} questions={[]} {...props} />,
+                element: <Record schoolClass={schoolClass} questions={[]} {...props} />,
             },
         ],
         { initialEntries: [entry] },
@@ -132,6 +138,30 @@ function enter(row, heading, value, term) {
 }
 
 describe("ClassRecord", () => {
+    it("tells the page how many changes each term hasn't saved, only when the counts change", async () => {
+        const onUnsavedChange = vi.fn();
+        renderRecord({ onUnsavedChange });
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 1 }));
+        const told = onUnsavedChange.mock.calls.length;
+
+        // Another value in the same cell is still one change.
+        enter("Ben Dela Cruz", "Lab 1", "25");
+        await act(async () => {});
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("25");
+        expect(onUnsavedChange).toHaveBeenCalledTimes(told);
+
+        // Typed back to the saved score, nothing is left to save.
+        enter("Ana Cruz", "Lab 1", "40");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 2 }));
+        enter("Ana Cruz", "Lab 1", "45");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 1 }));
+        choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(document.activeElement, "Delete");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({}));
+    });
+
     it("lays out a term's sheet: the groups, the items and task rows, the scores, the computed columns and the footer", async () => {
         renderRecord();
         const sheet = await findGrid();
@@ -305,6 +335,7 @@ describe("ClassRecord", () => {
         await findGrid();
 
         enter("items", "Lab 1", "46");
+        enter("Ana Cruz", "Lab 1", "44");
         fireEvent.change(screen.getByLabelText("Reason for changing saved scores (optional)"), {
             target: { value: "Rubric fixed" },
         });
@@ -521,7 +552,52 @@ describe("ClassRecord", () => {
         expect(grid().querySelector('[data-cell="title|task:1"]')).toBeNull();
     });
 
-    it("puts the Number of items row below the task names from View, and remembers it in this browser", async () => {
+    describe("once a right-clicked column is gone (T-JM-207)", () => {
+        async function openMenu(heading) {
+            await findGrid();
+            fireEvent.contextMenu(cellOf("title", heading));
+            return screen.findByRole("menu");
+        }
+
+        it("keeps working after its task is deleted and saved", async () => {
+            renderRecord({
+                routes: {
+                    "PUT /classes/:id/record": () => ({
+                        data: { tasks: [], scores: [], deletedTasks: [1], deletedSessions: [] },
+                    }),
+                },
+            });
+            const menu = await openMenu("Lab 1");
+            fireEvent.click(within(menu).getByRole("menuitem", { name: "Delete task…" }));
+            const dialog = await screen.findByRole("alertdialog");
+            fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
+            await act(async () => fireEvent.click(saveButton()));
+
+            expect(screen.getByText("Saved.")).toBeTruthy();
+            expect(grid().querySelector('[data-cell="title|task:1"]')).toBeNull();
+            expect(cellOf("Ana Cruz", "Prelim grade")).toBeTruthy();
+        });
+
+        it("keeps working after its criterion's columns are hidden", async () => {
+            renderRecord();
+            const menu = await openMenu("Lab 1");
+            fireEvent.click(within(menu).getByRole("menuitem", { name: "Hide the Labs columns" }));
+
+            expect(grid().querySelector('[data-cell="title|task:1"]')).toBeNull();
+            expect(cellOf("Ana Cruz", "Prelim grade")).toBeTruthy();
+        });
+
+        it("keeps working on another term's sheet", async () => {
+            renderRecord();
+            const menu = await openMenu("Lab 1");
+            fireEvent.keyDown(menu, { key: "Escape" });
+            fireEvent.click(screen.getByRole("tab", { name: "Midterm", hidden: true }));
+
+            expect(await findGrid("Midterm")).toBeTruthy();
+        });
+    });
+
+    it("puts the Number of items row below the task names from the ⋯ menu, and remembers it in this browser", async () => {
         renderRecord();
         const sheet = await findGrid();
         const order = () =>
@@ -530,7 +606,7 @@ describe("ClassRecord", () => {
                 .map((cell) => cell.textContent.trim());
         expect(order()).toEqual(["Number of items", "Task"]);
 
-        fireEvent.click(screen.getByRole("button", { name: "View" }));
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
         fireEvent.click(await screen.findByRole("menuitemradio", { name: "Below the task names" }));
 
         expect(order()).toEqual(["Task", "Number of items"]);
@@ -665,7 +741,7 @@ describe("ClassRecord", () => {
             expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
         });
 
-        it("edits in the cell bar on a touch screen: a second tap, Done, and P, L or A for a mark (T-JM-96)", async () => {
+        it("edits in the bar on a touch screen: a second tap, Done, and P, L or A for a mark (T-JM-96)", async () => {
             withSessions();
             await findGrid();
             const tap = (cell) => fireEvent.pointerDown(cell, { button: 0, pointerType: "touch" });
@@ -675,6 +751,10 @@ describe("ClassRecord", () => {
             expect(ben.querySelector("input")).toBeNull();
             tap(ben);
             const bar = screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50");
+            expect(document.activeElement).toBe(bar);
+            // Two quick taps are a double-click too, which only a mouse edits with.
+            fireEvent.doubleClick(ben);
+            expect(ben.querySelector("input")).toBeNull();
             expect(document.activeElement).toBe(bar);
             fireEvent.change(bar, { target: { value: "33" } });
             fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -779,6 +859,138 @@ describe("ClassRecord shortcuts", () => {
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
     });
 
+    describe("a value typed but not entered yet (T-JM-208)", () => {
+        const BEN_LAB = "Ben Dela Cruz · Lab 1 · out of 50";
+
+        // Types into the field above the sheet, without Enter or Done.
+        function typeInBar(value) {
+            choose(cellOf("Ben Dela Cruz", "Lab 1"));
+            const bar = screen.getByLabelText(BEN_LAB);
+            act(() => bar.focus());
+            fireEvent.change(bar, { target: { value } });
+            return bar;
+        }
+
+        it("is kept from the field above the sheet when another cell is pressed, and typing there leaves it", async () => {
+            renderRecord();
+            await findGrid();
+            typeInBar("33");
+            // A tap that scrolls the sheet moves the choice, not the focus.
+            fireEvent.pointerDown(cellOf("Ana Cruz", "Lab 1"), {
+                button: 0,
+                pointerType: "touch",
+            });
+            expect(saveButton().textContent).toContain("1");
+            fireEvent.change(screen.getByLabelText("Ana Cruz · Lab 1 · out of 50"), {
+                target: { value: "46" },
+            });
+            choose(cellOf("Ben Dela Cruz", "Lab 1"));
+
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+            expect(textOf("Ana Cruz", "Lab 1")).toBe("46");
+            expect(saveButton().textContent).toContain("2");
+        });
+
+        it("is kept when the field is left, as one undo step", async () => {
+            renderRecord();
+            await findGrid();
+            const bar = typeInBar("33");
+            act(() => bar.blur());
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+            expect(saveButton().disabled).toBe(false);
+
+            fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+            expect(screen.getByRole("button", { name: "Undo" }).disabled).toBe(true);
+        });
+
+        it("is dropped with Esc, also once the field is left", async () => {
+            renderRecord();
+            await findGrid();
+            const bar = typeInBar("33");
+            press(bar, "Escape");
+            act(() => bar.blur());
+            expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+            expect(saveButton().disabled).toBe(true);
+        });
+
+        it("leaves a cell open for typing when the focus comes from the field", async () => {
+            renderRecord();
+            await findGrid();
+            const cell = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+            act(() => screen.getByLabelText(BEN_LAB).focus());
+            fireEvent.doubleClick(cell);
+            expect(document.activeElement).toBe(cell.querySelector("input"));
+        });
+
+        it.each([
+            ["the field above the sheet", () => typeInBar("33")],
+            [
+                "its cell",
+                () => {
+                    const cell = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+                    press(cell, "3");
+                    fireEvent.change(cell.querySelector("input"), { target: { value: "33" } });
+                },
+            ],
+        ])(
+            "is kept from %s when a + column adds a task, each its own undo step",
+            async (_, type) => {
+                renderRecord();
+                await findGrid();
+                type();
+                choose(screen.getByRole("columnheader", { name: "Add Lab 2" }));
+                expect(textOf("title", "Lab 2")).toBe("Lab 2");
+                expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+
+                const undo = screen.getByRole("button", { name: "Undo" });
+                fireEvent.click(undo);
+                expect(screen.queryByRole("columnheader", { name: "Add Lab 2" })).toBeTruthy();
+                expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("33");
+                fireEvent.click(undo);
+                expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+                expect(undo.disabled).toBe(true);
+            },
+        );
+
+        it("keeps a tap on the cell it began on, when the bars above grow and move the sheet under it", async () => {
+            renderRecord();
+            await findGrid();
+            typeInBar("33");
+            const ana = cellOf("Ana Cruz", "Lab 1");
+            const menu = screen.getByRole("button", { name: "Menu for Lab 1" });
+            fireEvent.pointerDown(ana, { button: 0, pointerType: "touch" });
+            // The browser ends the tap on what is under the finger by then.
+            fireEvent.mouseDown(menu, { detail: 1 });
+            fireEvent.click(menu, { detail: 1 });
+            expect(screen.queryByRole("menu")).toBeNull();
+            expect(document.activeElement).toBe(ana);
+
+            // The menu's own tap still opens it.
+            fireEvent.pointerDown(menu, { button: 0, pointerType: "touch" });
+            fireEvent.mouseDown(menu, { detail: 1 });
+            fireEvent.click(menu, { detail: 1 });
+            expect(await screen.findByRole("menuitem", { name: "Edit details…" })).toBeTruthy();
+        });
+
+        it("counts for the task a + column adds: a typed name isn't used twice, and its number of items goes along", async () => {
+            renderRecord();
+            await findGrid();
+            const type = (cell, value) => {
+                press(choose(cell), "x");
+                fireEvent.change(cell.querySelector("input"), { target: { value } });
+            };
+            type(cellOf("items", "Lab 1"), "40");
+            choose(screen.getByRole("columnheader", { name: "Add Lab 2" }));
+            expect(textOf("items", "Lab 2")).toBe("40");
+
+            type(cellOf("title", "Lab 2"), "Lab 3");
+            choose(screen.getByRole("columnheader", { name: "Add Lab 3" }));
+            expect(textOf("title", "Lab 3")).toBe("Lab 3");
+            expect(textOf("title", "Lab 4")).toBe("Lab 4");
+        });
+    });
+
     it("copies the block as rows and tabs, clears it with Delete, and counts, sums and averages it", async () => {
         renderRecord({ roster: ROSTER3 });
         await findGrid();
@@ -874,6 +1086,65 @@ describe("ClassRecord shortcuts", () => {
         expect(screen.getByRole("columnheader", { name: "Add Exam 1" })).toBeTruthy();
     });
 
+    it("names a group's next task past every number the term uses, in every group (T-JM-199)", async () => {
+        const tla = (id, criterionKey, title, term = "prelim") => ({
+            ...LAB,
+            id,
+            criterionKey,
+            title,
+            term,
+            sequenceNumber: id,
+        });
+        const schoolClass = {
+            ...CLASS,
+            rule: {
+                criteria: [
+                    { id: "co1", name: "TLA", weight: 0.4, children: [] },
+                    { id: "co2", name: "TLA", weight: 0.4, children: [] },
+                    { id: "co3", name: "TLA", weight: 0.2, children: [] },
+                ],
+                effectiveMultipliers: { co1: 0.4, co2: 0.4, co3: 0.2 },
+            },
+            courseOutcomes: [],
+            tasks: [
+                tla(1, "co1", "TLA.1"),
+                tla(2, "co1", "TLA.4"),
+                tla(3, "co2", "TLA.5"),
+                tla(4, "co2", "TLA.8"),
+                tla(5, "co1", "TLA.30", "midterm"),
+            ],
+        };
+        renderRecord({
+            schoolClass,
+            roster: [],
+            entry: "/professor/classes/4?tab=scores&term=prelim",
+        });
+        await findGrid();
+        // Both groups, and the empty third one.
+        expect(screen.getAllByRole("columnheader", { name: "Add TLA.9" })).toHaveLength(3);
+        choose(screen.getAllByRole("columnheader", { name: "Add TLA.9" })[0]);
+        expect(screen.getAllByRole("columnheader", { name: "Add TLA.10" })).toHaveLength(3);
+    });
+
+    it("marks a used task name as it's typed, and saves nothing until it's changed (T-JM-199)", async () => {
+        const server = renderRecord();
+        await findGrid();
+        choose(screen.getByRole("columnheader", { name: "Add Exam 1" }));
+        enter("items", "Exam 1", "100");
+        enter("title", "Exam 1", "lab.1");
+        const heading = cellOf("title", "lab.1");
+        expect(heading.getAttribute("aria-invalid")).toBe("true");
+        choose(heading);
+        const message = screen.getByRole("status", { name: "Sheet message" });
+        expect(message.textContent).toContain("Another task this term is already named Lab 1.");
+
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+
+        enter("title", "lab.1", "Prelim Exam");
+        expect(cellOf("title", "Prelim Exam").getAttribute("aria-invalid")).not.toBe("true");
+    });
+
     it("collapses a group's columns and keeps the choice in this browser", async () => {
         renderRecord();
         await findGrid();
@@ -904,6 +1175,46 @@ describe("ClassRecord shortcuts", () => {
 
         enter("Cara Lim", "Lab 1", "50");
         expect(names()).toEqual(["Cara Lim", "Ana Cruz", "Ben Dela Cruz"]);
+    });
+
+    it("opens a heading's menu with Alt+Down, and moves down anywhere else (T-JM-212)", async () => {
+        renderRecord();
+        await findGrid();
+        const heading = choose(cellOf("title", "Lab 1"));
+        press(heading, "ArrowDown", { altKey: true });
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Edit details…" }));
+        expect(await screen.findByRole("dialog", { name: /Lab 1/ })).toBeTruthy();
+        press(document.activeElement, "Escape");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        // A score has no such menu.
+        press(choose(cellOf("Ana Cruz", "Lab 1")), "ArrowDown", { altKey: true });
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+        // Down alone leaves the heading.
+        press(choose(cellOf("title", "Lab 1")), "ArrowDown");
+        expect(document.activeElement).toBe(cellOf("Ana Cruz", "Lab 1"));
+    });
+
+    it("goes on from the chosen cell with the arrow keys after a heading's menu closes (T-JM-212)", async () => {
+        renderRecord();
+        await findGrid();
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        // The closed menu leaves the focus on its button.
+        const button = screen.getByRole("button", { name: "Menu for Lab 1" });
+        act(() => button.focus());
+        press(button, "ArrowDown");
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+        act(() => button.focus());
+        press(button, "ArrowUp");
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(document.activeElement).toBe(cellOf("Ana Cruz", "Lab 1"));
+        // From the button too.
+        choose(cellOf("title", "Lab 1"));
+        act(() => button.focus());
+        press(button, "ArrowDown", { altKey: true });
+        expect(await screen.findByRole("menu")).toBeTruthy();
     });
 
     it("opens the keyboard shortcuts with Ctrl+/ and saves with Ctrl+S", async () => {
@@ -940,6 +1251,7 @@ describe("ClassRecord shortcuts", () => {
         renderRecord();
         await findGrid();
         enter("Ben Dela Cruz", "Lab 1", "30");
+        enter("Ana Cruz", "Lab 1", "40");
         const reason = screen.getByLabelText("Reason for changing saved scores (optional)");
         const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true });
         fireEvent(reason, undo);
@@ -958,7 +1270,645 @@ describe("ClassRecord shortcuts", () => {
 
         // In the sheet itself the keys still undo.
         press(lab("Ben Dela Cruz"), "z", { ctrlKey: true });
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        press(lab("Ben Dela Cruz"), "z", { ctrlKey: true });
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+    });
+});
+
+describe("the bar (T-JM-201)", () => {
+    const BAR_KEY = "compugrade-record-bar";
+    const REASON = "Reason for changing saved scores (optional)";
+    const hideButton = () => screen.queryByRole("button", { name: "Hide the toolbar" });
+    const showButton = () => screen.queryByRole("button", { name: "Show the toolbar" });
+    const click = (button) => fireEvent.click(button, { detail: 1 });
+    const byKey = (button) => fireEvent.click(button, { detail: 0 });
+    const chosenCell = () => grid().querySelector('[tabindex="0"]');
+
+    it("hides with ⌃ and shows with ⌄, and keeps the choice in this browser", async () => {
+        renderRecord();
+        await findGrid();
+        expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+        expect(showButton()).toBeNull();
+
+        click(hideButton());
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+        expect(hideButton()).toBeNull();
+        expect(localStorage.getItem(BAR_KEY)).toBe("hidden");
+
+        cleanup();
+        renderRecord();
+        await findGrid();
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        click(showButton());
+        expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+        expect(localStorage.getItem(BAR_KEY)).toBe("shown");
+    });
+
+    it("goes on in the chosen cell after a click, and stays on the button after a key", async () => {
+        renderRecord();
+        await findGrid();
+        choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        hideButton().focus();
+        click(hideButton());
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+
+        showButton().focus();
+        byKey(showButton());
+        expect(document.activeElement).toBe(hideButton());
+        byKey(hideButton());
+        expect(document.activeElement).toBe(showButton());
+    });
+
+    it("hides and shows with Ctrl+Shift+F, keeping what's being typed", async () => {
+        renderRecord();
+        await findGrid();
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(ben, "3");
+        press(ben.querySelector("input"), "F", { ctrlKey: true, shiftKey: true });
+        expect(hideButton()).toBeNull();
+        expect(ben.querySelector("input").value).toBe("3");
+        expect(document.activeElement).toBe(ben.querySelector("input"));
+        press(ben.querySelector("input"), "F", { ctrlKey: true, shiftKey: true });
+        expect(hideButton()).toBeTruthy();
+
+        // Typed in the bar's own field, it's kept as the field goes.
+        press(ben.querySelector("input"), "Escape");
+        const field = screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50");
+        field.focus();
+        fireEvent.change(field, { target: { value: "31" } });
+        press(field, "F", { ctrlKey: true, shiftKey: true });
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("31");
+        expect(document.activeElement).toBe(ben);
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 1 change");
+    });
+
+    it("has Save beside ⌄ only while something is unsaved, and still saves with Ctrl+S", async () => {
+        localStorage.setItem(BAR_KEY, "hidden");
+        const server = renderRecord({
+            routes: { "PUT /classes/:id/record": () => ({ data: { tasks: [], scores: [] } }) },
+        });
+        await findGrid();
+        expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+
+        enter("Ben Dela Cruz", "Lab 1", "30");
+        saveButton().focus();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(1);
+        expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+        // Save went away with the focus on it, which goes back to the sheet.
+        expect(document.activeElement).toBe(chosenCell());
+
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(ben, "4");
+        await act(async () => press(ben.querySelector("input"), "s", { ctrlKey: true }));
+        await act(async () => new Promise((done) => requestAnimationFrame(done)));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(2);
+    });
+
+    it("opens the keyboard shortcuts with Ctrl+/ while it's hidden", async () => {
+        localStorage.setItem(BAR_KEY, "hidden");
+        renderRecord();
+        await findGrid();
+        expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).toBeNull();
+        press(choose(cellOf("Ben Dela Cruz", "Lab 1")), "/", { ctrlKey: true });
+        const words = await screen.findByText("Hide or show the toolbar");
+        // Closed, there's no button to go back to, so typing goes on in the cell.
+        act(() => words.closest('[role="dialog"]').focus());
+        press(document.activeElement, "Escape");
+        await waitFor(() => expect(screen.queryByText("Hide or show the toolbar")).toBeNull());
+        expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1"));
+    });
+
+    it("goes round with F6: the buttons, the cell's field, the sheet, the status bar", async () => {
+        renderRecord();
+        await findGrid();
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        const f6 = (extra) => press(document.activeElement, "F6", extra);
+        f6();
+        expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Prelim" }));
+        f6();
+        expect(document.activeElement).toBe(hideButton());
+        f6();
+        expect(document.activeElement).toBe(
+            screen.getByLabelText("Ben Dela Cruz · Lab 1 · out of 50"),
+        );
+        f6();
+        expect(document.activeElement).toBe(ben);
+        // From a button at the bar's other end, as from its first.
+        screen.getByRole("button", { name: "Full screen" }).focus();
+        f6({ shiftKey: true });
+        expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Prelim" }));
+
+        // Hidden, its place is the corner's.
+        ben.focus();
+        press(ben, "F", { ctrlKey: true, shiftKey: true });
+        f6();
+        f6();
+        expect(document.activeElement).toBe(showButton());
+    });
+
+    it("asks for the reason only while a saved score is changed", async () => {
+        renderRecord();
+        await findGrid();
+        expect(screen.queryByLabelText(REASON)).toBeNull();
+        // Ben has no score yet, so his first one needs no reason.
+        enter("Ben Dela Cruz", "Lab 1", "30");
+        expect(screen.queryByLabelText(REASON)).toBeNull();
+        enter("Ana Cruz", "Lab 1", "44");
+        expect(screen.getByLabelText(REASON).maxLength).toBe(200);
+        expect(screen.getByLabelText(REASON).getAttribute("aria-describedby")).toBeTruthy();
+        enter("Ana Cruz", "Lab 1", "45");
+        expect(screen.queryByLabelText(REASON)).toBeNull();
+    });
+
+    it("has the cell tools in ⋯", async () => {
+        renderRecord();
+        await findGrid();
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        press(cellOf("Ana Cruz", "Lab 1"), "ArrowDown", { shiftKey: true });
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Fill down" }));
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("45");
+    });
+});
+
+describe("filling by dragging, cutting and finding (T-JM-202)", () => {
+    const ROSTER4 = [
+        student(10, "Cruz, Ana", 45),
+        student(11, "Dela Cruz, Ben", null),
+        student(12, "Dela Rosa, Cara", 10),
+        student(13, "Niño, Dan", null),
+    ];
+    const lab = (name) => cellOf(name, "Lab 1");
+    const square = () => grid().querySelector("[data-fill-corner]");
+    const chosenCell = () => grid().querySelector('[tabindex="0"]');
+    const mouse = (at) => ({ button: 0, pointerType: "mouse", clientX: at, clientY: at });
+    const drag = (from, ...over) => {
+        fireEvent.pointerDown(from, mouse(1));
+        over.forEach((cell, index) => fireEvent.pointerMove(cell, mouse(index + 2)));
+        fireEvent.pointerUp(over.at(-1), mouse(over.length + 1));
+    };
+
+    it("fills the scores its square is dragged over, as one undo step, and selects them", async () => {
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        choose(lab("Cruz, Ana"));
+        expect(lab("Cruz, Ana").contains(square())).toBe(true);
+        drag(square(), lab("Dela Cruz, Ben"), lab("Dela Rosa, Cara"));
+
+        expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("45");
+        expect(textOf("Dela Rosa, Cara", "Lab 1")).toBe("45");
+        expect(textOf("Niño, Dan", "Lab 1")).toBe("");
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 2 changes");
+        expect(lab("Dela Cruz, Ben").getAttribute("aria-selected")).toBe("true");
+        expect(lab("Dela Rosa, Cara").contains(square())).toBe(true);
+
+        press(chosenCell(), "z", { ctrlKey: true });
+        expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("");
+        expect(textOf("Dela Rosa, Cara", "Lab 1")).toBe("10");
+    });
+
+    it("shows what it will fill while it's dragged, and changes nothing until it's let go", async () => {
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        choose(lab("Cruz, Ana"));
+        fireEvent.pointerDown(square(), mouse(1));
+        fireEvent.pointerMove(lab("Dela Cruz, Ben"), mouse(2));
+        expect(lab("Dela Cruz, Ben").getAttribute("aria-selected")).toBe("true");
+        expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("");
+        // Back onto the cell it started from: nothing to fill.
+        fireEvent.pointerMove(lab("Cruz, Ana"), mouse(3));
+        fireEvent.pointerUp(document.body, mouse(3));
+        expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("");
+        expect(saveButton().disabled).toBe(true);
+        expect(document.activeElement).toBe(lab("Cruz, Ana"));
+    });
+
+    it("fills what's typed in the bar's field, and keeps it in its own cell too", async () => {
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        choose(lab("Cruz, Ana"));
+        fireEvent.change(screen.getByLabelText("Cruz, Ana · Lab 1 · out of 50"), {
+            target: { value: "30" },
+        });
+        drag(square(), lab("Dela Cruz, Ben"));
+        expect(textOf("Cruz, Ana", "Lab 1")).toBe("30");
+        expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("30");
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 2 changes");
+        press(chosenCell(), "z", { ctrlKey: true });
+        expect(textOf("Cruz, Ana", "Lab 1")).toBe("45");
+        expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("");
+    });
+
+    it("doesn't fill across a hidden group, and says what to do", async () => {
+        renderRecord({
+            roster: ROSTER4,
+            schoolClass: {
+                ...CLASS,
+                rule: {
+                    ...RULE,
+                    criteria: [RULE.criteria[0], { ...RULE.criteria[1], name: "Finals" }],
+                },
+                tasks: [LAB, { ...LAB, id: 2, criterionKey: "exam", title: "Exam 1" }],
+            },
+        });
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Exam 1" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Hide the Finals columns" }));
+        choose(lab("Cruz, Ana"));
+        drag(square(), cellOf("Cruz, Ana", "Prelim grade"));
+        expect(screen.getByRole("status", { name: "Sheet message" }).textContent).toBe(
+            "This block reaches the hidden Finals columns. Show them first, then fill again, so each value lands on its own task.",
+        );
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("has the square only on what can be changed, and never on a touch screen", async () => {
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        expect(square()).toBeNull();
+        choose(lab("Cruz, Ana"));
+        expect(square().className).toContain("pointer-coarse:hidden");
+        expect(square().getAttribute("aria-hidden")).toBe("true");
+        for (const cell of [cellOf("Cruz, Ana", "Prelim grade"), cellOf("items", "Lab 1")]) {
+            choose(cell);
+            expect(square()).toBeNull();
+        }
+        // A student's whole row, chosen by the name, can be filled down.
+        choose(within(grid()).getByRole("rowheader", { name: "Cruz, Ana" }));
+        expect(lab("Cruz, Ana").contains(square())).toBe(true);
+        press(choose(lab("Cruz, Ana")), "F2");
+        expect(square()).toBeNull();
+
+        cleanup();
+        renderRecord({ roster: ROSTER4, readOnly: true });
+        await findGrid();
+        choose(lab("Cruz, Ana"));
+        expect(square()).toBeNull();
+    });
+
+    it("stops selecting when the mouse is let go outside the sheet", async () => {
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        fireEvent.pointerDown(lab("Cruz, Ana"), mouse(1));
+        fireEvent.pointerMove(lab("Dela Cruz, Ben"), mouse(2));
+        fireEvent.pointerUp(document.body, mouse(3));
+        fireEvent.pointerMove(lab("Dela Rosa, Cara"), mouse(4));
+        expect(lab("Dela Cruz, Ben").getAttribute("aria-selected")).toBe("true");
+        expect(lab("Dela Rosa, Cara").getAttribute("aria-selected")).toBeNull();
+    });
+
+    it("cuts with Ctrl+X: copies the block and clears it, as one undo step", async () => {
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        choose(lab("Cruz, Ana"));
+        press(lab("Cruz, Ana"), "ArrowDown", { shiftKey: true });
+        press(lab("Dela Cruz, Ben"), "ArrowDown", { shiftKey: true });
+        let copied = "";
+        fireEvent.cut(chosenCell(), {
+            clipboardData: { setData: (type, text) => (copied = text) },
+        });
+        expect(copied).toBe("45\n\n10");
+        expect(textOf("Cruz, Ana", "Lab 1")).toBe("");
+        expect(textOf("Dela Rosa, Cara", "Lab 1")).toBe("");
+        press(chosenCell(), "z", { ctrlKey: true });
+        expect(textOf("Cruz, Ana", "Lab 1")).toBe("45");
+        expect(textOf("Dela Rosa, Cara", "Lab 1")).toBe("10");
+    });
+
+    it("cuts from the menus, and clears nothing when the browser doesn't let it copy", async () => {
+        const writeText = vi.fn(() => Promise.reject(new Error("no")));
+        Object.defineProperty(navigator, "clipboard", {
+            value: { writeText },
+            configurable: true,
+        });
+        renderRecord({ roster: ROSTER4 });
+        await findGrid();
+        const cutFrom = async (open) => {
+            open();
+            fireEvent.click(await screen.findByRole("menuitem", { name: "Cut" }));
+            await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+        };
+        choose(lab("Cruz, Ana"));
+        const more = () => fireEvent.click(screen.getByRole("button", { name: "More" }));
+        await cutFrom(more);
+        expect(writeText).toHaveBeenCalledWith("45");
+        expect(textOf("Cruz, Ana", "Lab 1")).toBe("45");
+        expect(
+            screen.getByText("This browser didn't let CompUGrade cut. Use Ctrl+X instead."),
+        ).toBeTruthy();
+
+        writeText.mockResolvedValue();
+        await cutFrom(() => fireEvent.contextMenu(lab("Cruz, Ana")));
+        await waitFor(() => expect(textOf("Cruz, Ana", "Lab 1")).toBe(""));
+        delete navigator.clipboard;
+    });
+
+    it("doesn't cut from a finalized class", async () => {
+        renderRecord({ roster: ROSTER4, readOnly: true });
+        await findGrid();
+        choose(lab("Cruz, Ana"));
+        const setData = vi.fn();
+        fireEvent.cut(chosenCell(), { clipboardData: { setData } });
+        expect(setData).not.toHaveBeenCalled();
+        expect(textOf("Cruz, Ana", "Lab 1")).toBe("45");
+        fireEvent.contextMenu(lab("Cruz, Ana"));
+        expect(await screen.findByRole("menuitem", { name: "Copy" })).toBeTruthy();
+        expect(screen.queryByRole("menuitem", { name: "Cut" })).toBeNull();
+    });
+
+    describe("Find a student", () => {
+        const field = () => screen.queryByRole("textbox", { name: "Find a student" });
+        const type = (value) => fireEvent.change(field(), { target: { value } });
+        const place = () => screen.getByRole("status", { name: "Students found" }).textContent;
+
+        it("goes to the first match as it's typed, on with Enter, back with Shift+Enter, and leaves that student's cell chosen", async () => {
+            renderRecord({ roster: ROSTER4 });
+            await findGrid();
+            press(choose(lab("Cruz, Ana")), "f", { ctrlKey: true });
+            expect(document.activeElement).toBe(field());
+            expect(place()).toBe("");
+
+            type("dela");
+            expect(place()).toBe("1 of 2: Dela Cruz, Ben");
+            expect(chosenCell()).toBe(lab("Dela Cruz, Ben"));
+            expect(document.activeElement).toBe(field());
+            press(field(), "Enter");
+            expect(place()).toBe("2 of 2: Dela Rosa, Cara");
+            expect(chosenCell()).toBe(lab("Dela Rosa, Cara"));
+            // Round to the first again, and back.
+            press(field(), "Enter");
+            expect(place()).toBe("1 of 2: Dela Cruz, Ben");
+            press(field(), "Enter", { shiftKey: true });
+            expect(place()).toBe("2 of 2: Dela Rosa, Cara");
+
+            press(field(), "Escape");
+            expect(field()).toBeNull();
+            expect(document.activeElement).toBe(lab("Dela Rosa, Cara"));
+        });
+
+        it("ignores accents, says when no one matches, and Esc keeps the cell it was on", async () => {
+            renderRecord({ roster: ROSTER4 });
+            await findGrid();
+            press(choose(lab("Cruz, Ana")), "f", { ctrlKey: true });
+            type("nino");
+            expect(place()).toBe("1 of 1: Niño, Dan");
+            expect(chosenCell()).toBe(lab("Niño, Dan"));
+            type("ninox");
+            expect(place()).toBe("No student matches.");
+            press(field(), "Enter");
+            expect(chosenCell()).toBe(lab("Niño, Dan"));
+            press(field(), "Escape");
+            expect(document.activeElement).toBe(lab("Niño, Dan"));
+        });
+
+        it("chooses the student's first score when the cell before was in no student's column", async () => {
+            renderRecord({ roster: ROSTER4 });
+            await findGrid();
+            press(grid(), "f", { ctrlKey: true });
+            type("rosa");
+            expect(chosenCell()).toBe(lab("Dela Rosa, Cara"));
+        });
+
+        it("keeps what was being typed in a cell, and Esc in the field doesn't leave full screen", async () => {
+            const onFullScreenChange = vi.fn();
+            renderRecord({ roster: ROSTER4, fullScreen: true, onFullScreenChange });
+            await findGrid();
+            const ben = choose(lab("Dela Cruz, Ben"));
+            press(ben, "7");
+            press(ben.querySelector("input"), "f", { ctrlKey: true });
+            expect(textOf("Dela Cruz, Ben", "Lab 1")).toBe("7");
+            press(field(), "Escape");
+            expect(field()).toBeNull();
+            expect(onFullScreenChange).not.toHaveBeenCalled();
+        });
+
+        it("closes with Esc from the sheet too, before full screen, and once a cell is typed into", async () => {
+            const onFullScreenChange = vi.fn();
+            renderRecord({ roster: ROSTER4, fullScreen: true, onFullScreenChange });
+            await findGrid();
+            press(choose(lab("Cruz, Ana")), "f", { ctrlKey: true });
+            press(choose(lab("Niño, Dan")), "Escape");
+            expect(field()).toBeNull();
+            expect(onFullScreenChange).not.toHaveBeenCalled();
+            expect(chosenCell()).toBe(lab("Niño, Dan"));
+
+            press(chosenCell(), "f", { ctrlKey: true });
+            press(choose(lab("Niño, Dan")), "8");
+            expect(field()).toBeNull();
+            expect(lab("Niño, Dan").querySelector("input").value).toBe("8");
+            press(lab("Niño, Dan").querySelector("input"), "Escape");
+            press(chosenCell(), "Escape");
+            expect(onFullScreenChange).toHaveBeenCalledWith(false);
+        });
+
+        it("opens from ⋯ with the field ready, has buttons for a touch screen, and closes on another sheet", async () => {
+            renderRecord({ roster: ROSTER4 });
+            await findGrid();
+            fireEvent.click(screen.getByRole("button", { name: "More" }));
+            fireEvent.click(await screen.findByRole("menuitem", { name: "Find a student" }));
+            await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+            await waitFor(() => expect(document.activeElement).toBe(field()));
+            expect(screen.getByRole("button", { name: "Next match" }).disabled).toBe(true);
+
+            type("cruz");
+            fireEvent.click(screen.getByRole("button", { name: "Next match" }));
+            expect(place()).toBe("2 of 2: Dela Cruz, Ben");
+            fireEvent.click(screen.getByRole("button", { name: "Previous match" }));
+            expect(place()).toBe("1 of 2: Cruz, Ana");
+            fireEvent.click(screen.getByRole("button", { name: "Close Find a student" }));
+            expect(field()).toBeNull();
+            expect(document.activeElement).toBe(chosenCell());
+
+            press(chosenCell(), "f", { ctrlKey: true });
+            fireEvent.click(screen.getByRole("tab", { name: "Midterm" }));
+            await findGrid("Midterm");
+            expect(field()).toBeNull();
+        });
+
+        it("leaves Ctrl+F to the browser on the Summary sheet", async () => {
+            renderRecord({ entry: "/professor/classes/4?tab=scores&term=summary" });
+            const summary = await screen.findByRole("region", { name: "Summary sheet" });
+            expect(press(summary, "f", { ctrlKey: true })).toBe(true);
+            expect(field()).toBeNull();
+        });
+
+        it("leaves Ctrl+F to the browser in a class with no student", async () => {
+            renderRecord({ roster: [] });
+            expect(press(await findGrid(), "f", { ctrlKey: true })).toBe(true);
+            expect(field()).toBeNull();
+        });
+    });
+});
+
+describe("column widths (T-JM-203)", () => {
+    const KEY = "compugrade-record-widths-4";
+    // The record's columns as the page's <col>s, whose width is a variable once changed.
+    const widthOf = (heading) => {
+        const at = Number(cellOf("title", heading).getAttribute("aria-colindex")) - 1;
+        return grid().querySelectorAll("col")[at].style.getPropertyValue("--column-width");
+    };
+    const namesWidth = () =>
+        grid().closest(".record-names").style.getPropertyValue("--record-names-chosen");
+    const edgeOf = (cell) => cell.querySelector("[data-column-edge]");
+    const taskHeading = () => cellOf("title", "Lab 1");
+    const mouse = (at) => ({ button: 0, pointerType: "mouse", clientX: at });
+    // jsdom lays nothing out: every heading is this wide.
+    const lay = (px) => vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(px);
+    const drag = (edge, by) => {
+        fireEvent.pointerDown(edge, mouse(300));
+        fireEvent.pointerMove(edge, mouse(300 + by / 2));
+        fireEvent.pointerMove(edge, mouse(300 + by));
+        fireEvent.pointerUp(edge, mouse(300 + by));
+    };
+    // Once the last menu has closed.
+    const openMenu = async (name) => {
+        await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+        fireEvent.click(screen.getByRole("button", { name }));
+    };
+    const item = (name) => screen.findByRole("menuitem", { name });
+
+    it("changes a task's column as its heading's right edge is dragged, and keeps it here", async () => {
+        lay(76);
+        renderRecord();
+        await findGrid();
+        expect(widthOf("Lab 1")).toBe("");
+        fireEvent.pointerDown(edgeOf(taskHeading()), mouse(300));
+        fireEvent.pointerMove(edgeOf(taskHeading()), mouse(340));
+        expect(widthOf("Lab 1")).toBe("116px");
+        fireEvent.pointerMove(edgeOf(taskHeading()), mouse(280));
+        expect(widthOf("Lab 1")).toBe("56px");
+        fireEvent.pointerUp(edgeOf(taskHeading()), mouse(280));
+        // Let go: the mouse moves on without it.
+        fireEvent.pointerMove(edgeOf(taskHeading()), mouse(500));
+        expect(widthOf("Lab 1")).toBe("56px");
+        expect(JSON.parse(localStorage.getItem(KEY))).toEqual({ "task:1": 56 });
+
+        // Nothing was chosen, and it isn't a change to save.
+        expect(grid().querySelector('[aria-selected="true"]')).toBeNull();
+        expect(saveButton().disabled).toBe(true);
+
+        cleanup();
+        renderRecord();
+        await findGrid();
+        expect(widthOf("Lab 1")).toBe("56px");
+    });
+
+    it("changes the names' width from either of their headings", async () => {
+        lay(208);
+        renderRecord();
+        await findGrid();
+        drag(edgeOf(within(grid()).getByRole("columnheader", { name: "Student" })), 60);
+        expect(namesWidth()).toBe("268px");
+        drag(edgeOf(within(grid()).getByRole("rowheader", { name: /^Task/ })), -300);
+        expect(namesWidth()).toBe("144px");
+        // The Summary sheet's names keep their own.
+        fireEvent.click(screen.getByRole("tab", { name: "Summary" }));
+        expect(document.querySelector(".record-names").getAttribute("style")).toBeFalsy();
+    });
+
+    it("leaves the corner to Save when the names are narrow and the bar is hidden", async () => {
+        localStorage.setItem("compugrade-record-bar", "hidden");
+        localStorage.setItem(KEY, '{"name":180}');
+        renderRecord();
+        await findGrid();
+        const word = () => within(grid()).getByText("Student");
+        expect(word().className).not.toContain("sr-only");
+        enter("Ben Dela Cruz", "Lab 1", "40");
+        // Still there for screen readers.
+        expect(word().className.split(" ")).toContain("sr-only");
+
+        cleanup();
+        localStorage.setItem(KEY, '{"name":208}');
+        renderRecord();
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "40");
+        expect(word().className.split(" ")).not.toContain("sr-only");
+    });
+
+    it("leaves a value being typed as it is", async () => {
+        lay(76);
+        renderRecord();
+        await findGrid();
+        const cell = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(cell, "4");
+        const edge = edgeOf(taskHeading());
+        // The browser would move the focus with this.
+        expect(fireEvent.mouseDown(edge)).toBe(false);
+        drag(edge, 30);
+        expect(cell.querySelector("input").value).toBe("4");
+        expect(widthOf("Lab 1")).toBe("106px");
+    });
+
+    it("fits a column to its name or its widest score on a double-click", async () => {
+        renderRecord();
+        await findGrid();
+        getFittingWidth.mockReturnValueOnce(133);
+        fireEvent.doubleClick(edgeOf(taskHeading()));
+        expect(getFittingWidth).toHaveBeenLastCalledWith(taskHeading(), ["Lab 1", "50", "45", ""]);
+        expect(widthOf("Lab 1")).toBe("133px");
+        // Not a double-click on the heading, which edits it.
+        expect(taskHeading().querySelector("input")).toBeNull();
+
+        getFittingWidth.mockReturnValueOnce(301);
+        fireEvent.doubleClick(edgeOf(within(grid()).getByRole("rowheader", { name: /^Task/ })));
+        expect(getFittingWidth.mock.lastCall[1]).toEqual(["", "", "Ana Cruz", "Ben Dela Cruz"]);
+        expect(namesWidth()).toBe("301px");
+    });
+
+    it("does the same from a heading's menu, and resets it", async () => {
+        renderRecord();
+        await findGrid();
+        await openMenu("Menu for Lab 1");
+        // Nothing to reset yet.
+        expect(await item("Fit to name")).toBeTruthy();
+        expect(screen.queryByRole("menuitem", { name: "Reset width" })).toBeNull();
+        getFittingWidth.mockReturnValueOnce(133);
+        fireEvent.click(await item("Fit to name"));
+        expect(widthOf("Lab 1")).toBe("133px");
+
+        await openMenu("Menu for Lab 1");
+        fireEvent.click(await item("Reset width"));
+        expect(widthOf("Lab 1")).toBe("");
+        expect(JSON.parse(localStorage.getItem(KEY))).toEqual({});
+
+        await openMenu("Menu for the names");
+        getFittingWidth.mockReturnValueOnce(250);
+        fireEvent.click(await item("Fit to name"));
+        expect(namesWidth()).toBe("250px");
+        await openMenu("Menu for the names");
+        fireEvent.click(await item("Reset width"));
+        expect(namesWidth()).toBe("");
+    });
+
+    it("works in a finalized record too", async () => {
+        renderRecord({ readOnly: true });
+        await findGrid();
+        getFittingWidth.mockReturnValueOnce(133);
+        await openMenu("Menu for Lab 1");
+        fireEvent.click(await item("Fit to name"));
+        expect(widthOf("Lab 1")).toBe("133px");
+    });
+
+    it("ignores the width of a task that's gone, and another class's", async () => {
+        localStorage.setItem(KEY, '{"task:99":300}');
+        localStorage.setItem("compugrade-record-widths-5", '{"task:1":300,"name":300}');
+        renderRecord();
+        await findGrid();
+        for (const column of grid().querySelectorAll("col")) {
+            expect(column.getAttribute("style")).toBeNull();
+        }
+        expect(namesWidth()).toBe("");
+    });
+
+    it("has no edge to drag on a computed column or a task that isn't saved yet", async () => {
+        renderRecord();
+        await findGrid();
+        choose(within(grid()).getByRole("columnheader", { name: "Add Lab 2" }));
+        expect(edgeOf(cellOf("title", "Lab 2"))).toBeNull();
+        expect(edgeOf(cellOf("title", "Prelim grade"))).toBeNull();
     });
 });
 
@@ -1010,7 +1960,11 @@ describe("ClassRecord, finalized (T-JM-120)", () => {
         expect(screen.queryByLabelText(/^Reason for changing/)).toBeNull();
         expect(within(sheet).queryByRole("columnheader", { name: /^Add / })).toBeNull();
         expect(screen.queryByRole("button", { name: /^Menu for Nov 2/ })).toBeNull();
-        expect(await menuOf("Menu for Lab 1")).toEqual(["Select column", "Hide the Labs columns"]);
+        expect(await menuOf("Menu for Lab 1")).toEqual([
+            "Select column",
+            "Fit to name",
+            "Hide the Labs columns",
+        ]);
     });
 
     it("still moves, selects and copies", async () => {
@@ -1045,16 +1999,6 @@ describe("ClassRecord, finalized (T-JM-120)", () => {
         expect(screen.getByRole("status", { name: "Sheet message" }).textContent).toBe(CLOSED);
         expect(textOf("Ana Cruz", "Lab 1")).toBe("40");
         expect(refused).toEqual([true]);
-    });
-
-    it("reports how many changes aren't saved", async () => {
-        const counts = [];
-        renderRecord({ onUnsavedChange: (count) => counts.push(count) });
-        await findGrid();
-        enter("Ana Cruz", "Lab 1", "40");
-        expect(counts.at(-1)).toBe(1);
-        enter("Ana Cruz", "Lab 1", "45");
-        expect(counts.at(-1)).toBe(0);
     });
 });
 
@@ -1095,5 +2039,549 @@ describe("the students' questions (§16, T-JM-123)", () => {
         fireEvent.click(await screen.findByRole("menuitem", { name: "Delete task…" }));
         const dialog = await screen.findByRole("alertdialog");
         expect(dialog.textContent).toContain(text);
+    });
+});
+
+describe("ClassRecord, a finalized term (T-JM-211)", () => {
+    const CLOSED = "Prelim is finalized. Reopen it to make changes.";
+    const REFUSED =
+        "Prelim is finalized, so nothing was saved. Discard its changes or reopen it, then save again.";
+    const QUIZ = { ...LAB, id: 2, term: "midterm", title: "Quiz 1", updatedAt: "t2" };
+    const TERMS_CLASS = { ...CLASS, tasks: [LAB, QUIZ] };
+    const ATTENDANCE = { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 };
+    const SESSIONS = [
+        { id: 3, term: "prelim", heldOn: "2026-11-02", marks: { 10: "present", 11: "absent" } },
+    ];
+    const paste = (text) =>
+        fireEvent.paste(document.activeElement, { clipboardData: { getData: () => text } });
+    const said = () => screen.getByRole("status", { name: "Sheet message" }).textContent;
+    const tab = (name) => screen.getByRole("tab", { name });
+    const openTab = (name) => fireEvent.click(tab(name));
+    const discardButton = (term = "Prelim") =>
+        screen.queryByRole("button", { name: `Discard ${term} changes` });
+    const undoButton = () => screen.getByRole("button", { name: "Undo" });
+    const redoButton = () => screen.getByRole("button", { name: "Redo" });
+    const menuOf = async (name) => {
+        fireEvent.click(screen.getByRole("button", { name }));
+        const items = await screen.findAllByRole("menuitem");
+        return items.map((item) => item.textContent);
+    };
+    const saved = () => ({ data: { tasks: [], scores: [] } });
+
+    // The record, with the terms that are finalized changeable while it shows.
+    function renderTerms({ closed = [], ...options } = {}) {
+        let setClosed;
+        function Harness(props) {
+            const [state, set] = useState({ closedTerms: closed, readOnly: props.readOnly });
+            setClosed = set;
+            return <ClassRecord {...props} {...state} />;
+        }
+        const server = renderRecord({
+            entry: "/professor/classes/4?tab=scores&term=prelim",
+            schoolClass: TERMS_CLASS,
+            ...options,
+            Record: Harness,
+        });
+        // readOnly: the whole class is finalized.
+        const close = (closedTerms, readOnly = false) =>
+            act(async () => setClosed({ closedTerms, readOnly }));
+        return { server, close };
+    }
+
+    async function discardPrelim() {
+        fireEvent.click(discardButton());
+        const dialog = await screen.findByRole("alertdialog");
+        await act(async () => {
+            fireEvent.click(within(dialog).getByRole("button", { name: "Discard Prelim changes" }));
+        });
+    }
+
+    it("takes nothing on its sheet and says why; copying works, and Midterm takes a score and saves", async () => {
+        const { server } = renderTerms({
+            closed: ["prelim"],
+            routes: { "PUT /classes/:id/record": saved },
+        });
+        await findGrid();
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(tab("Midterm")).toBeTruthy();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        expect(ana.getAttribute("aria-readonly")).toBe("true");
+        press(ana, "4");
+        expect(ana.querySelector("input")).toBeNull();
+        expect(said()).toBe(CLOSED);
+        press(ana, "F2");
+        fireEvent.doubleClick(ana);
+        expect(ana.querySelector("input")).toBeNull();
+        press(ana, "Delete");
+        paste("12");
+        press(ana, "ArrowDown", { shiftKey: true });
+        press(document.activeElement, "d", { ctrlKey: true });
+        press(document.activeElement, "r", { ctrlKey: true });
+        fireEvent.cut(document.activeElement, { clipboardData: { setData: () => {} } });
+        expect(said()).toBe(CLOSED);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(grid().querySelector("[data-fill-corner]")).toBeNull();
+        const copied = {};
+        fireEvent.copy(document.activeElement, {
+            clipboardData: { setData: (type, text) => (copied[type] = text) },
+        });
+        expect(copied["text/plain"]).toBe("45\n");
+        expect(await menuOf("Menu for Lab 1")).toEqual([
+            "Select column",
+            "Fit to name",
+            "Hide the Labs columns",
+        ]);
+        expect(screen.queryByRole("button", { name: /^Discard Prelim/ })).toBeNull();
+
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        expect(textOf("Ben Dela Cruz", "Quiz 1", "Midterm")).toBe("30");
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")[0].body.scores).toEqual([
+            { taskId: 2, enrolmentId: 11, officialScore: "30", updatedAt: null },
+        ]);
+    });
+
+    it("has no Cut, Clear or Fill in its menus", async () => {
+        renderTerms({ closed: ["prelim"] });
+        await findGrid();
+        fireEvent.contextMenu(cellOf("Ana Cruz", "Lab 1"));
+        const items = await screen.findAllByRole("menuitem");
+        expect(items.map((item) => item.textContent)).toEqual(["Copy"]);
+        fireEvent.keyDown(items[0], { key: "Escape" });
+        // The last two are a phone's: jsdom applies no screen width.
+        expect(await menuOf("More")).toEqual([
+            "Find a student",
+            "Copy",
+            "Select to here",
+            "Discard changes",
+            "Redo",
+        ]);
+    });
+
+    it("keeps its + columns, which say why when pressed, and adds nothing", async () => {
+        renderTerms({
+            closed: ["prelim"],
+            schoolClass: { ...TERMS_CLASS, attendance: ATTENDANCE },
+            routes: { "GET /classes/:id/attendance": () => ({ data: SESSIONS }) },
+        });
+        await findGrid();
+        choose(screen.getByRole("columnheader", { name: "Add Exam 1" }));
+        expect(said()).toBe(CLOSED);
+        const session = screen.getByRole("columnheader", { name: /^Add (today|the next meeting)/ });
+        choose(session);
+        press(session, "Enter");
+        press(session, " ");
+        expect(said()).toBe(CLOSED);
+        expect(screen.getAllByRole("columnheader", { name: /^Add / })).toHaveLength(2 + 1);
+        expect(screen.queryByRole("button", { name: /^Menu for Nov 2/ })).toBeNull();
+        const mark = choose(cellOf("Ana Cruz", "Nov 2"));
+        press(mark, "a");
+        expect(mark.querySelector("input")).toBeNull();
+        expect(textOf("Ana Cruz", "Nov 2")).toBe("0");
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("keeps a value still being typed when its term was finalized, and discards it with the term", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "4");
+        fireEvent.change(ana.querySelector("input"), { target: { value: "41" } });
+        await close(["prelim"]);
+        press(ana.querySelector("input"), "Enter");
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("41");
+        expect(said()).toBe(CLOSED);
+        expect(tab("Prelim, finalized, 1 change can't be saved")).toBeTruthy();
+
+        fireEvent.click(discardButton());
+        const dialog = await screen.findByRole("alertdialog");
+        expect(within(dialog).getByText("Discard your Prelim changes?")).toBeTruthy();
+        expect(dialog.textContent).toContain(
+            "Your 1 unsaved change in Prelim is removed, and Undo can't bring it back. Your changes in other terms stay.",
+        );
+        fireEvent.click(within(dialog).getByRole("button", { name: "Keep them" }));
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("41");
+        await discardPrelim();
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        expect(said()).toBe("Prelim changes discarded.");
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(discardButton()).toBeNull();
+        // Enter had gone on to the next student.
+        await waitFor(() => expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1")));
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("keeps a value typed in the bar's field, when its term was finalized, once the field is left", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        const field = screen.getByLabelText("Ana Cruz · Lab 1 · out of 50");
+        fireEvent.change(field, { target: { value: "41" } });
+        await close(["prelim"]);
+        expect(field.readOnly).toBe(true);
+        fireEvent.blur(field);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("41");
+        expect(discardButton()).toBeTruthy();
+    });
+
+    it("keeps what's in the box when a block is pasted over it", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "4");
+        await close(["prelim"]);
+        fireEvent.paste(ana.querySelector("input"), {
+            clipboardData: { getData: () => "1\n2" },
+        });
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("4");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(said()).toBe(CLOSED);
+    });
+
+    it("changes nothing when a dialog that was open is confirmed", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Delete task…" }));
+        const dialog = await screen.findByRole("alertdialog");
+        await close(["prelim"]);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+        expect(said()).toBe(CLOSED);
+        expect(cellOf("Ana Cruz", "Lab 1").textContent).toBe("45");
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("changes nothing when the task's details are confirmed too", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Edit details…" }));
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.change(within(dialog).getByLabelText(/name/i), {
+            target: { value: "Lab one" },
+        });
+        await close(["prelim"]);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(said()).toBe(CLOSED);
+        expect(textOf("title", "Lab 1")).toBe("Lab 1");
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("saves nothing while a finalized term has unsaved changes, without asking the API", async () => {
+        const { server, close } = renderTerms({ routes: { "PUT /classes/:id/record": saved } });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        await close(["prelim"]);
+        expect(tab("Prelim, finalized, 2 changes can't be saved")).toBeTruthy();
+        expect(discardButton()).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(REFUSED);
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("40");
+    });
+
+    it("says both terms, and has a button for each", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        await close(["prelim", "midterm"]);
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(
+            "Prelim and Midterm are finalized, so nothing was saved. Discard their changes or reopen them, then save again.",
+        );
+        expect(discardButton("Prelim")).toBeTruthy();
+        expect(discardButton("Midterm")).toBeTruthy();
+    });
+
+    it("marks the term a save was refused for, keeps everything, and after Discard saves the rest", async () => {
+        let refuse = true;
+        const { server } = renderTerms({
+            routes: {
+                "PUT /classes/:id/record": () =>
+                    refuse
+                        ? {
+                              status: 403,
+                              data: { message: "Prelim is finalized.", terms: ["prelim"] },
+                          }
+                        : saved(),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "99"); // too high: a cell to fix
+        enter("Ana Cruz", "Lab 1", "40");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(said()).toBe(REFUSED);
+        expect(tab("Prelim, finalized, 1 change can't be saved")).toBeTruthy();
+        expect(textOf("Ben Dela Cruz", "Quiz 1", "Midterm")).toBe("30");
+        // It stays while the term is blocked, also once the message is gone.
+        enter("Ana Cruz", "Quiz 1", "10", "Midterm");
+        expect(said()).toBe("");
+        refuse = false;
+        await discardPrelim();
+        expect(said()).toBe("Prelim changes discarded.");
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 2 changes");
+        await act(async () => fireEvent.click(saveButton()));
+        const sent = server.callsTo("PUT", "/classes/4/record").at(-1).body.scores;
+        expect(sent.map((score) => score.taskId)).toEqual([2, 2]);
+        expect(said()).toBe("Saved.");
+    });
+
+    it("lets a later save ask again", async () => {
+        const { server } = renderTerms({
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    status: 403,
+                    data: { message: "Prelim is finalized.", terms: ["prelim"] },
+                }),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        await act(async () => fireEvent.click(saveButton()));
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(2);
+    });
+
+    it("never brings a discarded change back with Undo or Redo, and each press changes something", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        openTab("Prelim");
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ana Cruz", "Quiz 1", "10", "Midterm");
+        openTab("Prelim");
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        fireEvent.click(undoButton()); // Ben's Prelim score waits in Redo
+        await close(["prelim"]);
+        await discardPrelim();
+
+        expect(redoButton().disabled).toBe(true);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        const quizzes = () =>
+            ["Ana Cruz", "Ben Dela Cruz"].map((name) => textOf(name, "Quiz 1", "Midterm"));
+        expect(quizzes()).toEqual(["10", "30"]);
+        fireEvent.click(undoButton());
+        expect(quizzes()).toEqual(["", "30"]);
+        fireEvent.click(undoButton());
+        expect(quizzes()).toEqual(["", ""]);
+        expect(undoButton().disabled).toBe(true);
+        fireEvent.click(redoButton());
+        fireEvent.click(redoButton());
+        expect(quizzes()).toEqual(["10", "30"]);
+        expect(redoButton().disabled).toBe(true);
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(discardButton()).toBeNull();
+    });
+
+    it("drops a new task and its scores from Redo too", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        choose(screen.getByRole("columnheader", { name: "Add Exam 1" }));
+        enter("items", "Exam 1", "100");
+        enter("Ana Cruz", "Exam 1", "88");
+        for (let steps = 0; steps < 3; steps += 1) fireEvent.click(undoButton());
+        expect(screen.queryByText("Exam 1")).toBeNull();
+        expect(redoButton().disabled).toBe(false);
+        await close(["prelim"]);
+        await discardPrelim();
+        expect(redoButton().disabled).toBe(true);
+        expect(undoButton().disabled).toBe(true);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+    });
+
+    it("leaves a class finalized as a whole as it was, with locks on its terms", async () => {
+        renderTerms({ closed: ["prelim", "midterm", "finals"], readOnly: true });
+        await findGrid();
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(discardButton()).toBeNull();
+        press(choose(cellOf("Ana Cruz", "Lab 1")), "4");
+        expect(said()).toBe("The grades of this class are finalized. Reopen them to make changes.");
+    });
+
+    // A record with attendance and one Prelim session.
+    const withAttendance = (options = {}) =>
+        renderTerms({
+            schoolClass: { ...TERMS_CLASS, attendance: ATTENDANCE },
+            ...options,
+            routes: {
+                "GET /classes/:id/attendance": () => ({ data: SESSIONS }),
+                "PUT /classes/:id/record": saved,
+                ...options.routes,
+            },
+        });
+    const scoreInMidterm = async () => {
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+    };
+    // The blocked tab also says how many cells are to be fixed.
+    const blockedTab = (count) =>
+        screen.queryByRole("tab", {
+            name: new RegExp(`^Prelim, finalized.*, ${count} changes? can't be saved$`),
+        });
+
+    it("counts a mark it can't read as a finalized term's change, so discarding it frees the save", async () => {
+        const { server, close } = withAttendance();
+        await findGrid();
+        enter("Ana Cruz", "Nov 2", "x");
+        await scoreInMidterm();
+        await close(["prelim"]);
+
+        expect(blockedTab(1)).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(REFUSED);
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        await discardPrelim();
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        const { scores, marks } = server.callsTo("PUT", "/classes/4/record")[0].body;
+        expect(scores.map((score) => score.taskId)).toEqual([2]);
+        expect(marks).toEqual([]);
+        expect(said()).toBe("Saved.");
+    });
+
+    it("counts a mark it can't read that was still being typed when the term closed", async () => {
+        const { close } = withAttendance();
+        await findGrid();
+        const mark = choose(cellOf("Ana Cruz", "Nov 2"));
+        press(mark, "x");
+        await close(["prelim"]);
+        press(mark.querySelector("input"), "Enter");
+        expect(blockedTab(1)).toBeTruthy();
+        expect(discardButton()).toBeTruthy();
+    });
+
+    it("counts a new session without a date with its marks", async () => {
+        const { close } = withAttendance();
+        await findGrid();
+        choose(screen.getByRole("columnheader", { name: /^Add (today|the next meeting)/ }));
+        const date = grid().querySelector('[data-cell^="title|session:session-"]');
+        choose(date);
+        press(date, "F2");
+        fireEvent.change(date.querySelector("input"), { target: { value: "" } });
+        press(date.querySelector("input"), "Enter");
+        expect(date.textContent).not.toContain("2026");
+        await close(["prelim"]);
+        // The session and each student's mark, as with a date.
+        expect(blockedTab(3)).toBeTruthy();
+    });
+
+    it("says why on F2, a double click, the bar's field and a second tap", async () => {
+        renderTerms({ closed: ["prelim"] });
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        // A change on the open sheet clears the message.
+        let score = 0;
+        const clearMessage = async () => {
+            openTab("Midterm");
+            await findGrid("Midterm");
+            enter("Ana Cruz", "Quiz 1", String((score += 1)), "Midterm");
+            expect(said()).toBe("");
+            openTab("Prelim, finalized");
+            await findGrid();
+            return choose(cellOf("Ana Cruz", "Lab 1"));
+        };
+        expect(said()).toBe("");
+        press(ana, "F2");
+        expect(said()).toBe(CLOSED);
+        fireEvent.doubleClick(await clearMessage());
+        expect(said()).toBe(CLOSED);
+        await clearMessage();
+        fireEvent.focus(screen.getByLabelText("Ana Cruz · Lab 1 · out of 50"));
+        expect(said()).toBe(CLOSED);
+        const cell = await clearMessage();
+        fireEvent.pointerDown(cell, { button: 0, pointerType: "touch" });
+        expect(said()).toBe(CLOSED);
+    });
+
+    it("says nothing on those in a class finalized as a whole", async () => {
+        renderTerms({ closed: ["prelim", "midterm", "finals"], readOnly: true });
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "F2");
+        fireEvent.doubleClick(ana);
+        fireEvent.focus(screen.getByLabelText("Ana Cruz · Lab 1 · out of 50"));
+        fireEvent.pointerDown(ana, { button: 0, pointerType: "touch" });
+        expect(said()).toBe("");
+    });
+
+    it("keeps a one-period class's sheet tab as it was once it's finalized", async () => {
+        renderTerms({
+            schoolClass: { ...CLASS, gradingPeriods: "whole-course" },
+            closed: ["prelim"],
+            readOnly: true,
+        });
+        await screen.findByRole("grid");
+        const [sheet] = screen.getAllByRole("tab");
+        expect(sheet.querySelector("svg")).toBeNull();
+        expect(screen.queryByRole("tab", { name: /finalized/ })).toBeNull();
+    });
+
+    it("tells the page about a refused save, and keeps the term blocked once it's known finalized", async () => {
+        const refusals = [];
+        const { server, close } = renderTerms({
+            onRefused: () => refusals.push(true),
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    status: 403,
+                    data: { message: "Prelim is finalized.", terms: ["prelim"] },
+                }),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        await act(async () => fireEvent.click(saveButton()));
+        expect(refusals).toEqual([true]);
+        await close(["prelim"]);
+        expect(blockedTab(1)).toBeTruthy();
+        expect(discardButton()).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(1);
+    });
+
+    it("keeps a value being typed when the whole class is finalized", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "4");
+        await close(["prelim", "midterm", "finals"], true);
+        press(ana.querySelector("input"), "Enter");
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("4");
+    });
+
+    it("changes nothing when the fill square is let go after the term closed", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const mouse = (at) => ({ button: 0, pointerType: "mouse", clientX: at, clientY: at });
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        fireEvent.pointerDown(grid().querySelector("[data-fill-corner]"), mouse(1));
+        fireEvent.pointerMove(cellOf("Ben Dela Cruz", "Lab 1"), mouse(2));
+        await close(["prelim"]);
+        fireEvent.pointerUp(cellOf("Ben Dela Cruz", "Lab 1"), mouse(3));
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(said()).toBe(CLOSED);
+        expect(saveButton().disabled).toBe(true);
     });
 });

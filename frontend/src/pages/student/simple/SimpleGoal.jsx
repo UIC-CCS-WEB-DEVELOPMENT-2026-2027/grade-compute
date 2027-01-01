@@ -12,15 +12,17 @@ import { PageHeading } from "@/components/layout/PageHeading";
 import { PageShell } from "@/components/layout/PageShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoalAnswer } from "@/features/simple-view/components/GoalAnswer";
+import { GoalClosed } from "@/features/simple-view/components/GoalClosed";
 import { GoalNotSaved } from "@/features/simple-view/components/GoalNotSaved";
 import { GoalQuestion } from "@/features/simple-view/components/GoalQuestion";
 import { NeedsRule } from "@/features/simple-view/components/NeedsRule";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { useFocusHeading } from "@/hooks/useFocusHeading";
 import { useLatestTerm } from "@/hooks/useLatestTerm";
-import { canPlan, getClosedMessage } from "@/lib/gradeStatus";
+import { canPlan, getClosedMessage, getTermStages } from "@/lib/gradeStatus";
 import { getRuleSettings } from "@/lib/ruleSettings";
-import { getGoalAnswer, showGrade } from "@/lib/simpleView";
+import { getGoalAnswer, getPlanTermKey, showGrade } from "@/lib/simpleView";
 import { getTermTarget, setTermTarget } from "@/lib/targets";
 import { getClassTerms, getTermLabel, toTermKey } from "@/lib/terms";
 import { fetchEnrolment, updateTermPlan } from "@/services/enrolments";
@@ -40,11 +42,13 @@ function Loading({ isSlow }) {
     );
 }
 
-// The question, then the answer, for one term of a loaded subject.
+// The question, then the answer, for one term of a loaded subject. A term that
+// is released while another is open says so instead (F27).
 // onSaved(termKey, goal): a goal is saved, maybe of a term no longer on screen.
 function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
     const { id, rule, class: schoolClass } = enrolment;
-    // The goal just chosen: its answer shows until "Try another goal".
+    // The goal just chosen, with its term: its answer shows until "Try another
+    // goal", or until that term closes.
     const [chosen, setChosen] = useState(null);
     const { run } = useApiAction((goalTerm, desiredFinalGrade) =>
         updateTermPlan(id, goalTerm, { desiredFinalGrade }),
@@ -57,7 +61,9 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
     const waiting = useRef(new Map());
     const isSending = useRef(false);
     const pageRef = useRef(null);
-    const isAnswered = chosen !== null;
+    useFocusHeading();
+    const isClosed = !canPlan(enrolment, termKey);
+    const isAnswered = !isClosed && chosen?.termKey === termKey;
 
     // Each step has its own heading, so focus moves to it as after a link.
     const previousStep = useRef(isAnswered);
@@ -92,7 +98,7 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
     }
 
     function choose(goal) {
-        setChosen(goal);
+        setChosen({ termKey, goal });
         saveGoal(goal);
     }
 
@@ -102,16 +108,16 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
         const parts = [
             schoolClass.subjectName,
             ...(hasTerms ? [getTermLabel(termKey, terms)] : []),
-            `My goal ${showGrade(chosen)}`,
+            `My goal ${showGrade(chosen.goal)}`,
         ];
         step = (
             <GoalAnswer
                 eyebrow={parts.join(" · ")}
-                answer={getGoalAnswer(enrolment, termKey, chosen)}
+                answer={getGoalAnswer(enrolment, termKey, chosen.goal)}
                 isOwnSubject={!schoolClass.isProfessorsClass}
                 saveError={saveError}
                 isSaving={isSaving}
-                onRetry={() => saveGoal(chosen)}
+                onRetry={() => saveGoal(chosen.goal)}
                 onAnother={() => setChosen(null)}
                 subject={{
                     name: schoolClass.subjectName,
@@ -126,31 +132,47 @@ function Goal({ enrolment, termKey, terms, onTermChange, onSaved, onRefused }) {
                     Back
                 </BackLink>
                 <PageHeading
-                    title="What grade do you want?"
+                    title={
+                        isClosed
+                            ? `You can't plan a goal for ${getTermLabel(termKey, terms)} now`
+                            : "What grade do you want?"
+                    }
                     description={schoolClass.subjectName}
                 />
                 {hasTerms && (
                     <TermNavigation
                         termKey={termKey}
                         terms={terms}
+                        stages={getTermStages(enrolment, terms)}
                         onTermChange={onTermChange}
                         className="mb-0"
                     />
                 )}
-                {saveError && (
-                    <GoalNotSaved
-                        error={saveError}
-                        onRetry={() => saveGoal(unsavedGoal)}
-                        isSaving={isSaving}
+                {isClosed ? (
+                    <GoalClosed
+                        enrolment={enrolment}
+                        terms={terms}
+                        termKey={termKey}
+                        openTermKey={getPlanTermKey(enrolment, terms)}
                     />
+                ) : (
+                    <>
+                        {saveError && (
+                            <GoalNotSaved
+                                error={saveError}
+                                onRetry={() => saveGoal(unsavedGoal)}
+                                isSaving={isSaving}
+                            />
+                        )}
+                        <GoalQuestion
+                            // Another term has its own goal.
+                            key={termKey}
+                            passingGrade={getRuleSettings(rule).passingGrade}
+                            goal={getTermTarget(enrolment, termKey)}
+                            onChoose={choose}
+                        />
+                    </>
                 )}
-                <GoalQuestion
-                    // Another term has its own goal.
-                    key={termKey}
-                    passingGrade={getRuleSettings(rule).passingGrade}
-                    goal={getTermTarget(enrolment, termKey)}
-                    onChoose={choose}
-                />
             </>
         );
     }
@@ -171,9 +193,9 @@ export function SimpleGoal() {
     );
     const enrolment = read.data;
     // The class's own terms (T-JM-68). Without ?term= it opens on the last one
-    // with a score, as Subject Detail does.
+    // with a score that can still be planned, as the sandbox does.
     const terms = getClassTerms(enrolment?.class?.gradingPeriods);
-    const latestTerm = useLatestTerm(enrolment, terms);
+    const latestTerm = useLatestTerm(enrolment, terms, getPlanTermKey);
     const termKey = toTermKey(searchParams.get("term") ?? latestTerm, terms);
 
     let page;
