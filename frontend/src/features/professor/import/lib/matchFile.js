@@ -142,7 +142,7 @@ export function matchFile(records, classData, { terms, added, answers } = NO_CHO
                 if (conflict) conflicts.scores.push(conflict);
             }
         }
-        return { ...item, tasks: found.tasks };
+        return { ...item, tasks: found.tasks, hidden: found.hidden };
     });
     return {
         parts: withTasks,
