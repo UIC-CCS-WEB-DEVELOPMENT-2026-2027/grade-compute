@@ -1,6 +1,7 @@
 // The rules in a whole class record file (spec/roles/professor.md §12): one for
 // each way its sheets are graded, whether its final grade is the average of the
 // terms, and which of the professor's rules gives the same grades.
+import { criterionNameKey } from "@/lib/criterionNames";
 import { buildRuleMath, getRuleLeaves } from "@/lib/rules";
 import { finishTermGrade, getRuleSettings } from "@/lib/ruleSettings";
 import { cellKey } from "@/lib/spreadsheet/cells";
@@ -16,16 +17,12 @@ const TRIED_GRADES = [60, 75, 100, 90];
 // A summary's first student is near its top.
 const MAX_SUMMARY_ROWS = 60;
 
-// "Written Works" and "Written work" are the same criterion.
-const cleanName = (name) =>
-    name
-        .toLowerCase()
-        .replace(/s\b/g, "")
-        .replace(/[^\p{L}\p{N}]/gu, "");
-
 const describe = (rule) =>
     getRuleLeaves(rule)
-        .map(({ name, effectiveShare }) => ({ name: cleanName(name), share: effectiveShare }))
+        .map(({ name, effectiveShare }) => ({
+            name: criterionNameKey(name),
+            share: effectiveShare,
+        }))
         .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.share - b.share));
 
 // Whether two rules give the same grades: the same criteria and weights, and

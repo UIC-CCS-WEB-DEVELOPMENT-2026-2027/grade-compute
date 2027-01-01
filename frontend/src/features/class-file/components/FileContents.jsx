@@ -1,13 +1,7 @@
 // What was found in a class record file, sheet by sheet, before anything is done
 // with it (spec/roles/professor.md §12). records: findClassRecords' list.
+import { describeUnsure } from "@/features/class-file/lib/describeUnsure";
 import { formatList } from "@/lib/format";
-
-const UNSURE = {
-    names: "which rows are students",
-    items: "where the highest scores are",
-    tasks: "which columns are tasks",
-    grade: "which column is the term's grade",
-};
 
 const count = (number, word) => `${number || "no"} ${word}${number === 1 ? "" : "s"}`;
 
@@ -40,7 +34,7 @@ export function FileContents({ records }) {
                             </span>
                             {part.unsure.length > 0 && (
                                 <span className="text-highlight-text">
-                                    Not sure {formatList(part.unsure.map((name) => UNSURE[name]))}.
+                                    {describeUnsure(part.unsure)}
                                 </span>
                             )}
                         </li>

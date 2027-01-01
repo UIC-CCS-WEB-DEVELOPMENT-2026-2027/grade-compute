@@ -3,6 +3,7 @@
 // (spec/roles/professor.md §12). The file's own formulas are tried with grades
 // of our choosing, so it doesn't matter how they are written.
 import { cellKey } from "@/lib/spreadsheet/cells";
+import { findStepsAfter } from "@/lib/spreadsheet/findGrade";
 import { createCalculator } from "@/lib/spreadsheet/formulas";
 import { walkFormula } from "@/lib/spreadsheet/parseFormula";
 
@@ -190,17 +191,11 @@ export function readGradeSteps(workbook, sheet, opened, gradeColumn) {
     const toPercent = (value) => (isNumber(value) && scale === 100 ? value * 100 : value);
     const give = (grade) => toPercent(replaceCore(grade / scale));
 
-    // The columns after the grade that rest on it and on nothing else.
-    const gradeKey = cellKey(row, gradeColumn);
-    const later = createCalculator(workbook, sheet, [...typedKeys, gradeKey]);
-    const after = [...formulas.keys()]
-        .filter((column) => {
-            const rests = later.restsOn(row, column);
-            return column !== gradeColumn && rests.size === 1 && rests.has(gradeKey);
-        })
-        .sort((a, b) =>
-            rowFormulas.uses.get(a).has(b) ? 1 : rowFormulas.uses.get(b).has(a) ? -1 : a - b,
-        );
+    const {
+        calculator: later,
+        gradeKey,
+        columns: after,
+    } = findStepsAfter(workbook, sheet, rowFormulas, gradeColumn);
     const steps = [
         give,
         ...after.map((column) => (grade) => {
