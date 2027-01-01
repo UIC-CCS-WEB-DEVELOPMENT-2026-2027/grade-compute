@@ -25,6 +25,8 @@ class TermPlan extends Model
         'term',
         'desired_final_grade',
         'sandbox_desired_final_grade',
+        'follows_goal',
+        'goal_change',
         'criteria',
         'draft_scores',
     ];
@@ -39,6 +41,8 @@ class TermPlan extends Model
         return [
             'desired_final_grade' => 'decimal:2',
             'sandbox_desired_final_grade' => 'decimal:2',
+            'follows_goal' => 'boolean',
+            'goal_change' => 'array',
             'criteria' => 'array',
             'draft_scores' => 'array',
         ];

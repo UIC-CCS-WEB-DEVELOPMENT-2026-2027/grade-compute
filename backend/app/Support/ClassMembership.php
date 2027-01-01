@@ -27,11 +27,12 @@ class ClassMembership
 
     /**
      * Puts the student in the class: their earlier enrolment with everything in it,
-     * or a new one with this target (90 for none given). An official score above a
+     * or a new one, with this target (90 for none given) and this goal for the
+     * course (T-JM-214). An official score above a
      * maximum lowered since then is cleared, for the professor to enter again. An
      * invitation to the class has then done its work.
      */
-    public static function enter(SchoolClass $class, User $student, mixed $target = null): Enrolment
+    public static function enter(SchoolClass $class, User $student, mixed $target = null, mixed $goal = null): Enrolment
     {
         $class->invitations()->where('email', $student->email)->delete();
 
@@ -40,12 +41,14 @@ class ClassMembership
             return $class->enrolments()->create([
                 'student_id' => $student->id,
                 'desired_final_grade' => $target ?? StudentSubjects::DEFAULT_TARGET,
+                'course_goal' => $goal,
             ]);
         }
         $former->forceFill([
             'ended_at' => null,
             'ended_by' => null,
             'desired_final_grade' => $target ?? $former->desired_final_grade,
+            'course_goal' => $goal ?? $former->course_goal,
         ])->save();
         OfficialScores::clearAboveMaximum($former, $class);
 

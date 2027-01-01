@@ -52,7 +52,7 @@ class ClassLinker
             $classTasks = self::classTasks($professorsClass)->lockForUpdate()->get()->keyBy('id');
             self::checkOutcomes($outcomes, $ownTasks, $classTasks);
 
-            $enrolment = ClassMembership::enter($professorsClass, $own->student()->firstOrFail(), $own->desired_final_grade);
+            $enrolment = ClassMembership::enter($professorsClass, $own->student()->firstOrFail(), $own->desired_final_grade, $own->course_goal);
 
             self::moveTasks($own, $enrolment, collect($outcomes), $classTasks);
             self::movePlans($own, $enrolment, $professorsClass->computationRule->leafIds());
