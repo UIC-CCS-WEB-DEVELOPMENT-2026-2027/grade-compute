@@ -6,6 +6,34 @@
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
+        version: "1.8.0",
+        date: "2027-01-02",
+        summary:
+            "Professors can bring in the class record they already keep in Excel or Google Sheets, and take it out again. Students can download their grades for a spreadsheet.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Make a rule from a file: choose your class record (.xlsx), and we fill in its criteria and weights, and tell you if it gives the same grades as your file.",
+                    "Import from a file, in the class record: bring in its tasks and scores. We show what we found and ask about everything that differs from your class, one at a time. Nothing changes until you save.",
+                    "If we can't read your file by ourselves, show us where the names, scores and grades are.",
+                    "If your file is graded in another way than your class, make a rule from it on the way.",
+                    "Attendance comes in with the same file, if your class takes it.",
+                    "Download as Excel: your class record as a file that works out the grades by itself. You can change it there and import it again.",
+                    "Students: download your scores and grades for Excel or Google Sheets, in Settings.",
+                    "Your files are read on your own device and are never uploaded.",
+                ],
+            ],
+            [
+                "Fixed",
+                [
+                    "A grade that falls exactly on a half always rounds up.",
+                    "Saving many scores for a large class at once is much faster.",
+                ],
+            ],
+        ],
+    },
+    {
         version: "1.7.0",
         date: "2027-01-01",
         summary:

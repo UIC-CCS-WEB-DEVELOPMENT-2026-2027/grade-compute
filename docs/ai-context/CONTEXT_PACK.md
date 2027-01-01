@@ -369,6 +369,9 @@ for any of its terms.
 - `@/lib/subjects`: `PASSING_GRADE`, `getEnrolledSubjects`, `getInitialRuleId`
 - `@/lib/terms`: `TERMS`, `TERM_KEYS`, `TERM_LABELS`, `getTermLabel`, `toTermKey`
 - `@/lib/scores`: `validateScore`. `@/lib/number`: `toNumber`, `clamp`
+- `@/lib/spreadsheet`: Excel files, read and written in the browser with no library: `readWorkbook`,
+  `findClassRecord`, `createCalculator`, `writeWorkbook`, … Load it with `import()` when a file is
+  chosen, so it stays out of the first load
 
 ## 8. Tests
 
