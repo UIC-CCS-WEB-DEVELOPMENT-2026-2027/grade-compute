@@ -104,10 +104,10 @@ jobs:
             - name: Test
               run: ./vendor/bin/pest
 
-    # End-to-end tests (T-JM-23): the built app in Chromium against the API,
-    # on a fresh SQLite database with its seed data. Playwright starts the API
-    # (port 8000) and serves the build (port 5199, which .env.example's
-    # SANCTUM_STATEFUL_DOMAINS lists); frontend/playwright.config.js.
+    # End-to-end tests (T-JM-23): the built app in Chromium against the API.
+    # Playwright makes the tests' own SQLite database with the seed data, then
+    # starts the API (port 8099) and serves the build (port 5199);
+    # frontend/playwright.config.js and frontend/e2e/ownApi.js.
     e2e:
         name: End-to-end tests
         runs-on: ubuntu-latest
@@ -126,14 +126,12 @@ jobs:
               working-directory: backend
               run: composer install --no-interaction --no-progress --prefer-dist
 
-            - name: Prepare the API on SQLite with its seed data
+            # No database here: frontend/e2e/ownApi.js names the tests' own.
+            - name: Prepare the API's settings
               working-directory: backend
               run: |
                   cp .env.example .env
-                  sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/; /^DB_DATABASE=/d' .env
-                  touch database/database.sqlite
                   php artisan key:generate
-                  php artisan migrate:fresh --seed --force
 
             - name: Set up Node.js
               uses: actions/setup-node@v7
