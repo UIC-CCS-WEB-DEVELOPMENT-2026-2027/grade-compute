@@ -5,7 +5,9 @@
 import { FileProblem } from "./fileProblem.js";
 
 const ENTITIES = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
-const ATTRIBUTE = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+// A word without a value is matched too, and passed over: trying again from each of
+// its letters would take a very long one for ever.
+const ATTRIBUTE = /([\w:.-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
 
 function decode(text) {
     if (!text.includes("&")) return text;
@@ -38,7 +40,8 @@ function findEnd(xml, text, from) {
 function readAttributes(source) {
     const attributes = {};
     for (const match of source.matchAll(ATTRIBUTE)) {
-        attributes[match[1]] = decode(match[2] ?? match[3]);
+        const value = match[2] ?? match[3];
+        if (value !== undefined) attributes[match[1]] = decode(value);
     }
     return attributes;
 }

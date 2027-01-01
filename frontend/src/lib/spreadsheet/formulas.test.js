@@ -111,6 +111,19 @@ describe("createCalculator", () => {
         expect(calculator.calculate(1, 2, new Map([["1:1", 1]]))).toBeInstanceOf(CellError);
     });
 
+    it("gives up on formulas that would hold the browser up", () => {
+        const filler = Array.from({ length: 1000 }, () => [null, null, ...Array(90).fill(1)]);
+        const sum = "=A1+SUM(C1:CN1000)";
+        const workbook = makeWorkbook([{ name: "Record", rows: [[5, sum], ...filler] }]);
+        const calculator = createCalculator(workbook, workbook.sheets[0], ["1:1"]);
+        const give = (score) => calculator.calculate(1, 2, new Map([["1:1", score]]));
+
+        expect(give(7)).toBe(7 + 89_910);
+        expect(() => {
+            for (let score = 0; score < 500; score += 1) give(score);
+        }).toThrow(UnknownFormula);
+    });
+
     it("follows a formula to the cells it rests on, also on another sheet", () => {
         const workbook = makeWorkbook([
             { name: "Prelim", rows: [[80, "=A1"]] },
