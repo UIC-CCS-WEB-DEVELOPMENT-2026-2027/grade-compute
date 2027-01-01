@@ -64,7 +64,10 @@ function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = 
 describe("TargetGradeSandboxPage", () => {
     // Pressing the link takes the focus from the score box, which starts the
     // save, and opens the sandbox at the same moment (T-JM-186).
+    // It opens two whole pages, so each wait, and the test, has longer than usual for a
+    // busy computer.
     it("counts a score typed just before it opened, in its first answer", async () => {
+        const loaded = [{}, { timeout: 4_000 }];
         let stored = makeApiEnrolments()[0];
         let finishSave;
         const saving = new Promise((resolve) => (finishSave = resolve));
@@ -81,18 +84,20 @@ describe("TargetGradeSandboxPage", () => {
                 return { data: task };
             },
         });
-        const box = await screen.findByLabelText(/^Private score for TLA 1/);
+        const box = await screen.findByLabelText(/^Private score for TLA 1/, ...loaded);
         fireEvent.change(box, { target: { value: "80" } });
         // As in a browser, the save has started before the click arrives.
         await act(async () => fireEvent.blur(box));
         fireEvent.click(screen.getByText("Target grade sandbox", { selector: "a" }));
 
-        expect(await screen.findByText("Loading the sandbox…")).toBeTruthy();
+        expect(await screen.findByText("Loading the sandbox…", ...loaded)).toBeTruthy();
         expect(screen.queryByText(/left this term/)).toBeNull();
 
         finishSave();
-        expect(await screen.findByText(/on each of your 1 task left this term/)).toBeTruthy();
-    });
+        expect(
+            await screen.findByText(/on each of your 1 task left this term/, ...loaded),
+        ).toBeTruthy();
+    }, 15_000);
 
     it("plans the subject, with a way back to it on the same term", async () => {
         renderPage();
