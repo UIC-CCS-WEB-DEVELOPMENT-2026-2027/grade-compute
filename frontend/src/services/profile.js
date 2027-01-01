@@ -1,4 +1,5 @@
 // The signed-in user's Settings profile (spec/api.md §5.2).
+import { downloadFile } from "@/lib/dom/downloadFile";
 import { api, notifyDataChanged } from "@/services/api";
 
 // GET /api/profile: name, email, username, phone, studentNumber, program,
@@ -54,15 +55,8 @@ export async function endOtherSessions() {
 // GET /api/user/export, saved as a JSON file.
 export async function downloadAccountData() {
     const response = await api.get("/user/export");
-    const blob = new Blob([JSON.stringify(response.data, null, 4)], {
-        type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "compugrade-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
+    const text = JSON.stringify(response.data, null, 4);
+    downloadFile(text, "compugrade-data.json", "application/json");
 }
 
 // DELETE /api/user: the account and everything it owns (students only).

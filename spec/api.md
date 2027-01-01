@@ -447,7 +447,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}`, `rules` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}`, `PATCH enrolments/{id}/rule` |
 | Sandbox (F9) | `enrolments/{id}`, `updates` | `PATCH enrolments/{id}` (`courseGoal` only), `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
-| Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
+| Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links`; for Download your grades, `enrolments/semesters` and each semester's `enrolments` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
 | Simple view's Home, My Subjects and Subject Detail (F29) | as the Standard screens at the same addresses; attendance and score changes only once More is open | as the Standard screens |
 | My Goal (F29) | `enrolments`, `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` (`desiredFinalGrade` only) |
 

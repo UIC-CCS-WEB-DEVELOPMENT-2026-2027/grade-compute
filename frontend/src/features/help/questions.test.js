@@ -41,12 +41,18 @@ describe("the questions", () => {
         expect(new Set(ids(HELP_QUESTIONS)).size).toBe(HELP_QUESTIONS.length);
     });
 
-    it("never promise an export or handing in work, which the app doesn't have", () => {
+    it("never promise handing in work, which the app doesn't have", () => {
         for (const { id, answer } of HELP_QUESTIONS) {
             expect(answer, id).not.toMatch(
-                /csv|export your gradebook|submit(ting)? (your )?(work|assignment)/i,
+                /export your gradebook|submit(ting)? (your )?(work|assignment)/i,
             );
         }
+    });
+
+    it("tell only a student about the CSV of their grades (T-3)", () => {
+        const aboutCsv = HELP_QUESTIONS.filter(({ answer }) => /csv/i.test(answer));
+        expect(ids(aboutCsv)).toEqual(["student-download-grades"]);
+        expect(aboutCsv[0].answer).toContain("Download your grades");
     });
 });
 

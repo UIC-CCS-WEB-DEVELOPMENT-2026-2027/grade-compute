@@ -265,6 +265,7 @@ describe("what every such account can still do", () => {
         await title("Waiting for your parent or guardian");
         const account = screen.getByRole("region", { name: "Your account" });
         expect(within(account).getByRole("button", { name: "Download" })).toBeTruthy();
+        expect(within(account).queryByText("Download your grades")).toBeNull();
         expect(within(account).getByRole("button", { name: "Log Out" })).toBeTruthy();
 
         await click("Delete", within(account));

@@ -1,5 +1,5 @@
 // The Account Actions section of Settings: download everything the account
-// owns (GET /api/user/export), delete the account after typing the password
+// owns (GET /api/user/export), download a student's grades (T-3), delete the account after typing the password
 // (DELETE /api/user), and log out. The confirmation state stays in
 // GlobalSettings.
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,8 @@ const ROW =
 
 // showLogoutConfirm: the "Are you sure?" panel is open.
 // onLogout(), onCancelLogout(), onConfirmLogout(): the GlobalSettings handlers.
-// onDownload(): saves the account's data. busy: a request is on its way.
+// onDownload(): saves the account's data. onDownloadGrades(): saves the student's
+// grades; without it that row isn't shown. busy: a request is on its way.
 // showDeleteAccount, deletePassword, deleteError and the on…Delete handlers:
 // the "Delete my account" panel, which needs the current password. canDelete:
 // students and parents can delete their own account; professors can't
@@ -26,6 +27,7 @@ export function AccountActionsSection({
     onCancelLogout,
     onConfirmLogout,
     onDownload,
+    onDownloadGrades,
     busy,
     showDeleteAccount,
     onDeleteAccount,
@@ -51,6 +53,23 @@ export function AccountActionsSection({
                     Download
                 </Button>
             </div>
+            {onDownloadGrades && (
+                <div className={ROW}>
+                    <SettingText
+                        title="Download your grades"
+                        description="Save your scores and grades from every semester as a CSV file, for Excel or Google Sheets."
+                    />
+                    <Button
+                        variant="outline"
+                        className="shrink-0 max-sm:w-29"
+                        aria-label="Download your grades"
+                        disabled={busy}
+                        onClick={onDownloadGrades}
+                    >
+                        Download
+                    </Button>
+                </div>
+            )}
             {canDelete && (
                 <>
                     <div className={ROW}>

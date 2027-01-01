@@ -129,8 +129,8 @@ the student's own choice at any school level; a class never turns it on.
   Detail shows it (AUDIT B7), and the server works out the current semester in Manila time
   (AUDIT B12).
 - **Features the UI already points to:** the "Recent Updates" feed, and the header's bell and
-  profile menu (AUDIT B13), are built (T-1, T-2; F2a, F13). The CSV export (T-3) isn't; Help no
-  longer mentions it (F30).
+  profile menu (AUDIT B13), are built (T-1, T-2; F2a, F13), and so is the CSV export, for a
+  student's own grades (T-3; F14).
 - **Gauge enhancements (F17):** details to be decided then (T-14).
 
 ## 3. Features
@@ -565,3 +565,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-01:** F7, `spec/roles/professor.md` §6 and `spec/api.md` §5.3 and §5.4: the student chooses where tasks go in a class with one grading period (T-JM-147, owner approved).
 - **2027-01-01:** `spec/roles/professor.md` §5 and §10, and `spec/api.md` §5.6: a mark changed elsewhere stops the save (T-JM-146, owner approved).
 - **2027-01-02:** §4 (`spec/grading-rules.md`): a grade of exactly a half rounds up, also when the computer holds it as slightly less (T-JM-222, owner approved).
+- **2027-01-02:** §2, F14, F30 (`spec/features.md`) and `spec/api.md` §6: a student can download their own scores and grades as a CSV file (T-3, owner approved).

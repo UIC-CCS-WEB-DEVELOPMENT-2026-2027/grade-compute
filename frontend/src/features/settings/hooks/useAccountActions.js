@@ -1,14 +1,18 @@
-// What AccountActionsSection does (F14): download the account's data, delete the
-// account after its password, and log out.
+// What AccountActionsSection does (F14): download the account's data and a student's
+// grades, delete the account after its password, and log out.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getGradeRows, toCsv } from "@/features/settings/lib/gradesCsv";
 import { clearDisplayPreferences } from "@/hooks/useDisplayPreferences";
+import { downloadFile } from "@/lib/dom/downloadFile";
 import { describeApiError } from "@/services/apiErrors";
 import { signOut } from "@/services/auth";
+import { fetchEnrolments } from "@/services/enrolments";
 import { deleteAccount, downloadAccountData } from "@/services/profile";
+import { fetchStudentSemesters } from "@/services/semesters";
 
 // writes: useStatusWrites, so nothing else is saved meanwhile.
-export function useAccountActions({ busy, setBusy, write }) {
+export function useAccountActions({ busy, setBusy, write, updateStatus }) {
     const navigate = useNavigate();
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [deletePassword, setDeletePassword] = useState("");
@@ -16,6 +20,24 @@ export function useAccountActions({ busy, setBusy, write }) {
     const [deleteError, setDeleteError] = useState("");
 
     const downloadData = () => write(() => downloadAccountData(), "Your data was downloaded.");
+
+    // Every semester is read before anything is saved, so a file never leaves one out.
+    const downloadGrades = () =>
+        write(async () => {
+            const semesters = await Promise.all(
+                (await fetchStudentSemesters()).map(async (semester) => ({
+                    ...semester,
+                    enrolments: await fetchEnrolments(semester),
+                })),
+            );
+            if (semesters.every(({ enrolments }) => enrolments.length === 0)) {
+                updateStatus("You have no grades to download yet.");
+                return;
+            }
+            const text = toCsv(getGradeRows(semesters));
+            downloadFile(text, "compugrade-grades.csv", "text/csv;charset=utf-8");
+            updateStatus("Your grades were downloaded.");
+        });
 
     const confirmDeleteAccount = async () => {
         setDeleteError("");
@@ -48,6 +70,7 @@ export function useAccountActions({ busy, setBusy, write }) {
         setShowLogoutConfirm,
         confirmLogout,
         downloadData,
+        downloadGrades,
         showDeleteAccount,
         setShowDeleteAccount,
         deletePassword,
