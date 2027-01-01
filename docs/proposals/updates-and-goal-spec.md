@@ -1,8 +1,8 @@
 # Spec text for Recent Updates and the course goal (T-1, T-2, and a follow-up)
 
 Two parts, each with its own two approvals (`AGENTS.md` §2). The owner approved both twice on
-2027-01-01, with A1 and B1 to B6 from **"Changes found while building"** at the end. Part A is written
-on T-1 and T-2's branch, and Part B on T-JM-214's. B7 and B8 have the first approval only (2027-01-01).
+2027-01-01, with A1 and B1 to B8 from **"Changes found while building"** at the end. Part A is written
+on T-1 and T-2's branch, and Part B on T-JM-214's.
 The "Before" texts are those of `main` at `e24be137`.
 
 - **Part A** changes the text of T-1 and T-2 that the owner approved twice on 2026-12-30
