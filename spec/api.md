@@ -417,7 +417,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
   again**.
 - **The sandbox saves together.** It changes on every keystroke, so its changes are sent in one
   `PATCH .../terms/{term}` 600 ms after the last one, and anything still waiting is sent when the
-  page closes.
+  page closes. A new goal for the course is sent at the same time, in `PATCH enrolments/{id}`.
 - **Network errors can be retried.**
   - Reads (`GET`) are retried automatically, once, after a network error or a 502, 503 or 504.
   - Writes are never retried automatically, because a write that reached the server and lost its

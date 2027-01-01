@@ -317,7 +317,8 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - **Saving:** every change shows at once and is sent with the others in one
   `PATCH .../terms/{term}` 600 ms after the last change ("Saving…"); changes still waiting are
   sent when the page closes. A save that can't reach the API keeps the plan on screen with Try
-  again. A subject that isn't the student's shows "Sandbox unavailable".
+  again. A subject that isn't the student's shows "Sandbox unavailable". A new goal is sent at the
+  same time, in `PATCH /api/enrolments/{id}`.
 - **Files:** `frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/components/TargetGradeSandbox.jsx`, `frontend/src/features/sandbox/hooks/useTermPlanSaver.js`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/components/SandboxSubjectPicker.jsx`
 
 ### F10. Grade computation rules (dynamic syllabus computation) — [BUILT]
