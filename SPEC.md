@@ -559,3 +559,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-01:** `spec/roles/professor.md` §15: under a rule that counts empty tasks as 0, releasing a term with no official score lists its missing scores (T-JM-211, owner approved).
 - **2027-01-01:** F2a, F13, F23, §2, `spec/api.md` §5.3 and §6, and `spec/data-model.md` §5: Recent Updates shows what happened in the student's classes, the bell opens it, and the menu beside the name works (T-1 and T-2, owner approved).
 - **2027-01-01:** F2a, F9, `spec/grading-rules.md` §4, `spec/api.md` §5.3, §5.4 and §6, and `spec/data-model.md` §5: the course goal is saved, and when a term's grade becomes final the student is told what they need now, and their target changes or asks (T-JM-214, owner approved).
+- **2027-01-01:** `spec/roles/professor.md` §11: what Enter does in a new task's Number of items cell (T-JM-219, owner approved).

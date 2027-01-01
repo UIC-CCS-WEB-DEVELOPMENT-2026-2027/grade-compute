@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useApiAction } from "@/hooks/useApiAction";
 import { formatWhen } from "@/lib/format";
 import { PROFESSOR_STATUS, countQuestions, countUnacknowledged } from "@/lib/questions";
-import { getClassTerms, getTermLabel } from "@/lib/terms";
+import { TERM_LABELS, getClassTerms } from "@/lib/terms";
 import { acknowledgeQuestion, replyToQuestion } from "@/services/questions";
 
 const MAX_REPLY = 1000;
@@ -195,6 +195,8 @@ function QuestionItem({ question, onChange, task, where, hasLeft }) {
 export function QuestionsCard({ schoolClass, read, formerIds, onAnswer }) {
     const terms = getClassTerms(schoolClass.gradingPeriods);
     const tasks = new Map((schoolClass.tasks ?? []).map((task) => [task.id, task]));
+    // A task can be in a term the class doesn't show: then that term's own name.
+    const nameTerm = (key) => terms.find((term) => term.key === key)?.label ?? TERM_LABELS[key];
     const questions = read.data;
     const waiting = countUnacknowledged(questions, schoolClass, formerIds);
 
@@ -249,7 +251,7 @@ export function QuestionsCard({ schoolClass, read, formerIds, onAnswer }) {
                             hasLeft={Boolean(formerIds?.has(question.enrolmentId))}
                             where={
                                 task
-                                    ? `${getTermLabel(task.term, terms)} · ${task.title}`
+                                    ? `${nameTerm(task.term)} · ${task.title}`
                                     : "A task that changed"
                             }
                         />

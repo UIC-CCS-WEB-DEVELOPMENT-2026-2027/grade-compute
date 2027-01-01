@@ -566,8 +566,9 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   CO1 and TLA.5 to TLA.8 in CO2, both offer TLA.9. A title with no number gets " 2". The first task
   of an empty group continues from the groups whose criterion has the same name, or is
   "&lt;criterion&gt; 1" when none has a task. Adding or deleting a task never renames another. Its
-  Number of items cell is chosen, holding the group's last maximum (empty for the first task); Enter
-  then moves to the first student's score.
+  Number of items cell is chosen, holding the group's last maximum (empty for the first task). Once a
+  number is typed, Enter moves to the first student's score; with nothing typed, the first Enter
+  edits the cell and the next one moves.
 - **The + column** at the end of a term's attendance dates adds today's session ("Add today,
   &lt;date&gt;") while the class has none today (in Manila); otherwise the next meeting's ("Add the
   next meeting, &lt;date&gt;"): the first date after the latest session that falls on a weekday the
