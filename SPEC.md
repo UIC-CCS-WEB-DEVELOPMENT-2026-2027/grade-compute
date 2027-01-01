@@ -556,3 +556,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).
 - **2026-12-31:** F2, F3, F5, F7 to F9, F12, F27 to F29, §10 D3, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).
 - **2026-12-31:** §2 and `spec/roles/professor.md` §7, §8, §10, §11, §15 and §16: a professor releases, finalizes and reopens each term, and the final grade is final once every term is (T-JM-211, owner approved).
+- **2027-01-01:** `spec/roles/professor.md` §15: under a rule that counts empty tasks as 0, releasing a term with no official score lists its missing scores (T-JM-211, owner approved).

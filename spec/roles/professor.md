@@ -674,7 +674,8 @@ A class with one period has one term, so its term is the class, and no term is n
   - Missing scores are a warning, not a block: "4 students have no score for Finals Exam. Release
     anyway?"
   - A term with no official score at all: "Midterm has no official scores, so it won't count in the
-    final grade. Release anyway?"
+    final grade. Release anyway?" Under a rule that counts empty tasks as 0, its tasks count as 0, so
+    the missing scores are listed instead.
   - **Review until** (optional) is a date, today or later ("Choose today or a later date."). Students
     see it; nothing happens by itself when it passes.
   - The dialog says what changes: "Your students will see their official Midterm grade instead of their
