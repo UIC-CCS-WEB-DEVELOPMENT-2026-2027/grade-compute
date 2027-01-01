@@ -50,3 +50,8 @@ export function serialToDate(serial, startsIn1904 = false) {
     if (!Number.isFinite(days) || days < 61 || days > 2958465) return null;
     return new Date(Date.UTC(1899, 11, 30 + days)).toISOString().slice(0, 10);
 }
+
+// The number a date cell holds for "2026-08-17".
+export function dateToSerial(date) {
+    return (Date.parse(`${date}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86_400_000;
+}
