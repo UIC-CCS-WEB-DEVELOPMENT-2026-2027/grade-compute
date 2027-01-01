@@ -25,6 +25,7 @@ import { SimpleScores } from "@/features/simple-view/components/SimpleScores";
 import { CELEBRATION_WORDS } from "@/features/simple-view/lib/simpleText";
 import { useScoreSaver } from "@/features/term-records/hooks/useScoreSaver";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
+import { HiddenTasksCard } from "@/features/subjects/components/HiddenTasksCard";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import { useApiData } from "@/hooks/useApiData";
 import { getTermStages } from "@/lib/gradeStatus";
@@ -110,6 +111,12 @@ function Subject({ detail }) {
                     <AlertDescription>{detail.closedMessage}</AlertDescription>
                 </Alert>
             )}
+            <HiddenTasksCard
+                enrolment={enrolment}
+                terms={terms}
+                onSaved={setEnrolment}
+                onRefused={handleRefused}
+            />
             {terms.length > 1 && rule && (
                 <TermNavigation
                     termKey={termKey}

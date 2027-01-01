@@ -7,6 +7,7 @@ import {
     fetchMyAttendance,
     fetchScoreChanges,
     joinClass,
+    placeHiddenTasks,
     previewJoin,
 } from "./enrolments.js";
 
@@ -103,6 +104,19 @@ describe("fetchMyAttendance (T-JM-69)", () => {
         const attendance = { settings: null, sessions: [] };
         fakeApi({ "GET /enrolments/:id/attendance": () => ({ data: attendance }) });
         await expect(fetchMyAttendance(101)).resolves.toEqual(attendance);
+    });
+});
+
+describe("placeHiddenTasks (T-JM-147)", () => {
+    it("sends where each task goes, and reads the record", async () => {
+        const record = { id: 101, rule: null };
+        const server = fakeApi({ "POST /enrolments/:id/hidden-tasks": () => ({ data: record }) });
+        const outcomes = [{ ownTaskId: 4, action: "move", taskId: null }];
+
+        await expect(placeHiddenTasks(101, outcomes)).resolves.toEqual(record);
+        expect(server.callsTo("POST", "/enrolments/101/hidden-tasks")[0].body).toEqual({
+            outcomes,
+        });
     });
 });
 

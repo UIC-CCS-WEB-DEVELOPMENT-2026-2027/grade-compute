@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Enrolment\ChangeRuleRequest;
 use App\Http\Requests\Enrolment\ListEnrolmentsRequest;
+use App\Http\Requests\Enrolment\PlaceHiddenTasksRequest;
 use App\Http\Requests\Enrolment\StoreEnrolmentRequest;
 use App\Http\Requests\Enrolment\UpdateTargetRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Support\ClassMembership;
+use App\Support\HiddenTasks;
 use App\Support\RuleChange;
 use App\Support\RuleCopies;
 use App\Support\Semesters;
@@ -106,6 +108,17 @@ class EnrolmentController extends Controller
     public function changeRule(ChangeRuleRequest $request, Enrolment $enrolment): EnrolmentResource
     {
         RuleChange::apply($enrolment, $request->user(), (int) $request->validated('computationRuleId'), $request->validated('moves'));
+
+        return new EnrolmentResource($enrolment->loadRecord());
+    }
+
+    /**
+     * POST /api/enrolments/{enrolment}/hidden-tasks (F7): where the student's own
+     * tasks in a term the class doesn't show go (HiddenTasks).
+     */
+    public function placeHiddenTasks(PlaceHiddenTasksRequest $request, Enrolment $enrolment): EnrolmentResource
+    {
+        HiddenTasks::place($enrolment, $request->validated('outcomes'));
 
         return new EnrolmentResource($enrolment->loadRecord());
     }

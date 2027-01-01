@@ -242,6 +242,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
   - how many tasks stop counting, if any
 
   **Change rule** saves it and **Cancel** changes nothing. No task or score is deleted: tasks that don't count stay saved, and the next Change rule lists them under "Not counted now". Targets and draft scores stay; upcoming counts and expected percentages start again, because they belong to the old criteria. A subject in a professor's class follows the professor's rule and has no button.
+- **Tasks in a term the class doesn't show** (T-JM-147): the student chooses where each one goes (`spec/roles/professor.md` §6).
 - target-reached celebration (F12)
 - `?task=` scrolls to that task and highlights it
 - Once a professor releases a term's grades, or the semester has passed, F27 says what changes here.

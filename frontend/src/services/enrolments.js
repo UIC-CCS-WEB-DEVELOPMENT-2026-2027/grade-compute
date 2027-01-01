@@ -84,6 +84,15 @@ export async function changeRule(id, change) {
     return withReadableRule(response.data.data);
 }
 
+// POST /api/enrolments/{id}/hidden-tasks (F7): where the student's own tasks in a
+// term the class doesn't show go. outcomes: [{ ownTaskId, action, taskId }], one
+// for each. Returns the enrolment.
+export async function placeHiddenTasks(id, outcomes) {
+    const response = await api.post(`/enrolments/${id}/hidden-tasks`, { outcomes });
+    notifyDataChanged(records(id));
+    return withReadableRule(response.data.data);
+}
+
 // What a change to one of the student's subjects shows on: the subject, and
 // the lists of subjects.
 const records = (enrolmentId) => [["enrolment", enrolmentId], ["enrolments"]];
