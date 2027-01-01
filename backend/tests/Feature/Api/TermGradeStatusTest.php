@@ -325,7 +325,7 @@ it('names no terms once the whole class is finalized', function (string $periods
 
 it('starts Midterm and Finals entering when a one-period class under review gets three', function (string $periods) {
     $this->class->update(['grading_periods' => 'whole-course']);
-    GradeStatus::release($this->class, $this->professor, '2026-12-15');
+    GradeStatus::release($this->class, $this->professor, '2026-12-15', 'prelim');
 
     changePeriods($periods);
 
@@ -534,7 +534,9 @@ it('sums up the class from its terms', function (array $terms, string $class) {
 ]);
 
 it('dates a finalized class by its latest term, until one is reopened', function () {
-    GradeStatus::release($this->class, $this->professor, '2026-12-15');
+    foreach (Task::TERMS as $term) {
+        GradeStatus::release($this->class, $this->professor, '2026-12-15', $term);
+    }
     foreach (['midterm' => '12', 'prelim' => '13', 'finals' => '14'] as $term => $day) {
         $this->travelTo("2026-12-$day 02:00:00");
         GradeStatus::finalize($this->class, $this->professor, $term);
@@ -599,28 +601,11 @@ it("isn't held up by a question on a hidden term's task", function () {
     $this->class->update(['grading_periods' => 'whole-course']);
     questionOn('midterm');
 
-    GradeStatus::release($this->class, $this->professor, null);
+    GradeStatus::release($this->class, $this->professor, null, 'prelim');
 
     expect($this->class->fresh()->grade_status)->toBe('under_review')
         ->and(GradeStatus::unacknowledgedQuestions($this->class))->toBe(0)
         ->and(GradeStatus::unansweredQuestions($this->class))->toBe(0);
-});
-
-it('moves every shown term with one history row when no term is named', function () {
-    GradeStatus::release($this->class, $this->professor, '2026-12-15');
-
-    expect(termStatuses())->toBe(['under_review', 'under_review', 'under_review'])
-        ->and($this->class->fresh()->review_until->toDateString())->toBe('2026-12-15')
-        ->and(GradeStatusChange::sole())->term->toBeNull()->from_status->toBe('entering');
-});
-
-it('moves none when no term is named and the terms differ', function () {
-    termsAre(['prelim' => 'under_review', 'midterm' => 'entering', 'finals' => 'entering']);
-
-    // The class is entering, but Prelim isn't.
-    expectMovedOn(fn () => GradeStatus::release($this->class, $this->professor, null));
-
-    expect(termStatuses())->toBe(['under_review', 'entering', 'entering'])->and(GradeStatusChange::count())->toBe(0);
 });
 
 it('lets the class decide when its terms no longer add up to it', function () {
@@ -633,10 +618,12 @@ it('lets the class decide when its terms no longer add up to it', function () {
     expect(termStatuses())->toBe(['under_review', 'under_review', 'under_review'])
         ->and($this->class->fresh()->finalizedTerms())->toBe([]);
 
-    GradeStatus::finalize($this->class, $this->professor);
+    // A move starts from rows that say what the class says.
+    GradeStatus::finalize($this->class, $this->professor, 'prelim');
 
-    expect(ClassTermGrade::pluck('status')->all())->toBe(['finalized', 'finalized', 'finalized'])
-        ->and($this->class->fresh()->grade_status)->toBe('finalized');
+    expect(ClassTermGrade::pluck('status', 'term')->all())
+        ->toBe(['prelim' => 'finalized', 'midterm' => 'under_review', 'finals' => 'under_review'])
+        ->and($this->class->fresh()->grade_status)->toBe('under_review');
 });
 
 it('has scores in a term only under a criterion of its rule', function () {
@@ -696,20 +683,27 @@ it('stays under review when the periods change before any term has a row', funct
 
 it("finalizes the terms a finalized class doesn't show too", function () {
     $this->class->update(['grading_periods' => 'whole-course']);
-    GradeStatus::release($this->class, $this->professor, null);
-    GradeStatus::finalize($this->class, $this->professor);
+    GradeStatus::release($this->class, $this->professor, null, 'prelim');
+    GradeStatus::finalize($this->class, $this->professor, 'prelim');
 
     $class = $this->class->fresh();
     expect($class->gradeStatusOf('midterm'))->toBe('finalized')
         ->and($class->finalizedTerms())->toBe(['prelim']);
 });
 
-/** The professor presses a term's Release, Finalize or Reopen; without a term, the class's. */
-function moveTerm(?string $term, string $move, array $body = [])
+/** The professor presses a term's Release, Finalize or Reopen. */
+function moveTerm(string $term, string $move, array $body = [])
 {
-    $path = $term === null ? $move : "$term/$move";
+    return test()->actingAs(test()->professor)->postJson('/api/classes/'.test()->class->id."/grades/$term/$move", $body);
+}
 
-    return test()->actingAs(test()->professor)->postJson('/api/classes/'.test()->class->id."/grades/$path", $body);
+/** A reopening of the whole class in the history, from before terms moved on their own. */
+function wholeClassReopened(string $reason): void
+{
+    test()->class->gradeStatusChanges()->create([
+        'term' => null, 'from_status' => 'finalized', 'to_status' => 'under_review',
+        'reason' => $reason, 'changed_by' => test()->professor->id,
+    ]);
 }
 
 /** How many queries the request makes, on each table named or in all. */
@@ -793,20 +787,10 @@ it('refuses a move of a term it has no address or period for', function (string 
     expect(GradeStatusChange::count())->toBe(0);
 })->with(['release', 'finalize', 'reopen']);
 
-// A page left open since before terms moved on their own still presses the class's button.
-it("moves no term when the class's Release is pressed after one term was finalized", function () {
-    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
-
-    moveTerm(null, 'release')->assertConflict()->assertJsonPath('message', GradeStatus::MOVED);
-
-    expect(termStatuses())->toBe(['finalized', 'entering', 'entering'])->and(GradeStatusChange::count())->toBe(0);
-});
-
 it("answers each term's status, dates and reason to the student and the professor", function () {
-    GradeStatus::release($this->class, $this->professor, null);
-    GradeStatus::finalize($this->class, $this->professor);
+    termsAre(['prelim' => 'under_review', 'midterm' => 'under_review', 'finals' => 'under_review']);
     $this->travelTo('2026-12-11 02:00:00');
-    GradeStatus::reopen($this->class, $this->professor, 'Every term again.');
+    wholeClassReopened('Every term again.');
     $this->travelTo('2026-12-12 02:00:00');
     GradeStatus::finalize($this->class, $this->professor, 'midterm');
     GradeStatus::reopen($this->class, $this->professor, 'Midterm only.', 'midterm');
@@ -885,12 +869,11 @@ it("reads every listed class's terms and reopenings at once", function () {
 
 it("leaves a reopening from before a term's release off that term", function () {
     $this->class->update(['grading_periods' => 'whole-course']);
-    moveTerm(null, 'release')->assertOk();
-    moveTerm(null, 'finalize')->assertOk();
-    moveTerm(null, 'reopen', ['reason' => 'The whole course.'])->assertOk()->assertJsonPath('data.history.0.term', null);
+    termsAre(['prelim' => 'under_review']);
+    wholeClassReopened('The whole course.');
     $whole = ['at' => '2026-12-10T02:00:00.000000Z', 'reason' => 'The whole course.'];
-    // Released, finalized and reopened within one second: the reopening still shows.
-    $this->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.termGrades.prelim.reopened', $whole);
+    // Released and reopened within one second: the reopening still shows.
+    $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}")->assertJsonPath('data.termGrades.prelim.reopened', $whole);
 
     changePeriods('prelim-midterm-finals');
     $this->travelTo('2026-12-11 02:00:00');

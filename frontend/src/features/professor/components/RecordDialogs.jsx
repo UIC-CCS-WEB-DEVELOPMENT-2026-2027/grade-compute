@@ -2,7 +2,7 @@
 // §5, §9, §11): leaving with unsaved changes, discarding them, a task's details,
 // deleting a task or a session, and a score's changes. Nothing here is saved:
 // what they change waits for the record's Save.
-import { memo } from "react";
+import { memo, useState } from "react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -26,10 +26,10 @@ import { formatSessionDate } from "@/features/professor/lib/recordAttendance";
 import { formatWhen } from "@/lib/format";
 
 // A question with two answers: cancel, and the one that can't be undone.
-function Question({ open, title, cancel, action, onCancel, onAction, children }) {
+function Question({ open, title, cancel, action, onCancel, onAction, finalFocus, children }) {
     return (
         <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
-            <AlertDialogContent>
+            <AlertDialogContent finalFocus={finalFocus}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription>{children}</AlertDialogDescription>
@@ -50,7 +50,10 @@ function Question({ open, title, cancel, action, onCancel, onAction, children })
 // what else is open, or null: { kind: "discard" }, { kind: "editTask", task (a
 // record task) }, { kind: "deleteTask", task, scores (how many are saved),
 // questions (what goes with it, in words) }, { kind: "deleteSession", session },
-// or { kind: "history", title, name, changes (newest first) }. onClose closes it.
+// { kind: "discardTerm", term, label, count (its unsaved changes) }, or
+// { kind: "history", title, name, changes (newest first) }. onClose closes it.
+// discardFocus: where the focus goes once a term's changes are discarded (or
+// true, back to the button).
 export const RecordDialogs = memo(function RecordDialogs({
     classLabel,
     changeCount,
@@ -60,6 +63,8 @@ export const RecordDialogs = memo(function RecordDialogs({
     onLeave,
     onClose,
     onDiscard,
+    onDiscardTerm,
+    discardFocus,
     onEditTask,
     onDeleteTask,
     onDeleteSession,
@@ -69,6 +74,11 @@ export const RecordDialogs = memo(function RecordDialogs({
     const deleting = open("deleteTask");
     const deletingSession = open("deleteSession");
     const history = open("history");
+    const discarding = open("discardTerm");
+    // The words stay while the dialog closes.
+    const [asked, setAsked] = useState(null);
+    if (discarding && discarding !== asked) setAsked(discarding);
+    const oneChange = asked?.count === 1;
     return (
         <>
             <Question
@@ -91,6 +101,20 @@ export const RecordDialogs = memo(function RecordDialogs({
                 onAction={onDiscard}
             >
                 Every cell goes back to what was saved.
+            </Question>
+
+            <Question
+                open={discarding !== null}
+                title={`Discard your ${asked?.label} changes?`}
+                cancel="Keep them"
+                action={`Discard ${asked?.label} changes`}
+                onCancel={onClose}
+                onAction={() => onDiscardTerm(discarding.term)}
+                finalFocus={discardFocus}
+            >
+                Your {plural(asked?.count, "unsaved change")} in {asked?.label}{" "}
+                {oneChange ? "is" : "are"} removed, and Undo can&apos;t bring{" "}
+                {oneChange ? "it" : "them"} back. Your changes in other terms stay.
             </Question>
 
             <Dialog open={editing !== null} onOpenChange={(next) => !next && onClose()}>

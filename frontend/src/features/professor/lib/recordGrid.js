@@ -29,8 +29,10 @@ export const FOOTER_ROWS = ["passed", "failed", "rate", "attained"];
 // while the class doesn't take attendance; rowIds: the students' enrolment
 // ids in the order shown; itemsBelow: the Number of items row under the task
 // row; withOutcomes: the class has course outcomes; readOnly: nothing can be
-// typed or added (a finalized class, §15). Returns { rows, columns, readOnly,
-// rowAt, columnAt }, the last two where each row and each column's key is.
+// typed or added (a finalized class or term, §15). showsAdd: its + columns can
+// still be chosen, to say why they add nothing. Returns { rows, columns,
+// readOnly, showsAdd, rowAt, columnAt }, the last two where each row and each
+// column's key is.
 export function getGridLayout({
     columns,
     sessions,
@@ -38,6 +40,7 @@ export function getGridLayout({
     itemsBelow,
     withOutcomes,
     readOnly = false,
+    showsAdd = !readOnly,
 }) {
     const grid = [{ key: "name", kind: "name" }];
     for (const column of columns.raw) {
@@ -88,6 +91,7 @@ export function getGridLayout({
         rows,
         columns: grid,
         readOnly,
+        showsAdd,
         rowAt: new Map(rows.map((row, index) => [row, index])),
         columnAt: new Map(grid.map((column, index) => [column.key, index])),
     };
@@ -114,7 +118,7 @@ export function cellKind(layout, { row, column }) {
             if (col.deleted) return "locked";
             return row === "items" ? "items" : "score";
         case "add":
-            return row === "title" && !layout.readOnly ? "add" : null;
+            return row === "title" && layout.showsAdd ? "add" : null;
         case "folded":
             return row === "title" ? "folded" : null;
         case "computed":

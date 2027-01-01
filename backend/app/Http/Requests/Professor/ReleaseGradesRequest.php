@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * POST /api/classes/{class}/grades/release (spec/api.md §5.10): an optional
+ * POST /api/classes/{class}/grades/{term}/release (spec/api.md §5.10): an optional
  * date to review until, today in Manila or later.
  */
 class ReleaseGradesRequest extends FormRequest

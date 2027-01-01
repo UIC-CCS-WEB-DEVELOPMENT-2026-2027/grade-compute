@@ -6,6 +6,7 @@
 // message outside the cell, a 409, discarding, the Summary sheet, the menus,
 // the bar and hiding it, the status bar, and where the Number of items row goes.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
@@ -68,6 +69,7 @@ function renderRecord({
     roster = ROSTER,
     entry = "/professor/classes/4?tab=scores",
     schoolClass = CLASS,
+    Record = ClassRecord,
     ...props
 } = {}) {
     const server = fakeApi({
@@ -79,7 +81,7 @@ function renderRecord({
         [
             {
                 path: "*",
-                element: <ClassRecord schoolClass={schoolClass} questions={[]} {...props} />,
+                element: <Record schoolClass={schoolClass} questions={[]} {...props} />,
             },
         ],
         { initialEntries: [entry] },
@@ -136,6 +138,30 @@ function enter(row, heading, value, term) {
 }
 
 describe("ClassRecord", () => {
+    it("tells the page how many changes each term hasn't saved, only when the counts change", async () => {
+        const onUnsavedChange = vi.fn();
+        renderRecord({ onUnsavedChange });
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 1 }));
+        const told = onUnsavedChange.mock.calls.length;
+
+        // Another value in the same cell is still one change.
+        enter("Ben Dela Cruz", "Lab 1", "25");
+        await act(async () => {});
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("25");
+        expect(onUnsavedChange).toHaveBeenCalledTimes(told);
+
+        // Typed back to the saved score, nothing is left to save.
+        enter("Ana Cruz", "Lab 1", "40");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 2 }));
+        enter("Ana Cruz", "Lab 1", "45");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({ prelim: 1 }));
+        choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(document.activeElement, "Delete");
+        await waitFor(() => expect(onUnsavedChange).toHaveBeenLastCalledWith({}));
+    });
+
     it("lays out a term's sheet: the groups, the items and task rows, the scores, the computed columns and the footer", async () => {
         renderRecord();
         const sheet = await findGrid();
@@ -1974,16 +2000,6 @@ describe("ClassRecord, finalized (T-JM-120)", () => {
         expect(textOf("Ana Cruz", "Lab 1")).toBe("40");
         expect(refused).toEqual([true]);
     });
-
-    it("reports how many changes aren't saved", async () => {
-        const counts = [];
-        renderRecord({ onUnsavedChange: (count) => counts.push(count) });
-        await findGrid();
-        enter("Ana Cruz", "Lab 1", "40");
-        expect(counts.at(-1)).toBe(1);
-        enter("Ana Cruz", "Lab 1", "45");
-        expect(counts.at(-1)).toBe(0);
-    });
 });
 
 describe("the students' questions (§16, T-JM-123)", () => {
@@ -2023,5 +2039,549 @@ describe("the students' questions (§16, T-JM-123)", () => {
         fireEvent.click(await screen.findByRole("menuitem", { name: "Delete task…" }));
         const dialog = await screen.findByRole("alertdialog");
         expect(dialog.textContent).toContain(text);
+    });
+});
+
+describe("ClassRecord, a finalized term (T-JM-211)", () => {
+    const CLOSED = "Prelim is finalized. Reopen it to make changes.";
+    const REFUSED =
+        "Prelim is finalized, so nothing was saved. Discard its changes or reopen it, then save again.";
+    const QUIZ = { ...LAB, id: 2, term: "midterm", title: "Quiz 1", updatedAt: "t2" };
+    const TERMS_CLASS = { ...CLASS, tasks: [LAB, QUIZ] };
+    const ATTENDANCE = { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 };
+    const SESSIONS = [
+        { id: 3, term: "prelim", heldOn: "2026-11-02", marks: { 10: "present", 11: "absent" } },
+    ];
+    const paste = (text) =>
+        fireEvent.paste(document.activeElement, { clipboardData: { getData: () => text } });
+    const said = () => screen.getByRole("status", { name: "Sheet message" }).textContent;
+    const tab = (name) => screen.getByRole("tab", { name });
+    const openTab = (name) => fireEvent.click(tab(name));
+    const discardButton = (term = "Prelim") =>
+        screen.queryByRole("button", { name: `Discard ${term} changes` });
+    const undoButton = () => screen.getByRole("button", { name: "Undo" });
+    const redoButton = () => screen.getByRole("button", { name: "Redo" });
+    const menuOf = async (name) => {
+        fireEvent.click(screen.getByRole("button", { name }));
+        const items = await screen.findAllByRole("menuitem");
+        return items.map((item) => item.textContent);
+    };
+    const saved = () => ({ data: { tasks: [], scores: [] } });
+
+    // The record, with the terms that are finalized changeable while it shows.
+    function renderTerms({ closed = [], ...options } = {}) {
+        let setClosed;
+        function Harness(props) {
+            const [state, set] = useState({ closedTerms: closed, readOnly: props.readOnly });
+            setClosed = set;
+            return <ClassRecord {...props} {...state} />;
+        }
+        const server = renderRecord({
+            entry: "/professor/classes/4?tab=scores&term=prelim",
+            schoolClass: TERMS_CLASS,
+            ...options,
+            Record: Harness,
+        });
+        // readOnly: the whole class is finalized.
+        const close = (closedTerms, readOnly = false) =>
+            act(async () => setClosed({ closedTerms, readOnly }));
+        return { server, close };
+    }
+
+    async function discardPrelim() {
+        fireEvent.click(discardButton());
+        const dialog = await screen.findByRole("alertdialog");
+        await act(async () => {
+            fireEvent.click(within(dialog).getByRole("button", { name: "Discard Prelim changes" }));
+        });
+    }
+
+    it("takes nothing on its sheet and says why; copying works, and Midterm takes a score and saves", async () => {
+        const { server } = renderTerms({
+            closed: ["prelim"],
+            routes: { "PUT /classes/:id/record": saved },
+        });
+        await findGrid();
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(tab("Midterm")).toBeTruthy();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        expect(ana.getAttribute("aria-readonly")).toBe("true");
+        press(ana, "4");
+        expect(ana.querySelector("input")).toBeNull();
+        expect(said()).toBe(CLOSED);
+        press(ana, "F2");
+        fireEvent.doubleClick(ana);
+        expect(ana.querySelector("input")).toBeNull();
+        press(ana, "Delete");
+        paste("12");
+        press(ana, "ArrowDown", { shiftKey: true });
+        press(document.activeElement, "d", { ctrlKey: true });
+        press(document.activeElement, "r", { ctrlKey: true });
+        fireEvent.cut(document.activeElement, { clipboardData: { setData: () => {} } });
+        expect(said()).toBe(CLOSED);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(grid().querySelector("[data-fill-corner]")).toBeNull();
+        const copied = {};
+        fireEvent.copy(document.activeElement, {
+            clipboardData: { setData: (type, text) => (copied[type] = text) },
+        });
+        expect(copied["text/plain"]).toBe("45\n");
+        expect(await menuOf("Menu for Lab 1")).toEqual([
+            "Select column",
+            "Fit to name",
+            "Hide the Labs columns",
+        ]);
+        expect(screen.queryByRole("button", { name: /^Discard Prelim/ })).toBeNull();
+
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        expect(textOf("Ben Dela Cruz", "Quiz 1", "Midterm")).toBe("30");
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")[0].body.scores).toEqual([
+            { taskId: 2, enrolmentId: 11, officialScore: "30", updatedAt: null },
+        ]);
+    });
+
+    it("has no Cut, Clear or Fill in its menus", async () => {
+        renderTerms({ closed: ["prelim"] });
+        await findGrid();
+        fireEvent.contextMenu(cellOf("Ana Cruz", "Lab 1"));
+        const items = await screen.findAllByRole("menuitem");
+        expect(items.map((item) => item.textContent)).toEqual(["Copy"]);
+        fireEvent.keyDown(items[0], { key: "Escape" });
+        // The last two are a phone's: jsdom applies no screen width.
+        expect(await menuOf("More")).toEqual([
+            "Find a student",
+            "Copy",
+            "Select to here",
+            "Discard changes",
+            "Redo",
+        ]);
+    });
+
+    it("keeps its + columns, which say why when pressed, and adds nothing", async () => {
+        renderTerms({
+            closed: ["prelim"],
+            schoolClass: { ...TERMS_CLASS, attendance: ATTENDANCE },
+            routes: { "GET /classes/:id/attendance": () => ({ data: SESSIONS }) },
+        });
+        await findGrid();
+        choose(screen.getByRole("columnheader", { name: "Add Exam 1" }));
+        expect(said()).toBe(CLOSED);
+        const session = screen.getByRole("columnheader", { name: /^Add (today|the next meeting)/ });
+        choose(session);
+        press(session, "Enter");
+        press(session, " ");
+        expect(said()).toBe(CLOSED);
+        expect(screen.getAllByRole("columnheader", { name: /^Add / })).toHaveLength(2 + 1);
+        expect(screen.queryByRole("button", { name: /^Menu for Nov 2/ })).toBeNull();
+        const mark = choose(cellOf("Ana Cruz", "Nov 2"));
+        press(mark, "a");
+        expect(mark.querySelector("input")).toBeNull();
+        expect(textOf("Ana Cruz", "Nov 2")).toBe("0");
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("keeps a value still being typed when its term was finalized, and discards it with the term", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "4");
+        fireEvent.change(ana.querySelector("input"), { target: { value: "41" } });
+        await close(["prelim"]);
+        press(ana.querySelector("input"), "Enter");
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("41");
+        expect(said()).toBe(CLOSED);
+        expect(tab("Prelim, finalized, 1 change can't be saved")).toBeTruthy();
+
+        fireEvent.click(discardButton());
+        const dialog = await screen.findByRole("alertdialog");
+        expect(within(dialog).getByText("Discard your Prelim changes?")).toBeTruthy();
+        expect(dialog.textContent).toContain(
+            "Your 1 unsaved change in Prelim is removed, and Undo can't bring it back. Your changes in other terms stay.",
+        );
+        fireEvent.click(within(dialog).getByRole("button", { name: "Keep them" }));
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("41");
+        await discardPrelim();
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        expect(said()).toBe("Prelim changes discarded.");
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(discardButton()).toBeNull();
+        // Enter had gone on to the next student.
+        await waitFor(() => expect(document.activeElement).toBe(cellOf("Ben Dela Cruz", "Lab 1")));
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("keeps a value typed in the bar's field, when its term was finalized, once the field is left", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        const field = screen.getByLabelText("Ana Cruz · Lab 1 · out of 50");
+        fireEvent.change(field, { target: { value: "41" } });
+        await close(["prelim"]);
+        expect(field.readOnly).toBe(true);
+        fireEvent.blur(field);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("41");
+        expect(discardButton()).toBeTruthy();
+    });
+
+    it("keeps what's in the box when a block is pasted over it", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "4");
+        await close(["prelim"]);
+        fireEvent.paste(ana.querySelector("input"), {
+            clipboardData: { getData: () => "1\n2" },
+        });
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("4");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(said()).toBe(CLOSED);
+    });
+
+    it("changes nothing when a dialog that was open is confirmed", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Delete task…" }));
+        const dialog = await screen.findByRole("alertdialog");
+        await close(["prelim"]);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+        expect(said()).toBe(CLOSED);
+        expect(cellOf("Ana Cruz", "Lab 1").textContent).toBe("45");
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("changes nothing when the task's details are confirmed too", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "Menu for Lab 1" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Edit details…" }));
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.change(within(dialog).getByLabelText(/name/i), {
+            target: { value: "Lab one" },
+        });
+        await close(["prelim"]);
+        fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(said()).toBe(CLOSED);
+        expect(textOf("title", "Lab 1")).toBe("Lab 1");
+        expect(saveButton().disabled).toBe(true);
+    });
+
+    it("saves nothing while a finalized term has unsaved changes, without asking the API", async () => {
+        const { server, close } = renderTerms({ routes: { "PUT /classes/:id/record": saved } });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        await close(["prelim"]);
+        expect(tab("Prelim, finalized, 2 changes can't be saved")).toBeTruthy();
+        expect(discardButton()).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(REFUSED);
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("40");
+    });
+
+    it("says both terms, and has a button for each", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        await close(["prelim", "midterm"]);
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(
+            "Prelim and Midterm are finalized, so nothing was saved. Discard their changes or reopen them, then save again.",
+        );
+        expect(discardButton("Prelim")).toBeTruthy();
+        expect(discardButton("Midterm")).toBeTruthy();
+    });
+
+    it("marks the term a save was refused for, keeps everything, and after Discard saves the rest", async () => {
+        let refuse = true;
+        const { server } = renderTerms({
+            routes: {
+                "PUT /classes/:id/record": () =>
+                    refuse
+                        ? {
+                              status: 403,
+                              data: { message: "Prelim is finalized.", terms: ["prelim"] },
+                          }
+                        : saved(),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "99"); // too high: a cell to fix
+        enter("Ana Cruz", "Lab 1", "40");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        await act(async () => fireEvent.click(saveButton()));
+
+        expect(said()).toBe(REFUSED);
+        expect(tab("Prelim, finalized, 1 change can't be saved")).toBeTruthy();
+        expect(textOf("Ben Dela Cruz", "Quiz 1", "Midterm")).toBe("30");
+        // It stays while the term is blocked, also once the message is gone.
+        enter("Ana Cruz", "Quiz 1", "10", "Midterm");
+        expect(said()).toBe("");
+        refuse = false;
+        await discardPrelim();
+        expect(said()).toBe("Prelim changes discarded.");
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 2 changes");
+        await act(async () => fireEvent.click(saveButton()));
+        const sent = server.callsTo("PUT", "/classes/4/record").at(-1).body.scores;
+        expect(sent.map((score) => score.taskId)).toEqual([2, 2]);
+        expect(said()).toBe("Saved.");
+    });
+
+    it("lets a later save ask again", async () => {
+        const { server } = renderTerms({
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    status: 403,
+                    data: { message: "Prelim is finalized.", terms: ["prelim"] },
+                }),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        await act(async () => fireEvent.click(saveButton()));
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(2);
+    });
+
+    it("never brings a discarded change back with Undo or Redo, and each press changes something", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+        openTab("Prelim");
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ana Cruz", "Quiz 1", "10", "Midterm");
+        openTab("Prelim");
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "20");
+        fireEvent.click(undoButton()); // Ben's Prelim score waits in Redo
+        await close(["prelim"]);
+        await discardPrelim();
+
+        expect(redoButton().disabled).toBe(true);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+        openTab("Midterm");
+        await findGrid("Midterm");
+        const quizzes = () =>
+            ["Ana Cruz", "Ben Dela Cruz"].map((name) => textOf(name, "Quiz 1", "Midterm"));
+        expect(quizzes()).toEqual(["10", "30"]);
+        fireEvent.click(undoButton());
+        expect(quizzes()).toEqual(["", "30"]);
+        fireEvent.click(undoButton());
+        expect(quizzes()).toEqual(["", ""]);
+        expect(undoButton().disabled).toBe(true);
+        fireEvent.click(redoButton());
+        fireEvent.click(redoButton());
+        expect(quizzes()).toEqual(["10", "30"]);
+        expect(redoButton().disabled).toBe(true);
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(discardButton()).toBeNull();
+    });
+
+    it("drops a new task and its scores from Redo too", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        choose(screen.getByRole("columnheader", { name: "Add Exam 1" }));
+        enter("items", "Exam 1", "100");
+        enter("Ana Cruz", "Exam 1", "88");
+        for (let steps = 0; steps < 3; steps += 1) fireEvent.click(undoButton());
+        expect(screen.queryByText("Exam 1")).toBeNull();
+        expect(redoButton().disabled).toBe(false);
+        await close(["prelim"]);
+        await discardPrelim();
+        expect(redoButton().disabled).toBe(true);
+        expect(undoButton().disabled).toBe(true);
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("45");
+    });
+
+    it("leaves a class finalized as a whole as it was, with locks on its terms", async () => {
+        renderTerms({ closed: ["prelim", "midterm", "finals"], readOnly: true });
+        await findGrid();
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        expect(discardButton()).toBeNull();
+        press(choose(cellOf("Ana Cruz", "Lab 1")), "4");
+        expect(said()).toBe("The grades of this class are finalized. Reopen them to make changes.");
+    });
+
+    // A record with attendance and one Prelim session.
+    const withAttendance = (options = {}) =>
+        renderTerms({
+            schoolClass: { ...TERMS_CLASS, attendance: ATTENDANCE },
+            ...options,
+            routes: {
+                "GET /classes/:id/attendance": () => ({ data: SESSIONS }),
+                "PUT /classes/:id/record": saved,
+                ...options.routes,
+            },
+        });
+    const scoreInMidterm = async () => {
+        openTab("Midterm");
+        await findGrid("Midterm");
+        enter("Ben Dela Cruz", "Quiz 1", "30", "Midterm");
+    };
+    // The blocked tab also says how many cells are to be fixed.
+    const blockedTab = (count) =>
+        screen.queryByRole("tab", {
+            name: new RegExp(`^Prelim, finalized.*, ${count} changes? can't be saved$`),
+        });
+
+    it("counts a mark it can't read as a finalized term's change, so discarding it frees the save", async () => {
+        const { server, close } = withAttendance();
+        await findGrid();
+        enter("Ana Cruz", "Nov 2", "x");
+        await scoreInMidterm();
+        await close(["prelim"]);
+
+        expect(blockedTab(1)).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(REFUSED);
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        await discardPrelim();
+        expect(tab("Prelim, finalized")).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        const { scores, marks } = server.callsTo("PUT", "/classes/4/record")[0].body;
+        expect(scores.map((score) => score.taskId)).toEqual([2]);
+        expect(marks).toEqual([]);
+        expect(said()).toBe("Saved.");
+    });
+
+    it("counts a mark it can't read that was still being typed when the term closed", async () => {
+        const { close } = withAttendance();
+        await findGrid();
+        const mark = choose(cellOf("Ana Cruz", "Nov 2"));
+        press(mark, "x");
+        await close(["prelim"]);
+        press(mark.querySelector("input"), "Enter");
+        expect(blockedTab(1)).toBeTruthy();
+        expect(discardButton()).toBeTruthy();
+    });
+
+    it("counts a new session without a date with its marks", async () => {
+        const { close } = withAttendance();
+        await findGrid();
+        choose(screen.getByRole("columnheader", { name: /^Add (today|the next meeting)/ }));
+        const date = grid().querySelector('[data-cell^="title|session:session-"]');
+        choose(date);
+        press(date, "F2");
+        fireEvent.change(date.querySelector("input"), { target: { value: "" } });
+        press(date.querySelector("input"), "Enter");
+        expect(date.textContent).not.toContain("2026");
+        await close(["prelim"]);
+        // The session and each student's mark, as with a date.
+        expect(blockedTab(3)).toBeTruthy();
+    });
+
+    it("says why on F2, a double click, the bar's field and a second tap", async () => {
+        renderTerms({ closed: ["prelim"] });
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        // A change on the open sheet clears the message.
+        let score = 0;
+        const clearMessage = async () => {
+            openTab("Midterm");
+            await findGrid("Midterm");
+            enter("Ana Cruz", "Quiz 1", String((score += 1)), "Midterm");
+            expect(said()).toBe("");
+            openTab("Prelim, finalized");
+            await findGrid();
+            return choose(cellOf("Ana Cruz", "Lab 1"));
+        };
+        expect(said()).toBe("");
+        press(ana, "F2");
+        expect(said()).toBe(CLOSED);
+        fireEvent.doubleClick(await clearMessage());
+        expect(said()).toBe(CLOSED);
+        await clearMessage();
+        fireEvent.focus(screen.getByLabelText("Ana Cruz · Lab 1 · out of 50"));
+        expect(said()).toBe(CLOSED);
+        const cell = await clearMessage();
+        fireEvent.pointerDown(cell, { button: 0, pointerType: "touch" });
+        expect(said()).toBe(CLOSED);
+    });
+
+    it("says nothing on those in a class finalized as a whole", async () => {
+        renderTerms({ closed: ["prelim", "midterm", "finals"], readOnly: true });
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "F2");
+        fireEvent.doubleClick(ana);
+        fireEvent.focus(screen.getByLabelText("Ana Cruz · Lab 1 · out of 50"));
+        fireEvent.pointerDown(ana, { button: 0, pointerType: "touch" });
+        expect(said()).toBe("");
+    });
+
+    it("keeps a one-period class's sheet tab as it was once it's finalized", async () => {
+        renderTerms({
+            schoolClass: { ...CLASS, gradingPeriods: "whole-course" },
+            closed: ["prelim"],
+            readOnly: true,
+        });
+        await screen.findByRole("grid");
+        const [sheet] = screen.getAllByRole("tab");
+        expect(sheet.querySelector("svg")).toBeNull();
+        expect(screen.queryByRole("tab", { name: /finalized/ })).toBeNull();
+    });
+
+    it("tells the page about a refused save, and keeps the term blocked once it's known finalized", async () => {
+        const refusals = [];
+        const { server, close } = renderTerms({
+            onRefused: () => refusals.push(true),
+            routes: {
+                "PUT /classes/:id/record": () => ({
+                    status: 403,
+                    data: { message: "Prelim is finalized.", terms: ["prelim"] },
+                }),
+            },
+        });
+        await findGrid();
+        enter("Ana Cruz", "Lab 1", "40");
+        await act(async () => fireEvent.click(saveButton()));
+        expect(refusals).toEqual([true]);
+        await close(["prelim"]);
+        expect(blockedTab(1)).toBeTruthy();
+        expect(discardButton()).toBeTruthy();
+        await act(async () => fireEvent.click(saveButton()));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(1);
+    });
+
+    it("keeps a value being typed when the whole class is finalized", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        press(ana, "4");
+        await close(["prelim", "midterm", "finals"], true);
+        press(ana.querySelector("input"), "Enter");
+        expect(textOf("Ana Cruz", "Lab 1")).toBe("4");
+    });
+
+    it("changes nothing when the fill square is let go after the term closed", async () => {
+        const { close } = renderTerms();
+        await findGrid();
+        const mouse = (at) => ({ button: 0, pointerType: "mouse", clientX: at, clientY: at });
+        choose(cellOf("Ana Cruz", "Lab 1"));
+        fireEvent.pointerDown(grid().querySelector("[data-fill-corner]"), mouse(1));
+        fireEvent.pointerMove(cellOf("Ben Dela Cruz", "Lab 1"), mouse(2));
+        await close(["prelim"]);
+        fireEvent.pointerUp(cellOf("Ben Dela Cruz", "Lab 1"), mouse(3));
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(said()).toBe(CLOSED);
+        expect(saveButton().disabled).toBe(true);
     });
 });

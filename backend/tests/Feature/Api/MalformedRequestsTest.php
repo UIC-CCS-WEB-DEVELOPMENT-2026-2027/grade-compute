@@ -88,8 +88,6 @@ const WRITES = [
     'session' => ['professor', 'POST', '/api/classes/{class}/sessions', ['heldOn' => '2026-12-03', 'term' => 'prelim']],
     'marks' => ['professor', 'PUT', '/api/class-sessions/{session}/marks', ['marks' => [['enrolmentId' => '{enrolment}', 'status' => 'present']]]],
     'reply' => ['professor', 'POST', '/api/score-questions/{question}/reply', ['reply' => 'x']],
-    'release' => ['professor', 'POST', '/api/classes/{class}/grades/release', ['reviewUntil' => '2026-12-20']],
-    'reopen' => ['professor', 'POST', '/api/classes/{class}/grades/reopen', ['reason' => 'x']],
     "a term's release" => ['professor', 'POST', '/api/classes/{class}/grades/prelim/release', ['reviewUntil' => '2026-12-20']],
     "a term's reopen" => ['professor', 'POST', '/api/classes/{class}/grades/prelim/reopen', ['reason' => 'x']],
     'new rule' => ['professor', 'POST', '/api/rules', ['ruleName' => 'R', 'tags' => ['Graduate'], 'schools' => ['S'], 'criteria' => [['id' => 'AT', 'name' => 'AT', 'weight' => 1, 'children' => []]], 'effectiveMultipliers' => ['AT' => 1], 'settings' => ['conversion' => 'table', 'conversionBase' => null, 'conversionTable' => [['min' => 0, 'grade' => 5]], 'componentTotals' => false, 'emptyTasks' => 'skip', 'rounding' => 'none', 'passingGrade' => 75, 'gradeScale' => [['min' => 0, 'value' => '5']], 'descriptors' => [['min' => 0, 'label' => 'x']]]]],

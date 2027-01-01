@@ -331,7 +331,7 @@ opened this. Look at the link again."
 - See or change another professor's classes, tasks or scores.
 - See students' self-reported scores, custom tasks, targets or sandbox plans (`SPEC.md` §6), except a
   score a student includes in a question (§16).
-- Change anything in a class whose grades are finalized, without reopening it (§15).
+- Change anything in a term whose grades are finalized, without reopening it (§15).
 - Write a score in a student-made class.
 - Change a subject's code or name for another professor's classes (a server command does,
   `SPEC.md` §6).
@@ -356,6 +356,17 @@ more. They won't count in the final grade. Nothing is deleted: switch back, and 
 again." (**Keep it as it is** or **Change it**). While tasks are hidden, the Grading card and the
 Final grades tab (§15) say "&lt;n&gt; tasks with scores are hidden and don't count." A new task can
 only be added to a term the class shows.
+
+**While a term is finalized** (T-JM-211), the class's rule and its grading periods can't be changed, and
+the card says so beside them: "Prelim is finalized, so this class's rule can't be changed. Reopen it
+first." and "Prelim is finalized, so the grading periods can't be changed. Reopen it first." Grades are
+worked out from the rule each time they are shown, so another rule would change a finalized grade. The
+class's details, school level, course outcomes, roster and join code still change until every term is
+finalized.
+
+**When the grading periods change,** a term shown again has the status it had, and a term shown for the
+first time is entering scores. So a class with one period under review that becomes Prelim, Midterm and
+Finals has Prelim under review and the other two still to release.
 
 Once the class has official
 scores, saving its grading or its outcomes first asks "Change how this class is graded?" ("It
@@ -406,6 +417,9 @@ Mark criteria as course outcomes in Class settings."
   an absence counts, from 0 to 10.", "Enter how much a late counts, from 0 to 10.", "Enter the
   absences after which a student is asked to consult, from 0 to 100.", "Enter the absences after
   which a student is dropped, from 0 to 100." and "Drop must come after Consult."
+- **While a finalized term has a session** (T-JM-211), none of these settings can be changed, because
+  they change the absences and status on a finalized sheet: "Prelim is finalized, so the attendance
+  settings can't be changed. Reopen it first."
 - **On the class record** (only while attendance is on), each term's sheet has an **Attendance**
   block to the right of the computed columns, as the sheets do: a column per session of that term
   (its date, "Dec 2"), then **Absences** and **Status** for the term. Each session belongs to one
@@ -486,10 +500,18 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   something is unsaved. The bar shows at first, and the choice is kept in this browser. On a phone
   only the buttons hide: the chosen cell's line stays, because typing happens there. On a tablet,
   where that line shares the bar's row, there is no **⌃**.
-- **The status bar**, below the sheet, has the sheet tabs (each with its count of cells to fix),
+- **The status bar**, below the sheet, has the sheet tabs (each with its count of cells to fix, and a
+  lock for a finalized term, "Prelim, finalized" to a screen reader),
   the chosen cell's message or the record's last one, and with more than one score selected their
   **Count**, **Sum** and **Average** (1 decimal), counting only scores entered. While a saved score
   is changed, it also has the reason for the change (§5).
+- **A finalized term's sheet** (§15, T-JM-211) is read-only: moving, selecting, copying, sorting and
+  collapsing still work. Typing, pasting, cutting, filling and the **+** columns do nothing there and
+  say "Prelim is finalized. Reopen it to make changes." The other sheets work as always.
+- **A save that holds a change to a term finalized meanwhile** (in another tab, say) saves nothing and
+  keeps what was typed: "Prelim is finalized, so nothing was saved. Discard its changes or reopen it,
+  then save again." That sheet's tab is marked, and **Discard Prelim changes** removes only that term's
+  changes, also from Undo and Redo.
 - **Selecting:** Shift with the arrow keys, Shift-clicking or dragging selects a block. Clicking a
   task's title selects its column, and clicking a student's name selects their row (also Ctrl+Space
   and Shift+Space); Ctrl+A selects every score and mark on the sheet. The chosen cell has a thick
@@ -620,10 +642,11 @@ follows F23's empty-state and "couldn't load" pattern, with the wording in §2 t
   email a week (`spec/roles/parent.md` §8)
 - several professors on one class
 
-## 15. Final grades — `[BUILT]` (T-JM-120)
+## 15. Final grades — `[BUILT]` (T-JM-120, T-JM-211)
 
-A class's grades have one of three statuses, and only its professor moves them, on the **Final
-grades** tab (`?tab=grades`). Dates never move them.
+Each term's grades have one of three statuses, and only the class's professor moves them, on the **Final
+grades** tab (`?tab=grades`). Dates never move them. Terms move on their own, in any order (owner
+decision, 2026-12-31).
 
 ```
 Entering scores ──[Release for review]──▶ Under review ──[Finalize]──▶ Finalized
@@ -631,37 +654,71 @@ Entering scores ──[Release for review]──▶ Under review ──[Finalize
                                               └──────[Reopen]────────────┘
 ```
 
-- **The tab** shows the status and its dates, the scores still missing (each task with how many
-  students have no official score), the one next action, the students' questions (§16), and the
-  history of every move: from, to, who, when, and the reason.
-- **Release for review** lets the students check their final grades before they are final (F27). It
-  is for the whole class at once.
-  - Hidden tasks (§8) are a warning, not a block: "3 tasks with scores are hidden and won't count.
-    Release anyway?" (T-JM-164)
+**The class as a whole** follows its terms. Nobody sets it, and the final grade needs no step of its own:
+
+| Its terms | The class | The final grade |
+| --- | --- | --- |
+| At least one is entering scores | Entering scores | not final |
+| All are released, and at least one isn't finalized | Under review | under review |
+| All are finalized | Finalized | final |
+
+A class with one period has one term, so its term is the class, and no term is named.
+
+- **The tab** says "The final grade is the average of these terms. It's final once every term is." Then
+  it has a card for each term: its status and dates, its scores still missing (each task with how many
+  students have no official score), and its one next action. Below are the students' questions (§16)
+  and the history of every move: the term, from, to, who, when, and the reason.
+- **Release Finals for review** lets the students check that term's grade before it is final (F27).
+  - Hidden tasks (§8) are a warning, not a block, in the dialog that releases the last term: "3 tasks
+    with scores are hidden and won't count. Release anyway?" (T-JM-164)
   - Missing scores are a warning, not a block: "4 students have no score for Finals Exam. Release
     anyway?"
+  - A term with no official score at all: "Midterm has no official scores, so it won't count in the
+    final grade. Release anyway?" Under a rule that counts empty tasks as 0, its tasks count as 0, so
+    the missing scores are listed instead.
   - **Review until** (optional) is a date, today or later ("Choose today or a later date."). Students
     see it; nothing happens by itself when it passes.
-  - The dialog says what changes: "Your students will see their final grade instead of their expected
-    grade, and their sandbox for this subject closes. You can still change scores, but you can't go
-    back to entering scores."
-- **Under review**, the professor can still change everything: tasks, official scores, attendance,
-  the roster and the settings. Students see each change to a score they already had (§5).
-- **Finalize** can be done before the review date. It asks "This locks the final grades of &lt;code&gt;
+  - The dialog says what changes: "Your students will see their official Midterm grade instead of their
+    expected one, and their sandbox for Midterm closes. You can still change scores, but you can't go
+    back to entering scores." With one period: "Your students will see their final grade instead of
+    their expected grade, and their sandbox for this subject closes. You can still change scores, but
+    you can't go back to entering scores."
+- **Under review**, the professor can still change everything in the term. Students see each change to a
+  score they already had (§5).
+- **Finalize Midterm** can be done before the review date. It asks "This locks the Midterm grades of
+  &lt;code&gt; &lt;section&gt;. Students see them as final." On the last term it adds "Every term is then
+  final, so the final grade is too." With one period: "This locks the final grades of &lt;code&gt;
   &lt;section&gt;. Students see them as final."
-- **Finalized:** nothing in the class can be changed through the app: its details, settings, rule,
-  roster, join code, tasks, official scores and attendance. The class record opens read-only; moving,
-  selecting and copying still work. A student can't join it: "The grades of this class are finalized,
-  so it can't be joined." A refused change says "The grades of this class are finalized. Reopen them
-  to make changes.", and a record save refused this way keeps what was typed.
-- **Its rule** can't be edited or deleted while a finalized class uses it, because other classes may
-  share it: "A finalized class uses this rule. Duplicate it to make changes."
-- **Reopen** puts a finalized class back under review. It needs a **reason** (up to 200 characters),
-  which its students see with the date.
-- **Questions first** (owner decision, 2026-12-23): releasing and finalizing are refused while a
-  question isn't acknowledged (§16): "Acknowledge 2 questions from your students first."
+- **What a finalized term locks:**
+
+| Locked | When |
+| --- | --- |
+| A term's tasks, official scores, sessions and marks | That term is finalized |
+| The class's rule: choosing another, and editing or deleting the rule itself | Any term is finalized |
+| The grading periods | Any term is finalized |
+| The attendance settings | A finalized term has a session |
+| Deleting the class | Any term is finalized |
+| Details, course outcomes, school level, roster, invitations, join code, joining | Every term is finalized |
+
+- **What a refused change says:** "Prelim is finalized. Reopen it to make changes." or "Prelim and
+  Midterm are finalized. Reopen them to make changes."; deleting the class, "Prelim is finalized, so
+  this class can't be deleted. Reopen it first."; the settings, §8 and §10. Once every term is
+  finalized, or with one period, "The grades of this class are finalized. Reopen them to make changes."
+  A student can't join the class then: "The grades of this class are finalized, so it can't be joined."
+- **The class record** opens a finalized term's sheet read-only (§11).
+- **Its rule** can't be edited or deleted while a class with a finalized term uses it, because other
+  classes may share it: "A finalized class uses this rule. Duplicate it to make changes."
+- **Reopen Prelim** puts a finalized term back under review, for every student. It needs a **reason**
+  (up to 200 characters), which its students see with the date. The dialog says "The whole class sees
+  the reason, so don't name a student."
+- **Questions first** (owner decision, 2026-12-23): releasing and finalizing a term are refused while a
+  question about one of its tasks isn't acknowledged (§16): "Acknowledge 2 questions from your students
+  first."
+- **Unsaved changes** in the class record are counted for the term the dialog is about.
 - If the status moved elsewhere (another tab), the action is refused: "This class's grades have
   already moved on.", and the tab shows it as it is now.
+- **A late student** can join until every term is finalized. To give them scores in a finalized term,
+  the professor reopens it.
 
 Submitting grades to the registrar happens outside CompUGrade (T-JM-35).
 
@@ -681,6 +738,6 @@ questions aren't acknowledged.
   entered in the class record as always; the student sees it in their score changes (§5).
 - **In the class record**, the cell of a score with a question not yet acknowledged is marked, with
   words in its tooltip.
-- **Finalizing** with acknowledged questions that have no reply says so first: "2 questions have no
-  reply yet. They will be closed." Once finalized, a question can't be answered unless the class is
-  reopened.
+- **Finalizing** a term with acknowledged questions about its tasks that have no reply says so first: "2
+  questions have no reply yet. They will be closed." Once the term is finalized, they can't be answered
+  unless it is reopened.

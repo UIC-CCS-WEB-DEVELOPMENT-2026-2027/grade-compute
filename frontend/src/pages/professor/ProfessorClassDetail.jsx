@@ -4,7 +4,8 @@
 // and missing tasks), Class record (?tab=scores: the sheets of tasks, official
 // scores, grades and attendance; ?tab=attendance opens it too, T-JM-87) and
 // Class settings, and Final grades (?tab=grades, §15, T-JM-120). A finalized
-// class shows its record read-only and its other parts without their forms. The
+// class shows its record read-only and its other parts without their forms; a
+// finalized term closes its own sheet (T-JM-211). The
 // Final grades tab says how many of the students' questions wait (§16).
 // Once opened, the class record stays mounted while another
 // tab shows, so its unsaved changes are kept (T-JM-95). The record opens in
@@ -12,7 +13,7 @@
 // tabs, a choice kept in this browser; out of it, it fills the window below
 // the tabs. Either way the same elements stay around it, so it keeps what was
 // typed.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
@@ -37,7 +38,7 @@ import { ClassSettingsCard } from "@/features/professor/components/ClassSettings
 import { JoinCodeCard } from "@/features/professor/components/JoinCodeCard";
 import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
-import { isFinalized } from "@/features/professor/lib/gradeStatus";
+import { getFinalizedTerms, isFinalized } from "@/features/professor/lib/gradeStatus";
 import { useApiData } from "@/hooks/useApiData";
 import { countQuestions, countUnacknowledged } from "@/lib/questions";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,7 @@ export function ProfessorClassDetail() {
     const formerRead = useFormerStudents(schoolClass?.id ?? null);
     const waitingQuestions = countUnacknowledged(
         questionsRead.data,
+        schoolClass,
         new Set(formerRead.data?.students.map(({ id }) => id)),
     );
     // Attendance is on the class record's sheets (T-JM-87): its old address opens them.
@@ -75,7 +77,15 @@ export function ProfessorClassDetail() {
     if (tab === "scores" && !recordOpened) setRecordOpened(true);
     const [fullScreenChoice, setFullScreenChoice] = useStoredChoice(FULL_SCREEN_KEY, ["on", "off"]);
     const onRecord = tab === "scores";
-    const [unsavedCount, setUnsavedCount] = useState(0);
+    const [unsavedCounts, setUnsavedCounts] = useState({});
+    // The same list for as long as the same terms are finalized: the record reads
+    // it on every key (T-JM-211).
+    const closedKey = schoolClass
+        ? getFinalizedTerms(schoolClass)
+              .map((term) => term.key)
+              .join()
+        : "";
+    const closedTerms = useMemo(() => (closedKey ? closedKey.split(",") : []), [closedKey]);
     const openTab = (key) => setSearchParams({ tab: key }, { replace: true });
     const problem = schoolClass?.ruleProblem ? <RuleProblem reader="professor" /> : null;
     const fullScreen = onRecord && Boolean(schoolClass) && !problem && fullScreenChoice === "on";
@@ -177,7 +187,8 @@ export function ProfessorClassDetail() {
                                 onFullScreenChange={(on) => setFullScreenChoice(on ? "on" : "off")}
                                 onOpenPart={openTab}
                                 readOnly={closed}
-                                onUnsavedChange={setUnsavedCount}
+                                closedTerms={closedTerms}
+                                onUnsavedChange={setUnsavedCounts}
                                 onRefused={classRead.reload}
                                 questions={questionsRead.data}
                             />
@@ -221,7 +232,7 @@ export function ProfessorClassDetail() {
                         <FinalGradesTab
                             schoolClass={schoolClass}
                             questionsRead={questionsRead}
-                            unsavedCount={unsavedCount}
+                            unsavedCounts={unsavedCounts}
                         />
                     </TabsContent>
                 </Tabs>

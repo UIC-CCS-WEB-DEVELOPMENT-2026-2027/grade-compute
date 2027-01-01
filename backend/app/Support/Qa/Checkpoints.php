@@ -333,7 +333,8 @@ class Checkpoints
             ]),
             'professor-class' => self::professorClass($tester, $student),
             'second-section' => self::secondSection($tester),
-            'score-corrected' => self::correctScore($tester, 'Lab 1', self::LAB_1_CORRECTED, self::CORRECTION_REASON),
+            // Dated on its day, so it is from before Prelim's release.
+            'score-corrected' => self::correctScore($tester, 'Lab 1', self::LAB_1_CORRECTED, self::CORRECTION_REASON, self::dayOf($stage)),
             'section-fixed' => self::professorClassOf($tester, self::SECOND_SECTION)
                 ->update(['units' => 2, 'join_code' => SchoolClass::newJoinCode()]),
             'professor-midterm' => self::officialScores($tester, $stage),
@@ -499,11 +500,16 @@ class Checkpoints
         ]);
     }
 
+    /** When a stage's changes were made: a day apart, in the term's order. */
+    private static function dayOf(string $stage): Carbon
+    {
+        return Carbon::now()->subDays(count(self::NAMES) - array_search($stage, self::NAMES, true));
+    }
+
     /** One day's tasks and scores, a minute apart so the history keeps their order. */
     private static function scores(User $student, string $stage): void
     {
-        $day = array_search($stage, self::NAMES, true);
-        $at = Carbon::now()->subDays(count(self::NAMES) - $day);
+        $at = self::dayOf($stage);
         foreach (self::SCORES[$stage] as [$code, $term, $criterion, $title, $max, $score]) {
             $at = $at->copy()->addMinute();
             $enrolment = self::enrolment($student, $code);
@@ -627,7 +633,7 @@ class Checkpoints
         $professor = self::professor($tester);
         $class = self::professorClassOf($tester, self::PROFILE['program_section']);
         $enrolment = $class->enrolments()->sole();
-        $at = Carbon::now()->subDays(count(self::NAMES) - array_search($stage, self::NAMES, true));
+        $at = self::dayOf($stage);
         foreach (self::OFFICIAL_SCORES[$stage] as [$term, $criterion, $title, $max, $score]) {
             $at = $at->copy()->addMinute();
             $task = $class->tasks()->create([
@@ -648,7 +654,7 @@ class Checkpoints
     }
 
     /** QA-20 and QA-56: an official score of BSIT-2A corrected, the change recorded with its reason. */
-    private static function correctScore(QaTester $tester, string $title, int $corrected, string $reason): void
+    private static function correctScore(QaTester $tester, string $title, int $corrected, string $reason, Carbon $at): void
     {
         $professor = self::professor($tester);
         $score = self::professorClassOf($tester, self::PROFILE['program_section'])
@@ -659,7 +665,7 @@ class Checkpoints
             'new_score' => $corrected,
             'changed_by' => $professor->id,
             'reason' => $reason,
-        ]);
+        ])->forceFill(['created_at' => $at])->save();
         // The first score time is kept (spec/roles/professor.md §5).
         $score->update(['official_score' => $corrected, 'official_scored_by' => $professor->id]);
     }
@@ -693,25 +699,50 @@ class Checkpoints
         ]);
     }
 
-    /** QA-55: BSIT-2A's grades released yesterday, to be checked within a week. */
+    /**
+     * QA-55: BSIT-2A's Prelim and Midterm released and finalized, then Finals
+     * released yesterday, to be checked within a week.
+     */
     private static function underReview(QaTester $tester): void
     {
         $class = self::professorClassOf($tester, self::PROFILE['program_section']);
-        GradeStatus::release($class, self::professor($tester), Carbon::now(Semesters::TIMEZONE)->addWeek()->toDateString());
+        $professor = self::professor($tester);
+        // The attendance stage's Midterm sessions, held before Midterm is released.
+        foreach ($class->sessions()->where('term', 'midterm')->get() as $session) {
+            $session->update(['held_on' => $session->held_on->subDays(4)]);
+        }
+        // The question about Lab 3, asked and read before Finals is released.
+        ScoreQuestion::where('task_id', self::lab3($tester)->id)->sole()
+            ->forceFill(['created_at' => now()->subDays(2), 'acknowledged_at' => now()->subDays(2)])->save();
+        // Each term's release and finalizing, in days ago.
+        foreach (['prelim' => [5, 4], 'midterm' => [3, 2]] as $term => [$released, $finalized]) {
+            GradeStatus::release($class, $professor, null, $term);
+            self::backDate($class, $term, 'released_at', $released);
+            GradeStatus::finalize($class, $professor, $term);
+            self::backDate($class, $term, 'finalized_at', $finalized);
+        }
+        GradeStatus::release($class, $professor, Carbon::now(Semesters::TIMEZONE)->addWeek()->toDateString(), 'finals');
         // Yesterday, so QA-56's correction counts as a change since the release.
-        $class->forceFill(['released_at' => now()->subDay()])->save();
-        // The terms too: the class's date is summed up from theirs at each move.
-        $class->termGrades()->update(['released_at' => $class->released_at]);
-        $class->gradeStatusChanges()->sole()->forceFill(['created_at' => $class->released_at])->save();
+        self::backDate($class, 'finals', 'released_at', 1);
+        // The class's dates are summed up from its terms'.
+        GradeStatus::summarize($class);
     }
 
-    /** QA-56: Lab 3 corrected, the question answered and the grades finalized. */
+    /** Puts a term's move just made, and its history row, back this many days. */
+    private static function backDate(SchoolClass $class, string $term, string $column, int $days): void
+    {
+        $at = now()->subDays($days);
+        $class->termGrades()->where('term', $term)->update([$column => $at]);
+        $class->gradeStatusChanges()->first()->forceFill(['created_at' => $at])->save();
+    }
+
+    /** QA-56: Lab 3 corrected, the question answered and Finals finalized. */
     private static function finalized(QaTester $tester): void
     {
-        self::correctScore($tester, 'Lab 3', self::LAB_3_OWN, self::LAB_3_REASON);
+        self::correctScore($tester, 'Lab 3', self::LAB_3_OWN, self::LAB_3_REASON, now());
         ScoreQuestion::where('task_id', self::lab3($tester)->id)->sole()
             ->update(['reply' => self::QUESTION['reply'], 'replied_at' => now()]);
-        GradeStatus::finalize(self::professorClassOf($tester, self::PROFILE['program_section']), self::professor($tester));
+        GradeStatus::finalize(self::professorClassOf($tester, self::PROFILE['program_section']), self::professor($tester), 'finals');
     }
 
     private static function lab3(QaTester $tester): Task

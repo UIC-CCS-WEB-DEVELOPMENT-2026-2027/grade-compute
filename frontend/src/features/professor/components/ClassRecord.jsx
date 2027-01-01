@@ -12,7 +12,9 @@
 // with undo and redo through every one of them. Leaving the class's page with
 // unsaved changes asks first (T-JM-95), and so does closing the tab. A
 // finalized class's record is read-only (§15, T-JM-120): moving, selecting,
-// sorting and copying work, and nothing can be typed, added or saved.
+// sorting and copying work, and nothing can be typed, added or saved. A
+// finalized term closes its own sheet the same way (T-JM-211); its unsaved
+// changes block Save until that term's are discarded or it is reopened.
 import {
     memo,
     startTransition,
@@ -23,6 +25,7 @@ import {
     useState,
 } from "react";
 import { useBlocker, useSearchParams } from "react-router-dom";
+import { LockIcon } from "lucide-react";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Badge } from "@/components/ui/badge";
@@ -51,15 +54,18 @@ import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers"
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
 import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
-import { CLOSED_MESSAGE } from "@/features/professor/lib/gradeStatus";
+import { CLOSED_MESSAGE, sayClosed, sayNothingSaved } from "@/features/professor/lib/gradeStatus";
 import {
     EMPTY_EDITS,
     addNewTask,
     cellKey,
     countChanges,
+    countChangesByTerm,
     countErrorsByTerm,
     deleteTask,
     dropTaskEdits,
+    dropTermErrors,
+    dropTermHistory,
     editScore,
     editTask,
     getCellText,
@@ -93,6 +99,7 @@ import {
     firstCell,
     getGridLayout,
     isEditable,
+    isEntry,
     keepSelection,
     parseCellId,
     rowSelection,
@@ -193,25 +200,44 @@ const cellsFrom = (scores) =>
 // What a read-only record's keys and buttons can't do.
 const EDIT_ACTIONS = new Set(["add", "clear", "fillDown", "fillRight", "readonly"]);
 
-// The sheet tabs, with how many cells each sheet has to fix.
-const SheetTabs = memo(function SheetTabs({ terms, errorCounts }) {
+// The sheet tabs, with how many cells each sheet has to fix, a lock on a
+// finalized term, and on a blocked one how many changes can't be saved.
+const SheetTabs = memo(function SheetTabs({ terms, errorCounts, closedTerms, blocked }) {
     return (
         <TabsList
             variant="line"
             aria-label="Sheets"
             className="h-auto group-data-horizontal/tabs:h-auto"
         >
-            {[...terms, { key: "summary", label: "Summary" }].map((item) => (
-                <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
-                    {item.label}
-                    {errorCounts[item.key] > 0 && (
-                        <Badge variant="destructive">
-                            {errorCounts[item.key]}
-                            <span className="sr-only"> cells to fix</span>
-                        </Badge>
-                    )}
-                </TabsTrigger>
-            ))}
+            {[...terms, { key: "summary", label: "Summary" }].map((item) => {
+                const unsaveable = blocked.find((term) => term.key === item.key)?.count;
+                // A one-period class keeps today's tab: its bar says "Finalized".
+                const isLocked =
+                    terms.length > 1 && (closedTerms.includes(item.key) || unsaveable > 0);
+                return (
+                    <TabsTrigger key={item.key} value={item.key} className="tap:min-h-11">
+                        {isLocked && <LockIcon aria-hidden="true" />}
+                        {item.label}
+                        {isLocked && <span className="sr-only">, finalized</span>}
+                        {errorCounts[item.key] > 0 && (
+                            <Badge variant="destructive">
+                                {errorCounts[item.key]}
+                                <span className="sr-only"> cells to fix</span>
+                            </Badge>
+                        )}
+                        {unsaveable > 0 && (
+                            <>
+                                <Badge variant="destructive" aria-hidden="true">
+                                    {unsaveable}
+                                </Badge>
+                                <span className="sr-only">
+                                    , {plural(unsaveable, "change")} can&apos;t be saved
+                                </span>
+                            </>
+                        )}
+                    </TabsTrigger>
+                );
+            })}
         </TabsList>
     );
 });
@@ -240,12 +266,15 @@ function CellMenu({ cell, itemsOf }) {
     );
 }
 
-// Tells the class's page how many changes aren't saved, once they're counted.
-// The page is drawn again after the sheet shows what was typed (T-JM-200).
-function UnsavedReport({ count, onChange }) {
+// Tells the class's page how many changes each term hasn't saved, once they're
+// counted. The page is drawn again after the sheet shows what was typed
+// (T-JM-200). The counts are compared as text, so the page isn't told of equal
+// ones again, which would draw it on every change.
+function UnsavedReport({ counts, onChange }) {
+    const text = JSON.stringify(counts);
     useEffect(() => {
-        startTransition(() => onChange(count));
-    }, [count, onChange]);
+        startTransition(() => onChange(JSON.parse(text)));
+    }, [text, onChange]);
     return null;
 }
 
@@ -259,20 +288,28 @@ function focusFirst(area) {
     });
 }
 
-// Puts the focus on the sheet's chosen cell, without scrolling to it. The
-// Summary sheet has none, so there it goes to the button that hides the bar.
+// Where the focus goes back to: the sheet's chosen cell. The Summary sheet has
+// none, so there it's the button that hides the bar.
+function sheetTarget(sheetArea, barArea) {
+    return (
+        sheetArea?.querySelector('[role="grid"] [tabindex="0"]') ??
+        barArea?.querySelector("[data-bar-toggle]")
+    );
+}
+
+// Puts the focus there, without scrolling to it.
 function focusSheet(sheetArea, barArea) {
-    const cell = sheetArea?.querySelector('[role="grid"] [tabindex="0"]');
-    (cell ?? barArea?.querySelector("[data-bar-toggle]"))?.focus({ preventScroll: true });
+    sheetTarget(sheetArea, barArea)?.focus({ preventScroll: true });
 }
 
 // schoolClass: the class, with its rule, tasks and course outcomes.
 // fullScreen and onFullScreenChange(on): the record in full screen (T-JM-96).
 // onOpenPart(tab): opens another part of the class from full screen.
 // questions: the students' questions about their scores (§16), once loaded.
-// readOnly: the class is finalized. onUnsavedChange(count): how many changes
-// aren't saved. onRefused(): a save was refused because the class was
-// finalized meanwhile; what was typed stays.
+// readOnly: the class is finalized. closedTerms: the keys of the finalized
+// terms. onUnsavedChange(counts): how many changes
+// aren't saved in each term (countChangesByTerm). onRefused(): a save was
+// refused because the class was finalized meanwhile; what was typed stays.
 export function ClassRecord(props) {
     const { schoolClass } = props;
     const [searchParams, setSearchParams] = useSearchParams();
@@ -344,12 +381,22 @@ function LoadedRecord({
     onFullScreenChange = () => {},
     onOpenPart = () => {},
     readOnly = false,
+    closedTerms = NONE,
     onUnsavedChange = () => {},
     onRefused = () => {},
     questions,
 }) {
     const settings = schoolClass.attendance;
+    // Nothing on the shown sheet can be changed.
+    const isSheetClosed = readOnly || closedTerms.includes(sheet);
+    // What it says when something is tried on it.
+    const closedMessage =
+        isSheetClosed &&
+        (readOnly ? CLOSED_MESSAGE : sayClosed(terms.filter((term) => term.key === sheet)));
     const [edits, setEdits] = useState(EMPTY_EDITS);
+    // The terms the last save was refused for, until the next one or until
+    // closedTerms changes: { terms, of: closedTerms }.
+    const [refusal, setRefusal] = useState(null);
     const [reason, setReason] = useState("");
     // What the last save (or 409) answered, kept until the class and roster are read again.
     const [answered, setAnswered] = useState({
@@ -391,6 +438,7 @@ function LoadedRecord({
     const barRef = useRef(null);
     const barCellRef = useRef(null);
     const barInputRef = useRef(null);
+    const hasDiscardedTerm = useRef(false);
     const sheetRef = useRef(null);
     const statusRef = useRef(null);
     // How the bar was last hidden or shown, until the focus is put right.
@@ -515,6 +563,37 @@ function LoadedRecord({
     );
     const changeCount = countChanges(payload);
     unsaved.count = changeCount;
+    const termCounts = useMemo(
+        () => countChangesByTerm(payload, recordTasks, recordSessions),
+        [payload, recordTasks, recordSessions],
+    );
+
+    // The terms whose unsaved changes can't be saved, as { key, label, count }. A
+    // class finalized as a whole keeps today's Discard changes instead. What the
+    // payload leaves out, a mark that can't be read or a new session without a
+    // date, counts too: its cell can't be fixed on a closed sheet.
+    const refused = refusal?.of === closedTerms ? refusal.terms : NONE;
+    const blocked = useMemo(() => {
+        if (readOnly || (!closedTerms.length && !refused.length)) return NONE;
+        const undated = recordSessions.filter((item) => !item.session && !item.heldOn);
+        const unsent = countAttendanceErrorsByTerm(
+            {
+                sessions: Object.fromEntries(undated.map((item) => [item.ref, true])),
+                marks: browserAttendance.marks,
+            },
+            recordSessions,
+        );
+        const found = terms
+            .filter(({ key }) => closedTerms.includes(key) || refused.includes(key))
+            .map(({ key, label }) => ({
+                key,
+                label,
+                count: (termCounts[key] ?? 0) + (unsent[key] ?? 0),
+            }))
+            .filter(({ count }) => count > 0);
+        // One empty list, so the sheet tabs aren't drawn again for it.
+        return found.length ? found : NONE;
+    }, [readOnly, terms, closedTerms, refused, termCounts, recordSessions, browserAttendance]);
 
     // Hiding or showing the bar takes its button away with it. After a click
     // the typing goes on in the chosen cell; after a key the focus stays on the
@@ -560,14 +639,22 @@ function LoadedRecord({
             ),
         [questions],
     );
-    // Clears the save's message and an edited cell's API error: { tasks: ref,
-    // cells: key, sessions: ref, marks: key }.
     // from: what an undo goes back to.
-    function commit(next, from = edits) {
-        if (readOnly) return;
+    function keep(next, from = edits) {
         setPast((current) => [...current, from].slice(-200));
         setFuture([]);
         setEdits(next);
+    }
+
+    // A change on the shown sheet, which a closed one refuses, saying why. Only
+    // a value typed before it closed goes around this. Says whether it was made.
+    function commit(next, from = edits) {
+        if (isSheetClosed) {
+            setStatus(closedMessage);
+            return false;
+        }
+        keep(next, from);
+        return true;
     }
 
     function forgetHistory() {
@@ -591,6 +678,8 @@ function LoadedRecord({
         setAnnouncement("Redone.");
     }
 
+    // Clears the save's message and an edited cell's API error: { tasks: ref,
+    // cells: key, sessions: ref, marks: key }.
     function clearMessages(which) {
         setStatus("");
         setApiErrors((current) => {
@@ -611,8 +700,7 @@ function LoadedRecord({
         roster.forEach((entry) => {
             next = editMark(next, cellKey(entry.id, key), "P");
         });
-        commit(next, typed);
-        setStatus("");
+        if (commit(next, typed)) setStatus("");
         return key;
     }
 
@@ -626,12 +714,40 @@ function LoadedRecord({
         setDialog(null);
     }
 
+    // Removes one term's changes, also from Undo and Redo.
+    function discardTerm(term) {
+        const left = dropTermHistory({ past, edits, future }, term, recordTasks, recordSessions);
+        setPast(left.past);
+        setEdits(left.edits);
+        setFuture(left.future);
+        setApiErrors((current) => dropTermErrors(current, term, recordTasks, recordSessions));
+        if (term === sheet) setCellEdit(null);
+        hasDiscardedTerm.current = true;
+        setStatus(`${terms.find((item) => item.key === term).label} changes discarded.`);
+        setDialog(null);
+    }
+
+    // Once a term's changes are discarded its button is gone, so the focus goes
+    // back to the sheet.
+    function discardFocus() {
+        if (!hasDiscardedTerm.current) return true;
+        hasDiscardedTerm.current = false;
+        return sheetTarget(sheetRef.current, barRef.current) ?? true;
+    }
+
     async function handleSave() {
         if (readOnly) {
             setStatus(CLOSED_MESSAGE);
             return;
         }
         setStatus("");
+        setRefusal(null);
+        // Changes to a term already known to be finalized aren't sent.
+        const closedChanges = blocked.filter(({ key }) => closedTerms.includes(key));
+        if (closedChanges.length) {
+            setStatus(sayNothingSaved(closedChanges));
+            return;
+        }
         setAttempted(true);
         if (
             [
@@ -667,7 +783,11 @@ function LoadedRecord({
         }
         if (!result.error) return;
         if (result.error.status === 403) {
-            setStatus(result.error.message);
+            const { terms: names, message } = result.error;
+            if (names) setRefusal({ terms: names, of: closedTerms });
+            setStatus(
+                names ? sayNothingSaved(terms.filter(({ key }) => names.includes(key))) : message,
+            );
             onRefused();
             return;
         }
@@ -761,9 +881,11 @@ function LoadedRecord({
                 rowIds,
                 itemsBelow: itemsRow === "below",
                 withOutcomes,
-                readOnly,
+                readOnly: isSheetClosed,
+                // A closed sheet of an open class keeps its + columns, which say why.
+                showsAdd: !readOnly,
             }),
-        [columns, settings, termSessions, readOnly, rowIds, itemsRow, withOutcomes],
+        [columns, settings, termSessions, readOnly, isSheetClosed, rowIds, itemsRow, withOutcomes],
     );
     const { entries, rows } = useRecordRows({
         roster,
@@ -789,12 +911,12 @@ function LoadedRecord({
             getHeadingCells({
                 columns: layout.columns,
                 errors,
-                readOnly,
+                readOnly: isSheetClosed,
                 termLabel,
                 addLabel: (column) =>
                     getAddLabel(column, { recordTasks, rule, term: sheet, meeting }),
             }),
-        [layout, errors, readOnly, termLabel, recordTasks, rule, sheet, meeting],
+        [layout, errors, isSheetClosed, termLabel, recordTasks, rule, sheet, meeting],
     );
     const chosen = selections[sheet] ?? null;
     const selection = useMemo(
@@ -919,8 +1041,9 @@ function LoadedRecord({
         changes.forEach(({ cell, value }) => {
             next = writeCell(next, cell, value);
         });
-        if (next !== edits) commit(next);
+        if (next !== edits && !commit(next)) return false;
         setStatus(message);
+        return true;
     }
 
     function select(next) {
@@ -937,7 +1060,7 @@ function LoadedRecord({
     }
 
     function startEdit(cell, text, mode) {
-        if (readOnly) return;
+        if (isSheetClosed) return;
         setStatus("");
         find.close();
         setCellEdit({ cell, text, mode, bar: false });
@@ -950,12 +1073,13 @@ function LoadedRecord({
         return writeCell(edits, cellEdit.cell, cellEdit.text);
     }
 
-    // Keeps what was typed (one undo step) and moves the chosen cell.
+    // Keeps what was typed (one undo step) and moves the chosen cell. It's kept
+    // on a sheet that closed while it was typed too, never dropped silently.
     function commitEdit(move) {
         const typed = typedEdits();
         if (typed !== edits) {
-            commit(typed);
-            setStatus("");
+            keep(typed);
+            setStatus(isSheetClosed ? closedMessage : "");
         }
         setCellEdit(null);
         if (move && !move.out) select({ anchor: move, focus: move });
@@ -988,7 +1112,7 @@ function LoadedRecord({
             getNextTitle(source, { recordTasks: tasks, rule, term: sheet }),
         );
         if (last?.maxText) next = editTask(next, key, "maxScore", String(last.maxText));
-        commit(next, typed);
+        if (!commit(next, typed)) return;
         setStatus("");
         const cell = { row: "items", column: `task:${key}` };
         select({ anchor: cell, focus: cell });
@@ -1001,13 +1125,18 @@ function LoadedRecord({
             setStatus(pasteMessage({ hiddenGroup: folded, leftOver: 0 }, "fill"));
             return;
         }
-        writeCells(fillTargets(layout, selection, direction, read));
+        if (!writeCells(fillTargets(layout, selection, direction, read))) return;
         setAnnouncement(direction === "down" ? "Filled down." : "Filled right.");
     }
 
     // The selection's square was dragged to a cell (T-JM-202). What's typed in
     // the bar's field and not entered yet is kept with it, as one undo step.
     function fillToCell(to) {
+        // Closed while it was dragged: what's typed in the bar stays in its field.
+        if (isSheetClosed) {
+            setStatus(closedMessage);
+            return;
+        }
         const { selection: filled, changes, folded } = fillTo(layout, selection, to, read);
         if (folded) setStatus(pasteMessage({ hiddenGroup: folded, leftOver: 0 }, "fill"));
         if (!changes.length) return;
@@ -1019,13 +1148,13 @@ function LoadedRecord({
     }
 
     function clearCells(cells) {
-        writeCells(cells.map((cell) => ({ cell, value: "" })));
+        return writeCells(cells.map((cell) => ({ cell, value: "" })));
     }
 
     function clearSelection() {
         if (!selection) return;
         const { cells } = selectionTargets(layout, selection);
-        clearCells(cells);
+        if (!clearCells(cells)) return;
         setAnnouncement(`Cleared ${plural(cells.length, "cell")}.`);
     }
 
@@ -1052,7 +1181,7 @@ function LoadedRecord({
 
     function handleAction(action, cell) {
         const column = columnOf(cell.column);
-        if (readOnly && EDIT_ACTIONS.has(action)) setStatus(CLOSED_MESSAGE);
+        if (isSheetClosed && EDIT_ACTIONS.has(action)) setStatus(closedMessage);
         else if (action === "add") addNext(column);
         else if (action === "unfold") toggleCollapsed(column.source?.foldedId ?? "computed");
         else if (action === "clear") clearSelection();
@@ -1072,7 +1201,16 @@ function LoadedRecord({
             const whole = columnSelection(layout, cell.column);
             select(whole ? { anchor: whole.anchor, focus: cell } : { anchor: cell, focus: cell });
         } else if (action === "readonly") setStatus(READ_ONLY);
-        else if (action === "editInBar") barInputRef.current?.focus();
+        else if (action === "editInBar") {
+            if (!isSheetClosed) barInputRef.current?.focus();
+            else sayIfSheetClosed();
+        } else if (action === "edit") sayIfSheetClosed();
+    }
+
+    // Starting to type where a finalized term's sheet takes nothing. A class
+    // finalized as a whole stays silent, as before.
+    function sayIfSheetClosed() {
+        if (isSheetClosed && !readOnly) setStatus(closedMessage);
     }
 
     // Fit to name (T-JM-203): the column is as wide as its name needs, or as its
@@ -1114,7 +1252,7 @@ function LoadedRecord({
                 label: `Hide the ${column.source.leafName} columns`,
                 onSelect: () => toggleCollapsed(column.source.leafId),
             };
-            if (readOnly) {
+            if (isSheetClosed) {
                 return [
                     { label: "Select column", onSelect: () => handleAction("selectColumn", cell) },
                     ...widthItems,
@@ -1145,7 +1283,7 @@ function LoadedRecord({
             ];
         }
         if (
-            !readOnly &&
+            !isSheetClosed &&
             column.kind === "session" &&
             cell.row === "title" &&
             column.source.session
@@ -1212,14 +1350,14 @@ function LoadedRecord({
         const copyItem = { label: "Copy", onSelect: copyButton };
         if (!["score", "mark", "locked", "computed", "name"].includes(kind)) {
             // A finalized session's heading has nothing else to offer.
-            const onlyCopy = readOnly && columnOf(cell.column).kind === "session";
+            const onlyCopy = isSheetClosed && columnOf(cell.column).kind === "session";
             return onlyCopy ? [copyItem] : menuItems(cell);
         }
         const history = historyOf(cell);
         return [
-            ...(readOnly ? [] : [{ label: "Cut", onSelect: cutButton }]),
+            ...(isSheetClosed ? [] : [{ label: "Cut", onSelect: cutButton }]),
             copyItem,
-            ...(readOnly
+            ...(isSheetClosed
                 ? []
                 : [
                       { label: "Paste", onSelect: pasteButton },
@@ -1264,14 +1402,12 @@ function LoadedRecord({
         let next = editTask(edits, ref, "title", fields.title);
         next = editTask(next, ref, "description", fields.description ?? "");
         next = editTask(next, ref, "maxScore", String(fields.maxScore));
-        commit(next);
-        clearMessages({ tasks: ref });
         setDialog(null);
+        if (commit(next)) clearMessages({ tasks: ref });
     }
 
     function commitDelete(next) {
-        commit(next);
-        setStatus("");
+        if (commit(next)) setStatus("");
         setDialog(null);
     }
 
@@ -1282,8 +1418,7 @@ function LoadedRecord({
             const key = cellKey(entry.id, column.ref);
             if (!getCellText(edits, savedCells, key).trim()) next = editScore(next, key, "0");
         });
-        commit(next);
-        setStatus("");
+        if (commit(next)) setStatus("");
     }
 
     // A block copied from Excel or Google Sheets, pasted from the chosen cell
@@ -1291,8 +1426,8 @@ function LoadedRecord({
     // columns; what didn't fit is counted.
     function pasteText(text) {
         if (!focus) return;
-        if (readOnly) {
-            setStatus(CLOSED_MESSAGE);
+        if (isSheetClosed) {
+            setStatus(closedMessage);
             return;
         }
         const kind = cellKind(layout, focus);
@@ -1363,6 +1498,13 @@ function LoadedRecord({
         if (cellEdit) {
             const text = event.clipboardData?.getData("text/plain") ?? "";
             if (!/[\t\n]/.test(text.trim())) return; // into the text box
+            // On a sheet that closed meanwhile the block is refused, and what's
+            // in the box is kept.
+            if (isSheetClosed) {
+                event.preventDefault();
+                commitEdit(null);
+                return;
+            }
             setCellEdit(null);
         }
         event.preventDefault();
@@ -1410,9 +1552,9 @@ function LoadedRecord({
     // Cut copies and clears at once, as one undo step (spec §11, T-JM-202).
     function handleCut(event) {
         if (cellEdit || !selection) return;
-        if (readOnly) {
+        if (isSheetClosed) {
             event.preventDefault();
-            setStatus(CLOSED_MESSAGE);
+            setStatus(closedMessage);
             return;
         }
         handleCopy(event);
@@ -1431,7 +1573,7 @@ function LoadedRecord({
             setStatus("This browser didn't let CompUGrade cut. Use Ctrl+X instead.");
             return;
         }
-        later.clearCells(cells);
+        if (!later.clearCells(cells)) return;
         setAnnouncement(`Cut ${plural(blockSize, "cell")}.`);
     }
 
@@ -1555,7 +1697,11 @@ function LoadedRecord({
         save: handleSave,
         toggleBar,
         askToDiscard: () => setDialog({ kind: "discard" }),
+        askToDiscardTerm: ({ key, label, count }) =>
+            setDialog({ kind: "discardTerm", term: key, label, count }),
         discard,
+        discardTerm,
+        discardFocus,
         undo,
         redo,
         findStudent: openFind,
@@ -1587,6 +1733,7 @@ function LoadedRecord({
         () =>
             isTerm
                 ? {
+                      isClosed: isSheetClosed,
                       hasSelection,
                       canFill,
                       canFind,
@@ -1601,7 +1748,7 @@ function LoadedRecord({
                       onFillRight: act.fillRight,
                   }
                 : null,
-        [isTerm, hasSelection, canFill, canFind, findRef, extendNext, act],
+        [isTerm, isSheetClosed, hasSelection, canFill, canFind, findRef, extendNext, act],
     );
     const shortcuts = useMemo(
         () => ({ open: shortcutsOpen, onOpenChange: setShortcutsOpen }),
@@ -1627,7 +1774,7 @@ function LoadedRecord({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2" onKeyDown={handleRecordKeys}>
-            <UnsavedReport count={changeCount} onChange={onUnsavedChange} />
+            <UnsavedReport counts={termCounts} onChange={onUnsavedChange} />
             <Tabs
                 value={sheet}
                 onValueChange={(value) => {
@@ -1679,6 +1826,10 @@ function LoadedRecord({
                                           if (cellEdit?.bar) commitEdit(null);
                                       },
                                       onShowChanges: () => showChanges(barCell),
+                                      onTry:
+                                          barCell && isEntry(layout, barCell)
+                                              ? sayIfSheetClosed
+                                              : undefined,
                                       onMark: (value) => {
                                           writeCells([{ cell: barCell, value }]);
                                           const next = enterFrom(layout, barCell);
@@ -1856,7 +2007,16 @@ function LoadedRecord({
                 <ServerStartingNotice show={save.isSlow} className="m-0" />
                 <div ref={statusRef}>
                     <RecordStatusBar
-                        tabs={<SheetTabs terms={terms} errorCounts={errorCounts} />}
+                        tabs={
+                            <SheetTabs
+                                terms={terms}
+                                errorCounts={errorCounts}
+                                closedTerms={closedTerms}
+                                blocked={blocked}
+                            />
+                        }
+                        blocked={blocked}
+                        onDiscardTerm={act.askToDiscardTerm}
                         message={message}
                         stats={stats}
                         reason={
@@ -1887,6 +2047,8 @@ function LoadedRecord({
                 onLeave={act.leave}
                 onClose={act.closeDialog}
                 onDiscard={act.discard}
+                onDiscardTerm={act.discardTerm}
+                discardFocus={act.discardFocus}
                 onEditTask={act.saveDetails}
                 onDeleteTask={act.deleteTask}
                 onDeleteSession={act.deleteSession}

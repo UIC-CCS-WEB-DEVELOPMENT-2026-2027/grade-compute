@@ -39,6 +39,7 @@ import {
     fillTo,
     firstCell,
     isEditable,
+    isEntry,
     moveFrom,
     parseCellId,
     sameCell,
@@ -312,6 +313,8 @@ export function RecordGrid({
             else if (isEditable(layout, at)) onStartEdit(at, read(at), "edit");
             else if (event.key === "Enter")
                 choose(enterFrom(layout, at, { shift: event.shiftKey }));
+            // F2 on a cell that would open if the sheet weren't closed.
+            else if (isEntry(layout, at)) onAction("edit", at);
             return;
         }
         if (
@@ -402,7 +405,7 @@ export function RecordGrid({
         if (editing && sameCell(editing.cell, cell)) return;
         // On a touch screen, tapping the chosen cell again edits it in the
         // bar, above the keyboard.
-        if (event.pointerType === "touch" && sameCell(focus, cell) && isEditable(layout, cell)) {
+        if (event.pointerType === "touch" && sameCell(focus, cell) && isEntry(layout, cell)) {
             // No emulated mouse events after the tap, which would take the
             // focus back from the bar.
             event.preventDefault();
@@ -430,8 +433,9 @@ export function RecordGrid({
         // Two quick taps: the second already edits the cell in the bar.
         if (isTouched.current || event.target.closest("[data-fill-corner]")) return;
         const cell = cellOf(event.target);
-        if (!cell || !isEditable(layout, cell) || sameCell(editing?.cell, cell)) return;
-        onStartEdit(cell, read(cell), "edit");
+        if (!cell || !isEntry(layout, cell) || sameCell(editing?.cell, cell)) return;
+        if (isEditable(layout, cell)) onStartEdit(cell, read(cell), "edit");
+        else onAction("edit", cell);
     }
 
     // Tabbing into the sheet chooses the cell it lands on. A click has already

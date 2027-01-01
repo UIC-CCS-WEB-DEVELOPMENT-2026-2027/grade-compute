@@ -1,6 +1,8 @@
 // Questions about a score (F28): what their status is called, and which ones
 // a task or a cell has. A question's status comes from the API.
 
+import { getClassTermKeys } from "./terms.js";
+
 const STUDENT_STATUS = {
     sent: "Sent",
     seen: "Seen by your professor",
@@ -40,22 +42,36 @@ export function canAsk(taskQuestions, gradeStatus) {
     );
 }
 
-// A class's final grades (the API's counts of its questions) after one of them
-// was acknowledged or answered: before and after are its statuses.
-export function countAnswer(grades, before, after) {
+// A class's final grades (the API's counts of its questions, for the class and
+// each of its `terms`) after one of them was acknowledged or answered. term: its
+// task's; before and after: its statuses. The API leaves a hidden term's
+// questions out of the counts, and those of a task that is gone.
+export function countAnswer(grades, term, before, after) {
+    if (!grades.terms?.some((each) => each.term === term)) return grades;
     const waits = (status) => ["sent", "seen"].includes(status);
-    return {
-        ...grades,
+    const count = (counted) => ({
+        ...counted,
         unacknowledgedQuestions:
-            grades.unacknowledgedQuestions - (before === "sent" && after !== "sent" ? 1 : 0),
-        unansweredQuestions: grades.unansweredQuestions - (waits(before) && !waits(after) ? 1 : 0),
+            counted.unacknowledgedQuestions - (before === "sent" && after !== "sent" ? 1 : 0),
+        unansweredQuestions: counted.unansweredQuestions - (waits(before) && !waits(after) ? 1 : 0),
+    });
+    return {
+        ...count(grades),
+        terms: grades.terms.map((each) => (each.term === term ? count(each) : each)),
     };
 }
 
-// How many of a class's questions its professor hasn't acknowledged. formerIds:
-// the enrolments (a Set) of the students who left the class; theirs don't wait.
-export function countUnacknowledged(questions, formerIds) {
+// How many of a class's questions its professor hasn't acknowledged, counted as
+// the API does: not one on a task that is gone or in a term the class doesn't
+// show. schoolClass: with its gradingPeriods and tasks. formerIds: the
+// enrolments (a Set) of the students who left the class; theirs don't wait.
+export function countUnacknowledged(questions, schoolClass, formerIds) {
+    const shown = getClassTermKeys(schoolClass?.gradingPeriods);
+    const taskIds = new Set(
+        (schoolClass?.tasks ?? []).filter(({ term }) => shown.includes(term)).map(({ id }) => id),
+    );
     return (questions ?? []).filter(
-        ({ status, enrolmentId }) => status === "sent" && !formerIds?.has(enrolmentId),
+        ({ status, taskId, enrolmentId }) =>
+            status === "sent" && taskIds.has(taskId) && !formerIds?.has(enrolmentId),
     ).length;
 }

@@ -3,6 +3,8 @@
 // A class's final grades (spec/roles/professor.md §15, spec/api.md §5.10,
 // T-JM-120): entering scores, under review, finalized, moved only by the
 // class's professor; a finalized class can't be changed until it's reopened.
+// The class here has one grading period, so its one term is the whole class
+// (TermGradeStatusTest.php has the classes with three).
 
 use App\Models\ClassSession;
 use App\Models\ComputationRule;
@@ -36,6 +38,7 @@ beforeEach(function () {
     ]);
     $this->class = SchoolClass::factory()->forProfessor($this->professor)->create([
         'computation_rule_id' => $this->rule->id,
+        'grading_periods' => 'whole-course',
         'attendance' => ['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6],
     ]);
     $this->task = Task::factory()->create([
@@ -44,6 +47,12 @@ beforeEach(function () {
     $this->student = User::factory()->create();
     $this->enrolment = Enrolment::factory()->create(['school_class_id' => $this->class->id, 'student_id' => $this->student->id]);
 });
+
+/** Gives the class the three terms, where one period isn't enough. */
+function threeTerms(): void
+{
+    test()->class->update(['grading_periods' => 'prelim-midterm-finals']);
+}
 
 /** Puts the class in this status, as if it had been moved there. */
 function gradesAre(string $status): void
@@ -55,12 +64,15 @@ function gradesAre(string $status): void
     ])->save();
 }
 
+/** The professor presses the term's Release, Finalize or Reopen. */
 function moveGrades(string $move, array $body = [])
 {
-    return test()->actingAs(test()->professor)->postJson('/api/classes/'.test()->class->id."/grades/$move", $body);
+    return test()->actingAs(test()->professor)->postJson('/api/classes/'.test()->class->id."/grades/prelim/$move", $body);
 }
 
 it('starts with a class entering scores', function () {
+    threeTerms();
+
     $this->actingAs($this->professor)->getJson("/api/classes/{$this->class->id}/grades")->assertOk()
         ->assertExactJson(['data' => [
             'status' => 'entering',
@@ -108,7 +120,7 @@ it('is released, finalized and reopened, each with its time and its history', fu
         ->assertJsonPath('data.finalizedAt', null)
         ->assertJsonPath('data.reviewUntil', null)
         ->assertJsonPath('data.history.0', [
-            'term' => null,
+            'term' => 'prelim',
             'from' => 'finalized',
             'to' => 'under_review',
             'reason' => 'Lab 6 was graded twice.',
@@ -119,6 +131,15 @@ it('is released, finalized and reopened, each with its time and its history', fu
         ->assertJsonPath('data.history.2.to', 'under_review')
         ->assertJsonCount(3, 'data.history');
 });
+
+it('has no move without a term', function (string $status, string $move) {
+    gradesAre($status);
+
+    $this->actingAs($this->professor)
+        ->postJson("/api/classes/{$this->class->id}/grades/$move", ['reason' => 'A mistake.'])->assertNotFound();
+
+    expect($this->class->fresh()->grade_status)->toBe($status)->and(GradeStatusChange::count())->toBe(0);
+})->with([['entering', 'release'], ['under_review', 'finalize'], ['finalized', 'reopen']]);
 
 it('refuses every other move, and writes nothing', function (string $status, string $move) {
     gradesAre($status);
@@ -157,7 +178,7 @@ it("takes a review date from today on, in Manila's day", function () {
 });
 
 it("is only the class's professor's", function () {
-    foreach ([['getJson', ''], ['postJson', '/release'], ['postJson', '/finalize'], ['postJson', '/reopen']] as [$call, $path]) {
+    foreach ([['getJson', ''], ['postJson', '/prelim/release'], ['postJson', '/prelim/finalize'], ['postJson', '/prelim/reopen']] as [$call, $path]) {
         $this->actingAs(User::factory()->professor()->create())
             ->{$call}("/api/classes/{$this->class->id}/grades$path", ['reason' => 'Mine now.'])->assertNotFound();
         $this->actingAs($this->student)->{$call}("/api/classes/{$this->class->id}/grades$path")->assertForbidden();
@@ -166,6 +187,7 @@ it("is only the class's professor's", function () {
 });
 
 it('counts the students with no official score, for each task that counts', function () {
+    threeTerms();
     $second = Enrolment::factory()->create(['school_class_id' => $this->class->id]);
     Score::factory()->create(['task_id' => $this->task->id, 'enrolment_id' => $this->enrolment->id, 'official_score' => 15]);
     // Only the student's own score: still missing.

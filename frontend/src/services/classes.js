@@ -112,34 +112,37 @@ export async function fetchAttendance(classId, { signal } = {}) {
 }
 
 // GET /api/classes/{id}/grades: the class's final grades (spec/api.md §5.10,
-// T-JM-120), { status, releasedAt, reviewUntil, finalizedAt, missingScores:
-// [{ taskId, title, term, count }], history: [{ from, to, reason, changedBy,
-// changedAt }] }. The three moves below answer the same, as it is after them;
-// 409 when the grades have already moved on.
+// T-JM-120, T-JM-211), { status, releasedAt, reviewUntil, finalizedAt,
+// missingScores: [{ taskId, title, term, count }], history: [{ term, from, to,
+// reason, changedBy, changedAt }], unacknowledgedQuestions,
+// unansweredQuestions, terms: [{ term, status, releasedAt, reviewUntil,
+// finalizedAt, missingScores, hasScores, unacknowledgedQuestions,
+// unansweredQuestions }] }. The three moves below each move one term and answer
+// the same, as it is after them; 409 when the grades have already moved on.
 export async function fetchGradeStatus(classId, { signal } = {}) {
     const response = await api.get(`/classes/${classId}/grades`, { signal });
     return response.data.data;
 }
 
-// POST /api/classes/{id}/grades/release: entering scores to under review.
+// POST /api/classes/{id}/grades/{term}/release: entering scores to under review.
 // reviewUntil: "2026-11-20" or null.
-export async function releaseGrades(classId, reviewUntil) {
-    const response = await api.post(`/classes/${classId}/grades/release`, { reviewUntil });
+export async function releaseTerm(classId, term, reviewUntil) {
+    const response = await api.post(`/classes/${classId}/grades/${term}/release`, { reviewUntil });
     notifyDataChanged();
     return response.data.data;
 }
 
-// POST /api/classes/{id}/grades/finalize: under review to finalized.
-export async function finalizeGrades(classId) {
-    const response = await api.post(`/classes/${classId}/grades/finalize`);
+// POST /api/classes/{id}/grades/{term}/finalize: under review to finalized.
+export async function finalizeTerm(classId, term) {
+    const response = await api.post(`/classes/${classId}/grades/${term}/finalize`);
     notifyDataChanged();
     return response.data.data;
 }
 
-// POST /api/classes/{id}/grades/reopen: finalized back to under review, with
-// the reason the students see.
-export async function reopenGrades(classId, reason) {
-    const response = await api.post(`/classes/${classId}/grades/reopen`, { reason });
+// POST /api/classes/{id}/grades/{term}/reopen: finalized back to under review,
+// with the reason the students see.
+export async function reopenTerm(classId, term, reason) {
+    const response = await api.post(`/classes/${classId}/grades/${term}/reopen`, { reason });
     notifyDataChanged();
     return response.data.data;
 }

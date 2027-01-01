@@ -164,13 +164,14 @@ it('never closes the student\'s own subject', function () {
 
 describe('what an enrolment says about its grades', function () {
     it('has the status, its dates and the last reopening for the student', function () {
+        $this->class->update(['grading_periods' => 'whole-course']);
         $read = fn () => $this->actingAs($this->student)->getJson("/api/enrolments/{$this->enrolment->id}")->assertOk();
         $read()->assertJsonPath('data.class.releasedAt', null)
             ->assertJsonPath('data.class.reviewUntil', null)
             ->assertJsonPath('data.class.finalizedAt', null)
             ->assertJsonPath('data.class.reopened', null);
 
-        GradeStatus::release($this->class, $this->professor, '2026-12-15');
+        GradeStatus::release($this->class, $this->professor, '2026-12-15', 'prelim');
         $read()->assertJsonPath('data.class.gradeStatus', 'under_review')
             ->assertJsonPath('data.class.releasedAt', '2026-12-10T02:00:00.000000Z')
             ->assertJsonPath('data.class.reviewUntil', '2026-12-15')
@@ -178,21 +179,22 @@ describe('what an enrolment says about its grades', function () {
 
         foreach (['A wrong exam score', 'One more fix'] as $day => $reason) {
             $this->travelTo('2026-12-'.(16 + $day).' 02:00:00');
-            GradeStatus::finalize($this->class, $this->professor);
-            GradeStatus::reopen($this->class, $this->professor, $reason);
+            GradeStatus::finalize($this->class, $this->professor, 'prelim');
+            GradeStatus::reopen($this->class, $this->professor, $reason, 'prelim');
         }
-        GradeStatus::finalize($this->class, $this->professor);
+        GradeStatus::finalize($this->class, $this->professor, 'prelim');
         $read()->assertJsonPath('data.class.gradeStatus', 'finalized')
             ->assertJsonPath('data.class.finalizedAt', '2026-12-17T02:00:00.000000Z')
             ->assertJsonPath('data.class.reopened', ['at' => '2026-12-17T02:00:00.000000Z', 'reason' => 'One more fix']);
     });
 
     it('has the status only for a parent', function () {
+        $this->class->update(['grading_periods' => 'whole-course']);
         $parent = User::factory()->parent()->create();
         ParentLink::factory()->approved()->create(['parent_id' => $parent->id, 'student_id' => $this->student->id]);
-        GradeStatus::release($this->class, $this->professor, '2026-12-15');
-        GradeStatus::finalize($this->class, $this->professor);
-        GradeStatus::reopen($this->class, $this->professor, 'A wrong exam score');
+        GradeStatus::release($this->class, $this->professor, '2026-12-15', 'prelim');
+        GradeStatus::finalize($this->class, $this->professor, 'prelim');
+        GradeStatus::reopen($this->class, $this->professor, 'A wrong exam score', 'prelim');
 
         $response = $this->actingAs($parent)->getJson("/api/parent/students/{$this->student->id}/enrolments")->assertOk()
             ->assertJsonPath('data.0.class.gradeStatus', 'under_review');

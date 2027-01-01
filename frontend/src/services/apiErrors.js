@@ -78,6 +78,8 @@ function messageFor(status, body, headers) {
 //   apiMessage   the API's own message, for a form whose 404 or 409 can mean
 //                more than one thing (T-JM-66), or null
 //   canRetry     whether "Try again" makes sense
+//   terms        only for a 403 that names the finalized terms it was refused
+//                for (T-JM-211)
 export function describeApiError(error) {
     if (!error || axios.isCancel(error)) return null;
 
@@ -114,5 +116,6 @@ export function describeApiError(error) {
         current: status === 409 ? (data?.current ?? null) : null,
         apiMessage: status < 500 ? (data?.message ?? null) : null,
         canRetry: status >= 500 || status === 429,
+        ...(status === 403 && data?.terms ? { terms: data.terms } : {}),
     };
 }

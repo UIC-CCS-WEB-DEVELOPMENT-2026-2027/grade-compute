@@ -161,7 +161,7 @@ const BarEnd = memo(function BarEnd({
                             >
                                 Copy
                             </DropdownMenuItem>
-                            {!readOnly && (
+                            {!readOnly && !cellTools.isClosed && (
                                 <>
                                     <DropdownMenuItem
                                         onClick={cellTools.onCut}
@@ -259,6 +259,7 @@ function BarCell({
     onLeave,
     onShowChanges,
     onMark,
+    onTry,
 }) {
     return (
         <div className="flex min-w-0 items-center gap-2">
@@ -284,6 +285,8 @@ function BarCell({
                 value={value}
                 readOnly={!isEditable}
                 onChange={(event) => onChange(event.target.value)}
+                onFocus={isEditable ? undefined : onTry}
+                onClick={isEditable ? undefined : onTry}
                 onBlur={onLeave}
                 onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -348,7 +351,8 @@ function BarCell({
 // cell: BarCell's, or null on the Summary sheet. changeCount: unsaved changes.
 // saving: the save is running. readOnly: nothing can be typed or saved. lead:
 // full screen's class menu. cellTools: null on the Summary sheet, else {
-// hasSelection, canFill, canFind, findRef (Find a student's field), extendNext,
+// isClosed (nothing on the sheet can be changed), hasSelection, canFill,
+// canFind, findRef (Find a student's field), extendNext,
 // onFind, onSelectToHere, onCopy, onCut, onClear, onFillDown, onFillRight }. itemsRow ("above" | "below") and onItemsRow.
 // shortcuts: { open, onOpenChange }. fullScreen: { on, onToggle }. onToggle:
 // RecordBarToggle's.

@@ -32,7 +32,7 @@ class GradeStatus
     public const MOVED = "This class's grades have already moved on.";
 
     /** Entering scores to under review: the students check their grades. */
-    public static function release(SchoolClass $class, User $professor, ?string $reviewUntil, ?string $term = null): void
+    public static function release(SchoolClass $class, User $professor, ?string $reviewUntil, string $term): void
     {
         self::move($class, $professor, $term, 'entering', 'under_review', [
             'released_at' => now(),
@@ -41,13 +41,13 @@ class GradeStatus
     }
 
     /** Under review to finalized: the term's grade is final. */
-    public static function finalize(SchoolClass $class, User $professor, ?string $term = null): void
+    public static function finalize(SchoolClass $class, User $professor, string $term): void
     {
         self::move($class, $professor, $term, 'under_review', 'finalized', ['finalized_at' => now()]);
     }
 
     /** Finalized back to under review. The old review date has no meaning any more. */
-    public static function reopen(SchoolClass $class, User $professor, string $reason, ?string $term = null): void
+    public static function reopen(SchoolClass $class, User $professor, string $reason, string $term): void
     {
         self::move($class, $professor, $term, 'finalized', 'under_review', [
             'finalized_at' => null,
@@ -244,7 +244,7 @@ class GradeStatus
     }
 
     /** The grades move forward only once the professor has read every question (§16). */
-    private static function ensureQuestionsAcknowledged(SchoolClass $class, ?string $term): void
+    private static function ensureQuestionsAcknowledged(SchoolClass $class, string $term): void
     {
         $count = self::unacknowledgedQuestions($class, $term);
         if ($count > 0) {
@@ -262,31 +262,26 @@ class GradeStatus
     }
 
     /**
-     * Moves one term, or without one every shown term, with one history row, or
-     * nothing. A term in any other status now (another tab moved it) is a 409. The
-     * class is held, so no question can be sent between the check and the move.
+     * Moves one term, with one history row, or nothing. A term in any other status
+     * now (another tab moved it) is a 409. The class is held, so no question can be
+     * sent between the check and the move.
      *
      * @param  array<string, mixed>  $columns
      */
-    private static function move(SchoolClass $class, User $professor, ?string $term, string $from, string $to, array $columns, ?string $reason = null): void
+    private static function move(SchoolClass $class, User $professor, string $term, string $from, string $to, array $columns, ?string $reason = null): void
     {
         DB::transaction(function () use ($class, $professor, $term, $from, $to, $columns, $reason) {
             $stored = SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
-            if ($term !== null && ! in_array($term, $stored->terms(), true)) {
+            if (! in_array($term, $stored->terms(), true)) {
                 throw ValidationException::withMessages(['term' => SchoolClass::TERM_NOT_SHOWN]);
             }
             // A refusal below takes the settled rows back with it.
             self::settleTerms($stored);
-            $terms = self::termsOf($stored, $term);
-            foreach ($terms as $each) {
-                abort_if($stored->gradeStatusOf($each) !== $from, 409, self::MOVED);
-            }
+            abort_if($stored->gradeStatusOf($term) !== $from, 409, self::MOVED);
             if ($from !== 'finalized') {
                 self::ensureQuestionsAcknowledged($stored, $term);
             }
-            foreach ($terms as $each) {
-                self::writeTerm($stored, $each, ['status' => $to, ...$columns]);
-            }
+            self::writeTerm($stored, $term, ['status' => $to, ...$columns]);
             self::summarize($stored);
             $stored->gradeStatusChanges()->create([
                 'term' => $term,

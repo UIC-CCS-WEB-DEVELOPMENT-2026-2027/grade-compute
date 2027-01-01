@@ -1086,24 +1086,25 @@ Every professor's task has a menu with "Ask about this score"; QA201's and QA202
 
 ### Goal
 
-Your professor let the class check QA203's final grades, with a date one week from today to check them by. Your student knows their final grade as it stands, which score to check, and what the final grade would be with their own score.
+Your professor made QA203's Prelim and Midterm grades final, and let the class check the Finals, with a date one week from today to check them by. Your student knows their final grade as it stands, which score to check, and what their Finals grade would be with their own score.
 
 ### Parts
 
-1. As your professor: put QA203 BSIT-2A's grades up for your students to check, until one week from today. Don't make them final yet.
+1. As your professor: make QA203 BSIT-2A's Prelim and Midterm grades final, then put the Finals up for your students to check, until one week from today. Don't make the Finals final yet.
 2. As your student: read your final grade in QA203, find the score that differs from yours, and what it changes.
 
 ### Steps
 
-1. As your professor, open QA203 BSIT-2A and find where its final grades stand.
-2. Let your students check them, with the date one week from today.
-3. As your student, open QA203 and read its final grade and the date to check it by.
-4. Find which score differs from the one you entered, and what your final grade would be with yours.
-5. Try to plan a target for QA203.
+1. As your professor, open QA203 BSIT-2A and find where its grades stand.
+2. For the Prelim, then the Midterm, let your students check the grades, then make them final.
+3. Let your students check the Finals, with the date one week from today.
+4. As your student, open QA203 and read its final grade, and the date to check the Finals by.
+5. Find which score differs from the one you entered, and what your Finals grade would be with yours.
+6. Try to plan a target for QA203.
 
 ### Expected result (reviewer only)
 
-The class goes from "Entering scores" to "Under review", with the dates and one line in its history. Before it does, the professor reads that students will see their final grade instead of their expected grade, that the sandbox closes, and that there is no way back to entering scores. If qa:roster's 40 students are still in the class, it also says "40 students have no score for Lab 3." and the same for the other tasks they have no score for, as a warning only. (If the tester skipped reading the question in QA-54, it says "Acknowledge 1 question from your students first." and nothing moves.) The student's QA203 shows "Final grade, under review": 86.53%, Passing, with "Check before <the date>", and Prelim 86.4%, Midterm 91.6% and Finals 81.6%; no expected grade, target or gauges. "Your grade review" goes from 87.73% with the student's own scores to the official 86.53%: "Official score differs from yours" −1.2. Its one task to check is Lab 3, "You entered 43 / 50 · Official score 40 / 50", "With your score, your final grade would be 87.73%." The Finals tasks are in two groups, "Official grade" and "Not in the official grade" (the student's own 43 for Lab 3). Planning isn't possible: "The sandbox is closed for this subject". QA201 and QA202 are unchanged.
+The Prelim and the Midterm go from "Entering scores" to "Under review" to "Finalized", and the Finals to "Under review" with its dates, with five lines in the history. Before a term is put up for checking, the professor reads that students will see their official grade for that term instead of their expected one, that their sandbox for it closes, and that there is no way back to entering scores. If qa:roster's 40 students are still in the class, the professor is also told which scores are missing, as a warning only (for the Finals, "40 students have no score for Lab 3."). If the tester skipped reading the question in QA-54, the Prelim and Midterm still move, but the Finals say "Acknowledge 1 question from your students first." and stay as they are. The student's QA203 shows "Finals grade, under review": 81.6%, with "Check before <the date>", and "Final grade, under review": 86.53%, Passing, with Prelim 86.4% "Finalized", Midterm 91.6% "Finalized" and Finals 81.6% "Under review"; no expected grade, target or gauges. "Your grade review", on the Finals, goes from 85.2% with the student's own scores to the official 81.6%: "Official score differs from yours" −3.6. Its one task to check is Lab 3, "You entered 43 / 50 · Official score 40 / 50", "With your score, your Finals grade would be 85.2%." The Finals tasks are in two groups, "Official grade" and "Not in the official grade" (the student's own 43 for Lab 3). Planning isn't possible: "The sandbox is closed for this subject". QA201 and QA202 are unchanged.
 
 ## QA-56 · Final grades
 
@@ -1113,11 +1114,11 @@ The class goes from "Entering scores" to "Under review", with the dates and one 
 
 ### Goal
 
-Your professor found that Lab 3 was counted wrong: your student's official score is now 43, with the reason "Counted again", and your professor answered the question with "You're right, it's 43. I corrected it." Then your professor made QA203's grades final. Both accounts know that nothing in QA203 can be changed any more, and your student knows their final grade.
+Your professor found that Lab 3 was counted wrong: your student's official score is now 43, with the reason "Counted again", and your professor answered the question with "You're right, it's 43. I corrected it." Then your professor made the Finals final too, the last term. Both accounts know that nothing in QA203 can be changed any more, and your student knows their final grade.
 
 ### Parts
 
-1. As your professor: correct Lab 3 to 43 with the reason, answer your student's question, then make QA203 BSIT-2A's grades final.
+1. As your professor: correct Lab 3 to 43 with the reason, answer your student's question, then make QA203 BSIT-2A's Finals grades final.
 2. As your student: read the answer, the correction and your final grade, and try to change something in QA203.
 3. As your professor: try to change a score in QA203 BSIT-2A.
 
@@ -1125,15 +1126,15 @@ Your professor found that Lab 3 was counted wrong: your student's official score
 
 1. As your professor, open QA203 BSIT-2A's Finals record, change Lab 3 to 43, give the reason Counted again, and save.
 2. Find your student's question and answer it.
-3. Make the class's grades final.
+3. Make the Finals grades final.
 4. As your student, open QA203 and read your final grade and the answer to your question.
-5. Look for what changed since the grades were put up for checking.
+5. Look for what changed since the Finals were put up for checking.
 6. Look for a way to add a task or a score of your own to QA203, and compare it with QA201, without changing QA201.
 7. As your professor, try to change Lab 3 once more.
 
 ### Expected result (reviewer only)
 
-The class says "Finalized", with the date and a second line in its history. The student's QA203 shows "Final grade" with a lock: 87.73%, Passing (Finals 85.2%: Labs 86%, Exam 84%), and "The grades of this subject are finalized, so it can't be changed." Lab 3's row says "Your question: Answered", and its menu opens the question with the reply. "Your grade review" is folded; opened, it says "Your official grade matches your own scores. Nothing to check." and lists, under "Changed since release (1)", Lab 3 from 40 to 43 with the reason. There is nothing to type in or add in QA203, for the student or the professor: the class record opens to read and copy only, and the class says "The grades of this class are finalized. Reopen them to make changes." The professor can't change Web Lab Rule either ("A finalized class uses this rule. Duplicate it to make changes."). QA201, the student's own subject, can still be changed. If the parent is linked (QA-39), they see 87.73% marked "Final".
+Before the Finals are made final, the professor reads "Every term is then final, so the final grade is too." The Finals then say "Finalized", with the date and a sixth line in the history, and the class says "Finalized". The student's QA203 shows "Final grade" with a lock: 87.73%, Passing (Finals 85.2%: Labs 86%, Exam 84%), and "The grades of this subject are finalized, so it can't be changed." Lab 3's row says "Your question: Answered", and its menu opens the question with the reply. "Your grade review" is folded; opened, it says "Your official grade matches your own scores. Nothing to check." and lists, under "Changed since release (1)", Lab 3 from 40 to 43 with the reason. There is nothing to type in or add in QA203, for the student or the professor: the class record opens to read and copy only, and typing there says "The grades of this class are finalized. Reopen them to make changes.", as the class's settings do. The professor can't change Web Lab Rule either ("A finalized class uses this rule. Duplicate it to make changes."). QA201, the student's own subject, can still be changed. If the parent is linked (QA-39), they see 87.7% as "Final grade", marked "Finalized".
 
 ## QA-57 · One more correction
 
@@ -1143,25 +1144,25 @@ The class says "Finalized", with the date and a second line in its history. The 
 
 ### Goal
 
-After the grades were final, your professor found that the Final Exam's bonus item was left out: your student's official score is now 86, and QA203's grades are final again. Your student saw that the grades weren't final for a while, and why, in your professor's words: "The Final Exam's bonus item was left out."
+After the grades were final, your professor found that the Final Exam's bonus item was left out: your student's official score is now 86, and the Finals are final again. Your student saw that the Finals weren't final for a while, and why, in your professor's words: "The Final Exam's bonus item was left out."
 
 ### Parts
 
-1. As your professor: open QA203 BSIT-2A's grades for changes again, with the reason.
+1. As your professor: open QA203 BSIT-2A's Finals grades for changes again, with the reason.
 2. As your student: find out what happened to your final grade in QA203, and why.
-3. As your professor: correct the Final Exam to 86, then make the grades final again.
+3. As your professor: correct the Final Exam to 86, then make the Finals final again.
 4. As your student: read your final grade.
 
 ### Steps
 
-1. As your professor, find where QA203 BSIT-2A's final grades stand and make them changeable again, with the reason in the goal.
-2. As your student, open QA203 and read what it says about its final grade.
-3. As your professor, change your student's Final Exam to 86 and save, then make the grades final again.
+1. As your professor, find where QA203 BSIT-2A's Finals grades stand and make them changeable again, with the reason in the goal.
+2. As your student, open QA203 and read what it says about your grades.
+3. As your professor, change your student's Final Exam to 86 and save, then make the Finals final again.
 4. As your student, open QA203 again and read its final grade.
 
 ### Expected result (reviewer only)
 
-Reopening without a reason says "Give the reason. Your students see it." Reopened, the class is "Under review" again, without a date to check by, and its history shows the reason. The student's QA203 says "Final grade, under review" and "Your professor reopened these grades on <date and time>", with the reason. After the correction and finalizing again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has four lines, newest first: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review.
+Reopening without a reason says "Give the reason. Your students see it." Reopened, the Finals are "Under review" again, without a date to check by, and so is the class, while the Prelim and the Midterm stay "Finalized"; the history shows the reason. The student's QA203 says "Finals grade, under review" and "Your professor reopened these grades on <date and time>", with the reason, and "Final grade, under review", 87.73%. After the correction and making the Finals final again, the final grade is 88% (the mean of 86.4, 91.6 and 86; Finals: Labs 86%, Exam 86%), with the lock. The history then has eight lines, newest first, the first four for the Finals: Under review to Finalized, Finalized to Under review with the reason, Under review to Finalized, and Entering scores to Under review. The Midterm's and the Prelim's two lines each follow.
 
 ## QA-58 · Less at once
 
@@ -1310,7 +1311,7 @@ Your professor and parent accounts each found an answer written for them, withou
 
 ### Expected result (reviewer only)
 
-Each role has its own topics and questions. The professor's are "Classes and students", "Scores and final grades" and "Account settings"; the answer is to choose Reopen on the Final grades tab, give a reason, which the students see, correct the score in the class record, then finalize again (what QA-57 did). The parent's are "Linking a student", "Reading grades" and "Account settings"; the answers: "The professor hasn't entered a score in that subject yet. A subject shows only once the student has joined the professor's class." and "Official grades only: scores that professors entered. Scores the student typed, their own tasks and their targets stay private." Neither sees the student's questions, and neither has Simple view in their settings. Nothing is changed.
+Each role has its own topics and questions. The professor's are "Classes and students", "Scores and final grades" and "Account settings"; the answer is to choose Reopen for that term on the Final grades tab ("Reopen Prelim", for example), give a reason, which the students see, correct the score in the class record, then finalize again (what QA-57 did). The parent's are "Linking a student", "Reading grades" and "Account settings"; the answers: "The professor hasn't entered a score in that subject yet. A subject shows only once the student has joined the professor's class." and "Official grades only: scores that professors entered. Scores the student typed, their own tasks and their targets stay private." Neither sees the student's questions, and neither has Simple view in their settings. Nothing is changed.
 
 ## QA-65 · Your other accounts on your phone
 
@@ -1336,7 +1337,7 @@ On your phone, without changing anything, your professor account found how many 
 
 ### Expected result (reviewer only)
 
-On a phone, both open the navigation as a phone menu, and nothing scrolls sideways except the class record's sheet. The professor's BSIT-2A has 1 student, or 41 with the 40 made-up students (qa:roster), and its final grades are "Finalized". The parent sees QA203 at 88%, marked "Final", with the Final Exam at 86 / 100 in the Finals (87.73% and 84 / 100 after a reset, or if QA-57 was skipped). Text is 14px or larger except small labels, and what can be pressed is at least 44px tall. Nothing is changed.
+On a phone, both open the navigation as a phone menu, and nothing scrolls sideways except the class record's sheet. The professor's BSIT-2A has 1 student, or 41 with the 40 made-up students (qa:roster), and its final grades are "Finalized". The parent sees QA203's "Final grade" at 88%, marked "Finalized", with the Final Exam at 86 / 100 in the Finals (87.7% in the list, 87.73% opened, and 84 / 100 after a reset, or if QA-57 was skipped). Text is 14px or larger except small labels, and what can be pressed is at least 44px tall. Nothing is changed.
 
 ## QA-66 · A simple start
 
