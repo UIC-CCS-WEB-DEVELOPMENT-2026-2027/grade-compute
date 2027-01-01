@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { PageShell } from "@/components/layout/PageShell";
@@ -10,6 +9,7 @@ import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSu
 import { NextStep } from "@/features/subjects/components/NextStep";
 import { ParentRequestNotices } from "@/features/subjects/components/ParentRequestNotices";
 import { AllSubjectsHistory } from "@/features/history/components/AllSubjectsHistory";
+import { RecentUpdates } from "@/features/updates/components/RecentUpdates";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolments } from "@/services/enrolments";
@@ -107,19 +107,7 @@ export function StudentDashboard() {
                 </>
             )}
 
-            {/* --- RECENT UPDATES SECTION --- no feed yet (F2a); T-1 builds the real one. */}
-            <div className="mt-10">
-                <div className="mb-5">
-                    <h2 className="m-0 type-section-title text-foreground">Recent Updates</h2>
-                    <p className="mt-1.5 type-small text-muted-foreground">
-                        The latest from your professors.
-                    </p>
-                </div>
-                <EmptyState
-                    title="No updates yet"
-                    description="Your professors' posted grades will show here."
-                />
-            </div>
+            <RecentUpdates className="mt-10" />
         </PageShell>
     );
 }

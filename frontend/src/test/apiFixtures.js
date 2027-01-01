@@ -179,6 +179,24 @@ export function studentRoutes({ enrolments = makeApiEnrolments(), rules = makeAp
     };
 }
 
+// One of GET /api/updates' updates (F2a), in the seed student's IT101: a first
+// score in Midterm's Quiz 1, or a move of Midterm's grades, which has no task.
+export function makeUpdate({ kind = "new_scores", ...values } = {}) {
+    const isMove = ["released", "finalized", "reopened"].includes(kind);
+    return {
+        kind,
+        at: "2026-11-10T02:00:00.000000Z",
+        enrolmentId: 101,
+        subjectCode: "IT101",
+        gradingPeriods: "prelim-midterm-finals",
+        term: "midterm",
+        tasks: isMove ? [] : [{ id: 7, title: "Quiz 1", score: 18, maxScore: 20 }],
+        from: null,
+        to: null,
+        ...values,
+    };
+}
+
 // The ways a rule saved before the API checked it can't be read (T-JM-162).
 export const UNREADABLE_CRITERIA = {
     "named criteria": { a: { id: "AT", name: "AT", weight: 1, children: [] } },

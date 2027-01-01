@@ -16,7 +16,7 @@
 // seed student signed in (TEST_STUDENT), GET /profile is their profile,
 // the site has no professor code and can't send emails,
 // POST /logout signs out, nobody has asked about a score, and there are no
-// invitations and no former students.
+// updates, no invitations and no former students.
 import axios from "axios";
 import { api } from "@/services/api";
 
@@ -59,6 +59,7 @@ const DEFAULT_ROUTES = {
     "GET /register/options": () => ({ data: { professorCode: false, emailCode: false } }),
     "POST /logout": () => ({ status: 204 }),
     "GET /invitations": () => ({ data: [] }),
+    "GET /updates": () => ({ data: { updates: [], unseen: 0 } }),
     "GET /classes/:id/invitations": () => ({ data: [] }),
     "GET /classes/:id/former-students": () => ({ data: { students: [], deletedAccounts: [] } }),
     "GET /enrolments/:id/questions": () => ({ data: [] }),
