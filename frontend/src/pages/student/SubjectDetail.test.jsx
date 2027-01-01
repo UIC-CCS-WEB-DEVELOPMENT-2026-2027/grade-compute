@@ -1150,6 +1150,23 @@ describe("each term's status (F27, T-JM-210)", () => {
         expect(within(card).getAllByRole("listitem")[2].textContent).toBe("Finals—");
     });
 
+    it("says when a task with no score counts as 0 (T-JM-218)", async () => {
+        const subject = termsSubject(released, {
+            finals: { Exam: [makeTask("f9", 100, null, null, { title: "Final Exam" })] },
+        });
+        subject.rule.settings = { ...subject.rule.settings, emptyTasks: "zero" };
+        open(subject, "finals");
+
+        const card = await course();
+        // (86.4 + 91.6 + 0) / 3
+        expect(within(card).getByText("59.33%")).toBeTruthy();
+        expect(
+            within(card).getByText(
+                "From your professor's official scores. Tasks with no score count as 0.",
+            ),
+        ).toBeTruthy();
+    });
+
     it("takes the class's status for every term of an answer without termGrades", async () => {
         const [enrolment] = makeApiEnrolments();
         open(withGradeStatus(enrolment, "under_review"));

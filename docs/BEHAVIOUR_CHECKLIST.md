@@ -406,6 +406,7 @@ for S18.
 | # | Do | Expect |
 | --- | --- | --- |
 | S13 | **(setup)** Release Prelim. Ysa: IT101 | The Prelim tab says "Under review"; "Prelim grade, under review" in place of the target and gauges. Midterm and Finals show their target, gauges and expected grade as before. On every tab, above the records, "Final grade so far", "From your professor's official scores.", each term's grade with Prelim's status, and "It's final once every term is." |
+| S13a | **(setup)** As Maria, set the class's rule to count empty tasks as 0, with a task of hers that has no score for Ysa. Ysa: IT101, with Simple view off and then on | "Final grade so far" also says "Tasks with no score count as 0.", and its grade is the same in both. With a rule that skips empty tasks, or once every task has a score, the sentence is gone |
 | S14 | Ysa: the Dashboard and My Subjects | Your next step: "Check your Prelim grade in IT101.", and Open IT101 opens Prelim. IT101's expected grade has Prelim's official grade and the other terms' expected ones, and its status follows it. The Prelim chart draws official scores only |
 | S15 | Ysa: IT101's sandbox without `?term=`, then its Prelim tab | It opens on an open term. Prelim: "The sandbox is closed for Prelim", with "Your official Prelim grade is …%." and a button that plans an open term. Whole course, on an open term: Prelim is "… done" |
 | S16 | Ysa, Simple view on: My Goal, IT101, then open its address with `?term=prelim` | It is listed and opens on an open term. Prelim: "Your teacher's Prelim grade is …." with "Plan &lt;term&gt;" |

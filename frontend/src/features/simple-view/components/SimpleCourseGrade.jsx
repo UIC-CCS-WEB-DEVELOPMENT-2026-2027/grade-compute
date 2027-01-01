@@ -3,6 +3,7 @@
 // is. The term buttons say each term's own status.
 import { LockIcon } from "lucide-react";
 import { DotBadge } from "@/components/DotBadge";
+import { EMPTY_COUNTS_ZERO, hasTaskCountedAsZero } from "@/features/subjects/lib/emptyTasks";
 import { calculateOfficialFinalGrade } from "@/lib/grades";
 import { getGradeStage, isAnyTermReleased } from "@/lib/gradeStatus";
 import { getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
@@ -43,6 +44,9 @@ export function SimpleCourseGrade({ enrolment, terms }) {
                 </p>
             )}
             <p className="m-0 type-body text-muted-foreground">From your teacher&apos;s scores.</p>
+            {hasTaskCountedAsZero(enrolment, terms) && (
+                <p className="m-0 type-body text-muted-foreground">{EMPTY_COUNTS_ZERO}</p>
+            )}
             {!isFinal && (
                 <p className="m-0 type-body text-muted-foreground">
                     It&apos;s final once every term is.

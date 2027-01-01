@@ -738,6 +738,14 @@ describe("a class that releases term by term", () => {
         expect(within(card).getByText("From your teacher's scores.")).toBeTruthy();
         expect(within(card).getByText("It's final once every term is.")).toBeTruthy();
         expect(within(card).queryByRole("listitem")).toBeNull();
+        expect(within(card).queryByText(/count as 0/)).toBeNull();
+    });
+
+    it("says when a task with no score counts as 0 (T-JM-218)", async () => {
+        const enrolment = released();
+        enrolment.rule.settings = { ...enrolment.rule.settings, emptyTasks: "zero" };
+        await renderPage(enrolment, { url: "?term=midterm" });
+        expect(within(course()).getByText("Tasks with no score count as 0.")).toBeTruthy();
     });
 
     it("locks a finalized term, and only that term", async () => {
