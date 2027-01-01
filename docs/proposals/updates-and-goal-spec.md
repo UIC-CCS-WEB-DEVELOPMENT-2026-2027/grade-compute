@@ -2,7 +2,8 @@
 
 Two parts, each with its own two approvals (`AGENTS.md` §2). The owner approved both once on
 2027-01-01; the second approval comes before anything is written. The "Before" texts are those of
-`main` at `e24be137`. **"Changes found while building"**, at the end, isn't approved yet.
+`main` at `e24be137`. **"Changes found while building"**, at the end: A1 and B1 to B6 have the first
+approval too (2027-01-01); B7 and B8 have none yet.
 
 - **Part A** changes the text of T-1 and T-2 that the owner approved twice on 2026-12-30
   (`student-workflow-spec.md`, section 6), because grades are now released and finalized per term.
@@ -223,3 +224,21 @@ After:
 > | Sandbox (F9) | `enrolments/{id}`, `updates` | `PATCH enrolments/{id}` (`courseGoal` only), `PATCH enrolments/{id}/terms/{term}` |
 
 > | Recent Updates, the bell (F2a, F13) | `updates`, `enrolments` | `updates/seen`, `PATCH enrolments/{id}/terms/{term}` |
+
+**B7. Where a new goal is sent.** Two sentences name only the terms' request. Add at the end of each:
+
+- `spec/features.md` F9, **Saving**:
+
+  > A new goal is sent at the same time, in `PATCH /api/enrolments/{id}`.
+
+- `spec/api.md` §6, **The sandbox saves together**:
+
+  > A new goal for the course is sent at the same time, in `PATCH enrolments/{id}`.
+
+**B8. `SPEC.md` §11, Part B's line.** B6 and B7 also change §6 of the API spec. Approved:
+
+> `spec/api.md` §5.3 and §5.4,
+
+New:
+
+> `spec/api.md` §5.3, §5.4 and §6,
