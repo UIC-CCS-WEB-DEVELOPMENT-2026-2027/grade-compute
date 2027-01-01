@@ -1,9 +1,9 @@
 # Spec text for the student workflow (T-JM-187 to T-JM-193, T-1, T-2)
 
 The exact changes to `SPEC.md` and `spec/` for changes 2 to 8 of the student workflow review
-(2026-12-30). **First approval: the owner, 2026-12-30, as one bundle.** Nothing here is in the
-spec yet: the second approval comes first (`AGENTS.md` §2). Change 1, the sandbox bug (T-JM-186), needs no
-spec change.
+(2026-12-30). **Approved by the owner twice, and written in the spec with the task that built each
+part, from 2026-12-30 to 2027-01-01.** Kept as a record: where it differs, the spec is right. Change 1, the
+sandbox bug (T-JM-186), needed no spec change.
 
 Each part is written as built, and goes into the spec in its own task's pull request, so the spec
 never describes something the app doesn't do yet.
