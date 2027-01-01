@@ -167,9 +167,10 @@ function qaProfessorTester(object $test): User
 }
 
 /** The professor's QA203 class for a section. */
-function qaProfessorClass(User $professor, string $section): SchoolClass
+function qaProfessorClass(User $professor, string $section, string $code = 'QA203'): SchoolClass
 {
     return SchoolClass::where('professor_id', $professor->id)->where('program_section', $section)
+        ->whereRelation('subject', 'subject_code', $code)
         ->with(['subject', 'computationRule'])->sole();
 }
 
@@ -468,6 +469,40 @@ it('adds the short course, its scores and its goal after the term, one change at
     expect((float) $course->termPlans()->where('term', 'prelim')->sole()->desired_final_grade)->toBe(80.0)
         // The sandbox's draft of the finals is still there to go back to.
         ->and(array_values(qaEnrolment($this->student, 'QA201')->termPlans()->where('term', 'finals')->sole()->draft_scores))->toBe(['20']);
+});
+
+it("adds QA206 after the term, with the student in it and Lab 1's official score", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'news-class')->assertSuccessful();
+
+    $class = qaEnrolment($this->student, 'QA206')->schoolClass;
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA203', 'QA205', 'QA206'])
+        ->and($class->professor_id)->toBe($professor->id)
+        ->and($class->computationRule->rule_name)->toBe('Web Lab Rule')
+        ->and($class->join_code)->not->toBeNull()
+        ->and($class->grade_status)->toBe('entering')
+        ->and(qaOfficialScores($class, 'prelim'))->toBe(['Lab 1' => [50, 45]])
+        // QA203 keeps its own end.
+        ->and(qaProfessorClass($professor, 'BSIT-2A')->grade_status)->toBe('finalized');
+});
+
+it("finalizes QA206's Prelim and moves the Midterm target that follows the student's goal", function () {
+    qaProfessorTester($this);
+
+    qaReset('reyes', 'course-goal')->assertSuccessful();
+
+    $enrolment = qaEnrolment($this->student, 'QA206');
+    $class = $enrolment->schoolClass;
+    $plan = $enrolment->termPlans()->sole();
+    expect(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'entering', 'entering'])
+        ->and(qaOfficialScores($class, 'prelim'))->toBe(['Lab 1' => [50, 45], 'Prelim Exam' => [100, 70]])
+        ->and((float) $enrolment->course_goal)->toBe(85.0)
+        ->and($plan->term)->toBe('midterm')
+        ->and((float) $plan->sandbox_desired_final_grade)->toBe(86.5)
+        ->and($plan->follows_goal)->toBeTrue()
+        ->and($plan->goal_change['answer'])->toBe('followed')
+        ->and($class->gradeStatusChanges()->whereKey($plan->goal_change['changeId'])->sole()->to_status)->toBe('finalized');
 });
 
 it('builds the whole term for a tester who tests every role', function () {

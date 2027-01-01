@@ -95,6 +95,8 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `short-course` | QA-59 | QA205 Basic First Aid (Ms. Dina Flores, the template), BSIT-2A |
 | `short-course-work` | QA-60 | QA205's Worksheet 1, 15/20, and Practice 1, 9/10, in the Prelim |
 | `short-course-goal` | QA-61 | A Prelim target of 80 for QA205 |
+| `news-class` | QA-73 (role) | QA206 Mobile Development BSIT-2A, their professor's third class (3 units, Web Lab Rule, a join code), with the student in it and Lab 1 (50) in the Prelim, official 45 |
+| `course-goal` | QA-74 (role) | A goal of 85 for QA206, and the Midterm's sandbox target that follows it, moved from 85 to 86.5 when the Prelim became final: Prelim Exam (100) with the official 70, and the Prelim finalized |
 
 ## The task list's format
 
