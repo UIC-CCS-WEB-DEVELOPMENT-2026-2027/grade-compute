@@ -502,6 +502,6 @@ describe("leaving", () => {
         };
         expect(close()).toBe(false);
         await choose(makeFile(sheet()));
-        expect(close()).toBe(true);
+        await waitFor(() => expect(close()).toBe(true));
     });
 });
