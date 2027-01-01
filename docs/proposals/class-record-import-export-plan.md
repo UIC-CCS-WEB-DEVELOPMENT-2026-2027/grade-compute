@@ -1,6 +1,9 @@
 # Files in and out of the class record, and the student's CSV: implementation plan
 
-**Approved by the owner, 2027-01-02. Being built, in one run, in the order below.**
+**Finished: approved by the owner and built on 2027-01-02, in one run, in the order below.** The boxes were
+not ticked one by one. Left for the owner: opening the exported files in Excel and Google Sheets before
+T-JM-227 is merged, their own files in the app, the whole-class save on the QA site after T-JM-223 is
+merged, a real iPhone and Mac, loading the QA tasks, and the defense guide.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

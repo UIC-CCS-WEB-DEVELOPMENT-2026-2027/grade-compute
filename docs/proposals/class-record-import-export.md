@@ -5,8 +5,8 @@ risky parts were tested, and the owner answered eight more questions (§12). It 
 `class-record-upgrade.md`. The work is planned in
 [`class-record-import-export-plan.md`](class-record-import-export-plan.md), and the exact spec text is in
 [`class-record-import-export-spec.md`](class-record-import-export-spec.md).
-**None of this is the spec, and nothing is built.** Each change to `SPEC.md` or `spec/` goes through
-the protocol in `AGENTS.md` §2.
+**Finished: built on 2027-01-02 (T-3, T-JM-222 to T-JM-230).** What the app does is in the spec,
+`spec/roles/professor.md` §12 first; this document keeps why. Where the two differ, the spec is right.
 
 Marks used below:
 

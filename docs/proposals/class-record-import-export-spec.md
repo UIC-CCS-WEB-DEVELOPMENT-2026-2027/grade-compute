@@ -4,6 +4,8 @@ The exact changes to the spec for [`class-record-import-export.md`](class-record
 by the task that builds them ([the plan](class-record-import-export-plan.md)). **Both approvals:
 the owner, 2027-01-02, for parts A to H** (`AGENTS.md` §2).
 
+**Finished: every part was written into the spec on 2027-01-02.** The spec is the text that counts now.
+
 It can be approved as one bundle. Each part is written into the spec in the pull request that builds it, so
 the spec and the app never disagree. If building a part shows its text is wrong, the new wording comes back
 to the owner first.
