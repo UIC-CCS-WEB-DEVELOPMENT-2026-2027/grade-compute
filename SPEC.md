@@ -326,7 +326,7 @@ None at the moment. The last one, what linking a student-made subject overwrites
 **Recorded as the code behaves:**
 
 - **D1 Official scores:** entered by the class's professor in the professor workspace (F6, T-JM-67).
-- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the grades are released (F27).
+- **D3 Celebration:** also fires on the expected grade (F12, AUDIT B17), until the term's grades are released (F27).
 - **D4 Historical analytics:** term grade only; GPA and category trends are `[PARTIAL]` (F11).
 - **D6 Subject emoji and accent colour:** `[PLANNED]` (F16).
 - **D7 Mascot:** `[PLANNED]` (F19).
@@ -554,3 +554,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** `spec/roles/professor.md` §11: column widths (T-JM-203, owner approved).
 - **2026-12-31:** `spec/roles/professor.md` §11: Alt+Down opens a heading's menu (T-JM-212, owner approved).
 - **2026-12-31:** §6, `spec/data-model.md` §5 and `spec/api.md` §5.10: each term of a class has its own grade status, and a finalized term can't be changed (T-JM-209, owner approved).
+- **2026-12-31:** F2, F3, F5, F7 to F9, F12, F27 to F29, §10 D3, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).

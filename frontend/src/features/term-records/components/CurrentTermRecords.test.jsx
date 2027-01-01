@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
-import { makeApiEnrolments, withGradeStatus } from "@/test/apiFixtures.js";
+import { makeApiEnrolments, makeTermsEnrolment, withGradeStatus } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { FIXED_NOW_ISO } from "@/test/fixedDate.js";
 import { CurrentTermRecords } from "./CurrentTermRecords";
@@ -32,6 +32,7 @@ function Harness({ initial, term }) {
                 onEnrolmentChange={setEnrolment}
                 termKey={term.toLowerCase()}
                 term={term}
+                termLabel={term}
             />
         </MemoryRouter>
     );
@@ -728,5 +729,30 @@ describe("which tasks count (F27, T-JM-121)", () => {
         renderRecords({ enrolment: subject("finalized"), term: "Finals" });
         expect(screen.getByText("No Finals tasks")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Add custom task" })).toBeNull();
+    });
+});
+
+describe("one term at a time (T-JM-210)", () => {
+    const enrolment = () => makeTermsEnrolment();
+
+    it("keeps a finalized term to read", () => {
+        renderRecords({ enrolment: enrolment(), term: "Prelim" });
+
+        expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: "+ Add Custom Task" })).toBeNull();
+        expect(
+            screen.getByText("Your professor's tasks. Only these make your Prelim grade."),
+        ).toBeTruthy();
+        expect(
+            screen.getByText("Your own scores and tasks. They don't change your Prelim grade."),
+        ).toBeTruthy();
+    });
+
+    it("leaves a term still being entered open", () => {
+        renderRecords({ enrolment: enrolment(), term: "Finals" });
+
+        expect(screen.getByRole("button", { name: "+ Add Custom Task" })).toBeTruthy();
+        expect(screen.getAllByRole("textbox").length).toBeGreaterThan(0);
+        expect(screen.queryByRole("region", { name: "Official grade" })).toBeNull();
     });
 });

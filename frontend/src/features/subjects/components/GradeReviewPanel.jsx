@@ -1,8 +1,8 @@
-// "Your grade review" on Subject Detail (F27, T-JM-122): once the professor
-// releases the final grades, why the official one differs from the student's
-// own scores, which tasks to check, and what changed since the release. Only
-// the student sees it. Open while under review, folded once the grades are
-// final. The maths is in lib/review.js.
+// "Your grade review" on Subject Detail (F27, T-JM-122, T-JM-210): once the
+// professor releases a term, why its official grade differs from the one with
+// the student's own scores, which tasks to check, and what changed since the
+// release. Only the student sees it. Open while under review, folded once the
+// term is final. The maths is in lib/review.js.
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { DisclosureTrigger } from "@/components/DisclosureTrigger";
@@ -11,10 +11,9 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { useApiData } from "@/hooks/useApiData";
 import { formatGrade } from "@/lib/format";
-import { calculateOfficialFinalGrade } from "@/lib/grades";
-import { getGradeStage } from "@/lib/gradeStatus";
+import { calculateOfficialGrade, toTaskList } from "@/lib/grades";
+import { getGradeStage, getTermGrade } from "@/lib/gradeStatus";
 import { getGradeGap, getReviewItems } from "@/lib/review";
-import { getClassTerms, getTermLabel } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 import { fetchScoreChanges } from "@/services/enrolments";
 import { GapTable } from "./GapTable";
@@ -46,16 +45,13 @@ function ReviewItem({ item, termLabel, official }) {
             <div className="flex min-w-0 flex-col gap-1">
                 <span className="type-body font-semibold wrap-anywhere text-foreground">
                     {item.title}
-                    {termLabel && (
-                        <span className="font-normal text-muted-foreground"> · {termLabel}</span>
-                    )}
                 </span>
                 <span className="type-small text-foreground tabular-nums">
                     You entered {item.ownScore} / {item.maxScore} · {officialText}
                 </span>
                 {item.effect !== 0 && (
                     <span className="type-small text-muted-foreground tabular-nums">
-                        With your score, your final grade would be{" "}
+                        With your score, your {termLabel ?? "final"} grade would be{" "}
                         {formatGrade(official + item.effect)}.
                     </span>
                 )}
@@ -71,19 +67,21 @@ function ReviewItem({ item, termLabel, official }) {
     );
 }
 
-// What the review has to say about the scores.
-function ReviewBody({ enrolment, isFinal }) {
-    const official = calculateOfficialFinalGrade(enrolment, enrolment.rule);
+// What the review has to say about the term's scores.
+function ReviewBody({ enrolment, termKey, termLabel, isFinal }) {
+    const official = calculateOfficialGrade(enrolment, termKey, enrolment.rule);
     if (official === null) return <p className="m-0 type-body">No official grade yet.</p>;
-    const gap = getGradeGap(enrolment);
+    const gap = getGradeGap(enrolment, termKey);
     if (!gap) return <p className="m-0 type-body">You entered no scores of your own to compare.</p>;
 
     const hasDifference = Boolean(gap.differences || gap.missing || gap.ownTasks);
-    const items = getReviewItems(enrolment);
-    const terms = getClassTerms(enrolment.class.gradingPeriods);
+    const items = getReviewItems(enrolment, termKey);
     return (
         <>
-            <GapTable gap={gap} />
+            <GapTable
+                gap={gap}
+                words={termLabel ? { official: `Official ${termLabel} grade` } : undefined}
+            />
             {items.length > 0 ? (
                 <ReviewList
                     title={
@@ -96,7 +94,7 @@ function ReviewBody({ enrolment, isFinal }) {
                         <ReviewItem
                             key={item.taskId}
                             item={item}
-                            termLabel={terms.length > 1 ? getTermLabel(item.termKey, terms) : null}
+                            termLabel={termLabel}
                             official={gap.official}
                         />
                     ))}
@@ -112,14 +110,21 @@ function ReviewBody({ enrolment, isFinal }) {
     );
 }
 
-// The official scores changed after the release. "Official score changes"
-// below shows the loading and couldn't-load states of the same read.
-function ChangesSinceRelease({ enrolment }) {
+// The term's official scores changed after its release. "Official score
+// changes" below shows the loading and couldn't-load states of the same read.
+function ChangesSinceRelease({ enrolment, termKey }) {
     const { data } = useApiData(["score-changes", enrolment.id], (signal) =>
         fetchScoreChanges(enrolment.id, { signal }),
     );
-    const releasedAt = Date.parse(enrolment.class.releasedAt);
-    const changes = (data ?? []).filter((change) => Date.parse(change.changedAt) > releasedAt);
+    const releasedAt = Date.parse(getTermGrade(enrolment, termKey).releasedAt);
+    const taskIds = new Set(
+        Object.values(enrolment.grades?.[termKey] ?? {})
+            .flatMap(toTaskList)
+            .map((task) => task.id),
+    );
+    const changes = (data ?? []).filter(
+        (change) => Date.parse(change.changedAt) > releasedAt && taskIds.has(change.taskId),
+    );
     if (changes.length === 0) return null;
     return (
         <ReviewList title={`Changed since release (${changes.length})`}>
@@ -130,18 +135,24 @@ function ChangesSinceRelease({ enrolment }) {
     );
 }
 
-// enrolment: the subject. Nothing shows while its scores are being entered.
-export function GradeReviewPanel({ enrolment }) {
+// enrolment: the subject. termKey: the term. termLabel: its name, or null with
+// one period. Nothing shows while the term's scores are being entered.
+export function GradeReviewPanel({ enrolment, termKey, termLabel }) {
     const [isOpen, setIsOpen] = useState(false);
     const titleId = useId();
-    const stage = getGradeStage(enrolment);
+    const stage = getGradeStage(enrolment, termKey);
     if (stage === "entering") return null;
 
     const isFinal = stage === "final";
     const body = (
         <CardContent className="flex flex-col gap-6">
-            <ReviewBody enrolment={enrolment} isFinal={isFinal} />
-            <ChangesSinceRelease enrolment={enrolment} />
+            <ReviewBody
+                enrolment={enrolment}
+                termKey={termKey}
+                termLabel={termLabel}
+                isFinal={isFinal}
+            />
+            <ChangesSinceRelease enrolment={enrolment} termKey={termKey} />
         </CardContent>
     );
     if (isFinal) {

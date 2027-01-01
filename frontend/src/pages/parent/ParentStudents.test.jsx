@@ -425,8 +425,31 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         const row = (code) => screen.getByText(code).closest("li");
         await screen.findByText("QA203");
         expect(within(row("QA204")).getByText("Under review")).toBeTruthy();
-        expect(within(row("QA205")).getByText("Final")).toBeTruthy();
-        expect(within(row("QA203")).queryByText(/^(Under review|Final)$/)).toBeNull();
+        expect(within(row("QA205")).getByText("Finalized")).toBeTruthy();
+        expect(within(row("QA203")).queryByText(/^(Under review|Finalized)$/)).toBeNull();
+    });
+
+    it("marks a subject only once every term is released (F27)", async () => {
+        const released = {
+            ...SUBJECT,
+            class: {
+                ...SUBJECT.class,
+                gradeStatus: "entering",
+                termGrades: {
+                    prelim: { gradeStatus: "finalized" },
+                    midterm: { gradeStatus: "under_review" },
+                    finals: { gradeStatus: "entering" },
+                },
+            },
+        };
+        await renderPage({
+            "GET /parent-links": () => ({ data: [link(1, "approved")] }),
+            "GET /parent/students/:id/enrolments": () => ({ data: [released] }),
+        });
+
+        const row = within((await screen.findByText("Web Development")).closest("li"));
+        expect(row.getByText("Grade so far")).toBeTruthy();
+        expect(row.queryByText(/^(Under review|Finalized)$/)).toBeNull();
     });
 
     describe("the card's subjects and new scores (T-JM-194)", () => {

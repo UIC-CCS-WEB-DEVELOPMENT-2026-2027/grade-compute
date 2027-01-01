@@ -7,8 +7,8 @@
 //   or couldn't be loaded;
 // - saving the target typed in the target box (PATCH .../terms/{term});
 // - the target-reached celebration: the message, its 6-second close and
-//   the audio (lib/celebration.js decides when it fires). Once the final
-//   grades are released only the official grade can reach the target (F27).
+//   the audio (lib/celebration.js decides when it fires). Once a term is
+//   released only its official grade can reach the target (F27).
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApiAction } from "@/hooks/useApiAction";
@@ -59,7 +59,7 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
 
         const currentTarget = getSubjectDetailTarget(currentRecord, termKey);
         const officialGrade = calculateOfficialGrade(currentRecord, termKey, currentRule);
-        const expectedGrade = showsExpected(currentRecord)
+        const expectedGrade = showsExpected(currentRecord, termKey)
             ? calculateUnofficialGrade(currentRecord, termKey, currentRule)
             : null;
         const achievement = getAchievement(officialGrade, expectedGrade, currentTarget);
@@ -191,9 +191,10 @@ export function useSubjectDetail(subjectId, { openLatest = false, celebrationMes
         setTermKey: (nextTerm) => setSearchParams({ term: nextTerm }, { replace: true }),
         classItem,
         professor,
-        isReleased: found && !showsExpected(enrolment),
-        closedMessage: found ? getClosedMessage(enrolment) : null,
-        canPlan: found && canPlan(enrolment),
+        // The chosen term's (T-JM-210); changing the rule is the whole subject's.
+        isReleased: found && !showsExpected(enrolment, termKey),
+        closedMessage: found ? getClosedMessage(enrolment, termKey) : null,
+        canPlan: found && canPlan(enrolment, termKey),
         canChangeRule:
             found && !classItem.isProfessorsClass && getClosedMessage(enrolment) === null,
         officialTasks,

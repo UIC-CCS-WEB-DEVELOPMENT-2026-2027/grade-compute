@@ -32,8 +32,9 @@ export function describeCoursePlan({ status, goal, required, final, best, terms 
     return `You need ${most}, the most you can still get there, and ${needed}.`;
 }
 
-// How a term stands: "80% done", "60% so far" or "No scores yet".
+// How a term stands: "80% done", "60% so far" or "No scores yet". Only a
+// released term can be done without a grade.
 export function describeCourseTerm({ done, grade }) {
-    if (grade === null) return "No scores yet";
+    if (grade === null) return done ? "No official grade" : "No scores yet";
     return `${formatGrade(grade)} ${done ? "done" : "so far"}`;
 }

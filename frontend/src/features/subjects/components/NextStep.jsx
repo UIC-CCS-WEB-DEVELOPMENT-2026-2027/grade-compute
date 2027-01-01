@@ -10,13 +10,18 @@ import { getNextStep, readTableRows } from "@/lib/simpleView";
 import { cn } from "@/lib/utils";
 
 // What each step says, and its button: a link (to), or an action the card does.
-function describeStep(kind, code, enrolmentId) {
+// termKey and termLabel: the term to check, unnamed with one period.
+function describeStep({ kind, enrolmentId, termKey, termLabel }, code) {
     const open = { button: `Open ${code}`, to: `/student/subject/${enrolmentId}` };
     switch (kind) {
         case "addSubject":
             return { text: "Add your first subject.", button: "Add subject", action: "add" };
         case "checkGrade":
-            return { text: `Check your final grade in ${code}.`, ...open };
+            return {
+                text: `Check your ${termLabel ?? "final"} grade in ${code}.`,
+                button: open.button,
+                to: termLabel ? `${open.to}?term=${termKey}` : open.to,
+            };
         case "needsHelp":
             return {
                 text: `${code} is below passing. See what you need.`,
@@ -44,9 +49,9 @@ function describeStep(kind, code, enrolmentId) {
 // getEnrolledSubjects. onAddSubject(): opens the add-subject form.
 export function NextStep({ enrolments, subjects, onAddSubject, className }) {
     const [isPickerOpen, setIsPickerOpen] = useState(false);
-    const { kind, enrolmentId } = getNextStep(enrolments, readTableRows(subjects));
-    const code = subjects.find((row) => row.enrolmentId === enrolmentId)?.subjectCode;
-    const { text, button, to, action } = describeStep(kind, code, enrolmentId);
+    const step = getNextStep(enrolments, readTableRows(subjects));
+    const code = subjects.find((row) => row.enrolmentId === step.enrolmentId)?.subjectCode;
+    const { text, button, to, action } = describeStep(step, code);
 
     return (
         <section

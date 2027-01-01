@@ -119,15 +119,19 @@ test("a class goes from a question about a score to final grades, and back with 
         await expect(professor.getByText("These grades are now under review.")).toBeVisible();
     });
 
-    // Labs 60%, Exam 40%: 80 and 81 make 80.4; with 45 / 50, 86.4.
+    // Labs 60%, Exam 40%: 80 and 81 make 80.4; with 45 / 50, 86.4. Only Prelim has
+    // scores, so Prelim's grade and the course's are the same number.
     await test.step("the student checks the grade under review", async () => {
         await openFresh(student);
-        const grade = student.getByRole("region", { name: "Final grade, under review" });
+        const grade = student.getByRole("region", { name: "Prelim grade, under review" });
         await expect(grade).toContainText("80.4");
+        const course = student.getByRole("region", { name: "Final grade, under review" });
+        // The card's own grade, not Prelim's entry under it.
+        await expect(course.locator("strong")).toHaveText("80.4%");
         await expect(student.getByText("Seen by your professor")).toBeVisible();
         const review = student.getByRole("region", { name: "Your grade review" });
         await expect(review).toContainText("You entered 45 / 50 · Official score 40 / 50");
-        await expect(review).toContainText("With your score, your final grade would be 86.4%.");
+        await expect(review).toContainText("With your score, your Prelim grade would be 86.4%.");
         await student.goto(`${new URL(student.url()).pathname}/sandbox`);
         await expect(student.getByText("The sandbox is closed for this subject")).toBeVisible();
         await student.goBack();
@@ -159,8 +163,10 @@ test("a class goes from a question about a score to final grades, and back with 
         await professor.getByRole("button", { name: "Open Final grades" }).click();
 
         await openFresh(student);
-        const grade = student.getByRole("region", { name: "Final grade", exact: true });
+        const grade = student.getByRole("region", { name: "Prelim grade", exact: true });
         await expect(grade).toContainText("86.4");
+        const course = student.getByRole("region", { name: "Final grade", exact: true });
+        await expect(course.locator("strong")).toHaveText("86.4%");
         await expect(
             student.getByText("The grades of this subject are finalized, so it can't be changed."),
         ).toBeVisible();
@@ -179,9 +185,12 @@ test("a class goes from a question about a score to final grades, and back with 
         await expect(professor.getByRole("list", { name: "History" })).toContainText(reason);
 
         await openFresh(student);
-        const grade = student.getByRole("region", { name: "Final grade, under review" });
+        const grade = student.getByRole("region", { name: "Prelim grade, under review" });
         await expect(grade).toContainText("Your professor reopened these grades on");
         await expect(grade).toContainText(reason);
+        await expect(
+            student.getByRole("region", { name: "Final grade, under review" }),
+        ).toBeVisible();
     });
     await professor.context().close();
 });

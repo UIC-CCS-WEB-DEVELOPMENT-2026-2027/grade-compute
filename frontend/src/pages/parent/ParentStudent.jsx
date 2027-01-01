@@ -16,7 +16,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { ProfessorContact } from "@/components/ProfessorContact";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { GradeStatusBadge } from "@/components/GradeStatusBadge";
-import { GradeStageBadge } from "@/features/parent/components/GradeStageBadge";
+import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { HiddenGrades } from "@/features/parent/components/HiddenGrades";
 import { OfficialSubjectView } from "@/features/parent/components/OfficialSubjectView";
 import {

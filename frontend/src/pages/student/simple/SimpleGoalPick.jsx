@@ -18,7 +18,7 @@ const MY_SUBJECTS = "/student/subject";
 export function SimpleGoalPick() {
     const read = useApiData(["enrolments", "current"], (signal) => fetchEnrolments({}, { signal }));
     const enrolments = read.data;
-    const subjects = enrolments?.filter(canPlan);
+    const subjects = enrolments?.filter((enrolment) => canPlan(enrolment));
 
     let body;
     if (read.error && !enrolments) {

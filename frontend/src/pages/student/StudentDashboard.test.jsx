@@ -8,10 +8,12 @@ import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
     UNREADABLE_CRITERIA,
+    inOnePeriod,
     makeApiEnrolments,
     studentRoutes,
     withCriteria,
     withGradeStatus,
+    withTermGrades,
 } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
 import { RequireStudent } from "@/app/RequireStudent";
@@ -117,9 +119,19 @@ describe("your next step", () => {
         expect(document.activeElement).toBe(screen.getByLabelText("Subject code"));
     });
 
-    it("checks a final grade under review", async () => {
+    it("checks a term's grade under review, on that term", async () => {
         const [first, ...rest] = makeApiEnrolments();
-        show([withGradeStatus(first, "under_review"), ...rest]);
+        show([withTermGrades(first, { prelim: "finalized", midterm: "under_review" }), ...rest]);
+        const step = await card();
+        expect(step.textContent).toContain("Check your Midterm grade in IT101.");
+        expect(within(step).getByRole("link", { name: "Open IT101" }).getAttribute("href")).toBe(
+            "/student/subject/101?term=midterm",
+        );
+    });
+
+    it("checks a one-period class's final grade under review", async () => {
+        const [first, ...rest] = makeApiEnrolments();
+        show([withGradeStatus(inOnePeriod(first), "under_review"), ...rest]);
         const step = await card();
         expect(step.textContent).toContain("Check your final grade in IT101.");
         expect(within(step).getByRole("link", { name: "Open IT101" }).getAttribute("href")).toBe(

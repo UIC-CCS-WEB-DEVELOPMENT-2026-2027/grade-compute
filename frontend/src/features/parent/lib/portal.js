@@ -3,7 +3,7 @@
 // GET /api/parent/students/{id}/enrolments returns: every grade comes from
 // official scores only, with lib/grades.js and the rule's settings.
 import { calculateOfficialFinalGrade, calculateOfficialGrade, toTaskList } from "@/lib/grades";
-import { getGradeStage } from "@/lib/gradeStatus";
+import { getGradeStage, getTermStages } from "@/lib/gradeStatus";
 import { getRuleLeaves } from "@/lib/rules";
 import { getGradeStatus, getRuleSettings } from "@/lib/ruleSettings";
 import { getClassTerms, toTermKey } from "@/lib/terms";
@@ -24,7 +24,7 @@ export function isGradesHidden(error) {
 }
 
 // What the overall official grade is called: it is final only once the professor
-// releases it (T-JM-194).
+// has released every term (T-JM-194, T-JM-210).
 function getGradeLabel(stage) {
     return stage === "entering" ? "Grade so far" : "Final grade";
 }
@@ -59,6 +59,8 @@ export function getOfficialSubjects(enrolments) {
 // with its status, whether a task with no score counts as zero, and each
 // criterion of the rule with its share and its tasks in the term ({ id, title,
 // score, maxScore }, score null when there is no official score yet).
+// finalStage is the course's stage and termStage the term's, which stays
+// "entering" with one period.
 export function getSubjectTerm(enrolment, term) {
     const terms = getClassTerms(enrolment.class.gradingPeriods);
     const termKey = toTermKey(term, terms);
@@ -72,6 +74,7 @@ export function getSubjectTerm(enrolment, term) {
         termKey,
         termGrade,
         termStatus: getGradeStatus(settings, termGrade),
+        termStage: getTermStages(enrolment, terms)?.[termKey] ?? "entering",
         finalGrade,
         finalStatus: getGradeStatus(settings, finalGrade),
         finalStage,

@@ -117,15 +117,17 @@ function withOfficialScoresOnly(studentRecord, termKey) {
     return { grades: { [termKey]: Object.fromEntries(termGrades) } };
 }
 
-// History points for one subject and term. officialOnly: from the official
-// scores alone, for a subject whose final grades are released (F27).
+// History points for one subject and term. A released term is drawn from the
+// official scores alone (F27).
 // Each point: { step, grade, label, termLabel, criterionId, criterionName,
 //   taskId, percent, isOfficial, replacedEntry, ghostGrade }
 // ghostGrade: the grade at that step if your own entry had been used instead
 // of the official score that replaced it (null when nothing was replaced).
-export function getGradeHistory(studentRecord, rule, termKey, { officialOnly = false } = {}) {
+export function getGradeHistory(studentRecord, rule, termKey) {
     if (!studentRecord || !rule) return [];
-    const record = officialOnly ? withOfficialScoresOnly(studentRecord, termKey) : studentRecord;
+    const record = showsExpected(studentRecord, termKey)
+        ? studentRecord
+        : withOfficialScoresOnly(studentRecord, termKey);
     const scored = getScoredTasks(record, rule, termKey);
 
     return scored.map((item, index) => {
@@ -278,17 +280,15 @@ export function getPlanPoints(studentRecord, rule, termKey, target, startStep = 
 }
 
 // One history line per enrolment (GET /api/enrolments, one semester's), for
-// one term. A subject whose final grades are released has official scores only
-// and no target (F27). A term its class doesn't show has no points (T-JM-164).
+// one term. A released term has official scores only and no target (F27). A
+// term its class doesn't show has no points (T-JM-164).
 // Each entry: { enrolmentId, subjectCode, subjectName, target, points, reachedIndex }
 export function getCoursesHistory(enrolments, termKey) {
     return (enrolments ?? []).map((enrolment) => {
-        const isEntering = showsExpected(enrolment);
+        const isEntering = showsExpected(enrolment, termKey);
         const target = isEntering ? getTermTarget(enrolment, termKey) : null;
         const isShown = getClassTermKeys(enrolment.class.gradingPeriods).includes(termKey);
-        const points = isShown
-            ? getGradeHistory(enrolment, enrolment.rule, termKey, { officialOnly: !isEntering })
-            : [];
+        const points = isShown ? getGradeHistory(enrolment, enrolment.rule, termKey) : [];
         return {
             enrolmentId: enrolment.id,
             subjectCode: enrolment.class.subjectCode,
@@ -300,7 +300,7 @@ export function getCoursesHistory(enrolments, termKey) {
     });
 }
 
-// A history line's target in words; a released subject has none, only its
+// A history line's target in words; a released term has none, only its
 // official scores.
 export function describeTarget({ target }) {
     return target === null ? "official scores only" : `target ${target}%`;

@@ -152,6 +152,41 @@ describe("the grade's name (T-JM-194)", () => {
     });
 });
 
+describe("each term's own grade status (F27, T-JM-210)", () => {
+    const withTerms = (termGrades, extra = {}) => ({
+        ...ENROLMENT,
+        class: { ...ENROLMENT.class, gradeStatus: "entering", termGrades, ...extra },
+    });
+    const mixed = withTerms({
+        prelim: { gradeStatus: "finalized" },
+        midterm: { gradeStatus: "under_review" },
+        finals: { gradeStatus: "entering" },
+    });
+
+    it.each([
+        ["prelim", "final"],
+        ["midterm", "review"],
+        ["finals", "entering"],
+    ])("gives %s its own stage, and leaves the final grade so far", (term, stage) => {
+        expect(getSubjectTerm(mixed, term)).toMatchObject({
+            termStage: stage,
+            finalStage: "entering",
+            finalLabel: "Grade so far",
+        });
+    });
+
+    it("has no stage of its own for the term of a class with one period", () => {
+        const whole = withTerms(
+            { prelim: { gradeStatus: "finalized" } },
+            { gradingPeriods: "whole-course", gradeStatus: "finalized" },
+        );
+        expect(getSubjectTerm(whole, "prelim")).toMatchObject({
+            termStage: "entering",
+            finalStage: "final",
+        });
+    });
+});
+
 describe("getNewScores (T-JM-194)", () => {
     const NOW = new Date("2026-11-11T04:00:00Z");
     const scored = (id, officialScoredAt, officialScore = 18) => ({

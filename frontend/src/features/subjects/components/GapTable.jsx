@@ -51,20 +51,21 @@ function GapRow({ label, value, isTotal = false }) {
     );
 }
 
-// gap: from getGradeGap. words: the rows' labels. Nothing shows when the two
-// grades are the same.
-export function GapTable({ gap, words = WORDS }) {
+// gap: from getGradeGap. words: the rows' labels, any of them. Nothing shows
+// when the two grades are the same.
+export function GapTable({ gap, words }) {
+    const labels = { ...WORDS, ...words };
     const parts = PARTS.filter((key) => gap[key] !== 0);
     if (parts.length === 0) return null;
     return (
         <Table className="max-w-lg">
             <TableCaption className="sr-only">Where the difference comes from</TableCaption>
             <TableBody>
-                <GapRow label={words.own} value={formatGrade(gap.own)} isTotal />
+                <GapRow label={labels.own} value={formatGrade(gap.own)} isTotal />
                 {parts.map((key) => (
-                    <GapRow key={key} label={words[key]} value={formatPoints(gap[key])} />
+                    <GapRow key={key} label={labels[key]} value={formatPoints(gap[key])} />
                 ))}
-                <GapRow label={words.official} value={formatGrade(gap.official)} isTotal />
+                <GapRow label={labels.official} value={formatGrade(gap.official)} isTotal />
             </TableBody>
         </Table>
     );

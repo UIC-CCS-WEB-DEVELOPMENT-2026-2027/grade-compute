@@ -1,5 +1,6 @@
 // Characterization tests for sandbox.js (Target Grade Sandbox maths).
 import { describe, expect, it } from "vitest";
+import { makeOnePeriodEnrolments, makeTermsEnrolment } from "@/test/apiFixtures.js";
 import { makeMixedRecord, makeSeedDb, makeStandardRule, makeTask } from "@/test/fixtures.js";
 import {
     getCoursePlan,
@@ -699,5 +700,96 @@ describe("getCoursePlan", () => {
         expect(plan).toMatchObject({ status: "complete" });
         expect(plan.terms).toHaveLength(1);
         expect(plan.final).toBeCloseTo(80, 10);
+    });
+});
+
+describe("getCoursePlan with released terms", () => {
+    const TERMS = getClassTerms();
+    const nothing = { Labs: [], Exam: [] };
+    const planFor = (record, goal) => getCoursePlan(record, record.rule, goal, TERMS);
+    const required = (plan) => plan.terms.map((term) => term.required);
+
+    it("counts a released term as done with its official grade", () => {
+        const record = makeTermsEnrolment(undefined, { finals: nothing });
+        const plan = planFor(record, 88);
+        expect(plan.required).toBe(86);
+        expect(plan.terms.map((term) => term.done)).toEqual([true, true, false]);
+        expect(plan.terms[0].grade).toBeCloseTo(86.4);
+        expect(plan.terms[1].grade).toBeCloseTo(91.6);
+    });
+
+    it("ignores a released term's drafts, upcoming tasks and expected percentages", () => {
+        const midterm = {
+            Labs: [makeTask("m1", 100, 90), makeTask("m3", 100)],
+            Exam: [makeTask("m2", 100, 94)],
+        };
+        const record = makeTermsEnrolment(undefined, { midterm, finals: nothing });
+        record.targetGradeSandbox = {
+            terms: {
+                midterm: {
+                    draftScores: { m3: "100" },
+                    criteria: { Exam: { upcoming: 2, expected: 100 } },
+                },
+            },
+        };
+        const plan = planFor(record, 88);
+        expect(plan.required).toBe(86);
+        expect(plan.terms[1]).toMatchObject({ done: true, short: false });
+        expect(plan.terms[1].grade).toBeCloseTo(91.6);
+    });
+
+    it("leaves a released term without an official grade out of the average", () => {
+        const record = makeTermsEnrolment(
+            { prelim: "finalized", midterm: "finalized" },
+            { midterm: { Labs: [makeTask("m1", 100, null, 90)], Exam: [] }, finals: nothing },
+        );
+        const plan = planFor(record, 88);
+        expect(plan.required).toBe(89.6);
+        expect(plan.terms[1]).toMatchObject({ done: true, grade: null, required: null });
+    });
+
+    const stuck = { Labs: [makeTask("m1", 100, 0)], Exam: [makeTask("m2", 100)] };
+
+    it("works out what the open terms make up for from the official grade", () => {
+        const record = makeTermsEnrolment(
+            { prelim: "finalized" },
+            { midterm: stuck, finals: nothing },
+        );
+        const plan = planFor(record, 75);
+        expect(required(plan)).toEqual([null, 40, 98.6]);
+        expect(plan.terms.map((term) => term.short)).toEqual([false, true, false]);
+    });
+
+    it("counts two terms when a finalized one has no grade", () => {
+        const record = makeTermsEnrolment(
+            { prelim: "finalized" },
+            { prelim: nothing, midterm: stuck, finals: nothing },
+        );
+        expect(required(planFor(record, 65))).toEqual([null, 40, 90]);
+    });
+
+    it("has no final grade when every term is released without one", () => {
+        const record = makeTermsEnrolment(
+            { prelim: "finalized", midterm: "finalized", finals: "finalized" },
+            { prelim: nothing, midterm: nothing, finals: nothing },
+        );
+        expect(planFor(record, 75)).toMatchObject({ final: null, best: null });
+    });
+});
+
+describe("getCoursePlan in a one-period class", () => {
+    it.each([
+        ["entering", 88],
+        ["under_review", 86.4],
+    ])("finishes on its one term while %s", (status, grade) => {
+        for (const record of makeOnePeriodEnrolments(status)) {
+            const terms = getClassTerms("whole-course");
+            const plan = getCoursePlan(record, record.rule, 75, terms);
+            expect(plan).toMatchObject({ status: "complete", required: null });
+            expect(plan.final).toBeCloseTo(grade);
+            expect(plan.terms).toHaveLength(1);
+            expect(plan.terms[0]).toMatchObject({ key: "prelim", done: true });
+            expect(plan.terms[0].grade).toBeCloseTo(grade);
+        }
     });
 });

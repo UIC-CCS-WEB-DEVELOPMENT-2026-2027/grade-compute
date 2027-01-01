@@ -1,7 +1,8 @@
 <?php
 
-// The migration that copies each class's grade status to its terms (T-JM-209). The
-// class's columns are set with DB::table(), as the version before this one left them.
+// The migrations that copy each class's grade status to its terms (T-JM-209,
+// T-JM-210). The class's columns are set with DB::table(), as the version before
+// them left them.
 
 use App\Models\SchoolClass;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -9,10 +10,15 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
-beforeEach(function () {
-    $files = glob(database_path('migrations/*_copy_grade_statuses_to_terms.php'));
-    $this->migration = require $files[0];
-});
+/** The first copy and the second, each with the same cases. */
+dataset('copy migrations', ['copy_grade_statuses_to_terms', 'copy_grade_statuses_to_terms_again']);
+
+/** Runs one of them, found by its name after the date. */
+function copyStatuses(string $name): void
+{
+    $files = glob(database_path("migrations/*_{$name}.php"));
+    (require $files[0])->up();
+}
 
 const COPIED_DATES = [
     'released_at' => '2026-12-01 02:00:00',
@@ -37,53 +43,53 @@ function copiedRows(int $classId): array
         ->map(fn (object $row) => (array) $row)->all();
 }
 
-it("copies a class's status and dates to each term it shows", function () {
+it("copies a class's status and dates to each term it shows", function (string $name) {
     $columns = ['grade_status' => 'finalized', ...COPIED_DATES];
     $three = oldClass($columns);
     $one = oldClass([...$columns, 'grading_periods' => 'whole-course']);
 
-    $this->migration->up();
+    copyStatuses($name);
 
     $row = fn (string $term) => ['term' => $term, 'status' => 'finalized', ...COPIED_DATES];
     expect(copiedRows($three))->toEqual([$row('prelim'), $row('midterm'), $row('finals')])
         ->and(copiedRows($one))->toEqual([$row('prelim')]);
-});
+})->with('copy migrations');
 
-it("writes nothing for a class entering scores or a student's own subject", function () {
+it("writes nothing for a class entering scores or a student's own subject", function (string $name) {
     oldClass(['grade_status' => 'entering']);
     oldClass(['grade_status' => 'finalized'], SchoolClass::factory()->create());
 
-    $this->migration->up();
+    copyStatuses($name);
 
     expect(DB::table('class_term_grades')->count())->toBe(0);
-});
+})->with('copy migrations');
 
-it('changes nothing when it runs twice', function () {
+it('changes nothing when it runs twice', function (string $name) {
     oldClass(['grade_status' => 'under_review', ...COPIED_DATES, 'finalized_at' => null]);
-    $this->migration->up();
+    copyStatuses($name);
     $before = DB::table('class_term_grades')->orderBy('id')->get();
     $this->travel(1)->days();
 
-    $this->migration->up();
+    copyStatuses($name);
 
     expect(DB::table('class_term_grades')->orderBy('id')->get())->toEqual($before);
-});
+})->with('copy migrations');
 
-it("puts right the rows that don't add up to their class", function () {
+it("puts right the rows that don't add up to their class", function (string $name) {
     $id = oldClass(['grade_status' => 'finalized', ...COPIED_DATES]);
-    $this->migration->up();
+    copyStatuses($name);
     $ids = DB::table('class_term_grades')->orderBy('id')->pluck('id')->all();
     // As the old version's reopen leaves it.
     oldClass(['grade_status' => 'under_review', 'review_until' => null, 'finalized_at' => null], SchoolClass::find($id));
 
-    $this->migration->up();
+    copyStatuses($name);
 
     expect(array_column(copiedRows($id), 'status'))->toBe(['under_review', 'under_review', 'under_review'])
         ->and(array_column(copiedRows($id), 'finalized_at'))->toBe([null, null, null])
         ->and(DB::table('class_term_grades')->orderBy('id')->pluck('id')->all())->toBe($ids);
-});
+})->with('copy migrations');
 
-it('keeps the rows that add up to their class, mixed ones too', function () {
+it('keeps the rows that add up to their class, mixed ones too', function (string $name) {
     $id = oldClass(['grade_status' => 'under_review', 'released_at' => '2026-12-09 02:00:00']);
     foreach (['prelim' => 'finalized', 'midterm' => 'under_review', 'finals' => 'under_review'] as $term => $status) {
         DB::table('class_term_grades')->insert([
@@ -92,7 +98,7 @@ it('keeps the rows that add up to their class, mixed ones too', function () {
     }
     $before = DB::table('class_term_grades')->orderBy('id')->get();
 
-    $this->migration->up();
+    copyStatuses($name);
 
     expect(DB::table('class_term_grades')->orderBy('id')->get())->toEqual($before);
-});
+})->with('copy migrations');

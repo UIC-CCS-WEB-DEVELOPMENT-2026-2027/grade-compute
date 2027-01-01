@@ -5,20 +5,22 @@ import { MessageCircleQuestionMarkIcon, MessagesSquareIcon } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { AskAboutScoreDialog } from "@/features/term-records/components/AskAboutScoreDialog";
 import { QuestionDialog } from "@/features/term-records/components/QuestionDialog";
+import { getTermGrade } from "@/lib/gradeStatus";
 import { canAsk, describeStudentStatus, questionsAbout } from "@/lib/questions";
 
-// task: the teacher's ({ id, maxScore, studentReportedScore }). name: what its
-// row calls it. questions: the student's in this subject, once read.
-// onRefused(): the grades were finalized meanwhile. Nothing shows for a task of
-// the student's own, or in a subject without a teacher here.
-export function AskTeacher({ enrolment, task, name, questions, onRefused }) {
+// termKey: the task's term. task: the teacher's ({ id, maxScore,
+// studentReportedScore }). name: what its row calls it. questions: the
+// student's in this subject, once read. onRefused(): the grades were finalized
+// meanwhile. Nothing shows for a task of the student's own, or in a subject
+// without a teacher here.
+export function AskTeacher({ enrolment, termKey, task, name, questions, onRefused }) {
     const areaRef = useRef(null);
     const [dialog, setDialog] = useState(null);
-    const { isProfessorsClass, gradeStatus } = enrolment.class;
+    const { isProfessorsClass } = enrolment.class;
     if (!isProfessorsClass || task.isCustomTask) return null;
 
     const asked = questionsAbout(questions, task.id);
-    const isOpen = canAsk(asked, gradeStatus);
+    const isOpen = canAsk(asked, getTermGrade(enrolment, termKey).gradeStatus);
     if (!isOpen && asked.length === 0) return null;
     const dialogProps = {
         task,

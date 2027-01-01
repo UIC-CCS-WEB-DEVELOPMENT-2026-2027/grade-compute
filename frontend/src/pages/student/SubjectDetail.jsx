@@ -22,12 +22,14 @@ import { SubjectGradeHistory } from "@/features/history/components/SubjectGradeH
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
 import { AttendanceCard } from "@/features/subjects/components/AttendanceCard";
 import { ChangeRuleDialog } from "@/features/subjects/components/ChangeRuleDialog";
+import { CourseGradeCard } from "@/features/subjects/components/CourseGradeCard";
 import { FinalGradeSummary } from "@/features/subjects/components/FinalGradeSummary";
 import { GradeReviewPanel } from "@/features/subjects/components/GradeReviewPanel";
 import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHistory";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
 import { formatGrade, getSpaceSplitInitials } from "@/lib/format";
+import { getTermStages } from "@/lib/gradeStatus";
 import { cn } from "@/lib/utils";
 import { formatAcademicYear, getSemesterName } from "@/services/semesters";
 
@@ -116,6 +118,11 @@ export function SubjectDetail() {
         );
     }
 
+    // With one period nothing names the term or says its status on the tab.
+    const hasTerms = terms.length > 1;
+    const termLabel = hasTerms ? term : null;
+    const stages = getTermStages(enrolment, terms);
+
     return (
         <PageShell>
             <audio ref={celebrationAudioRef} src={congratulationAudio} preload="auto" />
@@ -123,6 +130,7 @@ export function SubjectDetail() {
             <TermNavigation
                 termKey={termKey}
                 terms={terms}
+                stages={stages}
                 onTermChange={setTermKey}
                 note="Official scores and draft notes are separate for each term."
             />
@@ -186,11 +194,21 @@ export function SubjectDetail() {
                     </Alert>
                 )}
 
-                {/* The grade summary: the final grade once it's released (F27). */}
+                {/* The grade summary: the official grade once it's released (F27). */}
                 {isReleased ? (
                     <>
-                        <FinalGradeSummary enrolment={enrolment} terms={terms} />
-                        <GradeReviewPanel enrolment={enrolment} />
+                        <FinalGradeSummary
+                            enrolment={enrolment}
+                            termKey={termKey}
+                            termLabel={termLabel}
+                        />
+                        {/* Each term's review is folded on its own. */}
+                        <GradeReviewPanel
+                            key={termKey}
+                            enrolment={enrolment}
+                            termKey={termKey}
+                            termLabel={termLabel}
+                        />
                     </>
                 ) : (
                     <Card className="@container gap-5">
@@ -297,6 +315,8 @@ export function SubjectDetail() {
                         </div>
                     </Card>
                 )}
+
+                <CourseGradeCard enrolment={enrolment} terms={terms} />
             </section>
 
             {/* Current Term Records */}
@@ -306,6 +326,7 @@ export function SubjectDetail() {
                 onRefused={handleRefused}
                 termKey={termKey}
                 term={term}
+                termLabel={termLabel}
             />
 
             <SubjectGradeHistory enrolment={enrolment} termKey={termKey} />

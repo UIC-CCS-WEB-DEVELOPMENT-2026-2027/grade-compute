@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import { makeApiEnrolments } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
+import { useTermPlanSaver } from "../hooks/useTermPlanSaver";
 import { TargetGradeSandbox } from "./TargetGradeSandbox";
 
 setupBrowserTests();
@@ -16,6 +17,7 @@ setupBrowserTests();
 const page = {};
 function Harness({ initial, termKey }) {
     const [enrolment, setEnrolment] = useState(initial);
+    const saver = useTermPlanSaver(initial.id);
     useEffect(() => {
         page.enrolment = enrolment;
     }, [enrolment]);
@@ -23,6 +25,7 @@ function Harness({ initial, termKey }) {
         <TargetGradeSandbox
             enrolment={enrolment}
             onEnrolmentChange={setEnrolment}
+            saver={saver}
             termKey={termKey}
         />
     );

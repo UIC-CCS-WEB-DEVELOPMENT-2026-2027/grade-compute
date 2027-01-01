@@ -25,7 +25,8 @@
 // Draft scores are "what if" scores for tasks already added. They are used
 // only inside the sandbox (withDraftScores) and never change the task's
 // real studentReportedScore.
-import { calculateUnofficialGrade, toTaskList } from "./grades.js";
+import { calculateOfficialGrade, calculateUnofficialGrade, toTaskList } from "./grades.js";
+import { showsExpected } from "./gradeStatus.js";
 import { clamp, toNumber } from "./number.js";
 import { getRuleLeaves, TOTAL_SHARE } from "./rules.js";
 import {
@@ -362,7 +363,9 @@ function shareBetween(open, sum) {
 // The plan for the whole course: what the open terms need for a final grade
 // of `goal` (T-JM-193). terms: the class's own, from getClassTerms.
 // Each term has its sandbox plan, as the student has set it, drafts included.
-// It is done when nothing in that plan is left to score, and open otherwise.
+// It is done when nothing in that plan is left to score, and open otherwise. A
+// released term is done with its official grade, whatever its plan says; one
+// without an official grade is left out of the average.
 // Returns {
 //   goal, status,
 //   required,  the average for the open terms that aren't short, or null when
@@ -371,9 +374,10 @@ function shareBetween(open, sum) {
 //   best,      the highest final grade still possible
 //   terms: [{ key, label, done, grade, best, short, required }]
 // }
-// A term's grade is its projected one when done, otherwise the one so far
-// (null without scores). short: an open term that can't reach the average. It
-// needs its best instead, and the average is worked out again for the others.
+// A term's grade is its official one once released, its projected one when
+// done, otherwise the one so far (null without scores). short: an open term
+// that can't reach the average. It needs its best instead, and the average is
+// worked out again for the others.
 // A term's required is what it needs itself, or null.
 // status:
 //   "complete"   - every term is done
@@ -383,6 +387,10 @@ function shareBetween(open, sum) {
 export function getCoursePlan(studentRecord, rule, goal, terms) {
     const settings = getRuleSettings(rule);
     const planned = terms.map(({ key, label }) => {
+        if (!showsExpected(studentRecord, key)) {
+            const grade = calculateOfficialGrade(studentRecord, key, rule);
+            return { key, label, done: true, grade, best: grade, worst: grade };
+        }
         const record = withDraftScores(studentRecord, key);
         const plan = getSandboxPlan(record, rule, key);
         const done = plan.status === "complete";
@@ -401,9 +409,12 @@ export function getCoursePlan(studentRecord, rule, goal, terms) {
         };
     });
 
-    const sum = (pick) => planned.reduce((total, term) => total + pick(term), 0);
-    const bestMean = sum((term) => term.best) / terms.length;
-    const worstMean = sum((term) => term.worst) / terms.length;
+    // Only a released term can be done without a grade.
+    const counted = planned.filter((term) => !term.done || term.grade !== null);
+    const sum = (pick) => counted.reduce((total, term) => total + pick(term), 0);
+    const bestMean = sum((term) => term.best) / counted.length;
+    const worstMean = sum((term) => term.worst) / counted.length;
+    const finish = (mean) => (counted.length ? finishFinalGrade(settings, mean) : null);
     const open = planned.filter((term) => !term.done);
     const doneSum = sum((term) => (term.done ? term.grade : 0));
     // The lowest mean that finishes at the goal. A conversion table is for
@@ -415,15 +426,15 @@ export function getCoursePlan(studentRecord, rule, goal, terms) {
     else if (worstMean >= neededMean - TOLERANCE) status = "reached";
     else if (bestMean < neededMean - TOLERANCE) status = "impossible";
     const share =
-        status === "required" ? shareBetween(open, terms.length * neededMean - doneSum) : null;
+        status === "required" ? shareBetween(open, counted.length * neededMean - doneSum) : null;
     const required = share && Math.min(100, roundUp2(share.average));
 
     return {
         goal,
         status,
         required,
-        final: status === "complete" ? finishFinalGrade(settings, bestMean) : null,
-        best: finishFinalGrade(settings, bestMean),
+        final: status === "complete" ? finish(bestMean) : null,
+        best: finish(bestMean),
         terms: planned.map(({ key, label, done, grade, best }) => {
             const short = share?.short.has(key) ?? false;
             const needed = short ? roundDown2(best) : required;
