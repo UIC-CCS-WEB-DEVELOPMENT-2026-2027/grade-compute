@@ -249,6 +249,30 @@ describe("findClassRecord", () => {
         expect(parts.map(({ grade }) => grade.column)).toEqual([4, 7]);
     });
 
+    it("finds one student under the labels a class record has, and not without them", () => {
+        const rowsFor = (names, items) => [
+            [names, "Quiz 1", "Quiz 2", "Exam", "Grade"],
+            [items, 10, 20, 60],
+            ["Abad, Andrea", 6, 12, 30, "=(B3/B2+C3/C2)/2*50+D3/D2*50"],
+        ];
+        const [part] = findIn([
+            { name: "Midterm", rows: rowsFor("Name", "Number of items") },
+        ]).parts;
+        expect(part.students).toEqual([{ row: 3, name: "Abad, Andrea" }]);
+        expect(part.tasks.map(({ title, items }) => [title, items])).toEqual([
+            ["Quiz 1", 10],
+            ["Quiz 2", 20],
+            ["Exam", 60],
+        ]);
+        expect(part.unsure).toEqual([]);
+        for (const labels of [
+            ["Name", null],
+            ["Product", "Number of items"],
+        ]) {
+            expect(findIn([{ name: "Midterm", rows: rowsFor(...labels) }]).parts).toEqual([]);
+        }
+    });
+
     it("finds no class record in a form, a list of names or an empty sheet", () => {
         expect(findIn([{ name: "Empty", rows: [] }])).toMatchObject({
             parts: [],

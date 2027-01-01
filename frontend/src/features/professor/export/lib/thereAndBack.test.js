@@ -7,7 +7,7 @@ import { checkGrades } from "@/features/professor/import/lib/checkGrades";
 import { isSameAsClass } from "@/features/professor/import/lib/describeMatch";
 import { matchFile } from "@/features/professor/import/lib/matchFile";
 import { readRecords } from "@/features/professor/import/lib/readRecords";
-import { EMPTY_EDITS, getRecordTasks } from "@/features/professor/lib/record";
+import { EMPTY_EDITS, getRecordTasks, getSavedCells } from "@/features/professor/lib/record";
 import { getSavedMarks, getStudentAttendance } from "@/features/professor/lib/recordAttendance";
 import { getRuleLeaves } from "@/lib/rules";
 import { readWorkbook } from "@/lib/spreadsheet/readWorkbook";
@@ -114,6 +114,20 @@ describe("a downloaded class record, imported again", () => {
                 expect(term.compared).toBeGreaterThan(10);
                 expect(term.same).toBe(term.compared);
             }
+        }
+    });
+
+    it("is read with one student in the class, with scores or without", async () => {
+        const saved = makeExportClass({ count: 2, names: ["Cruz, Ana", "Reyes, Ben"] });
+        for (const student of saved.roster) {
+            const { match, classData } = await bringBack({
+                ...saved,
+                roster: [student],
+                savedCells: getSavedCells([student]),
+            });
+            expect(match.students.map(({ state }) => state)).toEqual(["matched"]);
+            expect(match.conflicts).toEqual([]);
+            expect(isSameAsClass(match, classData)).toBe(true);
         }
     });
 

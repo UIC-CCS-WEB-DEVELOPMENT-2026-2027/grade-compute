@@ -10,7 +10,7 @@ const ITEMS =
     /\b(?:number|no\.?|#|total)\s*(?:of\s*)?items?\b|\bhighest\s+possible\b|\bperfect\s+scores?\b|\bmax(?:imum|\.)?\b|\btotal\s+(?:points?|scores?)\b|\bpossible\s+(?:points?|scores?)\b|^(?:hps|items|points|over|out\s+of)\b/i;
 const GROUP_LINE = /^(?:males?|females?|boys?|girls?|men|women|lalaki|babae)[\s:]*$/i;
 const FOOTER =
-    /^(?:(?:class\s+)?(?:average|mean|total)|highest|lowest|passed|failed|passing|passers|no\.?\s+of|number\s+of|prepared|checked|noted|approved|submitted|legend|notes?|remarks|mps|standard\s+deviation|percentage|rate|attainment|signature|nothing\s+follows)\b/i;
+    /^(?:(?:class\s+)?(?:average|mean|total)|highest|lowest|passed|failed|passing|passers|pass\s+rate|no\.?\s+of|number\s+of|prepared|checked|noted|approved|submitted|legend|notes?|remarks|mps|standard\s+deviation|percentage|rate|attainment|signature|nothing\s+follows)\b/i;
 const ATTENDANCE = /\battendance\b|\babsen(?:ces?|ts?)\b/i;
 const NOT_A_DAY = /\b(?:no\.?|number|total|remarks?|count|status)\b/i;
 const GRADE = /\b(?:grades?|ratings?|gwa|grado)\b|^(?:final\s+)?average$/i;
