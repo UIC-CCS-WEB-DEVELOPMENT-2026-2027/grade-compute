@@ -50,6 +50,7 @@ import { RecordGrid } from "@/features/professor/components/RecordGrid";
 import { RecordImportQuestion } from "@/features/professor/components/RecordImportQuestion";
 import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
 import { RecordSummary } from "@/features/professor/components/RecordSummary";
+import { DownloadDialog } from "@/features/professor/export/components/DownloadDialog";
 import { useColumnWidths } from "@/features/professor/hooks/useColumnWidths";
 import { useFindStudent } from "@/features/professor/hooks/useFindStudent";
 import { useRecordImport } from "@/features/professor/hooks/useRecordImport";
@@ -509,6 +510,8 @@ function LoadedRecord({
     );
     const isLeavingPage = blocker.state === "blocked";
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
+    // Download as Excel (§12) is open.
+    const [isDownloading, setIsDownloading] = useState(false);
     const canImport = !readOnly && terms.some(({ key }) => !closedTerms.includes(key));
     const reviewTerms = useMemo(() => getReviewTerms(schoolClass), [schoolClass]);
 
@@ -1796,6 +1799,7 @@ function LoadedRecord({
         fitColumn,
         toggleFullScreen: () => onFullScreenChange(!fullScreen),
         startImport,
+        startDownload: () => setIsDownloading(true),
         openPart: (part) => {
             if (cellEdit) commitEdit(null);
             onOpenPart(part);
@@ -1936,6 +1940,7 @@ function LoadedRecord({
                         onRedo={act.redo}
                         onItemsRow={act.placeItemsRow}
                         onImport={canImport ? act.startImport : null}
+                        onDownload={act.startDownload}
                     />
                     {canImport && !recordTasks.length && (
                         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2">
@@ -2143,6 +2148,26 @@ function LoadedRecord({
                 onDeleteTask={act.deleteTask}
                 onDeleteSession={act.deleteSession}
             />
+            {isDownloading && (
+                <DownloadDialog
+                    saved={{
+                        schoolClass,
+                        tasks: classTasks,
+                        roster,
+                        savedCells,
+                        sessions: savedSessions,
+                        savedMarks,
+                    }}
+                    term={isTerm && terms.length > 1 ? { key: sheet, label: termLabel } : null}
+                    itemsBelow={itemsRow === "below"}
+                    changeCount={changeCount}
+                    canSave={!readOnly}
+                    onSave={act.save}
+                    onDone={(name) => setStatus(`Downloaded ${name}.`)}
+                    onClose={() => setIsDownloading(false)}
+                    finalFocus={() => sheetTarget(sheetRef.current, barRef.current) ?? true}
+                />
+            )}
             {importing.isAsking && (
                 <RecordImportQuestion
                     changeCount={changeCount}

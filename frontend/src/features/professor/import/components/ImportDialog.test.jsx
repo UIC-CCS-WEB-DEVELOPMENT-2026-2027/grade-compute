@@ -177,7 +177,7 @@ describe("what was found", () => {
             scores: { "901:1": 9, "901:2": 18, "901:3": 45, "902:1": 8, "902:2": 15, "902:3": 40 },
         });
         await choose(makeFile(sheet()));
-        expect(screen.getByText("There is nothing new to import from this file.")).toBeTruthy();
+        expect(screen.getByText("Nothing to import: this file matches your class.")).toBeTruthy();
         expect(screen.getByRole("button", { name: PUT_IN }).disabled).toBe(true);
     });
 

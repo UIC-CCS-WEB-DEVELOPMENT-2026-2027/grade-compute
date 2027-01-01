@@ -104,7 +104,8 @@ export function getStudentCells(sheet) {
 const sessionLabel = (session) =>
     session.heldOn ? formatSessionDate(session.heldOn) : "the new session";
 
-function computedHeading(column, termLabel) {
+// A computed column's heading. termLabel: "Prelim".
+export function computedHeading(column, termLabel) {
     if (column.kind === "term") return `${termLabel} grade`;
     if (column.kind === "scale") return "Scale";
     if (column.kind === "descriptor") return "Descriptor";

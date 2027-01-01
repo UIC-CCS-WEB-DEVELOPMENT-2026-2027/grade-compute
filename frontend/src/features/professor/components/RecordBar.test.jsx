@@ -75,6 +75,7 @@ describe("RecordBar", () => {
             "Fill down",
             "Fill right",
             "Select to here",
+            "Download as Excel",
             "Discard changes",
             "Redo",
         ]);
@@ -108,13 +109,18 @@ describe("RecordBar", () => {
             "Keyboard shortcuts",
             "Full screen",
         ]);
-        expect(await openMore()).toEqual(["Find a student", "Copy", "Select to here"]);
+        expect(await openMore()).toEqual([
+            "Find a student",
+            "Copy",
+            "Select to here",
+            "Download as Excel",
+        ]);
     });
 
-    it("has no cell and no cell tools on the Summary sheet, but what a phone's row leaves out", async () => {
+    it("has no cell and no cell tools on the Summary sheet, but the download and what a phone's row leaves out", async () => {
         renderBar({ cell: null, cellTools: null });
         expect(screen.queryByRole("textbox")).toBeNull();
-        expect(await openMore()).toEqual(["Discard changes", "Redo"]);
+        expect(await openMore()).toEqual(["Download as Excel", "Discard changes", "Redo"]);
         expect(screen.queryByRole("menuitemradio")).toBeNull();
     });
 

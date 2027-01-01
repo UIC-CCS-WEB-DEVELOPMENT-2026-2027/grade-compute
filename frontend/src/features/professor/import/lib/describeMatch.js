@@ -1,6 +1,6 @@
 // What an import found, in the words of its first screen
 // (spec/roles/professor.md §12, "Check what was found"). Pure functions.
-import { plural } from "@/features/professor/lib/record";
+import { cellKey, plural } from "@/features/professor/lib/record";
 import { formatList } from "@/lib/format";
 import { describePath } from "./matchTasks";
 
@@ -176,6 +176,30 @@ export function describeScores(match, { roster }) {
             ]) || "None to import",
         lists: lists.filter(({ items }) => items.length),
     };
+}
+
+// Whether the file has just what the class has, as one that was downloaded and not
+// changed does. It hasn't when a sheet isn't imported, or when a score is only in
+// the class. savedCells: the record's.
+export function isSameAsClass({ parts, students, nameless, cells }, savedCells) {
+    const isSameTask = ({ state, maxScore, savedMaxScore }) =>
+        state === "blank" || (state === "existing" && maxScore === savedMaxScore);
+    const hasSame =
+        parts.every(({ state, tasks = [] }) => state === "ready" && tasks.every(isSameTask)) &&
+        students.every(({ state }) => state === "matched") &&
+        cells.every(({ state }) => state === "same") &&
+        !nameless.length;
+    if (!hasSame) return false;
+    const isSaved = (entry, { ref }) =>
+        (savedCells[cellKey(entry.id, ref)]?.saved ?? null) !== null;
+    const saved = parts.flatMap(({ id, tasks }) =>
+        students
+            .filter(({ rows }) => id in rows)
+            .flatMap(({ entry }) =>
+                tasks.filter((task) => task.ref !== null && isSaved(entry, task)),
+            ),
+    );
+    return saved.length === cells.length;
 }
 
 // "10 conflicts need your choice: 2 students and 8 scores."

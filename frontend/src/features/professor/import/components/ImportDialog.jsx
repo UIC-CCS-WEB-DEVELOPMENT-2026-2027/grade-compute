@@ -29,7 +29,11 @@ import { useClassImport } from "@/features/professor/import/hooks/useClassImport
 import { useRuleFromImport } from "@/features/professor/import/hooks/useRuleFromImport";
 import { MAX_TASKS } from "@/features/professor/import/lib/buildImport";
 import { getWaiting } from "@/features/professor/import/lib/conflicts";
-import { describeResult, describeWaiting } from "@/features/professor/import/lib/describeMatch";
+import {
+    describeResult,
+    describeWaiting,
+    isSameAsClass,
+} from "@/features/professor/import/lib/describeMatch";
 import { getScoreFacts } from "@/features/professor/import/lib/scoreFacts";
 import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { plural } from "@/features/professor/lib/record";
@@ -45,7 +49,7 @@ const TITLES = {
 const NONE = [];
 
 // Why nothing can go in yet, or "".
-function findBlock({ match, result, waiting }) {
+function findBlock({ match, result, waiting, classData }) {
     const { newTasks, changedTasks, scores } = result.counts;
     if (match.parts.some(({ state }) => state === "unclear")) {
         return "Choose a term for each sheet, or Don't import.";
@@ -54,7 +58,9 @@ function findBlock({ match, result, waiting }) {
         return `One import can add up to ${MAX_TASKS} tasks. Import one term at a time.`;
     }
     if (!waiting && !newTasks && !changedTasks && !scores) {
-        return "There is nothing new to import from this file.";
+        return isSameAsClass(match, classData.savedCells)
+            ? "Nothing to import: this file matches your class."
+            : "There is nothing new to import from this file.";
     }
     return "";
 }
