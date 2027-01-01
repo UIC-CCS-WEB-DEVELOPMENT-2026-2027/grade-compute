@@ -6,8 +6,9 @@ import { api, notifyDataChanged } from "@/services/api";
 // { kind, at, enrolmentId, subjectCode, gradingPeriods, term, tasks: [{ id,
 // title, score, maxScore }], from, to }. kind: "new_scores", "changed_score" (from
 // and to), "released", "finalized" (with courseFinal: whether the final grade is
-// final with it), "reopened" or "answered". term is null for a move of the whole
-// class. unseen: how many came since the student last opened the bell.
+// final with it), "reopened" or "answered". The moves of a class's grades have
+// their changeId. term is null for a move of the whole class. unseen: how many
+// came since the student last opened the bell.
 export async function fetchUpdates({ signal } = {}) {
     const response = await api.get("/updates", { signal });
     return response.data.data;

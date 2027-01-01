@@ -1,16 +1,19 @@
 // The header's bell for a student (F13, T-2): a dot while there are updates they
 // haven't seen on any device, and all of Recent Updates (F2a) when it opens,
-// which counts them as seen.
+// which counts them as seen. Every student page has it, so it also moves the
+// targets that follow the goal for a course (useTargetMoves).
 import { useEffect, useRef, useState } from "react";
 import { BellIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { markUpdatesSeen } from "@/services/updates";
+import { useTargetMoves } from "../hooks/useTargetMoves";
 import { useUpdates } from "../hooks/useUpdates";
 import { UpdateFeed } from "./UpdateFeed";
 
 export function UpdatesBell() {
     const read = useUpdates();
+    useTargetMoves(read.data?.updates);
     const unseen = read.data?.unseen ?? 0;
     const [isOpen, setIsOpen] = useState(false);
     // An update's subject takes the focus itself, so the bell doesn't take it back.
