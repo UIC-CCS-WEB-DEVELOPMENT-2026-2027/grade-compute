@@ -19,6 +19,10 @@ export default defineConfig({
     workers: 1,
     fullyParallel: false,
     retries: process.env.CI ? 1 : 0,
+    // Twice Playwright's own: the API that `artisan serve` runs is slow on a
+    // developer's computer, where the longest flows come close to its 30 seconds.
+    timeout: 60_000,
+    expect: { timeout: 10_000 },
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
     use: {
         baseURL: `http://localhost:${APP_PORT}`,

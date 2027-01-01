@@ -196,10 +196,15 @@ test("the menu beside the name opens Settings and Help, and logs out", async ({ 
         await page.getByRole("menuitem", { name }).click();
     };
 
+    // Each page has its own header, so its menu is there once its title is.
+    const title = page.getByRole("heading", { level: 1 });
+
     await choose("Settings");
     await expect(page).toHaveURL(/\/settings$/);
+    await expect(title).toHaveText("Settings");
     await choose("Help");
     await expect(page).toHaveURL(/\/help$/);
+    await expect(title).toHaveText("Help");
     await choose("Log out");
     await expect(page.getByRole("button", { name: "Log In" })).toBeVisible();
 });
