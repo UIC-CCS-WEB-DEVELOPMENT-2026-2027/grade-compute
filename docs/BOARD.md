@@ -72,6 +72,16 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: owner request, 2026-12-03, following the owner's changelog format guide (Keep a Changelog with a summary line per version, Semantic Versioning, older versions collapsed). Versions numbered after the fact: 0.0.1 to 0.0.3 the first build of the front end (2026-10-05 to 2026-10-27, owner request), 0.1.0 the clean-up (PR #118), 0.1.1 its follow-ups (PR #119), 1.0.0 the back end and going live, 1.1.0 the role workspaces, 1.2.0 the class record. One task for the repo changelog and the page (owner decision). Needs a new F entry in `spec/features.md`
 - Done when: `CHANGELOG.md` lists every version newest first, each with its date, a **Summary:** line, the fixed categories (Added, Changed, Deprecated, Removed, Fixed, Security, only those used) and PR links, with every version but the newest in `<details>`; `README.md` has a Changelog section with the latest version and a link to `CHANGELOG.md`; a public `/changelog` page, open without signing in and without the sidebar, lists the same versions in words for users (no PR numbers or task codes), the newest open and the older ones collapsed, with a way back to the signed-in user's landing page or the login page; the page footer and the login page link to it; Vitest covers the page and its links; the page is checked at 375, 768, 1024 and 1440; `spec/features.md` describes it, through the protocol
 
+### T-JM-216 · Simple view: the bell doesn't cover the greeting on a tablet
+
+- State: todo
+- Areas: layout (`frontend/src/components/layout/Header.jsx` and its test); docs/BEHAVIOUR_CHECKLIST.md
+- Spec: none, and no spec text change (F13, F29). Owner request, 2027-01-01. Found in T-2, and there before it: at 768 wide Simple view's menu stays open, so the header is narrow. "Welcome back, <first name>!" wraps onto three lines, and a longer first name runs under the bell
+- Done when:
+  - from 768 to 1023 wide in Simple view, with a long first name, the whole greeting can be read, and the bell, the initials, the name and the menu don't touch it; the same in Standard, and with Easier reading on
+  - the page has no sideways scroll, and the header looks as before at 375, 1024 and 1440
+  - lint, format check, build, tests and the end-to-end tests pass
+
 ## subjects
 
 ### T-4 · Semesters: real semester on Subject Detail, no dependence on today's date
@@ -1898,6 +1908,26 @@ owner makes its decisions during implementation.
 - Areas: subjects (`frontend/src/features/subjects/components/ClassInvitations.test.jsx`). Test only: the app doesn't change
 - Spec: none; owner request, 2026-12-30. "says who invited the student to which class, and joins after a review" sometimes fails when the CPU is busy: it reads which element has the focus before it waits for "You joined Data Structures." to appear
 - Done when: the test waits for the message first and then for the focus on it; no other test reads the focus before a wait; the full `npm test` passes three runs in a row
+
+### T-JM-215 · What's new and QA tasks for Recent Updates and the course goal
+
+- State: todo
+- Areas: the changelog (`CHANGELOG.md`, README.md, `frontend/src/features/changelog/`, the version in `frontend/package.json` and `frontend/package-lock.json`, LOCK-deps); docs/qa/
+- Spec: none, and no app behaviour change (F26, F2a, F9, F13; `docs/qa/WRITING_TASKS.md`). Owner request, 2027-01-01. T-1 with T-2 (PR #404) and T-JM-214 (PR #405) are live, but neither list mentions them
+- Done when:
+  - `CHANGELOG.md`, README.md and the What's new page have a new version with Recent Updates, the bell, the menu beside the name, and the saved course goal with the targets that follow it; the page says it in words for users
+  - `docs/qa/TASKS.md` has new tasks after QA-72, with no task renumbered: a new score and a final term in the bell and on the Dashboard, a target that follows the goal when a term becomes final, and the question about a target the student typed
+  - the older tasks that show the Dashboard, the sandbox or a term's grades (such as QA-13, QA-18, QA-44 and QA-55) expect what these screens show now; `docs/qa/COVERAGE.md` covers F2a, F9 and F13, and the QA tests pass
+  - after the merge, the owner loads the list on the test site (`qa:tasks-load`)
+
+### T-JM-217 · More time to spare in the fast typing end-to-end test
+
+- State: todo
+- Areas: tooling (`frontend/e2e/professor.spec.js`). Test only: the app doesn't change
+- Spec: none. Owner request, 2027-01-01. Found in T-JM-214: "scores typed fast down a column land in the right cells" (a class of 60) takes about 25 seconds of its 30-second limit on a quiet computer, and went past it once while other tests ran
+- Done when:
+  - the test still types 100 scores with 20 ms between keys and checks every cell, and has clear room to spare: it takes about half its limit, by checking the cells faster, or it gets a longer limit of its own
+  - it passes three runs in a row, also while another test run keeps the computer busy, and CI passes
 
 ## redesign
 
