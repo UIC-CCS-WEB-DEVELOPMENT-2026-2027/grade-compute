@@ -113,6 +113,14 @@ describe("readWorkbook", () => {
         expect(await getProblem(makeXlsx(xml))).toBe("damaged");
     });
 
+    // Reading it letter by letter from each letter took minutes.
+    it("isn't held up by a tag with one very long word", async () => {
+        const xml = sheetData("").replace("<row", `<row ${"a".repeat(1_000_000)}`);
+        const start = performance.now();
+        expect(await getProblem(makeXlsx(xml))).toBeNull();
+        expect(performance.now() - start).toBeLessThan(3000);
+    });
+
     it("stops unpacking a small file that swells", async () => {
         const swelling = makeXlsx(sheetData("") + " ".repeat(60 * 1024 * 1024));
         expect(swelling.length).toBeLessThan(MAX_FILE_BYTES);
