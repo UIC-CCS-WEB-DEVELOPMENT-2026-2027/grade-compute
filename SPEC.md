@@ -128,9 +128,9 @@ the student's own choice at any school level; a class never turns it on.
 - **Semesters:** built (T-4, T-JM-6). Each class stores its semester and academic year, Subject
   Detail shows it (AUDIT B7), and the server works out the current semester in Manila time
   (AUDIT B12).
-- **Features the UI already points to:** a real "Recent Updates" feed, and the header bell and
-  profile menu (AUDIT B13). Not built yet (T-1, T-2). The CSV export (T-3) isn't built either; Help
-  no longer mentions it (F30).
+- **Features the UI already points to:** the "Recent Updates" feed, and the header's bell and
+  profile menu (AUDIT B13), are built (T-1, T-2; F2a, F13). The CSV export (T-3) isn't; Help no
+  longer mentions it (F30).
 - **Gauge enhancements (F17):** details to be decided then (T-14).
 
 ## 3. Features
@@ -557,3 +557,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2026-12-31:** F2, F3, F5, F7 to F9, F12, F27 to F29, §10 D3, `spec/grading-rules.md` §4 and `spec/roles/parent.md` §3 and §4: a released term counts official scores only, the grade review is about one term, and a parent sees each term's status (T-JM-210, owner approved).
 - **2026-12-31:** §2 and `spec/roles/professor.md` §7, §8, §10, §11, §15 and §16: a professor releases, finalizes and reopens each term, and the final grade is final once every term is (T-JM-211, owner approved).
 - **2027-01-01:** `spec/roles/professor.md` §15: under a rule that counts empty tasks as 0, releasing a term with no official score lists its missing scores (T-JM-211, owner approved).
+- **2027-01-01:** F2a, F13, F23, §2, `spec/api.md` §5.3 and §6, and `spec/data-model.md` §5: Recent Updates shows what happened in the student's classes, the bell opens it, and the menu beside the name works (T-1 and T-2, owner approved).

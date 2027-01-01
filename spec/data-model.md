@@ -69,6 +69,7 @@ The tables are built (T-JM-3), and the React app reads and writes them through t
 | `grade_notifications` | boolean | A parent's switch for the weekly email (F14) |
 | `grades_emailed_at` | timestamp, null | The parent's last weekly email |
 | `display_preferences` | json, null | F21's choices, for example `{"reading": "easier"}`, and Simple view, `{"view": "simple"}` (F29). Null or a missing key means the default (off). One column for every display option, so a later option needs no migration |
+| `updates_seen_at` | timestamp, null | When the student last opened Recent Updates (F2a). Null means never |
 | timestamps | | |
 
 **`computation_rules`**

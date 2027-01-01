@@ -10,6 +10,7 @@ import {
     UNREADABLE_CRITERIA,
     inOnePeriod,
     makeApiEnrolments,
+    makeUpdate,
     studentRoutes,
     withCriteria,
     withGradeStatus,
@@ -231,13 +232,54 @@ describe("the grade history chart", () => {
     });
 });
 
-describe("Recent Updates", () => {
-    it("shows that there are no updates yet instead of sample ones", () => {
+describe("Recent Updates (F2a)", () => {
+    const section = () => screen.findByRole("region", { name: "Recent Updates" });
+    const withUpdates = (answer) => ({ ...studentRoutes(), "GET /updates": answer });
+
+    it("says so when there are none", async () => {
         renderPage();
 
-        expect(screen.getByText("No updates yet")).toBeTruthy();
-        expect(screen.getByText("Your professors' posted grades will show here.")).toBeTruthy();
-        expect(screen.queryByText(/posted an official grade/)).toBeNull();
+        expect(await within(await section()).findByText("No updates yet")).toBeTruthy();
+        expect(
+            screen.getByText("New scores and final grades from your professors show here."),
+        ).toBeTruthy();
+    });
+
+    it("shows the newest five, each with its subject's page", async () => {
+        const updates = Array.from({ length: 6 }, (_, index) =>
+            makeUpdate({ tasks: [{ id: index, title: `Quiz ${index}`, score: 18, maxScore: 20 }] }),
+        );
+        renderPage(withUpdates(() => ({ data: { updates, unseen: 6 } })));
+
+        const links = await within(await section()).findAllByRole("link");
+        expect(links).toHaveLength(5);
+        expect(links[0].textContent).toContain("New score in IT101: Quiz 0, 18 out of 20.");
+        expect(links[0].getAttribute("href")).toBe("/student/subject/101?term=midterm&task=0");
+    });
+
+    it("leaves them new: only the bell counts them as seen", async () => {
+        const server = renderPage(
+            withUpdates(() => ({ data: { updates: [makeUpdate()], unseen: 1 } })),
+        );
+        await within(await section()).findByRole("link");
+
+        expect(screen.getByRole("button", { name: "Recent Updates, 1 new" })).toBeTruthy();
+        expect(server.callsTo("POST", "/updates/seen")).toHaveLength(0);
+    });
+
+    it("offers Try again when they couldn't be loaded", async () => {
+        let fail = true;
+        renderPage(
+            withUpdates(() =>
+                fail ? NETWORK_ERROR : { data: { updates: [makeUpdate()], unseen: 0 } },
+            ),
+        );
+        const updates = await section();
+        expect(await within(updates).findByText("Your updates couldn't be loaded")).toBeTruthy();
+
+        fail = false;
+        fireEvent.click(within(updates).getByRole("button", { name: "Try again" }));
+        expect(await within(updates).findByRole("link")).toBeTruthy();
     });
 });
 

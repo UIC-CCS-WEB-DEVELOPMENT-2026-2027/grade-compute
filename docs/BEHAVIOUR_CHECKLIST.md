@@ -84,7 +84,9 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | B8 | Click Target Grade Sandbox | The subject picker lists each subject. Choosing one opens its sandbox. On a subject's page, that subject is marked "Viewing now" |
 | B9 | Sandbox picker with no subjects (a new student) | "No subjects yet", "Add a subject to plan its target grade here.", and Add subject, which opens the add form on My Subjects |
 | B10 | Click Logout | Goes to `/` and signs out. Opening `/student/dashboard` then sends you to `/` |
-| B11 | Header bell and profile chevron | Nothing happens (B13, T-2) |
+| B11 | As a student whose professor just gave a score or released a term, look at the header's bell, then click it | A dot on the bell ("Recent Updates, 1 new" for screen readers). It opens all of Recent Updates, the dot goes, and it stays gone on another device. A professor and a parent have no bell |
+| B11a | In the bell, click an update | It closes and opens the subject at that task or that term, also when that subject is already open |
+| B11b | At 768 or wider, click the arrow beside your name, as each role | Settings, Help and Log out. At 375 there is no arrow: the ☰ menu has them |
 | B12 | Footer | Shown on the Dashboard, My Subjects, Subject Detail, the Sandbox, Settings and Help. Not on the Grade Rules pages, or on Subject Detail's "isn't available" state |
 | B13 | Stop the API, then open a page | "CompUGrade can't be reached" (or "You're offline"), with Try again. Start it again and press Try again: the page loads |
 
@@ -102,7 +104,8 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | C7 | Click a row (or its arrow) | Opens that subject's Subject Detail |
 | C8 | "Needs attention" filter | Only subjects below 75. With the seed data: "Nothing needs attention", "Subjects below the 75% passing grade show here." |
 | C9 | Search "maria", "it101" and "zzz" | Matches the code, the name or the professor. "zzz": "No subjects match", with Clear search |
-| C10 | Recent Updates | "No updates yet", "Your professors' posted grades will show here." (F2a; a real feed is T-1) |
+| C10 | Recent Updates, as a student with no news in the last 14 days | "No updates yet", "New scores and final grades from your professors show here." (F2a) |
+| C10a | Recent Updates, after the professor gives three scores on one day, changes one, and releases, finalizes and reopens Midterm | The newest five of: "3 new scores in IT101: Quiz 1, Quiz 2 and Exam.", "Your score changed in IT101: Quiz 1, from 15 to 18.", "Your Midterm grade in IT101 is ready to check.", "Your Midterm grade in IT101 is final." and "Your professor reopened the Midterm grades in IT101.". Each opens the subject there |
 | C11 | A new student with no subjects | Grade history: "No grade history yet". Enrolled Subjects: "No subjects yet", with Add subject |
 
 ## D. My Subjects (`/student/subject`)
