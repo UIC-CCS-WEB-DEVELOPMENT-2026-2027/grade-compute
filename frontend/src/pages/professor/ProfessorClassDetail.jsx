@@ -190,6 +190,7 @@ export function ProfessorClassDetail() {
                                 closedTerms={closedTerms}
                                 onUnsavedChange={setUnsavedCounts}
                                 onRefused={classRead.reload}
+                                onClassChange={classRead.setData}
                                 questions={questionsRead.data}
                             />
                         )}

@@ -8,6 +8,7 @@
 // rule from a file starts from (startFromFile), or nothing. rules: every
 // rule the student can use (names must not repeat). enrolments: the
 // student's current subjects, for the tasks a change would stop counting.
+// onCreated(rule): where a new rule goes once it is saved, instead of its page.
 // A save sends the updatedAt the rule was loaded with; if someone changed it
 // since (409), the editor shows the newer rule instead.
 import { useEffect, useState } from "react";
@@ -57,7 +58,7 @@ function toEditorErrors(fieldErrors) {
     return errors;
 }
 
-export function useRuleEditor({ rule, rules, enrolments, start = null }) {
+export function useRuleEditor({ rule, rules, enrolments, start = null, onCreated }) {
     const rulesPath = useRulesPath();
     const navigate = useNavigate();
     const location = useLocation();
@@ -124,6 +125,10 @@ export function useRuleEditor({ rule, rules, enrolments, start = null }) {
         const result = await save.run(() => createRule(fields));
         if (!result.ok) {
             showFailure(result.error);
+            return;
+        }
+        if (onCreated) {
+            onCreated(result.data);
             return;
         }
         navigate(`${rulesPath}/${result.data.id}`, {

@@ -19,13 +19,26 @@ const listTasks = (match) =>
         tasks.map((task) => ({ ...task, sheet: name, partId: id })),
     );
 
-// { summary, lists: [{ title, items: [{ key, text }] }], noPlace, empty }.
+// The class's tasks that the record doesn't show (matchTasks' hidden), or "".
+function describeHidden(parts) {
+    const found = parts.filter(({ hidden }) => hidden?.length);
+    if (!found.length) return "";
+    const count = found.flatMap(({ hidden }) => hidden).length;
+    const where = found.map(({ name, hidden }) => `${formatList(hidden)} in ${name}`).join("; ");
+    return count === 1
+        ? `Your class has a task under a criterion its rule no longer has: ${where}. It isn't shown or counted, and the import leaves it as it is.`
+        : `Your class has ${count} tasks under criteria its rule no longer has: ${where}. They aren't shown or counted, and the import leaves them as they are.`;
+}
+
+// { summary, lists: [{ title, items: [{ key, text }] }], noPlace, empty, hidden }.
 // noPlace: the names of the groups the rule has no place for. empty: the tasks
 // without scores yet, ticked ones too.
 export function describeTasks(match, added = []) {
     const tasks = listTasks(match);
     const inState = (state) => tasks.filter((task) => task.state === state);
     const renamed = tasks.filter(({ isRenamed }) => isRenamed);
+    const describeRename = ({ title, path, name }) =>
+        `${title}${path.length ? ` under ${describePath(path)}` : ""} → ${name}`;
     const hasSheets = match.parts.filter(({ tasks: found }) => found?.length).length > 1;
     const inSheet = (text, { sheet }) => (hasSheets ? `${text} (${sheet})` : text);
     const toItems = (list, describe) =>
@@ -53,9 +66,15 @@ export function describeTasks(match, added = []) {
             {
                 title: "Renamed, because your file uses a name more than once",
                 items: toItems(
-                    renamed,
-                    ({ title, path, name }) =>
-                        `${title}${path.length ? ` under ${describePath(path)}` : ""} → ${name}`,
+                    renamed.filter(({ isTaken }) => !isTaken),
+                    describeRename,
+                ),
+            },
+            {
+                title: "Renamed, because a task that isn't shown has the name",
+                items: toItems(
+                    renamed.filter(({ isTaken }) => isTaken),
+                    describeRename,
                 ),
             },
             {
@@ -71,9 +90,17 @@ export function describeTasks(match, added = []) {
                 ),
             ),
         ],
+        unclear: [
+            ...new Set(
+                match.conflicts
+                    .filter(({ type, answer }) => type === "group" && !answer)
+                    .map(({ title }) => title),
+            ),
+        ],
         empty: tasks
             .filter(({ id, state }) => state === "empty" || added.includes(id))
             .map((task) => ({ id: task.id, name: inSheet(task.title, task) })),
+        hidden: describeHidden(match.parts),
     };
 }
 

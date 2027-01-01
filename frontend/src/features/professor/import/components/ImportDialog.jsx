@@ -23,13 +23,18 @@ import { ConflictStep } from "@/features/professor/import/components/ConflictSte
 import { ImportCheck } from "@/features/professor/import/components/ImportCheck";
 import { ImportFooter } from "@/features/professor/import/components/ImportFooter";
 import { ImportReview } from "@/features/professor/import/components/ImportReview";
+import { ImportRuleQuestion } from "@/features/professor/import/components/ImportRuleQuestion";
+import { RuleChoiceDialog } from "@/features/professor/import/components/RuleChoiceDialog";
 import { useClassImport } from "@/features/professor/import/hooks/useClassImport";
+import { useRuleFromImport } from "@/features/professor/import/hooks/useRuleFromImport";
 import { MAX_TASKS } from "@/features/professor/import/lib/buildImport";
 import { getWaiting } from "@/features/professor/import/lib/conflicts";
 import { describeResult, describeWaiting } from "@/features/professor/import/lib/describeMatch";
 import { getScoreFacts } from "@/features/professor/import/lib/scoreFacts";
 import { useFormerStudents } from "@/features/professor/hooks/useFormerStudents";
 import { plural } from "@/features/professor/lib/record";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchRules } from "@/services/rules";
 
 const TITLES = {
     file: "Choose the file",
@@ -54,12 +59,16 @@ function findBlock({ match, result, waiting }) {
     return "";
 }
 
-// schoolClass: { id, rule, tasks, roster, savedCells, terms, closedTerms,
+// schoolClass: { id, name ("CS301 BSCS-3A"), updatedAt, rule, ruleLock (why it
+// can't change, or null), tasks, roster, savedCells, terms, closedTerms,
 // reviewTerms } as the record has them. changes: its score changes, newest first.
 // onImport({ edits, counts, terms }) puts it in the record. onClose(). finalFocus:
 // where the focus goes when it closes. onFileChange(hasFile): whether there is
 // something to lose. isLeavingPage: the browser's Back button was pressed, which
-// waits for onStay() or onLeavePage().
+// waits for onStay() or onLeavePage(). held: an import to go on with after making a
+// rule (getHeldImport), with savedRule, the rule that was saved, or null.
+// onMakeRule({ start, pending }): opens the rule editor and keeps what holdImport
+// takes. onClassChange(class): the class's rule was changed.
 export function ImportDialog({
     schoolClass,
     changes,
@@ -70,15 +79,31 @@ export function ImportDialog({
     isLeavingPage = false,
     onStay,
     onLeavePage,
+    held = null,
+    onMakeRule,
+    onClassChange,
 }) {
     const former = useFormerStudents(schoolClass.id).data?.students ?? NONE;
-    const imported = useClassImport({ ...schoolClass, former });
+    const imported = useClassImport({ ...schoolClass, former }, held);
     const { file, step, match, waiting, result, conflict, isShowing } = imported;
     const [isLeaving, setIsLeaving] = useState(false);
     const title = useRef(null);
     const showButton = useRef(null);
     const body = useRef(null);
     const isRead = Boolean(file?.isFound);
+
+    // Make a rule from this file (T-JM-226). Another rule of the professor's can
+    // already give the same grades. askedRule: the one the class may use.
+    const rules = useApiData(["rules"], (signal) => fetchRules({ signal })).data ?? NONE;
+    const making = useRuleFromImport({
+        file,
+        rules: rules.filter(({ canEdit }) => canEdit),
+        onStart: (start) => {
+            const { name, workbook, shown } = file;
+            onMakeRule({ start, pending: { name, workbook, shown, choices: imported.choices } });
+        },
+    });
+    const [askedRule, setAskedRule] = useState(held?.savedRule ?? null);
 
     useEffect(() => onFileChange?.(isRead), [isRead, onFileChange]);
     // Closing the browser's tab asks too, once there is something to lose.
@@ -90,10 +115,10 @@ export function ImportDialog({
     }, [isRead]);
 
     // Each step starts at its top. The conflicts and the last one move the focus
-    // to what they ask by themselves.
+    // to what they ask by themselves, and so does a dialog that just opened.
     useEffect(() => {
         if (body.current) body.current.scrollTop = 0;
-        if (step === "check") title.current.focus();
+        if (step === "check") title.current?.focus();
     }, [step]);
 
     const leave = () => (isRead ? setIsLeaving(true) : onClose());
@@ -162,6 +187,8 @@ export function ImportDialog({
                                 <ImportCheck
                                     imported={imported}
                                     reviewTerms={schoolClass.reviewTerms}
+                                    ruleLock={schoolClass.ruleLock}
+                                    making={making}
                                 />
                             )}
                             {step === "review" && <ImportReview imported={imported} />}
@@ -215,6 +242,25 @@ export function ImportDialog({
                         onDone={imported.show}
                         onClose={() => imported.setIsShowing(false)}
                         openerRef={showButton}
+                    />
+                )}
+                {making.question && (
+                    <RuleChoiceDialog
+                        question={making.question}
+                        onPick={(rule) => {
+                            making.close();
+                            setAskedRule(rule);
+                        }}
+                        onClose={making.close}
+                    />
+                )}
+                {askedRule && !schoolClass.ruleLock && (
+                    <ImportRuleQuestion
+                        rule={askedRule}
+                        schoolClass={schoolClass}
+                        onClassChange={onClassChange}
+                        onClose={() => setAskedRule(null)}
+                        finalFocus={title}
                     />
                 )}
                 <AlertDialog

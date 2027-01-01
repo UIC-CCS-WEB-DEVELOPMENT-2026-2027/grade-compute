@@ -8,7 +8,8 @@ import { describeScores, describeStudents } from "@/features/professor/import/li
 import { getRuleSettings } from "@/lib/ruleSettings";
 
 // imported: useClassImport's. reviewTerms: the keys of the terms under review.
-export function ImportCheck({ imported, reviewTerms }) {
+// ruleLock, making: RuleOffer's.
+export function ImportCheck({ imported, reviewTerms, ruleLock, making }) {
     const { match, grades, classData, choices } = imported;
     const students = describeStudents(match);
     const scores = describeScores(match, classData);
@@ -27,6 +28,8 @@ export function ImportCheck({ imported, reviewTerms }) {
                 added={choices.added}
                 countsEmpty={getRuleSettings(classData.rule).emptyTasks === "zero"}
                 onAdd={imported.setAdded}
+                ruleLock={ruleLock}
+                making={making}
             />
             <CheckSection title="Students" summary={students.summary} lists={students.lists}>
                 {students.nameless && (

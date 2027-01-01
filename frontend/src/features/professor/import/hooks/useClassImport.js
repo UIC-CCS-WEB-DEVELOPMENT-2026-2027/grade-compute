@@ -13,23 +13,34 @@ import { EMPTY_EDITS, getRecordTasks } from "@/features/professor/lib/record";
 import { getRuleLeaves } from "@/lib/rules";
 import { FILE_MESSAGES } from "@/lib/spreadsheet/fileProblem";
 
+// What is in a file, with what the professor showed (Show where things are).
+function describeFile(name, workbook, shown) {
+    const records = readRecords(workbook, shown);
+    const isFound = records.some(({ parts }) => parts.length > 0);
+    const sheets = getSheetsToShow(workbook);
+    return { name, workbook, shown, records, isFound, canShow: sheets.length > 0 };
+}
+
 // schoolClass: { rule, tasks, roster, savedCells, terms, closedTerms, former }.
-export function useClassImport(schoolClass) {
+// held: an import to go on with (getHeldImport), or null.
+export function useClassImport(schoolClass, held = null) {
     const { rule, tasks, roster, savedCells, terms, closedTerms, former } = schoolClass;
     const [isReading, setIsReading] = useState(false);
     const [error, setError] = useState("");
-    // { name, workbook, shown, records, canShow }. shown: what the professor
-    // showed (Show where things are). canShow: there is a sheet to show it on.
-    const [file, setFile] = useState(null);
+    // { name, workbook, shown, records, isFound, canShow }. shown: what the
+    // professor showed. canShow: there is a sheet to show it on.
+    const [file, setFile] = useState(
+        () => held && describeFile(held.name, held.workbook, held.shown),
+    );
     const [isShowing, setIsShowing] = useState(false);
-    const [choices, setChoices] = useState(NO_CHOICES);
+    const [choices, setChoices] = useState(held?.choices ?? NO_CHOICES);
     // The resolved conflicts in the order they were resolved, for Back, and the
     // ones moved to the end of the queue.
     const [history, setHistory] = useState([]);
     const [postponed, setPostponed] = useState([]);
     // "file", "check", "resolve" or "review", and in "resolve" the id of a
     // conflict that is changed again, or null for the next one.
-    const [step, setStep] = useState("file");
+    const [step, setStep] = useState(held ? "check" : "file");
     const [reopened, setReopened] = useState(null);
 
     const classData = useMemo(
@@ -60,20 +71,18 @@ export function useClassImport(schoolClass) {
         [match, result, classData],
     );
 
-    // What is in a file, with what the professor showed.
     function read(name, workbook, shown) {
-        const records = readRecords(workbook, shown);
-        const sheets = getSheetsToShow(workbook);
-        const isFound = records.some(({ parts }) => parts.length > 0);
+        const next = describeFile(name, workbook, shown);
+        const { isFound } = next;
         setError(isFound ? "" : FILE_MESSAGES.none);
-        setFile({ name, workbook, shown, records, isFound, canShow: sheets.length > 0 });
+        setFile(next);
         setChoices(NO_CHOICES);
         setHistory([]);
         setPostponed([]);
         setReopened(null);
         setStep(isFound ? "check" : "file");
         // With nothing found, the professor is asked right away.
-        setIsShowing(!isFound && sheets.some(hasEnoughNumbers));
+        setIsShowing(!isFound && getSheetsToShow(workbook).some(hasEnoughNumbers));
     }
 
     async function chooseFile(chosen) {
