@@ -37,7 +37,7 @@ export function Header({ title, subtitle = "A little progress, every day." }) {
     const { openMobile, setOpenMobile } = useSidebar();
 
     return (
-        <header className="flex min-h-23 items-center justify-between gap-8 border-b border-border bg-card px-10 py-4 max-lg:gap-4 max-lg:px-6 max-md:sticky max-md:top-0 max-md:z-(--z-header) max-md:min-h-header-phone max-md:gap-3 max-md:px-4 max-md:py-2.5">
+        <header className="@container flex min-h-23 items-center justify-between gap-8 border-b border-border bg-card px-10 py-4 max-lg:gap-4 max-lg:px-6 max-md:sticky max-md:top-0 max-md:z-(--z-header) max-md:min-h-header-phone max-md:gap-3 max-md:px-4 max-md:py-2.5">
             {/* Phones: opens the sidebar as a slide-in menu. */}
             <Button
                 id="sidebar-menu-button"
@@ -58,9 +58,9 @@ export function Header({ title, subtitle = "A little progress, every day." }) {
                     />
                 </svg>
             </Button>
-            <div className="min-w-0 max-md:flex-1">
+            <div className="max-md:min-w-0 max-md:flex-1 @max-xl:min-w-0">
                 {/* A paragraph, not a heading: each page's own title is its h1 (AX8). */}
-                <p className="m-0 type-section-title text-foreground max-md:truncate reading-easier:max-md:whitespace-normal">
+                <p className="m-0 type-section-title wrap-break-word text-foreground max-md:truncate reading-easier:max-md:whitespace-normal">
                     {welcomeTitle}
                 </p>
                 {subtitle !== null && (
@@ -84,7 +84,9 @@ export function Header({ title, subtitle = "A little progress, every day." }) {
                     </AvatarFallback>
                 </Avatar>
 
-                <div className="flex min-w-48 flex-col gap-0.5 max-lg:min-w-0 max-md:hidden">
+                {/* Not where an open sidebar leaves too little room for the greeting too
+                    (Simple view on a tablet). */}
+                <div className="flex min-w-48 flex-col gap-0.5 max-lg:min-w-0 max-md:hidden @max-xl:hidden">
                     <strong className="type-small font-semibold text-foreground">{name}</strong>
                     <span className="type-small whitespace-nowrap text-muted-foreground">
                         {profileDescription}

@@ -87,6 +87,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | B11 | As a student whose professor just gave a score or released a term, look at the header's bell, then click it | A dot on the bell ("Recent Updates, 1 new" for screen readers). It opens all of Recent Updates, the dot goes, and it stays gone on another device. A professor and a parent have no bell |
 | B11a | In the bell, click an update | It closes and opens the subject at that task or that term, also when that subject is already open |
 | B11b | At 768 or wider, click the arrow beside your name, as each role | Settings, Help and Log out. At 375 there is no arrow: the ☰ menu has them |
+| B11c | At 768 wide, in Simple view and then in Standard with the sidebar open, read the header; again with Easier reading | The whole greeting, also with a long first name, and nothing touches it. Your name isn't beside your initials while the sidebar leaves too little room; minimise the sidebar and it is back. No sideways scroll |
 | B12 | Footer | Shown on the Dashboard, My Subjects, Subject Detail, the Sandbox, Settings and Help. Not on the Grade Rules pages, or on Subject Detail's "isn't available" state |
 | B13 | Stop the API, then open a page | "CompUGrade can't be reached" (or "You're offline"), with Try again. Start it again and press Try again: the page loads |
 
