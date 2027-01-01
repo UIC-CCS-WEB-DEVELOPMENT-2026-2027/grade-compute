@@ -84,7 +84,7 @@ describe("the tasks and the scores", () => {
             "notJoined",
         ]);
         const { edits, counts, terms } = buildImport(match);
-        expect(counts).toEqual({ scores: 5, newTasks: 3, changedTasks: 0 });
+        expect(counts).toMatchObject({ scores: 5, newTasks: 3, changedTasks: 0 });
         expect(terms).toEqual(["prelim"]);
         expect(edits.newTasks).toEqual([
             { key: "new-1", term: "prelim", criterionKey: leafOf(classData, "Quizzes") },
@@ -133,7 +133,11 @@ describe("the tasks and the scores", () => {
             "Exam existing Exam",
         ]);
         expect(match.conflicts).toEqual([]);
-        expect(buildImport(match).counts).toEqual({ scores: 5, newTasks: 1, changedTasks: 0 });
+        expect(buildImport(match).counts).toMatchObject({
+            scores: 5,
+            newTasks: 1,
+            changedTasks: 0,
+        });
     });
 
     it("has nothing to import the second time", () => {
@@ -143,7 +147,7 @@ describe("the tasks and the scores", () => {
         expect(first.counts.newTasks).toBe(6);
         expect(first.terms).toEqual(["prelim", "finals"]);
         const again = buildImport(matchFile(records, saveImport(classData, first.edits)));
-        expect(again.counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
+        expect(again.counts).toMatchObject({ scores: 0, newTasks: 0, changedTasks: 0 });
         expect(again.terms).toEqual([]);
     });
 
@@ -315,7 +319,11 @@ describe("the tasks and the scores", () => {
     it("takes the tasks of a file for a class with no students", () => {
         const classData = makeImportClass({ rule: SIMPLE, students: [] });
         const match = matchFile(readSheets(makeSheet("Prelim", QUIZZES)), classData);
-        expect(buildImport(match).counts).toEqual({ scores: 0, newTasks: 3, changedTasks: 0 });
+        expect(buildImport(match).counts).toMatchObject({
+            scores: 0,
+            newTasks: 3,
+            changedTasks: 0,
+        });
     });
 
     it("asks nothing about a close name with no scores", () => {
@@ -560,7 +568,7 @@ describe("tasks under a criterion the rule no longer has", () => {
         expect(match.parts[0].tasks.map(({ isRenamed }) => isRenamed)).toEqual([true, true, true]);
         expect(match.parts[0].hidden).toEqual(["Quiz 1", "Exam"]);
         const { edits, counts } = buildImport(match);
-        expect(counts).toEqual({ scores: 15, newTasks: 3, changedTasks: 0 });
+        expect(counts).toMatchObject({ scores: 15, newTasks: 3, changedTasks: 0 });
         expect(getRepeatedTitles(getRecordTasks(classData.tasks, edits))).toEqual({});
     });
 
@@ -568,7 +576,11 @@ describe("tasks under a criterion the rule no longer has", () => {
         const { edits } = buildImport(matchFile(records, classData));
         const again = matchFile(records, saveImport(classData, edits));
         expect(again.conflicts).toEqual([]);
-        expect(buildImport(again).counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
+        expect(buildImport(again).counts).toMatchObject({
+            scores: 0,
+            newTasks: 0,
+            changedTasks: 0,
+        });
     });
 
     it("aren't the reason when the file repeats the name itself", () => {
@@ -649,7 +661,11 @@ describe("names the file repeats", () => {
         const groups = atsOf(2, 2, 2, 2);
         const { saved } = start(groups);
         const again = matchFile(readSheets(makeSheet("Prelim", groups)), saved);
-        expect(buildImport(again).counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
+        expect(buildImport(again).counts).toMatchObject({
+            scores: 0,
+            newTasks: 0,
+            changedTasks: 0,
+        });
 
         const match = matchFile(readSheets(addTask(groups, 0, ["AT3", 12], 7)), saved);
         expect(match.conflicts).toEqual([]);
@@ -664,7 +680,11 @@ describe("names the file repeats", () => {
             "AT1 existing AT7",
             "AT2 existing AT8",
         ]);
-        expect(buildImport(match).counts).toEqual({ scores: 5, newTasks: 1, changedTasks: 0 });
+        expect(buildImport(match).counts).toMatchObject({
+            scores: 5,
+            newTasks: 1,
+            changedTasks: 0,
+        });
     });
 
     it("asks when a task was deleted in the class since", () => {
@@ -692,7 +712,11 @@ describe("names the file repeats", () => {
             "AT1 existing AT3",
             "AT2 existing AT4",
         ]);
-        expect(buildImport(asNew).counts).toEqual({ scores: 5, newTasks: 1, changedTasks: 0 });
+        expect(buildImport(asNew).counts).toMatchObject({
+            scores: 5,
+            newTasks: 1,
+            changedTasks: 0,
+        });
     });
 
     it("asks when most of the scores are different", () => {
@@ -740,7 +764,11 @@ describe("names the file repeats", () => {
             withAnswers({ [places[0].id]: { action: "new" } }),
         );
         expect(waiting(asNew)).toEqual([]);
-        expect(buildImport(asNew).counts).toEqual({ scores: 5, newTasks: 1, changedTasks: 0 });
+        expect(buildImport(asNew).counts).toMatchObject({
+            scores: 5,
+            newTasks: 1,
+            changedTasks: 0,
+        });
     });
 
     it("takes the task the professor chooses, and no other one takes it too", () => {
@@ -781,7 +809,11 @@ describe("names the file repeats", () => {
         const saved = saveImport(classData, buildImport(match).edits);
         const again = matchFile(readSheets(sheet), saved);
         expect(waiting(again)).toEqual([]);
-        expect(buildImport(again).counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
+        expect(buildImport(again).counts).toMatchObject({
+            scores: 0,
+            newTasks: 0,
+            changedTasks: 0,
+        });
     });
 
     it("doesn't take one with no scores for the class's task after it", () => {
@@ -808,7 +840,11 @@ describe("names the file repeats", () => {
             "AT2 existing AT3",
         ]);
         expect(waiting(again)).toEqual([]);
-        expect(buildImport(again).counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
+        expect(buildImport(again).counts).toMatchObject({
+            scores: 0,
+            newTasks: 0,
+            changedTasks: 0,
+        });
     });
 
     it("keeps the names that don't repeat", () => {

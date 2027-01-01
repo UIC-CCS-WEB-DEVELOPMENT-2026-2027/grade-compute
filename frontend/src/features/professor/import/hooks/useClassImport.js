@@ -21,10 +21,12 @@ function describeFile(name, workbook, shown) {
     return { name, workbook, shown, records, isFound, canShow: sheets.length > 0 };
 }
 
-// schoolClass: { rule, tasks, roster, savedCells, terms, closedTerms, former }.
+// schoolClass: { rule, tasks, roster, savedCells, terms, closedTerms, former,
+// attendance, sessions, savedMarks, academicYear }, as matchFile takes them.
 // held: an import to go on with (getHeldImport), or null.
 export function useClassImport(schoolClass, held = null) {
     const { rule, tasks, roster, savedCells, terms, closedTerms, former } = schoolClass;
+    const { attendance, sessions, savedMarks, academicYear } = schoolClass;
     const [isReading, setIsReading] = useState(false);
     const [error, setError] = useState("");
     // { name, workbook, shown, records, isFound, canShow }. shown: what the
@@ -52,10 +54,26 @@ export function useClassImport(schoolClass, held = null) {
             terms,
             closedTerms,
             former,
+            attendance,
+            sessions,
+            savedMarks,
+            academicYear,
             leaves: getRuleLeaves(rule),
             recordTasks: getRecordTasks(tasks, EMPTY_EDITS),
         }),
-        [rule, tasks, roster, savedCells, terms, closedTerms, former],
+        [
+            rule,
+            tasks,
+            roster,
+            savedCells,
+            terms,
+            closedTerms,
+            former,
+            attendance,
+            sessions,
+            savedMarks,
+            academicYear,
+        ],
     );
     const match = useMemo(
         () => (file?.records ? matchFile(file.records, classData, choices) : null),

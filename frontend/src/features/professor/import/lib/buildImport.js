@@ -3,18 +3,28 @@
 // the record's own editing functions copy everything for each score.
 import { EMPTY_EDITS, cellKey } from "@/features/professor/lib/record";
 
-// A save takes at most this many new and changed tasks (spec/api.md §5.7).
+// A save takes at most this many new and changed tasks, and this many new sessions
+// (spec/api.md §5.7).
 export const MAX_TASKS = 100;
+export const MAX_SESSIONS = 100;
 
 const GOES_IN = new Set(["new", "used", "typed"]);
+const LETTERS = { present: "P", late: "L", absent: "A" };
 
 // match: matchFile's. isPreview: with the conflicts that still wait as the file
 // has them, for the grade check before they are resolved. Returns:
 //   edits   the record's (lib/record.js)
-//   counts  { scores, newTasks, changedTasks }
+//   counts  { scores, newTasks, changedTasks, newSessions, marks }
 //   terms   the keys of the terms it changes, in the sheets' order
 export function buildImport(match, { isPreview = false } = {}) {
-    const edits = { ...EMPTY_EDITS, tasks: {}, newTasks: [], scores: {} };
+    const edits = {
+        ...EMPTY_EDITS,
+        tasks: {},
+        newTasks: [],
+        scores: {},
+        newSessions: [],
+        marks: {},
+    };
     const refs = new Map();
     const terms = new Set();
     let changedTasks = 0;
@@ -44,9 +54,30 @@ export function buildImport(match, { isPreview = false } = {}) {
         scores += 1;
         terms.add(term);
     }
+    const { dates, marks } = match.attendance;
+    const going = marks.filter(({ state }) => GOES_IN.has(state));
+    const withMarks = new Set(going.map(({ dateId }) => dateId));
+    for (const { id, ref, term, heldOn } of dates.filter((date) => withMarks.has(date.id))) {
+        refs.set(id, ref);
+        terms.add(term);
+        if (ref !== null) continue;
+        const key = `session-${edits.nextKey}`;
+        edits.nextKey += 1;
+        edits.newSessions.push({ key, term, heldOn });
+        refs.set(id, key);
+    }
+    for (const { dateId, entryId, status } of going) {
+        edits.marks[cellKey(entryId, refs.get(dateId))] = LETTERS[status];
+    }
     return {
         edits,
-        counts: { scores, newTasks: edits.newTasks.length, changedTasks },
+        counts: {
+            scores,
+            newTasks: edits.newTasks.length,
+            changedTasks,
+            newSessions: edits.newSessions.length,
+            marks: going.length,
+        },
         terms: match.parts.map(({ term }) => term).filter((term) => terms.has(term)),
     };
 }

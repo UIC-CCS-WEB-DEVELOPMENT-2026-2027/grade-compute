@@ -2,16 +2,10 @@
 // (spec/roles/professor.md §12, "Check what was found"). Pure functions.
 import { cellKey, plural } from "@/features/professor/lib/record";
 import { formatList } from "@/lib/format";
+import { joinCounts } from "./joinCounts";
 import { describePath } from "./matchTasks";
 
 const CHOSEN = new Set(["new", "used", "typed"]);
-
-// "3 new, 8 renamed", the counts of 0 left out.
-const joinCounts = (counts) =>
-    counts
-        .filter(([count]) => count > 0)
-        .map(([count, text]) => `${count} ${text}`)
-        .join(", ");
 
 // Every task of the sheets that are imported, with its sheet's name.
 const listTasks = (match) =>
@@ -178,10 +172,31 @@ export function describeScores(match, { roster }) {
     };
 }
 
+// Whether the file has the attendance the class has, for its students and terms.
+function hasSameMarks({ parts, students, attendance }, { sessions = [], savedMarks = {} }) {
+    const { isOff, dates, marks } = attendance;
+    const isSame =
+        !isOff &&
+        dates.every(({ state }) => state === "existing" || state === "blank") &&
+        marks.every(({ state }) => state === "same");
+    if (!isSame) return false;
+    const saved = parts.flatMap(({ id, term }) =>
+        sessions
+            .filter((session) => session.term === term)
+            .flatMap((session) =>
+                students.filter(
+                    ({ rows, entry }) => id in rows && cellKey(entry.id, session.id) in savedMarks,
+                ),
+            ),
+    );
+    return saved.length === marks.length;
+}
+
 // Whether the file has just what the class has, as one that was downloaded and not
-// changed does. It hasn't when a sheet isn't imported, or when a score is only in
-// the class. savedCells: the record's.
-export function isSameAsClass({ parts, students, nameless, cells }, savedCells) {
+// changed does. It hasn't when a sheet isn't imported, or when a score or a mark is
+// only in the class. classData: matchFile's.
+export function isSameAsClass(match, classData) {
+    const { parts, students, nameless, cells } = match;
     const isSameTask = ({ state, maxScore, savedMaxScore }) =>
         state === "blank" || (state === "existing" && maxScore === savedMaxScore);
     const hasSame =
@@ -191,7 +206,7 @@ export function isSameAsClass({ parts, students, nameless, cells }, savedCells) 
         !nameless.length;
     if (!hasSame) return false;
     const isSaved = (entry, { ref }) =>
-        (savedCells[cellKey(entry.id, ref)]?.saved ?? null) !== null;
+        (classData.savedCells[cellKey(entry.id, ref)]?.saved ?? null) !== null;
     const saved = parts.flatMap(({ id, tasks }) =>
         students
             .filter(({ rows }) => id in rows)
@@ -199,13 +214,20 @@ export function isSameAsClass({ parts, students, nameless, cells }, savedCells) 
                 tasks.filter((task) => task.ref !== null && isSaved(entry, task)),
             ),
     );
-    return saved.length === cells.length;
+    return saved.length === cells.length && hasSameMarks(match, classData);
 }
 
 // "10 conflicts need your choice: 2 students and 8 scores."
 export function describeWaiting(waiting) {
     const count = (kind) => waiting.filter((conflict) => conflict.kind === kind).length;
-    const words = { tasks: "task", students: "student", scores: "score" };
+    const words = {
+        tasks: "task",
+        students: "student",
+        scores: "score",
+        dates: "date",
+        values: "attendance value",
+        marks: "attendance mark",
+    };
     const kinds = Object.entries(words)
         .filter(([kind]) => count(kind))
         .map(([kind, word]) => plural(count(kind), word));
@@ -214,10 +236,12 @@ export function describeWaiting(waiting) {
 }
 
 // "This adds 540 scores and 3 new tasks, and changes 1 task." counts: buildImport's.
-export function describeResult({ scores, newTasks, changedTasks }) {
+export function describeResult({ scores, newTasks, changedTasks, newSessions, marks }) {
     const added = [
         scores && plural(scores, "score"),
         newTasks && plural(newTasks, "new task"),
+        newSessions && plural(newSessions, "date"),
+        marks && plural(marks, "attendance mark"),
     ].filter(Boolean);
     const parts = [
         added.length && `adds ${formatList(added)}`,

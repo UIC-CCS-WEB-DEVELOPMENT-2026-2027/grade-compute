@@ -2,6 +2,7 @@
 // (spec/roles/professor.md §12, "Conflicts"). With many alike, "Do the same"
 // lists the others first and asks once.
 import { useEffect, useId, useRef, useState } from "react";
+import { MARK_LABELS, formatSessionDate } from "@/features/professor/lib/recordAttendance";
 import { Button } from "@/components/ui/button";
 import { ConflictChoices } from "@/features/professor/import/components/ConflictChoices";
 import { ImportFooter } from "@/features/professor/import/components/ImportFooter";
@@ -12,28 +13,56 @@ import {
     getAlike,
     getProgress,
 } from "@/features/professor/import/lib/conflicts";
+import { plural } from "@/features/professor/lib/record";
 
-const describeAbout = ({ type, title, detail, taskName, maxScore, tasks }, termLabel) => {
-    if (type === "score" || type === "badScore") {
-        return {
-            name: title,
-            about: `${taskName}${termLabel ? ` (${termLabel})` : ""}, out of ${maxScore}`,
-        };
+const describeAbout = (conflict, termLabel) => {
+    const { type, title, detail, taskName, maxScore, tasks, count, first, heldOn } = conflict;
+    const inTerm = termLabel ? ` (${termLabel})` : "";
+    switch (type) {
+        case "score":
+        case "badScore":
+            return { name: title, about: `${taskName}${inTerm}, out of ${maxScore}` };
+        case "date":
+            return { name: title, about: `Attendance in ${detail}, ${plural(count, "mark")}` };
+        case "value": {
+            const where = `${first.name} on ${formatSessionDate(first.heldOn)}`;
+            return {
+                name: `What does ${title} mean in this file?`,
+                about:
+                    count === 1
+                        ? `1 cell has it, for ${where}.`
+                        : `${count} cells have it, the first for ${where}.`,
+            };
+        }
+        case "mark":
+            return { name: title, about: `${formatSessionDate(heldOn)}${inTerm}` };
+        default:
+            return { name: title, about: [detail, tasks?.join(", ")].filter(Boolean).join(": ") };
     }
-    return { name: title, about: [detail, tasks?.join(", ")].filter(Boolean).join(": ") };
 };
-const describeWhy = ({ type, text, given }) => {
-    if (type === "score") return "Your file has a different score from the one already saved.";
-    if (type === "badScore") {
-        return `Your file has ${given}. CompUGrade takes whole numbers only, up to the number of items.`;
+const describeWhy = ({ type, title, text, given, sheet, own }) => {
+    switch (type) {
+        case "score":
+            return "Your file has a different score from the one already saved.";
+        case "badScore":
+            return `Your file has ${given}. CompUGrade takes whole numbers only, up to the number of items.`;
+        case "date":
+            return "This heading is text in your file, not a date. CompUGrade can't be sure which day it is.";
+        case "value":
+            return sheet && own
+                ? `Class records often use ${title} for ${MARK_LABELS[sheet]}, but this class counts ${title} as ${MARK_LABELS[own]}.`
+                : "CompUGrade doesn't know this mark. Your answer is for the whole file.";
+        case "mark":
+            return "Your file has a different mark from the one already saved.";
+        default:
+            return text;
     }
-    return text;
 };
 
 // conflict: the one on the screen. Render it with the conflict's id as its key.
 // conflicts: all of them. given: the answer it had before, or null. facts:
-// getScoreFacts', for a saved score. termLabel: the score's term, or "" in a
-// class with one period. onResolve({ [id]: answer }), onPostpone(), onBack().
+// getScoreFacts', for a saved score. termLabel: the score's or mark's term, or "" in
+// a class with one period. onResolve({ [id]: answer }), onPostpone(), onBack().
 export function ConflictStep({
     conflict,
     conflicts,

@@ -32,6 +32,9 @@ const PLACE = {
     suggested: [{ value: 5, name: "AT3", detail: "CO 2 › AT" }],
     others: [],
 };
+const DATE = { type: "date", taken: { "2026-08-17": "Aug 17 is already in Prelim." } };
+const VALUE = { type: "value", title: "2" };
+const MARK = { type: "mark", saved: "absent", given: "present", isEmpty: true };
 
 const titlesOf = (conflict, facts) => getChoices(conflict, facts).map(({ title }) => title);
 const read = (conflict, draft) =>
@@ -45,6 +48,34 @@ test("each conflict has its own choices", () => {
     expect(titlesOf(GROUP)).toEqual(["Choose the criterion", "Leave them out"]);
     expect(titlesOf(PLACE)).toEqual(["AT3", "Add it as a new task", "Leave it out"]);
     expect(titlesOf(STUDENT)).toEqual(["Ana Santos", "Another student", "Leave this row out"]);
+    expect(titlesOf(DATE)).toEqual(["Choose the date", "Leave it out"]);
+    expect(titlesOf(VALUE)).toEqual(["Present", "Late", "Absent", "Leave these cells out"]);
+    expect(titlesOf(MARK)).toEqual(["Keep Absent", "Use Present"]);
+});
+
+test("an empty cell says that it counts as Present", () => {
+    expect(getChoices(MARK)[1].lines).toEqual([
+        "The cell in your file is empty, which counts as Present.",
+    ]);
+    expect(getChoices({ ...MARK, isEmpty: false })[1].lines).toEqual(["The mark in your file"]);
+});
+
+test("a date is a day the class and the file don't use yet", () => {
+    const type = (text) => read(DATE, { key: TYPED, text });
+    expect(type("2026-12-02").answer).toEqual({ action: "type", value: "2026-12-02" });
+    expect(type("")).toEqual({ answer: null, error: "Choose the date of the session." });
+    expect(type("0002-12-02").error).toBe("Choose the date of the session.");
+    expect(type("2026-08-17")).toEqual({ answer: null, error: "Aug 17 is already in Prelim." });
+    expect(toDraft(DATE, { action: "type", value: "2026-12-02" })).toMatchObject({
+        key: TYPED,
+        text: "2026-12-02",
+    });
+});
+
+test("what a value means is one press", () => {
+    const answer = { action: "pick", value: "late" };
+    expect(read(VALUE, { key: "pick:late" }).answer).toEqual(answer);
+    expect(toDraft(VALUE, answer).key).toBe("pick:late");
 });
 
 test("a choice says what it does", () => {

@@ -15,6 +15,7 @@ import { getAttendanceSummary } from "@/lib/attendance";
 export const NO_DATE = "Choose the date of the session.";
 export const TAKEN = "This class already has a session on that date.";
 
+export const MARK_LABELS = { present: "Present", late: "Late", absent: "Absent" };
 const STATUS_LETTERS = { P: "present", L: "late", A: "absent" };
 
 // Each saved mark: { cellKey(enrolmentId, sessionId): status }, from GET

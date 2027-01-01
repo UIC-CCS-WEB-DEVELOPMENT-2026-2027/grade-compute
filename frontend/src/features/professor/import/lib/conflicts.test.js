@@ -40,6 +40,26 @@ const task = (id, type, values) => ({
     answer: null,
     ...values,
 });
+const date = (id, answer = null) => ({
+    id,
+    kind: "dates",
+    type: "date",
+    title: id,
+    detail: "Prelim",
+    answer,
+});
+const value = (id, answer = null) => ({ id, kind: "values", type: "value", title: id, answer });
+const mark = (id, answer = null, more) => ({
+    id,
+    kind: "marks",
+    type: "mark",
+    title: "Ana Santos",
+    heldOn: "2026-08-17",
+    saved: "absent",
+    given: "present",
+    answer,
+    ...more,
+});
 const KEEP = { action: "keep" };
 const idsOf = (alike) => alike.map(({ conflict, answer }) => [conflict.id, answer.value]);
 
@@ -50,6 +70,17 @@ describe("the queue", () => {
         expect(getNextConflict(conflicts.slice(0, 2)).id).toBe("b");
         expect(getNextConflict([score("a", KEEP), score("b")]).id).toBe("b");
         expect(getNextConflict([score("a", KEEP)])).toBeNull();
+    });
+
+    it("goes through the attendance after the scores: dates, what marks mean, marks", () => {
+        const conflicts = [mark("m"), value("2"), date("12/2"), score("s")];
+        const order = [];
+        for (let next = getNextConflict(conflicts); next; next = getNextConflict(conflicts)) {
+            order.push(next.id);
+            next.answer = KEEP;
+        }
+        expect(order).toEqual(["s", "12/2", "2", "m"]);
+        expect(getProgress([date("a"), mark("m")], date("a")).label).toBe("Attendance dates");
     });
 
     it("comes back to the postponed ones last, in their order", () => {
@@ -138,7 +169,21 @@ describe("doing the same", () => {
         expect(idsOf(getAlike(conflicts, conflicts[0], answer))).toEqual([["2", "20"]]);
     });
 
+    it("leaves dates out together, but never types one date or meaning for another", () => {
+        const dates = [date("12/2"), date("12/9")];
+        expect(getAlike(dates, dates[0], { action: "type", value: "2026-12-02" })).toEqual([]);
+        expect(getAlike(dates, dates[0], { action: "leave" })).toHaveLength(1);
+        const values = [value("2"), value("x")];
+        expect(getAlike(values, values[0], { action: "pick", value: "late" })).toEqual([]);
+        const marks = [mark("a"), mark("b"), score("c")];
+        expect(idsOf(getAlike(marks, marks[0], KEEP))).toEqual([["b", undefined]]);
+    });
+
     it("asks in words that fit", () => {
+        expect(askAlike(mark("a"), KEEP, 3)).toBe("Keep the saved mark for these 3?");
+        expect(askAlike(mark("a"), { action: "use" }, 1)).toBe(
+            "Use your file's mark for this one?",
+        );
         expect(askAlike(score("a"), KEEP, 3)).toBe("Keep the saved score for these 3?");
         expect(askAlike(score("a"), { action: "use" }, 1)).toBe(
             "Use your file's score for this one?",
@@ -169,6 +214,38 @@ describe("what was chosen", () => {
                 value: "10",
             }).text,
         ).toBe("Use 10, not 12");
+    });
+
+    it("says what was chosen for dates and marks", () => {
+        const typed = { action: "type", value: "2026-12-02" };
+        const leave = { action: "leave" };
+        expect(describeAnswered(date("12/2"), typed)).toEqual({
+            title: "12/2 (Prelim)",
+            text: "Dec 2",
+        });
+        expect(describeAnswered(date("12/2"), leave).text).toBe("Leave it out");
+        expect(describeAnswered(value("2"), { action: "pick", value: "late" })).toEqual({
+            title: "2",
+            text: "Late",
+        });
+        expect(describeAnswered(value("2"), leave).text).toBe("Leave these cells out");
+        expect(describeAnswered(mark("m"), { action: "use" })).toEqual({
+            title: "Ana Santos, Aug 17",
+            text: "Use Present, not Absent",
+        });
+        expect(
+            describeChoices([
+                mark("a", KEEP),
+                mark("b", { action: "use" }),
+                mark("c", { action: "use" }),
+                date("d", typed),
+                date("e", leave),
+                value("f", { action: "pick", value: "late" }),
+                value("g", leave),
+            ]),
+        ).toBe(
+            "All 7 resolved. Kept 1 saved mark, used 2 marks from your file, chose 1 date, left out 1 date, and settled 2 questions about marks.",
+        );
     });
 
     it("sums it up", () => {

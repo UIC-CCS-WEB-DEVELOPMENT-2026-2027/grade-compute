@@ -11,7 +11,7 @@ import { buildRuleMath, createTree } from "@/lib/rules";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser";
 import { makeImportClass } from "@/test/importClass";
-import { makeTermSheet } from "@/test/importFiles";
+import { addAttendance, makeTermSheet } from "@/test/importFiles";
 import { makeSpreadsheetFile, openTestFile } from "@/test/spreadsheetFile";
 import { makeWorkbook } from "@/test/workbook";
 
@@ -166,7 +166,7 @@ describe("what was found", () => {
         expect(screen.getByText("This adds 6 scores and 3 new tasks.")).toBeTruthy();
         press(PUT_IN);
         const [{ edits, counts, terms }] = onImport.mock.calls[0];
-        expect(counts).toEqual({ scores: 6, newTasks: 3, changedTasks: 0 });
+        expect(counts).toMatchObject({ scores: 6, newTasks: 3, changedTasks: 0 });
         expect(terms).toEqual(["prelim"]);
         expect(edits.scores["901:new-3"]).toBe("45");
     });
@@ -473,6 +473,173 @@ describe("the conflicts", () => {
         press("Next");
         press(PUT_IN);
         expect(onImport.mock.calls[0][0].counts.scores).toBe(6);
+    });
+});
+
+// Attendance (T-JM-228).
+describe("the attendance", () => {
+    const SETTINGS = { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 };
+    const SESSIONS = [{ id: 7, term: "prelim", heldOn: "2026-08-17", marks: { 901: "absent" } }];
+    const withDates = (headings, ...marks) => makeFile(addAttendance(sheet(), headings, marks));
+    const question = () => document.activeElement.textContent;
+    const SAVED = {
+        tasks: TASKS,
+        scores: { "901:1": 9, "901:2": 18, "901:3": 45, "902:1": 8, "902:2": 15, "902:3": 40 },
+    };
+
+    it("is counted by dates and by marks, and goes in", async () => {
+        const { onImport } = renderDialog({ ...SAVED, attendance: SETTINGS });
+        await choose(withDates(["2026-08-17", "2026-08-19"], [1, null], [null, 0.5]));
+        expect(within(section("Attendance")).getByText("Dates: 2 new")).toBeTruthy();
+        expect(within(section("Attendance")).getByText("Marks: 4 new")).toBeTruthy();
+        expect(screen.getByText("This adds 2 dates and 4 attendance marks.")).toBeTruthy();
+        press("See all attendance");
+        expect(screen.getByText("Aug 17: 1 present, 1 absent")).toBeTruthy();
+        expect(screen.getByText("Ben Cruz. Aug 19: Late")).toBeTruthy();
+        press(PUT_IN);
+        const [{ edits, terms }] = onImport.mock.calls[0];
+        expect(terms).toEqual(["prelim"]);
+        expect(edits.newSessions.map(({ heldOn }) => heldOn)).toEqual(["2026-08-17", "2026-08-19"]);
+        expect(Object.values(edits.marks)).toEqual(["A", "P", "P", "L"]);
+    });
+
+    it("isn't mentioned in a file that has none, or only empty columns", async () => {
+        renderDialog({ attendance: SETTINGS });
+        await choose(makeFile(sheet()));
+        expect(screen.queryByRole("heading", { level: 3, name: "Attendance" })).toBeNull();
+        await choose(withDates(["Date"], [], []));
+        expect(screen.queryByRole("heading", { level: 3, name: "Attendance" })).toBeNull();
+    });
+
+    it("says when the class doesn't take it, and that nothing else is new", async () => {
+        renderDialog(SAVED);
+        await choose(withDates(["2026-08-17"], [1], [0]));
+        expect(
+            within(section("Attendance")).getByText(
+                "This file has attendance, but this class doesn't take it. Turn it on in Class settings to import it.",
+            ),
+        ).toBeTruthy();
+        expect(screen.getByText("There is nothing new to import from this file.")).toBeTruthy();
+    });
+
+    it("says which dates are used already, and shows nothing to import when all is there", async () => {
+        renderDialog({
+            ...SAVED,
+            attendance: SETTINGS,
+            sessions: [
+                {
+                    id: 7,
+                    term: "prelim",
+                    heldOn: "2026-08-17",
+                    marks: { 901: "absent", 902: "late" },
+                },
+                { id: 8, term: "midterm", heldOn: "2026-08-19", marks: {} },
+            ],
+        });
+        await choose(withDates(["2026-08-17"], [1], [0.5]));
+        expect(screen.getByText("Nothing to import: this file matches your class.")).toBeTruthy();
+        await choose(withDates(["2026-08-17", "2026-08-19"], [1, 1], [0.5, 0]));
+        expect(screen.getByText("Aug 19 is already in Midterm.")).toBeTruthy();
+        expect(screen.getByText("Dates: 1 already in your class, 1 left out")).toBeTruthy();
+        expect(screen.getByText("There is nothing new to import from this file.")).toBeTruthy();
+    });
+
+    it("asks for the day, then what a mark means, then about the marks that differ", async () => {
+        const { onImport } = renderDialog({
+            ...SAVED,
+            attendance: SETTINGS,
+            sessions: [...SESSIONS, { id: 8, term: "midterm", heldOn: "2026-12-04", marks: {} }],
+        });
+        await choose(withDates(["2026-08-17", "12/2"], [null, 1], [2, 2]));
+        press("Resolve 3 conflicts");
+
+        expect(question()).toBe(
+            "Attendance dates · Conflict 1 of 1 · 0 left after this12/2Attendance in Prelim, 2 marks",
+        );
+        expect(screen.getByText(/This heading is text in your file, not a date\./)).toBeTruthy();
+        pick(/^Choose the date/);
+        press("Next");
+        expect(screen.getByRole("alert").textContent).toBe("Choose the date of the session.");
+        const typeDate = (value) =>
+            fireEvent.change(document.querySelector('input[type="date"]'), { target: { value } });
+        typeDate("2026-12-04");
+        press("Next");
+        expect(screen.getByRole("alert").textContent).toBe("Dec 4 is already in Midterm.");
+        typeDate("2026-12-02");
+        press("Next");
+
+        expect(question()).toContain("Attendance values · Conflict 1 of 1");
+        expect(question()).toContain("What does 2 mean in this file?");
+        expect(question()).toContain("2 cells have it, the first for Ben Cruz on Aug 17.");
+        expect(screen.getAllByRole("radio")).toHaveLength(4);
+        pick("Late");
+        press("Next");
+
+        expect(question()).toContain("Ana SantosAug 17 (Prelim)");
+        expect(
+            screen.getByText("Your file has a different mark from the one already saved."),
+        ).toBeTruthy();
+        expect(screen.getByText(/The cell in your file is empty/)).toBeTruthy();
+        pick(/^Keep Absent/);
+        press("Next");
+
+        expect(title()).toContain("Check what you chose");
+        expect(screen.getByText("12/2 (Prelim)")).toBeTruthy();
+        expect(screen.getByText("Keep Absent, not Present")).toBeTruthy();
+        press(PUT_IN);
+        const [{ edits }] = onImport.mock.calls[0];
+        expect(edits.newSessions).toEqual([
+            { key: "session-1", term: "prelim", heldOn: "2026-12-02" },
+        ]);
+        expect(edits.marks).toEqual({
+            "902:7": "L",
+            "901:session-1": "A",
+            "902:session-1": "L",
+        });
+    });
+
+    it("says why it asks about a mark the class counts in another way", async () => {
+        renderDialog({
+            ...SAVED,
+            attendance: { ...SETTINGS, lateWeight: 1, absentWeight: 2 },
+        });
+        await choose(withDates(["2026-08-17"], [1], [0]));
+        press("Resolve 1 conflict");
+        expect(
+            screen.getByText(
+                "Class records often use 1 for Absent, but this class counts 1 as Late.",
+            ),
+        ).toBeTruthy();
+    });
+
+    it("asks about a mark in one cell, and says when a date is outside the school year", async () => {
+        renderDialog({ ...SAVED, attendance: SETTINGS });
+        await choose(withDates(["2026-08-17", "2024-08-19"], [2, 1], []));
+        expect(
+            screen.getByText(
+                "Aug 19, 2024 isn't in this class's school year, 2026–2027. Check the year in your file.",
+            ),
+        ).toBeTruthy();
+        press("Resolve 1 conflict");
+        expect(question()).toContain("1 cell has it, for Ana Santos on Aug 17.");
+    });
+
+    it("stops at more than 100 new dates", async () => {
+        const days = Array.from({ length: 101 }, (_, at) =>
+            new Date(Date.UTC(2026, 7, 1 + at)).toISOString().slice(0, 10),
+        );
+        renderDialog({ ...SAVED, attendance: SETTINGS });
+        await choose(
+            withDates(
+                days,
+                days.map(() => 0),
+                [],
+            ),
+        );
+        expect(
+            screen.getByText("One import can add up to 100 dates. Import one term at a time."),
+        ).toBeTruthy();
+        expect(screen.getByRole("button", { name: PUT_IN }).disabled).toBe(true);
     });
 });
 

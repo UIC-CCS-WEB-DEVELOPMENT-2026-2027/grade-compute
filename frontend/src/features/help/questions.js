@@ -179,7 +179,7 @@ const QUESTIONS = {
             "scores",
             "import-scores",
             "Can I bring in scores from my own Excel or Google Sheets class record?",
-            "Yes. In the class record, choose the More menu (⋯), then Import from a file. CompUGrade matches the tasks, students and scores with your class and shows what it found. Where your file and your class differ, you choose which to keep. Then check the scores in the class record and choose Save: nothing changes before that. In Google Sheets, first choose File, Download, Microsoft Excel (.xlsx). The file stays on your computer.",
+            "Yes. In the class record, choose the More menu (⋯), then Import from a file. CompUGrade matches the tasks, students, scores and attendance with your class and shows what it found. Attendance comes in only when the class takes it, which you turn on in Class settings. Where your file and your class differ, you choose which to keep. Then check the scores in the class record and choose Save: nothing changes before that. In Google Sheets, first choose File, Download, Microsoft Excel (.xlsx). The file stays on your computer.",
         ],
         [
             "scores",

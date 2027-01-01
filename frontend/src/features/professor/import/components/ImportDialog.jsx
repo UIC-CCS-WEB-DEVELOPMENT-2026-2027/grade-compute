@@ -27,7 +27,7 @@ import { ImportRuleQuestion } from "@/features/professor/import/components/Impor
 import { RuleChoiceDialog } from "@/features/professor/import/components/RuleChoiceDialog";
 import { useClassImport } from "@/features/professor/import/hooks/useClassImport";
 import { useRuleFromImport } from "@/features/professor/import/hooks/useRuleFromImport";
-import { MAX_TASKS } from "@/features/professor/import/lib/buildImport";
+import { MAX_SESSIONS, MAX_TASKS } from "@/features/professor/import/lib/buildImport";
 import { getWaiting } from "@/features/professor/import/lib/conflicts";
 import {
     describeResult,
@@ -50,15 +50,18 @@ const NONE = [];
 
 // Why nothing can go in yet, or "".
 function findBlock({ match, result, waiting, classData }) {
-    const { newTasks, changedTasks, scores } = result.counts;
+    const { newTasks, changedTasks, scores, newSessions, marks } = result.counts;
     if (match.parts.some(({ state }) => state === "unclear")) {
         return "Choose a term for each sheet, or Don't import.";
     }
     if (newTasks + changedTasks > MAX_TASKS) {
         return `One import can add up to ${MAX_TASKS} tasks. Import one term at a time.`;
     }
-    if (!waiting && !newTasks && !changedTasks && !scores) {
-        return isSameAsClass(match, classData.savedCells)
+    if (newSessions > MAX_SESSIONS) {
+        return `One import can add up to ${MAX_SESSIONS} dates. Import one term at a time.`;
+    }
+    if (!waiting && !newTasks && !changedTasks && !scores && !marks) {
+        return isSameAsClass(match, classData)
             ? "Nothing to import: this file matches your class."
             : "There is nothing new to import from this file.";
     }
@@ -67,7 +70,8 @@ function findBlock({ match, result, waiting, classData }) {
 
 // schoolClass: { id, name ("CS301 BSCS-3A"), updatedAt, rule, ruleLock (why it
 // can't change, or null), tasks, roster, savedCells, terms, closedTerms,
-// reviewTerms } as the record has them. changes: its score changes, newest first.
+// reviewTerms, attendance (the class's settings, or null), sessions, savedMarks,
+// academicYear } as the record has them. changes: its score changes, newest first.
 // onImport({ edits, counts, terms }) puts it in the record. onClose(). finalFocus:
 // where the focus goes when it closes. onFileChange(hasFile): whether there is
 // something to lose. isLeavingPage: the browser's Back button was pressed, which

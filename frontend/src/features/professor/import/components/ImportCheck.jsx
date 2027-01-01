@@ -2,6 +2,7 @@
 // before anything is changed (spec/roles/professor.md §12).
 import { CheckSection } from "@/features/professor/import/components/CheckSection";
 import { GradeCheck } from "@/features/professor/import/components/GradeCheck";
+import { ImportAttendance } from "@/features/professor/import/components/ImportAttendance";
 import { ImportSheets } from "@/features/professor/import/components/ImportSheets";
 import { ImportTasks } from "@/features/professor/import/components/ImportTasks";
 import { describeScores, describeStudents } from "@/features/professor/import/lib/describeMatch";
@@ -37,6 +38,7 @@ export function ImportCheck({ imported, reviewTerms, ruleLock, making }) {
                 )}
             </CheckSection>
             <CheckSection title="Scores" summary={scores.summary} lists={scores.lists} />
+            <ImportAttendance match={match} classData={classData} />
             <GradeCheck grades={grades} terms={classData.terms} />
         </div>
     );

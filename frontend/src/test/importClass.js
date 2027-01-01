@@ -6,11 +6,13 @@ import {
     getRecordTasks,
     getSavedCells,
 } from "@/features/professor/lib/record";
+import { getSavedMarks, parseMark } from "@/features/professor/lib/recordAttendance";
 import { getRuleLeaves } from "@/lib/rules";
 import { getClassTerms } from "@/lib/terms";
 
 // tasks: [{ id, title, term, criterionKey, maxScore }]. scores: { "student id:task
-// id": number }. students: names, or [{ id, name }].
+// id": number }. students: names, or [{ id, name }]. attendance: the class's settings,
+// or null. sessions: as the API gives them, [{ id, term, heldOn, marks }].
 export function makeImportClass({
     rule,
     tasks = [],
@@ -19,6 +21,8 @@ export function makeImportClass({
     former = [],
     closedTerms = [],
     gradingPeriods = "prelim-midterm-finals",
+    attendance = null,
+    sessions = [],
 }) {
     const saved = tasks.map((task, index) => ({
         sequenceNumber: index + 1,
@@ -54,6 +58,10 @@ export function makeImportClass({
         roster,
         former,
         savedCells: getSavedCells(roster),
+        attendance,
+        sessions,
+        savedMarks: getSavedMarks(sessions),
+        academicYear: "2026-2027",
     };
 }
 
@@ -79,10 +87,26 @@ export function saveImport(classData, edits) {
         const id = ids.has(ref) ? ids.get(ref) + classData.tasks.length : ref;
         scores[cellKey(student, id)] = Number(text);
     }
+    const sessions = [
+        ...classData.sessions.map((session) => ({ ...session, marks: { ...session.marks } })),
+        ...edits.newSessions.map(({ key, term, heldOn }, index) => ({
+            id: 7001 + classData.sessions.length + index,
+            key,
+            term,
+            heldOn,
+            marks: {},
+        })),
+    ];
+    for (const [key, text] of Object.entries(edits.marks)) {
+        const [student, ref] = key.split(":");
+        const session = sessions.find(({ id, key: added }) => added === ref || String(id) === ref);
+        session.marks[student] = parseMark(text, classData.attendance).status;
+    }
     return makeImportClass({
         ...classData,
         students: classData.roster.map(({ id, name }) => ({ id, name })),
         tasks: tasks.map((task, index) => ({ ...task, sequenceNumber: index + 1 })),
         scores,
+        sessions,
     });
 }

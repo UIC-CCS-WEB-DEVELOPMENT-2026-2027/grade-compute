@@ -792,6 +792,8 @@ function LoadedRecord({
             counts.scores && plural(counts.scores, "score"),
             counts.newTasks && plural(counts.newTasks, "new task"),
             counts.changedTasks && plural(counts.changedTasks, "changed task"),
+            counts.newSessions && plural(counts.newSessions, "date"),
+            counts.marks && plural(counts.marks, "attendance mark"),
         ].filter(Boolean);
         setStatus(`Imported ${formatList(added)}. Check them, then save.`);
     }
@@ -2195,6 +2197,10 @@ function LoadedRecord({
                         terms,
                         closedTerms,
                         reviewTerms,
+                        attendance: settings,
+                        sessions: savedSessions,
+                        savedMarks,
+                        academicYear: schoolClass.academicYear,
                     }}
                     changes={changes}
                     onImport={handleImport}

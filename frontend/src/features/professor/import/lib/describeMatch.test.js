@@ -189,6 +189,12 @@ test("what waits, and what goes in", () => {
     expect(wait("scores", "students", "scores")).toBe(
         "3 conflicts need your choice: 1 student and 2 scores.",
     );
+    expect(wait("marks", "values", "dates", "marks")).toBe(
+        "4 conflicts need your choice: 1 date, 1 attendance value, and 2 attendance marks.",
+    );
+    expect(describeResult({ scores: 0, newSessions: 2, marks: 80 })).toBe(
+        "This adds 2 dates and 80 attendance marks.",
+    );
     expect(describeResult({ scores: 540, newTasks: 3, changedTasks: 1 })).toBe(
         "This adds 540 scores and 3 new tasks and changes the number of items of 1 task.",
     );
@@ -201,14 +207,21 @@ test("a file is the same as the class only when nothing in either is missing or 
     const ana = { state: "matched", entry: { id: 1 }, rows: { a: 5 } };
     const same = {
         parts: [
-            { id: "a", state: "ready", tasks: [quiz, { ...task("Empty", "blank"), ref: null }] },
+            {
+                id: "a",
+                term: "prelim",
+                state: "ready",
+                tasks: [quiz, { ...task("Empty", "blank"), ref: null }],
+            },
         ],
         students: [ana],
         nameless: [],
         cells: [{ state: "same" }],
+        attendance: { isOff: false, dates: [], marks: [] },
     };
     const saved = { "1:7": { saved: 9 } };
-    const isSame = (changes, cells = saved) => isSameAsClass({ ...same, ...changes }, cells);
+    const isSame = (changes, savedCells = saved, more = {}) =>
+        isSameAsClass({ ...same, ...changes }, { savedCells, ...more });
     expect(isSame({})).toBe(true);
     expect(isSame({ cells: [] }, { "1:7": { saved: null } })).toBe(true);
 
@@ -220,4 +233,18 @@ test("a file is the same as the class only when nothing in either is missing or 
     expect(withPart({ state: "closed" })).toBe(false);
     expect(withPart({ tasks: [{ ...quiz, state: "new" }] })).toBe(false);
     expect(withPart({ tasks: [{ ...quiz, savedMaxScore: 20 }] })).toBe(false);
+
+    const withMarks = (attendance, savedMarks = { "1:70": "late" }) =>
+        isSame({ attendance: { ...same.attendance, ...attendance } }, saved, {
+            sessions: [{ id: 70, term: "prelim" }],
+            savedMarks,
+        });
+    const marks = [{ state: "same" }];
+    const dates = [{ state: "existing" }, { state: "blank" }];
+    expect(withMarks({ dates, marks })).toBe(true);
+    expect(withMarks({ dates: [], marks: [] }, {})).toBe(true);
+    expect(withMarks({ dates: [], marks: [] })).toBe(false); // only the class has marks
+    expect(withMarks({ dates, marks: [{ state: "new" }] })).toBe(false);
+    expect(withMarks({ dates: [{ state: "undated" }], marks })).toBe(false);
+    expect(withMarks({ isOff: true }, {})).toBe(false);
 });
