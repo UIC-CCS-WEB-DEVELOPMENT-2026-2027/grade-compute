@@ -74,7 +74,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-216 · Simple view: the bell doesn't cover the greeting on a tablet
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_fix-bell-greeting
+- State: done in PR #408
 - Areas: layout (`frontend/src/components/layout/Header.jsx` and its test); docs/BEHAVIOUR_CHECKLIST.md
 - Spec: none, and no spec text change (F13, F29). Owner request, 2027-01-01. Found in T-2, and there before it: at 768 wide Simple view's menu stays open, so the header is narrow. "Welcome back, <first name>!" wraps onto three lines, and a longer first name runs under the bell
 - Done when:
@@ -178,7 +178,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-JM-218 · The course grade says when empty tasks count as 0
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_feat-empty-counts-zero
+- State: done in PR #412
 - Areas: subject-detail (`frontend/src/features/subjects/components/CourseGradeCard.jsx` and its test); Simple view (`frontend/src/features/simple-view/components/SimpleCourseGrade.jsx` and its test); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2027-01-01. F27 and F29; the wording goes through the protocol first (LOCK-spec). Found in T-JM-210: with a rule that counts empty tasks as 0, the course's "Final grade so far" can be very low with nothing to say why. A parent's page already says it (`spec/roles/parent.md` §4)
 - Done when:
@@ -1363,7 +1363,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-219 · Small fixes on the professor's class page
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_fix-class-page
+- State: done in PR #411
 - Areas: professor (`frontend/src/pages/professor/ProfessorClassDetail.jsx`, `frontend/src/features/professor/components/QuestionsCard.jsx` and their tests); docs/BEHAVIOUR_CHECKLIST.md; `spec/roles/professor.md` (LOCK-spec)
 - Spec: owner decision, 2027-01-01. Found in T-JM-202 and T-JM-211. `spec/roles/professor.md` §11's sentence about Enter in a new task's Number of items cell is corrected through the protocol; the app's Enter doesn't change
 - Done when:
@@ -1612,7 +1612,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-146 · Attendance changed in two tabs warns before it's replaced
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_feat-mark-conflicts
+- State: done in PR #415
 - Areas: backend-api (`backend/app/Http/Controllers/Professor/AttendanceController.php`, the class record's save); professor (the class record's attendance); the files the change needs in `frontend/src/services/`, `frontend/src/test/`, `frontend/src/pages/student/simple/`, `frontend/src/features/simple-view/` and `frontend/e2e/`; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec) (owner, 2027-01-01)
 - Spec: owner request, 2026-12-24. `spec/roles/professor.md` §5 ("Someone else changed it") and §10, `spec/api.md` (`PUT /api/class-sessions/{id}/marks` and `PUT /api/classes/{id}/record`); each change through the protocol first (LOCK-spec). After T-JM-144, which left it: a mark saved from one tab silently replaces the one just saved from another, because marks are sent without what they were when the page loaded. Scores already warn. Marks have `updated_at`, so no migration is expected
 - Done when:
@@ -1622,7 +1622,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-147 · Linking a subject to a class with one grading period: the student picks where tasks go
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_feat-hidden-term-tasks
+- State: done in PR #414
 - Areas: subjects (the join form's link preview, in both views); backend-api (`backend/app/Support/ClassLinker.php`, `backend/app/Http/Requests/Enrolment/JoinClassRequest.php`, the class settings' save); subject-detail; professor (Class settings); the files the change needs in `frontend/src/services/`, `frontend/src/test/`, `frontend/src/pages/student/simple/`, `frontend/src/features/simple-view/` and `frontend/e2e/`; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec) (owner, 2027-01-01)
 - Spec: owner decision, 2026-12-24 (the student picks, and it must be easy to understand). `spec/roles/professor.md` §6 and §8, F4 (`spec/features.md`) and `spec/api.md` §5.3; the wording and each change through the protocol first (LOCK-spec). Found by the code review: a class with one period shows only "Whole course", but a student linking their own subject can keep Midterm and Finals tasks. Those show nowhere, and since T-JM-164 they count nowhere. A change to one period keeps T-JM-164's warning and isn't blocked (owner decision, 2027-01-01). The text was approved twice on 2027-01-01. Proposed, for approval: "This class has one grading period. Where should this task go?", with "Move it to Whole course", "It's the same as my professor's …" and "Remove it", each saying in one line what happens to the score
 - Done when:
@@ -1634,7 +1634,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-149 · A class's own term names in the missing tasks and the link preview
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_fix-preview-term-names
+- State: done in PR #413
 - Areas: professor (`frontend/src/features/professor/lib/roster.js`, the class's Missing tasks card and roster); subjects (`frontend/src/features/subjects/components/LinkPreview.jsx`); backend-api (the class preview for a join code, if it has to send the class's grading periods); the files the change needs in `frontend/src/services/`, `frontend/src/test/`, `frontend/src/pages/student/simple/`, `frontend/src/features/simple-view/` and `frontend/e2e/`; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec) (owner, 2027-01-01)
 - Spec: owner request, 2026-12-24. `spec/roles/professor.md` §8 (a class's grading periods). Found while fixing T-JM-148: for a class with Term 1 to Term 3, or one period, these two places still say "Prelim", "Midterm" or "Finals". Only the wording is wrong. The missing tasks already name the class's terms since T-JM-164, so the link preview is what's left (2027-01-01). A new field in the API's answer goes in `spec/api.md` first, through the protocol (LOCK-spec). T-JM-147 changes the link preview too, so do them one after the other
 - Done when:
@@ -1795,7 +1795,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-83 · Steady timing in the sandbox and Subject Detail tests
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_test-steady-timing
+- State: done in PR #417
 - Areas: sandbox (`frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx`); subject-detail (`frontend/src/pages/student/SubjectDetail.test.jsx`); `frontend/src/pages/student/TargetGradeSandboxPage.test.jsx`; `frontend/src/features/subjects/components/ClassInvitations.test.jsx`; `frontend/src/test/browser.js` (owner, 2027-01-01: how long the browser-style tests wait for a page). Tests only: the app doesn't change
 - Spec: none. Found in the role workflow (2026-12-02): the sandbox's two "saving through the API" tests wait on the real clock for its 600 ms pause before saving (`SAVE_AFTER_MS`, about 700 ms each, against 15 to 84 ms for the file's other tests) and give up after 3 seconds, so they sometimes fail when the CPU is busy; Subject Detail's "is not range-checked when read" reads the target box with the default 1-second wait
 - Done when: the two saving tests fake only `setTimeout` and `clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), advance 600 ms instead of waiting, check that nothing is sent at 599 ms and that the save is sent at 600 ms, and go back to real timers after each test; the Subject Detail test waits for the page to load before reading the target; each of these tests takes well under 100 ms; the full `npm test` passes three runs in a row while the dev servers run. Also (owner, 2027-01-01) two tests that sometimes fail on a busy computer wait for what they check: "counts a score typed just before it opened" (`TargetGradeSandboxPage.test.jsx`) and the focus check after Review (`ClassInvitations.test.jsx`)
@@ -1809,7 +1809,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-85 · Docs and comments after the role workflow
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_docs-after-role-workflow
+- State: done in PR #416
 - Areas: `AGENTS.md` §4; tooling (`frontend/playwright.config.js`); backend-data (`backend/app/Models/SchoolClass.php`, a docblock only)
 - Spec: none, and no behaviour change. Found in the role workflow (2026-12-02). After the role workflow's pull requests (T-JM-58 to T-JM-80) are merged
 - Done when: `AGENTS.md` §4's test counts match a run on `main` (end-to-end, Vitest and Pest, with the date); `playwright.config.js`'s comment says the tests make their starting records with tinker and drive each role's flows through the app, instead of "the records the app can't make yet"; the docblock "The class's tasks and its students' custom tasks." sits on `SchoolClass::tasks()`, not on `sessions()`
@@ -1842,7 +1842,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-98 · End-to-end tests on a fresh database locally
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_test-e2e-own-database
+- State: done in PR #410
 - Areas: tooling (`frontend/playwright.config.js`, `frontend/e2e/`); `AGENTS.md` §4 (the Test row); README.md, the sentence on how these tests run (owner, 2027-01-01)
 - Spec: none, and no behaviour change. Owner request, 2026-12-03. Found in T-JM-96: run locally, the end-to-end tests use the developer's own database (MySQL `webdev2`), and every run leaves its students and classes in it. After about a dozen runs the leftovers filled a list's first page, and a test that looked there failed (that test went with the administrator role, T-JM-116). CI isn't affected: it starts each run on a fresh SQLite database
 - Done when:
@@ -1929,7 +1929,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-215 · What's new and QA tasks for Recent Updates and the course goal
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_docs-whats-new-updates
+- State: done in PR #407
 - Areas: the changelog (`CHANGELOG.md`, README.md, `frontend/src/features/changelog/`, the version in `frontend/package.json` and `frontend/package-lock.json`, LOCK-deps); docs/qa/; `backend/app/Support/Qa/Checkpoints.php` and `backend/tests/Feature/Qa/QaResetTest.php`, for the new tasks' checkpoints (owner, 2027-01-01)
 - Spec: none, and no app behaviour change (F26, F2a, F9, F13; `docs/qa/WRITING_TASKS.md`). Owner request, 2027-01-01. T-1 with T-2 (PR #404) and T-JM-214 (PR #405) are live, but neither list mentions them
 - Done when:
@@ -1940,7 +1940,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-217 · More time to spare in the fast typing end-to-end test
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_test-fast-typing
+- State: done in PR #409
 - Areas: tooling (`frontend/e2e/professor.spec.js`). Test only: the app doesn't change
 - Spec: none. Owner request, 2027-01-01. Found in T-JM-214: "scores typed fast down a column land in the right cells" (a class of 60) takes about 25 seconds of its 30-second limit on a quiet computer, and went past it once while other tests ran
 - Done when:
@@ -2135,10 +2135,10 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-215 since 2027-01-01
+- State: free
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-219, T-JM-218, T-JM-149, T-JM-147 and T-JM-146 since 2027-01-01
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
