@@ -4,19 +4,17 @@
 // graded differently the professor says which one counts, and a rule that
 // already gives the same grades is offered first. For a layout the app can't
 // read, the professor shows where things are (SheetMapDialog).
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
-import { formatList } from "@/lib/format";
-import { formatPercent } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { FILE_MESSAGES } from "@/lib/spreadsheet/fileProblem";
 import { describeApiError } from "@/services/apiErrors";
 import { FileContents } from "@/features/class-file/components/FileContents";
+import { RuleChoices } from "./RuleChoices";
 import { RuleDialog } from "./RuleDialog";
+import { SameRuleNote } from "./SameRuleNote";
 import { SpreadsheetField } from "@/features/class-file/components/SpreadsheetField";
 
 const loadSheetMap = () => import("@/features/class-file/components/SheetMapDialog");
@@ -36,13 +34,8 @@ async function loadReader() {
 const NO_CRITERIA =
     "The criteria in this file couldn't be worked out from its headings. Choose New rule to make the rule yourself.";
 
-// "Quizzes 40%, Exam 60%"
-const describeTree = (tree) =>
-    tree.children.map(({ name, share }) => `${name} ${formatPercent(share)}`).join(", ");
-
 // rules: the professor's rules and the templates.
 export function RuleFileDialog({ rules, onClose }) {
-    const id = useId();
     const navigate = useNavigate();
     const rulesPath = useRulesPath();
     const [isReading, setIsReading] = useState(false);
@@ -152,11 +145,7 @@ export function RuleFileDialog({ rules, onClose }) {
             />
             <div role="status" className="flex flex-col gap-3.5 empty:hidden">
                 {isFound && <FileContents records={found.records} />}
-                {sameRule && (
-                    <p className="m-0 rounded-lg border border-primary/20 bg-secondary px-4 py-3 type-small text-foreground">
-                        {sameRule.ruleName} already gives the same grades as this file.
-                    </p>
-                )}
+                {sameRule && <SameRuleNote ruleName={sameRule.ruleName} />}
             </div>
             {found?.canShow && (
                 <Button
@@ -181,33 +170,7 @@ export function RuleFileDialog({ rules, onClose }) {
                 </Suspense>
             )}
             {found?.choices.length > 1 && (
-                <div className="flex flex-col gap-2">
-                    <p id={`${id}-which`} className="m-0 type-small font-semibold text-foreground">
-                        Your sheets are graded differently. Which one should the rule follow?
-                    </p>
-                    <RadioGroup
-                        aria-labelledby={`${id}-which`}
-                        value={chosen === null ? null : String(chosen)}
-                        onValueChange={(value) => setChosen(Number(value))}
-                    >
-                        {found.choices.map(({ labels, tree }, index) => (
-                            <Label
-                                key={labels[0]}
-                                className="min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-input px-4 py-2.5 font-normal transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary"
-                            >
-                                <RadioGroupItem value={String(index)} className="mt-0.5" />
-                                <span className="flex min-w-0 flex-col gap-0.5 type-small wrap-anywhere">
-                                    <strong className="font-semibold text-foreground">
-                                        {formatList(labels)}
-                                    </strong>
-                                    <span className="text-muted-foreground">
-                                        {describeTree(tree)}
-                                    </span>
-                                </span>
-                            </Label>
-                        ))}
-                    </RadioGroup>
-                </div>
+                <RuleChoices choices={found.choices} chosen={chosen} onChoose={setChosen} />
             )}
         </RuleDialog>
     );
