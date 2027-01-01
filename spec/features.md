@@ -123,6 +123,24 @@ at that task, or at that term's grade.
 | The same for a whole class: one with one grading period, or a move from before terms had their own status | "Your final grade in IT101 is ready to check.", "Your final grade in IT101 is final." or "Your professor reopened the grades in IT101." |
 | A question answered (F28) | "Your professor answered your question about Quiz 1 in IT101." |
 
+**When a term's grade becomes final and the student has saved a goal** (F9), the update gives the grade and what they need now:
+
+| When | Says after "Your Midterm grade in IT101 is final: 78%." |
+| --- | --- |
+| A target that follows the goal changed | "To reach 85%, you now need 98% in Finals. Your Finals target changed from 96% to 98%." |
+| A target the student typed is too low | "To reach 85%, you now need 98% in Finals. Change your Finals target from 90% to 98%?", with **Change to 98%** and **Keep 90%** |
+| No target has to change | "To reach 85%, you now need 98% in Finals." |
+| The goal is already reached | "You've already reached 50%, whatever you score next." |
+| The goal is out of reach | "85% is out of reach. The highest final grade you can still get is 82%." The targets stay |
+
+- With two terms left, it says what each needs, as the sandbox does, and one answer covers both targets: "Change your Midterm target from 80% to 87.5% and your Finals target from 70% to 87.5%?", with **Change both** and **Keep both**.
+- After the answer it says "Your Finals target changed from 90% to 98%." or "You kept 90% for Finals."
+- Only the newest one says what is needed, and asks. When another term becomes final, the older update keeps only its grade. When this one is reopened, it says only "Your Midterm grade in IT101 is final."
+- These are the sandbox's targets (F9). One typed on Subject Detail (F7) stays as it is.
+- The browser does this from the updates, so a target stays as it is when the student doesn't open the app for 14 days.
+- Without a saved goal it says only that the grade is final.
+- Nothing is emailed.
+
 The student's own changes aren't updates, a class the student left has none, and nothing is
 emailed. With no updates, F23's "No updates yet". Simple view shows them only in the bell, and says
 "teacher".
@@ -273,7 +291,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
 - Once a professor releases a term's grades, or the semester has passed, F27 says what changes here.
 - **What the student sets:** a sandbox target per term, the number of upcoming tasks (0–20) and an expected % for each criterion, and draft scores ("Try draft scores").
 - **What it shows:** a result card (required score, reached, out of reach, complete or empty) and a plan chart.
-- **Whole course** (T-JM-193), a section under the term's plan when the class has more than one term. "What final grade do you want?" starts on the rule's passing grade and isn't saved. Each term shows its grade as "done" or "so far", or "No scores yet". Then one answer:
+- **Whole course** (T-JM-193), a section under the term's plan when the class has more than one term. "What final grade do you want?" starts on the rule's passing grade, and is saved for the subject once the student types one or uses it for a target. Each term shows its grade as "done" or "so far", or "No scores yet". Then one answer:
 
   | Result | Says |
   | --- | --- |
@@ -285,6 +303,16 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
   **Use as my &lt;term&gt; target** sets the open term's sandbox target to the grade needed in that term. It doesn't show for a term that is done. Simple view leaves this section out.
 
   A term whose grades are released counts as done with its official grade (F27). Its draft scores and upcoming tasks don't count. One with no official grade says "No official grade" and is left out of the average.
+
+  In a professor's class, a target set with that button **follows the goal**: it changes when the student changes the goal, and when a term's grade becomes final (F2a). It stays as it is while the goal is out of reach or already reached. A target the student types follows nothing. The page says which it is:
+
+  | When | Says |
+  | --- | --- |
+  | Before the button is used | "Sets your Finals target to 96%, to reach your goal of 85% for the course. It changes by itself when a term's grade becomes final, and we'll tell you." |
+  | The target follows the goal | "Your Finals target is 96%. It changes by itself to fit your goal of 85%." |
+  | The student typed the target, and a goal is saved | "You set this target yourself, so it won't change by itself. We'll ask you first if you need a different one." |
+
+  In the student's own subject, which has no final terms, it says only "Sets your Finals target to 96%, to reach your goal of 85% for the course." and then "Your Finals target is 96%."
 - **Draft scores** are draft-only: stored apart from the real scores and used only inside the sandbox. See the note in §4. They are whole numbers, as the API takes them.
 - **Saving:** every change shows at once and is sent with the others in one
   `PATCH .../terms/{term}` 600 ms after the last change ("Saving…"); changes still waiting are
