@@ -1,5 +1,5 @@
 // The professor's workspace against the real API (T-JM-79, T-JM-86, T-JM-95, T-JM-96;
-// spec/roles/professor.md): a class and its code, the roster, the class record
+// spec/roles/professor.md): a class and its code, a rule made from a file, the roster, the class record
 // with a task typed in and a pasted block, its unsaved changes kept and asked
 // about before leaving, the demo roster's 40 students, and the class's settings
 // with attendance. Each test makes its own professor (and
@@ -15,6 +15,9 @@ import {
     createTeachingClass,
     resetDemoRoster,
 } from "./testData.js";
+
+// Class record files with made-up students, which the unit tests read too.
+const TEST_FILES = "src/test/files/";
 
 // A professor of their own, signed in on their classes.
 async function signInProfessor(page, name) {
@@ -56,6 +59,39 @@ test("a professor creates a class and manages its code", async ({ page }) => {
     await expect(page.getByRole("main").getByRole("link", { name: /E2E301/ })).toContainText(
         "0 students",
     );
+});
+
+test("a rule is made from a class record file, checked and saved", async ({ page }) => {
+    await signInProfessor(page, "Prof. File Reader");
+    await page.getByRole("link", { name: "Grade Rules" }).click();
+    await page.getByRole("button", { name: "Make a rule from a file" }).click();
+    const dialog = page.getByRole("dialog");
+    const choose = (name) => dialog.locator("input[type=file]").setInputFiles(TEST_FILES + name);
+
+    await choose("locked.xlsx");
+    await expect(dialog.getByRole("alert")).toHaveText(
+        "This file is locked with a password. Remove the password, then try again.",
+    );
+    // The college layout, saved by Excel: three terms graded the same way.
+    await choose("college.xlsx");
+    await expect(dialog.getByText("Prelim: 15 tasks, 8 students")).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("New rule");
+    await expect(
+        page.getByText("Made from college.xlsx. It gives the same grades as your file."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Base")).toHaveValue("40");
+    await expect(page.getByLabel("Empty tasks")).toHaveValue("zero");
+    await page.getByLabel("Rule name").fill("From my own sheet");
+    await page.getByRole("button", { name: "Create rule" }).click();
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("From my own sheet");
+    await expect(page.getByText("Linear base 40")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Linear base 40")).toBeVisible();
+    await expect(page.getByText("Made from college.xlsx")).toHaveCount(0);
 });
 
 test("a student invited by email joins, shows missing tasks, and is removed until allowed back", async ({

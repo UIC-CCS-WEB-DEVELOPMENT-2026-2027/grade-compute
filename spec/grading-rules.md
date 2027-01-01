@@ -209,15 +209,13 @@ duplicated before use (F10). Built (T-JM-64, `backend/database/seeders/data/leve
 `LevelTemplateSeeder`, which adds only what is missing, so the owner can run it on a database that
 already has data): "College, outcomes-based (CO1–CO3)", and "DepEd: English, Filipino, Math,
 Science, AP, GMRC/VE (from SY 2027–2028)" with no conversion. Not built yet, waiting for the
-official sources: the Master's template (its full 1.0–2.0 scale and the grade where "Passed"
-starts), the other DepEd subject groups of Tables 9 and 10, and the adjusted transmutation table
-of Annex D for SY 2026–2027.
+official sources: the other DepEd subject groups of Tables 9 and 10, and the adjusted transmutation
+table of Annex D for SY 2026–2027. A Master's template isn't planned any more: a professor makes
+that rule from their own sheet (`spec/roles/professor.md` §12; owner decision, 2027-01-02).
 
 - "College, outcomes-based (CO1–CO3)" `[BUILT]`: each course outcome 30% TLA and 70% AT, the
   outcomes averaged for 70% (33.33%, 33.33% and 33.34%), the exam 30%; linear base 40; empty tasks
   counted as zero
-- "College, Master's": TLA 30%, assessment tasks by course outcome 40%, exams 30%; linear base
-  40; rounded; the 1.0–2.0 scale; "Passed" below 1.8, otherwise "No Credit"
 - DepEd, one per subject group of DO 015, s. 2026 Tables 9 and 10 (for example English, Filipino,
   Mathematics, Science, AP and GMRC/VE: Written/Oral Works 20%, Performance Tasks 50%,
   Examinations 30%, with Examinations split 30/30/40 into Summative Tests 1 and 2 and the Term

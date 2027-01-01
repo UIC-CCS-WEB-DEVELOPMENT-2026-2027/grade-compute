@@ -31,6 +31,11 @@ export function formatDay(day) {
     );
 }
 
+// "A", "A and B", "A, B, and C".
+export function formatList(names) {
+    return new Intl.ListFormat("en").format(names);
+}
+
 // How full a grade gauge is drawn, in percent: the grade kept within 0–100,
 // or 0 when there is no grade yet.
 export function getGaugeProgress(grade) {

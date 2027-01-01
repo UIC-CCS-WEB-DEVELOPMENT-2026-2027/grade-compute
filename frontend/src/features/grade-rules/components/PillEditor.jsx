@@ -6,6 +6,7 @@
 // - tree: criteria tree from rules.js (ruleToTree() or createDefaultTree())
 // - onChange(newTree): called with the updated tree after every valid edit
 // - structureLocked: true hides add, delete, rename, and split (Phase 1)
+// - shortened: ids of criteria whose names were cut to fit, for a rule from a file
 import { PillLevel } from "./PillLevel";
 
 function getLevels(node, depth = 0) {
@@ -16,7 +17,7 @@ function getLevels(node, depth = 0) {
     ];
 }
 
-export function PillEditor({ tree, onChange, structureLocked = true }) {
+export function PillEditor({ tree, onChange, structureLocked = true, shortened = [] }) {
     const levels = getLevels(tree);
 
     return (
@@ -28,6 +29,7 @@ export function PillEditor({ tree, onChange, structureLocked = true }) {
                     levelId={level.id}
                     depth={level.depth}
                     structureLocked={structureLocked}
+                    shortened={shortened}
                     onChange={onChange}
                 />
             ))}

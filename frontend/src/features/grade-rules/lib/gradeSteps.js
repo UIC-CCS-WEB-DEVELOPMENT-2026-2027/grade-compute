@@ -10,6 +10,10 @@ import { walkFormula } from "@/lib/spreadsheet/parseFormula";
 // narrowed down. No table in use has a row smaller than this.
 const STEP = 0.25;
 const MAX_STEPS = 200;
+// What a rule can hold (spec/api.md §5.5).
+const MAX_SCALE_ROWS = 50;
+const MAX_WORD_ROWS = 20;
+const MAX_WORD = 30;
 
 const keyOf = (node) => JSON.stringify(node);
 const COMPARES = new Set(["=", "<>", "<", ">", "<=", ">="]);
@@ -82,7 +86,8 @@ function isNearly(give, expected, room) {
 // How a function of the grade behaves:
 //   { kind: "same" }               the grade itself, to a decimal or two
 //   { kind: "whole" }              rounded to a whole number
-//   { kind: "line", base }         lifted: grade × (100 − base) + base
+//   { kind: "line", base, isWhole }  lifted: grade × (100 − base) + base, and
+//                                  whether it is then a whole number
 //   { kind: "table", rows }        whole percentages from a table
 //   { kind: "scale", rows }        another scale, such as 1.0 to 5.0
 //   { kind: "words", rows }        words, such as Passed
@@ -93,7 +98,14 @@ function describe(give) {
     const zero = give(0);
     if (isNumber(zero) && zero > 0 && zero < 100) {
         const line = (grade) => (grade * (100 - zero)) / 100 + zero;
-        if (isNearly(give, line, 0.051)) return { kind: "line", base: zero };
+        if (isNearly(give, line, 0.051)) return { kind: "line", base: zero, isWhole: false };
+        // Half way, either whole number will do: our line has its own tiny error.
+        const isWhole = isNearly(
+            (grade) => (Number.isInteger(give(grade)) ? give(grade) - line(grade) : NaN),
+            () => 0,
+            0.5 + 1e-6,
+        );
+        if (isWhole) return { kind: "line", base: zero, isWhole: true };
     }
     const { rows, isSmooth } = findSteps(give);
     if (isSmooth) return { kind: "other" };
@@ -146,11 +158,14 @@ const merge = (rows, key) =>
 //   readRaw(scores, items): the added-up grade, before any step, from 0 to 100
 //   settings: conversion, conversionTable, rounding, gradeScale, descriptors and
 //     passingGrade, as far as the file shows them
-//   base: what the later steps lift a grade by (usually 0)
-//   isUnclear: a later step we couldn't follow
+//   lift: the base that a later step lifts the grade to (usually 0), when it
+//     isn't already in the conversion table
+//   finish(grade): the file's own grade after these steps
+//   isUnclear: a later step we couldn't follow, or a scale or words too long for
+//     a rule
 // opened: the part (openPart). gradeColumn: its grade.
 export function readGradeSteps(workbook, sheet, opened, gradeColumn) {
-    const { rowFormulas, calculator, makeValues, full, tasks } = opened;
+    const { rowFormulas, calculator, makeValues, full } = opened;
     const { row, formulas, typed } = rowFormulas;
     const typedKeys = typed.map((column) => cellKey(row, column));
     const scores = createCalculator(workbook, sheet, typedKeys);
@@ -206,15 +221,19 @@ export function readGradeSteps(workbook, sheet, opened, gradeColumn) {
     });
 
     const settings = {};
-    let base = 0;
+    let lift = 0;
     let finish = (grade) => grade;
     let isUnclear = false;
     for (const step of steps) {
-        if (step.kind === "line") base = step.base;
-        else if (step.kind === "whole") {
+        if (step.kind === "line") {
+            lift = step.base;
+            settings.rounding = step.isWhole ? "whole" : "none";
+            finish = step.give;
+        } else if (step.kind === "whole") {
             settings.rounding = "whole";
             finish = step.give;
         } else if (step.kind === "table") {
+            lift = 0;
             settings.conversion = "table";
             settings.conversionTable = merge(
                 step.rows.map(({ min, value }) => ({ min, grade: value })),
@@ -233,17 +252,23 @@ export function readGradeSteps(workbook, sheet, opened, gradeColumn) {
         return shown.filter((row, index) => index === 0 || row.min > shown[index - 1].min);
     };
     const scaleStep = steps.find((step) => step.kind === "scale");
-    if (scaleStep) settings.gradeScale = merge(writeScale(byShownGrade(scaleStep.rows)), "value");
+    if (scaleStep) {
+        const rows = merge(writeScale(byShownGrade(scaleStep.rows)), "value");
+        if (rows.length > MAX_SCALE_ROWS) isUnclear = true;
+        else settings.gradeScale = rows;
+    }
     const wordStep = steps.find((step) => step.kind === "words");
     if (wordStep) {
         const rows = byShownGrade(wordStep.rows).map(({ min, value }) => ({
             min,
             value: String(value).trim(),
         }));
-        settings.descriptors = merge(
-            rows.map(({ min, value }) => ({ min, label: value.slice(0, 30) })),
+        const words = merge(
+            rows.map(({ min, value }) => ({ min, label: value.slice(0, MAX_WORD) })),
             "label",
         );
+        if (words.length > MAX_WORD_ROWS) isUnclear = true;
+        else settings.descriptors = words;
         const passing = readPassingGrade(rows);
         if (passing !== null) settings.passingGrade = passing;
     }
@@ -251,9 +276,8 @@ export function readGradeSteps(workbook, sheet, opened, gradeColumn) {
     return {
         readRaw: (given, items) => toPercent(readCore(given, items)),
         settings,
-        base,
+        lift,
+        finish,
         isUnclear,
-        // The tasks the grade really rests on.
-        counted: tasks.map(({ column }) => rowFormulas.restsOn.get(gradeColumn).has(column)),
     };
 }

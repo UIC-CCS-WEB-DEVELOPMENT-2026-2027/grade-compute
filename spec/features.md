@@ -336,7 +336,7 @@ From the sidebar, after a confirmation dialog, through the API (`DELETE /api/enr
     rounding (None or To a whole number), the passing grade, a grade scale and descriptors, each
     table with Add row and a remove button per row. A rule that isn't being edited shows them as a
     summary. Each setting's error shows under it
-- **Who writes rules:** the student creates and edits them, and so does a professor, on the same pages at `/professor/rules` (`spec/roles/professor.md` §4, T-JM-70). The effective multipliers are applied automatically (§4).
+- **Who writes rules:** the student creates and edits them, and so does a professor, on the same pages at `/professor/rules` (`spec/roles/professor.md` §4, T-JM-70), also from a class record file (`spec/roles/professor.md` §12). The effective multipliers are applied automatically (§4).
 - **Built** (owner decision, 2026-11-11; T-JM-52, T-JM-65, T-JM-72):
   - A subject a professor creates uses that professor's rule.
   - A subject a student creates uses a rule the student makes.
@@ -466,8 +466,9 @@ The result messages are plain instructions, for example "Score at least {x} on e
 
 Built in the role workflow (T-JM-62 to T-JM-79, `docs/archive/ROLES_WORKFLOW.md`): each role signs in to
 its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` and
-`spec/roles/parent.md`. Excel import and export for a class (`spec/roles/professor.md` §12) stays
-`[PLANNED]`. The administrator workspace built with them was removed (T-JM-116, T-JM-117).
+`spec/roles/parent.md`. Importing and downloading a class record as a file
+(`spec/roles/professor.md` §12) stay `[PLANNED]`. The administrator workspace built with them was
+removed (T-JM-116, T-JM-117).
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 

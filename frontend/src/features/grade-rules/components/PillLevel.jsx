@@ -48,7 +48,7 @@ import { cn } from "@/lib/utils";
 const ICON_BUTTON =
     "bg-card text-muted-foreground disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-40";
 
-export function PillLevel({ tree, levelId, depth, structureLocked, onChange }) {
+export function PillLevel({ tree, levelId, depth, structureLocked, shortened = [], onChange }) {
     const level = findCriterion(tree, levelId);
     const segments = getLevelSegments(tree, levelId);
 
@@ -246,7 +246,7 @@ export function PillLevel({ tree, levelId, depth, structureLocked, onChange }) {
         const label = segment.hasChildren ? (
             <Button
                 variant="ghost"
-                className="relative h-auto min-w-0 cursor-help rounded-none tap:after:absolute tap:after:inset-x-0 tap:after:-inset-y-2.5 tap:after:z-(--z-raised) border-0 border-b-2 border-dotted border-muted-foreground p-0 type-card-title text-foreground hover:border-solid hover:border-primary hover:bg-transparent hover:text-primary aria-pressed:border-solid aria-pressed:border-primary aria-pressed:text-primary"
+                className="relative h-auto min-w-0 shrink cursor-help rounded-none tap:after:absolute tap:after:inset-x-0 tap:after:-inset-y-2.5 tap:after:z-(--z-raised) border-0 border-b-2 border-dotted border-muted-foreground p-0 type-card-title text-foreground hover:border-solid hover:border-primary hover:bg-transparent hover:text-primary aria-pressed:border-solid aria-pressed:border-primary aria-pressed:text-primary"
                 aria-pressed={previewId === segment.id}
                 aria-label={`${segment.name}, show breakdown`}
                 {...previewHandlers(segment.id)}
@@ -288,10 +288,10 @@ export function PillLevel({ tree, levelId, depth, structureLocked, onChange }) {
         const deleteCheck = canDeleteCriterion(tree, segment.id);
         const splitCheck = canSplitCriterion(tree, segment.id);
         return (
-            <li key={segment.id}>
+            <li key={segment.id} className="flex max-w-full flex-col gap-1">
                 <Badge
                     variant="outline"
-                    className="h-auto gap-1 overflow-visible rounded-md bg-card py-0.75 pr-1 pl-2.5 type-small font-normal text-foreground"
+                    className="h-auto max-w-full gap-1 overflow-visible rounded-md bg-card py-0.75 pr-1 pl-2.5 type-small font-normal whitespace-normal text-foreground"
                 >
                     <i
                         className="mr-0.5 size-2.5 shrink-0 rounded-full"
@@ -299,7 +299,7 @@ export function PillLevel({ tree, levelId, depth, structureLocked, onChange }) {
                         style={{ backgroundColor: segment.color }}
                         aria-hidden="true"
                     />
-                    <span className="mr-1">{segment.name}</span>
+                    <span className="mr-1 min-w-0 wrap-anywhere">{segment.name}</span>
                     <Button
                         variant="outline"
                         size="icon-xs"
@@ -334,6 +334,11 @@ export function PillLevel({ tree, levelId, depth, structureLocked, onChange }) {
                         <XIcon aria-hidden="true" />
                     </Button>
                 </Badge>
+                {shortened.includes(segment.id) && (
+                    <span className="type-small text-highlight-text">
+                        Shortened from your file.
+                    </span>
+                )}
             </li>
         );
     }

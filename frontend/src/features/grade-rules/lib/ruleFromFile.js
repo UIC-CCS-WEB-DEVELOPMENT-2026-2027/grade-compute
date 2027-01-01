@@ -3,7 +3,7 @@
 // saved: the professor sees the rule in the editor first.
 import { calculateOfficialGrade } from "@/lib/grades";
 import { buildRuleMath, createTree } from "@/lib/rules";
-import { DEFAULT_RULE_SETTINGS } from "@/lib/ruleSettings";
+import { DEFAULT_RULE_SETTINGS, finishTermGrade } from "@/lib/ruleSettings";
 import { openPart } from "@/lib/spreadsheet/findClassRecord";
 import { UnknownFormula } from "@/lib/spreadsheet/formulaValues";
 import { measureTasks, readCriteria, readCriteriaFromHeadings } from "./criteriaFromFile";
@@ -149,8 +149,13 @@ function fromFormulas(workbook, sheet, part) {
     if (!planted) return { problem: { kind: "shape" } };
 
     const { tree, leafOf, shortened } = planted;
-    const base = Math.round(measured.base * 100) / 100;
-    const lifting = base > 0 && base < 100 ? { conversion: "linear", conversionBase: base } : {};
+    // The scores may be lifted one by one, and the whole grade once more after.
+    const isLifted = measured.base > 0 || steps.lift > 0;
+    const liftBy = (base) => (grade) => (grade * (100 - base)) / 100 + base;
+    const finalLift = liftBy(steps.lift);
+    const base = Math.round(finalLift(measured.base) * 100) / 100;
+    const lifting =
+        isLifted && base > 0 && base < 100 ? { conversion: "linear", conversionBase: base } : {};
     const settings = {
         ...DEFAULT_RULE_SETTINGS,
         componentTotals: useTotals,
@@ -160,8 +165,23 @@ function fromFormulas(workbook, sheet, part) {
     };
     if (settings.conversion === "table") {
         settings.conversionBase = null;
-        settings.conversionTable = lowerTable(settings.conversionTable, base);
+        settings.conversionTable = lowerTable(settings.conversionTable, measured.base);
     }
+
+    // The steps after that: every grade must end as it does in the file. Tried
+    // away from whole and quarter grades, where a table's rows start.
+    const isFinishedSame = () => {
+        const toRaw = liftBy(measured.base);
+        for (let grade = 0.13; grade < 100; grade += 0.25) {
+            const file = steps.finish(toRaw(grade));
+            const here = finishTermGrade(
+                settings,
+                settings.conversion === "linear" ? liftBy(base)(grade) : grade,
+            );
+            if (!isNumber(file) || Math.abs(file - here) > ROOM) return false;
+        }
+        return true;
+    };
 
     // The check: the same made-up students, graded by the rule and by the file.
     const plain = makeRule(tree, {
@@ -178,9 +198,10 @@ function fromFormulas(workbook, sheet, part) {
         const scores = makeScores(full, random).map((score, index) =>
             isBlank[index] ? null : score,
         );
-        const file = readRaw(scores);
+        const raw = readRaw(scores);
         const here = gradeWith(plain, scored, scores, full);
-        if (!isNumber(file) || here === null) continue;
+        if (!isNumber(raw) || here === null) continue;
+        const file = finalLift(raw);
         check.of += 1;
         if (Math.abs(file - here) <= ROOM) check.same += 1;
         else check.example ??= { file, here };
@@ -195,7 +216,7 @@ function fromFormulas(workbook, sheet, part) {
             hasWeights: true,
             isLowestDropped: measured.isLowestDropped,
             bonus: bonus.map(({ title }) => title),
-            isUnclear: steps.isUnclear,
+            isUnclear: steps.isUnclear || !isFinishedSame(),
         },
         check: check.of ? check : null,
     };

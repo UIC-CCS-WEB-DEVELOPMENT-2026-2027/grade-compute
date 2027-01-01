@@ -200,6 +200,86 @@ describe("readRules", () => {
         expect(lifted.check).toMatchObject({ same: 500, of: 500 });
     });
 
+    it("reads a grade that is lifted after it is added up", () => {
+        const withLater = (...formulas) => {
+            const sheet = makeSheet((row) => `=${MEAN(row)}`);
+            sheet.rows[1].push(...formulas.map((_, index) => `Step ${index + 1}`));
+            sheet.rows.slice(3).forEach((cells, index) => {
+                cells.push(...formulas.map((write) => write(index + 4)));
+            });
+            return read([sheet]).choices[0];
+        };
+        const lifted = { conversion: "linear", conversionBase: 50, conversionTable: [] };
+        const plain = withLater((row) => `=E${row}*0.5+50`);
+        expect(plain.settings).toMatchObject({ ...lifted, rounding: "none" });
+        expect(plain.check).toMatchObject({ same: 500, of: 500 });
+        expect(plain.notes.isUnclear).toBe(false);
+
+        // Rounded, in one step or two, and then a word by the rounded grade.
+        for (const steps of [
+            [(row) => `=ROUND(E${row}*0.5+50,0)`, (row) => `=IF(F${row}>=75,"Passed","Failed")`],
+            [
+                (row) => `=E${row}/2+50`,
+                (row) => `=ROUND(F${row},0)`,
+                (row) => `=IF(G${row}>=75,"Passed","Failed")`,
+            ],
+        ]) {
+            const whole = withLater(...steps);
+            expect(whole.settings).toMatchObject({
+                ...lifted,
+                rounding: "whole",
+                passingGrade: 75,
+                descriptors: [
+                    { min: 0, label: "Failed" },
+                    { min: 75, label: "Passed" },
+                ],
+            });
+            expect(whole.notes.isUnclear).toBe(false);
+        }
+        // Each score lifted from 40, then the grade from 50: 70 for no scores.
+        const both = (row) =>
+            `=((B${row}/B$3*60+40+C${row}/C$3*60+40)/2*40+(D${row}/D$3*60+40)*60)/100*0.5+50`;
+        const [twice] = read([makeSheet(both)]).choices;
+        expect(twice.settings).toMatchObject({ conversion: "linear", conversionBase: 70 });
+        expect(twice.check).toMatchObject({ same: 500, of: 500 });
+    });
+
+    it("says so when a step after the grade isn't one a rule has", () => {
+        const choice = (give) => read([makeSheet((row) => give(MEAN(row)))]).choices[0];
+        expect(choice((grade) => `=ROUND(${grade},0)`).notes.isUnclear).toBe(false);
+        // A curve: every grade moves by a different amount.
+        const curved = choice((grade) => `=ROUND(SQRT((${grade})/100)*100,2)`);
+        expect(curved.notes.isUnclear || curved.check.same < 500).toBe(true);
+        // Two grades after the term's own, which don't agree.
+        const sheet = makeSheet((row) => `=${MEAN(row)}`);
+        sheet.rows[1].push("Looked up", "Lifted");
+        sheet.rows.slice(3).forEach((cells, index) => {
+            const grade = `E${index + 4}`;
+            cells.push(`=IF(${grade}>=90,98,IF(${grade}>=50,80,60))`, `=${grade}*0.5+50`);
+        });
+        expect(read([sheet]).choices[0].notes.isUnclear).toBe(true);
+        // Rounded down, where a rule rounds to the nearest: a table of 101 rows.
+        const down = choice((grade) => `=ROUNDDOWN(${grade},0)`);
+        expect(down.settings.conversion).toBe("table");
+        expect(down.notes.isUnclear).toBe(false);
+    });
+
+    it("leaves out a scale with more rows than a rule can hold", () => {
+        const scale = (row) => `=${MEAN(row)}`;
+        const sheet = makeSheet(scale);
+        sheet.rows[1].push("GPA");
+        sheet.rows.slice(3).forEach((cells, index) => {
+            cells.push(`=ROUND(5-E${index + 4}/100*4,1)`);
+        });
+        expect(read([sheet]).choices[0].settings.gradeScale).toHaveLength(41);
+        sheet.rows.slice(3).forEach((cells, index) => {
+            cells[cells.length - 1] = `=ROUND(8-E${index + 4}/100*7,1)`;
+        });
+        const [long] = read([sheet]).choices;
+        expect(long.settings.gradeScale).toEqual([]);
+        expect(long.notes.isUnclear).toBe(true);
+    });
+
     it("allows for a file that rounds on the way", () => {
         // As the DepEd's own sheets do: totals, and percentages and weighted
         // scores to two decimals, which makes 50% measure as 49.99%.

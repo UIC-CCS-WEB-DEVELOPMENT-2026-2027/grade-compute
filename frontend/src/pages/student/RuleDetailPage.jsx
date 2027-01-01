@@ -1,12 +1,13 @@
 // View/edit page for one grade computation rule, and the "New rule" page.
 // Routes: /student/rules/new and /student/rules/:ruleId, and the same under
 // /professor/rules for a professor (T-JM-70).
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { XIcon } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
 import { PageShell } from "@/components/layout/PageShell";
 import { PillEditor } from "@/features/grade-rules/components/PillEditor";
+import { RuleFileNote } from "@/features/grade-rules/components/RuleFileNote";
 import { RuleFormula } from "@/features/grade-rules/components/RuleFormula";
 import { RulePieChart } from "@/features/grade-rules/components/RulePieChart";
 import { RuleHierarchyTable } from "@/features/grade-rules/components/RuleHierarchyTable";
@@ -64,6 +65,7 @@ const BREAKDOWN_VIEWS = [
 // rule, so its state always starts from that rule.
 export function RuleDetailPage({ isNew = false }) {
     const { ruleId } = useParams();
+    const location = useLocation();
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
     const rulesPath = useRulesPath();
     const isStudent = rulesPath === "/student/rules";
@@ -124,11 +126,13 @@ export function RuleDetailPage({ isNew = false }) {
             rule={rule}
             rules={rules}
             enrolments={enrolments}
+            start={isNew ? location.state?.start : null}
         />
     );
 }
 
-function RuleDetail({ rule: loadedRule, rules, enrolments }) {
+// start: a new rule worked out from a class record file (startFromFile), or nothing.
+function RuleDetail({ rule: loadedRule, rules, enrolments, start }) {
     const rulesPath = useRulesPath();
     const isProfessor = rulesPath === "/professor/rules";
     const {
@@ -170,7 +174,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
         handleTreeChange,
         setSetting,
         subjectCount,
-    } = useRuleEditor({ rule: loadedRule, rules, enrolments });
+    } = useRuleEditor({ rule: loadedRule, rules, enrolments, start });
 
     // A rule a finalized class uses can only be duplicated (T-JM-120).
     const isLocked = canEdit && Boolean(rule?.isLocked);
@@ -229,6 +233,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                               : "Your professor's rule. Duplicate it to make your own version."}
                     </p>
                 )}
+                {start && <RuleFileNote lines={start.lines} isSure={start.isSure} />}
                 <ServerStartingNotice show={savingSlow} className="m-0 empty:hidden" />
                 {status && !hasEdits && (
                     <Alert
@@ -425,6 +430,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                 tree={tree}
                                 onChange={handleTreeChange}
                                 structureLocked={false}
+                                shortened={start?.shortened}
                             />
                         ) : (
                             <RuleHierarchyTable tree={tree} />
@@ -454,6 +460,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                             onChange={setSetting}
                             errors={errors}
                             disabled={saving}
+                            notInFile={start?.notInFile}
                         />
                     </section>
 

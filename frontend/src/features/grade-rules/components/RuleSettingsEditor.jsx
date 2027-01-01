@@ -115,6 +115,17 @@ function RowsEditor({ name, legend, rows, onChange, error, disabled }) {
     );
 }
 
+// Beside a setting that a class record file said nothing about.
+function NotInFile({ show }) {
+    return (
+        show && (
+            <FieldDescription className="text-highlight-text">
+                Not in your file. Check this.
+            </FieldDescription>
+        )
+    );
+}
+
 function rowsSummary(rows, valueKey) {
     return rows.map((row) => `${row.min}+ → ${row[valueKey]}`).join(", ");
 }
@@ -169,8 +180,16 @@ function SettingsSummary({ settings }) {
 
 // settings: the rule's settings (getRuleSettings). isEditing: the fields can be
 // changed. onChange(name, value): one setting changed. errors: the editor's
-// errors, with "settings.<name>" keys. disabled: a save is on its way.
-export function RuleSettingsEditor({ settings, isEditing, onChange, errors = {}, disabled }) {
+// errors, with "settings.<name>" keys. disabled: a save is on its way. notInFile:
+// the settings to mark, for a rule made from a file that doesn't show them.
+export function RuleSettingsEditor({
+    settings,
+    isEditing,
+    onChange,
+    errors = {},
+    disabled,
+    notInFile = [],
+}) {
     const id = useId();
     if (!isEditing) return <SettingsSummary settings={settings} />;
     const error = (name) => errors[`settings.${name}`];
@@ -191,6 +210,7 @@ export function RuleSettingsEditor({ settings, isEditing, onChange, errors = {},
                         </NativeSelectOption>
                     ))}
                 </NativeSelect>
+                <NotInFile show={notInFile.includes("conversion")} />
                 {error("conversion") && <FieldError>{error("conversion")}</FieldError>}
             </Field>
             {settings.conversion === "linear" && (
@@ -237,6 +257,7 @@ export function RuleSettingsEditor({ settings, isEditing, onChange, errors = {},
                         A criterion's grade is its total score over its total maximum, instead of
                         the mean of its tasks.
                     </FieldDescription>
+                    <NotInFile show={notInFile.includes("componentTotals")} />
                 </FieldContent>
             </Field>
             <div className="grid gap-5 sm:grid-cols-3">
@@ -254,6 +275,7 @@ export function RuleSettingsEditor({ settings, isEditing, onChange, errors = {},
                             </NativeSelectOption>
                         ))}
                     </NativeSelect>
+                    <NotInFile show={notInFile.includes("emptyTasks")} />
                 </Field>
                 <Field>
                     <FieldLabel htmlFor={`${id}-rounding`}>Rounding</FieldLabel>
@@ -269,6 +291,7 @@ export function RuleSettingsEditor({ settings, isEditing, onChange, errors = {},
                             </NativeSelectOption>
                         ))}
                     </NativeSelect>
+                    <NotInFile show={notInFile.includes("rounding")} />
                 </Field>
                 <Field data-invalid={Boolean(error("passingGrade"))}>
                     <FieldLabel htmlFor={`${id}-passing`}>Passing grade</FieldLabel>
@@ -282,6 +305,7 @@ export function RuleSettingsEditor({ settings, isEditing, onChange, errors = {},
                             onChange("passingGrade", toNumberOrText(event.target.value))
                         }
                     />
+                    <NotInFile show={notInFile.includes("passingGrade")} />
                     {error("passingGrade") && <FieldError>{error("passingGrade")}</FieldError>}
                 </Field>
             </div>

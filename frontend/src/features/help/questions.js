@@ -141,6 +141,12 @@ const QUESTIONS = {
         ],
         [
             "classes",
+            "rule-from-file",
+            "Can I make a grading rule from my own Excel or Google Sheets class record?",
+            "Yes. On Grade Rules, choose Make a rule from a file. CompUGrade works out the criteria, weights and settings from your sheet and says whether they give the same grades. Nothing is saved until you choose Create rule. In Google Sheets, first choose File, Download, Microsoft Excel (.xlsx). The file stays on your computer.",
+        ],
+        [
+            "classes",
             "let-in",
             "How do students join my class?",
             "Give them the class code on the class's Students tab. They type it in Add subject. You can also paste their emails under Invite students by email: they join once they accept the invitation, which they see when they sign in.",
