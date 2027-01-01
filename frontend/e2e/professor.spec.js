@@ -109,6 +109,28 @@ test("a student invited by email joins, shows missing tasks, and is removed unti
     await theirs.close();
 });
 
+// What the students' cells show in a column, read from the page in one go: asking
+// for each cell by itself is slow in a large class.
+const shownInColumn = (grid, column, names) =>
+    grid.evaluate(
+        (table, { column, names }) => {
+            const rowOf = new Map(
+                [...table.querySelectorAll("tbody th[data-cell]")].map((name) => [
+                    name.title,
+                    name.dataset.cell.split("|")[0],
+                ]),
+            );
+            return names.map((name) => {
+                const cell = table.querySelector(`[data-cell="${rowOf.get(name)}|${column}"]`);
+                if (!cell) return null;
+                const copy = cell.cloneNode(true);
+                copy.querySelectorAll(".sr-only").forEach((item) => item.remove());
+                return copy.textContent;
+            });
+        },
+        { column, names },
+    );
+
 // What a cell shows, without the words only screen readers hear.
 const shown = (cell) =>
     cell.evaluate((element) => {
@@ -341,6 +363,8 @@ test.describe("in a class of 60 (T-JM-200)", () => {
     }
 
     test("scores typed fast down a column land in the right cells", async ({ page }) => {
+        // About 20 seconds on a quiet computer, 13 of them the 300 keys.
+        test.setTimeout(60_000);
         const problems = [];
         page.on("pageerror", (error) => problems.push(error.message));
         const { sheet } = await openLargeClass(page, "E2E308");
@@ -351,16 +375,16 @@ test.describe("in a class of 60 (T-JM-200)", () => {
             const title = TITLES[run % 4];
             const top = Math.floor(run / 4) * 5;
             const scores = [0, 1, 2, 3, 4].map((index) => String(10 + ((run * 7 + index) % 90)));
-            await (await cellIn(sheet, NAMES[top], title)).click();
+            const cell = await cellIn(sheet, NAMES[top], title);
+            const column = (await cell.getAttribute("data-cell")).split("|")[1];
+            await cell.click();
             for (const key of scores.flatMap((score) => [...score, "Enter"])) {
                 await page.keyboard.press(key);
                 await page.waitForTimeout(20);
             }
-            for (const [index, score] of scores.entries()) {
-                await expect
-                    .poll(async () => shown(await cellIn(sheet, NAMES[top + index], title)))
-                    .toBe(score);
-            }
+            await expect
+                .poll(() => shownInColumn(sheet, column, NAMES.slice(top, top + 5)))
+                .toEqual(scores);
         }
         await page.getByRole("button", { name: "Save 100 changes" }).click();
         await expect(page.getByText("Saved.")).toBeVisible();
