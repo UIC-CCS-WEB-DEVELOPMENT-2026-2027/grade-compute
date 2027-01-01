@@ -626,10 +626,10 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 
 A professor can start from the class record file they already have, and download one laid out the same way
 (owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
-(2026-12-01). Making a rule from a file (T-JM-224), showing where things are (T-JM-230) and importing tasks
-and scores (T-JM-225) are `[BUILT]`. `[PLANNED]`, in this order:
+(2026-12-01). Making a rule from a file (T-JM-224), showing where things are (T-JM-230), importing tasks and
+scores (T-JM-225), and making the class's rule during an import (T-JM-226) are `[BUILT]`. `[PLANNED]`, in
+this order:
 
-- making the class's rule during an import (T-JM-226)
 - downloading the class record as an Excel file with formulas (T-JM-227)
 - importing attendance (T-JM-228)
 
@@ -733,7 +733,14 @@ presses Save.
    - **Tasks with a number of items but no scores** are listed apart and left out unless the professor ticks
      them. When the rule counts empty tasks as 0: "Tasks with no score count as 0, so adding these lowers
      every student's grade until they have scores."
-   - A group of tasks the class's rule has no place for isn't imported, and the screen says so.
+   - A group of tasks the class's rule has no place for isn't imported, and the screen says so, with **Make a
+     rule from this file** (T-JM-226). It opens the rule editor as above. Saving the rule, or choosing one that
+     already fits, comes back to this import with the same file and asks "Use &lt;rule&gt; for &lt;code&gt;
+     &lt;section&gt;?" (**Use this rule** or **Keep the class's rule**), with Class settings' own warning when
+     the class has official scores (§8). Leaving the editor without saving comes back too.
+   - While a term is finalized the class's rule can't change (§15), so it isn't offered: "Prelim is finalized,
+     so this class's rule can't be changed. Reopen it first."
+   - The file is kept only in the open page. Reloading, signing out or leaving the import forgets it.
    - With more than 100 new tasks: "One import can add up to 100 tasks. Import one term at a time."
 4. **Resolve the conflicts** (below).
 5. **Put in the class record** adds everything as unsaved changes, as if typed, in one step for Undo:
