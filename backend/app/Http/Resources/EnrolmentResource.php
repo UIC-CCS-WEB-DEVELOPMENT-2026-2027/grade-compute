@@ -17,8 +17,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * - `grades.{term}.{criterionKey}` is the task list: the class's tasks and the
  *   student's custom tasks, each with its official and self-reported score.
- * - `targetGradeSandbox` holds the record's target and, per term, the term
- *   target, the sandbox target, the sandbox criteria and the draft scores.
+ * - `targetGradeSandbox` holds the record's target, the goal for the course and,
+ *   per term, the term target, the sandbox target (with followsGoal when it
+ *   follows the goal, and goalChange, what the last final term did to it), the
+ *   sandbox criteria and the draft scores.
  * - `canEdit` is false once the student can't change the subject (F27).
  *
  * Load it with Enrolment::withRecord().
@@ -73,6 +75,8 @@ class EnrolmentResource extends JsonResource
             $terms[$plan->term] = array_filter([
                 'desiredFinalGrade' => self::number($plan->desired_final_grade),
                 'sandboxDesiredFinalGrade' => self::number($plan->sandbox_desired_final_grade),
+                'followsGoal' => $plan->follows_goal ?: null,
+                'goalChange' => $plan->goal_change,
                 'criteria' => $plan->criteria,
                 'draftScores' => $plan->draft_scores,
             ], fn ($value) => $value !== null);
@@ -80,6 +84,7 @@ class EnrolmentResource extends JsonResource
 
         return [
             'desiredFinalGrade' => self::number($this->desired_final_grade),
+            'courseGoal' => self::number($this->course_goal),
             'terms' => (object) $terms,
         ];
     }

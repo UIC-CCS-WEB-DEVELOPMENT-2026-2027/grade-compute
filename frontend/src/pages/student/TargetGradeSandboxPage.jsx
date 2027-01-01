@@ -6,6 +6,7 @@ import { Empty, EmptyHeader } from "@/components/ui/empty";
 import { ClosedTermSandbox } from "@/features/sandbox/components/ClosedTermSandbox";
 import { TargetGradeSandbox } from "@/features/sandbox/components/TargetGradeSandbox";
 import { useTermPlanSaver } from "@/features/sandbox/hooks/useTermPlanSaver";
+import { useMovedTargets } from "@/features/updates/hooks/useMovedTargets";
 import { TermNavigation } from "@/components/TermNavigation";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
@@ -51,6 +52,7 @@ function SubjectSandbox({ subjectId }) {
         (signal) => fetchEnrolment(enrolmentId, { signal }),
         { snapshot: true },
     );
+    useMovedTargets(enrolmentRead);
     // The class's own terms (T-JM-68): one period, or Term 1 to Term 3.
     const terms = getClassTerms(enrolmentRead.data?.class?.gradingPeriods);
     const latestTerm = useLatestTerm(enrolmentRead.data, terms, getPlanTermKey);

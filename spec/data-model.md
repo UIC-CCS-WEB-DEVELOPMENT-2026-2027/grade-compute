@@ -136,6 +136,7 @@ The model is `SchoolClass`, because `class` is a reserved word in PHP.
 | `school_class_id` | foreign key to `school_classes`, cascade on delete | |
 | `student_id` | foreign key to `users`, cascade on delete | |
 | `desired_final_grade` | decimal(5,2), null | The record-level target (`targetGradeSandbox.desiredFinalGrade`) |
+| `course_goal` | decimal(5,2), null | The final grade the student wants for the course (F9). Null until they type one or use it for a target |
 | timestamps | | |
 
 Two more columns record that a student is no longer in a professor's class (T-JM-161): `ended_at`
@@ -179,6 +180,8 @@ Unique on (`school_class_id`, `email`). Accepting or cancelling deletes the row.
 | `term` | enum: `prelim`, `midterm`, `finals` | |
 | `desired_final_grade` | decimal(5,2), null | Subject Detail's term target |
 | `sandbox_desired_final_grade` | decimal(5,2), null | The sandbox's target |
+| `follows_goal` | boolean, default false | Whether the sandbox's target follows the course goal (F9). Typing a target turns it off |
+| `goal_change` | json, null | What the last final term did to this target: `{changeId, from, to, answer}`, with the move's id in `grade_status_changes` and `answer` one of `followed`, `changed` or `kept` (F2a). Null until one happens, also while it is asked |
 | `criteria` | json, null | `{leafId: {upcoming, expected}}` |
 | `draft_scores` | json, null | `{taskId: "typed text"}`, the sandbox's draft scores (§4 note) |
 | timestamps | | |

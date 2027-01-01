@@ -131,6 +131,7 @@ class StudentUpdates
             };
             $updates->prepend([
                 ...self::update($kind, $move->created_at, $enrolment, count($terms) === 1 ? null : $move->term),
+                'changeId' => $move->id,
                 ...$kind === 'finalized'
                     ? ['courseFinal' => array_unique(array_values($statuses[$move->school_class_id])) === ['finalized']]
                     : [],

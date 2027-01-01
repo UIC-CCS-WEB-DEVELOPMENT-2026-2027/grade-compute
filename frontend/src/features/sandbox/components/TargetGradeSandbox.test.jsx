@@ -38,6 +38,7 @@ function makeEnrolment() {
 function renderSandbox(enrolment = makeEnrolment(), termKey = "prelim", routes = {}) {
     const server = fakeApi({
         "PATCH /enrolments/:id/terms/:term": ({ body }) => ({ data: body }),
+        "PATCH /enrolments/:id": ({ body }) => ({ data: body }),
         ...routes,
     });
     render(<Harness initial={enrolment} termKey={termKey} />);
@@ -440,8 +441,8 @@ describe("the whole course", () => {
         ]);
     });
 
-    it("says the average the open terms need, and follows the goal without saving it", () => {
-        const server = renderSandbox(withGrades({ prelim: 80 }), "midterm");
+    it("says the average the open terms need for the goal", () => {
+        renderSandbox(withGrades({ prelim: 80 }), "midterm");
         expect(course().textContent).toContain(
             "You need an average of 72.5% in Midterm and Finals.",
         );
@@ -450,8 +451,6 @@ describe("the whole course", () => {
             "You need an average of 87.5% in Midterm and Finals.",
         );
         expect(course().textContent).not.toContain("the most you can still get");
-        expect(page.enrolment.targetGradeSandbox).toEqual({});
-        expect(server.callsTo("PATCH", "/enrolments/101/terms/midterm")).toHaveLength(0);
     });
 
     it("says what the last term needs", () => {
@@ -537,7 +536,7 @@ describe("the whole course", () => {
                     server
                         .callsTo("PATCH", "/enrolments/101/terms/midterm")
                         .map((call) => call.body),
-                ).toEqual([{ sandboxDesiredFinalGrade: 87.5 }]),
+                ).toEqual([{ sandboxDesiredFinalGrade: 87.5, followsGoal: true }]),
             { timeout: 10_000 },
         );
     });
@@ -575,5 +574,153 @@ describe("the whole course", () => {
         enrolment.class.gradingPeriods = "whole-course";
         renderSandbox(enrolment);
         expect(screen.queryByRole("region", { name: "Whole course" })).toBeNull();
+    });
+
+    // The goal is saved, and a target can follow it (T-JM-214).
+    describe("the saved goal", () => {
+        const SETS = "Sets your Midterm target to 87.5%, to reach your goal of 85% for the course.";
+        const BY_ITSELF =
+            "It changes by itself when a term's grade becomes final, and we'll tell you.";
+        const withPlans = (targetGradeSandbox, grades = { prelim: 80 }) =>
+            withGrades(grades, { targetGradeSandbox });
+        const ownSubject = (enrolment) => ({
+            ...enrolment,
+            class: { ...enrolment.class, isProfessorsClass: false },
+        });
+        const saves = (server, url = "/enrolments/101") =>
+            server.callsTo("PATCH", url).map((call) => call.body);
+        const termSaves = (server, term) => saves(server, `/enrolments/101/terms/${term}`);
+        // Everything that waits for the pause is sent.
+        const sendSaves = async (server, count) => {
+            await vi.waitFor(
+                () =>
+                    expect(server.calls.filter((call) => call.method === "PATCH")).toHaveLength(
+                        count,
+                    ),
+                { timeout: 10_000 },
+            );
+        };
+
+        it("opens on the saved goal", () => {
+            renderSandbox(withPlans({ courseGoal: 85 }), "midterm");
+            expect(goal().value).toBe("85");
+            expect(course().textContent).toContain(`${SETS} ${BY_ITSELF}`);
+        });
+
+        it("saves the goal once it is typed, and not one it refuses", async () => {
+            const server = renderSandbox(withPlans({}), "midterm");
+            setGoal("120");
+            setGoal("85");
+            expect(page.enrolment.targetGradeSandbox.courseGoal).toBe(85);
+            await sendSaves(server, 1);
+            expect(saves(server)).toEqual([{ courseGoal: 85 }]);
+        });
+
+        it("makes the target follow the goal, and saves a goal that was never typed", async () => {
+            const server = renderSandbox(withPlans({}), "midterm");
+            fireEvent.click(useButton());
+            expect(course().textContent).toContain(
+                "Your Midterm target is 72.5%. It changes by itself to fit your goal of 75%.",
+            );
+            await sendSaves(server, 2);
+            expect(saves(server)).toEqual([{ courseGoal: 75 }]);
+            expect(termSaves(server, "midterm")).toEqual([
+                { sandboxDesiredFinalGrade: 72.5, followsGoal: true },
+            ]);
+        });
+
+        it("moves every target that follows when the goal changes", async () => {
+            const following = { sandboxDesiredFinalGrade: 87.5, followsGoal: true };
+            const server = renderSandbox(
+                withPlans({ courseGoal: 85, terms: { midterm: following, finals: following } }),
+                "midterm",
+            );
+            setGoal("80");
+            expect(screen.getByLabelText("Midterm target grade").value).toBe("80");
+            expect(page.enrolment.targetGradeSandbox.terms.finals).toMatchObject({
+                sandboxDesiredFinalGrade: 80,
+                followsGoal: true,
+            });
+            await sendSaves(server, 3);
+            expect(saves(server)).toEqual([{ courseGoal: 80 }]);
+            for (const term of ["midterm", "finals"]) {
+                expect(termSaves(server, term)).toEqual([
+                    { sandboxDesiredFinalGrade: 80, followsGoal: true },
+                ]);
+            }
+        });
+
+        it("leaves them when the goal is out of reach, and when it asks the same", async () => {
+            const following = { sandboxDesiredFinalGrade: 87.5, followsGoal: true };
+            const server = renderSandbox(
+                withPlans({ courseGoal: 85, terms: { midterm: following } }),
+                "midterm",
+            );
+            setGoal("99");
+            setGoal("85");
+            expect(screen.getByLabelText("Midterm target grade").value).toBe("87.5");
+            await sendSaves(server, 1);
+            expect(termSaves(server, "midterm")).toEqual([]);
+        });
+
+        it("stops following once the student types a target", async () => {
+            const following = { sandboxDesiredFinalGrade: 87.5, followsGoal: true };
+            const server = renderSandbox(
+                withPlans({ courseGoal: 85, terms: { midterm: following } }),
+                "midterm",
+            );
+            // Both go in one save: the typed one is the last word.
+            fireEvent.click(useButton());
+            const input = screen.getByLabelText("Midterm target grade");
+            fireEvent.change(input, { target: { value: "82" } });
+            fireEvent.blur(input);
+            expect(course().textContent).toContain(
+                "You set this target yourself, so it won't change by itself. We'll ask you first if you need a different one.",
+            );
+            setGoal("80");
+            expect(input.value).toBe("82");
+            await sendSaves(server, 2);
+            expect(termSaves(server, "midterm")).toEqual([{ sandboxDesiredFinalGrade: 82 }]);
+        });
+
+        it("doesn't promise to ask about a typed target while no goal is saved", () => {
+            renderSandbox(
+                withPlans({ terms: { midterm: { sandboxDesiredFinalGrade: 60 } } }),
+                "midterm",
+            );
+            expect(course().textContent).toContain("Sets your Midterm target to 72.5%");
+            expect(course().textContent).not.toContain("You set this target yourself");
+        });
+
+        it("promises no change in the student's own subject, and sends none", async () => {
+            const server = renderSandbox(ownSubject(withPlans({ courseGoal: 85 })), "midterm");
+            expect(course().textContent).toContain(SETS);
+            expect(course().textContent).not.toContain("by itself");
+            fireEvent.click(useButton());
+            expect(course().textContent).toContain("Your Midterm target is 87.5%.");
+            setGoal("80");
+            expect(screen.getByLabelText("Midterm target grade").value).toBe("87.5");
+            await sendSaves(server, 2);
+            expect(termSaves(server, "midterm")).toEqual([{ sandboxDesiredFinalGrade: 87.5 }]);
+        });
+
+        it("keeps a goal that couldn't be saved, and sends it again", async () => {
+            let isDown = true;
+            const server = renderSandbox(withPlans({}), "midterm", {
+                "PATCH /enrolments/:id": ({ body }) => (isDown ? NETWORK_ERROR : { data: body }),
+            });
+            setGoal("85");
+            expect(
+                (await screen.findByText(/Your plan wasn't saved/, {}, { timeout: 3000 }))
+                    .textContent,
+            ).toContain("Your plan wasn't saved.");
+            expect(goal().value).toBe("85");
+            isDown = false;
+            await act(async () =>
+                fireEvent.click(screen.getByRole("button", { name: "Try again" })),
+            );
+            expect(saves(server)).toEqual([{ courseGoal: 85 }, { courseGoal: 85 }]);
+            expect(screen.queryByText(/Your plan wasn't saved/)).toBeNull();
+        });
     });
 });

@@ -1,5 +1,5 @@
 // Recent Updates, the bell and the menu beside the name, against the real API
-// (T-1, T-2; spec/features.md F2a and F13). The professor's side is made with
+// (T-1, T-2, T-JM-214; spec/features.md F2a, F9 and F13). The professor's side is made with
 // testData.js: these tests are about what the student sees of it.
 import { expect, test } from "@playwright/test";
 import { signInTo } from "./helpers.js";
@@ -88,6 +88,105 @@ test("an update opens its subject at the task or the term, also from that subjec
         "aria-pressed",
         "true",
     );
+});
+
+// The goal for the course is 85%. Prelim counts as 92% with the student's draft
+// score on Lab 1, and is 80% once it's final, so the other terms need 87.5%
+// instead of 81.5%.
+test("a final term moves the target that follows the goal, and asks about a typed one", async ({
+    page: firstPage,
+}) => {
+    test.setTimeout(60_000);
+    let page = firstPage;
+    const student = createStudent("Gina Goal");
+    const professorEmail = createAccount("professor", "Prof. Final Term");
+    const { classId } = createTeachingClass(professorEmail, {
+        code: "E2E403",
+        name: "Goal Subject",
+        students: [student],
+        tasks: [
+            {
+                term: "prelim",
+                criterionKey: "exam",
+                title: "Prelim Exam",
+                maxScore: 100,
+                scores: { [student]: 80 },
+            },
+            { term: "prelim", criterionKey: "labs", title: "Lab 1", maxScore: 50 },
+        ],
+    });
+    const course = firstPage.getByRole("region", { name: "Whole course" });
+    const openTerm = (name) =>
+        page
+            .getByRole("group", { name: "Term" })
+            .getByRole("button", { name: new RegExp(`^${name}`) })
+            .click();
+    const target = (term) => page.getByLabel(`${term} target grade`);
+
+    await test.step("the student plans the course", async () => {
+        await signInTo(page, student, DASHBOARD);
+        await page.getByLabel("Open E2E403").click();
+        await page.getByRole("link", { name: "Target grade sandbox" }).click();
+        await page.getByLabel("Draft score for Lab 1").fill("50");
+        const goal = course.getByLabel("What final grade do you want?");
+        await goal.fill("85");
+        await goal.press("Enter");
+
+        await openTerm("Midterm");
+        await expect(course).toContainText(
+            "Sets your Midterm target to 81.5%, to reach your goal of 85% for the course. It changes by itself when a term's grade becomes final, and we'll tell you.",
+        );
+        await course.getByRole("button", { name: "Use as my Midterm target" }).click();
+        await expect(course).toContainText(
+            "Your Midterm target is 81.5%. It changes by itself to fit your goal of 85%.",
+        );
+
+        await openTerm("Finals");
+        await target("Finals").fill("80");
+        await target("Finals").press("Enter");
+        await expect(course).toContainText("You set this target yourself");
+        await expect(page.getByText("Saving…")).toBeVisible();
+        await expect(page.getByText("Saving…")).toHaveCount(0);
+    });
+
+    releaseTerms(classId, professorEmail, ["prelim"], { finalize: true });
+
+    // In a new tab: a reload shows what the tab read in the last 30 seconds.
+    await test.step("the sandbox opens on the target that moved", async () => {
+        const address = page.url().replace("finals", "midterm");
+        page = await page.context().newPage();
+        const moved = page.waitForResponse(
+            (response) =>
+                response.request().method() === "PATCH" && /terms\/midterm$/.test(response.url()),
+        );
+        await page.goto(address);
+        await expect(target("Midterm")).toHaveValue("87.5");
+        expect((await moved).ok()).toBe(true);
+    });
+
+    await test.step("the bell tells it, and asks about the other", async () => {
+        await bell(page).click();
+        const told =
+            "Your Prelim grade in E2E403 is final: 80%. To reach 85%, you now need an average of 87.5% in Midterm and Finals. Your Midterm target changed from 81.5% to 87.5%.";
+        await expect(list(page)).toContainText(told);
+        await expect(list(page)).toContainText("Change your Finals target from 80% to 87.5%?");
+        await list(page).getByRole("button", { name: "Change to 87.5%" }).click();
+        await expect(list(page)).toContainText(
+            `${told} Your Finals target changed from 80% to 87.5%.`,
+        );
+        await expect(list(page).getByRole("button", { name: /^(Change|Keep)/ })).toHaveCount(0);
+    });
+
+    await test.step("both are kept", async () => {
+        await page.reload();
+        await expect(target("Midterm")).toHaveValue("87.5");
+        await openTerm("Finals");
+        await expect(target("Finals")).toHaveValue("87.5");
+        await page.goto(DASHBOARD);
+        await expect(page.getByRole("region", { name: "Recent Updates" })).toContainText(
+            "Your Finals target changed from 80% to 87.5%.",
+        );
+    });
 });
 
 test("the menu beside the name opens Settings and Help, and logs out", async ({ page }) => {

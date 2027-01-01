@@ -1,18 +1,19 @@
 // The student's Recent Updates as a list (F2a), or what stands in for it while
-// it loads, when it couldn't be loaded and when there are none (F23). Each
-// update opens its subject.
-import { Link } from "react-router-dom";
+// it loads, when it couldn't be loaded and when there are none (F23).
 import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTeacherWord } from "@/hooks/useTeacherWord";
-import { formatWhen } from "@/lib/format";
-import { describeUpdate, getUpdateLink } from "../lib/updateText";
+import { useGoalSubjects } from "../hooks/useGoalSubjects";
+import { getNewestFinals } from "../lib/goalUpdate";
+import { getUpdateLink } from "../lib/updateText";
+import { UpdateRow } from "./UpdateRow";
 
 // read: from useUpdates. limit: how many of the newest to show. className: on
 // the list only.
 export function UpdateFeed({ read, limit, className }) {
     const teacher = useTeacherWord();
+    const subjects = useGoalSubjects(read.data?.updates);
     if (read.isLoading) {
         return (
             <div className="flex flex-col gap-2 py-2">
@@ -36,27 +37,18 @@ export function UpdateFeed({ read, limit, className }) {
             />
         );
     }
+    const newestFinals = getNewestFinals(read.data.updates);
     return (
         <ul className={className}>
-            {updates.map((update) => {
-                const link = getUpdateLink(update);
-                return (
-                    <li
-                        key={`${update.kind} ${update.at} ${link}`}
-                        className="border-b border-border last:border-b-0"
-                    >
-                        <Link
-                            to={link}
-                            className="flex flex-col gap-0.5 rounded-lg px-3 py-2.5 type-small text-foreground no-underline outline-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-3 focus-visible:ring-ring"
-                        >
-                            <span className="wrap-anywhere">{describeUpdate(update, teacher)}</span>
-                            <time dateTime={update.at} className="text-muted-foreground">
-                                {formatWhen(update.at)}
-                            </time>
-                        </Link>
-                    </li>
-                );
-            })}
+            {updates.map((update) => (
+                <UpdateRow
+                    key={`${update.kind} ${update.at} ${getUpdateLink(update)}`}
+                    update={update}
+                    teacher={teacher}
+                    enrolment={subjects?.find(({ id }) => id === update.enrolmentId)}
+                    newestFinal={newestFinals.get(update.enrolmentId)}
+                />
+            ))}
         </ul>
     );
 }

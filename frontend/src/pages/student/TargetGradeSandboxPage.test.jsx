@@ -6,8 +6,10 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
+    goalRoutes,
     inOnePeriod,
     makeApiEnrolments,
+    makeGoalEnrolment,
     makeOnePeriodEnrolments,
     makeTermsEnrolment,
     studentRoutes,
@@ -361,5 +363,40 @@ describe("TargetGradeSandboxPage saving, with a term released", () => {
         });
         expect(await screen.findByText("This subject's grading rule can't be read")).toBeTruthy();
         expect(screen.queryByText(/has no official grade/)).toBeNull();
+    });
+});
+
+// The page reads its subject once, so it moves the target itself while the
+// bell saves it (T-JM-214).
+describe("TargetGradeSandboxPage after a term became final", () => {
+    const url = "/student/subject/101/sandbox?term=finals";
+    const target = () => screen.findByRole("spinbutton", { name: "Finals target grade" });
+    const patches = (server) =>
+        server.callsTo("PATCH", "/enrolments/101/terms/finals").map((call) => call.body);
+
+    it("opens on the target that followed the goal, which is saved once", async () => {
+        const plan = { sandboxDesiredFinalGrade: 84, followsGoal: true };
+        const server = renderPage(url, goalRoutes(makeGoalEnrolment(plan)));
+        const box = await target();
+        await waitFor(() => expect(box.value).toBe("86"));
+        expect(
+            screen.getByText(
+                "Your Finals target is 86%. It changes by itself to fit your goal of 88%.",
+            ),
+        ).toBeTruthy();
+        await waitFor(() => expect(patches(server)).toHaveLength(1));
+        expect(patches(server)[0]).toMatchObject({ sandboxDesiredFinalGrade: 86 });
+    });
+
+    it("leaves a typed target as it is", async () => {
+        const server = renderPage(
+            url,
+            goalRoutes(makeGoalEnrolment({ sandboxDesiredFinalGrade: 80 })),
+        );
+        const box = await target();
+        await waitFor(() => expect(server.callsTo("GET", "/updates")).toHaveLength(1));
+        await act(async () => {});
+        expect(box.value).toBe("80");
+        expect(patches(server)).toEqual([]);
     });
 });

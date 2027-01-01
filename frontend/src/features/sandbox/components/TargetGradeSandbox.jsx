@@ -4,6 +4,7 @@
 // are private to the student and never change official scores. Draft
 // scores are stored apart from the real scores and are used only here.
 import { useId, useState } from "react";
+import { getCourseGoal, getFollowedTargets, hasSavedGoal, setCourseGoal } from "@/lib/courseGoal";
 import { calculateOfficialGrade, calculateUnofficialGrade } from "@/lib/grades";
 import {
     getSandboxPlan,
@@ -109,9 +110,9 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, saver, termKe
     ).points;
 
     // Shows a change at once and queues it to be saved.
-    function saveSettings(updates) {
-        onEnrolmentChange((record) => updateSandboxSettings(record, termKey, updates));
-        saver.queue(termKey, updates);
+    function saveSettings(updates, term = termKey) {
+        onEnrolmentChange((record) => updateSandboxSettings(record, term, updates));
+        saver.queue(term, updates);
     }
 
     function saveCriterion(criterionId, values) {
@@ -131,11 +132,31 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, saver, termKe
         saveSettings({ sandboxDesiredFinalGrade: value });
     }
 
-    // The grade the whole-course plan needs, as this term's target.
+    function saveGoal(goal) {
+        onEnrolmentChange((record) => setCourseGoal(record, goal));
+        saver.queueGoal(goal);
+    }
+
+    // A new goal for the course, and the targets that follow it in any term.
+    function changeGoal(goal) {
+        saveGoal(goal);
+        getFollowedTargets(enrolment, goal)
+            .filter(({ from, to }) => from !== to)
+            .forEach(({ term, to }) =>
+                saveSettings({ sandboxDesiredFinalGrade: to, followsGoal: true }, term),
+            );
+    }
+
+    // The grade the whole-course plan needs, as this term's target. In a
+    // professor's class it follows the goal from now on, so the goal is saved too.
     function takeCourseTarget(grade) {
         setTargetError("");
         setTargetInput(null);
-        saveSettings({ sandboxDesiredFinalGrade: grade });
+        if (!hasSavedGoal(enrolment)) saveGoal(getCourseGoal(enrolment));
+        saveSettings({
+            sandboxDesiredFinalGrade: grade,
+            ...(enrolment.class.isProfessorsClass && { followsGoal: true }),
+        });
     }
 
     // Stores a draft for the task. The real self-reported score is untouched.
@@ -386,6 +407,7 @@ export function TargetGradeSandbox({ enrolment, onEnrolmentChange, saver, termKe
                                         terms={terms}
                                         termKey={termKey}
                                         target={target}
+                                        onGoalChange={changeGoal}
                                         onUseTarget={takeCourseTarget}
                                     />
                                 </CardContent>

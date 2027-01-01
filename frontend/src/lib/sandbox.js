@@ -242,7 +242,10 @@ export function requiredScore(percent, maxScore) {
 // updates: { sandboxDesiredFinalGrade?, criteria?: { [leafId]: { upcoming?, expected? } } }
 export function updateSandboxSettings(studentRecord, termKey, updates) {
     const config = studentRecord?.targetGradeSandbox ?? {};
-    const termConfig = config.terms?.[termKey] ?? {};
+    const termConfig = { ...config.terms?.[termKey] };
+    // A new target stops following the course goal unless the update says it does
+    // (spec/api.md §5.4, T-JM-214).
+    if ("sandboxDesiredFinalGrade" in updates) delete termConfig.followsGoal;
     const criteria = { ...(termConfig.criteria ?? {}) };
     Object.entries(updates.criteria ?? {}).forEach(([id, values]) => {
         criteria[id] = { ...(criteria[id] ?? {}), ...values };

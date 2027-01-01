@@ -31,6 +31,7 @@ class Enrolment extends Model
         'school_class_id',
         'student_id',
         'desired_final_grade',
+        'course_goal',
     ];
 
     /**
@@ -42,6 +43,7 @@ class Enrolment extends Model
     {
         return [
             'desired_final_grade' => 'decimal:2',
+            'course_goal' => 'decimal:2',
             'ended_at' => 'datetime',
         ];
     }

@@ -8,8 +8,10 @@ import { describe, expect, it } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import {
     UNREADABLE_CRITERIA,
+    goalRoutes,
     inOnePeriod,
     makeApiEnrolments,
+    makeGoalEnrolment,
     makeUpdate,
     studentRoutes,
     withCriteria,
@@ -280,6 +282,17 @@ describe("Recent Updates (F2a)", () => {
         fail = false;
         fireEvent.click(within(updates).getByRole("button", { name: "Try again" }));
         expect(await within(updates).findByRole("link")).toBeTruthy();
+    });
+
+    it("asks about a typed target that is too low for the goal (T-JM-214)", async () => {
+        const server = renderPage(goalRoutes(makeGoalEnrolment({ sandboxDesiredFinalGrade: 80 })));
+        const updates = await section();
+        fireEvent.click(await within(updates).findByRole("button", { name: "Change to 86%" }));
+
+        expect(
+            await within(updates).findByText(/Your Finals target changed from 80% to 86%\.$/),
+        ).toBeTruthy();
+        expect(server.callsTo("PATCH", "/enrolments/101/terms/finals")).toHaveLength(1);
     });
 });
 

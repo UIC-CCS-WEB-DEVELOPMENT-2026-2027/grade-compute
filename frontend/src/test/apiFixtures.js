@@ -197,6 +197,44 @@ export function makeUpdate({ kind = "new_scores", ...values } = {}) {
     };
 }
 
+// IT101 with Prelim (86.4) and Midterm (91.6) final and nothing in Finals yet:
+// 88% for the course needs 86 there. plan: what is saved for Finals.
+export function makeGoalEnrolment(plan = {}, { courseGoal = 88, statuses, grades } = {}) {
+    const nothing = { Labs: [], Exam: [] };
+    return {
+        ...makeTermsEnrolment(statuses ?? { prelim: "finalized", midterm: "finalized" }, {
+            finals: nothing,
+            ...grades,
+        }),
+        targetGradeSandbox: { courseGoal, terms: { finals: plan } },
+    };
+}
+
+// That subject behind a fake API that keeps its plans as PATCH changes them,
+// with Midterm's final grade (change 12) as its newest update.
+export function goalRoutes(enrolment, routes = {}) {
+    let stored = enrolment;
+    const update = makeUpdate({ kind: "finalized", changeId: 12, courseFinal: false });
+    return {
+        ...studentRoutes(),
+        "GET /updates": () => ({ data: { updates: [update], unseen: 0 } }),
+        "GET /enrolments": () => ({ data: [stored] }),
+        "GET /enrolments/:id": () => ({ data: stored }),
+        "PATCH /enrolments/:id/terms/:term": ({ params, body }) => {
+            const { terms, ...targets } = stored.targetGradeSandbox;
+            stored = {
+                ...stored,
+                targetGradeSandbox: {
+                    ...targets,
+                    terms: { ...terms, [params.term]: { ...terms[params.term], ...body } },
+                },
+            };
+            return { data: body };
+        },
+        ...routes,
+    };
+}
+
 // The ways a rule saved before the API checked it can't be read (T-JM-162).
 export const UNREADABLE_CRITERIA = {
     "named criteria": { a: { id: "AT", name: "AT", weight: 1, children: [] } },

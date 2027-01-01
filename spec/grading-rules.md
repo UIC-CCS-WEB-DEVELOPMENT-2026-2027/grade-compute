@@ -86,6 +86,7 @@ Part of the spec; `SPEC.md` lists every spec file. Changes only through the prot
   - `reached`: the final grade is at or above the goal with every open term at its lowest
   - `impossible`: it is below the goal with every open term at its highest
   - otherwise `required`
+- **A target that follows the goal** takes its term's grade needed, when the goal changes or a term becomes final and the status is `required`. A typed target is **too low** when it is below its term's grade needed.
 
 **Targets**
 

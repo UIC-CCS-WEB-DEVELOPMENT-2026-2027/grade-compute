@@ -87,11 +87,14 @@ class EnrolmentController extends Controller
     }
 
     /**
-     * PATCH /api/enrolments/{enrolment}: the record's target grade.
+     * PATCH /api/enrolments/{enrolment}: the record's target grade, the goal for
+     * the course, or both.
      */
     public function update(UpdateTargetRequest $request, Enrolment $enrolment): EnrolmentResource
     {
-        StudentEdits::whileOpen($enrolment, fn () => $enrolment->update(['desired_final_grade' => $request->validated('desiredFinalGrade')]));
+        $columns = ['desiredFinalGrade' => 'desired_final_grade', 'courseGoal' => 'course_goal'];
+        $changes = collect($request->validated())->mapWithKeys(fn ($value, $field) => [$columns[$field] => $value])->all();
+        StudentEdits::whileOpen($enrolment, fn () => $enrolment->update($changes));
 
         return new EnrolmentResource($enrolment->loadRecord());
     }

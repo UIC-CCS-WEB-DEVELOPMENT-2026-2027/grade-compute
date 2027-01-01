@@ -193,6 +193,8 @@ describe('term plans', function () {
                 'term' => 'prelim',
                 'desiredFinalGrade' => 85,
                 'sandboxDesiredFinalGrade' => 92,
+                'followsGoal' => false,
+                'goalChange' => null,
                 'criteria' => ['AT' => ['upcoming' => 2, 'expected' => 80], 'Exam' => ['upcoming' => 1]],
                 'draftScores' => [(string) $this->task->id => '30'],
             ]]);

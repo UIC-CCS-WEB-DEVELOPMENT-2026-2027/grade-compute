@@ -181,7 +181,7 @@ are caught before a request is sent.
 | `GET /api/invitations/{id}` | the invited student | — | the class, as `GET /api/classes/join/{code}` answers it | 404; 409 as above |
 | `POST /api/invitations/{id}/accept` | the invited student | `linkEnrolmentId` and `outcomes`, as in `POST /api/enrolments/join` | 201, the record; the invitation is deleted | as `POST /api/enrolments/join` |
 | `POST /api/invitations/{id}/decline` | the invited student | — | 204. The professor's list doesn't change | 404 |
-| `GET /api/updates` | student | — | `{updates: [{kind, at, enrolmentId, subjectCode, gradingPeriods, term, tasks: [{id, title, score, maxScore}], from, to}], unseen}`: the last 14 days in the student's professors' classes, newest first, at most 30. `kind` is `new_scores`, `changed_score`, `released`, `finalized`, `reopened` or `answered`. `term` is null for a move of the whole class. A `finalized` one has `courseFinal`: whether the class's last term became final with it | — |
+| `GET /api/updates` | student | — | `{updates: [{kind, at, enrolmentId, subjectCode, gradingPeriods, term, tasks: [{id, title, score, maxScore}], from, to}], unseen}`: the last 14 days in the student's professors' classes, newest first, at most 30. `kind` is `new_scores`, `changed_score`, `released`, `finalized`, `reopened` or `answered`. `term` is null for a move of the whole class. A `finalized` one has `courseFinal`: whether the class's last term became final with it. Every move has its `changeId` | — |
 | `POST /api/updates/seen` | student | — | 204. The updates so far count as seen | — |
 
 An enrolment that has ended (T-JM-161) is in no answer of the API, except the class's former
@@ -200,9 +200,9 @@ changes.
 | `POST /api/enrolments/{id}/tasks` | its student | `term`, `criterionKey`, `title`, `maxScore` | 201, the custom task | 422: "Please enter a whole-number maximum score greater than zero."; a `criterionKey` that isn't a leaf of the class's rule |
 | `GET /api/enrolments/{id}/score-changes` | its student | — | the history of the official scores in this enrolment: each change's task, old and new score, who made it, when, and the reason | 404 |
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: a whole number as digits in text, or null or "" to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
-| `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target grade from 0 to 100." |
+| `PATCH /api/enrolments/{id}` | its student | any of `desiredFinalGrade`, `courseGoal` | the record | 422: "Enter a target grade from 0 to 100."; "Enter a final grade from 0 to 100." |
 | `PATCH /api/enrolments/{id}/rule` | its student | `computationRuleId`; `moves`: `{criterionKey: newCriterionKey or null}`, one for each criterion that has tasks (null: not counted) | the record. The rule and the tasks change together or not at all (T-JM-191) | 403: "Your professor chooses this class's rule."; 403 when the subject is closed (§5.10); 422: a rule the student can't use; 422 (`moves`): "The tasks changed since you opened this. Look at the change again." |
-| `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168) | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
+| `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade` (it turns `followsGoal` off unless that is sent too), `followsGoal`, `goalChange`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168). A `goalChange` whose `answer` is `followed` is saved only while the target still follows the goal and is still its `from`; otherwise the plan comes back unchanged | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
 | `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
 
 ### 5.5 Rules (F10)
@@ -417,7 +417,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
   again**.
 - **The sandbox saves together.** It changes on every keystroke, so its changes are sent in one
   `PATCH .../terms/{term}` 600 ms after the last one, and anything still waiting is sent when the
-  page closes.
+  page closes. A new goal for the course is sent at the same time, in `PATCH enrolments/{id}`.
 - **Network errors can be retried.**
   - Reads (`GET`) are retried automatically, once, after a network error or a 502, 503 or 504.
   - Writes are never retried automatically, because a write that reached the server and lost its
@@ -442,9 +442,9 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
-| Recent Updates, the bell (F2a, F13) | `updates` | `updates/seen` |
+| Recent Updates, the bell (F2a, F13) | `updates`, `enrolments` | `updates/seen`, `PATCH enrolments/{id}/terms/{term}` |
 | Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}`, `rules` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}`, `PATCH enrolments/{id}/rule` |
-| Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
+| Sandbox (F9) | `enrolments/{id}`, `updates` | `PATCH enrolments/{id}` (`courseGoal` only), `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
 | Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
 | Simple view's Home, My Subjects and Subject Detail (F29) | as the Standard screens at the same addresses; attendance and score changes only once More is open | as the Standard screens |
