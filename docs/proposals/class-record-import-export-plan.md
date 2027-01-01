@@ -16,7 +16,7 @@ dependency and no migration.
 
 **Spec:** [`class-record-import-export.md`](class-record-import-export.md) (the design) and
 [`class-record-import-export-spec.md`](class-record-import-export-spec.md) (the exact spec text, parts A to
-G).
+H).
 
 ## The tasks, in order
 
@@ -26,19 +26,20 @@ G).
 | 2 | T-3 | A student downloads their grades as a CSV | B | LOCK-spec | No |
 | 3 | T-JM-223 | A whole class saves within 5 seconds | none | none | **Yes: its code only** |
 | 4 | T-JM-224 | A professor makes a rule from their file | C | LOCK-spec | No |
-| 5 | T-JM-225 | A professor imports tasks and scores | D | LOCK-spec | No |
-| 6 | T-JM-226 | A rule made in the middle of an import | E | LOCK-spec | No |
-| 7 | T-JM-227 | Download as Excel, with working formulas | F | LOCK-spec | No |
-| 8 | T-JM-228 | Import attendance | G | LOCK-spec | No |
-| 9 | T-JM-229 | Docs and QA tasks | none | none | No |
+| 5 | T-JM-230 | The app reads other layouts: the professor shows it where things are | H | LOCK-spec | No |
+| 6 | T-JM-225 | A professor imports tasks and scores | D | LOCK-spec | No |
+| 7 | T-JM-226 | A rule made in the middle of an import | E | LOCK-spec | No |
+| 8 | T-JM-227 | Download as Excel, with working formulas | F | LOCK-spec | No |
+| 9 | T-JM-228 | Import attendance | G | LOCK-spec | No |
+| 10 | T-JM-229 | Docs and QA tasks | none | none | No |
 
 - **Only Task 3 changes the API,** and not what it accepts or returns. It is merged on its own, with no
   other API change waiting.
 - **What can move:** Tasks 1, 2 and 3 don't depend on each other's code. Task 1 goes first so no file ever
-  holds a wrongly rounded grade. Tasks 5 to 8 need Task 4.
+  holds a wrongly rounded grade. Tasks 5 to 9 need Task 4.
 - **The order differs in one place from the one of 2027-01-02:** the rule from a file (Task 4) comes before
-  the import (Task 5). Both need the code that reads a file, and the rule is the smaller place to build it.
-- **The biggest pull request is Task 5.** If it grows past what can be reviewed in one sitting, the grade
+  the import (Task 6). Both need the code that reads a file, and the rule is the smaller place to build it.
+- **The biggest pull request is Task 6.** If it grows past what can be reviewed in one sitting, the grade
   check becomes its own task. The conflict queue can't be split off, because an import without it would have
   to choose for the professor.
 
@@ -49,7 +50,7 @@ G).
 - Each part of the spec text goes in with its own task, after the owner's second approval, while holding
   LOCK-spec. No spec text, no merge.
 - **Never a real student's data.** The owner's own grading sheets stay out of the repository, and nobody
-  prints or copies names or scores from them. Test files are made up, in both layouts.
+  prints or copies names or scores from them. Test files are made up, in both layouts and in others.
 - Files are untrusted: the size limits are checked while unzipping, a DOCTYPE is refused, and everything is
   shown as text. Nothing from a file goes to `localStorage`, `sessionStorage` or the API before Save.
 - The file code loads only when it is used (`lazy()` or `import()`), so the first page stays inside
@@ -68,13 +69,13 @@ G).
 What a user is likely to hit, each with its test in the task named:
 
 1. A file whose students are in another order, with a new column in the middle: every score lands on its own
-   student and task (Task 5).
-2. A file where every name has a middle initial: one "Do the same" settles them all (Task 5).
+   student and task (Task 6).
+2. A file where every name has a middle initial: one "Do the same" settles them all (Task 6).
 3. A term finalized in another tab during the import: nothing is saved, and the other terms still can be
-   (Task 5).
-4. Ctrl+Z after an import takes all of it back at once (Task 5).
-5. An exported file, imported again, changes nothing (Task 7).
-6. An exact half rounds up in the app and in the file (Tasks 1 and 7).
+   (Task 6).
+4. Ctrl+Z after an import takes all of it back at once (Task 6).
+5. An exported file, imported again, changes nothing (Task 8).
+6. An exact half rounds up in the app and in the file (Tasks 1 and 8).
 
 ## Files
 
@@ -88,19 +89,20 @@ Under `frontend/src/` unless they start with `backend/` or `frontend/`.
 | `backend/app/Support/OfficialScores.php`, `ClassRecordController.php` | First scores and marks written many at a time | 3 |
 | `frontend/scripts/measure-record-save.mjs` (new) | Times a whole-class save on a given site | 3 |
 | `lib/spreadsheet/zip.js`, `readWorkbook.js` (new) | An `.xlsx` file to sheets, cells and merged headings | 4 |
-| `lib/spreadsheet/findClassRecord.js` (new) | The headings: tasks, dates, students, the grade column | 4 |
-| `lib/spreadsheet/formulas.js` (new) | The small calculator | 4, 7 |
+| `lib/spreadsheet/findClassRecord.js`, `labels.js` (new) | Which rows and columns are which, in any layout, and how sure it is | 4 |
+| `features/class-file/` (new): `SheetMap.jsx`, `useSheetMap.js` | Show where things are; Grade Rules and the class record both use it | 5 |
+| `lib/spreadsheet/formulas.js` (new) | The small calculator | 4, 8 |
 | `features/grade-rules/lib/ruleFromFile.js` (new) | A rule from a found class record, and its check | 4 |
 | `features/grade-rules/components/RuleFileDialog.jsx`, `RuleFileNote.jsx` (new) | Choosing the file; the line on top of the editor | 4 |
-| `features/professor/lib/import/matchFile.js`, `conflicts.js`, `buildImport.js`, `gradeCheck.js` (new) | What was found, what differs, the record's new unsaved changes, the grade check | 5, 8 |
-| `features/professor/components/import/` (new): `ImportDialog.jsx`, `ImportPreview.jsx`, `ConflictQueue.jsx`, `ConflictCard.jsx`, `GradeCheckList.jsx` | The import's screens | 5, 8 |
-| `features/professor/hooks/useImport.js` (new) | The import's steps and answers | 5 |
-| `features/professor/lib/import/pendingImport.js` (new) | Holds the file, in memory only, while a rule is made | 6 |
-| `lib/spreadsheet/writeWorkbook.js` (new) | Sheets to an `.xlsx` file | 7 |
-| `features/professor/lib/recordWorkbook.js` (new) | A class to sheets with formulas | 7 |
-| `features/professor/components/DownloadRecordDialog.jsx` (new) | Which sheets, unsaved changes, the privacy line | 7 |
+| `features/professor/lib/import/matchFile.js`, `conflicts.js`, `buildImport.js`, `gradeCheck.js` (new) | What was found, what differs, the record's new unsaved changes, the grade check | 6, 9 |
+| `features/professor/components/import/` (new): `ImportDialog.jsx`, `ImportPreview.jsx`, `ConflictQueue.jsx`, `ConflictCard.jsx`, `GradeCheckList.jsx` | The import's screens | 6, 9 |
+| `features/professor/hooks/useImport.js` (new) | The import's steps and answers | 6 |
+| `features/professor/lib/import/pendingImport.js` (new) | Holds the file, in memory only, while a rule is made | 7 |
+| `lib/spreadsheet/writeWorkbook.js` (new) | Sheets to an `.xlsx` file | 8 |
+| `features/professor/lib/recordWorkbook.js` (new) | A class to sheets with formulas | 8 |
+| `features/professor/components/DownloadRecordDialog.jsx` (new) | Which sheets, unsaved changes, the privacy line | 8 |
 
-`lib/spreadsheet/` is shared from the start, because Grade Rules (Task 4) and the class record (Task 5) both
+`lib/spreadsheet/` is shared from the start, because Grade Rules (Task 4) and the class record (Task 6) both
 use it. Task 4 adds it to `AGENTS.md` §5.
 
 ---
@@ -115,7 +117,7 @@ into a fail. Grades aren't stored, so the fix also corrects grades shown today, 
 **Areas:** shared (`frontend/src/lib/ruleSettings.js` and its tests); `docs/BEHAVIOUR_CHECKLIST.md`;
 `SPEC.md`, `spec/`. **Lock:** LOCK-spec.
 
-**Interfaces, produced:** `cleanGrade(grade: number): number`, in `ruleSettings.js`, to 9 decimals. Task 7
+**Interfaces, produced:** `cleanGrade(grade: number): number`, in `ruleSettings.js`, to 9 decimals. Task 8
 uses it. `finishTermGrade` cleans the initial grade before the conversion table and rounding;
 `finishFinalGrade` cleans the mean.
 
@@ -246,8 +248,10 @@ code that reads files is built.
 - `readWorkbook(bytes: Uint8Array): Promise<{ sheets: Sheet[], savedAt: string | null }>`, where a `Sheet` is
   `{ name, cells: Map<"row:column", { value, formula, isDate, isError }>, merges }`. It throws a
   `FileProblem` whose `code` is `old`, `locked`, `damaged` or `big`.
-- `findClassRecord(sheet): { ok: true, tasks, dates, students, nameless, unused, withoutItems, grade } | { ok: false, missing }`.
-  A task is `{ column, title, groups, items }`.
+- `findClassRecord(workbook, sheet, answers?): { parts, missing }`, one part for each term on the sheet:
+  `{ term, tasks, dates, students, nameless, unused, withoutItems, grade, unsure }`. A task is
+  `{ column, title, groups, items }`. `unsure` lists what the professor should be asked, and `answers` is what
+  they showed in Task 5
 - `evaluateCell(sheet, row, column, values: Map): number | string`, which throws `UnknownFormula`
   `{ cell, name }`
 - `ruleFromFile(sheet, found): { tree, settings, notes, check: { same, example }, problem }`
@@ -265,10 +269,17 @@ code that reads files is built.
   below; names that are formulas to another sheet; a heading "Date"; a real date in the items row; an exam
   headed "Score"; rows with scores and no name; unused columns; a Summary sheet isn't a class record.
 - [ ] **Step 5: Run, implement, run.** Expected: FAIL, then PASS.
+- [ ] **Step 5b: Other layouts** (the design's §14). A test makes 200 layouts at random, with made-up
+  students: labels from a list and labels nobody knows; highest scores above, below or missing; names in one or
+  two columns, or by formula from another sheet; "Male" and "Female" lines; number columns before the names;
+  one sheet with three terms side by side; means or totals; a lookup table; no formulas at all. Every one is
+  either read right or says what it isn't sure of. **None is read wrong without saying so.** DepEd's public
+  templates are tried too, from outside the repository.
 - [ ] **Step 6: Write the failing tests for the calculator and the rule:** the college file gives each CO TLA
   7% and AT 16.33% and Exam 30%, base 40, empty as 0, no rounding; the Master's gives 30%, 10% each and 15%
   each, rounding, its scale and "Passed" from 85; a changed weight, a dropped lowest score and an unknown
-  function are each reported; a 116-character heading is shortened and marked; two sheets that differ ask
+  function are each reported; totals, a lookup table, intermediate rounding, percentages in the headings with no
+  formulas, and a final grade that isn't the average are each found or said; a 116-character heading is shortened and marked; two sheets that differ ask
   which one.
 - [ ] **Step 7: Run, implement, run.** Expected: FAIL, then PASS.
 - [ ] **Step 8: The dialog, the editor's line and the offer of a rule that already fits.** Component tests for
@@ -290,7 +301,38 @@ screen reader hearing the result.
 
 ---
 
-### Task 5: Import tasks and scores (T-JM-225, spec part D)
+### Task 5: Show where things are (T-JM-230, spec part H)
+
+**What it does.** For a layout the app can't read by itself, or reads wrongly, the professor sees their sheet
+and shows where the names, the scores, the highest scores and the grade are. Then the rule (Task 4) and the
+import (Task 6) go on as usual, so any file with students in rows and scores in columns can be used.
+
+**Areas:** grade-rules; a new `frontend/src/features/class-file/`; tooling
+(`frontend/e2e/professor.spec.js`); `AGENTS.md` §5 (the new folder); `docs/BEHAVIOUR_CHECKLIST.md`;
+`SPEC.md`, `spec/`. **Lock:** LOCK-spec.
+
+**Interfaces, produced:** `<SheetMap workbook found onDone onCancel />`, and the answers:
+`{ [sheet]: { nameColumns, firstRow, lastRow, itemsRow: number | null, taskColumns, gradeColumn: number | null } }`,
+which `findClassRecord` takes.
+
+- [ ] **Step 1: Write the failing tests:** each question starts from what was found; an answer changes what the
+  next one shows; no row of highest scores; "Use 100 for every task"; the same answers for the other sheets; a
+  sheet with nothing found.
+- [ ] **Step 2: Run, implement, run.** Expected: FAIL, then PASS. Only the rows and columns in view are drawn.
+- [ ] **Step 3: End to end.** A file with unknown labels and no formulas opens this screen by itself, and a rule
+  comes out of it.
+- [ ] **Step 4:** Apply spec part H, run every check, commit.
+
+**Done when:** each of Task 4's random layouts that isn't read by itself can be finished here, and what the
+professor shows always wins over what the app found.
+
+**Checks at the four widths:** the sheet with its marks, each question and its buttons. At 375 the question
+stays in view while the sheet scrolls under it, and cells are at least 44px to touch. The whole flow by
+keyboard, with each marked row and column named for a screen reader.
+
+---
+
+### Task 6: Import tasks and scores (T-JM-225, spec part D)
 
 **What it does.** **Import from a file** in the class record: a preview of everything found, a queue for what
 differs, the file's own grades checked, and then unsaved changes in the record, ready to look at and save.
@@ -346,7 +388,7 @@ The whole queue by keyboard only, and once with a screen reader.
 
 ---
 
-### Task 6: Make a rule during an import (T-JM-226, spec part E)
+### Task 7: Make a rule during an import (T-JM-226, spec part E)
 
 **What it does.** When the class's rule has no place for the file's tasks, the preview offers **Make a rule
 from this file**. After saving it, the professor is asked whether this class should use it, and the import
@@ -376,7 +418,7 @@ using the rule; the editor's way back. At 375 nothing is cut off.
 
 ---
 
-### Task 7: Download as Excel (T-JM-227, spec part F)
+### Task 8: Download as Excel (T-JM-227, spec part F)
 
 **What it does.** **Download as Excel** in the **⋯** menu saves the class record as a file whose grades are
 formulas.
@@ -419,7 +461,7 @@ changes nothing.
 
 ---
 
-### Task 8: Import attendance (T-JM-228, spec part G)
+### Task 9: Import attendance (T-JM-228, spec part G)
 
 **What it does.** The same import also brings in the dates and marks, for a class that takes attendance.
 
@@ -447,7 +489,7 @@ date field and the four choices stack).
 
 ---
 
-### Task 9: Docs and QA tasks (T-JM-229)
+### Task 10: Docs and QA tasks (T-JM-229)
 
 **What it does.** The docs say what the app now does, and the QA testers get tasks for it.
 
@@ -527,14 +569,25 @@ changed, and it becomes the student's CSV.
 - Done when:
   - a professor chooses a file on Grade Rules, and the rule editor opens with its criteria, weights, base, rounding and tables, not saved, saying whether it gives the same grades as the file
   - both made-up layouts give the right rule from Excel and from Google Sheets, and every unreadable file has its message
+  - of 200 random other layouts, each is read right or says what it isn't sure of; none is read wrong in silence
   - the owner tried it with their own files
+  - tests cover each case; checked at 375, 768, 1024 and 1440 and by keyboard; lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-230 · Show where things are in a class record file
+
+- State: todo
+- Areas: grade-rules; a new `frontend/src/features/class-file/`; tooling (`frontend/e2e/professor.spec.js`); AGENTS.md §5; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2027-01-02: a professor's file may have any layout. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 5. After T-JM-224, before T-JM-225
+- Done when:
+  - when the app can't tell where the names, scores, highest scores or grade are, it shows the sheet and asks, one thing at a time, and the rule or import goes on from the answers
+  - the professor can open it at any time before the last step, and what they show wins
   - tests cover each case; checked at 375, 768, 1024 and 1440 and by keyboard; lint, format check, build, tests and the end-to-end tests pass
 
 ### T-JM-225 · Import tasks and scores from a class record file
 
 - State: todo
 - Areas: professor; `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; docs/LOAD_PERFORMANCE.md; SPEC.md, spec/ (LOCK-spec)
-- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 5. After T-JM-223 and T-JM-224. The API doesn't change
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 6. After T-JM-223 and T-JM-230. The API doesn't change
 - Done when:
   - a file's tasks and scores arrive in the class record as unsaved changes, in one Undo step, after a preview and a check of the file's own grades
   - every difference from the class waits in a queue that says how many are left, with nothing chosen in advance
@@ -545,7 +598,7 @@ changed, and it becomes the student's CSV.
 
 - State: todo
 - Areas: professor; grade-rules; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
-- Spec: owner decision, 2027-01-02. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 6. After T-JM-225
+- Spec: owner decision, 2027-01-02. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 7. After T-JM-225
 - Done when:
   - when the class's rule doesn't fit the file, the professor makes one from it, chooses to use it, and the import goes on without choosing the file again
   - a class with a finalized term says why it can't; the file is never stored, and another account never sees it
@@ -555,7 +608,7 @@ changed, and it becomes the student's CSV.
 
 - State: todo
 - Areas: professor; shared (`frontend/src/lib/spreadsheet/`); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
-- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 7. After T-3 and T-JM-225
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 8. After T-3 and T-JM-225
 - Done when:
   - a professor downloads one term or the whole class, and the grades in the file are formulas that give the app's grades for every kind of rule
   - the owner opened the files in Excel and Google Sheets before the merge: no repair message, and a changed score changes the grade
@@ -566,7 +619,7 @@ changed, and it becomes the student's CSV.
 
 - State: todo
 - Areas: professor; `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
-- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §10, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 8. After T-JM-225 and T-JM-227. The API doesn't change
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §10, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 9. After T-JM-225 and T-JM-227. The API doesn't change
 - Done when:
   - the dates and marks of a file arrive with its scores, an empty cell counts as Present on a date with marks, and a mark that differs from the saved one waits in the queue
   - each student's absences equal the file's own
@@ -580,6 +633,6 @@ changed, and it becomes the student's CSV.
 
 - State: todo
 - Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `defense/`, `proposals/README.md`, `ai-context/`); CHANGELOG.md and `frontend/src/features/changelog/`
-- Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 9. After T-JM-228
+- Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 10. After T-JM-228
 - Done when: the checklist has every new flow, the QA testers have tasks with made-up files for each, What's new has the version, and the QA files pass their own tests
 ```

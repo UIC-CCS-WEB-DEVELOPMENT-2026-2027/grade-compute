@@ -1,8 +1,10 @@
 # Spec text: files in and out of the class record, and the student's CSV
 
 The exact changes to the spec for [`class-record-import-export.md`](class-record-import-export.md), grouped
-by the task that builds them ([the plan](class-record-import-export-plan.md)). **Not approved yet.**
-Approving the plan isn't approving this text: it needs the owner's two approvals (`AGENTS.md` §2).
+by the task that builds them ([the plan](class-record-import-export-plan.md)). **First approval:
+the owner, 2027-01-02, for parts A to G as they were then.** Part H, and the lines in part C that other
+layouts need, were added the same night. The second approval comes before anything is written (`AGENTS.md`
+§2).
 
 It can be approved as one bundle. Each part is written into the spec in the pull request that builds it, so
 the spec and the app never disagree. If building a part shows its text is wrong, the new wording comes back
@@ -16,6 +18,7 @@ to the owner first.
 | A. An exact half rounds up | T-JM-222 | `spec/grading-rules.md` §4 |
 | B. Download your grades | T-3 | `SPEC.md` §2; `spec/features.md` F14, F30; `spec/api.md` §6 |
 | C. Make a rule from a file | T-JM-224 | `SPEC.md` §2; `spec/roles/professor.md` intro, §4, §12; `spec/features.md` F10, F20; `spec/grading-rules.md` §4 |
+| H. Show where things are | T-JM-230 | `spec/roles/professor.md` §12 |
 | D. Import tasks and scores | T-JM-225 | `spec/roles/professor.md` §11, §12 |
 | E. Make a rule during an import | T-JM-226 | `spec/roles/professor.md` §12 |
 | F. Download as Excel | T-JM-227 | `SPEC.md` §2; `spec/roles/professor.md` §11, §12; `spec/features.md` F20 |
@@ -159,6 +162,7 @@ its heading to "only the sheets needed are read."
 > (owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
 > (2026-12-01). Making a rule from a file is `[BUILT]` (T-JM-224). `[PLANNED]`, in this order:
 >
+> - showing the app where things are, in a layout it can't read by itself (T-JM-230)
 > - importing a file's tasks and scores into the class record, where the professor resolves every difference
 >   (T-JM-225)
 > - making the class's rule during an import (T-JM-226)
@@ -171,11 +175,23 @@ its heading to "only the sheets needed are read."
 >   file is never uploaded, and nothing from it is kept: the API gets only what the professor saves.
 > - **Which files:** `.xlsx`, up to 5 MB, and up to 50 MB once opened. The first step says how to get one
 >   from Google Sheets: "In Google Sheets, choose File, Download, Microsoft Excel (.xlsx)."
-> - **What is looked for** on each sheet: a row headed "Number of items" and a column headed "Name of
->   students", whichever comes first. A column with a number of items is a task. Its criteria are the
->   headings above it, then the letters its name starts with (TLA, AT). A task headed only "Score" takes its
->   group's name. Columns under "Attendance", columns with formulas, and columns with neither a number of
->   items nor scores aren't tasks. Only text counts as a student's name.
+> - **Any layout with students in rows and scores in columns** (owner decision, 2027-01-02). The app works out
+>   which is which from how the sheet is built, not from fixed places or exact words:
+>   - **Students:** the rows that repeat the same formulas or hold a list of names. Headings such as "Name of
+>     students", "Learners' names" or "Student" help, and so do last and first names in two columns. Lines
+>     such as "Male" and "Female" aren't students.
+>   - **Highest scores:** the row of numbers that the students' formulas divide by, or the row of numbers above
+>     the students that no score goes over. Labels such as "Number of items", "Highest possible score" or
+>     "Total points" help.
+>   - **Tasks:** the columns where scores are typed. A task's criteria are the headings above it, then the
+>     letters its name starts with (TLA, AT). A task headed only by a number or "Score" takes its group's name
+>     ("Written Works 1").
+>   - **The term's grade:** the formula that rests on every task.
+>   - **Terms:** from the sheet's name or its headings (Prelim, Midterm, Finals, Term 1, First quarter). A
+>     sheet with several terms side by side is read as one part per term.
+>   - **Attendance:** columns of dates, or under a heading such as "Attendance".
+> - **It never guesses in silence.** What it found is always shown before anything happens, and what it isn't
+>   sure of is asked.
 > - **Files are treated as untrusted:** no macro or link in them is run, and everything in them is shown as
 >   plain text. Only the formulas needed to make a rule are worked out, by the app's own calculator.
 > - **When a file can't be read,** nothing changes and the message says what to do:
@@ -185,22 +201,28 @@ its heading to "only the sheets needed are read."
 > | An old `.xls` | "This is an older Excel file. Open it and save it as .xlsx, then try again." |
 > | Locked with a password | "This file is locked with a password. Remove the password, then try again." |
 > | Not a spreadsheet, or damaged | "This file couldn't be opened. Check that it's an .xlsx file." |
-> | No such row or column | "No class record was found on &lt;sheet&gt;. It needs a Number of Items row and a Name of Students heading." |
+> | Nothing that looks like a class record | "No class record was found in this file. It needs students in rows and scores in columns." |
 > | Too big | "This file is too big. Remove pictures or extra sheets, then try again." |
 >
 > ### Make a rule from a file — `[BUILT]` (T-JM-224)
 >
 > - **Where:** on the professor's Grade Rules page (§4). A file with no students in it works too.
 > - **How:** the criteria come from the headings. The weights, the base, what an empty score counts as, the
->   rounding, and any grade scale or descriptors come from putting made-up scores through the file's own
->   formulas. Then 500 made-up students are graded both ways.
+>   rounding, and any conversion table, grade scale or descriptors come from putting made-up scores through the
+>   file's own formulas, whatever they look like. Then 500 made-up students are graded both ways.
 > - **What opens** is the rule editor (F10) with a new rule that isn't saved, and one of these lines on top:
 >   - "Made from &lt;file&gt;. It gives the same grades as your file."
->   - "Made from &lt;file&gt;. It doesn't give the same grades as your file: made-up scores that give
->     &lt;a&gt; in your file give &lt;b&gt; here. Check it before you save." (any difference over 0.1, before
->     rounding)
+>   - "Made from &lt;file&gt;. It gives the same grades as your file for &lt;n&gt; of 500 made-up students. For
+>     example, scores that give &lt;a&gt; in your file give &lt;b&gt; here. Check it before you save." (any
+>     difference over 0.1, before rounding)
 >   - "Made from &lt;file&gt;. Cell &lt;cell&gt; uses &lt;function&gt;, which CompUGrade can't read. The
 >     criteria are filled in; type their weights."
+>   - "Made from &lt;file&gt;. Its grades are typed, not calculated, so the weights come from its headings." When
+>     the headings have no percentages: "… so type the weights." The check then uses the file's own students:
+>     "It gives the grade in your file for &lt;n&gt; of &lt;n&gt; students."
+> - **What CompUGrade does differently** is said, not hidden: a file that leaves out the lowest score, adds a
+>   bonus, or works out the final grade in another way than the average of the terms: "Your file's final grade
+>   isn't the average of its terms. CompUGrade averages them."
 > - **What the file doesn't show,** such as a passing grade, starts at the usual setting, marked "Not in your
 >   file. Check this."
 > - **Names:** a criterion's name has at most 30 characters, so a longer heading becomes the part before its
@@ -266,6 +288,53 @@ its heading to "only the sheets needed are read."
 >   PhpSpreadsheet; a professor can make a rule from a class record file; the Master's template isn't
 >   planned any more (T-JM-224, owner approved).
 
+## Part H. Show where things are (T-JM-230)
+
+Built after part C and before part D.
+
+### H1. `spec/roles/professor.md` §12, the list of what is planned
+
+**Before** (from C4): the line "- showing the app where things are, in a layout it can't read by itself
+(T-JM-230)", and "Making a rule from a file is `[BUILT]` (T-JM-224)."
+
+**After:** the line is removed, and "Making a rule from a file (T-JM-224) and showing where things are
+(T-JM-230) are `[BUILT]`."
+
+### H2. `spec/roles/professor.md` §12, the table of messages
+
+**Before** (from C4):
+
+> | Nothing that looks like a class record | "No class record was found in this file. It needs students in rows and scores in columns." |
+
+**After:**
+
+> | Nothing that looks like a class record | "We couldn't find the students and scores in this file.", with **Show where things are** (below) |
+
+### H3. `spec/roles/professor.md` §12, a new part after "Reading a file"
+
+**After:**
+
+> ### Show where things are — `[BUILT]` (T-JM-230)
+>
+> For a layout the app can't read by itself, or reads wrongly. It opens by itself when something needed isn't
+> found, and **Something wrong? Show where things are** opens it at any time before the last step.
+>
+> - It shows the sheet as it is in the file, with what the app found marked in colour and in words.
+> - It asks one thing at a time, each starting from what was found: "Which column has the students' names?",
+>   "Who is the first student?", "Who is the last student?", "Which row has the highest possible scores?" (or
+>   **There isn't one**), "Which columns are scores?" and "Which column is the term's grade?" (or **There isn't
+>   one**). The professor answers by choosing the cell, row or column. **Back** returns to the question before.
+> - With no row of highest scores, each task asks for its number, or one number for all: "Use 100 for every
+>   task".
+> - For the file's other sheets with the same layout it asks once: "Use this for Midterm and Finals too?"
+> - It works by keyboard and on a phone, where the sheet scrolls under the question.
+> - The answers are kept only while the file is open.
+
+### H4. `SPEC.md` §11, a new line at the end
+
+> - **&lt;date&gt;:** `spec/roles/professor.md` §12: a professor can show the app where the students, scores and
+>   grades are in a file whose layout it can't read by itself (T-JM-230, owner approved).
+
 ## Part D. Import tasks and scores (T-JM-225)
 
 ### D1. `spec/roles/professor.md` §11, "**The bar**"
@@ -283,9 +352,10 @@ its heading to "only the sheets needed are read."
 
 ### D2. `spec/roles/professor.md` §12, the list of what is planned
 
-**Before** (from C4):
+**Before** (from H1):
 
-> … Making a rule from a file is `[BUILT]` (T-JM-224). `[PLANNED]`, in this order:
+> … Making a rule from a file (T-JM-224) and showing where things are (T-JM-230) are `[BUILT]`. `[PLANNED]`, in
+> this order:
 >
 > - importing a file's tasks and scores into the class record, where the professor resolves every difference
 >   (T-JM-225)
@@ -293,8 +363,8 @@ its heading to "only the sheets needed are read."
 
 **After:**
 
-> … Making a rule from a file (T-JM-224) and importing tasks and scores (T-JM-225) are `[BUILT]`. `[PLANNED]`,
-> in this order:
+> … Making a rule from a file (T-JM-224), showing where things are (T-JM-230) and importing tasks and scores
+> (T-JM-225) are `[BUILT]`. `[PLANNED]`, in this order:
 >
 > - making the class's rule …
 
@@ -328,8 +398,9 @@ its heading to "only the sheets needed are read."
 >
 > **How things are matched**
 >
-> - **Sheets** by name: Prelim, Midterm, Finals or Final, Term 1 to Term 3; a file with one sheet goes to a
->   class with one period. A sheet whose term isn't clear asks. Summary sheets are skipped.
+> - **Sheets** by their term's name or heading; a file with one sheet goes to a class with one period. A sheet
+>   whose term isn't clear asks, and so does a file with more terms than the class, such as four quarters.
+>   Summary sheets are skipped.
 > - **Tasks** by name, compared as §5 compares them. A name the file repeats (AT1 and AT2 under each CO) is
 >   numbered on through the term in the sheet's order (AT1 to AT8), with each old and new name shown. On a
 >   later import those are matched by their place in the criterion, not their number, and a new one takes the

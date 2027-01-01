@@ -23,6 +23,8 @@ Marks used below:
 4. When the file's term sheets don't give the same rule, the professor chooses one sheet (§7).
 5. The details of importing attendance (§5).
 6. Two details of the student's CSV: who added the task, and a row for a subject with no tasks (§11).
+7. How other layouts are read, and **Show where things are** for the ones the app can't read (§14). That
+   layouts differ is the owner's own point, of 2027-01-02.
 
 ## 1. Why
 
@@ -409,7 +411,7 @@ Each case has its own message and changes nothing.
 | An old `.xls` | "This is an older Excel file. Open it and save it as .xlsx, then try again." |
 | Locked with a password | "This file is locked with a password. Remove the password, then try again." |
 | Not a spreadsheet, or damaged | "This file couldn't be opened. Check that it's an .xlsx file." |
-| No "Number of Items" row, or no "Name of Students" | "No class record was found on &lt;sheet&gt;. It needs a Number of Items row and a Name of Students heading." |
+| Nothing that looks like a class record | "We couldn't find the students and scores in this file.", with **Show where things are** (§14) |
 | Too big: over 5 MB, or over 50 MB once opened | "This file is too big. Remove pictures or extra sheets, then try again." |
 
 A protected sheet, like the Master's file, isn't locked. It opens normally.
@@ -453,11 +455,12 @@ plan.
 | 2 | A student's grades as a CSV | T-3 | 1 |
 | 3 | A whole class saves quickly | T-JM-223 | — |
 | 4 | Make a rule from a file | T-JM-224 | 1 |
-| 5 | Import tasks and scores | T-JM-225 | 3, 4 |
-| 6 | Make a rule during an import | T-JM-226 | 5 |
-| 7 | Download as Excel | T-JM-227 | 1, 2, 5 |
-| 8 | Import attendance | T-JM-228 | 5, 7 |
-| 9 | Docs and QA tasks | T-JM-229 | 8 |
+| 5 | Show where things are, for any other layout | T-JM-230 | 4 |
+| 6 | Import tasks and scores | T-JM-225 | 3, 5 |
+| 7 | Make a rule during an import | T-JM-226 | 6 |
+| 8 | Download as Excel | T-JM-227 | 1, 2, 6 |
+| 9 | Import attendance | T-JM-228 | 6, 8 |
+| 10 | Docs and QA tasks | T-JM-229 | 9 |
 
 **[New]** The rule from a file comes before the import, the other way round from the order of
 2027-01-02. Both need the code that reads a file and finds its headings. The rule part is the smaller
@@ -532,6 +535,48 @@ On 2027-01-02, with throwaway scripts outside the repository and made-up student
 | CSV with ñ and accents, in Excel | Right with the byte order mark, wrong without it |
 | A whole class saved at once, on a developer's computer with SQLite | 2.3 seconds for 60 students, 48 tasks and 42 dates, but about 8,100 database queries. The app stops waiting after 20 seconds, and the hosted database is a network trip away for each query |
 
-**Not tested yet:** the code inside a real browser (the scripts ran in Node with the same standard
-features), Safari, phones, the attainment rows of the export, and a large save on the hosted site. Each is
-in its task's checks.
+| The reader, finder and writer inside Chromium, Firefox and WebKit, and at iPhone and Pixel sizes, with the site's content rules | Passed. 13 to 150 ms a file |
+
+**Not tested yet:** other layouts (§14), the attainment rows of the export, a large save on the hosted site,
+and a real iPhone or Mac. WebKit is the engine Safari uses, but not Safari itself. Each is in its task's
+checks.
+
+## 14. Files with another layout
+
+**[Owner, 2027-01-02]** A professor's file may look nothing like the two in §2, so the app has to work out
+which rows and columns are which, and how that file works out its grades. The details are **[New]**.
+
+**What can differ,** seen in the two files and in DepEd's public class record templates:
+
+| | The two files | DepEd's |
+| --- | --- | --- |
+| Names | "Name of Students" | "LEARNERS' NAMES", taken by formula from another sheet, in "MALE" and "FEMALE" parts |
+| Highest scores | "Number of Items >>" | "HIGHEST POSSIBLE SCORE", empty in a new file |
+| Task names | TLA.1, AT.1 | 1 to 10 under "WRITTEN WORKS (40%)" |
+| How it adds up | Mean of the tasks, base 40 | Total score over total possible, rounded to 2 decimals at each step |
+| The grade | Direct, or a scale | "Initial Grade", then a lookup table for "Quarterly Grade" |
+| Sheets | One per term, or one | Four quarters, a summary, and a sheet of details |
+
+**How the app reads one it hasn't seen.** It looks at how the sheet is built before it looks at words:
+
+1. **The students' rows** repeat the same formulas one row after another. That shows where the table starts
+   and ends, even in an empty template.
+2. **The row of highest scores** is the one those formulas all point to. Without formulas, it is the row of
+   numbers above the students that no score goes over.
+3. **The tasks** are the columns where numbers are typed and that the grade rests on.
+4. **The grade** is the first formula that rests on every task.
+5. **Words only help:** a list of common labels settles a tie, and a percentage in a heading is checked
+   against the formulas.
+6. **The calculation** is found by putting made-up scores through the file's own formulas (§7), so it doesn't
+   matter how they are written. The calculator knows the functions gradebooks use, such as IFERROR, VLOOKUP,
+   INDEX and MATCH, MIN, MAX, SUMIF and ROUND, named cells, and cells on other sheets.
+
+**When it can't tell, it asks.** **Show where things are** shows the sheet and asks which column has the names,
+who is first and last, which row has the highest scores, which columns are scores and which is the grade. So
+any file with students in rows and scores in columns can be used, also one nobody has seen before.
+
+**What still can't be read:** students across the top instead of down the side, scores inside pictures, and
+several classes mixed in one table. The message says what the file needs.
+
+**What CompUGrade can't copy** is said, not hidden: the lowest quiz left out, bonus points, four quarters in a
+class of three terms, or a final grade that isn't the average of the terms.
