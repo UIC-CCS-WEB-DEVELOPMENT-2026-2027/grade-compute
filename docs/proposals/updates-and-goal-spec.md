@@ -1,13 +1,14 @@
 # Spec text for Recent Updates and the course goal (T-1, T-2, and a follow-up)
 
-Two parts, each with its own two approvals (`AGENTS.md` §2). **Neither is approved yet.** The
-"Before" texts are those of `Manla_feat-term-finalizing` at `20e2d29f`, which both parts are built on.
+Two parts, each with its own two approvals (`AGENTS.md` §2). The owner approved both once on
+2027-01-01; the second approval comes before anything is written. The "Before" texts are those of
+`main` at `e24be137`. **"Changes found while building"**, at the end, isn't approved yet.
 
 - **Part A** changes the text of T-1 and T-2 that the owner approved twice on 2026-12-30
   (`student-workflow-spec.md`, section 6), because grades are now released and finalized per term.
   Everything in that section that isn't named here stays as approved. Its T-JM-192 parts are done.
 - **Part B** is the follow-up the owner asked for on 2026-12-31: when a term's grade becomes final,
-  the grades needed are worked out again and the student is told. It needs a board task of its own.
+  the grades needed are worked out again and the student is told (T-JM-214).
 
 ## Part A. T-1 and T-2, per term
 
@@ -141,3 +142,84 @@ After:
 
 Both need LOCK-data and LOCK-spec, which T-JM-209 to T-JM-211 hold now. They merge last, after
 T-JM-204.
+
+## Changes found while building
+
+These change or add to the texts above, so they need both approvals too.
+
+### Part A (T-1, T-2)
+
+**A1. `spec/api.md` §5.3, the `GET /api/updates` row.** The screen needs the class's terms to write
+"Midterm" or "Term 2". Approved:
+
+> `{updates: [{kind, at, enrolmentId, subjectCode, term, tasks:
+
+New:
+
+> `{updates: [{kind, at, enrolmentId, subjectCode, gradingPeriods, term, tasks:
+
+### Part B (T-JM-214)
+
+**B1. `spec/features.md` F9 and `spec/data-model.md` §5, `course_goal`.** The button also works while
+the goal is still the rule's passing grade, and a target can only follow a goal that is saved.
+Approved:
+
+> and is saved for the subject once the student types one.
+
+> Null until they type one
+
+New:
+
+> and is saved for the subject once the student types one or uses it for a target.
+
+> Null until they type one or use it for a target
+
+**B2. `spec/features.md` F9, the table.** Without a saved goal nothing can ask, so the page doesn't
+promise it. Approved:
+
+> | The student typed the target | "You set this target yourself, so it won't change by itself. We'll ask you first if you need a different one." |
+
+New:
+
+> | The student typed the target, and a goal is saved | "You set this target yourself, so it won't change by itself. We'll ask you first if you need a different one." |
+
+**B3. `spec/features.md` F2a, the list under the table.** What the goal needs is worked out from
+today's grades, so an older update can't keep saying it. Approved:
+
+> - With two terms left, it says what each needs, as the sandbox does, and one answer covers both targets: **Change both** or **Keep both**.
+
+> - Only the newest one asks. When another term becomes final, or this one is reopened, the older update loses its buttons.
+
+New:
+
+> - With two terms left, it says what each needs, as the sandbox does, and one answer covers both targets: "Change your Midterm target from 80% to 87.5% and your Finals target from 70% to 87.5%?", with **Change both** and **Keep both**.
+
+> - Only the newest one says what is needed, and asks. When another term becomes final, the older update keeps only its grade. When this one is reopened, it says only "Your Midterm grade in IT101 is final."
+> - These are the sandbox's targets (F9). One typed on Subject Detail (F7) stays as it is.
+> - The browser does this from the updates, so a target stays as it is when the student doesn't open the app for 14 days.
+
+**B4. `spec/data-model.md` §5, `goal_change`.** An open question is worked out from today's numbers
+each time, so nothing is stored for it. Approved:
+
+> with the move's id in `grade_status_changes` and `answer` one of `followed`, `changed`, `kept`, or null while it is asked (F2a)
+
+New:
+
+> with the move's id in `grade_status_changes` and `answer` one of `followed`, `changed` or `kept` (F2a). Null until one happens, also while it is asked
+
+**B5. `spec/api.md` §5.4, `PATCH /api/enrolments/{id}/terms/{term}`.** A late save from another tab
+must not undo what the student just typed. Add at the end of "Returns":
+
+> A `goalChange` whose `answer` is `followed` is saved only while the target still follows the goal and is still its `from`; otherwise the plan comes back unchanged
+
+**B6. `spec/api.md` §6, the table of screens.** What each screen reads and writes. Before:
+
+> | Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
+
+> | Recent Updates, the bell (F2a, F13) | `updates` | `updates/seen` |
+
+After:
+
+> | Sandbox (F9) | `enrolments/{id}`, `updates` | `PATCH enrolments/{id}` (`courseGoal` only), `PATCH enrolments/{id}/terms/{term}` |
+
+> | Recent Updates, the bell (F2a, F13) | `updates`, `enrolments` | `updates/seen`, `PATCH enrolments/{id}/terms/{term}` |
