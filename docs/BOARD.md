@@ -176,6 +176,15 @@ ones in TEAM_WORKFLOW.md §4.
   - the Dashboard's grade history starts the same way
   - a score saved in another term doesn't move the student off the term they are on; tests cover it
 
+### T-JM-218 · The course grade says when empty tasks count as 0
+
+- State: todo
+- Areas: subject-detail (`frontend/src/features/subjects/components/CourseGradeCard.jsx` and its test); Simple view (`frontend/src/features/simple-view/components/SimpleCourseGrade.jsx` and its test); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2027-01-01. F27 and F29; the wording goes through the protocol first (LOCK-spec). Found in T-JM-210: with a rule that counts empty tasks as 0, the course's "Final grade so far" can be very low with nothing to say why. A parent's page already says it (`spec/roles/parent.md` §4)
+- Done when:
+  - with such a rule, and a task of the professor's with no score, the course's grade says so in Standard and in Simple view; with any other rule, or no empty task, nothing changes
+  - no grade changes; tests cover both views; checked at 375, 768, 1024 and 1440
+
 ## sandbox
 
 ### T-6 · Conversational sandbox copy
@@ -785,7 +794,7 @@ spec, and adds React screens and the API endpoints behind them.
 - State: blocked: waits for the Terms and Conditions' wording, and for the owner to check it with the professor or UIC's data protection officer
 - Areas: set by T-JM-27's review (the page that shows them); SPEC.md with LOCK-spec
 - Spec: T-JM-27; M14 (CP3, 2026-11-29; `docs/proposals/README.md`); the Week 1 meeting (`docs/proposals/meeting-week1.md`). Split from T-JM-27 (owner decision, 2026-11-29)
-- Done when: the privacy notice's wording and the Terms and Conditions are in `SPEC.md` through its protocol (`AGENTS.md` §2), and the app shows them where T-JM-27's review says
+- Done when: the Terms and Conditions' wording is in the spec through its protocol (`AGENTS.md` §2), and the app shows it where the owner decides; `docs/proposals/consent.md` §8 says `privacy@junmm.me` works (the owner confirmed it on 2026-12-31). Narrowed by the owner, 2027-01-01: T-JM-128 built the Privacy Notice (F31)
 
 ### T-JM-81 · Parent links: a blind list for name-and-number requests
 
@@ -1352,6 +1361,16 @@ spec, and adds React screens and the API endpoints behind them.
   - QA-55 to QA-57, Help, the changelog and the end-to-end tests follow
   - a class with one period reads as before; every touched screen is checked at 375, 768, 1024 and 1440; lint, format check, build, tests, `vendor/bin/pint --test`, `vendor/bin/pest` and the end-to-end tests pass
 
+### T-JM-219 · Small fixes on the professor's class page
+
+- State: todo
+- Areas: professor (`frontend/src/pages/professor/ProfessorClassDetail.jsx`, `frontend/src/features/professor/components/QuestionsCard.jsx` and their tests); docs/BEHAVIOUR_CHECKLIST.md; `spec/roles/professor.md` (LOCK-spec)
+- Spec: owner decision, 2027-01-01. Found in T-JM-202 and T-JM-211. `spec/roles/professor.md` §11's sentence about Enter in a new task's Number of items cell is corrected through the protocol; the app's Enter doesn't change
+- Done when:
+  - the class page's open tab can be read while the mouse is over it (today white text on a light background), with WCAG AA contrast
+  - in a class with one grading period, a question about a task in a term the class doesn't show names that task's own term, not "Whole course"
+  - §11 says what Enter does in an empty Number of items cell; tests cover the label
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
@@ -1525,7 +1544,7 @@ owner makes its decisions during implementation.
 - State: todo
 - Areas: set by its spec (a new feature folder, layout, backend-api, backend-data)
 - Spec: M5, M1, P5 (CP3, 2026-11-29; `docs/proposals/README.md`). Not in `SPEC.md` yet: its spec comes first, through the protocol. After T-JM-9. Photos go in the database like the profile photo; if tickets need larger or many files, they go to S3-compatible object storage through Laravel's `s3` disk (a new package and account, the owner's approval; not Google Drive, owner decision, CP3, 2026-11-29)
-- Done when: a student can raise a ticket on a score whose official value differs from their own entry, optionally with a photo from their device (resized and capped like the profile photo, D3) and pointing to the score's change history (P5); the class's professor answers it; tickets are reached from the sidebar; as the approved spec describes
+- Done when: (narrowed by the owner, 2027-01-01: only what questions about a score, F28 and T-JM-123, don't already cover, to be agreed in its spec) a student can raise a ticket on a score whose official value differs from their own entry, optionally with a photo from their device (resized and capped like the profile photo, D3) and pointing to the score's change history (P5); the class's professor answers it; tickets are reached from the sidebar; as the approved spec describes
 
 ### T-JM-38 · Report a problem
 
@@ -1778,9 +1797,9 @@ owner makes its decisions during implementation.
 ### T-JM-83 · Steady timing in the sandbox and Subject Detail tests
 
 - State: todo
-- Areas: sandbox (`frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx`); subject-detail (`frontend/src/pages/student/SubjectDetail.test.jsx`). Tests only: the app doesn't change
+- Areas: sandbox (`frontend/src/features/sandbox/components/TargetGradeSandbox.test.jsx`); subject-detail (`frontend/src/pages/student/SubjectDetail.test.jsx`); `frontend/src/pages/student/TargetGradeSandboxPage.test.jsx`; `frontend/src/features/subjects/components/ClassInvitations.test.jsx`. Tests only: the app doesn't change
 - Spec: none. Found in the role workflow (2026-12-02): the sandbox's two "saving through the API" tests wait on the real clock for its 600 ms pause before saving (`SAVE_AFTER_MS`, about 700 ms each, against 15 to 84 ms for the file's other tests) and give up after 3 seconds, so they sometimes fail when the CPU is busy; Subject Detail's "is not range-checked when read" reads the target box with the default 1-second wait
-- Done when: the two saving tests fake only `setTimeout` and `clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), advance 600 ms instead of waiting, check that nothing is sent at 599 ms and that the save is sent at 600 ms, and go back to real timers after each test; the Subject Detail test waits for the page to load before reading the target; each of these tests takes well under 100 ms; the full `npm test` passes three runs in a row while the dev servers run
+- Done when: the two saving tests fake only `setTimeout` and `clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), advance 600 ms instead of waiting, check that nothing is sent at 599 ms and that the save is sent at 600 ms, and go back to real timers after each test; the Subject Detail test waits for the page to load before reading the target; each of these tests takes well under 100 ms; the full `npm test` passes three runs in a row while the dev servers run. Also (owner, 2027-01-01) two tests that sometimes fail on a busy computer wait for what they check: "counts a score typed just before it opened" (`TargetGradeSandboxPage.test.jsx`) and the focus check after Review (`ClassInvitations.test.jsx`)
 
 ### T-JM-84 · qa:reset removes the accounts a later task registers
 
