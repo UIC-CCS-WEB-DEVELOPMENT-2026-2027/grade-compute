@@ -1665,6 +1665,23 @@ owner makes its decisions during implementation.
   - names can't hold tabs or line breaks, and cells copied from the class record paste into a spreadsheet as plain text
   - a class keeps the subject name its professor typed, accents included; tests cover each
 
+### T-JM-221 · The owner's checks and steps after the January tasks
+
+- State: todo
+- Areas: none. For the owner: an agent doesn't claim this task, but may help with a step when asked, and ticks a box only when the owner says it is done
+- Spec: none. Owner request, 2027-01-01: one place to come back to. T-JM-215 to T-JM-219 and the tasks merged with them are live (PRs #407 to #417)
+- Done when: every box is ticked
+  - [ ] **QA tasks.** In an up-to-date `main`, in `backend/`: `php artisan qa:tasks-load --env=qa`, then `php artisan qa:report --env=qa`. Loading again is safe
+  - [ ] **December's testers.** From the report, choose where each one starts again: `php artisan qa:reset <lastname> --from=QA-n --env=qa`. It deletes and rebuilds that tester's test data. Run `qa:roster` again afterwards if a task needs the demo roster (`docs/qa/README.md`)
+  - [ ] **Look at the live site:** Recent Updates, the bell, the menu beside the name, and the saved course goal
+  - [ ] **Look at the January changes:** the hints when a student links into a class with one grading period (T-JM-147), and the warning when attendance was changed in another tab (T-JM-146)
+  - [ ] **The class record** on a phone, and in Safari
+  - [ ] **One real weekly email to a parent,** on the test site: a Second Semester class, a linked student who agreed, and a new official score; leave the site for about 20 minutes, then open it. A parent gets at most one every 7 days
+  - [ ] **The Privacy Notice:** the school's okay to be named in it, and the data protection officer's answers to the † points in `docs/proposals/consent.md`
+  - [ ] **The term-finalizing decisions:** read `decisions-for-owner.md` in the `term-finalizing` worktree, then say whether that worktree can be removed
+  - [ ] **The database backup:** the steps in `docs/BACKUP_PLAN.md`. Needed before the defense guide is updated
+  - [ ] **Docker:** start it once and tell the agent, so the approved clean-up of `term-tidb` can be done. The other containers stay
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1946,6 +1963,13 @@ owner makes its decisions during implementation.
 - Done when:
   - the test still types 100 scores with 20 ms between keys and checks every cell, and has clear room to spare: it takes about half its limit, by checking the cells faster, or it gets a longer limit of its own
   - it passes three runs in a row, also while another test run keeps the computer busy, and CI passes
+
+### T-JM-220 · The CI end-to-end job no longer prepares a database nobody uses
+
+- State: todo
+- Areas: tooling (`.github/workflows/ci.yml`, the `e2e` job only)
+- Spec: none, and no behaviour change. Owner request, 2027-01-01. Found in T-JM-98: each end-to-end run now makes its own database and API (`frontend/e2e/ownApi.js`), so the job's comment (port 8000) is wrong and its seeded `database.sqlite` is never read
+- Done when: the job's comment says what Playwright starts and where; the step before the tests only makes `backend/.env` with its key, with no database; the end-to-end tests pass with that `.env`, and CI passes on the pull request
 
 ## redesign
 
