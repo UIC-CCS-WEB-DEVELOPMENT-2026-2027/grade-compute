@@ -584,7 +584,9 @@ always works as F7 to F9 say.
   professor's official scores."), each term's grade and status, and "It's final once every term is."
   It becomes **Final grade, under review** once every term is released, and **Final grade**, with a
   lock, once every term is finalized. The status ("Passing", "Below passing") in the subjects table
-  follows the expected grade until every term is released, then the official final grade.
+  follows the expected grade until every term is released, then the official final grade. When the
+  rule counts empty tasks as 0 and one of the professor's tasks has no score, it also says "Tasks with
+  no score count as 0."
 - **The sandbox page** of a released term says "The sandbox is closed for Prelim", with that term's
   official grade and a link to a term that is open. Once every term is released it says "The sandbox is
   closed for this subject", with a link back to it.
@@ -756,7 +758,9 @@ for a professor's class (F5).
   subject says why, as F27 does.
 - **The course,** with more than one period and once a term is released: **Final grade so far**, the
   teacher's final grade with its status, "From your teacher's scores." and "It's final once every term
-  is." Once every term is finalized it is **Final grade**, with a lock.
+  is." Once every term is finalized it is **Final grade**, with a lock. When the rule counts empty
+  tasks as 0 and one of the professor's tasks has no score, it also says "Tasks with no score count
+  as 0."
 
 **My Goal**, in three steps
 

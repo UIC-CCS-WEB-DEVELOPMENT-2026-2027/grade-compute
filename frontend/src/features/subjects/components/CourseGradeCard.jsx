@@ -5,6 +5,7 @@ import { GradeStageBadge } from "@/components/GradeStageBadge";
 import { formatGrade } from "@/lib/format";
 import { calculateOfficialFinalGrade, calculateOfficialGrade } from "@/lib/grades";
 import { getGradeStage, isAnyTermReleased } from "@/lib/gradeStatus";
+import { EMPTY_COUNTS_ZERO, hasTaskCountedAsZero } from "../lib/emptyTasks";
 import { ReleasedGradeCard } from "./ReleasedGradeCard";
 
 const TITLES = {
@@ -32,6 +33,7 @@ export function CourseGradeCard({ enrolment, terms }) {
             notes={
                 <p className="m-0 max-w-prose type-small text-muted-foreground">
                     From your professor&apos;s official scores.
+                    {hasTaskCountedAsZero(enrolment, terms) && ` ${EMPTY_COUNTS_ZERO}`}
                 </p>
             }
         >
