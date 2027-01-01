@@ -2698,8 +2698,11 @@ describe("Import from a file (§12, T-JM-225)", () => {
         return { server, close: (terms) => act(async () => setClosed(terms)) };
     }
 
+    // A click moves the focus first, which ends what is typed in a cell.
     async function pressImport() {
-        fireEvent.click(screen.getByRole("button", { name: "More" }));
+        const more = screen.getByRole("button", { name: "More" });
+        act(() => more.focus());
+        fireEvent.click(more);
         fireEvent.click(await screen.findByRole("menuitem", { name: "Import from a file" }));
     }
     const findDialog = () => screen.findByRole("dialog", { name: /^Import from a file/ });
@@ -2777,6 +2780,7 @@ describe("Import from a file (§12, T-JM-225)", () => {
         fireEvent.click(within(await ask()).getByRole("button", { name: "Cancel" }));
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("31");
         expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        await waitFor(() => expect(grid().contains(document.activeElement)).toBe(true));
 
         await pressImport();
         await act(async () =>
