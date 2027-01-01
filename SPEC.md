@@ -561,3 +561,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-01:** F2a, F9, `spec/grading-rules.md` §4, `spec/api.md` §5.3, §5.4 and §6, and `spec/data-model.md` §5: the course goal is saved, and when a term's grade becomes final the student is told what they need now, and their target changes or asks (T-JM-214, owner approved).
 - **2027-01-01:** `spec/roles/professor.md` §11: what Enter does in a new task's Number of items cell (T-JM-219, owner approved).
 - **2027-01-01:** F27 and F29: the course's grade says when empty tasks count as 0 (T-JM-218, owner approved).
+- **2027-01-01:** `spec/roles/professor.md` §8 and `spec/api.md` §5.3: the link preview uses the class's own term names (T-JM-149, owner approved).

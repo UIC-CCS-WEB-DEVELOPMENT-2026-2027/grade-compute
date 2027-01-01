@@ -345,9 +345,9 @@ Junior high, Elementary), whose line suggests templates ("Suggested: the College
 Grade Rules." for college, "Suggested: the DepEd template rules on Grade Rules." for the others),
 and **Save grading** ("Changes saved."). The periods keep the three terms' keys, so saved tasks
 and plans stay where they are: one period shows only the first term, named "Whole course"; Term 1
-to Term 3 renames the three. Subject Detail, the sandbox, the professor's roster and class record
-show the class's terms, and an address with a term the class doesn't use opens its first term
-(the class record: its latest term with a task, §5).
+to Term 3 renames the three. Subject Detail, the sandbox, the link preview (§6), the professor's
+roster and class record show the class's terms, and an address with a term the class doesn't use opens
+its first term (the class record: its latest term with a task, §5).
 The final grade is the mean of the shown terms that have a grade.
 
 **Hidden terms** (T-JM-164, owner decision, 2026-12-25). A change that hides terms with scored tasks
