@@ -146,7 +146,7 @@ export function ProfessorClassDetail() {
                             <TabsTrigger
                                 key={key}
                                 value={key}
-                                className="h-control flex-none rounded-full px-4 font-normal text-muted-foreground hover:bg-secondary hover:text-primary group-data-[variant=default]/tabs-list:data-active:shadow-button data-active:bg-primary data-active:text-primary-foreground data-active:hover:text-primary-foreground"
+                                className="h-control flex-none rounded-full px-4 font-normal text-muted-foreground hover:bg-secondary hover:text-primary group-data-[variant=default]/tabs-list:data-active:shadow-button data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground"
                             >
                                 {label}
                                 {key === "grades" && waitingQuestions > 0 && (

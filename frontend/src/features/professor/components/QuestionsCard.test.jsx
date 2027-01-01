@@ -87,7 +87,8 @@ describe("QuestionsCard", () => {
             tasks: [{ id: 7, term: "midterm", title: "Quiz 1", maxScore: 20 }],
         };
         await renderCard([NEW], {}, { schoolClass });
-        expect(item(/^Ana Cruz, /)).toBeTruthy();
+        // Named after its own term, which isn't the class's one period (T-JM-219).
+        expect(item("Ana Cruz, Midterm · Quiz 1")).toBeTruthy();
         expect(screen.queryByText(/to acknowledge/)).toBeNull();
         expect(
             screen.getByText(
