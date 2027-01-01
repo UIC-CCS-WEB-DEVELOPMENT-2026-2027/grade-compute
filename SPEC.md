@@ -98,7 +98,8 @@ each in `spec/roles/`):
   change history, class settings, course outcomes and attendance. Releasing and finalizing each
   term's grades (§15) and answering questions about a score (§16) are `[BUILT]`
   (T-JM-120, T-JM-123). Files from Excel and Google Sheets are `[PARTIAL]` (§12): making a grading rule
-  from one is built; importing and downloading a class record are `[PLANNED]`.
+  from one and importing its tasks and scores are built; downloading a class record and importing
+  attendance are `[PLANNED]`.
 - **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
   a linked student's official grades, once the student has agreed to the link.
 
@@ -569,3 +570,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-02:** §2, F14, F30 (`spec/features.md`) and `spec/api.md` §6: a student can download their own scores and grades as a CSV file (T-3, owner approved).
 - **2027-01-02:** §2, `spec/roles/professor.md` intro, §4 and §12, F10 and F20 (`spec/features.md`), and §4 (`spec/grading-rules.md`): files are read in the browser with the app's own code, not on the server with PhpSpreadsheet; a professor can make a rule from a class record file; the Master's template isn't planned any more (T-JM-224, owner approved).
 - **2027-01-02:** `spec/roles/professor.md` §12: a professor can show the app where the students, scores and grades are in a file whose layout it can't read by itself (T-JM-230, owner approved).
+- **2027-01-02:** §2, `spec/roles/professor.md` §11 and §12: importing a class record file's tasks and scores, with a queue for everything that differs from the class and a check of the file's own grades (T-JM-225, owner approved).
