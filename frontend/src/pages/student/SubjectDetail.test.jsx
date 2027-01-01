@@ -89,10 +89,8 @@ function withTarget(targetGradeSandbox) {
     return enrolment;
 }
 
-// The page shows the target once it has loaded, which takes longer than the usual
-// second while the computer is busy.
-const targetInput = (term = "Prelim") =>
-    screen.findByLabelText(`${term} target grade`, {}, { timeout: 4_000 });
+// The page shows the target once it has loaded.
+const targetInput = (term = "Prelim") => screen.findByLabelText(`${term} target grade`);
 const officialGauge = () => screen.getByLabelText(/^Official grade:/);
 const expectedGauge = () => screen.getByLabelText(/^Expected grade:/);
 const ring = (gauge) => gauge.querySelector('[data-slot="gauge-ring"]');
