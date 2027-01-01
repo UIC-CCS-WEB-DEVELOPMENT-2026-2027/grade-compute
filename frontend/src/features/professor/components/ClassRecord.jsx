@@ -170,6 +170,8 @@ function manilaToday() {
 const FIX = "Fix the marked cells, then save again. Nothing was saved.";
 const CHANGED_ELSEWHERE =
     "Some scores were changed elsewhere. Nothing was saved; check them and save again.";
+const MARKS_CHANGED_ELSEWHERE =
+    "Some scores or attendance were changed elsewhere. Nothing was saved; check them and save again.";
 const CHANGED_CELL = "This was changed since you opened it";
 const NO_ERRORS = { tasks: {}, cells: {}, sessions: {}, marks: {} };
 const NO_ATTENDANCE_ERRORS = { sessions: {}, marks: {} };
@@ -794,13 +796,19 @@ function LoadedRecord({
         if (result.error.status === 409 && result.error.current) {
             const newerTasks = result.error.current.tasks ?? [];
             const newerCells = cellsFrom(result.error.current.scores ?? []);
+            const newerMarks = marksFrom(result.error.current.marks ?? []);
             const same = answered.tasksOf === schoolClass.tasks && answered.rosterOf === roster;
+            const sameSessions = answered.attendanceOf === sessions;
             setAnswered({
                 ...answered,
                 tasksOf: schoolClass.tasks,
                 rosterOf: roster,
+                attendanceOf: sessions,
                 tasks: [...(same ? answered.tasks : []), ...newerTasks],
                 cells: { ...(same ? answered.cells : {}), ...newerCells },
+                sessions: sameSessions ? answered.sessions : [],
+                deletedSessions: sameSessions ? answered.deletedSessions : [],
+                marks: { ...(sameSessions ? answered.marks : {}), ...newerMarks },
             });
             setEdits((current) => {
                 let next = current;
@@ -810,7 +818,9 @@ function LoadedRecord({
                 });
                 const scores = { ...next.scores };
                 Object.keys(newerCells).forEach((key) => delete scores[key]);
-                return { ...next, scores };
+                const marks = { ...next.marks };
+                Object.keys(newerMarks).forEach((key) => delete marks[key]);
+                return { ...next, scores, marks };
             });
             setApiErrors({
                 ...NO_ERRORS,
@@ -820,8 +830,11 @@ function LoadedRecord({
                 cells: Object.fromEntries(
                     Object.keys(newerCells).map((key) => [key, CHANGED_CELL]),
                 ),
+                marks: Object.fromEntries(
+                    Object.keys(newerMarks).map((key) => [key, CHANGED_CELL]),
+                ),
             });
-            setStatus(CHANGED_ELSEWHERE);
+            setStatus(Object.keys(newerMarks).length ? MARKS_CHANGED_ELSEWHERE : CHANGED_ELSEWHERE);
             return;
         }
         const mapped = mapRecordErrors(payload, result.error.fieldErrors);

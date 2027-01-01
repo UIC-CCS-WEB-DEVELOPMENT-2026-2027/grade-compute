@@ -8,6 +8,8 @@ use App\Models\ClassSession;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Support\GradeStatus;
+use App\Support\MarkConflicts;
+use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -81,7 +83,8 @@ class AttendanceController extends Controller
 
     /**
      * PUT /api/class-sessions/{session}/marks: each student's mark for the session, all
-     * in one transaction; null clears a mark.
+     * in one transaction; null clears a mark. One changed elsewhere since the page
+     * loaded stops the save (409, with each as it is now).
      */
     public function saveMarks(Request $request, ClassSession $session): JsonResponse
     {
@@ -94,11 +97,13 @@ class AttendanceController extends Controller
             ...$list,
             'marks.*.enrolmentId' => ['required', 'integer', Rule::in($enrolments)],
             'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
+            'marks.*.was' => ['sometimes', 'nullable', Rule::in(AttendanceMark::STATUSES)],
         ], [
             'marks.*.enrolmentId.in' => self::NOT_IN_CLASS,
             'marks.*.status.in' => 'Choose present, late or absent.',
+            'marks.*.was.in' => 'Choose present, late or absent.',
         ]);
-        GradeStatus::whileOpen($session->schoolClass, function () use ($data, $session) {
+        $conflicts = GradeStatus::whileOpen($session->schoolClass, function () use ($data, $session) {
             ClassSession::whereKey($session->id)->firstOrFail();
             // Again, now that the class is held: a student may just have left it.
             $enrolments = $session->schoolClass->enrolments()->pluck('id')->all();
@@ -106,13 +111,24 @@ class AttendanceController extends Controller
                 if (! in_array($mark['enrolmentId'], $enrolments)) {
                     throw ValidationException::withMessages(["marks.$index.enrolmentId" => self::NOT_IN_CLASS]);
                 }
+            }
+            $conflicts = MarkConflicts::find(array_map(fn (array $mark) => ['sessionId' => $session->id, ...$mark], $data['marks']));
+            if ($conflicts !== []) {
+                return $conflicts;
+            }
+            foreach ($data['marks'] as $mark) {
                 if ($mark['status'] === null) {
                     $session->marks()->where('enrolment_id', $mark['enrolmentId'])->delete();
                 } else {
                     $session->marks()->updateOrCreate(['enrolment_id' => $mark['enrolmentId']], ['status' => $mark['status']]);
                 }
             }
+
+            return [];
         }, [$session->term]);
+        if ($conflicts !== []) {
+            return response()->json(['message' => OfficialScores::CHANGED, 'current' => ['marks' => $conflicts]], 409);
+        }
 
         return response()->json(['data' => self::session($session->load('marks'))]);
     }

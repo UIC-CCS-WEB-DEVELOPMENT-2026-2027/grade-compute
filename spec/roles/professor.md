@@ -270,7 +270,9 @@ in `spec/grading-rules.md` §4 (score-entry validation). An empty cell is no sco
   it" in its tooltip and the status bar, and shows the newer value, while the other cells keep what
   was typed; a task deleted here but changed elsewhere is no longer deleted. The record says "Some
   scores were changed elsewhere. Nothing was saved; check them and save again." (`spec/api.md`,
-  409).
+  409). An attendance mark changed, cleared or added elsewhere stops the save in the same way, unless
+  it is already what was typed. With a mark among them, the record says "Some scores or attendance
+  were changed elsewhere. Nothing was saved; check them and save again."
 
 ## 6. Linking a student's own subject to a professor's class (T-JM-113)
 
@@ -448,6 +450,7 @@ Mark criteria as course outcomes in Class settings."
   the late and absence counts differ. A cell shows the count (present in muted text), and an empty
   cell is not marked; clearing a cell clears its mark. Anything else is marked: "Type P, L or A
   (or 0, &lt;late count&gt; or &lt;absence count&gt;)." Marks are saved with the record (§5).
+  A mark changed elsewhere isn't replaced without a warning (§5).
 - **Deleting a session:** the date's menu, **Delete session** ("Delete the session on
   &lt;date&gt;? Its marks are deleted too when you save."), marks it as a deleted task is marked
   (§5) until the record is saved; **Restore session**, Undo or Discard changes brings it back.
