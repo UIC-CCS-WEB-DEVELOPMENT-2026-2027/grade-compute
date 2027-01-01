@@ -198,7 +198,10 @@ describe("findClassRecord", () => {
     });
 
     it("finds no class record in a form, a list of names or an empty sheet", () => {
-        expect(findIn([{ name: "Empty", rows: [] }])).toEqual({ parts: [], missing: ["students"] });
+        expect(findIn([{ name: "Empty", rows: [] }])).toMatchObject({
+            parts: [],
+            missing: ["students"],
+        });
         const list = STUDENTS.map((student) => [student, "BSIT-2A"]);
         expect(findIn([{ name: "List", rows: [["Name", "Section"], ...list] }]).parts).toEqual([]);
         const form = [
@@ -273,7 +276,7 @@ describe("findClassRecord", () => {
             lastRow: 6,
             itemsRow: null,
             taskColumns: [2, 4],
-            gradeColumn: 5,
+            gradeColumns: [5],
             items: { 2: 15, 4: 75 },
         }).parts;
         expect(part.students.map(({ row }) => row)).toEqual([4, 5, 6]);
@@ -282,5 +285,97 @@ describe("findClassRecord", () => {
             [4, 75],
         ]);
         expect(part.unsure).toEqual([]);
+    });
+
+    it("looks for what the professor hasn't shown yet, from what they have", () => {
+        // A list of helpers, longer than the class and without a heading.
+        const helpers = ["Uy, Ben", "Lim, Cora", "Go, Dan", "Sy, Eve", "Tan, Flo", "Ong, Gil"];
+        const sheet = {
+            name: "Record",
+            rows: [
+                ["Helper", null, "Learner", "Quiz 1", "Quiz 2", "Exam"],
+                ["Number of items", null, null, 10, 20, 60],
+                ...STUDENTS.map((student, index) => [
+                    helpers[index] ?? null,
+                    null,
+                    student,
+                    6 + (index % 4),
+                    12 + index,
+                    30 + index * 3,
+                ]),
+            ],
+        };
+        const shown = findIn([sheet], 0, { nameColumns: [3] });
+        expect(shown.place).toEqual({
+            nameColumns: [3],
+            firstRow: 3,
+            lastRow: STUDENTS.length + 2,
+            itemsRow: 2,
+        });
+        expect(shown.parts[0].tasks.map(({ column }) => column)).toEqual([4, 5, 6]);
+        expect(shown.parts[0].students.map(({ name }) => name)).toEqual(STUDENTS);
+        // The first student moved down: the rest is found again from there.
+        expect(findIn([sheet], 0, { nameColumns: [3], firstRow: 6 }).place).toMatchObject({
+            firstRow: 6,
+            lastRow: STUDENTS.length + 2,
+        });
+        expect(findIn([sheet], 0, { nameColumns: [3], lastRow: 5 }).place).toMatchObject({
+            firstRow: 3,
+            lastRow: 5,
+        });
+        // No row of highest scores, and no grade.
+        const [without] = findIn([sheet], 0, { nameColumns: [3], itemsRow: null }).parts;
+        expect(without.itemsRow).toBeNull();
+        expect(without.unsure).toEqual(["items"]);
+        expect(findIn([plainSheet()], 0, { gradeColumns: [] }).parts[0].grade).toBeNull();
+    });
+
+    it("takes student numbers in place of names, down to a footer", () => {
+        const makeRows = (makeCode) => [
+            ["Student no.", "Quiz 1", "Quiz 2", "Exam"],
+            ["Number of items", 10, 20, 60],
+            ...STUDENTS.map((_, index) => [makeCode(index), 6 + (index % 4), 12 + index, 30]),
+            ["Prepared by: Rosa Reyes", null, null, 1],
+        ];
+        for (const makeCode of [(index) => 2023001 + index, (index) => `M${index + 1}`]) {
+            const sheet = { name: "Record", rows: makeRows(makeCode) };
+            const { place, parts } = findIn([sheet], 0, { nameColumns: [1] });
+            expect(place).toMatchObject({ firstRow: 3, lastRow: STUDENTS.length + 2, itemsRow: 2 });
+            expect(parts[0].students).toHaveLength(STUDENTS.length);
+            expect(parts[0].students[0].name).toBe(String(makeCode(0)));
+        }
+    });
+
+    it("puts last names first, whichever column they are in", () => {
+        const rows = (head) => [
+            [...head, "Quiz 1", "Quiz 2", "Exam"],
+            ["Number of items", null, 10, 20, 60],
+            ...STUDENTS.map((student, index) => {
+                const [last, first] = student.split(", ");
+                const names = head[0] === "Last name" ? [last, first] : [first, last];
+                return [...names, 6 + (index % 4), 12 + index, 30 + index];
+            }),
+        ];
+        for (const head of [
+            ["Last name", "First name"],
+            ["First name", "Last name"],
+        ]) {
+            const answers = { nameColumns: [1, 2], firstRow: 3 };
+            const [part] = findIn([{ name: "Record", rows: rows(head) }], 0, answers).parts;
+            expect(part.students.map(({ name }) => name)).toEqual(STUDENTS);
+        }
+    });
+
+    it("says where the students are in a sheet without tasks", () => {
+        const rows = [["Name", "Section"], ...STUDENTS.map((student) => [student, "BSIT-2A"])];
+        const { parts, place } = findIn([{ name: "List", rows }], 0, { nameColumns: [1] });
+        expect(parts).toEqual([]);
+        expect(place).toEqual({
+            nameColumns: [1],
+            firstRow: 2,
+            lastRow: STUDENTS.length + 1,
+            itemsRow: null,
+        });
+        expect(findIn([{ name: "Notes", rows: [["Hello"]] }]).place).toBeNull();
     });
 });

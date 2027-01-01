@@ -5,6 +5,7 @@ import {
     isFirstNameLabel,
     isFooterLabel,
     isGroupLine,
+    isItemsLabel,
     isLastNameLabel,
     isMiddleNameLabel,
     isNameLike,
@@ -82,8 +83,9 @@ function findNameColumns(view, rows) {
     return { columns: isPair ? found.slice(0, 2) : [found[0]], isSure: found.length === 1 };
 }
 
-// The longest list of names in a column: { first, last, count }, or null.
-function findList(view, column) {
+// The longest list of names in a column, from a row on: { first, last, count },
+// or null.
+function findList(view, column, fromRow = 1) {
     let best = null;
     let current = null;
     let empty = 0;
@@ -92,7 +94,7 @@ function findList(view, column) {
         current = null;
         empty = 0;
     };
-    for (let row = 1; row <= view.sheet.lastRow; row += 1) {
+    for (let row = fromRow; row <= view.sheet.lastRow; row += 1) {
         const text = view.getText(row, column);
         const isName = view.getTypedNumber(row, column) === null && isNameLike(text);
         if (isName && (!current || !empty || view.hasNumbers(row, column + 1))) {
@@ -150,18 +152,57 @@ function findListedStudents(view) {
     };
 }
 
+// The rows of a column that may not look like names, such as student numbers:
+// the filled ones with numbers beside them, from the first one down to a gap or
+// a footer. { first, last, count }, or null.
+function findFilledRows(view, column, fromRow = 1) {
+    let found = null;
+    let empty = 0;
+    for (let row = fromRow; row <= view.sheet.lastRow && empty <= MAX_EMPTY_ROWS; row += 1) {
+        const text = view.getText(row, column);
+        if (found && isFooterLabel(text)) break;
+        if (text && !isItemsLabel(text) && view.hasNumbers(row, column + 1)) {
+            found ??= { first: row, count: 0 };
+            found.last = row;
+            found.count += 1;
+            empty = 0;
+        } else if (found && !text) {
+            empty += 1;
+        }
+    }
+    return found;
+}
+
+// What the professor showed (Show where things are), with the rows they haven't
+// shown yet looked for in their columns.
+function readShownStudents(view, repeated, { nameColumns, firstRow, lastRow }) {
+    const labels = findNameLabels(view, firstRow ?? view.sheet.lastRow);
+    const isTurned =
+        nameColumns.length === 2 &&
+        labels.first?.left === nameColumns[0] &&
+        labels.last?.left === nameColumns[1];
+    const [column] = nameColumns;
+    const inFormulas = repeated.rows.filter((row) => row >= (firstRow ?? 1));
+    const names = findList(view, column, firstRow);
+    const filled = findFilledRows(view, column, firstRow);
+    const list = (filled?.count ?? 0) > (names?.count ?? 0) ? filled : names;
+    let first = firstRow ?? inFormulas[0];
+    if (!first && list) first = skipHeadingRows(view, list, column).first;
+    first ??= 1;
+    const last = lastRow ?? inFormulas.at(-1) ?? list?.last ?? first;
+    return {
+        first,
+        last: Math.max(first, last),
+        nameColumns: isTurned ? nameColumns.toReversed() : nameColumns,
+        isSure: true,
+    };
+}
+
 // Where the students are: { first, last, nameColumns, isSure }, or null.
 // repeated: the rows that repeat the formulas (getRepeatedRows). answers: what
-// the professor showed (Show where things are), which always wins.
+// the professor showed, which always wins, or null.
 export function findStudentRows(view, repeated, answers) {
-    if (answers) {
-        return {
-            first: answers.firstRow,
-            last: answers.lastRow,
-            nameColumns: answers.nameColumns,
-            isSure: true,
-        };
-    }
+    if (answers?.nameColumns) return readShownStudents(view, repeated, answers);
     if (repeated.rows.length) {
         const { columns, isSure } = findNameColumns(view, repeated.rows);
         if (columns.length) {

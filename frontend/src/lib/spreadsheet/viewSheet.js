@@ -50,6 +50,8 @@ export function viewSheet(sheet) {
         sheet,
         getCell,
         getText,
+        // The merged cells a cell is in ({ top, left, bottom, right }), or null.
+        getMerge: (row, column) => mergeByKey.get(cellKey(row, column)) ?? null,
         isCalculated: (row, column) => isCalculated(getCell(row, column)),
 
         // A number typed in the cell, or null. A number kept as text is one too.
