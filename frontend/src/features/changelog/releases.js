@@ -6,6 +6,24 @@
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
+        version: "1.7.0",
+        date: "2027-01-01",
+        summary:
+            "See what's new in your classes from the bell on every screen, and let each term's target follow your goal for the course.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Recent Updates shows what happened in your classes in the last 14 days: new and changed scores, grades to check, final grades, and answers to your questions. Open one to go straight to it.",
+                    "The bell at the top has the same updates on every screen, with a dot when something is new.",
+                    "The menu beside your name opens Settings and Help, and logs you out.",
+                    "The Target Grade Sandbox saves your goal for the whole course. A term's target can follow it: when a term's grade becomes final, the target changes by itself and we tell you.",
+                    "If you typed a target yourself, we ask before we change it.",
+                ],
+            ],
+        ],
+    },
+    {
         version: "1.6.0",
         date: "2026-12-31",
         summary:

@@ -8,7 +8,25 @@ app went live with its back end. Items with no `(#n)` were committed straight to
 spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
 [`/changelog`](https://grade-compute.vercel.app/changelog).
 
-## [1.6.0] – 2026-12-31
+## [1.7.0] – 2027-01-01
+**Summary:** Students see what's new in their classes, from the bell on every screen, and a goal for
+the whole course keeps each term's target up to date.
+
+#### Added
+- Recent Updates shows what happened in a student's classes in the last 14 days: new, changed and
+  removed scores, each term's grades released, finalized or reopened, and answered questions. Each
+  one opens the subject at that task or term (#404)
+- The bell at the top opens the same updates on every screen, in Simple view too, with a dot when
+  something is new (#404)
+- The menu beside the name opens Settings and Help, and logs out (#404)
+- The sandbox's goal for the whole course is saved. A term's target that follows it changes when the
+  goal changes or a term's grade becomes final, and the update says what changed (#405)
+- A target the student typed is never changed without asking: the update offers the new one or
+  keeps theirs (#405)
+
+<details>
+<summary><b>[1.6.0] – 2026-12-31</b> — Each term final on its own</summary>
+
 **Summary:** Each grading term is released and finalized on its own, emails can be confirmed and
 passwords reset, and everyone agrees to a Privacy Notice.
 
@@ -72,6 +90,8 @@ passwords reset, and everyone agrees to a Privacy Notice.
 #### Security
 - Signing in, passwords, sessions, links and requests are safer, and private information stays more
   private (#333, #335, #339, #340, #342, #344, #349, #350, #351, #352, #353, #356, #373)
+
+</details>
 
 <details>
 <summary><b>[1.5.0] – 2026-12-24</b> — A new look and Simple view</summary>
