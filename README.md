@@ -61,7 +61,7 @@ In `frontend/`:
 | `npm run format` / `npm run format:check` | Formats the code with Prettier, or checks that it is formatted |
 | `npm test` | Runs the unit and component tests (Vitest) |
 | `npm run test:related -- <files>` | Runs only the tests that import the given files. A quick check while working; it doesn't replace `npm test` before a commit |
-| `npx playwright test` | The end-to-end tests: the built app in Chromium against the API, which it starts or reuses |
+| `npx playwright test` | The end-to-end tests: the built app in Chromium against an API and a fresh SQLite database of their own, so your database is never touched |
 | `npm run screenshots [folder]` | Screenshots of every screen at 375, 768, 1024 and 1440px wide, signed in through the running API (default folder `docs/screenshots/`, which git ignores) |
 
 In `backend/`:
