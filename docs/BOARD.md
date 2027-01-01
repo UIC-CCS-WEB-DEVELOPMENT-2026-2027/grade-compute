@@ -1309,7 +1309,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-209 · Grades finalized every term: the database and the API
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-term-status-api
+- State: done in PR #400
 - Areas: backend-data (migrations, `SchoolClass.php`, `GradeStatusChange.php`, `ScoreQuestion.php`, `Enrolment.php`, a new `ClassTermGrade.php`; LOCK-data); backend-api; `backend/app/Support/GradeStatus.php` and `StudentEdits.php`; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §2, §6, §7 and §9; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 1 to 4 (all come in with this task). `spec/data-model.md` §5 and `spec/api.md` go through the protocol first (LOCK-spec). The first of T-JM-209 to T-JM-211, stacked and merged in order. After T-JM-188, 189, 190, 191, 192, 193, 195, 200, 201, 202, 207 and 208. It also waits for T-JM-128 and T-JM-196, unless the school's answer comes later than those merges: then this goes first and uses the locks first (owner decision, 2026-12-31)
 - Done when:
@@ -1321,7 +1321,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-210 · Grades finalized every term: the student's and the parent's screens
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-term-status-screens
+- State: done in PR #401
 - Areas: dashboard; subjects; subject-detail; term-records; sandbox; history; Simple view (`frontend/src/features/simple-view/`, `frontend/src/pages/student/simple/`); parent; shared (`frontend/src/lib/`, `useLatestTerm.js`, `TermNavigation.jsx`, the fake API in `frontend/src/test/`); backend-data (a migration, LOCK-data); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §4, §5 and §9; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 5 to 8. `spec/features.md`, `spec/grading-rules.md` §4 and `spec/roles/parent.md` go through the protocol first (LOCK-spec). After T-JM-209
 - Done when:
@@ -1333,7 +1333,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-211 · Grades finalized every term: the professor's screens
 
-- State: claimed by June-05 on 2026-12-31, branch Manla_feat-term-finalizing
+- State: done in PR #402
 - Areas: professor; services (`classes.js`, `apiErrors.js`); shared (`frontend/src/lib/questions.js`); help; the changelog (`CHANGELOG.md`, README.md, `frontend/src/features/changelog/`, the version in `frontend/package.json`); backend-api (the old routes go); `backend/app/Support/GradeStatus.php` and `Qa/Checkpoints.php`; docs/qa/; docs/BEHAVIOUR_CHECKLIST.md; AGENTS.md (test counts); tooling (`frontend/e2e/`); SPEC.md, spec/ (LOCK-spec)
 - Spec: owner approved, 2026-12-31. `docs/proposals/term-finalizing.md` §3 and §10; steps in `docs/proposals/term-finalizing-plan.md`, Tasks 9 to 11. `spec/roles/professor.md` and `spec/features.md` F30 go through the protocol first (LOCK-spec). After T-JM-210, whose API is live first: merging this turns the feature on. T-1 with T-2 comes after it
 - Done when:
@@ -2082,15 +2082,15 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-209 and T-JM-210 since 2026-12-30, and for T-1, T-2 and T-JM-214 since 2027-01-01
+- State: held by June-05 for T-1, T-2 and T-JM-214 since 2027-01-01
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
 
-- State: held by June-05 for T-JM-211 since 2026-12-31
+- State: free
 - Files: frontend/package.json, frontend/package-lock.json
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-209 to T-JM-211 since 2026-12-30, and for T-1, T-2 and T-JM-214 since 2027-01-01
+- State: held by June-05 for T-1, T-2 and T-JM-214 since 2027-01-01
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
