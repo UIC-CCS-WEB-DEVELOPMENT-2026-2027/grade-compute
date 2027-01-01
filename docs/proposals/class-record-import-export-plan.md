@@ -1,6 +1,6 @@
 # Files in and out of the class record, and the student's CSV: implementation plan
 
-**Waiting for the owner's approval. Nothing is built.**
+**Approved by the owner, 2027-01-02. Being built, in one run, in the order below.**
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -512,8 +512,7 @@ date field and the four choices stack).
 
 ## Board blocks
 
-For the owner to approve. Nothing is on the board yet. The next free number was T-JM-222 on 2027-01-02, and
-it is checked again when these are added. T-3 keeps its place under "layout" and its number: its block is
+Added to the board on 2027-01-02, which is now the place to read them. T-3 keeps its place under "layout" and its number: its block is
 changed, and it becomes the student's CSV.
 
 ### T-3, the block after the change (under "layout")

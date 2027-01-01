@@ -1,10 +1,8 @@
 # Spec text: files in and out of the class record, and the student's CSV
 
 The exact changes to the spec for [`class-record-import-export.md`](class-record-import-export.md), grouped
-by the task that builds them ([the plan](class-record-import-export-plan.md)). **First approval:
-the owner, 2027-01-02, for parts A to G as they were then.** Part H, and the lines in part C that other
-layouts need, were added the same night. The second approval comes before anything is written (`AGENTS.md`
-§2).
+by the task that builds them ([the plan](class-record-import-export-plan.md)). **Both approvals:
+the owner, 2027-01-02, for parts A to H** (`AGENTS.md` §2).
 
 It can be approved as one bundle. Each part is written into the spec in the pull request that builds it, so
 the spec and the app never disagree. If building a part shows its text is wrong, the new wording comes back
