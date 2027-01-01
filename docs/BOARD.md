@@ -58,12 +58,15 @@ ones in TEAM_WORKFLOW.md §4.
 - Spec: docs/archive/ERROR_HANDLING_REVIEW.md E7, E8 (T-21); AUDIT §12
 - Done when: the Sidebar treats a missing `studentRecords` or `subjects` list as empty, `toTaskList` drops task entries that aren't objects, and tests cover each damaged shape in the review's §4
 
-### T-3 · CSV export promised in the sidebar Help
+### T-3 · A student downloads their grades as a CSV
 
-- State: blocked: goes with the class record's import and export (`docs/proposals/class-record-import-export.md`), which isn't approved to build yet (owner decision, 2027-01-01)
-- Areas: layout, shared
-- Spec: SPEC.md §2 (features the UI already points to); AUDIT B13
-- Done when: "Export your gradebook anytime as a CSV" exists, or the owner changes the Help text instead
+- State: todo
+- Areas: settings; shared (`frontend/src/lib/`); professor (`frontend/src/features/professor/lib/record.js`, one import); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/account.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: SPEC.md §2, AUDIT B13 (the CSV the old Help promised). Owner decision, 2027-01-02: for a student's own grades, in Settings, Account Actions; professors get Excel (T-JM-227). F14, F30, `spec/api.md` §6; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 2. After T-JM-222
+- Done when:
+  - a student can download one row per task for every semester, in Standard and Simple view; a professor, a parent and the consent screen don't have it
+  - names with ñ open right in Excel, and no text runs as a formula
+  - tests cover the rows and the file; checked at 375, 768, 1024 and 1440; lint, format check, build, tests and the end-to-end tests pass
 
 ### T-JM-93 · Versioned changelog in the README and a public "What's new" page
 
@@ -607,6 +610,16 @@ T-JM-3 to T-JM-5, which follow in order.
 - Areas: backend-config (`backend/composer.lock`)
 - Spec: owner approved, 2026-12-30. `egulias/email-validator` (GHSA-gqww-hx7q-rvqm, GHSA-8fc8-4g95-gg3h), `league/commonmark` (GHSA-5gh6-chcf-gvwv) and `nette/utils` (GHSA-hccp-p4jh-xqp3) make CI's back-end audit fail. Approved packages updated; no new dependency and no spec change
 - Done when: `composer audit` reports nothing in `backend/`, and Pint, Pest and the end-to-end tests pass
+
+### T-JM-223 · A whole class saves quickly
+
+- State: todo
+- Areas: backend-api (`ClassRecordController.php`, `backend/app/Support/OfficialScores.php` and their tests); tooling (a new `frontend/scripts/measure-record-save.mjs`); docs/LOAD_PERFORMANCE.md
+- Spec: none: what the API accepts and returns doesn't change. Owner decision, 2027-01-02. `docs/proposals/class-record-import-export-plan.md`, Task 3. Merged with no other API change waiting. A save of 60 students, 48 tasks and 42 dates makes about 8,100 queries, and the app stops waiting after 20 seconds. Needs the owner to run `qa:roster` on the QA site first
+- Done when:
+  - a save of 40 students, 48 tasks and 28 dates is measured on the QA site, and the numbers are in docs/LOAD_PERFORMANCE.md
+  - if one took 5 seconds or more: first scores and marks are written many at a time, 40 students with 16 tasks and 14 dates take at most 100 queries, and the new time is under 5 seconds; if not, no code changes
+  - `vendor/bin/pint --test` and `vendor/bin/pest` pass, with no existing test changed
 
 ## roles
 
@@ -1371,6 +1384,70 @@ spec, and adds React screens and the API endpoints behind them.
   - in a class with one grading period, a question about a task in a term the class doesn't show names that task's own term, not "Whole course"
   - §11 says what Enter does in a new task's Number of items cell when nothing was typed in it; tests cover the label
 
+### T-JM-224 · Make a grading rule from a class record file
+
+- State: todo
+- Areas: grade-rules; shared (a new `frontend/src/lib/spreadsheet/`, test files in `frontend/src/test/files/`); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); AGENTS.md §5; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §4 and §12, F10, F20, `spec/grading-rules.md` §4, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 4. After T-JM-222. No dependency: the browser opens the file with our own code. Never a real student's data in the repository
+- Done when:
+  - a professor chooses a file on Grade Rules, and the rule editor opens with its criteria, weights, base, rounding and tables, not saved, saying whether it gives the same grades as the file
+  - both made-up layouts give the right rule from Excel and from Google Sheets, and every unreadable file has its message
+  - of 200 random other layouts, each is read right or says what it isn't sure of; none is read wrong in silence
+  - the owner tried it with their own files
+  - tests cover each case; checked at 375, 768, 1024 and 1440 and by keyboard; lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-230 · Show where things are in a class record file
+
+- State: todo
+- Areas: grade-rules; a new `frontend/src/features/class-file/`; tooling (`frontend/e2e/professor.spec.js`); AGENTS.md §5; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2027-01-02: a professor's file may have any layout. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 5. After T-JM-224, before T-JM-225
+- Done when:
+  - when the app can't tell where the names, scores, highest scores or grade are, it shows the sheet and asks, one thing at a time, and the rule or import goes on from the answers
+  - the professor can open it at any time before the last step, and what they show wins
+  - tests cover each case; checked at 375, 768, 1024 and 1440 and by keyboard; lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-225 · Import tasks and scores from a class record file
+
+- State: todo
+- Areas: professor; `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; docs/LOAD_PERFORMANCE.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 6. After T-JM-223 and T-JM-230. The API doesn't change
+- Done when:
+  - a file's tasks and scores arrive in the class record as unsaved changes, in one Undo step, after a preview and a check of the file's own grades
+  - every difference from the class waits in a queue that says how many are left, with nothing chosen in advance
+  - every score in the test files lands on its own student and task, also with the students reordered and a column added in the middle; a finalized term takes nothing
+  - tests cover each case; checked at 375, 768, 1024 and 1440, by keyboard and with a screen reader; lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-226 · Make the class's rule during an import
+
+- State: todo
+- Areas: professor; grade-rules; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2027-01-02. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 7. After T-JM-225
+- Done when:
+  - when the class's rule doesn't fit the file, the professor makes one from it, chooses to use it, and the import goes on without choosing the file again
+  - a class with a finalized term says why it can't; the file is never stored, and another account never sees it
+  - tests cover each case; checked at 375, 768, 1024 and 1440; lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-227 · Download the class record as an Excel file
+
+- State: todo
+- Areas: professor; shared (`frontend/src/lib/spreadsheet/`); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 8. After T-3 and T-JM-225
+- Done when:
+  - a professor downloads one term or the whole class, and the grades in the file are formulas that give the app's grades for every kind of rule
+  - the owner opened the files in Excel and Google Sheets before the merge: no repair message, and a changed score changes the grade
+  - importing the file back changes nothing
+  - tests cover each case; checked at 375, 768, 1024 and 1440; lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-228 · Import attendance from a class record file
+
+- State: todo
+- Areas: professor; `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §10, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 9. After T-JM-225 and T-JM-227. The API doesn't change
+- Done when:
+  - the dates and marks of a file arrive with its scores, an empty cell counts as Present on a date with marks, and a mark that differs from the saved one waits in the queue
+  - each student's absences equal the file's own
+  - tests cover each case; checked at 375, 768, 1024 and 1440; lint, format check, build, tests and the end-to-end tests pass
+
 ## accessibility
 
 Built in the React app; it doesn't wait for the back end (`docs/archive/ACCESSIBILITY_PLAN.md`). The
@@ -1682,6 +1759,16 @@ owner makes its decisions during implementation.
   - [ ] **The database backup:** the steps in `docs/BACKUP_PLAN.md`. Needed before the defense guide is updated
   - [ ] **Docker:** start it once and tell the agent, so the approved clean-up of `term-tidb` can be done. The other containers stay
 
+### T-JM-222 · A grade of exactly a half rounds up
+
+- State: todo
+- Areas: shared (`frontend/src/lib/ruleSettings.js` and its tests); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
+- Spec: owner decision, 2027-01-02. `spec/grading-rules.md` §4 already says half up; its new wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 1. Found while testing the Excel export: under a rule that rounds, about one student in 300 gets one point less than the rule says, because the computer holds 83.5 as 83.49999999999999. Grades aren't stored, so the fix also changes the ones shown today, finalized ones too
+- Done when:
+  - 4/20 and 19/20 under TLA 30%, Exam 70% and base 40 give 84, for the student, the professor and the parent
+  - 2,000 made-up students match exact fractions, and no unrounded grade changes by more than 0.000000001
+  - lint, format check, build, tests and the end-to-end tests pass
+
 ## tooling
 
 ### T-17 · Line endings: .gitattributes
@@ -1970,6 +2057,13 @@ owner makes its decisions during implementation.
 - Areas: tooling (`.github/workflows/ci.yml`, the `e2e` job only)
 - Spec: none, and no behaviour change. Owner request, 2027-01-01. Found in T-JM-98: each end-to-end run now makes its own database and API (`frontend/e2e/ownApi.js`), so the job's comment (port 8000) is wrong and its seeded `database.sqlite` is never read
 - Done when: the job's comment says what Playwright starts and where; the step before the tests only makes `backend/.env` with its key, with no database; the end-to-end tests pass with that `.env`, and CI passes on the pull request
+
+### T-JM-229 · Docs and QA tasks after the import and export
+
+- State: todo
+- Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `defense/`, `proposals/README.md`, `ai-context/`); CHANGELOG.md and `frontend/src/features/changelog/`
+- Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 10. After T-JM-228
+- Done when: the checklist has every new flow, the QA testers have tasks with made-up files for each, What's new has the version, and the QA files pass their own tests
 
 ## redesign
 
