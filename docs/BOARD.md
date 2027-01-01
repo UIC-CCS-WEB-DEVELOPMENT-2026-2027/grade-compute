@@ -1624,20 +1624,19 @@ owner makes its decisions during implementation.
 
 - State: todo
 - Areas: subjects (the join form's link preview, in both views); backend-api (`backend/app/Support/ClassLinker.php`, `backend/app/Http/Requests/Enrolment/JoinClassRequest.php`, the class settings' save); subject-detail; professor (Class settings)
-- Spec: owner decision, 2026-12-24 (the student picks, and it must be easy to understand). `spec/roles/professor.md` §6 and §8, F4 (`spec/features.md`) and `spec/api.md` §5.3; the wording and each change through the protocol first (LOCK-spec). Found by the code review: a class with one period shows only "Whole course", but a student linking their own subject can keep Midterm and Finals tasks. Those show nowhere and still change the expected final grade. Proposed, for approval: "This class has one grading period. Where should this task go?", with "Move it to Whole course", "It's the same as my professor's …" and "Remove it", each saying in one line what happens to the score
+- Spec: owner decision, 2026-12-24 (the student picks, and it must be easy to understand). `spec/roles/professor.md` §6 and §8, F4 (`spec/features.md`) and `spec/api.md` §5.3; the wording and each change through the protocol first (LOCK-spec). Found by the code review: a class with one period shows only "Whole course", but a student linking their own subject can keep Midterm and Finals tasks. Those show nowhere, and since T-JM-164 they count nowhere. A change to one period keeps T-JM-164's warning and isn't blocked (owner decision, 2027-01-01). The text was approved twice on 2027-01-01. Proposed, for approval: "This class has one grading period. Where should this task go?", with "Move it to Whole course", "It's the same as my professor's …" and "Remove it", each saying in one line what happens to the score
 - Done when:
   - before linking, each unmatched task whose term the class doesn't use asks where it goes; nothing is chosen for the student, and linking waits until every one is answered
   - each choice says in plain words what happens to the task and its score, in Standard and in Simple view, at 375, 768, 1024 and 1440
   - no linked task is left in a term the class doesn't show; the API refuses it too
   - a subject already linked this way asks the same question the next time the student opens it (owner decision, 2026-12-24)
-  - a professor can't change a class to one period while its Midterm or Finals have tasks, and the message says why (owner decision, 2026-12-24)
   - tests cover a class with one period, one with three, and each choice
 
 ### T-JM-149 · A class's own term names in the missing tasks and the link preview
 
 - State: todo
 - Areas: professor (`frontend/src/features/professor/lib/roster.js`, the class's Missing tasks card and roster); subjects (`frontend/src/features/subjects/components/LinkPreview.jsx`); backend-api (the class preview for a join code, if it has to send the class's grading periods)
-- Spec: owner request, 2026-12-24. `spec/roles/professor.md` §8 (a class's grading periods). Found while fixing T-JM-148: for a class with Term 1 to Term 3, or one period, these two places still say "Prelim", "Midterm" or "Finals". Only the wording is wrong. A new field in the API's answer goes in `spec/api.md` first, through the protocol (LOCK-spec). T-JM-147 changes the link preview too, so do them one after the other
+- Spec: owner request, 2026-12-24. `spec/roles/professor.md` §8 (a class's grading periods). Found while fixing T-JM-148: for a class with Term 1 to Term 3, or one period, these two places still say "Prelim", "Midterm" or "Finals". Only the wording is wrong. The missing tasks already name the class's terms since T-JM-164, so the link preview is what's left (2027-01-01). A new field in the API's answer goes in `spec/api.md` first, through the protocol (LOCK-spec). T-JM-147 changes the link preview too, so do them one after the other
 - Done when:
   - the professor's missing tasks, by task and by student, name the term as the class does ("Term 1", "Whole course")
   - the link preview names the professor's tasks by the class's terms, and the student's own tasks by their own subject's terms
