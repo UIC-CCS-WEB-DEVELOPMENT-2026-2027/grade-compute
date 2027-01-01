@@ -1,0 +1,35 @@
+// Opening "Import from a file" over the class record (spec/roles/professor.md
+// §12). Its code, which reads files, is loaded only now.
+import { useState } from "react";
+import { describeApiError } from "@/services/apiErrors";
+
+// onStatus(text): the record's message. onFail(): the code couldn't be loaded, so
+// the focus goes back to the sheet. Returns:
+//   ImportDialog   the dialog to draw, or null while it is closed
+//   isAsking       unsaved changes are to be saved or discarded first
+//   start(hasChanges), open(), close(), stopAsking()
+export function useRecordImport(onStatus, onFail) {
+    const [ImportDialog, setImportDialog] = useState(null);
+    const [isAsking, setIsAsking] = useState(false);
+
+    async function open() {
+        onStatus("Opening the import…");
+        try {
+            const loaded = await import("@/features/professor/import/components/ImportDialog");
+            setImportDialog(() => loaded.ImportDialog);
+            onStatus("");
+        } catch {
+            onStatus(describeApiError(new Error("The import didn't load.")).message);
+            onFail();
+        }
+    }
+
+    return {
+        ImportDialog,
+        isAsking,
+        open,
+        start: (hasChanges) => (hasChanges ? setIsAsking(true) : open()),
+        close: () => setImportDialog(null),
+        stopAsking: () => setIsAsking(false),
+    };
+}

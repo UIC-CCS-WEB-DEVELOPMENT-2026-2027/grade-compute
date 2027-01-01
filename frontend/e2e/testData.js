@@ -282,13 +282,17 @@ export function createProfessorRule(professorEmail) {
 // students enrolled (by email), and its tasks:
 // [{ term, criterionKey, title, maxScore, scores: { email: score } }], where a
 // scored task may also have the student's own in ownScores: { email: score }.
-// Returns { classId, joinCode }.
+// template: the name of a template rule to use instead of their own. Returns
+// { classId, joinCode }.
 export function createTeachingClass(
     professorEmail,
-    { code, name, section = "BSIT-3C", students = [], tasks = [] },
+    { code, name, section = "BSIT-3C", students = [], tasks = [], template = null },
 ) {
+    const templatePhp = `$rule = App\\Models\\ComputationRule::whereNull('user_id')
+        ->where('rule_name', ${php(template)})->firstOrFail();`;
     return runPhp(`
         ${labRulePhp(professorEmail)}
+        ${template ? templatePhp : ""}
         $now = App\\Support\\Semesters::current();
         $class = App\\Models\\SchoolClass::create([
             'subject_id' => App\\Models\\Subject::findOrCreateFor(${php(code)}, ${php(name)}, $professor)->id,
