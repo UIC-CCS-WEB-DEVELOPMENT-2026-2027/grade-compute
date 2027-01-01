@@ -21,6 +21,10 @@ import { getReferences, parseFormula } from "./parseFormula.js";
 // The most cells one range may hold once it is cut to the sheet's used part.
 const MAX_RANGE_CELLS = 100_000;
 
+// The most cells one calculator reads in ranges. A class record needs a small part of
+// it; a file made to hold the browser up would need far more.
+const MAX_CELLS_READ = 5_000_000;
+
 // Google Sheets' and Excel's marks for a formula over a whole range.
 const OVER_A_RANGE = new Set(["ARRAYFORMULA", "SINGLE"]);
 
@@ -88,6 +92,7 @@ export function createCalculator(workbook, sheet, inputs) {
     const inputKeys = new Set(inputs);
     const NO_INPUTS = new Set();
     const rested = new Map();
+    let cellsRead = 0;
 
     function getSheet(name) {
         return name === null ? sheet : sheets.get(name.toLowerCase());
@@ -209,6 +214,8 @@ export function createCalculator(workbook, sheet, inputs) {
         function readArea(node, at) {
             const area = getArea(node, at.where);
             if (!area) return WRONG_PLACE;
+            cellsRead += (area.bottom - area.top + 1) * (area.right - area.left + 1);
+            if (cellsRead > MAX_CELLS_READ) throw new UnknownFormula();
             const rows = [];
             for (let atRow = area.top; atRow <= area.bottom; atRow += 1) {
                 const cells = [];
