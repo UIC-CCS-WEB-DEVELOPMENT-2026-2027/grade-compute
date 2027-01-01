@@ -29,8 +29,9 @@ const OUTCOMES = [
 const FIRST_ROW = 4;
 
 // Each CO is TLA 30% and AT 70%, all COs 70% of the grade, the exam 30%. Every
-// score is lifted from a base of 40, and an empty one counts as 0.
-function collegeTerm(name, namesFrom, scoresShown = true) {
+// score is lifted from a base of 40, and an empty one counts as 0. days: the two
+// dates of its attendance, where the third student is absent and the fifth late.
+function collegeTerm(name, namesFrom, days) {
     const groups = [];
     const titles = [];
     const items = [];
@@ -75,13 +76,14 @@ function collegeTerm(name, namesFrom, scoresShown = true) {
     top[0][means - 1] = "Average";
     top[0][dates - 1] = "Date";
     merges.push(`A1:A2`, `${columnName(percents)}1:${columnName(means - 1)}1`);
-    top[2][dates - 1] = { day: "2026-08-17" };
-    top[2][dates] = { day: "2026-08-19" };
+    days.forEach((day, at) => {
+        top[2][dates - 1 + at] = { day };
+    });
 
     const students = STUDENTS.map((student, index) => {
         const row = FIRST_ROW + index;
         const scores = items.map((most, at) =>
-            scoresShown && (index + at) % 9 ? makeScore(row, at, most) : null,
+            (index + at) % 9 ? makeScore(row, at, most) : null,
         );
         const lifted = titles.map(
             (_, at) => `=${columnName(at + 2)}${row}/${columnName(at + 2)}$3*60+40`,
@@ -108,9 +110,9 @@ function collegeTerm(name, namesFrom, scoresShown = true) {
 
 export function collegeSheets() {
     const terms = [
-        collegeTerm("Prelim", null),
-        collegeTerm("Midterm", "Prelim"),
-        collegeTerm("Finals", "Prelim"),
+        collegeTerm("Prelim", null, ["2026-08-17", "2026-08-19"]),
+        collegeTerm("Midterm", "Prelim", ["2026-10-12", "2026-10-14"]),
+        collegeTerm("Finals", "Prelim", ["2026-11-30", "2026-12-02"]),
     ];
     const summary = STUDENTS.map((_, index) => {
         const row = FIRST_ROW + index;

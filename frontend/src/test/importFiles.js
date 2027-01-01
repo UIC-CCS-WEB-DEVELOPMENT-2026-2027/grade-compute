@@ -26,3 +26,30 @@ export function makeTermSheet(name, groups, rows) {
         rows: [heads, titles, items, ...rows.map(([student, scores]) => [student, ...scores])],
     };
 }
+
+// The same sheet with attendance after its last column: a heading over a column for
+// each date. headings: "2026-08-17" for a real date, any other text as it is. marks:
+// for each student, a mark for each date, null for an empty cell.
+export function addAttendance({ name, merges, rows }, headings, marks) {
+    const from = Math.max(...rows.map((row) => row.length));
+    const more = (row, cells) => [
+        ...Array.from({ length: from }, (_, at) => row[at] ?? null),
+        ...cells,
+    ];
+    const toHeading = (text) => (/^\d{4}-\d\d-\d\d$/.test(text) ? { day: text } : text);
+    const [heads, titles, items, ...students] = rows;
+    const last = from + headings.length;
+    return {
+        name,
+        merges:
+            headings.length > 1
+                ? [...merges, `${columnName(from + 1)}1:${columnName(last)}1`]
+                : merges,
+        rows: [
+            more(heads, ["Attendance"]),
+            more(titles, headings.map(toHeading)),
+            items,
+            ...students.map((row, index) => more(row, marks[index] ?? [])),
+        ],
+    };
+}
