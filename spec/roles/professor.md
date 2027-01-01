@@ -1,9 +1,9 @@
 # CompUGrade — Professor role `[BUILT]`
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
-`AGENTS.md` §2, logged in `SPEC.md` §11. Built in the role workflow (T-JM-62 to T-JM-79), except
-the parts of §12 (Excel and Google Sheets files) marked `[PLANNED]`. §8–§12 add the settings and
-tools that match the grading sheets teachers use today (owner decision, 2026-12-01).
+`AGENTS.md` §2, logged in `SPEC.md` §11. Built in the role workflow (T-JM-62 to T-JM-79) and after
+it. §8–§12 add the settings and tools that match the grading sheets teachers use today (owner
+decision, 2026-12-01).
 
 The professor creates classes with their own computation rules, lets students in, creates the
 class's tasks and enters the official scores that students see as locked (F6, D1, D2). The
@@ -453,6 +453,7 @@ Mark criteria as course outcomes in Class settings."
   cell is not marked; clearing a cell clears its mark. Anything else is marked: "Type P, L or A
   (or 0, &lt;late count&gt; or &lt;absence count&gt;)." Marks are saved with the record (§5).
   A mark changed elsewhere isn't replaced without a warning (§5).
+- **From a file:** importing a class record file can add its sessions and marks (§12).
 - **Deleting a session:** the date's menu, **Delete session** ("Delete the session on
   &lt;date&gt;? Its marks are deleted too when you save."), marks it as a deleted task is marked
   (§5) until the record is saved; **Restore session**, Undo or Discard changes brings it back.
@@ -623,15 +624,11 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 - **Esc** closes an open menu or Find a student; otherwise stops editing; otherwise shrinks a block
   to its chosen cell; otherwise leaves full screen.
 
-## 12. Excel and Google Sheets files — `[PARTIAL]`
+## 12. Excel and Google Sheets files — `[BUILT]` (T-JM-224 to T-JM-228)
 
 A professor can start from the class record file they already have, and download one laid out the same way
 (owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
-(2026-12-01). Making a rule from a file (T-JM-224), showing where things are (T-JM-230), importing tasks and
-scores (T-JM-225), making the class's rule during an import (T-JM-226) and downloading the class record
-(T-JM-227) are `[BUILT]`. `[PLANNED]`, in this order:
-
-- importing attendance (T-JM-228)
+(2026-12-01).
 
 ### Reading a file
 
@@ -790,6 +787,28 @@ after the conflicts: "&lt;n&gt; of &lt;n&gt; Prelim grades match your file.", wi
 differs by 0.1 or more. It is a warning only, and the file's grades are never saved. When empty scores are
 the only cause it says that once: "Your file counts empty scores as 0. This class's rule doesn't." A file
 with no term grades: "This file has no grades to compare."
+
+### Import attendance — `[BUILT]` (T-JM-228)
+
+The same import also reads the columns under "Attendance", for a class that takes attendance. For one that
+doesn't: "This file has attendance, but this class doesn't take it. Turn it on in Class settings to import
+it."
+
+- **Dates:** a column with a date is a session of its sheet's term. One headed "Date", or with no marks, is
+  skipped. A date the class already has in the same term adds to that session; in another term it is left
+  out: "Dec 2 is already in Midterm."
+- **Marks:** 1 is absent, 0.5 late and 0 present, as the sheets use them; the class's own counts and P, L
+  and A work too. **An empty cell is Present when anyone has a mark on that date,** because the sheets count
+  it as no absence.
+- **More conflicts in the queue,** after the scores:
+
+| Conflict | Choices |
+| --- | --- |
+| A heading that isn't a date, such as "12/2" typed as text | Choose the date, or Leave it out |
+| A value with no clear meaning, once for the whole file: "What does 2 mean in this file?" | Present, Late, Absent, or Leave these cells out |
+| A mark that differs from the saved one | Keep &lt;mark&gt;, or Use &lt;mark&gt; |
+
+- Attendance never changes a grade, so the grade check doesn't look at it.
 
 ### Download as Excel — `[BUILT]` (T-JM-227)
 

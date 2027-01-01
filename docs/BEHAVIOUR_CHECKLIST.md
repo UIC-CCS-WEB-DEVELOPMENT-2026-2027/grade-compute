@@ -374,6 +374,9 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | P52 | Save and download, then open the file in Excel or Google Sheets | The record says "Saved", then "Downloaded … Class Record.xlsx." The file opens with no repair message, with a sheet per term and the Summary, and the grades are the record's. Changing a score in it changes the student's grades, the counts under the students and the Summary |
 | P53 | Import the file, unchanged, into the same class | "Nothing to import: this file matches your class." With a score changed in the file, it asks which of the two to keep |
 | P54 | ⋯, Download as Excel on the Summary sheet, in a class with one period, and in a past semester | On the Summary and with one period it doesn't ask which sheets. In a past semester ⋯ has Download as Excel too, and Import from a file only while a term can be changed |
+| P55 | **(setup)** The class from P44, with Take attendance on in Class settings: import `frontend/src/test/files/college.xlsx` again | The preview has an Attendance part with the new dates and marks, and See all attendance lists who was late or absent. After Put in the class record and Save, the Absences column counts them, each student sees their own, and no grade changes |
+| P56 | In your own copy of that file, type 2 in one mark's cell and 12/2 as text over another date, then import it | After the scores, it asks which day 12/2 is, then "What does 2 mean in this file?" once for the whole file, then about each mark that differs from the saved one. Each can be left out |
+| P57 | Import the file into a class that doesn't take attendance | "This file has attendance, but this class doesn't take it. Turn it on in Class settings to import it." The scores still come in |
 
 ## R. Parent (`/parent…`)
 

@@ -467,8 +467,8 @@ The result messages are plain instructions, for example "Score at least {x} on e
 Built in the role workflow (T-JM-62 to T-JM-79, `docs/archive/ROLES_WORKFLOW.md`): each role signs in to
 its own workspace (F1, `SPEC.md` §6), described in `spec/roles/professor.md` and
 `spec/roles/parent.md`. A class record can be imported from and downloaded as a file
-(`spec/roles/professor.md` §12); importing attendance stays `[PLANNED]`. The administrator workspace
-built with them was removed (T-JM-116, T-JM-117).
+(`spec/roles/professor.md` §12). The administrator workspace built with them was removed (T-JM-116,
+T-JM-117).
 
 ### F21. Accessibility and reading preferences — [PARTIAL]
 
