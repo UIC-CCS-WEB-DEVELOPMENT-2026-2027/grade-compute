@@ -343,10 +343,14 @@ with `official`), **self-reported** (entered by the student, shown with `self-re
 **empty**. The "official" grade uses official scores only; the "expected" grade also counts
 self-reported ones.
 
-**A class's grades** are being entered, under review or finalized (`class.gradeStatus`: `entering`,
-`under_review`, `finalized`). Once released, only the official grade shows, and a finalized class
-can't be changed: ask `@/lib/gradeStatus` (`getGradeStage`, `showsExpected`, `canPlan`,
-`getClosedMessage`) instead of comparing the value.
+**A class's grades** are released and finalized one term at a time. Each term the class shows has its
+own status in `class.termGrades` (`{prelim: {gradeStatus, releasedAt, …}, …}`): `entering`,
+`under_review` or `finalized`. `class.gradeStatus` sums them up: `entering` while any term is,
+`finalized` once every term is, otherwise `under_review`. Once a term is released, only its official
+grade shows, and a finalized term can't be changed: ask `@/lib/gradeStatus`
+(`getGradeStage(enrolment, termKey)`, and `showsExpected`, `canPlan` and `getClosedMessage` the same
+way) instead of comparing the value. Without a `termKey` they answer for the whole class, `canPlan`
+for any of its terms.
 
 **Pure functions in `lib/`** (names only; paste the file if a task needs the details):
 
