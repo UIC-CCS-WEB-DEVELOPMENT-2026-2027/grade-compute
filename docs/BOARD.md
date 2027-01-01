@@ -28,7 +28,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-1 · Real "Recent Updates" feed
 
-- State: todo
+- State: claimed by June-05 on 2027-01-01, branch Manla_feat-recent-updates
 - Areas: dashboard; updates (a new `frontend/src/features/updates/`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
 - Spec: F2a; SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the Dashboard's "Recent Updates" list shows real data instead of the fixed sample text. What counts as an update is decided with the owner before work starts
@@ -46,7 +46,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-2 · Header bell and profile menu
 
-- State: todo
+- State: claimed by June-05 on 2027-01-01, branch Manla_feat-recent-updates
 - Areas: layout; updates (a new `frontend/src/features/updates/`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
 - Spec: SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the header's bell and profile chevron do what the owner decides; today they do nothing
@@ -2082,7 +2082,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-209 and T-JM-210 since 2026-12-30
+- State: held by June-05 for T-JM-209 and T-JM-210 since 2026-12-30, and for T-1, T-2 and T-JM-214 since 2027-01-01
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -2092,5 +2092,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-209 to T-JM-211 since 2026-12-30
+- State: held by June-05 for T-JM-209 to T-JM-211 since 2026-12-30, and for T-1, T-2 and T-JM-214 since 2027-01-01
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
