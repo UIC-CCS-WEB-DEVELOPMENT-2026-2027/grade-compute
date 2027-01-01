@@ -36,6 +36,7 @@ use App\Http\Controllers\ScoreQuestionFileController;
 use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
+use App\Http\Controllers\UpdateController;
 use App\Http\Middleware\EnsureFromOwnSite;
 use App\Http\Middleware\EnsureQaTester;
 use App\Http\Middleware\EnsureSameAccount;
@@ -129,6 +130,10 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::delete('/enrolments/{enrolment}', [EnrolmentController::class, 'destroy'])->whereNumber('enrolment');
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware(['confirmed', 'throttle:join']);
         Route::post('/enrolments/join', [JoinController::class, 'join'])->middleware(['confirmed', 'throttle:join-class']);
+
+        // Recent Updates and the bell (§5.3)
+        Route::get('/updates', [UpdateController::class, 'index']);
+        Route::post('/updates/seen', [UpdateController::class, 'seen']);
 
         // The invitations a student got from professors (§5.3)
         Route::middleware('confirmed')->group(function () {

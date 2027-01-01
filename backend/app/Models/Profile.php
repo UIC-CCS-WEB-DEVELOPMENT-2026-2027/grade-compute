@@ -57,6 +57,7 @@ class Profile extends Model
             'grade_notifications' => 'boolean',
             'grades_emailed_at' => 'datetime',
             'display_preferences' => 'array',
+            'updates_seen_at' => 'datetime',
         ];
     }
 
