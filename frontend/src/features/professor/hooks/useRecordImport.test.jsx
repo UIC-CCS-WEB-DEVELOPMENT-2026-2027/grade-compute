@@ -22,6 +22,13 @@ it("says when the import can't be loaded, and gives the focus back", async () =>
     expect(result.current.ImportDialog).toBeNull();
 });
 
+it("has no file once it is closed, also when it hears of one a moment later", () => {
+    const { result } = renderHook(() => useRecordImport(vi.fn(), vi.fn()));
+    act(() => result.current.close());
+    act(() => result.current.setHasFile(true));
+    expect(result.current.hasFile).toBe(false);
+});
+
 it("asks first when something isn't saved", () => {
     const { result } = renderHook(() => useRecordImport(vi.fn(), vi.fn()));
     act(() => result.current.start(true));
