@@ -1369,7 +1369,7 @@ spec, and adds React screens and the API endpoints behind them.
 - Done when:
   - the class page's open tab can be read while the mouse is over it (today white text on a light background), with WCAG AA contrast
   - in a class with one grading period, a question about a task in a term the class doesn't show names that task's own term, not "Whole course"
-  - §11 says what Enter does in an empty Number of items cell; tests cover the label
+  - §11 says what Enter does in a new task's Number of items cell when nothing was typed in it; tests cover the label
 
 ## accessibility
 
