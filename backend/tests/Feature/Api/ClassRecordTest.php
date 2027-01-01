@@ -16,6 +16,7 @@ use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\OfficialScores;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -450,6 +451,44 @@ describe('attendance in the same save (T-JM-87)', function () {
 
         saveRecord(['marks' => [['sessionId' => $old->id, 'enrolmentId' => $this->enrolment->id, 'status' => null]]])->assertOk();
         expect(AttendanceMark::sole()->status)->toBe('late');
+    });
+
+    it('answers 409 for a mark changed, cleared or added elsewhere, and saves nothing', function (?string $was, ?string $now, ?string $new) {
+        $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+        if ($now !== null) {
+            $session->marks()->create(['enrolment_id' => $this->enrolment->id, 'status' => $now]);
+        }
+        $mark = ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => $new, 'was' => $was];
+
+        saveRecord(['marks' => [$mark], 'tasks' => [newRecordTask('new-1')]])
+            ->assertConflict()
+            ->assertJsonPath('message', OfficialScores::CHANGED)
+            ->assertJsonPath('current', ['tasks' => [], 'scores' => [], 'marks' => [
+                ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => $now],
+            ]]);
+        expect(AttendanceMark::first()?->status)->toBe($now)->and(Task::count())->toBe(1);
+
+        // Saved again from what it is now.
+        saveRecord(['marks' => [[...$mark, 'was' => $now]]])->assertOk();
+        expect(AttendanceMark::first()?->status)->toBe($new);
+    })->with([
+        'changed' => ['present', 'late', 'absent'],
+        'changed, then cleared here' => ['present', 'late', null],
+        'cleared' => ['present', null, 'absent'],
+        'added' => [null, 'late', 'absent'],
+    ]);
+
+    it('takes a mark that is already what was typed, and one sent without what it was', function () {
+        $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+        $session->marks()->create(['enrolment_id' => $this->enrolment->id, 'status' => 'late']);
+        $mark = ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id];
+
+        saveRecord(['marks' => [[...$mark, 'status' => 'late', 'was' => 'present']]])->assertOk();
+        expect(AttendanceMark::sole()->status)->toBe('late');
+        saveRecord(['marks' => [[...$mark, 'status' => 'absent']]])->assertOk();
+        expect(AttendanceMark::sole()->status)->toBe('absent');
+        saveRecord(['marks' => [[...$mark, 'status' => 'late', 'was' => 'tardy']]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['marks.0.was' => 'Choose present, late or absent.']);
     });
 
     it('saves tasks, scores, sessions and marks together, or none of them', function () {

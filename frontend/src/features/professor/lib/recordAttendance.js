@@ -233,7 +233,7 @@ export function countAttendanceErrorsByTerm(errors, recordSessions) {
 
 // What the record's save sends for attendance: { sessions, deletedSessions,
 // marks }, the new sessions, the deleted ones, and the marks that differ from
-// the saved ones (none of a deleted session's).
+// the saved ones (none of a deleted session's), each with what it was (T-JM-146).
 export function getAttendancePayload(recordSessions, edits, savedMarks, settings) {
     const sessions = recordSessions
         .filter((item) => !item.session && item.heldOn)
@@ -243,7 +243,8 @@ export function getAttendancePayload(recordSessions, edits, savedMarks, settings
     const marks = Object.entries(edits.marks ?? {}).flatMap(([key, text]) => {
         if (deletedRefs.has(key.slice(key.indexOf(":") + 1))) return [];
         const parsed = parseMark(text, settings);
-        if (!parsed || parsed.status === (savedMarks[key] ?? null)) return [];
+        const was = savedMarks[key] ?? null;
+        if (!parsed || parsed.status === was) return [];
         const split = key.indexOf(":");
         const ref = key.slice(split + 1);
         return [
@@ -251,6 +252,7 @@ export function getAttendancePayload(recordSessions, edits, savedMarks, settings
                 sessionId: /^\d+$/.test(ref) ? Number(ref) : ref,
                 enrolmentId: Number(key.slice(0, split)),
                 status: parsed.status,
+                was,
             },
         ];
     });

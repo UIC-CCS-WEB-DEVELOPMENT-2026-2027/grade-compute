@@ -89,7 +89,7 @@ export async function removeStudent(classId, studentId) {
 // payload: { tasks, deletedTasks, scores, sessions, deletedSessions, marks,
 // reason } (features/professor/lib/record.js getRecordPayload and
 // recordAttendance.js getAttendancePayload). 422 with errors by path; 409 with
-// { tasks, scores } as they are now in `current`. Returns { tasks (each new one
+// { tasks, scores, marks } as they are now in `current`. Returns { tasks (each new one
 // with its key), scores, sessions, marks, deletedTasks, deletedSessions }.
 export async function saveRecord(classId, payload) {
     const response = await api.put(`/classes/${classId}/record`, payload);

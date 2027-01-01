@@ -718,6 +718,59 @@ describe("ClassRecord", () => {
             expect(screen.getByText("Saved.")).toBeTruthy();
         });
 
+        it("shows the newer mark when it was changed elsewhere, keeps the other cells, and saves them next", async () => {
+            let saves = 0;
+            const server = withSessions({
+                "PUT /classes/:id/record": ({ body }) => {
+                    saves += 1;
+                    if (saves > 1) {
+                        return { data: { tasks: [], scores: [], sessions: [], marks: body.marks } };
+                    }
+                    return {
+                        status: 409,
+                        data: {
+                            message: "This was changed since you opened it.",
+                            current: {
+                                tasks: [],
+                                scores: [],
+                                marks: [{ sessionId: 7, enrolmentId: 10, status: "late" }],
+                            },
+                        },
+                    };
+                },
+            });
+            await findGrid();
+
+            enter("Ana Cruz", "Aug 18", "P");
+            enter("Ben Dela Cruz", "Aug 18", "A");
+            await act(async () => fireEvent.click(saveButton()));
+
+            expect(server.callsTo("PUT", "/classes/4/record")[0].body.marks).toEqual([
+                { sessionId: 7, enrolmentId: 10, status: "present", was: "absent" },
+                { sessionId: 7, enrolmentId: 11, status: "absent", was: "present" },
+            ]);
+            expect(textOf("Ana Cruz", "Aug 18")).toBe("0.5");
+            expect(textOf("Ben Dela Cruz", "Aug 18")).toBe("1");
+            expect(
+                screen.getByText(
+                    "Some scores or attendance were changed elsewhere. Nothing was saved; check them and save again.",
+                ),
+            ).toBeTruthy();
+            choose(cellOf("Ana Cruz", "Aug 18"));
+            expect(screen.getByRole("status", { name: "Sheet message" }).textContent).toContain(
+                "This was changed since you opened it",
+            );
+
+            // Typed again, it is compared with the newer mark.
+            enter("Ana Cruz", "Aug 18", "P");
+            await act(async () => fireEvent.click(saveButton()));
+            expect(server.callsTo("PUT", "/classes/4/record")[1].body.marks).toEqual([
+                { sessionId: 7, enrolmentId: 11, status: "absent", was: "present" },
+                { sessionId: 7, enrolmentId: 10, status: "present", was: "late" },
+            ]);
+            expect(screen.getByText("Saved.")).toBeTruthy();
+        });
+
         it("refuses a mark that isn't one, and a date the class already has", async () => {
             const server = withSessions();
             await findGrid();

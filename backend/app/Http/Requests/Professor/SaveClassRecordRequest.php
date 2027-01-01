@@ -27,7 +27,8 @@ use Illuminate\Validation\Validator;
  * per student and task of the class, whose `taskId` may be a new task's key.
  * With attendance on (T-JM-87), `sessions` are new sessions, each with a key, a
  * term and a date, and `marks` up to one per student and session of the class,
- * whose `sessionId` may be a new session's key. The redesign (T-JM-96) adds a
+ * whose `sessionId` may be a new session's key, each with what it was when the
+ * page loaded (`was`, T-JM-146). The redesign (T-JM-96) adds a
  * task's `description`, and `deletedTasks` and `deletedSessions`, the saved
  * tasks and sessions the save deletes; an id that isn't the class's (deleted
  * elsewhere already) is skipped. Every error is under its path
@@ -109,6 +110,7 @@ class SaveClassRecordRequest extends FormRequest
             'marks.*.sessionId' => ['required', $this->idOrKey(self::SESSION_NOT_IN_CLASS)],
             'marks.*.enrolmentId' => ['required', 'integer:strict'],
             'marks.*.status' => ['present', 'nullable', Rule::in(AttendanceMark::STATUSES)],
+            'marks.*.was' => ['sometimes', 'nullable', Rule::in(AttendanceMark::STATUSES)],
         ];
     }
 
@@ -142,6 +144,7 @@ class SaveClassRecordRequest extends FormRequest
             'sessions.*.heldOn.date_format' => AttendanceController::NO_DATE,
             'marks.max' => self::TOO_MANY_MARKS,
             'marks.*.status.in' => 'Choose present, late or absent.',
+            'marks.*.was.in' => 'Choose present, late or absent.',
         ];
     }
 

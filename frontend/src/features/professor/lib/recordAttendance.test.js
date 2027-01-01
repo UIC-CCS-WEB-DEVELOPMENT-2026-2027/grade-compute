@@ -150,8 +150,8 @@ describe("checking and saving", () => {
             sessions: [{ key, term: "midterm", heldOn: "2026-10-08" }],
             deletedSessions: [],
             marks: [
-                { sessionId: key, enrolmentId: 10, status: "late" },
-                { sessionId: 7, enrolmentId: 11, status: null },
+                { sessionId: key, enrolmentId: 10, status: "late", was: null },
+                { sessionId: 7, enrolmentId: 11, status: null, was: "absent" },
             ],
         });
         expect(

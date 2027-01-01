@@ -9,6 +9,7 @@ use App\Models\AttendanceMark;
 use App\Models\SchoolClass;
 use App\Models\Task;
 use App\Support\GradeStatus;
+use App\Support\MarkConflicts;
 use App\Support\OfficialScores;
 use Illuminate\Http\JsonResponse;
 
@@ -18,7 +19,7 @@ use Illuminate\Http\JsonResponse;
  * new sessions and marks (T-JM-87), all in one transaction or none. Task
  * details and deleted tasks and sessions wait for the same save (T-JM-96):
  * the deletions go first, so a new session may take a deleted one's date. A
- * task or score saved elsewhere since the record loaded stops the save (409,
+ * task, score or mark saved elsewhere since the record loaded stops the save (409,
  * with each as it is now); each change to a saved score is recorded with the
  * professor's reason. Students see a saved score at once, locked.
  */
@@ -94,7 +95,7 @@ class ClassRecordController extends Controller
         $deletedSessionIds = collect($request->validated('deletedSessions', []))->pluck('id')->all();
 
         return GradeStatus::whileOpen($class, function () use ($class, $professor, $tasks, $entries, $reason, $deletedTasks, $deletedSessionIds, $request) {
-            $conflicts = ['tasks' => [], 'scores' => []];
+            $conflicts = ['tasks' => [], 'scores' => [], 'marks' => []];
             // Deleted tasks: only the class's (others were deleted elsewhere already).
             $doomed = $class->tasks()->whereNull('enrolment_id')->whereKey($deletedTasks->keys()->all())->lockForUpdate()->get();
             foreach ($doomed as $stored) {
@@ -123,8 +124,12 @@ class ClassRecordController extends Controller
                 }
                 $cells[] = [$entry, $score];
             }
-            if ($conflicts['tasks'] !== [] || $conflicts['scores'] !== []) {
-                // Nothing has been written: the record shows each newer task and score.
+            // A new session has no marks yet, and one deleted elsewhere is refused below.
+            $marks = $request->validated('marks', []);
+            $sessionIds = $class->sessions()->pluck('id')->all();
+            $conflicts['marks'] = MarkConflicts::find(array_filter($marks, fn ($mark) => in_array($mark['sessionId'], $sessionIds, true)));
+            if (array_filter($conflicts) !== []) {
+                // Nothing has been written: the record shows each newer task, score and mark.
                 return response()->json(['message' => OfficialScores::CHANGED, 'current' => $conflicts], 409);
             }
             // A maximum, a score or a student may have changed since the request was checked.
@@ -170,13 +175,13 @@ class ClassRecordController extends Controller
                 $scores[] = OfficialScores::write($taskId, $entry['enrolmentId'], $score, $entry['officialScore'], $professor, $reason);
             }
 
-            [$sessions, $marks] = self::attendance($class, $request->validated('sessions', []), $request->validated('marks', []));
+            [$sessions, $savedMarks] = self::attendance($class, $request->validated('sessions', []), $marks);
 
             return response()->json(['data' => [
                 'tasks' => $saved,
                 'scores' => $scores,
                 'sessions' => $sessions,
-                'marks' => $marks,
+                'marks' => $savedMarks,
                 'deletedTasks' => $doomed->pluck('id')->values()->all(),
                 'deletedSessions' => $doomedSessions->pluck('id')->values()->all(),
             ]]);
