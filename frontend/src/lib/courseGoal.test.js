@@ -3,10 +3,17 @@
 import { describe, expect, it } from "vitest";
 import { inOnePeriod, makeTermsEnrolment } from "@/test/apiFixtures.js";
 import { makeTask } from "@/test/fixtures.js";
-import { followsGoal, getCourseGoal, getFollowedTargets, getGoalUpdate } from "./courseGoal.js";
+import {
+    followsGoal,
+    getCourseGoal,
+    getFollowedTargets,
+    getGoalUpdate,
+    getTargetMoves,
+} from "./courseGoal.js";
 
 const nothing = { Labs: [], Exam: [] };
 const CHANGE = 12;
+const FINAL = { changeId: CHANGE, term: "prelim" };
 
 // Prelim's official grade is 86.4 and Midterm's 91.6, so 88% for the course
 // needs 86 in Finals. plans: each term's saved plan.
@@ -33,7 +40,7 @@ const following = (target, extra) => ({
     ...extra,
 });
 const typed = (target, extra) => ({ sandboxDesiredFinalGrade: target, ...extra });
-const changesOf = (record) => getGoalUpdate(record, CHANGE).changes;
+const changesOf = (record) => getGoalUpdate(record, FINAL).changes;
 
 describe("getCourseGoal", () => {
     it("is the saved goal, 0 included, or else the rule's passing grade", () => {
@@ -83,15 +90,24 @@ describe("getFollowedTargets", () => {
 
 describe("getGoalUpdate", () => {
     it("is null without a saved goal, a readable rule, or another term to plan", () => {
-        expect(getGoalUpdate(subject({ goal: null }), CHANGE)).toBeNull();
-        expect(getGoalUpdate({ ...subject(), rule: null }, CHANGE)).toBeNull();
-        expect(getGoalUpdate({ ...subject(), canEdit: false }, CHANGE)).toBeNull();
-        expect(getGoalUpdate(inOnePeriod(subject()), CHANGE)).toBeNull();
-        expect(getGoalUpdate(undefined, CHANGE)).toBeNull();
+        expect(getGoalUpdate(subject({ goal: null }), FINAL)).toBeNull();
+        expect(getGoalUpdate({ ...subject(), rule: null }, FINAL)).toBeNull();
+        expect(getGoalUpdate({ ...subject(), canEdit: false }, FINAL)).toBeNull();
+        expect(getGoalUpdate(inOnePeriod(subject()), FINAL)).toBeNull();
+        expect(getGoalUpdate(undefined, FINAL)).toBeNull();
+    });
+
+    // The updates can be newer than the subjects the browser kept.
+    it("is null until the subject says that the term is final", () => {
+        const plans = { finals: following(70) };
+        const late = subject({ plans, statuses: { prelim: "finalized" } });
+        expect(getGoalUpdate(late, { changeId: CHANGE, term: "midterm" })).toBeNull();
+        expect(getTargetMoves(late, { changeId: CHANGE, term: "midterm" })).toEqual([]);
+        expect(getTargetMoves(late, FINAL)).toHaveLength(1);
     });
 
     it("says what the goal needs now", () => {
-        const { plan, changes } = getGoalUpdate(subject(), CHANGE);
+        const { plan, changes } = getGoalUpdate(subject(), FINAL);
         expect(plan).toMatchObject({ goal: 88, status: "required", required: 86 });
         // 90 is the sandbox's own start, not a target the student typed.
         expect(changes).toEqual([]);

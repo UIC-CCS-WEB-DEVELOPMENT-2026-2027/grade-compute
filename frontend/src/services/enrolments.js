@@ -106,9 +106,17 @@ export async function addCustomTask(enrolmentId, values) {
     return response.data.data;
 }
 
+// PATCH /api/enrolments/{id}: the final grade the student wants for the course
+// (F9, T-JM-214).
+export async function saveCourseGoal(enrolmentId, courseGoal) {
+    await api.patch(`/enrolments/${enrolmentId}`, { courseGoal });
+    notifyDataChanged(records(enrolmentId));
+}
+
 // PATCH /api/enrolments/{id}/terms/{term}: any of desiredFinalGrade,
-// sandboxDesiredFinalGrade, criteria and draftScores for one term. Only the
-// fields sent change. Returns the term plan.
+// sandboxDesiredFinalGrade, followsGoal, goalChange, criteria and draftScores
+// for one term. Only the fields sent change, but a sandbox target sent without
+// followsGoal stops following the course goal. Returns the term plan.
 export async function updateTermPlan(enrolmentId, term, fields) {
     const response = await api.patch(`/enrolments/${enrolmentId}/terms/${term}`, fields);
     notifyDataChanged(records(enrolmentId));

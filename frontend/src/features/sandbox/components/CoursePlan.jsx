@@ -1,5 +1,6 @@
 // What the terms left need for a final grade the student chooses (F9,
-// T-JM-193). The goal starts on the rule's passing grade and isn't saved.
+// T-JM-193). The goal starts on the rule's passing grade, and is saved once the
+// student types one or uses it for a target (T-JM-214).
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -9,17 +10,17 @@ import {
     InputGroupInput,
     InputGroupText,
 } from "@/components/ui/input-group";
-import { describeCoursePlan, describeCourseTerm } from "@/lib/coursePlanText";
-import { formatGrade } from "@/lib/format";
-import { getRuleSettings } from "@/lib/ruleSettings";
+import { followsGoal, getCourseGoal, hasSavedGoal, hasTypedTarget } from "@/lib/courseGoal";
+import { describeCoursePlan, describeCourseTarget, describeCourseTerm } from "@/lib/coursePlanText";
 import { getCoursePlan } from "@/lib/sandbox";
 import { parseTargetInput } from "@/lib/targets";
 
 // enrolment: the page's copy, drafts included. terms: the class's own.
 // termKey: the term that is open on the page, and target: its sandbox target.
-// onUseTarget(grade): makes the grade that term needs its sandbox target.
-export function CoursePlan({ enrolment, terms, termKey, target, onUseTarget }) {
-    const [goal, setGoal] = useState(() => getRuleSettings(enrolment.rule).passingGrade);
+// onGoalChange(goal): the student typed another goal. onUseTarget(grade): makes
+// the grade that term needs its sandbox target.
+export function CoursePlan({ enrolment, terms, termKey, target, onGoalChange, onUseTarget }) {
+    const goal = getCourseGoal(enrolment);
     // The text while the student types, or null.
     const [goalInput, setGoalInput] = useState(null);
     const [error, setError] = useState("");
@@ -37,7 +38,7 @@ export function CoursePlan({ enrolment, terms, termKey, target, onUseTarget }) {
             return;
         }
         setError("");
-        setGoal(value);
+        onGoalChange(value);
     }
 
     return (
@@ -100,7 +101,7 @@ export function CoursePlan({ enrolment, terms, termKey, target, onUseTarget }) {
             </p>
 
             {canUse && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex flex-col items-start gap-2">
                     <Button
                         type="button"
                         variant="outline"
@@ -108,11 +109,17 @@ export function CoursePlan({ enrolment, terms, termKey, target, onUseTarget }) {
                     >
                         Use as my {openTerm.label} target
                     </Button>
-                    <span role="status" className="type-small text-muted-foreground empty:hidden">
-                        {target === openTerm.required
-                            ? `Your ${openTerm.label} target is ${formatGrade(target)}.`
-                            : ""}
-                    </span>
+                    <p role="status" className="m-0 max-w-prose type-small text-muted-foreground">
+                        {describeCourseTarget({
+                            label: openTerm.label,
+                            goal,
+                            needed: openTerm.required,
+                            target,
+                            isProfessorsClass: enrolment.class.isProfessorsClass,
+                            isFollowing: followsGoal(enrolment, termKey),
+                            isTyped: hasSavedGoal(enrolment) && hasTypedTarget(enrolment, termKey),
+                        })}
+                    </p>
                 </div>
             )}
         </div>
