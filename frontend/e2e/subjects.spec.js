@@ -159,8 +159,8 @@ test.describe("a new student", () => {
         );
     });
 
-    // The goal for the final grade isn't saved; the target it sets is (F9,
-    // T-JM-193).
+    // The goal for the final grade is saved, and so is the target it sets (F9,
+    // T-JM-193, T-JM-214). In the student's own subject the target stays put.
     test("plans the whole course from the sandbox", async ({ page }) => {
         await register(page, { name: "Course Student", email: newEmail("course") });
         await addSubject(page, "E2E193");
@@ -178,11 +178,13 @@ test.describe("a new student", () => {
         await expect(course).toContainText("You need an average of 82.5%");
 
         await course.getByRole("button", { name: "Use as my Prelim target" }).click();
+        await expect(course).toContainText("Your Prelim target is 82.5%.");
+        await expect(course).not.toContainText("by itself");
         await expect(page.getByText("Saving…")).toBeVisible();
         await expect(page.getByText("Saving…")).toHaveCount(0);
         await page.reload();
         await expect(page.getByLabel("Prelim target grade")).toHaveValue("82.5");
-        await expect(goal).toHaveValue("75");
+        await expect(goal).toHaveValue("82.5");
     });
 
     // One thing to do, which follows what the student did last (F2, T-JM-190).
