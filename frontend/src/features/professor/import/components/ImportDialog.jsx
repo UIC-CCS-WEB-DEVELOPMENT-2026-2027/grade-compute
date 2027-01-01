@@ -57,8 +57,20 @@ function findBlock({ match, result, waiting }) {
 // schoolClass: { id, rule, tasks, roster, savedCells, terms, closedTerms,
 // reviewTerms } as the record has them. changes: its score changes, newest first.
 // onImport({ edits, counts, terms }) puts it in the record. onClose(). finalFocus:
-// where the focus goes when it closes.
-export function ImportDialog({ schoolClass, changes, onImport, onClose, finalFocus }) {
+// where the focus goes when it closes. onFileChange(hasFile): whether there is
+// something to lose. isLeavingPage: the browser's Back button was pressed, which
+// waits for onStay() or onLeavePage().
+export function ImportDialog({
+    schoolClass,
+    changes,
+    onImport,
+    onClose,
+    finalFocus,
+    onFileChange,
+    isLeavingPage = false,
+    onStay,
+    onLeavePage,
+}) {
     const former = useFormerStudents(schoolClass.id).data?.students ?? NONE;
     const imported = useClassImport({ ...schoolClass, former });
     const { file, step, match, waiting, result, conflict, isShowing } = imported;
@@ -68,6 +80,7 @@ export function ImportDialog({ schoolClass, changes, onImport, onClose, finalFoc
     const body = useRef(null);
     const isRead = Boolean(file?.isFound);
 
+    useEffect(() => onFileChange?.(isRead), [isRead, onFileChange]);
     // Closing the browser's tab asks too, once there is something to lose.
     useEffect(() => {
         if (!isRead) return undefined;
@@ -204,7 +217,13 @@ export function ImportDialog({ schoolClass, changes, onImport, onClose, finalFoc
                         openerRef={showButton}
                     />
                 )}
-                <AlertDialog open={isLeaving} onOpenChange={setIsLeaving}>
+                <AlertDialog
+                    open={isLeaving || isLeavingPage}
+                    onOpenChange={(open) => {
+                        setIsLeaving(open);
+                        if (isLeavingPage) onStay();
+                    }}
+                >
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>Leave the import?</AlertDialogTitle>
@@ -214,7 +233,10 @@ export function ImportDialog({ schoolClass, changes, onImport, onClose, finalFoc
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Stay</AlertDialogCancel>
-                            <AlertDialogAction variant="destructive" onClick={onClose}>
+                            <AlertDialogAction
+                                variant="destructive"
+                                onClick={isLeavingPage ? onLeavePage : onClose}
+                            >
                                 Leave
                             </AlertDialogAction>
                         </AlertDialogFooter>

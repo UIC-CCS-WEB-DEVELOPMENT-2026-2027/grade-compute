@@ -476,17 +476,20 @@ function LoadedRecord({
     }, [dirty]);
     // Leaving the class's page inside the app with unsaved changes asks first
     // (T-JM-95); a new ?tab= or ?term= on the same page doesn't. The count is
-    // the Save button's, set below once the record has loaded.
+    // the Save button's, set below once the record has loaded. An import that has
+    // read its file asks by itself (§12).
     const unsaved = { count: 0 };
-    const blocker = useBlocker(
-        ({ currentLocation, nextLocation }) =>
-            unsaved.count > 0 && currentLocation.pathname !== nextLocation.pathname,
-    );
-    const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
     // Import from a file (§12), while any term can be changed.
     const importing = useRecordImport(setStatus, () =>
         focusSheet(sheetRef.current, barRef.current),
     );
+    const blocker = useBlocker(
+        ({ currentLocation, nextLocation }) =>
+            (unsaved.count > 0 || importing.hasFile) &&
+            currentLocation.pathname !== nextLocation.pathname,
+    );
+    const isLeavingPage = blocker.state === "blocked";
+    const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
     const canImport = !readOnly && terms.some(({ key }) => !closedTerms.includes(key));
     const reviewTerms = useMemo(() => getReviewTerms(schoolClass), [schoolClass]);
 
@@ -2099,10 +2102,8 @@ function LoadedRecord({
 
             <RecordDialogs
                 classLabel={`${subjectCode} ${programSection}`}
-                changeCount={
-                    blocker.state === "blocked" || dialog?.kind === "discard" ? changeCount : 0
-                }
-                leaving={blocker.state === "blocked"}
+                changeCount={isLeavingPage || dialog?.kind === "discard" ? changeCount : 0}
+                leaving={isLeavingPage && !importing.hasFile}
                 dialog={dialog}
                 onStay={act.stay}
                 onLeave={act.leave}
@@ -2139,6 +2140,10 @@ function LoadedRecord({
                     changes={changes}
                     onImport={handleImport}
                     onClose={importing.close}
+                    onFileChange={importing.setHasFile}
+                    isLeavingPage={isLeavingPage}
+                    onStay={act.stay}
+                    onLeavePage={act.leave}
                     finalFocus={() => sheetTarget(sheetRef.current, barRef.current) ?? true}
                 />
             )}

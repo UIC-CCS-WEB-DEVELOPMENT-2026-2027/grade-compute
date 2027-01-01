@@ -6,10 +6,12 @@ import { describeApiError } from "@/services/apiErrors";
 // onStatus(text): the record's message. onFail(): the code couldn't be loaded, so
 // the focus goes back to the sheet. Returns:
 //   ImportDialog   the dialog to draw, or null while it is closed
+//   hasFile        it has read a file, so leaving it asks first (setHasFile)
 //   isAsking       unsaved changes are to be saved or discarded first
 //   start(hasChanges), open(), close(), stopAsking()
 export function useRecordImport(onStatus, onFail) {
     const [ImportDialog, setImportDialog] = useState(null);
+    const [hasFile, setHasFile] = useState(false);
     const [isAsking, setIsAsking] = useState(false);
 
     async function open() {
@@ -26,10 +28,15 @@ export function useRecordImport(onStatus, onFail) {
 
     return {
         ImportDialog,
+        hasFile,
+        setHasFile,
         isAsking,
         open,
         start: (hasChanges) => (hasChanges ? setIsAsking(true) : open()),
-        close: () => setImportDialog(null),
+        close: () => {
+            setImportDialog(null);
+            setHasFile(false);
+        },
         stopAsking: () => setIsAsking(false),
     };
 }

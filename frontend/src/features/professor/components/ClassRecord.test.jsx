@@ -87,10 +87,10 @@ function renderRecord({
                 element: <Record schoolClass={schoolClass} questions={[]} {...props} />,
             },
         ],
-        { initialEntries: [entry] },
+        { initialEntries: ["/professor/classes", entry], initialIndex: 1 },
     );
     render(<RouterProvider router={router} />);
-    return server;
+    return { ...server, router };
 }
 
 const saveButton = () => screen.getByRole("button", { name: /^Save \d+ changes?$/ });
@@ -2801,6 +2801,42 @@ describe("Import from a file (§12, T-JM-225)", () => {
         const question = await screen.findByRole("alertdialog");
         fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
         await waitFor(() => expect(grid().contains(document.activeElement)).toBe(true));
+    });
+
+    it("asks before the browser's Back button leaves the import", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        await pressImport();
+        const dialog = await findDialog();
+        const goBack = () => act(async () => server.router.navigate(-1));
+        const path = () => server.router.state.location.pathname;
+        await act(async () => {
+            fireEvent.change(within(dialog).getByLabelText("Choose a file"), {
+                target: { files: [makeFile(sheet("Prelim"))] },
+            });
+        });
+        await within(dialog).findByRole("button", { name: PUT_IN });
+        await act(async () => {}); // the record has heard of the file
+        await goBack();
+        const ask = () => screen.findByRole("alertdialog", { name: "Leave the import?" });
+        expect(path()).toBe("/professor/classes/4");
+        fireEvent.click(within(await ask()).getByRole("button", { name: "Stay" }));
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+        expect(screen.getByRole("dialog")).toBeTruthy();
+
+        await goBack();
+        const leave = within(await ask()).getByRole("button", { name: "Leave" });
+        await act(async () => fireEvent.click(leave));
+        expect(path()).toBe("/professor/classes");
+    });
+
+    it("lets the Back button go when nothing is read, or the import is closed", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        await importFile(makeFile(sheet("Prelim")));
+        fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+        await act(async () => server.router.navigate(-1));
+        expect(server.router.state.location.pathname).toBe("/professor/classes");
     });
 
     it("discards them for the import when that is chosen", async () => {
