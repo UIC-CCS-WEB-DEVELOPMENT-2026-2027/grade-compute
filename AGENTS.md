@@ -105,6 +105,8 @@ frontend/         The React app. Run npm and npx commands here
       term-records/   current term records
       grade-rules/    pill editor, rule card and visuals, rule dialogs, useRuleEditor,
                       a rule from a class record file
+      class-file/     a professor's Excel file: choosing it, what was found, and
+                      Show where things are
       sandbox/        target grade sandbox
       history/        the Dashboard and Subject Detail history cards
       settings/       account settings sections, useGlobalSettings

@@ -11,7 +11,7 @@ export const FILE_MESSAGES = {
     locked: "This file is locked with a password. Remove the password, then try again.",
     damaged: "This file couldn't be opened. Check that it's an .xlsx file.",
     big: "This file is too big. Remove pictures or extra sheets, then try again.",
-    none: "No class record was found in this file. It needs students in rows and scores in columns.",
+    none: "We couldn't find the students and scores in this file.",
 };
 
 export class FileProblem extends Error {

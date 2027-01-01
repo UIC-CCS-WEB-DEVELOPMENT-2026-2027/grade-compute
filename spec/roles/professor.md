@@ -626,9 +626,9 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 
 A professor can start from the class record file they already have, and download one laid out the same way
 (owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
-(2026-12-01). Making a rule from a file is `[BUILT]` (T-JM-224). `[PLANNED]`, in this order:
+(2026-12-01). Making a rule from a file (T-JM-224) and showing where things are (T-JM-230) are `[BUILT]`.
+`[PLANNED]`, in this order:
 
-- showing the app where things are, in a layout it can't read by itself (T-JM-230)
 - importing a file's tasks and scores into the class record, where the professor resolves every difference
   (T-JM-225)
 - making the class's rule during an import (T-JM-226)
@@ -667,8 +667,24 @@ A professor can start from the class record file they already have, and download
 | An old `.xls` | "This is an older Excel file. Open it and save it as .xlsx, then try again." |
 | Locked with a password | "This file is locked with a password. Remove the password, then try again." |
 | Not a spreadsheet, or damaged | "This file couldn't be opened. Check that it's an .xlsx file." |
-| Nothing that looks like a class record | "No class record was found in this file. It needs students in rows and scores in columns." |
+| Nothing that looks like a class record | "We couldn't find the students and scores in this file.", with **Show where things are** (below) |
 | Too big | "This file is too big. Remove pictures or extra sheets, then try again." |
+
+### Show where things are — `[BUILT]` (T-JM-230)
+
+For a layout the app can't read by itself, or reads wrongly. It opens by itself when something needed isn't
+found, and **Something wrong? Show where things are** opens it at any time before the last step.
+
+- It shows the sheet as it is in the file, with what the app found marked in colour and in words.
+- It asks one thing at a time, each starting from what was found: "Which column has the students' names?",
+  "Who is the first student?", "Who is the last student?", "Which row has the highest possible scores?" (or
+  **There isn't one**), "Which columns are scores?" and "Which column is the term's grade?" (or **There isn't
+  one**). The professor answers by choosing the cell, row or column. **Back** returns to the question before.
+- With no row of highest scores, each task asks for its number, or one number for all: "Use 100 for every
+  task".
+- For the file's other sheets with the same layout it asks once: "Use this for Midterm and Finals too?"
+- It works by keyboard and on a phone, where the sheet scrolls under the question.
+- The answers are kept only while the file is open.
 
 ### Make a rule from a file — `[BUILT]` (T-JM-224)
 

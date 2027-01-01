@@ -568,3 +568,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-02:** §4 (`spec/grading-rules.md`): a grade of exactly a half rounds up, also when the computer holds it as slightly less (T-JM-222, owner approved).
 - **2027-01-02:** §2, F14, F30 (`spec/features.md`) and `spec/api.md` §6: a student can download their own scores and grades as a CSV file (T-3, owner approved).
 - **2027-01-02:** §2, `spec/roles/professor.md` intro, §4 and §12, F10 and F20 (`spec/features.md`), and §4 (`spec/grading-rules.md`): files are read in the browser with the app's own code, not on the server with PhpSpreadsheet; a professor can make a rule from a class record file; the Master's template isn't planned any more (T-JM-224, owner approved).
+- **2027-01-02:** `spec/roles/professor.md` §12: a professor can show the app where the students, scores and grades are in a file whose layout it can't read by itself (T-JM-230, owner approved).
