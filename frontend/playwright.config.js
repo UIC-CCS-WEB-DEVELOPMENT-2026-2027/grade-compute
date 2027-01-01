@@ -5,7 +5,8 @@
 // file made again with the seed data, and ports nothing else uses. Your own database
 // is never read or written, and an API that is already running isn't used. The tests
 // register their own students, make the records they start from with
-// `php artisan tinker` (e2e/testData.js), and only read the seed data.
+// `php artisan tinker` (e2e/testData.js), drive each role's flows through the app,
+// and only read the seed data.
 import { defineConfig, devices } from "@playwright/test";
 import { API_ENV, API_PORT, APP_PORT } from "./e2e/ownApi.js";
 
