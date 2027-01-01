@@ -112,6 +112,34 @@ async function renderPage(enrolment, { url = "", routes, page = <SimpleSubjectDe
     return { server, ...view };
 }
 
+// The card's own tests are HiddenTasksCard.test.jsx.
+describe("tasks in a term the class doesn't show (T-JM-147)", () => {
+    it.each([
+        ["Simple view", undefined],
+        ["Standard", <SubjectDetail />],
+    ])("asks where they go in %s, and counts them once they're moved", async (_, page) => {
+        const essay = task(5, "Essay", null, 10, { isCustomTask: true });
+        const subject = makeSubject({
+            prelim: QUIZZES,
+            midterm: { Q: [essay] },
+            gradingPeriods: "whole-course",
+        });
+        const placed = { ...subject, grades: { ...subject.grades, midterm: {} } };
+        placed.grades.prelim = { Q: [...QUIZZES.Q, essay] };
+        const { server } = await renderPage(subject, {
+            page,
+            routes: { "POST /enrolments/:id/hidden-tasks": () => ({ data: placed }) },
+        });
+
+        fireEvent.click(await screen.findByRole("radio", { name: /^Move it to Whole course/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByText("Saved.")).toBeTruthy();
+        expect(server.callsTo("POST", "/enrolments/7/hidden-tasks")).toHaveLength(1);
+        expect(screen.getAllByText(/Essay/).length).toBeGreaterThan(0);
+    });
+});
+
 const puts = (server) => server.calls.filter((call) => call.method === "PUT");
 const row = (name) => screen.getByRole("heading", { level: 4, name }).closest("li");
 const box = (name) => within(row(name)).getByRole("textbox");

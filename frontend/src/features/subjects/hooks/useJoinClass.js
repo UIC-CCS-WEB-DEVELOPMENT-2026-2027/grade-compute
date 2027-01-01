@@ -4,15 +4,17 @@
 // shows it.
 import { useState } from "react";
 import { useApiAction } from "@/hooks/useApiAction";
-import { getStartingOutcomes, getSuggestedSubject, toOutcomePayload } from "../lib/linkPreview";
+import { getClassTerms } from "@/lib/terms";
+import {
+    CHOOSE_FIRST,
+    getOutcomesMessage,
+    getStartingOutcomes,
+    getSuggestedSubject,
+    hasUnanswered,
+    toOutcomePayload,
+} from "../lib/linkPreview";
 
 const NO_SUBJECT = "Choose the subject to link.";
-
-// The refusal for tasks that changed since the class was read, or null.
-function outcomesMessage(error) {
-    const field = Object.keys(error?.fieldErrors ?? {}).find((key) => key.startsWith("outcomes"));
-    return field ? error.fieldErrors[field] : null;
-}
 
 // Whether the student links a subject, before they choose: the suggested one.
 function startingAnswer(ownSubjects) {
@@ -30,6 +32,8 @@ export function useJoinClass({ read, send, onJoined, onRefused }) {
     const [answerError, setAnswerError] = useState("");
     // The outcomes the student changed, by the own subject's enrolment.
     const [edited, setEdited] = useState({});
+    // Raised each time the student joins with a task still unanswered.
+    const [missingRequest, setMissingRequest] = useState(0);
     const [error, setError] = useState("");
     const preview = useApiAction(read);
     const join = useApiAction(send);
@@ -40,6 +44,7 @@ export function useJoinClass({ read, send, onJoined, onRefused }) {
         setAnswer(startingAnswer(next.ownSubjects));
         setAnswerError("");
         setEdited({});
+        setMissingRequest(0);
     }
 
     function refuse(refusal) {
@@ -64,13 +69,21 @@ export function useJoinClass({ read, send, onJoined, onRefused }) {
     else if (answer.choice === "other") {
         linked = ownSubjects.find((own) => own.enrolmentId === answer.otherId) ?? null;
     }
-    const outcomes = linked && (edited[linked.enrolmentId] ?? getStartingOutcomes(linked));
+    const outcomes =
+        linked &&
+        (edited[linked.enrolmentId] ??
+            getStartingOutcomes(linked, getClassTerms(found.gradingPeriods)));
+    const isMissing = Boolean(outcomes) && hasUnanswered(outcomes);
 
     async function joinFound() {
         if (pending || !found) return;
         setError("");
         if (answer.choice === "other" && !linked) {
             setAnswerError(NO_SUBJECT);
+            return;
+        }
+        if (isMissing) {
+            setMissingRequest((count) => count + 1);
             return;
         }
         const { key } = found;
@@ -83,7 +96,7 @@ export function useJoinClass({ read, send, onJoined, onRefused }) {
             onJoined?.(result.data);
             return;
         }
-        const changed = outcomesMessage(result.error);
+        const changed = getOutcomesMessage(result.error);
         if (!changed) {
             refuse(result.error);
             return;
@@ -107,7 +120,7 @@ export function useJoinClass({ read, send, onJoined, onRefused }) {
             setFound(null);
             setError("");
         },
-        error,
+        error: error || (missingRequest > 0 && isMissing ? CHOOSE_FIRST : ""),
         pending,
         isFinding: preview.pending,
         isJoining: join.pending,
@@ -117,12 +130,14 @@ export function useJoinClass({ read, send, onJoined, onRefused }) {
         linked,
         links: Boolean(linked) || answer.choice === "other",
         outcomes,
+        missingRequest,
         answer,
         answerError,
         chooseSubject: (next) => {
             setAnswer(next);
             setAnswerError("");
             setError("");
+            setMissingRequest(0);
         },
         chooseOutcome: (ownTaskId, outcome) =>
             setEdited({

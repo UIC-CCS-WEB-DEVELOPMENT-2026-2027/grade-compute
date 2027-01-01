@@ -300,6 +300,15 @@ class", with:
     carried over, and the preview says so: "Your score (22) is more than this task's 20, so it
     won't carry over."
   - **Remove:** the task and the student's score are deleted
+
+  A task in a term the class doesn't show (Midterm or Finals, in a class with one grading period)
+  asks instead: "This class has one grading period. Where should this task go?" Nothing is chosen to
+  start with, and the student can't link until each one is answered: "Choose where each task goes
+  first."
+  - **Move it to Whole course:** "It stays your own task, and your score moves with it."
+  - **It's the same as my professor's** task, any that nothing else is paired with: "Your score goes
+    to your professor's task." A score that is too high is dropped, with the warning above.
+  - **Remove it:** "This task and your score for it will be deleted."
 - **Also changes:** the class's rule becomes the professor's, targets carry over, sandbox draft
   scores are cleared, and which kept tasks won't count because the professor's rule doesn't have
   their criterion.
@@ -314,7 +323,7 @@ class", with:
    (`spec/grading-rules.md` §1).
 3. **A kept task** becomes a custom task with its score, under the same criterion id if the
    professor's rule has it. Under a criterion the professor's rule doesn't have, it stays saved but
-   doesn't count.
+   doesn't count. A moved task does the same, in the class's one period.
 4. **Targets** (`desiredFinalGrade`, per term and overall) carry over. **Sandbox plans** carry
    over for the criteria the professor's rule also has; draft scores are dropped, because they
    belonged to the old tasks.
@@ -325,6 +334,12 @@ Nothing is linked without the student's confirmation, and nothing the student ty
 unless they chose Remove, or paired a score that is too high after the preview said so. If the
 tasks of either subject changed since the preview, nothing is saved: "The tasks changed since you
 opened this. Look at the link again."
+
+**Tasks already in a term the class doesn't show.** While the subject is open, Subject Detail shows
+them in both views: "This class has one grading period. These tasks of yours are in terms it doesn't
+show, so they don't count. Where should each one go?" The choices are the same, but a task can only be
+paired with one that has no score of the student's own. **Save** saves every answer together. Until
+then nothing changes.
 
 ## 7. What a professor can't do
 

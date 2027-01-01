@@ -1,12 +1,14 @@
 // What linking the student's own subject to a professor's class does to each
 // of its tasks (spec/roles/professor.md §6).
 import { describe, expect, it } from "vitest";
+import { getClassTerms } from "@/lib/terms.js";
 import {
     getLinkEffects,
     getPairOptions,
     getPairWarning,
     getStartingOutcomes,
     getSuggestedSubject,
+    hasUnanswered,
     toOutcomePayload,
 } from "./linkPreview.js";
 
@@ -33,6 +35,47 @@ const SUBJECT = {
     draftScoresDropped: false,
     tasks: [own(1, { matchId: 91 }), own(2), own(3, { title: "Lab 1", countsIfKept: false })],
 };
+
+// A class with one period shows only the first term (T-JM-147).
+describe("a task in a term the class doesn't show", () => {
+    const terms = getClassTerms("whole-course");
+    const hidden = own(1, { term: "midterm" });
+    const merged = own(2, { term: "midterm", matchId: 93 });
+    const tasks = [hidden, merged, own(3)];
+    const start = getStartingOutcomes({ tasks }, terms);
+
+    it("has no answer to start with, unless it matches", () => {
+        expect(start).toEqual({
+            1: { action: null, taskId: null },
+            2: { action: "pair", taskId: 93 },
+            3: { action: "keep", taskId: null },
+        });
+        expect(getStartingOutcomes({ tasks }, getClassTerms("three-terms"))[1].action).toBe("keep");
+    });
+
+    it("can be any task the class shows that nothing else is paired with", () => {
+        expect(getPairOptions(TASKS, start, hidden, terms).map(({ id }) => id)).toEqual([91, 92]);
+        const paired = { ...start, 3: { action: "pair", taskId: 91 } };
+        expect(getPairOptions(TASKS, paired, hidden, terms).map(({ id }) => id)).toEqual([92]);
+    });
+
+    it("waits until an action, and a task to pair with, are chosen", () => {
+        expect(hasUnanswered(start)).toBe(true);
+        expect(hasUnanswered({ ...start, 1: { action: "pair", taskId: null } })).toBe(true);
+        expect(hasUnanswered({ ...start, 1: { action: "pair", taskId: 91 } })).toBe(false);
+        expect(hasUnanswered({ ...start, 1: { action: "move", taskId: null } })).toBe(false);
+    });
+
+    it("says when a moved task won't count", () => {
+        const lab = own(1, { term: "midterm", title: "Lab 1", countsIfKept: false });
+        const lines = getLinkEffects(
+            "Rule",
+            { ruleFrom: "My rule", draftScoresDropped: false, tasks: [lab] },
+            { 1: { action: "move", taskId: null } },
+        );
+        expect(lines.at(-1)).toBe("Lab 1 won't count: your professor's class has no part for it.");
+    });
+});
 
 describe("getSuggestedSubject", () => {
     it("takes the same code before the same title, and nothing else", () => {

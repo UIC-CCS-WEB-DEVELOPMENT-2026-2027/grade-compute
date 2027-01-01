@@ -25,6 +25,7 @@ import { ChangeRuleDialog } from "@/features/subjects/components/ChangeRuleDialo
 import { CourseGradeCard } from "@/features/subjects/components/CourseGradeCard";
 import { FinalGradeSummary } from "@/features/subjects/components/FinalGradeSummary";
 import { GradeReviewPanel } from "@/features/subjects/components/GradeReviewPanel";
+import { HiddenTasksCard } from "@/features/subjects/components/HiddenTasksCard";
 import { ScoreChangeHistory } from "@/features/subjects/components/ScoreChangeHistory";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import congratulationAudio from "@/assets/congrats-voice.mp3";
@@ -193,6 +194,14 @@ export function SubjectDetail() {
                         <AlertDescription>{closedMessage}</AlertDescription>
                     </Alert>
                 )}
+
+                <HiddenTasksCard
+                    enrolment={enrolment}
+                    terms={terms}
+                    onSaved={setEnrolment}
+                    onRefused={handleRefused}
+                    className="mb-5"
+                />
 
                 {/* The grade summary: the official grade once it's released (F27). */}
                 {isReleased ? (
