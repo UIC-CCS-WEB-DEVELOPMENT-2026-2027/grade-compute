@@ -2061,8 +2061,8 @@ owner makes its decisions during implementation.
 ### T-JM-229 · Docs and QA tasks after the import and export
 
 - State: claimed by June-05 on 2027-01-02, branch Manla_docs-after-import-export
-- Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `defense/`, `proposals/README.md`, `ai-context/`); CHANGELOG.md and `frontend/src/features/changelog/`
-- Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 10. After T-JM-228
+- Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `proposals/` (this work's documents and `README.md`), `ai-context/`); CHANGELOG.md, README.md, `frontend/src/features/changelog/` and the version in `frontend/package.json` and its lock file; `backend/app/Support/Qa/Checkpoints.php` and `backend/tests/Feature/Qa/` (the new tasks' checkpoints)
+- Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 10. After T-JM-228. The defense guide isn't in it: it is updated once everything is merged
 - Done when: the checklist has every new flow, the QA testers have tasks with made-up files for each, What's new has the version, and the QA files pass their own tests
 
 ## redesign
