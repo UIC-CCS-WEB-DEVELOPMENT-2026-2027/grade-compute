@@ -29,7 +29,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-1 · Real "Recent Updates" feed
 
 - State: claimed by June-05 on 2027-01-01, branch Manla_feat-recent-updates
-- Areas: dashboard; updates (a new `frontend/src/features/updates/`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
+- Areas: dashboard; updates (a new `frontend/src/features/updates/`); services (a new `updates.js`); shared (the fake API and its data, `frontend/src/test/api.js` and `apiFixtures.js`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
 - Spec: F2a; SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the Dashboard's "Recent Updates" list shows real data instead of the fixed sample text. What counts as an update is decided with the owner before work starts
 
@@ -47,7 +47,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-2 · Header bell and profile menu
 
 - State: claimed by June-05 on 2027-01-01, branch Manla_feat-recent-updates
-- Areas: layout; updates (a new `frontend/src/features/updates/`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
+- Areas: layout; updates (a new `frontend/src/features/updates/`); services (a new `updates.js`); shared (the fake API and its data, `frontend/src/test/api.js` and `apiFixtures.js`); backend-api (`GET /api/updates`, `POST /api/updates/seen` and their tests); backend-data (LOCK-data: `profiles.updates_seen_at`); SPEC.md, spec/ (LOCK-spec)
 - Spec: SPEC.md §2 (features the UI already points to); AUDIT B13
 - Done when: the header's bell and profile chevron do what the owner decides; today they do nothing
 
@@ -198,7 +198,7 @@ ones in TEAM_WORKFLOW.md §4.
 ### T-JM-214 · The course goal is saved, and a final term updates the target
 
 - State: claimed by June-05 on 2027-01-01, branch Manla_feat-goal-follows-terms
-- Areas: sandbox (`frontend/src/lib/sandbox.js`, `frontend/src/features/sandbox/`); subject-detail (the sandbox page); updates (`frontend/src/features/updates/`); dashboard; services (`enrolments.js`); shared (the fake API in `frontend/src/test/`); backend-api (`PATCH /api/enrolments/{id}`, `PATCH /api/enrolments/{id}/terms/{term}`, `GET /api/updates` and their tests); backend-data (LOCK-data: `enrolments.course_goal`, `term_plans.follows_goal`, `term_plans.goal_change`); tooling (`frontend/e2e/`); docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
+- Areas: sandbox (`frontend/src/lib/sandbox.js`, new `courseGoal.js` and `coursePlanText.js` beside it, `frontend/src/features/sandbox/`); subject-detail (the sandbox page); updates (`frontend/src/features/updates/`); dashboard; services (`enrolments.js`, `updates.js`); layout (`Header.test.jsx`); shared (the fake API in `frontend/src/test/`); backend-api (`PATCH /api/enrolments/{id}`, `PATCH /api/enrolments/{id}/terms/{term}`, `GET /api/updates` and their tests); backend-data (LOCK-data: `enrolments.course_goal`, `term_plans.follows_goal`, `term_plans.goal_change`); tooling (`frontend/e2e/`); docs/BEHAVIOUR_CHECKLIST.md; docs/proposals/; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner request, 2026-12-31, and its text's first approval, 2027-01-01. F2a, F9, `spec/grading-rules.md` §4, `spec/api.md` §5.3 and §5.4, `spec/data-model.md` §5; the second approval comes before it is written (LOCK-spec). `docs/proposals/updates-and-goal-spec.md`, Part B. After T-1 with T-2, on top of its branch
 - Done when:
   - the course goal is saved once the student types it
