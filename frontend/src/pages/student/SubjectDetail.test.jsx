@@ -89,6 +89,7 @@ function withTarget(targetGradeSandbox) {
     return enrolment;
 }
 
+// The page shows the target once it has loaded.
 const targetInput = (term = "Prelim") => screen.findByLabelText(`${term} target grade`);
 const officialGauge = () => screen.getByLabelText(/^Official grade:/);
 const expectedGauge = () => screen.getByLabelText(/^Expected grade:/);

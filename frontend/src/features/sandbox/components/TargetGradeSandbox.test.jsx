@@ -4,10 +4,11 @@
 // show at once and go together in one PATCH .../terms/{term} after a pause.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NETWORK_ERROR, fakeApi } from "@/test/api";
 import { makeApiEnrolments } from "@/test/apiFixtures.js";
 import { setupBrowserTests } from "@/test/browser.js";
+import { FIXED_NOW } from "@/test/fixedDate.js";
 import { useTermPlanSaver } from "../hooks/useTermPlanSaver";
 import { TargetGradeSandbox } from "./TargetGradeSandbox";
 
@@ -312,6 +313,15 @@ describe("when the subject cannot be planned", () => {
 });
 
 describe("saving through the API", () => {
+    // The pause before a save is 600 ms (SAVE_AFTER_MS). The tests move the clock
+    // themselves, so a busy computer can't make them late. The date stays frozen, and
+    // test/setup.js goes back to real timers after each test.
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+        vi.setSystemTime(FIXED_NOW);
+    });
+    const pass = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
+
     it("sends the changes together after a pause, only what changed", async () => {
         const server = renderSandbox();
         fireEvent.change(draftInput("TLA 1"), { target: { value: "7" } });
@@ -320,19 +330,14 @@ describe("saving through the API", () => {
             target: { value: "2" },
         });
         expect(screen.getByText("Saving…")).toBeTruthy();
-        expect(patches(server)).toEqual([]);
 
-        await vi.waitFor(
-            () =>
-                expect(patches(server)).toEqual([
-                    { draftScores: { "TLA-1": "75" }, criteria: { AT: { upcoming: 2 } } },
-                ]),
-            // The pause is 600 ms, then the CSRF cookie and the PATCH.
-            { timeout: 10_000 },
-        );
-        await vi.waitFor(() => expect(screen.queryByText("Saving…")).toBeNull(), {
-            timeout: 10_000,
-        });
+        await pass(599);
+        expect(patches(server)).toEqual([]);
+        await pass(1);
+        expect(patches(server)).toEqual([
+            { draftScores: { "TLA-1": "75" }, criteria: { AT: { upcoming: 2 } } },
+        ]);
+        expect(screen.queryByText("Saving…")).toBeNull();
     });
 
     it("keeps the plan on screen and offers Try again when the API can't be reached", async () => {
@@ -343,20 +348,21 @@ describe("saving through the API", () => {
         });
         fireEvent.change(draftInput("TLA 1"), { target: { value: "75" } });
 
+        await pass(599);
+        expect(patches(server)).toEqual([]);
+        await pass(1);
+        expect(patches(server)).toHaveLength(1);
         expect(
-            await screen.findByText(
+            screen.getByText(
                 "Your plan wasn't saved. CompUGrade can't be reached. Check your connection and try again.",
-                {},
-                { timeout: 10_000 },
             ),
         ).toBeTruthy();
         expect(draftInput("TLA 1").value).toBe("75");
 
         reachable = true;
-        await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-        });
-        await vi.waitFor(() => expect(patches(server)).toHaveLength(2), { timeout: 10_000 });
+        fireEvent.click(screen.getByText("Try again"));
+        await pass(0);
+        expect(patches(server)).toHaveLength(2);
         expect(patches(server)[1]).toEqual({ draftScores: { "TLA-1": "75" } });
         expect(screen.queryByText(/wasn't saved/)).toBeNull();
     });

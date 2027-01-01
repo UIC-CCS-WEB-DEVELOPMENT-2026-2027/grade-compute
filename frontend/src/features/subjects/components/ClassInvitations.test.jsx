@@ -90,7 +90,8 @@ describe("ClassInvitations", () => {
 
         await press("Review");
         expect(await screen.findByText("Lecture rule")).toBeTruthy();
-        expect(document.activeElement.textContent).toBe("Data Structures");
+        // The focus moves once the class is drawn.
+        await waitFor(() => expect(document.activeElement.textContent).toBe("Data Structures"));
         // On the invitation and on its class, explained once.
         expect(screen.getAllByText("Not verified")).toHaveLength(2);
         expect(screen.getAllByText(NOT_CONFIRMED)).toHaveLength(1);

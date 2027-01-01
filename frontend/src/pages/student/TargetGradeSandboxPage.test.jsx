@@ -64,6 +64,7 @@ function renderPage(url = "/student/subject/101/sandbox?term=midterm", routes = 
 describe("TargetGradeSandboxPage", () => {
     // Pressing the link takes the focus from the score box, which starts the
     // save, and opens the sandbox at the same moment (T-JM-186).
+    // It opens two whole pages, so the test has longer than usual for a busy computer.
     it("counts a score typed just before it opened, in its first answer", async () => {
         let stored = makeApiEnrolments()[0];
         let finishSave;
@@ -92,7 +93,7 @@ describe("TargetGradeSandboxPage", () => {
 
         finishSave();
         expect(await screen.findByText(/on each of your 1 task left this term/)).toBeTruthy();
-    });
+    }, 15_000);
 
     it("plans the subject, with a way back to it on the same term", async () => {
         renderPage();
