@@ -370,6 +370,10 @@ end-to-end tests for this section are `frontend/e2e/professor.spec.js`.
 | P48 | Go on: name the rule, Create rule, then Use this rule | "Use … for …?" comes up over the import. Afterwards the class has the rule, the file wasn't chosen again, and the grades match your file. With Keep the class's rule nothing in the class changes |
 | P49 | In a class with official scores, change to another rule that has none of its criteria, then import a file with the same task names | The question warns that the grades of its students will be worked out with the new rule. The import names the tasks that aren't shown, leaves them alone and numbers its own on from them |
 | P50 | Finalize a term, then import a file the class's rule has no place for | No Make a rule from this file; it says "… is finalized, so this class's rule can't be changed. Reopen it first." |
+| P51 | Class record, type a score, then ⋯, Download as Excel | The question which sheets (all terms and the Summary, or only the term shown), "This file has your students' names and grades. Keep it somewhere safe.", and "You have 1 unsaved change. The file has only what is saved." with Save and download, Download without them and Cancel |
+| P52 | Save and download, then open the file in Excel or Google Sheets | The record says "Saved", then "Downloaded … Class Record.xlsx." The file opens with no repair message, with a sheet per term and the Summary, and the grades are the record's. Changing a score in it changes the student's grades, the counts under the students and the Summary |
+| P53 | Import the file, unchanged, into the same class | "Nothing to import: this file matches your class." With a score changed in the file, it asks which of the two to keep |
+| P54 | ⋯, Download as Excel on the Summary sheet, in a class with one period, and in a past semester | On the Summary and with one period it doesn't ask which sheets. In a past semester ⋯ has Download as Excel too, and Import from a file only while a term can be changed |
 
 ## R. Parent (`/parent…`)
 

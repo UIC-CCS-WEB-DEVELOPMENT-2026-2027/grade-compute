@@ -511,9 +511,10 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   with a field that edits its value, and **Changes** for a score with a history (§5); then **⋯**,
   **Keyboard shortcuts** (also Ctrl+/, listing every key in this section) and **Full screen**. The
   **⋯** menu has **Copy**, **Clear**, **Fill down**, **Fill right**, **Select to here** (choose a
-  cell, press it, then choose the block's last cell), **Import from a file** (§12), and where the
-  Number of items row goes (§5). Buttons without words have their name as a tooltip. On a phone the
-  chosen cell and its field take a second line, and **Discard changes** and **Redo** move into **⋯**.
+  cell, press it, then choose the block's last cell), **Import from a file** and **Download as
+  Excel** (§12), and where the Number of items row goes (§5). Buttons without words have their name
+  as a tooltip. On a phone the chosen cell and its field take a second line, and **Discard changes**
+  and **Redo** move into **⋯**.
 - **Hiding the bar** (owner decision, 2026-12-30): **⌃** at the bar's far left hides it, and **⌄**
   at the same spot, now the sheet's top-left corner beside "Student", shows it again; Ctrl+Shift+F
   does both, as in Google Sheets. While the bar is hidden, **Save** shows in that corner whenever
@@ -627,10 +628,9 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 A professor can start from the class record file they already have, and download one laid out the same way
 (owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
 (2026-12-01). Making a rule from a file (T-JM-224), showing where things are (T-JM-230), importing tasks and
-scores (T-JM-225), and making the class's rule during an import (T-JM-226) are `[BUILT]`. `[PLANNED]`, in
-this order:
+scores (T-JM-225), making the class's rule during an import (T-JM-226) and downloading the class record
+(T-JM-227) are `[BUILT]`. `[PLANNED]`, in this order:
 
-- downloading the class record as an Excel file with formulas (T-JM-227)
 - importing attendance (T-JM-228)
 
 ### Reading a file
@@ -790,6 +790,32 @@ after the conflicts: "&lt;n&gt; of &lt;n&gt; Prelim grades match your file.", wi
 differs by 0.1 or more. It is a warning only, and the file's grades are never saved. When empty scores are
 the only cause it says that once: "Your file counts empty scores as 0. This class's rule doesn't." A file
 with no term grades: "This file has no grades to compare."
+
+### Download as Excel — `[BUILT]` (T-JM-227)
+
+**Download as Excel** in the class record's **⋯** menu saves an `.xlsx` file, made in the browser, that
+opens in Excel and Google Sheets. It also works for finalized terms and past semesters.
+
+- **It asks** which sheets: the term shown, or "All terms and the Summary", and says "This file has your
+  students' names and grades. Keep it somewhere safe." The file has no emails or student numbers. With one
+  period there is nothing to choose.
+- **Unsaved changes:** the file has what is saved. With something unsaved: **Save and download**, **Download
+  without them** or **Cancel**.
+- **What is in it:** a sheet per term as the record shows it (§5), with the students by name: the group,
+  task and Number of items rows (above or below, as chosen), the raw scores, the computed columns, and with
+  attendance on, each date with the class's counts, the absences and the status. Under the students are the
+  counts of passed and failed, the pass rate, and each course outcome's attainment (§9). Each criterion's
+  weight is in the Number of items row above its grade. The Summary has each term's grade and the final
+  grade. With a conversion table, a grade scale or descriptors, a "Grade tables" sheet has them.
+- **Grades are formulas,** so changing a score in the file changes the grade, its counts and the Summary.
+  Each cell also holds the grade CompUGrade shows, for viewers that don't calculate. If a rule uses
+  something the formulas don't cover, its grades are plain numbers and the sheet says "These grades are
+  numbers, not formulas. They don't change when you edit a score."
+- **Names and titles are text,** so one that starts with "=" never runs as a formula.
+- **Its name** is "&lt;code&gt; &lt;section&gt; Class Record.xlsx", without characters a file name can't
+  have.
+- **Bringing it back:** the file can be edited and imported again. With nothing edited, the import says
+  "Nothing to import: this file matches your class."
 
 ## 13. Screens
 
