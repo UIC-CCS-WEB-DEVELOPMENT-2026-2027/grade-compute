@@ -27,7 +27,7 @@ import {
 import { RecordFooter } from "@/features/professor/components/RecordFooter";
 import { RecordHeadings } from "@/features/professor/components/RecordHeadings";
 import { RecordRow } from "@/features/professor/components/RecordRow";
-import { useRecordWindow } from "@/features/professor/hooks/useRecordWindow";
+import { useRecordWindow } from "@/hooks/useRecordWindow";
 import { useSheetDrag } from "@/features/professor/hooks/useSheetDrag";
 import {
     FOOTER_ROWS,
@@ -45,7 +45,7 @@ import {
     sameCell,
 } from "@/features/professor/lib/recordGrid";
 import { getColumnWidth } from "@/features/professor/lib/recordStyles";
-import { getColumnSegments, getSegments } from "@/features/professor/lib/recordWindow";
+import { getColumnSegments, getSegments } from "@/lib/recordWindow";
 
 const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 const MOVE_KEYS = new Set([...ARROW_KEYS, "Home", "End", "PageUp", "PageDown", "Tab"]);

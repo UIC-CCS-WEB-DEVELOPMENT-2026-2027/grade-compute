@@ -13,9 +13,9 @@ import { formatList } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";
 import { FILE_MESSAGES, FileProblem } from "@/lib/spreadsheet/fileProblem";
 import { describeApiError } from "@/services/apiErrors";
-import { FileContents } from "./FileContents";
+import { FileContents } from "@/features/class-file/components/FileContents";
 import { RuleDialog } from "./RuleDialog";
-import { SpreadsheetField } from "./SpreadsheetField";
+import { SpreadsheetField } from "@/features/class-file/components/SpreadsheetField";
 
 // The code that reads files, in its own chunk.
 const loadReader = () => import("@/features/grade-rules/lib/readRuleFile");

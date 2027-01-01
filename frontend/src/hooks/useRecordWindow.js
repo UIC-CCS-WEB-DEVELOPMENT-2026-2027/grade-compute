@@ -1,7 +1,7 @@
 // Follows which part of the class record's sheet is in view
 // (lib/recordWindow.js, T-JM-200), as the sheet scrolls and its size changes.
 import { useLayoutEffect, useState } from "react";
-import { getWindow } from "@/features/professor/lib/recordWindow";
+import { getWindow } from "@/lib/recordWindow";
 
 // What is drawn before the sheet has been measured, which happens before it shows.
 const START = { firstRow: 0, lastRow: 23, firstColumn: 1, lastColumn: 17 };
