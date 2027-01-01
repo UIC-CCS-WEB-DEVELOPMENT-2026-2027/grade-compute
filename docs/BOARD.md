@@ -1302,7 +1302,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-204 · Docs and QA tasks after the class record upgrade
 
-- State: claimed by June-05 on 2027-01-01, branch Manla_docs-record-upgrade-steps
+- State: done in PR #403
 - Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `defense/`, `proposals/README.md`)
 - Spec: none. `docs/proposals/class-record-upgrade-plan.md`, Task 7. After T-JM-202, and after T-JM-203 if it is built
 - Done when: every step that names the class record's toolbar, cell bar or View menu says where that is now, and the QA files pass their own tests
