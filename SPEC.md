@@ -564,3 +564,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-01:** `spec/roles/professor.md` §8 and `spec/api.md` §5.3: the link preview uses the class's own term names (T-JM-149, owner approved).
 - **2027-01-01:** F7, `spec/roles/professor.md` §6 and `spec/api.md` §5.3 and §5.4: the student chooses where tasks go in a class with one grading period (T-JM-147, owner approved).
 - **2027-01-01:** `spec/roles/professor.md` §5 and §10, and `spec/api.md` §5.6: a mark changed elsewhere stops the save (T-JM-146, owner approved).
+- **2027-01-02:** §4 (`spec/grading-rules.md`): a grade of exactly a half rounds up, also when the computer holds it as slightly less (T-JM-222, owner approved).
