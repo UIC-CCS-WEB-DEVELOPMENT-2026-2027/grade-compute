@@ -19,6 +19,7 @@ const PREVIEW = {
     semester: "first",
     academicYear: "2026-2027",
     ruleName: "Lecture rule",
+    gradingPeriods: "prelim-midterm-finals",
     tasks: [
         { id: 91, term: "prelim", title: "Quiz 1", criterionName: "Quizzes", maxScore: 20 },
         { id: 92, term: "prelim", title: "Seatwork", criterionName: "Quizzes", maxScore: 20 },
@@ -157,6 +158,38 @@ describe("JoinClassForm", () => {
             ],
         });
     });
+
+    it.each([
+        ["three-terms", "prelim", "Term 1", "Prelim"],
+        ["three-terms", "finals", "Term 3", "Finals"],
+        ["whole-course", "prelim", "Whole course", "Prelim"],
+        ["whole-course", "midterm", "Midterm", "Midterm"],
+        ["prelim-midterm-finals", "midterm", "Midterm", "Midterm"],
+    ])(
+        "names terms as the class does, and the student's own as theirs (%s, %s)",
+        async (gradingPeriods, term, classTerm, ownTerm) => {
+            const inTerm = (task) => ({ ...task, term });
+            const own = { ...OWN, tasks: OWN.tasks.map(inTerm) };
+            renderForm({
+                "GET /classes/join/:code": () => ({
+                    data: {
+                        ...PREVIEW,
+                        gradingPeriods,
+                        tasks: PREVIEW.tasks.map(inTerm),
+                        ownSubjects: [own],
+                    },
+                }),
+            });
+
+            findClass();
+
+            const link = await screen.findByRole("region", { name: /^Link IT102 to/ });
+            expect(
+                within(link).getByText(`→ Prof. Maria Santos's Quiz 1 (${classTerm})`),
+            ).toBeTruthy();
+            expect(within(link).getByLabelText(`Activity · 22/25 (${ownTerm})`)).toBeTruthy();
+        },
+    );
 
     it("suggests a same-title subject, and joins without it when the student says no", async () => {
         const { server, onJoined } = renderForm({

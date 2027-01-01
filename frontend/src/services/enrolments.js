@@ -25,8 +25,8 @@ export async function addSubject(values) {
 
 // GET /api/classes/join/{code}: the professor's class a join code opens
 // (subjectCode, subjectName, professorName, programSection, semester,
-// academicYear, ruleName) with its tasks, and ownSubjects: the student's own
-// subjects this semester, each with the reason it may be the same class
+// academicYear, ruleName, gradingPeriods) with its tasks, and ownSubjects: the
+// student's own subjects this semester, each with the reason it may be the same class
 // ("code", "title" or null) and which of its tasks match (spec/api.md §5.3).
 // 5 a minute (§3).
 export async function previewJoin(code, { signal } = {}) {

@@ -10,7 +10,7 @@ import {
     NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useTeacherWord } from "@/hooks/useTeacherWord";
-import { TERM_LABELS } from "@/lib/terms";
+import { TERM_LABELS, getClassTerms } from "@/lib/terms";
 import { getLinkEffects, getPairOptions, getPairWarning } from "../lib/linkPreview";
 
 function formatScore(task) {
@@ -21,14 +21,15 @@ function Heading({ children }) {
     return <h4 className="m-0 type-small font-semibold text-foreground">{children}</h4>;
 }
 
-function MergedTask({ ownTask, task, professorName }) {
+// termLabel: the class's own name for the task's term (spec/roles/professor.md §8).
+function MergedTask({ ownTask, task, termLabel, professorName }) {
     return (
         <li className="flex flex-col wrap-anywhere">
             <span className="text-foreground">
                 {ownTask.title} · {formatScore(ownTask)}
             </span>
             <span className="text-muted-foreground">
-                → {professorName}&apos;s {task.title} ({TERM_LABELS[task.term]})
+                → {professorName}&apos;s {task.title} ({termLabel})
             </span>
         </li>
     );
@@ -92,6 +93,9 @@ function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
 export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
     const id = useId();
     const teacherWord = useTeacherWord();
+    const terms = getClassTerms(found.gradingPeriods);
+    // A task in a term the class no longer shows keeps its stored name.
+    const nameTerm = (key) => terms.find((term) => term.key === key)?.label ?? TERM_LABELS[key];
     const tasksById = new Map(found.tasks.map((task) => [task.id, task]));
     const merged = ownSubject.tasks.filter((task) => task.matchId !== null);
     const unmatched = ownSubject.tasks.filter((task) => task.matchId === null);
@@ -108,14 +112,18 @@ export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
                 <div className="flex flex-col gap-1.5">
                     <Heading>Merged ({merged.length})</Heading>
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                        {merged.map((ownTask) => (
-                            <MergedTask
-                                key={ownTask.id}
-                                ownTask={ownTask}
-                                task={tasksById.get(ownTask.matchId)}
-                                professorName={found.professorName}
-                            />
-                        ))}
+                        {merged.map((ownTask) => {
+                            const task = tasksById.get(ownTask.matchId);
+                            return (
+                                <MergedTask
+                                    key={ownTask.id}
+                                    ownTask={ownTask}
+                                    task={task}
+                                    termLabel={nameTerm(task.term)}
+                                    professorName={found.professorName}
+                                />
+                            );
+                        })}
                     </ul>
                 </div>
             )}
