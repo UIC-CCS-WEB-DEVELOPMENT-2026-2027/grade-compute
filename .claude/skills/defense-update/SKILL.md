@@ -63,6 +63,8 @@ Arguments: `$ARGUMENTS`
    Covers names gets a new chapter from the template in the README, or joins the chapter it belongs
    to. Add each new chapter to the README's Status table and to "Who owns what" with the Owner cell
    **empty**.
+   Then run `node .claude/skills/defense-update/scripts/check-links.mjs --unlisted`, and add each source file it
+   names to "Your files" of the role and term that defend it, in `role-guide.md`.
 
 3. **Update each stale chapter.** For each one:
    - read the diff: `git diff <sha> origin/main -- <covers>`
@@ -109,7 +111,9 @@ Arguments: `$ARGUMENTS`
      checker names each excerpt that is no longer in its file
    - "Change this line": make each change again on a copy of the code, run the tests it names, and write what
      you saw. Never try one marked "Don't try this one" (it would empty a real database)
-   - "Your files": add new source files, take out deleted ones, and read each changed row against the file
+   - "Your files": add new source files, take out deleted ones, and read each changed row against the file.
+     `node .claude/skills/defense-update/scripts/check-links.mjs --unlisted` names every source file that is
+     in no role's list, or in two
    - "Still missing": compare it with the merged code and the board's States. Take a row out only
      when the work is on `main`, and then add what it does to that role's section
    - the demo script: every step must work on `main`. Run it in a browser against a throwaway SQLite

@@ -3,7 +3,7 @@
 //   node --test .claude/skills/defense-update/scripts/check-links.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { excerptProblem, headingSlugs, isExcerptGap } from "./check-links.mjs";
+import { excerptProblem, fileLists, headingSlugs, isExcerptGap } from "./check-links.mjs";
 
 const SOURCE = `<?php
 class ScoreController
@@ -81,4 +81,49 @@ test("heading anchors are GitHub's: code marks dropped, repeats numbered, code b
             "a-linked-heading",
         ],
     );
+});
+
+const LISTS = [
+    "## 1.3 Lead Backend Developer",
+    "See [api.php](../../backend/routes/api.php).",
+    "| File | What it does |",
+    "| --- | --- |",
+    "| [mentioned.php](../../backend/app/mentioned.php) | Not in a list |",
+    "### 1.3.7 Your files",
+    "| File | What it does | Used by |",
+    "| --- | --- | --- |",
+    "| [A.php](../../backend/app/A.php), [a.blade.php](../../backend/resources/a.blade.php) | Two | [C.php](../../backend/app/C.php) |",
+    "| [migrations/](../../backend/database/migrations/) | A folder |",
+    "### 1.4.1 What to know",
+    "| [B.php](../../backend/app/B.php) | Not in a list |",
+    "### 1.5.7 Your files",
+    "| [A.php](../../backend/app/A.php) | Again |",
+].join("\n");
+
+test("a file is listed when it or its folder is in a Your files table", () => {
+    const { unlisted } = fileLists(LISTS, [
+        "backend/app/A.php",
+        "backend/resources/a.blade.php",
+        "backend/database/migrations/one.php",
+    ]);
+    assert.deepEqual(unlisted, []);
+});
+
+test("a file that is only mentioned elsewhere isn't listed", () => {
+    const { unlisted } = fileLists(LISTS, [
+        "backend/routes/api.php",
+        "backend/app/mentioned.php",
+        "backend/app/B.php",
+        "backend/app/C.php",
+    ]);
+    assert.deepEqual(unlisted, [
+        "backend/routes/api.php",
+        "backend/app/mentioned.php",
+        "backend/app/B.php",
+        "backend/app/C.php",
+    ]);
+});
+
+test("a file in two lists is named", () => {
+    assert.deepEqual(fileLists(LISTS, ["backend/app/A.php"]).twice, ["backend/app/A.php"]);
 });

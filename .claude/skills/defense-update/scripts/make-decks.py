@@ -10,7 +10,8 @@ The decks are artifacts made from the Slides type, private to the owner until sh
 
 Every slide's words come from docs/defense/: when the guide changes, change the slide here, never
 in the deck. The role guide (role-guide.md) gives what each defense asks, who defends what, the demo
-script, "Still missing" and the questions for each role; the chapters give the rest. The slides are
+script, "Still missing", and the walkthroughs, drills and questions for each role; the chapters give the
+rest. The slides are
 text and boxes only, with no pictures, so there is nothing else to keep up to date. The <out> folder
 must be inside the working folder for the publish tool; publish deck.json, deck.css and the cover
 first, then the other slides, and remove the slides that are no longer in deck.json's order.
@@ -24,7 +25,7 @@ OUT = Path(sys.argv[1])
 NOW = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 # The commit on main the guide was last checked against (each chapter's "Last checked against").
-CHECKED = "850689d8"
+CHECKED = "d0605587"
 
 LABEL = {"prelim": "Prelim", "midterm": "Midterm", "final": "Final"}
 PART = {"prelim": 1, "midterm": 2, "final": 3}
@@ -150,9 +151,9 @@ def steps(*items):
     return '<ol class="steps">' + "".join(f"<li>{item}</li>" for item in items) + "</ol>"
 
 
-def quiz(deck, sid, number, question, answers, source, who=None, section=None):
+def quiz(deck, sid, number, question, answers, source, who=None, section=None, kind="SELF-QUIZ"):
     items = "".join(f"<li>{a}</li>" for a in answers)
-    eyebrow = f"SELF-QUIZ · Q{number}" + (f" · {who}" if who else "")
+    eyebrow = f"{kind} · Q{number}" + (f" · {who}" if who else "")
     body = (f'<div class="head"><p class="eyebrow">{eyebrow}</p><h2>{question}</h2>'
             f'<p class="hint">Answer out loud, then click to check.</p></div>'
             f'<ul class="answer fragment">{items}</ul>'
@@ -163,6 +164,28 @@ def quiz(deck, sid, number, question, answers, source, who=None, section=None):
 # ---------------------------------------------------------------------------
 # What each defense asks, who defends what, and its own slides (role-guide.md)
 # ---------------------------------------------------------------------------
+# Each role's code walkthroughs, in the order of its section (x.y.2, x.y.3, ...).
+WALKS = {
+    "prelim": [
+        ("PM", "The student’s addresses<br>api.php", "One call to the API<br>enrolments.js", "A test, read aloud<br>EnrolmentTest.php"),
+        ("Backend", "The API saves a score<br>ScoreController.php", "The Enrolment model<br>Enrolment.php", "From a table to a new row<br>the scores migration, StudentSubjects.php"),
+        ("Frontend", "The Add Subject form<br>useAddSubjectForm.js", "A typed score is saved<br>useScoreSaver.js", "The two data hooks; the grade is a fourth<br>useApiData.js, useApiAction.js"),
+        ("Test", "A Pest test<br>ScoresTest.php", "Two Vitest tests<br>useApiAction.test.jsx, CurrentTermRecords.test.jsx", "A browser test<br>subjects.spec.js"),
+    ],
+    "midterm": [
+        ("PM", "The consent gate<br>EnsureAccountIsUsable.php", "What a student sees<br>gradeStatus.js", "A final term stays final<br>TermGradeStatusTest.php"),
+        ("Backend", "Signing in<br>AuthController.php", "Two layers of access<br>EnsureUserHasRole.php, EnrolmentPolicy.php", "Finalizing a term<br>GradeStatus.php"),
+        ("Frontend", "Who is signed in<br>auth.js", "The guard in front of each page<br>RequireRole.jsx", "Without a mouse or a screen<br>RouteChangeFocus.jsx"),
+        ("Test", "The table of who may do what<br>PolicyMatrixTest.php", "The sign-in gives nothing away<br>AuthTest.php", "The guard in React<br>RequireRole.test.jsx"),
+    ],
+    "final": [
+        ("PM", "The plan for the server<br>render.yaml", "The front door<br>vercel.json", "The checks on GitHub<br>ci.yml"),
+        ("Backend", "The API starts<br>start.sh", "Two people save at once<br>OfficialScores.php", "The weekly email<br>WeeklyEmail.php"),
+        ("Frontend", "A page that comes later<br>App.jsx", "An Excel file is read<br>openFile.js, zip.js, repeatedRows.js", "Two views of one app<br>StudentView.jsx"),
+        ("Test", "A whole app for the tests<br>playwright.config.js", "Files nobody has seen<br>findClassRecord.layouts.test.js", "The test site’s tools stay out<br>EnsureQaTester.php"),
+    ],
+}
+
 ASKS = {
     "prelim": "The app works locally, end to end: React creates, reads, updates and deletes real rows in MySQL through our own Laravel API.",
     "midterm": "Only the right people get in, and everyone can use it: Audit 2 and the API security exam.",
@@ -202,7 +225,7 @@ MISSING = {
         ("PM", "The AT2 report (Week 11)", "Security and accessibility exist as documents; speed and usability must be added."),
         ("Backend", "Cache::remember (Week 10)", "The browser caches reads for 30 seconds; the API doesn’t cache yet."),
         ("Backend, Frontend", "Pagination (Weeks 10–11)", "Every list is limited to one user’s data; score changes would be first."),
-        ("Frontend, Test", "A new accessibility audit (Week 9)", "The audit is from before the redesign and the professor and parent screens."),
+        ("Frontend", "What the accessibility audit of 2027-01-02 found", "We know each one, and each has a task. The biggest: the class record shows no student at 200% zoom."),
         ("Frontend", "A title for each page (WCAG 2.4.2)", "Known: every page is titled “CompUGrade”."),
     ],
     "final": [
@@ -210,7 +233,7 @@ MISSING = {
         ("PM, Test", "Testing by another team (Weeks 15–16)", "Not done yet, or give the real results."),
         ("PM", "The posts, the video and the AT3 deck", "Not made yet."),
         ("PM", "The README and the AI log, final version", "Both exist; they are updated once more at the end."),
-        ("Test", "The smoke test, recorded on the live site", "The steps are in the role guide, 3.5."),
+        ("Test", "The smoke test, recorded on the live site", "The steps are in the role guide, 3.5.1."),
         ("Backend", "Alerts when the live API fails", "Errors are logged; nobody is told."),
         ("PM", "Our own copy of the live database, and a restore", "The plan is written. Until then there is only TiDB’s copy, kept for one day."),
     ],
@@ -248,6 +271,9 @@ def specific_intro(deck):
     deck.add("who", head(f"THE {deck.label.upper()}", "Who defends what", "Everyone knows the whole story. Each role knows its own part without notes.") +
              grid(4, *(card(name, text, color) for (name, text), color in zip(WHO[k], ["amber", "green", "blue", "rust"]))),
              notes=f"One person per role. Each role’s section: docs/defense/role-guide.md, {PART[k]}.2 to {PART[k]}.5. A Support member studies “Everyone” and the section of the Lead they help.")
+    deck.add("walks", head(f"THE {deck.label.upper()}", "Your walkthroughs", "Real code, explained line by line. Open the file, cover the explanation, and explain it yourself.") +
+             table([["Role", "First", "Second", "Third"], *WALKS[k]], ["13%", "29%", "29%", "29%"]),
+             notes=f"Each one is in docs/defense/role-guide.md, {PART[k]}.2 to {PART[k]}.5, and ends with one sentence to say in one breath.")
     if k == "prelim":
         deck.add("crud", head("THE PRELIM", "CRUD, from the screen to the controller") +
                  table([["", "A user does", "Request", "Screen", "Controller"],
@@ -257,7 +283,7 @@ def specific_intro(deck):
                         ["Delete", "Removes a subject", "DELETE …/{id} · 204", "RemoveSubjectDialog.jsx", "EnrolmentController destroy"]],
                        ["10%", "18%", "26%", "22%", "24%"]) +
                  '<p class="lead">Grade rules do all four as well: useRuleEditor.js in React, RuleController in Laravel.</p>',
-                 notes="Links for each row: docs/defense/role-guide.md, 1.1, The four words of CRUD.")
+                 notes="Links for each row: docs/defense/role-guide.md, 1.1.3.")
     if k == "final":
         deck.add("deploy", head("THE FINAL", "From a merge to the live site") +
                  flow(card("Pull request", "The only way into main."),
@@ -282,7 +308,7 @@ def specific_outro(deck):
                        "Target grade sandbox, target 90: 80.4% needed on each remaining task.",
                        "Grade Rules: duplicate the built-in rule, change the copy, delete it.",
                        "Remove DEMO101. <b>Delete</b>: 204.") +
-                 '<p class="small">Don’t demo with IT101: its semester has ended, so the student can only read it.</p>',
+                 '<p class="small">IT101 works too, but only on your computer. On the live site its semester has ended, so Ysa can only read it there.</p>',
                  section=section,
                  notes="The full script, with what to press and what each step shows: docs/defense/role-guide.md 1.6. Empty your local database first: php artisan migrate:fresh --seed.")
     elif k == "midterm":
@@ -311,7 +337,7 @@ def specific_outro(deck):
                        "Six wrong sign-ins with a made-up email: a limit.",
                        "Move through a page with the keyboard only.") +
                  '<p class="small">Two windows, one of them private, so two people can be signed in at once.</p>',
-                 notes="The full script: docs/defense/role-guide.md 2.6. The two Console lines are in 2.5.")
+                 notes="The full script: docs/defense/role-guide.md 2.6. The two Console lines are in 2.5.1.")
     else:
         deck.add("demo", head("THE FINAL", "Demo script, on the live site") +
                  steps("Open grade-compute.vercel.app a few minutes early, so the API is awake.",
@@ -379,6 +405,60 @@ ROLE_QUIZ = {
          ["Don’t just run it again. Look at the trace Playwright kept",
           "The usual causes: a fixed wait, shared data, a date, or a busy computer",
           "Our Vitest tests freeze the date for that reason"], "role-guide.md 3.5"),
+    ],
+}
+
+# One "Change this line" drill for each role. Each was really made on a copy, and the tests were run.
+DRILLS = {
+    "prelim": [
+        ("PM", "In enrolments.js, remove notifyDataChanged() from addSubject. What happens?",
+         ["The subject is saved, but the list on the page doesn’t show it",
+          "No unit or component test notices. The browser test does, after waiting 10 seconds",
+          "A good answer to “why do you need three kinds of test?”"], "role-guide.md 1.2.5"),
+        ("BACKEND", "In UpdateScoreRequest, delete Gate::authorize(…). What breaks?",
+         ["A student can write a score into a classmate’s enrolment by changing the number in the address",
+          "That is broken access control, number 1 on the OWASP list. The role check doesn’t help: both are students",
+          "One test fails: “answers 404 for a task that isn’t this enrolment’s, and for someone else’s enrolment”"], "role-guide.md 1.3.5"),
+        ("FRONTEND", "In grades.js, change weightedTotal / totalWeight to weightedTotal. What breaks?",
+         ["Every grade before the last exam is too low: AT 90 alone would show 44.1",
+          "With every criterion scored the weights add up to 1, so the mistake hides at the end of the term",
+          "21 tests in grades.test.js fail"], "role-guide.md 1.4.6"),
+        ("TEST", "Someone deletes the two database lines in phpunit.xml. What happens? Don’t try it.",
+         ["The tests would use the database in .env: our own MySQL",
+          "RefreshDatabase runs migrate:fresh first, which drops every table. Your data would be gone",
+          "So these lines are a safety lock. Nobody changes them without asking"], "role-guide.md 1.5.5"),
+    ],
+    "midterm": [
+        ("PM", "In EnsureAccountIsUsable, delete the consent check. What happens?",
+         ["An account nobody agreed for can read and save everything through the API",
+          "Six tests fail, all in PrivacyConsentTest",
+          "React would still show only the consent screen: the screen is for people, the check is for everyone else"], "role-guide.md 2.2.5"),
+        ("BACKEND", "In GradeStatus, delete lockForUpdate(). What breaks?",
+         ["No test fails: our tests use SQLite, which ignores that lock, and send one request at a time",
+          "On the live database, a score saved at the same moment could slip into a term that was just finalized",
+          "The security review sent requests in parallel to a copy with the real kind of database: one winner each time"], "role-guide.md 2.3.5"),
+        ("FRONTEND", "In RequireRole, delete the line with roles.includes. What breaks?",
+         ["A student can open /professor/classes and sees the page, empty, with an error: the API still answers 403",
+          "Five tests fail. One is “sends a student away from another role’s page to their own”"], "role-guide.md 2.4.5"),
+        ("TEST", "The app forgets to check the role on an address. Which test notices?",
+         ["24 Pest tests, in 14 files. The first is in AccessTest",
+          "No Vitest test: they use a pretend API"], "role-guide.md 2.5.5"),
+    ],
+    "final": [
+        ("PM", "In App.jsx, load one page without lazy(). What breaks?",
+         ["The app works and every test passes",
+          "The step “Performance budget” goes red: 916 kB for the first page, and 680 are allowed",
+          "The page brought the chart library with it. That is why this check exists"], "role-guide.md 3.2.5"),
+        ("BACKEND", "Make isStale always answer false. What breaks?",
+         ["The last one to save wins, in silence. A correction from the other tab is gone",
+          "12 tests fail. One is “saves nothing when a task or a score was saved elsewhere, and answers both as they are now”"], "role-guide.md 3.3.5"),
+        ("FRONTEND", "When a class file is read, match a close name by itself. What breaks?",
+         ["“Dela Cruz, Ana” gets the scores of “Dela Cruz, Anna”",
+          "It looks helpful until it is wrong, and then nobody notices",
+          "11 tests fail. One is “a close name is suggested, never matched by itself”"], "role-guide.md 3.4.5"),
+        ("TEST", "Let QA run in production. Which test notices?",
+         ["12 tests, in six files: the routes, each command and the seeder",
+          "Each asks in its own way, so one forgotten check is still found"], "role-guide.md 3.5.5"),
     ],
 }
 
@@ -595,12 +675,17 @@ def build(key):
     for number, (who, question, answers, source) in enumerate(ROLE_QUIZ[key], start=len(common) + 1):
         quiz(d, f"quiz-{number}", number, question, answers, source, who,
              section="One question for each role" if number == len(common) + 1 else None)
+    asked = len(common) + len(ROLE_QUIZ[key])
+    for number, (who, question, answers, source) in enumerate(DRILLS[key], start=asked + 1):
+        quiz(d, f"quiz-{number}", number, question, answers, source, who, kind="CHANGE THIS LINE",
+             section="Change this line: what breaks?" if number == asked + 1 else None)
     d.add("check", head("BEFORE THE DEFENSE", "Self-check, without notes") +
           '<ul class="list">'
           "<li>Draw the three tiers and name the folder for each.</li>"
           "<li>Give the save-a-score trace, with every status code that could stop it.</li>"
           "<li>Compute the seed student’s expected Prelim grade after the 45 (76.5%).</li>"
           "<li>Answer every question in your role’s section, in every part so far.</li>"
+          "<li>Explain your role’s walkthroughs with the code open and the explanation covered.</li>"
           "<li>Explain one decision in each chapter you own, and its reason.</li>"
           "<li>Say what is still missing for your role, and what we would do.</li>"
           "</ul>"

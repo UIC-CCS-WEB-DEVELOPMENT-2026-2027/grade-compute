@@ -262,6 +262,7 @@ h2 { font-size: 16pt; margin: 16pt 0 6pt; color: #1e3a8a; break-after: avoid; }
 h3 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid; }
 h4 { break-after: avoid; }
 p, li { orphans: 3; widows: 3; }
+p:has(+ pre), p:has(+ table), p:has(+ ul), p:has(+ ol), p:has(+ p > img) { break-after: avoid; }
 a { color: #1d4ed8; text-decoration: none; }
 code { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: #f3f4f6;
        padding: 0 2pt; border-radius: 2pt; overflow-wrap: anywhere; }

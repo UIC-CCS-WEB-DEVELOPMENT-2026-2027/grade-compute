@@ -49,17 +49,16 @@ before each defense (Trigger B).
 - **The PDF** has a cover, the contents, the role guide up to that term, then every chapter with its
   diagrams. The questions are numbered, with the answers at the chapter's end, and every code link opens
   the file on GitHub. It prints well.
-- **The deck** has what that defense asks and who defends what, the architecture, the main trace, the request
-  checks, the worked grade maths, the demo script, what is still missing, and quiz slides whose answer
-  appears on a click. It downloads as PowerPoint or PDF. The decks start private to the owner, who shares
+- **The deck** has what that defense asks and who defends what, each role's walkthroughs, the architecture, the
+  main trace, the request checks, the worked grade maths, the demo script, what is still missing, and quiz
+  slides and "change this line" drills whose answer appears on a click. It downloads as PowerPoint or PDF. The decks start private to the owner, who shares
   them with the team.
 
 ## Status
 
 > **Every chapter was checked on 2027-01-02.** Some say `850689d8` and some `d0605587`: between those two, only
-> the demo data, its tests and documents changed. The role guide's prelim and midterm parts have the
-> walkthroughs, drills and file lists; the final gets its own in T-JM-245, and the PDFs and slides are made
-> again after that.
+> the demo data, its tests and documents changed. All three parts of the role guide have the walkthroughs,
+> drills and file lists, and the PDFs and slides were made from them the same day.
 
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |
