@@ -66,7 +66,8 @@ copy wrongly.
 Paste the files into the repo, then:
 
 1. `npm run format`
-2. `npm run lint`, `npm run format:check`, `npm run build`, `npm test`. All must pass.
+2. `npm run lint`, `npm run format:check`, `npm run build`, `npm test`. All must pass. If the task
+   also changed `backend/`, run `vendor/bin/pint --test` and `vendor/bin/pest` there too.
 3. Read the model's **Assumptions**, **Rule exceptions** and **Needs** lists. Check each assumption
    against the real code.
 4. Search the changed files for what lint can't catch yet (drop an item here once the lint rules
@@ -74,7 +75,7 @@ Paste the files into the repo, then:
    - `#`, `rgb(`, `hsl(`, `-[` inside `className` strings (R9, R10)
    - `text-xs`, `text-sm`, `text-lg`, `font-bold`, `leading-` without a `type-*` role (R11)
    - `<button`, `<input`, `<select`, `<dialog`, `role="dialog"` written by hand (R16)
-   - `localStorage` outside `frontend/src/services/` (R4)
+   - `localStorage` used for anything but a display choice (R4)
    - `export default` (R1), `../` imports (§3)
    - maths on scores or grades inside a `.jsx` file (R3)
    - changed user-facing text (R22)

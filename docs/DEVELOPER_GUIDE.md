@@ -16,7 +16,7 @@ you which file answers which question, and how the pieces fit.
 | `docs/AI_WORKFLOW.md` | Which kind of AI tool you have, and the workflow for each kind | Before you use any AI tool (§4) |
 | `docs/AGENT_GUIDE.md` | How to use an AI agent that can see the repo (Claude Code, Codex, Cursor, …) | Before you use one (§4.1) |
 | `docs/ai-context/` | How to get usable code from a chat AI that can't see the repo | Before you use one (§4.2) |
-| `docs/AUDIT.md` | Known bugs (§12) and why things are the way they are | When something looks wrong |
+| `docs/AUDIT.md` | The app as it was on 2026-11-11, before the clean-up and the back end, and why some things are the way they are. Bugs are tasks on the board now | When an older comment or decision names it |
 
 ## 2. Setting up
 
@@ -239,7 +239,6 @@ The full list is in `AGENTS.md` §5–7. These are the ones broken most often:
 | Conflict in `frontend/package-lock.json` | Don't edit it by hand. Take `main`'s copy, run `npm install` in `frontend/`, commit the result (`TEAM_WORKFLOW.md` §5) |
 | Lint or format check fails | Run `npm run format` first, then read the lint message. It usually names the rule |
 | The AI's code doesn't fit the project | Check you pasted the whole context pack. Then reply with the rule number it broke and ask for the full file again |
-| On my phone, Settings says "Could not verify your current password" or "Could not create a verification code" | Not a bug. The password and verification features use browser features (`crypto.subtle`, `crypto.randomUUID`) that only work on HTTPS or `localhost`. Opening the dev server by its network address (`http://192.168.x.x:5173`) is plain HTTP, so they fail there. Test them on `localhost` or on the deployed site (HTTPS) |
 | Two tasks need the same file | Talk to each other. Usually one person lands a small PR first, and the other builds on it |
 | A task is bigger than it looked | Split it: add new tasks to the board, finish the first part, and release or narrow your claim |
 | I can't finish my task | Set its State back to `todo` on `board` (`chore(board): release T-6`) so someone else can take it |
@@ -249,7 +248,7 @@ The full list is in `AGENTS.md` §5–7. These are the ones broken most often:
 | Word | Meaning |
 | --- | --- |
 | **Area** | A group of folders that belongs to one feature (`TEAM_WORKFLOW.md` §4). Tasks in different areas can run side by side |
-| **Claim** | Marking a task as yours on the board, by pushing a one-line change to `main` |
+| **Claim** | Marking a task as yours on the board, by pushing a one-line change to the `board` branch |
 | **Lock** | A claim on a shared file that only one person may change at a time (data shape, dependencies, SPEC) |
 | **Token** | A named design value in `frontend/src/index.css` (a colour, size or shadow) that components use instead of raw values |
 | **Text role** | One of the `type-*` classes that set font, size and line height together |

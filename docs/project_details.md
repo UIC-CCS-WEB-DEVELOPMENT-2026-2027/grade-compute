@@ -1,5 +1,9 @@
 # CompUGrade
 
+> **This is the project's first description, as it stood on 2026-11-11**, before the clean-up, the
+> Laravel API and the professor and parent workspaces. It is kept for the record. For what the app is
+> and does today, read [`SPEC.md`](../SPEC.md).
+
 **Demystifying Academic Progress through Transparent Grade Tracking**
 
 ## Project Overview

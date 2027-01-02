@@ -11,8 +11,8 @@ file access) produce code that fits CompUGrade's standards.
 
 ## 1. Status
 
-Ready to use. The placeholders were resolved on 2026-11-13, after the clean-up and its follow-ups,
-and every fact in the pack was re-checked against the code then. Re-check R23 when the branding
+Ready to use. The placeholders were resolved on 2026-11-13, after the clean-up and its follow-ups.
+Every fact in the pack was last re-checked against the code on 2027-01-02 (T-JM-232). Re-check R23 when the branding
 branch is merged.
 
 ## 2. Keeping it accurate

@@ -1,5 +1,9 @@
 # CompUGrade — Phase 0 Audit
 
+> **This is the app as it was on 2026-11-11**, before the clean-up, the Laravel API and the professor
+> and parent workspaces. It is kept because the spec, `AGENTS.md` and comments in the code cite it. For
+> the app today, read `SPEC.md`; bugs are tasks on the board.
+
 - **Branch:** `refactor/cleanup`
 - **Base commit:** `7c3178a`
 - **Date:** 2026-11-11

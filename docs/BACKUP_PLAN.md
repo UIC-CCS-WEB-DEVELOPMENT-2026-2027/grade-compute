@@ -96,7 +96,8 @@ A copy that has never been restored isn't known to work. Once, as soon as possib
 ## 6. Related
 
 - **A breach procedure** (privacy review PR9, recommended as `docs/BREACH_PROCEDURE.md`, "written
-  with T-JM-26") is a separate decision: PR9 has no answer or task yet. A lost or leaked backup
+  with T-JM-26") was never written (checked 2027-01-02), and it is a separate decision: PR9 has no
+  answer or task yet. A lost or leaked backup
   copy would be a breach, which is one more reason for BK4.
 - **TiDB Cloud's own limits change over time.** The figures in §2 are from the TiDB docs on
   2026-11-30; check them in the console before relying on them.

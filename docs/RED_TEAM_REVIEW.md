@@ -7,6 +7,10 @@ as T-JM-44 asks.
 **Updated on 2026-12-26**, after the fixes were merged and live (PRs #333 to #356). The findings
 below are worded as they were found; the "Status" column says what happened to each.
 
+**Updated on 2027-01-02:** emails are confirmed now. Everything built after 2026-12-26 came after
+this test and wasn't part of it: confirming an email, resetting a password, consent, the parents'
+weekly emails, and the Excel import and download.
+
 **This file leaves out how to reproduce the findings**, because the repository is public. The full
 report, with steps and evidence, and the test plan are kept privately by the owner.
 
@@ -21,7 +25,8 @@ report, with steps and evidence, and the test plan are kept privately by the own
   missed or rated lower, and indirect ways around some of the results above: a professor could work
   out a student's own score, and some saves made at the same moment could collide. Those are fixed
   too ("Later reviews", below).
-- **The main known limit is that emails aren't confirmed.** T-JM-177 covers it.
+- **The main known limit was that emails weren't confirmed.** They are since 2026-12-30 (T-JM-177,
+  PR #368).
 - No attack ran against production or its data. During the test, the live and QA sites got 9
   read-only requests, to check their headers and that signed-out requests are refused.
 
@@ -126,7 +131,7 @@ test.
 
 | What | Risk | Plan |
 | --- | --- | --- |
-| Emails aren't confirmed, so someone can register with an address that isn't theirs | Medium | T-JM-177, when the owner starts it |
+| Emails aren't confirmed, so someone can register with an address that isn't theirs | Medium | Done on 2026-12-30: T-JM-177 (PR #368) |
 | RT-5: two students can enter the same student number | Low | None yet. Unique numbers need a migration and an owner decision |
 | RT-17: the API's own answers have no CSP or Permissions-Policy | Info | None needed: the hosted API refuses requests that don't come through Vercel, and it serves no pages |
 | Anyone can register as a professor | Accepted by the owner | They show as "Not verified" until they enter the professor code, and a student must accept their invitation |
@@ -173,5 +178,6 @@ Results of this run on the tested version, `c1ce39e`, as above.
 - GitHub's security settings are on since 2026-12-26: secret scanning, push protection, Dependabot
   alerts and security updates, and private vulnerability reporting. There were no open alerts that
   day.
-- T-JM-177 (confirming emails) is the next security task.
-- Test again after T-JM-177, or before the next big milestone.
+- T-JM-177 (confirming emails) is done since 2026-12-30.
+- Test again before the next big milestone: the features listed at the top of this file haven't been
+  tested this way. T-JM-107 on the board is the course's security audit.

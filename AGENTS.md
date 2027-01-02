@@ -68,17 +68,17 @@ Filled in from the Phase 0 audit. Keep this section accurate; it is the first th
 | Build | `npm run build` (Vite, output in `frontend/dist/`). CI then checks the performance budget with `node scripts/check-bundle-size.mjs` (`docs/LOAD_PERFORMANCE.md` §5) |
 | Lint | `npm run lint` (ESLint 10 flat config, `frontend/eslint.config.js`). Passes since Phase 2. Ignores `dist` and the tooling folders |
 | Format | `npm run format` / `npm run format:check` (Prettier 3, `frontend/.prettierrc.json`: 4 spaces, double quotes, 100 columns). Markdown files are not formatted. Back end: `vendor/bin/pint` / `vendor/bin/pint --test` (Laravel Pint, its default Laravel preset) |
-| Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit, component and characterization tests next to the code (`*.test.js(x)`; 155 files, 2253 tests on 2027-01-01); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 4 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets, at the same frozen date from `backend/tests/TestCase.php`; 1978 tests on 2027-01-01). End-to-end: `npx playwright test` in `frontend/` (Playwright Test, `frontend/e2e/`, `frontend/playwright.config.js`): the built app in Chromium against an API it starts on port 8099, with its own SQLite database, `backend/database/e2e.sqlite` (git ignores it), made again with the seed data before each run, so the developer's database is never read or written; the tests register their own students and only read the seed data; the demo roster's test makes the demo class again first (`php artisan app:demo-roster --fresh`) (51 tests on 2027-01-01, 3 of them the setup) |
+| Test | `npm test` (Vitest 5, React Testing Library, jsdom). Unit, component and characterization tests next to the code (`*.test.js(x)`; 189 files, 2791 tests on 2027-01-02); helpers in `frontend/src/test/`. The date is frozen at 2026-11-11. Back end: `vendor/bin/pest` (Pest 4 with its Laravel plugin; tests in `backend/tests/`, on the in-memory SQLite database `backend/phpunit.xml` sets, at the same frozen date from `backend/tests/TestCase.php`; 1985 tests on 2027-01-02). End-to-end: `npx playwright test` in `frontend/` (Playwright Test, `frontend/e2e/`, `frontend/playwright.config.js`): the built app in Chromium against an API it starts on port 8099, with its own SQLite database, `backend/database/e2e.sqlite` (git ignores it), made again with the seed data before each run, so the developer's database is never read or written; the tests register their own students and only read the seed data; the demo roster's test makes the demo class again first (`php artisan app:demo-roster --fresh`) (58 tests on 2027-01-02, 3 of them the setup) |
 | Screenshots | `npm run screenshots [outDir]` (Playwright, `frontend/scripts/screenshots.mjs`; 34 screens at 375, 768, 1024 and 1440, signed in as each seed account (student, also in Simple view, professor, parent) through the running API: `php artisan migrate:fresh --seed` and `php artisan serve` in `backend/` first; `outDir` is relative to the repository root, default `docs/screenshots/`, which git ignores). The clean-up's shots are in `docs/archive/baseline/` (before) and `docs/archive/after/` (after); manual flows in `docs/BEHAVIOUR_CHECKLIST.md` |
-| Router | react-router-dom 7, a data router: `createBrowserRouter` from the route elements (`createRoutesFromElements`), under one layout route, with `<RouterProvider>` in `frontend/src/app/App.jsx` (T-JM-95, so screens can use `useBlocker`). Tests that render a screen using it need `createMemoryRouter`, not `<MemoryRouter>`. `frontend/src/app/RequireStudent.jsx` guards every route except `/` |
+| Router | react-router-dom 7, a data router: `createBrowserRouter` from the route elements (`createRoutesFromElements`), under one layout route, with `<RouterProvider>` in `frontend/src/app/App.jsx` (T-JM-95, so screens can use `useBlocker`). Tests that render a screen using it need `createMemoryRouter`, not `<MemoryRouter>`. `frontend/src/app/RequireRole.jsx` guards the signed-in routes, each for its roles (`RequireStudent.jsx` is the same guard for students only); `/`, `/reset-password`, `/changelog`, `/link`, `/privacy`, `/consent` and `/stop-emails` are open to everyone |
 | State management | React local state per component. Screens read the API with `useApiData` (`frontend/src/hooks/useApiData.js`) and write with `useApiAction`; reads are shared between open screens and reused briefly (`frontend/src/services/apiCache.js`), and re-read after any write (`notifyDataChanged`). The signed-in user is a `useSyncExternalStore` store (`frontend/src/services/auth.js`, `useSession`), as is the sidebar's minimised state (`frontend/src/hooks/useSidebarState.js`). No state library |
-| Data storage / backend | The Laravel API in `backend/` (Laravel 13, Sanctum 4, MySQL 8 database `webdev2` on Laragon) stores every account and record; the app calls it through one Axios instance (`frontend/src/services/api.js`) and the files beside it, with error wording from `frontend/src/services/apiErrors.js` (`spec/api.md`). Grade computation still lives in `frontend/src/lib/`. `localStorage` holds only per-browser display choices (the sidebar's minimised state, the rule-card thumbnail, and a copy of the account's display choices, so the first screen draws right); the tab's `sessionStorage` keeps fresh API answers for a reload. The tests' seed data is `frontend/src/test/seedDb.json`, and they fake the API with `frontend/src/test/api.js` |
+| Data storage / backend | The Laravel API in `backend/` (Laravel 13, Sanctum 4, MySQL 8 database `webdev2` on Laragon) stores every account and record; the app calls it through one Axios instance (`frontend/src/services/api.js`) and the files beside it, with error wording from `frontend/src/services/apiErrors.js` (`spec/api.md`). Grade computation still lives in `frontend/src/lib/`. `localStorage` holds only per-browser display choices (the sidebar's minimised state, the rule-card thumbnail, the class record's column widths and view, and a copy of the account's display choices, so the first screen draws right); the tab's `sessionStorage` keeps fresh API answers for a reload, and a parent's link code while they sign in. The tests' seed data is `frontend/src/test/seedDb.json`, and they fake the API with `frontend/src/test/api.js` |
 | CI | `.github/workflows/ci.yml`: a front-end job (`npm audit --audit-level=high`, lint, format check, build, tests) and a back-end job on PHP 8.6 (`composer audit --ignore-severity=low --ignore-severity=medium`, `pint --test`, Pest). Both audits fail only for High and Critical advisories (and Composer's for one with no severity). `.github/dependabot.yml` checks npm, Composer and GitHub Actions weekly; an end-to-end job runs the Playwright tests against the API on a fresh SQLite database with its seed data |
 | Hosting | The React app on Vercel (`https://grade-compute.vercel.app`, Root Directory `frontend`; `frontend/vercel.json`: only `main` deploys, `/api/*` and `/sanctum/*` are rewritten to the API, security headers). The API on Render in Docker (`render.yaml` Blueprint, `backend/Dockerfile`, `backend/docker/start.sh`: optimize, migrate, seed once, prune, the parents' weekly emails in the background, then Apache), Singapore, as `compugrade-api`, with TiDB Cloud (`compugrade`, TLS). Secrets live only in Render's settings. The QA test site is set up the same way: the API from `render.qa.yaml` (`compugrade-qa-api`, `APP_ENV=staging`, database `compugrade_qa`), the front end from `qa-site/` (`https://grade-compute-qa-site.vercel.app`), steps in `docs/qa/SETUP.md` |
 | Tailwind version | Tailwind CSS v4 (`@tailwindcss/vite`), with its preflight reset on. shadcn/ui on Base UI (`frontend/components.json`, style `base-nova`, JavaScript), components in `frontend/src/components/ui/`; `cn()` comes from `frontend/src/lib/utils.js` |
 | Global stylesheet | `frontend/src/index.css`, the only stylesheet: design tokens, the `type-*` text roles, the `tap:` touch variant and the control sizes (44px below `lg` or on touch screens). The 19 per-component and per-page CSS files found in Phase 0 were merged into it and deleted |
 
-**Approved dependencies:** Tailwind CSS, shadcn/ui and the packages its CLI installs, ESLint, Prettier, Vitest with React Testing Library (plus `@testing-library/dom` and `jsdom`, approved at Gate 2), Playwright (dev only, for screenshots) and Playwright Test (`@playwright/test`, dev only, for the end-to-end tests; owner decision, 2026-11-30), Axios (owner decision, 2026-11-27, for calling the back-end API; installed by the first task that uses it), `qrcode.react` (owner decision, 2026-12-30, for the QR code of a student's link for a parent). Back end (owner decision, 2026-11-28, `docs/archive/LARAVEL_PLAN.md` §1.7): Laravel 13 (12 until T-JM-154; owner decision, 2026-12-25) and the packages `composer create-project` installs, Sanctum (through `php artisan install:api`), Pest with its Laravel plugin, and Pint; `resend/resend-php` (owner decision, 2026-12-30, for sending emails). Anything else needs the owner's approval first.
+**Approved dependencies:** Tailwind CSS, shadcn/ui and the packages its CLI installs, ESLint, Prettier, Vitest with React Testing Library (plus `@testing-library/dom` and `jsdom`, approved at Gate 2), Playwright Test (`@playwright/test`, dev only, for the end-to-end tests; owner decision, 2026-11-30; the screenshots and the speed check use its Chromium too, so there is no separate `playwright` package since T-JM-213), Axios (owner decision, 2026-11-27, for calling the back-end API; installed by the first task that uses it), `qrcode.react` (owner decision, 2026-12-30, for the QR code of a student's link for a parent). Back end (owner decision, 2026-11-28, `docs/archive/LARAVEL_PLAN.md` §1.7): Laravel 13 (12 until T-JM-154; owner decision, 2026-12-25) and the packages `composer create-project` installs, Sanctum (through `php artisan install:api`), Pest with its Laravel plugin, and Pint; `resend/resend-php` (owner decision, 2026-12-30, for sending emails). Anything else needs the owner's approval first.
 
 ## 5. File structure
 
@@ -89,7 +89,8 @@ frontend/         The React app. Run npm and npx commands here
   index.html, package.json, package-lock.json, vite.config.js, eslint.config.js,
   .prettierrc.json, .prettierignore, jsconfig.json, components.json, vercel.json
   public/         Static files served as-is (favicon)
-  scripts/        Node scripts (screenshots, the bundle-size check)
+  scripts/        Node scripts (screenshots, the bundle-size check, the class
+                  record's speed)
   e2e/            End-to-end tests (Playwright Test)
   src/
     app/            App shell, router, providers (App.jsx, main.jsx, RequireRole,
@@ -114,7 +115,11 @@ frontend/         The React app. Run npm and npx commands here
       help/           the Help page's questions and answers (F30)
       privacy/        the Privacy Notice, the consent forms and screens (F31)
       professor/      classes, rosters, the class record, final grades; import/ has
-                      a class record file's tasks and scores going into a class
+                      a class record file's tasks and scores going into a class,
+                      export/ the class record coming out as Excel or CSV
+      parent/         linked students, requests, and their official grades
+      updates/        the bell and Recent updates
+      changelog/      What's new (releases.js)
       qa/             the QA task panel (test site only, F25)
       <feature>/    components/, hooks/, and logic for that feature
     components/
@@ -125,17 +130,23 @@ frontend/         The React app. Run npm and npx commands here
       …             Shared app components used by two or more features
                     (e.g. TermNavigation, SandboxSubjectPicker, GradeGauge)
     hooks/          Shared hooks (e.g. useApiData, useApiAction, useSession,
-                    useSidebarState, usePointHover, useDisplayPreferences,
-                    useSimpleView, useCanSendEmails, useLinkToken)
+                    useSidebarState, useIsMobile, usePointHover, useFocusHeading,
+                    useDisplayPreferences, useSimpleView, useTeacherWord,
+                    useLatestTerm, useRecordWindow, useStaleReads, useNeedsEmail,
+                    useCanSendEmails, useLinkToken)
     lib/            Pure logic and helpers, no React. Grade computation lives here
-                    (grades, rules, sandbox, history, subjects, terms, targets,
-                    scores, format, number, celebration, simpleView, email,
-                    consent, linkToken). lib/spreadsheet/ reads Excel files: the
-                    file itself, its formulas, and where a class record's
-                    students, tasks and grade are (spec/roles/professor.md §12)
-                    DOM-only helpers (focusTask, cssColor) go in lib/dom/ or their feature
+                    (grades, rules, ruleSettings, gradeStatus, passSummary, sandbox,
+                    courseGoal, coursePlanText, history, review, subjects, terms,
+                    targets, scores, attendance, questions, format, number,
+                    celebration, simpleView, recordWindow, cellText,
+                    criterionNames, email, consent, parentLink, linkToken).
+                    lib/spreadsheet/ reads and writes Excel files: the file
+                    itself, its formulas, and where a class record's students,
+                    tasks and grade are (spec/roles/professor.md §12)
+                    DOM-only helpers (focusTask, downloadFile) go in lib/dom/ or their feature
     services/       Calls to the API (api, apiErrors, apiCache, auth,
-                    enrolments, rules, profile, semesters, consent, qa)
+                    enrolments, rules, classes, invitations, questions, updates,
+                    parent, profile, semesters, consent, staleReads, qa)
     test/           Test helpers and fixtures (the fake API, the seed data)
     assets/         Logo, images, fonts, sounds
     index.css       The only global stylesheet
@@ -147,8 +158,9 @@ backend/          The Laravel API. Run php, composer and artisan commands here
     Http/Controllers/ Controllers
     Http/Requests/  Form Requests (validation and messages)
     Http/Resources/ API Resources (the JSON each endpoint returns)
-    Http/Middleware/ The account status, confirmed email, role, QA and came-through-Vercel
-                    checks
+    Http/Middleware/ The checks before a controller: came through Vercel, request size,
+                    readable input, tries counted, same account, account status and
+                    consent, confirmed email, role, grades still open, own site, QA
     Policies/       Who may use each record
     Support/        Shared logic that isn't a model or controller (Qa/ for QA)
     Mail/           The emails the API sends
