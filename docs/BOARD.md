@@ -2249,7 +2249,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-245 · Role guide: the final in depth, and the study pack
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide-final
 - Areas: the same as T-JM-243, without the two new chapters; docs/defense/export/
 - Spec: none. Owner request, 2027-01-02. After T-JM-244, on top of its branch
 - Done when: each role's final section has what T-JM-243 gives the prelim; every source file of the app is in exactly one role's list, and the checker can name any that isn't; the three PDFs and the three slide decks are made again from the guide
