@@ -23,6 +23,7 @@ A fifth member (Support) studies "Everyone" and the section of the Lead they hel
 1. Read "What to know" with the files open beside it. Find each function by its name.
 2. Answer the questions out loud before you open them. They are points to know, not lines to memorise.
 3. Each term builds on the one before. The final asks about everything.
+4. Then do the chapters you own, and the term's PDF and slides. The [README](README.md) has both lists.
 
 **In the defense**
 
@@ -33,6 +34,8 @@ A fifth member (Support) studies "Everyone" and the section of the Lead they hel
 ---
 
 # Part 1. Prelim: the app works locally, end to end
+
+Date of the defense: _not set yet_
 
 **Course weeks 1–5, Audit 1.** The defense shows a React app that creates, reads, updates and deletes
 real rows in MySQL through our own Laravel API, with no mock JSON left.
@@ -90,12 +93,15 @@ sequenceDiagram
 
 ### The four words of CRUD, in our app
 
-| | A user does | Request | Answer |
-| --- | --- | --- | --- |
-| **Create** | Adds a subject | `POST /api/enrolments` | 201 |
-| **Read** | Opens My Subjects | `GET /api/enrolments` | 200 |
-| **Update** | Changes a score | `PUT /api/enrolments/{id}/scores/{task}` | 200 |
-| **Delete** | Removes a subject | `DELETE /api/enrolments/{id}` | 204, no body |
+| | A user does | Request | Answer | Screen | Controller |
+| --- | --- | --- | --- | --- | --- |
+| **Create** | Adds a subject | `POST /api/enrolments` | 201 | [AddSubjectForm.jsx](../../frontend/src/features/subjects/components/AddSubjectForm.jsx) | [EnrolmentController](../../backend/app/Http/Controllers/EnrolmentController.php) `store` |
+| **Read** | Opens My Subjects | `GET /api/enrolments` | 200 | [SubjectMenu.jsx](../../frontend/src/pages/student/SubjectMenu.jsx) | the same, `index` |
+| **Update** | Changes a score | `PUT /api/enrolments/{id}/scores/{task}` | 200 | [useScoreSaver.js](../../frontend/src/features/term-records/hooks/useScoreSaver.js) | [ScoreController](../../backend/app/Http/Controllers/ScoreController.php) `update` |
+| **Delete** | Removes a subject | `DELETE /api/enrolments/{id}` | 204, no body | [RemoveSubjectDialog.jsx](../../frontend/src/features/subjects/components/RemoveSubjectDialog.jsx) | EnrolmentController `destroy` |
+
+Grade rules do all four as well: [useRuleEditor.js](../../frontend/src/features/grade-rules/hooks/useRuleEditor.js) in
+React, [RuleController](../../backend/app/Http/Controllers/RuleController.php) in Laravel.
 
 ### How a grade is computed
 
@@ -214,6 +220,13 @@ You defend the **whole**: what the app is for, how its parts fit, and how the te
 - [ ] Each Lead showed what they finished to a reviewer, who signed, dated and wrote what they saw.
 - [ ] The date on the sheet is the day of the demo. Never write an earlier one.
 
+**One or two weeks before a defense**
+
+- [ ] The guide, the PDF and the slides are fresh: run `/defense-update defense <prelim|midterm|final>`.
+- [ ] Everyone has answered their role's questions and their chapters' self-checks out loud.
+- [ ] Everyone has done the demo script once on a fresh database.
+- [ ] Each row of "Still missing" is finished, or someone has practised what to say about it.
+
 **The day before a demo**
 
 - [ ] Run the demo script once on a fresh database, on the computer you will use.
@@ -295,6 +308,14 @@ erDiagram
 - The tables are in Git, so every computer and the live site build the same ones in the same order
 - `up()` makes the change and `down()` undoes it
 - We never edit a migration that has already run. We add a new one
+</details>
+
+<details>
+<summary><b>"What is Eloquent? Why no raw SQL?"</b></summary>
+
+- Each model is a class for one table. `$score->save()` becomes an `UPDATE` or an `INSERT`
+- It sends values apart from the SQL, so what a user types can't change the query
+- It is also the course's rule. There is no raw SQL in `backend/app`, `routes` or `database`
 </details>
 
 <details>
@@ -522,7 +543,10 @@ Open `http://localhost:5173`. All demo accounts use the password `password123`: 
 | 6 | Change it to 25 | 100%. Then type 30: "Enter a score between 0 and 25." |
 | 7 | Reload the page | **Read**: the score is still 25, so it came from MySQL |
 | 8 | Show the row in MySQL Workbench, table `scores` | `student_reported_score` is 25 and `official_score` is empty |
-| 9 | Point at DEMO101 in the sidebar, press its remove button, then **Yes, remove it** | **Delete**: `DELETE /api/enrolments/…`, 204 |
+| 9 | Press **Target grade sandbox** and type 90 as the Prelim target | "80.4% needed on each remaining task": (90 − 100 × 0.49) ÷ 0.51, rounded up |
+| 10 | Grade Rules, **Duplicate** on Standard IT Rule. **Edit**, change the name, **Save changes**, and again in the question | `POST /api/rules/…/duplicate`, 201, then `PUT /api/rules/…`, 200. The built-in rule has no Delete button |
+| 11 | **Delete** the copy, then **Delete rule** | `DELETE /api/rules/…`, 204 |
+| 12 | Point at DEMO101 in the sidebar, press its remove button, then **Yes, remove it** | **Delete**: `DELETE /api/enrolments/…`, 204 |
 
 These steps were run in a browser on 2027-01-02, on a test database. Step 8 was checked with a query,
 not in Workbench.
@@ -539,6 +563,8 @@ not in Workbench.
 ---
 
 # Part 2. Midterm: only the right people get in, and everyone can use it
+
+Date of the defense: _not set yet_
 
 **Course weeks 7–11, Audit 2, and the API security exam.** Four subjects: signing in and access,
 security, accessibility and usability, and speed.
@@ -791,6 +817,22 @@ stateDiagram-v2
 </details>
 
 <details>
+<summary><b>"What does the API trust from the browser?"</b></summary>
+
+- Nothing. Every write is checked again: who sends it, whose record it is, and the values
+- The grade is worked out in the browser, but from scores and a rule the API checked when they were saved.
+  A changed page shows a wrong grade only to the person who changed it
+</details>
+
+<details>
+<summary><b>"What makes a password good enough? What happens when someone changes it?"</b></summary>
+
+- 8 to 72 characters, with an uppercase letter, a number and a symbol, and not one of the common ones
+  ([RegisterRequest.php](../../backend/app/Http/Requests/Auth/RegisterRequest.php) `passwordRules`)
+- A change signs out every other browser ([PasswordController.php](../../backend/app/Http/Controllers/PasswordController.php))
+</details>
+
+<details>
 <summary><b>"What is mass assignment?"</b></summary>
 
 - Sending extra fields, such as `role`, and hoping the model saves them
@@ -886,6 +928,13 @@ it out themselves.
 </details>
 
 <details>
+<summary><b>"You send people back to where they were going after they sign in. Could a link abuse that?"</b></summary>
+
+- No. `canOpen` in [roles.js](../../frontend/src/app/roles.js) allows only our own addresses, and only
+  those of that role. Anything else goes to the role's first page
+</details>
+
+<details>
 <summary><b>"Show me your page works without a mouse."</b></summary>
 
 - Tab from the address bar. The ring shows where you are
@@ -961,6 +1010,15 @@ that the order of focus makes no sense. Do both.
 </details>
 
 <details>
+<summary><b>"Show me one input check and its test."</b></summary>
+
+- The check: `rules()` in [UpdateScoreRequest.php](../../backend/app/Http/Requests/Enrolment/UpdateScoreRequest.php)
+- The test: "checks the score against the task's maximum" in
+  [ScoresTest.php](../../backend/tests/Feature/Api/ScoresTest.php). It sends several bad values and expects a
+  422 for each
+</details>
+
+<details>
 <summary><b>"Do your Pest tests check CSRF?"</b></summary>
 
 - No. Laravel turns that check off while tests run
@@ -993,21 +1051,22 @@ Two browser windows, one of them private, so two people can be signed in at once
 | 3 | Student (Ysa) | My Subjects, **+ Add subject**, **Join with a class code**, the code, Find class, Join class | `POST /api/enrolments/join`, 201 |
 | 4 | Professor | **Class record**. Press **+** under AT, type 50, Enter. Type 45 in Ysa's cell under AT 1, Enter. Save | `PUT /api/classes/…/record`, 200: an official score |
 | 5 | Student | Open DEMO201 | 90%, "Locked · Official", and no box to type in |
-| 6 | Professor | The class's name at the top left, **Final grades**, **Release Prelim for review**, then Release Prelim | `POST …/grades/prelim/release`, 200. The student's grade is now from official scores only |
-| 7 | Professor | **Finalize Prelim**, and again in the question | The student sees "Prelim is finalized, so it can't be changed." |
-| 8 | Student | Open `/professor/classes` | Back to the student's dashboard |
-| 9 | Student | Run the two Console lines from 2.5 | 403 and 404 |
-| 10 | Nobody | Sign in six times with a made-up email | "The email or password is incorrect.", then a limit |
-| 11 | Student | Move through a page with the keyboard only | The focus ring |
+| 6 | Professor, then student | Type 48 over the 45, write a reason in the box at the bottom right, Save. The student reloads | 96%. "Official score changes" at the bottom shows 45 → 48, the reason, who and when |
+| 7 | Professor | The class's name at the top left, **Final grades**, **Release Prelim for review**, then Release Prelim | `POST …/grades/prelim/release`, 200. The student's grade is now from official scores only |
+| 8 | Professor | **Finalize Prelim**, and again in the question | The student sees "Prelim is finalized, so it can't be changed." |
+| 9 | Student | Open `/professor/classes` | Back to the student's dashboard |
+| 10 | Student | Run the two Console lines from 2.5 | 403 and 404 |
+| 11 | Nobody | Sign in six times with a made-up email | "The email or password is incorrect.", then a limit |
+| 12 | Student | Move through a page with the keyboard only | The focus ring |
 
 - **The class record opens in full screen.** The class's name at the top left is its menu to the other
   parts. The arrows at the top right leave full screen.
 
 - **If Ysa isn't in the class record yet,** wait half a minute and reload. The professor's screen
   reuses its last answer for up to 30 seconds.
-- **Use a made-up email in step 10.** The limit would otherwise lock a demo account for a while.
+- **Use a made-up email in step 11.** The limit would otherwise lock a demo account for a while.
 
-Steps 1 to 10 were run in a browser on 2027-01-02, on a test database. Step 11 has to be practised by
+Steps 1 to 11 were run in a browser on 2027-01-02, on a test database. Step 12 has to be practised by
 hand.
 
 ## 2.7 Still missing
@@ -1024,6 +1083,8 @@ hand.
 ---
 
 # Part 3. Final: it is online, tested automatically, and each of us can explain it
+
+Date of the defense: _not set yet_
 
 **Course weeks 13–17, Audit 3.** A demo on the live site, then a one-on-one code defense. Everything
 in Parts 1 and 2 can be asked again.
@@ -1057,6 +1118,8 @@ flowchart LR
 
 - [ ] The trace in [1.1](#11-everyone) and the checks in [2.1](#21-everyone), without notes.
 - [ ] Every section of your role, in all three parts.
+- [ ] Every chapter that has your role under "First" in the [README](README.md#who-owns-what): its
+      decisions, its self-quiz and its self-check.
 - [ ] Every file your own commits touched:
 
 ```sh
@@ -1072,6 +1135,28 @@ git log --author="<your name>" --name-only --format="" | sort -u
 
 - Say who calls it, then what they would get instead, then which test would fail
 - Try it on your computer while you study. It is the quickest way to learn a file
+</details>
+
+<details>
+<summary><b>"Why did you write it this way and not another way?"</b></summary>
+
+- Section 4 of each chapter has the decisions and their reasons
+- If nobody wrote down a reason, say what you think it does well and what it costs. Don't invent one
+</details>
+
+<details>
+<summary><b>"What if this is empty, wrong or huge?"</b></summary>
+
+- Empty or wrong: the form says so first, then the Form Request answers 422
+- Huge: `rules()` limits how long text can be, and a request over 5 MB is refused with a 413
+  ([LimitRequestSize.php](../../backend/app/Http/Middleware/LimitRequestSize.php))
+</details>
+
+<details>
+<summary><b>"Where is the test for this?"</b></summary>
+
+- React: next to the file, `name.test.jsx`. Laravel: `backend/tests/Feature/`, named after the feature
+- Section 2 of each chapter lists them
 </details>
 
 <details>
@@ -1240,7 +1325,7 @@ You defend **the app in production** and its polish.
   its limit ([LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md)).
 - **[vercel.json](../../frontend/vercel.json)** does four jobs:
   1. deploys only `main`
-  2. sends `/api` and `/sanctum` to Render
+  2. sends `/api` and `/sanctum` to Render, and tells Vercel not to keep copies of the answers
   3. sends every other address to `index.html`, so a reload on `/student/subject` works
   4. adds the security headers
 - **The Content-Security-Policy header** says scripts may come only from our own site, so an injected
@@ -1297,6 +1382,8 @@ You defend **the automatic safety net** and the final checks.
 - **Tests find things as a user does:** by label and by role, such as `getByLabel("Subject code")`. That
   also proves the label is there.
 - **Each test makes its own accounts,** so one can't spoil another.
+- **People test on a second copy of the app,** with its own front end, API and database, so nothing they do
+  touches a real account. A panel in the header gives each tester the next task ([qa.md](features/qa.md)).
 
 **The smoke test: five minutes on the live site after a release**
 
@@ -1351,13 +1438,13 @@ On `https://grade-compute.vercel.app`. Open it a few minutes early so the API is
 | 1 | The green checks on the last pull request | CI ran before the merge |
 | 2 | The padlock in the address bar | HTTPS |
 | 3 | The student steps of [1.6](#16-demo-script) | The same app, now on TiDB Cloud |
-| 4 | Steps 2 to 5 of [2.6](#26-demo-script) | Two roles, one record |
+| 4 | Steps 2 to 6 of [2.6](#26-demo-script) | Two roles, one record |
 | 5 | Sign in as the parent | Official grades only, read-only |
 | 6 | Reload `/student/subject` | The rewrite to `index.html` |
 | 7 | Delete DEMO201, and remove what the student added | Leave the live site clean |
 
 - **Don't finalize a term on the live site.** A class with a finalized term can't be deleted until the
-  term is reopened. Show steps 6 and 7 of [2.6](#26-demo-script) on your own computer.
+  term is reopened. Show steps 7 and 8 of [2.6](#26-demo-script) on your own computer.
 - **This script has not been run on the live site.** Practise it there once before the day.
 
 ## 3.7 Still missing
@@ -1370,6 +1457,7 @@ On `https://grade-compute.vercel.app`. Open it a few minutes early so the API is
 | PM | The README and AI log for the final (Weeks 16–17, T-JM-110 and T-JM-108) | Both exist; they are updated once more at the end |
 | T | The smoke test recorded on the live site (Weeks 15–16, T-JM-109) | The steps are in 3.5 |
 | BE | Alerts when the live API fails | Errors are logged; nobody is told |
+| PM | Our own copy of the live database, and trying to restore it | The plan is written ([BACKUP_PLAN.md](../BACKUP_PLAN.md)). Until then there is only TiDB's own copy, kept for one day |
 
 "Still missing" is true for the commit at the top of this page. When something is finished, take its
 row out and add what it does to that role's section.
