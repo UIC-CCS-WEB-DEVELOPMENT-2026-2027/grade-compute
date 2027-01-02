@@ -1535,7 +1535,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-238 · A new accessibility audit of today's screens
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-accessibility-audit-2027
 - Areas: docs/ACCESSIBILITY_AUDIT.md
 - Spec: none. CC013.23 deliverables, FE 8 and T 5 (Week 9). `docs/proposals/role-guide.md` §4, C1. Read-only: a problem found becomes a task of its own, with T-JM-22 (page titles) and T-JM-82 (touch targets)
 - Done when: every screen of each role, Simple view included, was checked against WCAG 2.2 AA at 375, 768, 1024 and 1440 pixels and by keyboard; each finding has its criterion, screen, evidence and severity; the findings of 2026-11-28 say what fixed them
