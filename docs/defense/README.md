@@ -50,9 +50,8 @@ before each defense (Trigger B).
 
 ## Status
 
-> **Some chapters are behind the code.** Each one marked "Behind" was last checked on 2026-12-03
-> (`e4aa8de`), and its code has changed since. Where it differs from
-> [role-guide.md](role-guide.md), trust the role guide. T-JM-235 and T-JM-236 bring the rest up to date.
+> **Every chapter was checked against `850689d8` on 2027-01-02.** The rehearsal files were last checked on
+> 2026-12-03 (`e4aa8de`); [role-guide.md](role-guide.md) has replaced them, and T-JM-236 removes them.
 > The administrator's chapter is gone: that role was removed on 2026-12-23.
 
 | Chapter | Covers (short) | Last checked against | Status |
@@ -60,17 +59,19 @@ before each defense (Trigger B).
 | [role-guide.md](role-guide.md) | The three defenses, by role | `850689d8` | Up to date |
 | [architecture.md](architecture.md) | `app/`, `services/api*`, `auth.js`, the data hooks, configs, routes, migrations | `850689d8` | Up to date |
 | [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `850689d8` | Up to date |
-| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `e4aa8de` | Behind |
+| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `850689d8` | Up to date |
 | [features/auth.md](features/auth.md) | Sign-in, registration, email codes, a forgotten password, consent | `850689d8` | Up to date |
-| [features/subjects.md](features/subjects.md) | Dashboard, My Subjects, Subject Detail, add, join, link | `e4aa8de` | Behind |
-| [features/term-records.md](features/term-records.md) | Score entry, custom tasks | `e4aa8de` | Behind |
-| [features/grade-rules.md](features/grade-rules.md) | The rule pages and editor, `RuleController` | `e4aa8de` | Behind |
-| [features/sandbox.md](features/sandbox.md) | The sandbox, term plans | `e4aa8de` | Behind |
-| [features/history.md](features/history.md) | Grade-history charts | `e4aa8de` | Behind |
+| [features/subjects.md](features/subjects.md) | Dashboard, My Subjects, Subject Detail, add, join, link, the grade review | `850689d8` | Up to date |
+| [features/term-records.md](features/term-records.md) | Score entry, custom tasks, questions about a score | `850689d8` | Up to date |
+| [features/grade-rules.md](features/grade-rules.md) | The rule pages and editor, `RuleController` | `850689d8` | Up to date |
+| [features/sandbox.md](features/sandbox.md) | The sandbox, the course goal, term plans | `850689d8` | Up to date |
+| [features/history.md](features/history.md) | Grade-history charts | `850689d8` | Up to date |
 | [features/settings.md](features/settings.md) | Settings, password, sessions, photo, guardians, export, delete | `850689d8` | Up to date |
-| [features/professor.md](features/professor.md) | Classes, roster, the class record, attendance | `e4aa8de` | Behind |
+| [features/professor.md](features/professor.md) | Classes, roster, the class record, attendance, final grades | `850689d8` | Up to date |
+| [features/class-files.md](features/class-files.md) | Excel files: a rule from a file, import, download | `850689d8` | Up to date |
 | [features/parent.md](features/parent.md) | Parent links, the read-only portal, the weekly email | `850689d8` | Up to date |
-| [features/qa.md](features/qa.md) | The QA test site and task panel | `e4aa8de` | Behind |
+| [features/student-extras.md](features/student-extras.md) | Simple view, Recent Updates, Help, What's New | `850689d8` | Up to date |
+| [features/qa.md](features/qa.md) | The QA test site and task panel | `850689d8` | Up to date |
 | [rehearsal/prelim.md](rehearsal/prelim.md) | The local React + Laravel CRUD demo | `e4aa8de` | Behind |
 | [rehearsal/midterm.md](rehearsal/midterm.md) | The API security exam and audit | `e4aa8de` | Behind |
 | [rehearsal/final.md](rehearsal/final.md) | The cloud demo and code defense | `e4aa8de` | Behind |
@@ -99,6 +100,8 @@ file their own commits touched, whatever this table says.
 | features/settings.md | FE | BE |
 | features/professor.md | BE | FE |
 | features/parent.md | BE | PM |
+| features/class-files.md | FE | T |
+| features/student-extras.md | FE | PM |
 | features/qa.md | T | PM |
 
 ## The chapter template
