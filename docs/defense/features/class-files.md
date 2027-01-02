@@ -124,7 +124,7 @@ sequenceDiagram
 ## 4. Decisions and why
 
 - **Read in the browser with our own code, not on the server and not with a library**
-  ([class-record-import-export.md](../../proposals/class-record-import-export.md) §3, owner decision, 2027-01-02).
+  ([class-record-import-export.md](../../archive/proposals/class-record-import-export.md) §3, owner decision, 2027-01-02).
   - Why: students' names and grades don't leave the professor's computer until they save, there is no
     wait for the free server to wake, and there is no new dependency.
   - The cost: we look after the code for the file format ourselves.

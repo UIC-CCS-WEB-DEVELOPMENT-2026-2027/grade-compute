@@ -754,7 +754,7 @@ describe("saving many scores in a row", () => {
     }, 20_000);
 });
 
-// The redesign's keep-list (docs/proposals/ui-redesign.md §4): what the page
+// The redesign's keep-list (docs/archive/proposals/ui-redesign.md §4): what the page
 // did without a test of its own.
 describe("what the page keeps", () => {
     it("lists every attendance session with its date and mark, and the status (T-JM-69)", async () => {

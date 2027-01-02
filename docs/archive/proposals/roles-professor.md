@@ -10,7 +10,7 @@ endpoints in `spec/api.md` (draft: [`api.md`](api.md)), access in `SPEC.md` §6 
 ## Open questions
 
 The text below follows the recommended answers, except where the owner chose another at CP3
-(2026-11-29; [`README.md`](README.md)): P5.
+(2026-11-29; [`README.md`](../../proposals/README.md)): P5.
 
 **P1 (`SPEC.md` §10, question 1). When a student-made subject is linked to a professor's class,
 what is overwritten?**

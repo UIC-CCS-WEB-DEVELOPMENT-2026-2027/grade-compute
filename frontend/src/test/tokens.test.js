@@ -1,5 +1,5 @@
 // The design tokens in index.css: the redesign's values
-// (docs/proposals/ui-redesign.md §3.1), and the contrast of every pair the
+// (docs/archive/proposals/ui-redesign.md §3.1), and the contrast of every pair the
 // screens draw together (WCAG AA: 4.5:1 for text, 3:1 for control outlines).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

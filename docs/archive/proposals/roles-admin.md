@@ -9,7 +9,7 @@ tables in `spec/data-model.md` §5 (draft: [`data-model.md`](data-model.md)), en
 ## Open questions
 
 The text below follows the recommended answers, except where the owner chose another at CP3
-(2026-11-29; [`README.md`](README.md)): A1, A5, and the parent links (M2).
+(2026-11-29; [`README.md`](../../proposals/README.md)): A1, A5, and the parent links (M2).
 
 **A1. What does "verifying a subject" (F3, D11) mean once professors have classes?**
 Recommended: **the administrator decides each request a student's Add subject makes, in one of

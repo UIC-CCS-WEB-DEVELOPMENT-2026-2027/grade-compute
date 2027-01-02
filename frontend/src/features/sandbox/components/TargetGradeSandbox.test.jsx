@@ -78,7 +78,7 @@ describe("result card", () => {
     });
 });
 
-// The five results (docs/proposals/ui-redesign.md §4), beside "required" and
+// The five results (docs/archive/proposals/ui-redesign.md §4), beside "required" and
 // "impossible" above.
 describe("the other results", () => {
     const withTerm = (settings) => {
