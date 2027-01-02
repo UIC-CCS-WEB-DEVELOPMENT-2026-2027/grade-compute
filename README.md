@@ -132,26 +132,27 @@ and take CompUGrade's out as one; a student can download their grades for a spre
 #### Added
 - Make a rule from a file: a professor's class record (`.xlsx`) becomes a grading rule, read from its
   headings and formulas, with a check of whether both give the same grades. Nothing is saved before
-  the professor saves it
+  the professor saves it (#422)
 - Import a file into the class record: its tasks and scores, in any layout with students in rows and
   scores in columns. Everything that differs from the class is asked one at a time, with the grade
-  each answer gives, and nothing changes before Save
+  each answer gives, and nothing changes before Save (#424)
 - Show where things are: for a file CompUGrade can't read by itself, the professor points at the
-  names, the scores and the grade
+  names, the scores and the grade (#423)
 - When a file's tasks don't fit the class's rule, a rule can be made from the file on the way, and the
-  import goes on
-- Attendance comes in with the same file, for a class that takes it
+  import goes on (#425)
+- Attendance comes in with the same file, for a class that takes it (#427)
 - Download the class record as an Excel file whose grades are formulas, so changing a score there
-  changes the grade. It can be imported again
-- A student downloads all their scores and grades as a CSV file for Excel or Google Sheets, in Settings
+  changes the grade. It can be imported again (#426)
+- A student downloads all their scores and grades as a CSV file for Excel or Google Sheets, in
+  Settings (#420)
 
 Files are read and made in the browser: they are never uploaded.
 
 #### Fixed
 - A grade of exactly a half always rounds up. About one student in 300 got one point less under a rule
-  that rounds
+  that rounds (#419)
 - Saving many scores for a large class is much faster. On the test site such a save could fail after
-  30 seconds
+  30 seconds (#421)
 
 Earlier versions (1.7.0 what's new and a goal for the course, 1.6.0 each term final on its own, 1.5.0 a new look and Simple view, 1.4.0 the end of a semester, 1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
 
