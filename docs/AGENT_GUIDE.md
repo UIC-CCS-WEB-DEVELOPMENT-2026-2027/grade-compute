@@ -54,9 +54,12 @@ the Claude Code settings. After cloning there is nothing to install for the agen
 
    ```sh
    git worktree add ../grade-compute-T-6 -b Lastname_feat-sandbox-copy
-   cd ../grade-compute-T-6
+   cd ../grade-compute-T-6/frontend
    npm install
    ```
+
+   For a back-end task, also run `composer install` in the worktree's `backend/` and give it its own
+   `backend/.env` (`docs/DEVELOPER_GUIDE.md` §2): Git doesn't copy either.
 
    Remove it after the PR is merged: `git worktree remove ../grade-compute-T-6`.
 
@@ -73,8 +76,8 @@ Done when:
 
 You may change only these folders and files: [the task's Areas, as paths].
 If you need to change anything else (frontend/src/index.css, frontend/src/app/App.jsx,
-frontend/package.json, frontend/src/services/migrations.js, frontend/src/components/ui/, SPEC.md),
-stop and ask me first.
+frontend/package.json, backend/composer.json, backend/database/, backend/routes/api.php,
+frontend/src/components/ui/, SPEC.md or spec/), stop and ask me first.
 
 Read first: AGENTS.md, SPEC.md [the feature's section], docs/TEAM_WORKFLOW.md §4–5.
 
@@ -83,14 +86,15 @@ GitHub username [username], branch [branch]. Push only that claim commit to
 board, then create the branch from main.
 
 Rules for this session:
-- Don't edit SPEC.md, or docs/BOARD.md beyond the claim. You may push your own
+- Don't edit SPEC.md or spec/, or docs/BOARD.md beyond the claim. You may push your own
   branch. Push nothing to main, don't force-push, don't open or merge a PR,
   and don't switch branches after creating yours.
 - Stage files by name (git add <path>), never git add . or -A.
 - If you find a bug outside this task, tell me; don't fix it.
 
-When you finish: run npm run lint, npm run format:check, npm run build and npm test,
-and report the results. Then list every file you changed, anything you assumed,
+When you finish: in frontend/, run npm run lint, npm run format:check, npm run build
+and npm test. If you changed backend/, also run vendor/bin/pint --test and
+vendor/bin/pest there. Report the results. Then list every file you changed, anything you assumed,
 and any rule from AGENTS.md you couldn't follow.
 ```
 
@@ -108,13 +112,14 @@ An agent's report says what it **thinks** it did. Check before you commit or ope
 1. **Read the whole diff yourself:** `git diff main...HEAD` (or `git diff` for uncommitted work).
    Look for:
    - files outside the task's Areas
-   - `SPEC.md` or `docs/BOARD.md` changes
+   - `SPEC.md`, `spec/` or `docs/BOARD.md` changes
    - changed user-facing wording
    - reformatted lines the task didn't need
-   - new dependencies in `frontend/package.json`
+   - new dependencies in `frontend/package.json` or `backend/composer.json`
    - a new `.css` file
-2. **Run the checks yourself:** `npm run lint`, `npm run format:check`, `npm run build`, `npm test`.
-   Don't take "all tests pass" on trust.
+2. **Run the checks yourself:** `npm run lint`, `npm run format:check`, `npm run build`, `npm test`
+   in `frontend/`, and for a back-end change `vendor/bin/pint --test` and `vendor/bin/pest` in
+   `backend/`. Don't take "all tests pass" on trust.
 3. **Look at the screen** at 375, 768, 1024 and 1440 px. Agents can't see the page unless your tool
    gives them a browser.
 4. **Test the behaviour by hand**: the same input should still give the same grade and save the

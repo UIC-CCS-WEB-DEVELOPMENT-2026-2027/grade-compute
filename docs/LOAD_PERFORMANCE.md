@@ -93,6 +93,8 @@ node measure.mjs <out-dir> <path to lighthouse/cli/index.js> <label>
 
 ```js
 // measure.mjs: Lighthouse 3 times per page and width on the preview build; prints the medians.
+// Written for the app before T-JM-6: src/services/db.json is gone (the note in this section).
+// It used the playwright package; today that import is @playwright/test.
 import { spawn, spawnSync } from "node:child_process";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";

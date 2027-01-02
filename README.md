@@ -178,17 +178,18 @@ frontend/                  # The React app (run npm commands here)
 └── src/
     ├── app/               # App.jsx (routes), main.jsx, the route guards, roles.js
     ├── pages/             # One page per route: auth/, student/, professor/,
-    │                      # parent/, settings/, plus Help, Changelog and NotFound
+    │                      # parent/, settings/, plus Help, Changelog, Privacy,
+    │                      # Consent, StopEmails and NotFound
     ├── features/          # auth, subjects, term-records, grade-rules, sandbox, history,
-    │                      # settings, simple-view, help, professor, parent,
-    │                      # changelog, qa
+    │                      # settings, simple-view, help, professor, class-file,
+    │                      # parent, updates, privacy, changelog, qa
     ├── components/        # ui/ (shadcn), layout/, history-chart/, shared parts
     ├── hooks/             # useApiData, useApiAction, useSession, useSidebarState, ...
     ├── lib/               # Grade computation and other plain logic (no React)
     ├── services/          # Calls to the API (one Axios instance in api.js)
     └── index.css          # The only stylesheet
 backend/                   # The Laravel API (run php, composer and artisan here)
-├── app/                   # Controllers, requests, resources, models, policies, Support/
+├── app/                   # Controllers, requests, resources, models, policies, Support/, Mail/
 ├── database/              # Migrations, factories, seeders
 ├── routes/                # api.php (the API), console.php (Artisan commands)
 └── tests/                 # Pest: Feature/ and Unit/
@@ -200,7 +201,12 @@ docs/                      # Guides, reviews and QA (the task board is on the `b
 | URL | Page |
 |---|---|
 | `/` | Sign in / Register |
-| `/changelog` | What's new (open to everyone) |
+| `/reset-password` | Set a new password, from the link in an email |
+| `/changelog` | What's new |
+| `/privacy` | The Privacy Notice |
+| `/link` | A parent opens a student's link or QR code |
+| `/consent` | A parent answers the consent email for a student under 18 |
+| `/stop-emails` | A parent stops the weekly emails, from the link in one |
 | `/student/dashboard` | Dashboard |
 | `/student/subject` | My Subjects |
 | `/student/subject/:subjectId` | Subject Detail (`?term=prelim\|midterm\|finals`) |
@@ -214,7 +220,7 @@ docs/                      # Guides, reviews and QA (the task board is on the `b
 | `/professor/rules`, `/professor/rules/new`, `/professor/rules/:ruleId` | A professor's grade rules |
 | `/parent`, `/parent/students/:studentId` | A parent's linked students and one student |
 
-Every route except `/` and `/changelog` needs a signed-in account of its role: someone not signed in is sent to the sign-in page, and another role to its own landing page. An unknown address shows the "Not found" page.
+The first seven addresses are open to everyone. Every other route needs a signed-in account of its role: someone not signed in is sent to the sign-in page, and another role to its own landing page. An unknown address shows the "Not found" page.
 
 ---
 

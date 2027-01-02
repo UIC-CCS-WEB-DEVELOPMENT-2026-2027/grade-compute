@@ -41,12 +41,12 @@ The steps are the same whatever tool you use. What changes is who does each one.
 | 3. Create the task's branch from an up-to-date `main` | You, or the agent | You | You |
 | 4. Brief the tool | The task prompt in `docs/AGENT_GUIDE.md` §4 | Open a similar, correct file as a pattern | Context pack, task block and files (`docs/ai-context/PROMPT_TEMPLATE.md`) |
 | 5. Write the code | The agent, after you approve its plan | You, accepting suggestions | The model; you paste its complete files in |
-| 6. `npm run format`, then lint, format check, build and tests | The agent, then you again | You | You |
+| 6. `npm run format`, then lint, format check, build and tests (a back-end change: Pint and Pest too) | The agent, then you again | You | You |
 | 7. Check what no machine checks yet (§7) | You read the whole diff (`docs/AGENT_GUIDE.md` §5) | You, with the search list in `PROMPT_TEMPLATE.md` | You, with the same list, plus the model's Assumptions and Needs |
 | 8. Look at every touched screen at 375, 768, 1024 and 1440 px | You | You | You |
 | 9. Commit: one logical change, `type(scope): summary`, files staged by name | The agent, or you | You | You |
 | 10. Push the branch and open the PR | The agent pushes, or you; you open the PR | You | You |
-| 11. CI runs the four checks on the PR | Automatic | Automatic | Automatic |
+| 11. CI runs its three jobs on the PR (§7) | Automatic | Automatic | Automatic |
 | 12. The owner reviews and merges; then set `done in PR #<n>` on `board` (`docs/TEAM_WORKFLOW.md` §7) | The owner, then you or the agent | The owner, then you | The owner, then you |
 
 ## 4. Recipes
@@ -61,8 +61,8 @@ The steps are the same whatever tool you use. What changes is who does each one.
 3. For anything non-trivial, ask for a plan first and correct it before any code is written.
 4. When it stops to ask: answer questions about the task's own details yourself. Take `SPEC.md`,
    dependencies, stored-data changes and bugs to the owner (`docs/AGENT_GUIDE.md` §7).
-5. When it says it's done: read the whole diff, run the four checks yourself, and look at the
-   screens. Its report is what it thinks it did.
+5. When it says it's done: read the whole diff, run the checks yourself (step 6 in §3), and look
+   at the screens. Its report is what it thinks it did.
 6. Push the branch, or let the agent push it, then open the PR yourself.
 
 ### 4.2 Editor assistant (kind B)
@@ -78,7 +78,7 @@ give it something good to copy.
    - `text-sm` or `font-bold` instead of a `type-*` text role
    - a hand-built `<button>` or modal instead of the shadcn component
    - `export default`, `../` imports, or grade maths inside a component
-4. Before committing, run the four checks and the search list in
+4. Before committing, run the checks (step 6 in §3) and the search list in
    `docs/ai-context/PROMPT_TEMPLATE.md` ("Before you use the answer", step 4).
 
 In an ask-only editor chat, attach `AGENTS.md` if the tool lets you, or say "Follow the rules in
@@ -91,7 +91,8 @@ AGENTS.md" at the start.
    `PROMPT_TEMPLATE.md` filled in, then only the files its "What to paste" table lists.
 3. If it asks a question or lists **Needs**, answer it or take it to the owner. Don't let it
    invent a token, component or package.
-4. Paste its complete files into the repo, then run `npm run format` and the four checks.
+4. Paste its complete files into the repo, then run `npm run format` and the checks
+   (step 6 in §3).
 5. Go through "Before you use the answer" in `PROMPT_TEMPLATE.md`.
 6. If it broke a rule, reply with the rule number and the line ("R10: `w-[347px]` on line 42") and
    ask for the complete file again.
@@ -129,7 +130,7 @@ fix or a `SPEC.md` change that should become a task.
 | Net | Catches | Misses |
 | --- | --- | --- |
 | Your local checks | lint errors, formatting, build failures, failing tests | style rules lint doesn't know yet |
-| CI on every PR (`.github/workflows/ci.yml`) | the same four checks, on a clean Linux machine with Node 22 | the same |
+| CI on every PR (`.github/workflows/ci.yml`) | the same checks on a clean Linux machine, in three jobs: the front end (Node 22, with the bundle-size budget), the back end (Pint and Pest on PHP 8.6), and the end-to-end tests. The first two also check the packages for known High and Critical vulnerabilities | the same |
 | Your review of the diff and the screens | changed behaviour or wording, files outside the Areas, the style rules | whatever you skip |
 | The owner's review | what's left | |
 

@@ -32,14 +32,15 @@ pass. In PowerShell, write `.\vendor\bin\pint` and `.\vendor\bin\pest`.
 | `app/Http/Controllers/` | One controller per resource; each endpoint's work |
 | `app/Http/Requests/` | Form Requests: the checks and messages for every write |
 | `app/Http/Resources/` | API Resources: the JSON each endpoint returns (camelCase) |
-| `app/Http/Middleware/` | The account status, role and QA checks, and the check that a request came through Vercel |
+| `app/Http/Middleware/` | The checks before a controller runs: the request came through Vercel and can be read, its size, how many tries, the account's status and consent, its confirmed email and role, grades still open, and QA |
 | `app/Policies/` | Who may use each record |
 | `app/Models/` | Eloquent models, one per table |
-| `app/Support/` | Shared logic that isn't a model or controller (semesters, linking a class, QA) |
+| `app/Support/` | Shared logic that isn't a model or controller (semesters, grade status, consent, invitations, QA) |
+| `app/Mail/` | The emails the API sends; their text is in `resources/views/mail/` |
 | `database/migrations/` | Every table, made only by migrations (`php artisan make:migration`) |
 | `database/seeders/` | The demo data, and `QaSeeder` for the QA test site |
 | `routes/api.php` | Every endpoint, under `/api` |
-| `routes/console.php` | Artisan commands: `app:seed-if-empty`, the daily clean-up, and the `qa:` commands |
+| `routes/console.php` | Artisan commands: `app:` (seed once, the demo class, the weekly emails), `account:` and `subject:rename` for fixing accounts and subjects, `rules:check`, the daily clean-up, and `qa:` |
 | `tests/` | Pest tests: `Feature/` (requests, models, policies, QA) and `Unit/` |
 
 ## Hosting

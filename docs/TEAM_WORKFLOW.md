@@ -105,17 +105,25 @@ root.
 | `subjects` | `frontend/src/features/subjects/components/{EnrolledSubjectsTable,AddSubjectForm}.jsx`, `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/lib/subjects.js` |
 | `term-records` | `frontend/src/features/term-records/`, `frontend/src/lib/scores.js`, `frontend/src/lib/grades.js` |
 | `subject-detail` | `frontend/src/pages/student/SubjectDetail.jsx` and its test, `frontend/src/features/subjects/hooks/useSubjectDetail.js`, `frontend/src/features/subjects/components/CelebrationDialog.jsx`, `frontend/src/lib/celebration.js` |
-| `sandbox` | `frontend/src/features/sandbox/`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/lib/sandbox.js`, `frontend/src/lib/targets.js` |
-| `grade-rules` | `frontend/src/features/grade-rules/`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/lib/rules.js` |
+| `sandbox` | `frontend/src/features/sandbox/`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/lib/sandbox.js`, `frontend/src/lib/courseGoal.js`, `frontend/src/lib/coursePlanText.js`, `frontend/src/lib/targets.js` |
+| `grade-rules` | `frontend/src/features/grade-rules/`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/lib/rules.js`, `frontend/src/lib/ruleSettings.js`. Professors use the same two pages |
 | `history` | `frontend/src/features/history/`, `frontend/src/components/history-chart/`, `frontend/src/hooks/usePointHover.js`, `frontend/src/lib/history.js` |
 | `dashboard` | `frontend/src/pages/student/StudentDashboard.jsx` |
 | `settings` | `frontend/src/features/settings/`, `frontend/src/pages/settings/`, `frontend/src/services/profile.js` |
+| `simple-view` | `frontend/src/features/simple-view/`, `frontend/src/pages/student/simple/`, `frontend/src/lib/simpleView.js` (F29) |
+| `updates` | `frontend/src/features/updates/`, `frontend/src/services/updates.js` |
+| `professor` | `frontend/src/features/professor/`, `frontend/src/pages/professor/`, `frontend/src/services/classes.js`, `frontend/src/services/invitations.js`, `frontend/src/hooks/useRecordWindow.js`, `frontend/src/lib/recordWindow.js` |
+| `class-file` | `frontend/src/features/class-file/`, `frontend/src/lib/spreadsheet/` (reading and writing Excel files) |
+| `parent` | `frontend/src/features/parent/`, `frontend/src/pages/parent/`, `frontend/src/services/parent.js`, `frontend/src/lib/parentLink.js` |
+| `privacy` | `frontend/src/features/privacy/`, `frontend/src/pages/{Privacy,Consent,StopEmails}.jsx`, `frontend/src/pages/auth/ConsentFirst.jsx`, `frontend/src/services/consent.js`, `frontend/src/lib/consent.js` (F31) |
+| `help` | `frontend/src/features/help/`, `frontend/src/pages/Help.jsx`, `frontend/src/pages/SimpleHelp.jsx` (F30) |
+| `changelog` | `frontend/src/features/changelog/`, `frontend/src/pages/Changelog.jsx`, `CHANGELOG.md` |
 | `qa` | `frontend/src/features/qa/`, `frontend/src/services/qa.js`, `docs/qa/`, `qa-site/`, `render.qa.yaml` (the QA test site, F25) |
 | `layout` | `frontend/src/components/layout/`, `frontend/src/components/SandboxSubjectPicker.jsx` |
 | `shared` | `frontend/src/components/` (outside `ui/`, `layout/` and `history-chart/`), `frontend/src/hooks/` (outside `usePointHover.js`), `frontend/src/lib/` files not listed above, `frontend/src/services/` files not listed above |
-| `tooling` | `.github/`, `frontend/scripts/`, `frontend/eslint.config.js`, `frontend/.prettierrc.json`, `frontend/vite.config.js`, `.gitattributes` |
+| `tooling` | `.github/`, `frontend/scripts/`, `frontend/e2e/`, `frontend/playwright.config.js`, `frontend/eslint.config.js`, `frontend/.prettierrc.json`, `frontend/vite.config.js`, `.gitattributes` |
 | `backend-data` | `backend/database/` (migrations, factories, seeders), `backend/app/Models/` |
-| `backend-api` | `backend/routes/`, `backend/app/Http/` (controllers, Form Requests, API Resources, middleware), `backend/app/Policies/` |
+| `backend-api` | `backend/routes/`, `backend/app/Http/` (controllers, Form Requests, API Resources, middleware), `backend/app/Policies/`, `backend/app/Support/`, `backend/app/Mail/` and `backend/resources/views/mail/` |
 | `backend-config` | `backend/config/`, `backend/bootstrap/`, `backend/app/Providers/`, `backend/composer.json`, `backend/composer.lock`, `backend/.env.example`, `backend/phpunit.xml`, `backend/tests/Pest.php`, `backend/tests/TestCase.php`, and the other files at the top of `backend/` |
 
 - **Back-end tests** live in `backend/tests/` and belong to the area of the code they test.
