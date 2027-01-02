@@ -638,6 +638,17 @@ T-JM-3 to T-JM-5, which follow in order.
   - the seeders' comments name files that exist; tests cover a seed in each semester
   - Pint, Pest and the end-to-end tests pass; the checklist and the role guide say how to bring the live site's IT101 along
 
+### T-JM-247 · Two tests the API is missing: the finalize lock and the start script
+
+- State: todo
+- Areas: backend tests (`backend/tests/Feature/`: a term's status, `DemoRosterTest.php`); docs/defense/ (`role-guide.md`, `testing.md`); AGENTS.md (the Pest count in §4). No app code
+- Spec: none. Owner request, 2027-01-02. Found in T-JM-245. Deleting `lockForUpdate()` in `GradeStatus::move`, or `|| echo …` after `app:demo-roster` in `docker/start.sh`, fails no test. Without the lock, a score saved at the same moment could slip into a term that was just finalized; without `|| echo`, a mistake in the made-up class would keep the live API from starting. The tests run on SQLite, and Laravel leaves the lock out of SQLite's queries, so a test has to make it visible first (for example, a grammar used only in the test that writes the lock as a comment). That proves the lock is asked for, not that MySQL holds it; the security review tried that on a real database. After T-JM-246, which changes the same answers in the guide
+- Done when:
+  - deleting any of the four `lockForUpdate()` calls in `GradeStatus.php` makes a test fail
+  - deleting `|| echo …` after `app:demo-roster` makes a test fail
+  - each test was seen to fail with its line deleted, and the line was put back
+  - the guide's two "Change this line" answers and "What would you test next?" say what the tests now notice, and its checker finds nothing; Pint and Pest pass
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -1820,6 +1831,24 @@ owner makes its decisions during implementation.
   - 4/20 and 19/20 under TLA 30%, Exam 70% and base 40 give 84, for the student, the professor and the parent
   - 2,000 made-up students match exact fractions, and no unrounded grade changes by more than 0.000000001
   - lint, format check, build, tests and the end-to-end tests pass
+
+### T-JM-246 · Two tests the screens are missing: the new subject in the list and a session that ends
+
+- State: todo
+- Areas: subjects and shared, their tests only (`frontend/src/pages/student/StudentDashboard.test.jsx`, `frontend/src/pages/student/simple/SimpleSubjects.test.jsx`, `frontend/src/services/auth.test.js`); docs/defense/ (`role-guide.md`, `testing.md`); AGENTS.md (the Vitest count in §4). No app code
+- Spec: none. Owner request, 2027-01-02. Found in T-JM-243 and T-JM-245. Deleting `notifyDataChanged()` in `addSubject` (`frontend/src/services/enrolments.js`) fails only the browser test. Deleting `forgetCache()` under `"signedOut"` (`frontend/src/services/auth.js`) fails nothing: Log out forgets earlier, under `"signingOut"`, so only a session that ends by itself depends on that line
+- Done when:
+  - a test adds a subject through the form, in Standard and in Simple view, and the list shows it without a reload; it fails when that `notifyDataChanged()` is deleted
+  - a test keeps an answer, lets another request get a 401, and the answer is gone; it fails when that `forgetCache()` is deleted
+  - each test was seen to fail with its line deleted, and the line was put back
+  - the guide's two "Change this line" answers, "What would you test next?" and the known gap in `testing.md` say what the tests now notice, and its checker finds nothing; lint, format check, build and tests pass
+
+### T-JM-248 · Two old comments and the year on the sign-in page
+
+- State: todo
+- Areas: auth (`frontend/src/pages/auth/LoginRegister.jsx` and its test); settings (`frontend/src/services/profile.js`, a comment); shared (`frontend/src/app/RequireRole.jsx`, a comment); docs/defense/ (only line links that move)
+- Spec: none. Owner request, 2027-01-02. Found in T-JM-245. `RequireRole.jsx` still says a pending professor sees only that they're waiting for approval, which went with the administrator role; `profile.js` says only students can delete their account, and parents can too (`backend/routes/api.php`); the sign-in page has "© 2026 CompUGrade" typed in. Not at the same time as T-JM-242, which also changes `LoginRegister.jsx`
+- Done when: both comments say what the code does; the sign-in page shows the current year, taken from the date, with a test; nothing else on the page changes, checked at 375, 768, 1024 and 1440; lint, format check, build and tests pass
 
 ## tooling
 
