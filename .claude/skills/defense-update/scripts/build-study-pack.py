@@ -2,13 +2,15 @@
 
     python .claude/skills/defense-update/scripts/build-study-pack.py <prelim|midterm|final|all>
 
-Writes docs/defense/export/<defense>.pdf: a cover, the contents, the role guide up to that defense
+Writes docs/defense/export/<defense>.pdf (--out <folder> for a try-out somewhere else): a cover, the contents, the role guide up to that defense
 (each term builds on the one before), then every chapter, the glossary and the AI log. Made from the
 Markdown, never edited by hand.
 
 - Mermaid diagrams are rendered to SVG on this machine with @mermaid-js/mermaid-cli (npx); the
   draw.io pictures are used as they are. Nothing is sent to an online service.
-- Each chapter's folded questions become numbered questions, with the answers at the chapter's end.
+- Folded questions become numbered questions. The answers go to the chapter's end, and in the role
+  guide to the end of each section. A question's number links to its answer, and the answer back.
+- Other folded blocks (the role guide's file lists) are printed open.
 - Links to code point at GitHub, at the commit the chapter was checked against; links between
   chapters, and to a heading, jump inside the PDF.
 
@@ -46,6 +48,8 @@ ROLE_GUIDE = "role-guide.md"
 CHAPTERS = [
     "architecture.md",
     "backend.md",
+    "database.md",
+    "testing.md",
     "features/grade-maths.md",
     "features/term-records.md",
     "features/auth.md",
@@ -65,6 +69,7 @@ CHAPTERS = [
 
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 QUIZ = re.compile(r"<details>\s*<summary><b>(.*?)</b></summary>\s*(.*?)</details>", re.S)
+FOLD = re.compile(r"<details>\s*<summary>(?!<b>)(.*?)</summary>\s*(.*?)</details>", re.S)
 
 
 def git(*args):
@@ -116,24 +121,41 @@ def run_mermaid(source, work, name):
     return out.read_text(encoding="utf-8")
 
 
-def quiz(text):
-    """Folded questions become numbered questions; their answers go to the chapter's end."""
-    answers = []
+def quiz(text, name, by_section=False):
+    """Folded questions become numbered questions; their answers go to the chapter's end, or to the
+    end of each "## " section. Each number links to the other one. Other folds are printed open."""
+    count = 0
 
-    def replace(match):
-        number = len(answers) + 1
-        question, answer = match.group(1).strip(), match.group(2).strip()
-        question = re.sub(r"`([^`]+)`", r"<code>\1</code>", question)
-        answers.append(f'<p class="q"><b>Q{number}.</b> {question}</p>\n\n{answer}\n')
-        return f'<p class="q"><b>Q{number}.</b> {question}</p>\n'
+    def move_answers(part):
+        answers = []
 
-    text = QUIZ.sub(replace, text)
-    if answers:
-        text += (
-            "\n\n## Answers to the questions\n\n"
-            "Cover this page, answer each question out loud, then check.\n\n" + "\n".join(answers)
+        def replace(match):
+            nonlocal count
+            count += 1
+            question, answer = match.group(1).strip(), match.group(2).strip()
+            question = re.sub(r"`([^`]+)`", r"<code>\1</code>", question)
+            answers.append(
+                f'<p class="q" id="{name}-a{count}"><b><a href="#{name}-q{count}">Q{count}.</a></b> {question}</p>'
+                f"\n\n{answer}\n"
+            )
+            return (
+                f'<p class="q" id="{name}-q{count}"><b><a href="#{name}-a{count}">Q{count}.</a></b> {question}</p>\n'
+            )
+
+        part = QUIZ.sub(replace, part)
+        if not answers:
+            return part
+        section = re.match(r"## (\d+\.\d+) ", part)
+        title = f"### Answers for {section.group(1)}" if section else "## Answers to the questions"
+        return (
+            f"{part.rstrip()}\n\n{title}\n\n"
+            "Cover this page, answer each question out loud, then check. A number goes back to its question."
+            "\n\n" + "\n".join(answers) + "\n\n"
         )
-    return text
+
+    parts = re.split(r"(?m)^(?=## \d|# Part \d)", text) if by_section else [text]
+    text = "".join(move_answers(part) for part in parts)
+    return FOLD.sub(lambda match: f'<p class="fold">{match.group(1).strip()}</p>\n\n{match.group(2).strip()}\n', text)
 
 
 def fix_indents(text):
@@ -209,7 +231,7 @@ def chapter_html(rel, defense, work, main_sha, in_pack, url):
     sha = found.group(1) if found else main_sha
     name = slug_of(rel)
     text = run_mermaid(text, work, f"{name}-{defense}" if rel == ROLE_GUIDE else name)
-    text = quiz(text)
+    text = quiz(text, name, by_section=rel == ROLE_GUIDE)
     text = rewrite_links(text, rel, work, sha, in_pack, url)
     text = fix_indents(text)
     body = markdown.markdown(
@@ -259,6 +281,7 @@ p.q { background: #eff6ff; border-left: 3pt solid #2563eb; padding: 4pt 8pt; mar
       break-inside: avoid; break-after: avoid; }
 p.q:has(+ p.q) { break-after: auto; }
 p.q + ul, p.q + ol { break-inside: avoid; }
+p.fold { font-weight: 600; margin: 8pt 0 2pt; break-after: avoid; }
 li.todo { list-style: none; margin-left: -12pt; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
 .cover .eyebrow { font-family: Khand, sans-serif; font-size: 16pt; color: #2563eb; letter-spacing: 1pt; }
@@ -271,7 +294,7 @@ li.todo { list-style: none; margin-left: -12pt; }
 """
 
 
-def build(defense, work):
+def build(defense, work, folder):
     label, what = DEFENSES[defense]
     main_sha = git("rev-parse", "--short=8", "origin/main")
     url = repo_url()
@@ -309,8 +332,9 @@ def build(defense, work):
   <h1>Contents</h1>
   <div class="howto">
   <p><b>How to study with it.</b> Start with the role guide: "Everyone", then your role's section. Then, for
-  each chapter you own: look at the diagram, follow the trace, answer the questions out loud (the answers
-  are at the chapter's end), then the self-check. Links to code open the file on GitHub.</p>
+  each chapter you own: look at the diagram, follow the trace, answer the questions out loud, then the
+  self-check. The answers are at the end of the section or chapter: a question's number jumps to its
+  answer, and back. Links to code open the file on GitHub.</p>
   </div>
   <ol>{contents}</ol>
 </section>
@@ -318,7 +342,7 @@ def build(defense, work):
 </body></html>"""
     html_path = work / "study-pack.html"
     html_path.write_text(page, encoding="utf-8")
-    out = GUIDE / "export" / f"{defense}.pdf"
+    out = folder / f"{defense}.pdf"
     out.parent.mkdir(exist_ok=True)
     subprocess.run(
         ["node", str(HERE / "print-pdf.mjs"), str(html_path), str(out),
@@ -331,12 +355,13 @@ def build(defense, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("defense", choices=[*DEFENSES, "all"])
+    parser.add_argument("--out", type=Path, default=GUIDE / "export", help="another folder, for a try-out")
     parser.add_argument("--keep-work", action="store_true", help="keep the HTML and SVGs, to check them")
     args = parser.parse_args()
     work = Path(tempfile.mkdtemp(prefix="study-pack-"))
     try:
         for defense in DEFENSES if args.defense == "all" else [args.defense]:
-            print(build(defense, work))
+            print(build(defense, work, args.out))
     finally:
         if args.keep_work:
             print(f"Work folder kept: {work}")

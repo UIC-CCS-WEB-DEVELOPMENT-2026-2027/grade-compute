@@ -56,7 +56,8 @@ Arguments: `$ARGUMENTS`
 
 2. **Find what has no chapter.** List `frontend/src/features/*/` and `backend/app/Http/Controllers/`.
    The back end is split as the owner chose (2026-12-03): what every request shares (routes,
-   middleware, Form Requests, policies, Resources, migrations) is in `backend.md`; a feature's
+   middleware, Form Requests, policies, Resources) is in `backend.md`, the tables and migrations are in
+   `database.md`, and the tests in `testing.md`; a feature's
    controllers, requests and policies go in that feature's chapter, whose trace runs from React to
    MySQL; a new role or area gets its own chapter. A feature folder or controller that no chapter's
    Covers names gets a new chapter from the template in the README, or joins the chapter it belongs
@@ -104,6 +105,11 @@ Arguments: `$ARGUMENTS`
    Part 3 final):
    - each role's "What to know" and questions: add what was merged since the last defense, in the
      section of the role that defends it. Roles only, never a member's name
+   - each role's walkthroughs: where an excerpt's code changed, copy the new code and explain it again. The
+     checker names each excerpt that is no longer in its file
+   - "Change this line": make each change again on a copy of the code, run the tests it names, and write what
+     you saw. Never try one marked "Don't try this one" (it would empty a real database)
+   - "Your files": add new source files, take out deleted ones, and read each changed row against the file
    - "Still missing": compare it with the merged code and the board's States. Take a row out only
      when the work is on `main`, and then add what it does to that role's section
    - the demo script: every step must work on `main`. Run it in a browser against a throwaway SQLite
@@ -116,7 +122,8 @@ Arguments: `$ARGUMENTS`
    - **The PDF study pack:** `python .claude/skills/defense-update/scripts/build-study-pack.py <defense>`.
      It needs Python with `markdown` (`pip install --user markdown`), Node, `frontend/`'s packages
      (`npm ci`, for Playwright's Chromium) and `npx` (Mermaid rendered on this machine). It writes
-     `docs/defense/export/<defense>.pdf`; commit it with the refresh.
+     `docs/defense/export/<defense>.pdf`; commit it with the refresh. `--out <folder>` writes a try-out
+     somewhere else.
    - **The slide deck:** its address is at the top of `scripts/make-decks.py`. Change the slides'
      words in that script to match the role guide and every chapter you changed, and set `CHECKED` to
      `MAIN`. The slides are text and boxes only, with no pictures. Run the script into a folder inside
@@ -138,6 +145,10 @@ Arguments: `$ARGUMENTS`
    ```sh
    node .claude/skills/defense-update/scripts/check-links.mjs
    ```
+
+   It proves that every linked file, line and heading exists, that each `<!-- excerpt: path -->` block is still
+   in that file, and that each chapter links back to the role guide. After changing the checker itself, run its tests:
+   `node --test .claude/skills/defense-update/scripts/check-links.test.mjs`.
 
 2. Run it with `--print` for the files you changed, and read each printed line against the claim
    beside its link. The checker only proves the line exists; you prove the claim is true.
