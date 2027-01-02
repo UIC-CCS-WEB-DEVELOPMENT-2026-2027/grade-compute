@@ -13,7 +13,7 @@ parent–student link is verified. Its answer comes before the portal is built.
 ## Open questions
 
 The text below follows the recommended answers, except where the owner chose another at CP3
-(2026-11-29; [`README.md`](README.md)): R1 (replaced by M2) and R3.
+(2026-11-29; [`README.md`](../../proposals/README.md)): R1 (replaced by M2) and R3.
 
 **R1. How is a parent linked to a student?**
 Recommended: **the student makes a link code in Settings and gives it to the parent**, who enters

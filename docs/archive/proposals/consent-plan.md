@@ -3,7 +3,7 @@
 **Goal:** nobody uses CompUGrade before someone agreed to the Privacy Notice: the person themselves or, for
 a student under 18, a parent or guardian, by email.
 
-**Design:** [consent.md](consent.md): §3 what people see, §4 the rules, §6 the notice, §7 the spec text.
+**Design:** [consent.md](../../proposals/consent.md): §3 what people see, §4 the rules, §6 the notice, §7 the spec text.
 
 **Rules that hold throughout:** the link's token follows a `#`, is stored only as a hash, and is never
 logged. The email names nobody. An account the API doesn't know a `consent` for (an older API during a

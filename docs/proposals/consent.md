@@ -2,7 +2,7 @@
 
 **Status:** approved by the owner on 2026-12-30: the design, the notice's wording (§6) and the spec text
 (§7, both approvals). Still open: §8. The build is planned in
-[consent-plan.md](consent-plan.md).
+[consent-plan.md](../archive/proposals/consent-plan.md).
 
 ## 1. Why
 

@@ -12,7 +12,7 @@ and [`roles-parent.md`](roles-parent.md); the endpoints that read and write thes
 ## Open questions
 
 The text below follows the recommended answers. The owner chose them all at CP3 (2026-11-29;
-[`README.md`](README.md)); the tables also follow the CP3 answers in the other drafts: verifying is
+[`README.md`](../../proposals/README.md)); the tables also follow the CP3 answers in the other drafts: verifying is
 link only (A1), administrators' actions are logged (A5), official score changes are kept (P5),
 parent links are approved by an administrator (M2), and retakes are allowed (I1).
 

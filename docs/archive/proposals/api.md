@@ -11,7 +11,7 @@ The tables are in [`data-model.md`](data-model.md); who may do what is in [`scop
 ## Open questions
 
 The text below follows the recommended answers. The owner chose them all at CP3 (2026-11-29;
-[`README.md`](README.md)); the endpoints also follow the CP3 answers in the other drafts: verifying
+[`README.md`](../../proposals/README.md)); the endpoints also follow the CP3 answers in the other drafts: verifying
 is link only (A1), the activity log (A5), the history of official score changes (P5), parent links
 approved by an administrator (M2), retakes (I1), and T-28 dropped (W2).
 
