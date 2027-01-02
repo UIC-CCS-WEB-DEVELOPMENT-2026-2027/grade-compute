@@ -10,6 +10,7 @@
 // maxScore } }, newTasks: [{ key, term, criterionKey }], scores: { cellKey: text },
 // deletedTasks: { taskId: true }, nextKey }. Every change waits for Save, so
 // undo and redo, which step through edits, cover them all (T-JM-96).
+import { isFormulaText } from "@/lib/cellText";
 import {
     calculateOfficialCriterionGrade,
     calculateOfficialFinalGrade,
@@ -216,8 +217,8 @@ export function restoreTask(edits, ref) {
 }
 
 // What a spreadsheet would read as more than text: a formula, or a quoted cell
-// that can hide one. A plain number is only a number.
-const NOT_TEXT = /^(?![+-]?\d+(\.\d+)?$)[=+\-@"\uFF1D\uFF0B\uFF0D\uFF20]/;
+// that can hide one.
+const isNotText = (text) => text.startsWith('"') || isFormulaText(text);
 
 // The selected block for the clipboard, as Excel and Google Sheets read it: rows
 // by line, cells by tab. Each cell stays one cell of text: a name someone typed
@@ -227,7 +228,7 @@ export function formatCopy(rows) {
         const text = String(value)
             .replace(/\s*[\t\r\n]\s*/g, " ")
             .trim();
-        return NOT_TEXT.test(text) ? `'${text}` : text;
+        return isNotText(text) ? `'${text}` : text;
     };
     return rows.map((row) => row.map(cellText).join("\t")).join("\n");
 }
@@ -238,7 +239,7 @@ export function parsePaste(text) {
     const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
     const cellText = (cell) =>
-        cell.startsWith("'") && NOT_TEXT.test(cell.slice(1)) ? cell.slice(1) : cell;
+        cell.startsWith("'") && isNotText(cell.slice(1)) ? cell.slice(1) : cell;
     return lines.map((line) => line.split("\t").map((cell) => cellText(cell.trim())));
 }
 

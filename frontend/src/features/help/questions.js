@@ -309,6 +309,11 @@ const DOWNLOAD = [
     "Can I get a copy of my data?",
     "Yes. Open Settings, then Account Actions, and find Download account data. It saves a file with everything in your account.",
 ];
+const DOWNLOAD_GRADES = [
+    "download-grades",
+    "Can I save my grades as a spreadsheet?",
+    "Yes. Open Settings, then Account Actions, and find Download your grades. It saves your scores and grades from every semester as a CSV file, which opens in Excel and Google Sheets.",
+];
 const DELETE = [
     "delete",
     "How do I delete my account?",
@@ -321,7 +326,7 @@ const LOADING = [
 ];
 
 const ACCOUNT_QUESTIONS = {
-    student: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
+    student: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DOWNLOAD_GRADES, DELETE, LOADING],
     professor: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, LOADING],
     parent: [PASSWORD, DEVICES, READING, PRIVACY, DOWNLOAD, DELETE, LOADING],
 };

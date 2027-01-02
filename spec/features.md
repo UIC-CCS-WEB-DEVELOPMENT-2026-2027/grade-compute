@@ -421,10 +421,25 @@ Behaviour is in §4. It differs from the project details (§10, D3). Once a term
   - Security: the password change is real (`PUT /api/user/password`, F1's rules) and signs out the other sessions; Login Activity lists the real sessions and signs them out. Two-factor sign-in and the simulated verification code aren't offered; two-factor is `[PLANNED]` until a real second factor exists
   - Notifications, for a parent only, where the site can send emails: one switch, "Weekly email about new scores", saved at once (`spec/roles/parent.md` §8). Students and professors have no such section (T-JM-192)
   - Display: the reading preferences (F21) and, for a student, Simple view (F29), saved at once
-  - Account Actions: "Download account data" saves a JSON file of everything the account owns; "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
+  - Account Actions: "Download account data" saves a JSON file of everything the account owns; for a student, "Download your grades" saves their scores and grades as a CSV file (below); "Delete my account" (students and parents, after typing their password) deletes it and signs out, and isn't offered to professors; a deleted student's scores go from every class, finalized ones too, and each of those classes shows its professor that an account was deleted, with the date and no name (T-JM-161); the confirmed Log Out signs out (AUDIT B1, fixed in T-JM-6)
 - **Every role** (T-JM-62): Settings opens for every role. The Profile badge names the role
   (Student, Professor or Parent); the student ID, program and year level, in
   Profile and Account, are a student's only. Back goes to the role's landing page.
+- **Download your grades** (students only, in both views; T-3, owner decision, 2027-01-02): "Save your
+  scores and grades from every semester as a CSV file, for Excel or Google Sheets." **Download** saves
+  `compugrade-grades.csv`, made in the browser, and says "Your grades were downloaded."
+  - One row for each task the app shows, the current semester first, then the newest: Semester, Academic
+    year, Subject code, Subject, Professor, Term, Criterion, Task, Added by (Professor or You), Highest
+    score, Official score, Your score, Official term grade, Expected term grade. Grades have up to 2
+    decimals and repeat on each of the term's rows; no score or grade is an empty cell.
+  - A subject with no tasks has one row with its details. A subject whose rule can't be read (F10) has
+    its scores and no grades.
+  - Names with ñ and accents open correctly in Excel. A text that starts with =, +, - or @ gets an
+    apostrophe in front, as copying from the class record does, so a spreadsheet never runs it as a
+    formula.
+  - With no subject in any semester: "You have no grades to download yet." If a semester can't be loaded,
+    nothing is saved and the usual message shows.
+  - The consent screen (F31), which also has "Download account data", doesn't offer it.
 - **Files:** `frontend/src/pages/settings/GlobalSettings.jsx`, `frontend/src/features/settings/hooks/useGlobalSettings.js`, `frontend/src/features/settings/resizePhoto.js`, `frontend/src/services/profile.js`, `frontend/src/features/settings/components/{ProfileSection,AccountSection,SecuritySection,NotificationsSection,AccountActionsSection,GuardiansSection,ParentLinks,ParentLinkCode,GuardianDetails,ConfirmRemoveDialog}.jsx`
 
 ### F15. Stored-data upgrade — removed
@@ -806,8 +821,8 @@ The answer says "Saving your goal…", then "Your goal is saved."
   - **Professor:** Classes and students, Scores and final grades, Account settings
   - **Parent:** Linking a student, Reading grades, Account settings
 - A search with no match says "No matching questions", with **Show all questions**.
-- Answers describe only what the app does. The CSV export that the old pop-up promised isn't
-  mentioned.
+- Answers describe only what the app does. A student's "Can I save my grades as a spreadsheet?" points to
+  Download your grades (F14).
 - **Files:** `frontend/src/pages/{Help,SimpleHelp}.jsx`, `frontend/src/features/help/`
 
 ### F31. Privacy Notice and consent — [BUILT] (T-JM-128)

@@ -265,6 +265,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | L11a | Display: turn Simple view on, then off (students only) | The open screen changes at once, and the choice is kept after a reload (section T). A professor or parent sees only Easier reading |
 | L11b | As a parent, where the site can send emails: Notifications | "Weekly email about new scores", on at first; it saves at once and is kept after a reload. Linked students who haven't agreed are named under it. A student, a professor, and a parent on a site without emails have no Notifications |
 | L12 | Account Actions: Download account data | A JSON file of everything the account owns |
+| L12a | Account Actions: Download your grades (students only, in Standard and in Simple view). Open the file in Excel | "Your grades were downloaded.", and `compugrade-grades.csv` has one row for each task of every semester, IT101's AT 1 with 18 of 20 among them. Names with ñ are right, and no text runs as a formula. A student with no subject: "You have no grades to download yet." A professor, a parent and the consent screen don't have it |
 | L13 | Account Actions: Delete my account (type the password) | The account and its data are deleted and you're signed out. A wrong password: "The current password is incorrect." |
 | L14 | Account Actions: Log Out (confirm) | Signed out, back on `/` |
 | L15 | "Help & Resources", from every section | Opens `/help` |

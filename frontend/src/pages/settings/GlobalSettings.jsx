@@ -73,6 +73,7 @@ export function GlobalSettings() {
         reload,
         busy,
         downloadData,
+        downloadGrades,
         showDeleteAccount,
         setShowDeleteAccount,
         deletePassword,
@@ -173,6 +174,7 @@ export function GlobalSettings() {
                         onCancelLogout={() => setShowLogoutConfirm(false)}
                         onConfirmLogout={confirmLogout}
                         onDownload={downloadData}
+                        onDownloadGrades={user?.role === "student" ? downloadGrades : undefined}
                         busy={busy}
                         showDeleteAccount={showDeleteAccount}
                         onDeleteAccount={() => setShowDeleteAccount(true)}
