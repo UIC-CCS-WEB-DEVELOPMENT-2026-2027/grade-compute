@@ -177,8 +177,8 @@ def rewrite_links(text, here, work, sha, in_pack, url):
             return f"[{label}](#{chapter}{'-' + fragment if fragment else ''})"
         anchor = f"#{fragment}" if fragment else ""
         kind = "tree" if resolved.is_dir() else "blob"
-        # The guide itself is read as it is now; the code, as it was when it was checked.
-        ref = "main" if rel.startswith("docs/defense/") else sha
+        # Documents are read as they are now; the code, as it was when it was checked.
+        ref = "main" if rel.startswith("docs/") else sha
         return f"[{label}]({url}/{kind}/{ref}/{rel}{anchor})"
 
     return LINK.sub(replace, text)
