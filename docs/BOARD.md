@@ -1528,9 +1528,9 @@ owner makes its decisions during implementation.
 
 ### T-JM-82 · 44px touch targets in Settings' tabs and the rule editor's tags
 
-- State: proposed
+- State: done in PR #329
 - Areas: settings (the section tabs in `frontend/src/pages/settings/GlobalSettings.jsx`); grade-rules (the tag checkboxes in the rule editor)
-- Spec: `AGENTS.md` §7 (touch targets at least 44px on phone and tablet); WCAG 2.2 SC 2.5.8. Found in the role workflow's browser checks (T-JM-62, T-JM-63; 2026-12-02): Settings' line tabs are 39px tall on phones, and the tag checkboxes' touch area is 40 by 32 below 1024px. No spec change
+- Spec: `AGENTS.md` §7 (touch targets at least 44px on phone and tablet); WCAG 2.2 SC 2.5.8. Found in the role workflow's browser checks (T-JM-62, T-JM-63; 2026-12-02): Settings' line tabs are 39px tall on phones, and the tag checkboxes' touch area is 40 by 32 below 1024px. No spec change. Measured again on 2027-01-02 (T-JM-238): the redesign made the tabs 44 pixels tall, and the tags' labels, which are their targets, already were
 - Done when: Settings' section tabs and the rule editor's tag checkboxes (with their labels as the target) are at least 44 pixels tall on phone and tablet with the `tap:` sizes, as the professor's class page tabs already are; their look on desktop is unchanged; every screen touched checked at 375, 768, 1024 and 1440 with Easier reading off and on
 
 ### T-JM-238 · A new accessibility audit of today's screens
