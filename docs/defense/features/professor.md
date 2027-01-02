@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/professor/`, `frontend/src/pages/professor/`, `frontend/src/services/classes.js`, `frontend/src/lib/recordWindow.js`, `frontend/src/lib/attendance.js`, `frontend/src/lib/passSummary.js`, `backend/app/Http/Controllers/Professor/`, `backend/app/Http/Requests/Professor/`, `backend/app/Http/Middleware/EnsureGradesAreOpen.php`, `backend/app/Policies/SchoolClassPolicy.php`, `backend/app/Policies/TaskPolicy.php`, `backend/app/Support/OfficialScores.php`, `backend/app/Support/MarkConflicts.php`, `backend/app/Support/GradeStatus.php`, `backend/app/Support/TaskNames.php`, `backend/app/Http/Resources/RosterEntryResource.php`, `backend/app/Http/Resources/ProfessorClassResource.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [2.3 Backend, midterm](../role-guide.md#23-lead-backend-developer) ·
+[2.4 Frontend, midterm](../role-guide.md#24-lead-frontend-developer) ·
+[2.5 Testing, midterm](../role-guide.md#25-lead-test-developer)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-saving-the-class-record) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 Importing and downloading a class record (`features/professor/import/` and `export/`) is in
 [class-files.md](class-files.md).
 
@@ -274,3 +282,5 @@ The whole professor workspace was written with Claude Code.
 - [ ] Explain why only part of the sheet is drawn, and what keeps the keys working.
 - [ ] Explain how a computed column is worked out and why it isn't stored.
 - [ ] Explain the attendance status with the default weights (1 per absence, 0.5 per late).
+
+[↑ Back to the top](#professor-workspace-featuresprofessor) · [Role guide: 2.3](../role-guide.md#23-lead-backend-developer)

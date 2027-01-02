@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/grade-rules/`, `frontend/src/pages/student/GradeRules.jsx`, `frontend/src/pages/student/RuleDetailPage.jsx`, `frontend/src/services/rules.js`, `backend/app/Http/Controllers/RuleController.php`, `backend/app/Http/Requests/Rule/`, `backend/app/Policies/ComputationRulePolicy.php`, `backend/app/Support/RuleMath.php`, `backend/app/Support/RuleSettings.php`, `backend/app/Support/RuleCopies.php`, `backend/app/Support/SavedRules.php`, `backend/database/seeders/LevelTemplateSeeder.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [1.4 Frontend, prelim](../role-guide.md#14-lead-frontend-developer) ·
+[1.3 Backend, prelim](../role-guide.md#13-lead-backend-developer) ·
+[1.6 Demo script, prelim](../role-guide.md#16-demo-script)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-saving-an-edited-rule) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 The maths of a rule (share units, effective shares) is in [grade-maths.md](grade-maths.md).
 This chapter is the editor and the API around it. Making a rule from an Excel file is in
 [class-files.md](class-files.md), and changing which rule a subject uses in [subjects.md](subjects.md).
@@ -212,3 +220,5 @@ The pill editor was started by Marco C. Liu: both authors should know how it wor
 - [ ] Say why the API checks the rule maths when the editor already does.
 - [ ] Explain what happens to a used rule's classes when it is deleted.
 - [ ] Say what happens to a student's own subject when they leave the class its rule came from.
+
+[↑ Back to the top](#grading-rules-featuresgrade-rules) · [Role guide: 1.4](../role-guide.md#14-lead-frontend-developer)

@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/qa/`, `frontend/src/services/qa.js`, `frontend/src/components/layout/Header.jsx`, `backend/app/Http/Controllers/QaTaskController.php`, `backend/app/Http/Middleware/EnsureQaTester.php`, `backend/app/Support/Qa/`, `backend/app/Models/QaTester.php`, `backend/database/seeders/QaSeeder.php`, `backend/routes/console.php`, `render.qa.yaml`, `qa-site/`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [3.5 Testing, final](../role-guide.md#35-lead-test-developer) ·
+[2.5 Testing, midterm](../role-guide.md#25-lead-test-developer) ·
+[2.2 PM, midterm](../role-guide.md#22-project-manager)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-how-qa-stays-out-of-production) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 ## 1. What it does
 
 - A **second copy of the app** for testers: its own front end (`grade-compute-qa-site.vercel.app`),
@@ -153,3 +161,5 @@ Written with Claude Code (T-JM-45, T-JM-46, T-JM-51, T-JM-58, then a few tasks w
 - [ ] Say why the test site has its own database.
 - [ ] Say what the panel never shows a tester.
 - [ ] Say what stops a normal account from becoming a tester's.
+
+[↑ Back to the top](#qa-test-site-featuresqa) · [Role guide: 3.5](../role-guide.md#35-lead-test-developer)

@@ -1,8 +1,17 @@
 # The back end (Laravel API)
 
-- Last checked against: `850689d8`
+- Last checked against: `d0605587`
 - Covers: `backend/routes/api.php`, `backend/bootstrap/app.php`, `backend/app/Http/Middleware/`, `backend/app/Policies/`, `backend/app/Http/Requests/`, `backend/app/Http/Resources/`, `backend/app/Models/`, `backend/app/Support/`, `backend/app/Providers/AppServiceProvider.php`, `backend/routes/console.php`, `backend/database/`, `backend/docker/`
 - Owner: everyone (see [README](README.md#who-owns-what))
+
+**Role guide:** [1.3 Backend, prelim](role-guide.md#13-lead-backend-developer) ·
+[2.3 Backend, midterm](role-guide.md#23-lead-backend-developer) ·
+[3.3 Backend, final](role-guide.md#33-lead-backend-developer) ·
+[1.1 Everyone, prelim](role-guide.md#11-everyone)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-one-request-through-the-api) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
 
 What every request shares, whatever the feature. Each feature chapter shows its own controller;
 this chapter is the path every request takes to get there. Everyone should know §3 by heart.
@@ -264,3 +273,5 @@ The whole back end was written with Claude Code from 2026-11-28. Method and limi
 - [ ] Say what `lockForUpdate` is for.
 - [ ] Explain what a migration is and why one is never edited after it ran.
 - [ ] Say how a parent can read an enrolment but not its self-reported scores.
+
+[↑ Back to the top](#the-back-end-laravel-api) · [Role guide: 1.3](role-guide.md#13-lead-backend-developer)

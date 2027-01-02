@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/subjects/`, `frontend/src/pages/student/StudentDashboard.jsx`, `frontend/src/pages/student/SubjectMenu.jsx`, `frontend/src/pages/student/SubjectDetail.jsx`, `frontend/src/services/enrolments.js`, `frontend/src/services/semesters.js`, `frontend/src/lib/review.js`, `frontend/src/lib/celebration.js`, `backend/app/Http/Controllers/EnrolmentController.php`, `backend/app/Http/Controllers/JoinController.php`, `backend/app/Http/Controllers/InvitationController.php`, `backend/app/Http/Controllers/ScoreChangeController.php`, `backend/app/Http/Controllers/SemesterController.php`, `backend/app/Http/Requests/Enrolment/`, `backend/app/Support/StudentSubjects.php`, `backend/app/Support/JoinClass.php`, `backend/app/Support/ClassLinker.php`, `backend/app/Support/ClassMembership.php`, `backend/app/Support/TaskMatcher.php`, `backend/app/Support/RuleChange.php`, `backend/app/Support/HiddenTasks.php`, `backend/app/Support/Semesters.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [1.4 Frontend, prelim](../role-guide.md#14-lead-frontend-developer) ·
+[1.3 Backend, prelim](../role-guide.md#13-lead-backend-developer) ·
+[1.6 Demo script, prelim](../role-guide.md#16-demo-script)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-adding-a-subject) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 These are the student's three main pages in Standard view. Simple view's are in
 [student-extras.md](student-extras.md).
 
@@ -254,3 +262,5 @@ someone else's id is a 404 from the policy ([EnrolmentController.php:74-79](../.
 - [ ] Say the difference between leaving a professor's class and removing your own subject.
 - [ ] Explain the three parts of the grade review.
 - [ ] Explain when the celebration fires and when it doesn't.
+
+[↑ Back to the top](#subjects-featuressubjects) · [Role guide: 1.4](../role-guide.md#14-lead-frontend-developer)

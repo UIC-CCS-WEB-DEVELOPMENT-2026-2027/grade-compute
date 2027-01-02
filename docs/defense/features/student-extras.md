@@ -4,6 +4,13 @@
 - Covers: `frontend/src/features/simple-view/`, `frontend/src/pages/student/simple/`, `frontend/src/lib/simpleView.js`, `frontend/src/app/StudentView.jsx`, `frontend/src/hooks/useSimpleView.js`, `frontend/src/hooks/useDisplayPreferences.js`, `frontend/src/features/updates/`, `frontend/src/services/updates.js`, `frontend/src/lib/courseGoal.js`, `frontend/src/features/help/`, `frontend/src/pages/Help.jsx`, `frontend/src/pages/SimpleHelp.jsx`, `frontend/src/features/changelog/`, `frontend/src/pages/Changelog.jsx`, `backend/app/Http/Controllers/UpdateController.php`, `backend/app/Support/StudentUpdates.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [3.4 Frontend, final](../role-guide.md#34-lead-frontend-developer) ·
+[3.2 PM, final](../role-guide.md#32-project-manager)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 Three smaller parts of the app that sit on top of the grades. The Standard screens are in
 [subjects.md](subjects.md), the sandbox and the course goal in [sandbox.md](sandbox.md), and the Privacy
 Notice and consent in [auth.md](auth.md).
@@ -182,3 +189,5 @@ Written with Claude Code (T-JM-93, T-JM-136, T-JM-139 to T-JM-142, T-1, T-2, T-J
 - [ ] Give the six next steps in order.
 - [ ] Say where Recent Updates come from, and why nothing is stored for them.
 - [ ] Explain what happens to a target when a term becomes final, and who computes it.
+
+[↑ Back to the top](#student-extras-simple-view-recent-updates-and-help) · [Role guide: 3.4](../role-guide.md#34-lead-frontend-developer)

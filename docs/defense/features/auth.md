@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/auth/`, `frontend/src/features/privacy/`, `frontend/src/pages/auth/`, `frontend/src/pages/Consent.jsx`, `frontend/src/pages/Privacy.jsx`, `frontend/src/lib/consent.js`, `frontend/src/lib/linkToken.js`, `frontend/src/hooks/useLinkToken.js`, `frontend/src/services/auth.js`, `frontend/src/services/consent.js`, `frontend/src/app/RequireRole.jsx`, `frontend/src/app/roles.js`, `backend/app/Http/Controllers/Auth/`, `backend/app/Http/Requests/Auth/`, `backend/app/Http/Requests/Concerns/AsksForConsent.php`, `backend/app/Http/Middleware/EnsureAccountIsUsable.php`, `backend/app/Http/Middleware/EnsureEmailIsConfirmed.php`, `backend/app/Support/EmailCode.php`, `backend/app/Support/EmailConfirmation.php`, `backend/app/Support/PasswordReset.php`, `backend/app/Support/PrivacyConsent.php`, `backend/app/Support/ParentConsent.php`, `backend/app/Support/ProfessorVerification.php`, `backend/app/Support/KnownBrowser.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [2.3 Backend, midterm](../role-guide.md#23-lead-backend-developer) ·
+[2.4 Frontend, midterm](../role-guide.md#24-lead-frontend-developer) ·
+[2.5 Testing, midterm](../role-guide.md#25-lead-test-developer)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-a-student-logs-in) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 ## 1. What it does
 
 - The page at `/` has two tabs: **Log In** and **Create Account**. "Forgot password?" opens a form of
@@ -269,3 +277,5 @@ opens `/reset-password`, which saves the new password and signs the account out 
 - [ ] Draw the four consent states and say who moves an account from one to the next.
 - [ ] Say why a reset link's token follows a `#`.
 - [ ] Explain why the browser checks the password rules when the API checks them anyway.
+
+[↑ Back to the top](#sign-in-registration-and-consent-featuresauth-featuresprivacy) · [Role guide: 2.3](../role-guide.md#23-lead-backend-developer)

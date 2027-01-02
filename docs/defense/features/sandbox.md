@@ -1,8 +1,15 @@
 # Target Grade Sandbox (`features/sandbox/`)
 
-- Last checked against: `850689d8`
+- Last checked against: `d0605587`
 - Covers: `frontend/src/features/sandbox/`, `frontend/src/pages/student/TargetGradeSandboxPage.jsx`, `frontend/src/lib/sandbox.js`, `frontend/src/lib/targets.js`, `frontend/src/lib/courseGoal.js`, `frontend/src/lib/coursePlanText.js`, `backend/app/Http/Controllers/TermPlanController.php`, `backend/app/Http/Requests/Enrolment/UpdateTermPlanRequest.php`, `backend/app/Models/TermPlan.php`
 - Owner: see [README](../README.md#who-owns-what)
+
+**Role guide:** [1.4 Frontend, prelim](../role-guide.md#14-lead-frontend-developer) ·
+[1.6 Demo script, prelim](../role-guide.md#16-demo-script)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-the-student-types-a-draft-score) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
 
 The solver's maths and a worked example are in [grade-maths.md](grade-maths.md) §3. This
 chapter is the screen, the whole-course plan, and how they save.
@@ -191,3 +198,5 @@ flowchart TD
 - [ ] Say what the API does with a draft score sent as `null`.
 - [ ] Work out what Midterm and Finals need for an 85 when Prelim can reach at most 83.55.
 - [ ] Say when a target moves by itself, and what stops it.
+
+[↑ Back to the top](#target-grade-sandbox-featuressandbox) · [Role guide: 1.4](../role-guide.md#14-lead-frontend-developer)

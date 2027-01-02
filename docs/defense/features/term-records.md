@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/term-records/`, `frontend/src/components/DraftInput.jsx`, `frontend/src/lib/questions.js`, `frontend/src/services/questions.js`, `backend/app/Http/Controllers/ScoreController.php`, `backend/app/Http/Controllers/CustomTaskController.php`, `backend/app/Http/Controllers/ScoreQuestionController.php`, `backend/app/Http/Controllers/ScoreQuestionFileController.php`, `backend/app/Http/Requests/Enrolment/UpdateScoreRequest.php`, `backend/app/Http/Requests/Enrolment/StoreCustomTaskRequest.php`, `backend/app/Http/Requests/Enrolment/StoreScoreQuestionRequest.php`, `backend/app/Policies/ScoreQuestionPolicy.php`, `backend/app/Policies/ScoreQuestionFilePolicy.php`, `backend/app/Support/StudentEdits.php`, `backend/app/Support/EvidenceFile.php`, `backend/app/Support/ScoreText.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [1.4 Frontend, prelim](../role-guide.md#14-lead-frontend-developer) ·
+[1.3 Backend, prelim](../role-guide.md#13-lead-backend-developer) ·
+[1.5 Testing, prelim](../role-guide.md#15-lead-test-developer)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-the-student-enters-a-score) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 Everyone must know this chapter's trace: it is the main trace of the app, from a keystroke to
 MySQL. The network half is in [architecture.md](../architecture.md) §3 and
 [backend.md](../backend.md) §3.
@@ -212,3 +220,5 @@ neither. The professor's side is in [professor.md](professor.md).
 - [ ] Say when a professor's class closes to its student.
 - [ ] Explain what makes a task "custom", in the database and in the grade.
 - [ ] Say who can read a question's photo, and how the API knows it is a photo.
+
+[↑ Back to the top](#current-term-records-featuresterm-records) · [Role guide: 1.4](../role-guide.md#14-lead-frontend-developer)

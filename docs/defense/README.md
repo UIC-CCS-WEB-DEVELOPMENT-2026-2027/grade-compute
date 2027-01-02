@@ -9,8 +9,12 @@ It is not the spec. `SPEC.md` says what CompUGrade should do; this guide explain
 ## Start here
 
 **[role-guide.md](role-guide.md)** is what to study for each defense: prelim, midterm and final, with a
-section for each role (PM, BE, FE and T), a demo script and what is still missing. The chapters below
-explain one feature each, for when you need more.
+section for each role (PM, BE, FE and T), a demo script and what is still missing. Each role's section has
+code walkthroughs, "change this line" drills, questions, and a list of the files that role answers for. The
+chapters below explain one feature each, for when you need more.
+
+**Finding your way:** the links at the top of a section jump to its parts, **↑ Back** returns to its top, and
+every chapter links back to the role sections that use it.
 
 ## How to use it
 
@@ -26,7 +30,8 @@ explain one feature each, for when you need more.
 5. **Quiz yourself.** Each chapter's likely questions are folded: read the question, answer out
    loud, then open it to check. Then do the self-check without notes and open the links to check.
 6. In the defense, **answer in your own words**. The answers are bullet points on purpose: they are
-   things to know, not lines to memorise.
+   things to know, not lines to memorise. Someone who asks "and what if you remove this line?" wants to see that
+   you understand it: practise with "Change this line" in your section.
 7. 1–2 weeks before a defense, run its demo script in [role-guide.md](role-guide.md), and study its
    slide deck and PDF study pack (below).
 
@@ -51,21 +56,24 @@ before each defense (Trigger B).
 
 ## Status
 
-> **Every chapter was checked against `850689d8` on 2027-01-02.** The three rehearsal files are gone: what
-> they had is in [role-guide.md](role-guide.md). So is the administrator's chapter, because that role was
-> removed on 2026-12-23.
+> **Every chapter was checked on 2027-01-02.** Some say `850689d8` and some `d0605587`: between those two, only
+> the demo data, its tests and documents changed. The role guide's prelim part has the walkthroughs, drills and
+> file lists; the midterm and the final get theirs in T-JM-244 and T-JM-245, and the PDFs and slides are
+> made again after that.
 
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |
-| [role-guide.md](role-guide.md) | The three defenses, by role | `850689d8` | Up to date |
+| [role-guide.md](role-guide.md) | The three defenses, by role | `d0605587` | Up to date |
 | [architecture.md](architecture.md) | `app/`, `services/api*`, `auth.js`, the data hooks, configs, routes, migrations | `850689d8` | Up to date |
-| [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `850689d8` | Up to date |
-| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `850689d8` | Up to date |
+| [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `d0605587` | Up to date |
+| [database.md](database.md) | Every table, the migrations, seeders and factories | `d0605587` | Up to date |
+| [testing.md](testing.md) | Pest, Vitest, Playwright and the checks on GitHub | `d0605587` | Up to date |
+| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `d0605587` | Up to date |
 | [features/auth.md](features/auth.md) | Sign-in, registration, email codes, a forgotten password, consent | `850689d8` | Up to date |
 | [features/subjects.md](features/subjects.md) | Dashboard, My Subjects, Subject Detail, add, join, link, the grade review | `850689d8` | Up to date |
 | [features/term-records.md](features/term-records.md) | Score entry, custom tasks, questions about a score | `850689d8` | Up to date |
 | [features/grade-rules.md](features/grade-rules.md) | The rule pages and editor, `RuleController` | `850689d8` | Up to date |
-| [features/sandbox.md](features/sandbox.md) | The sandbox, the course goal, term plans | `850689d8` | Up to date |
+| [features/sandbox.md](features/sandbox.md) | The sandbox, the course goal, term plans | `d0605587` | Up to date |
 | [features/history.md](features/history.md) | Grade-history charts | `850689d8` | Up to date |
 | [features/settings.md](features/settings.md) | Settings, password, sessions, photo, guardians, export, delete | `850689d8` | Up to date |
 | [features/professor.md](features/professor.md) | Classes, roster, the class record, attendance, final grades | `850689d8` | Up to date |
@@ -88,6 +96,8 @@ file their own commits touched, whatever this table says.
 | --- | --- | --- |
 | architecture.md | PM | BE |
 | backend.md | BE | T |
+| database.md | BE | PM |
+| testing.md | T | BE |
 | features/grade-maths.md | FE | PM |
 | features/auth.md | BE | FE |
 | features/subjects.md | FE | BE |
@@ -112,6 +122,10 @@ Every chapter starts with:
 - Last checked against: `<short sha on main>`
 - Covers: `<path>`, `<path>`, …
 - Owner: see [README](../README.md#who-owns-what)
+
+**Role guide:** [<role>, <term>](../role-guide.md#…) · …
+
+**In this chapter:** [1 What it does](#1-what-it-does) · …
 ```
 
 and has these sections, in this order:
@@ -138,12 +152,32 @@ and has these sections, in this order:
 7. **AI provenance**: who and what wrote the code, from git ([ai-log.md](ai-log.md)).
 8. **Self-check**: tick-boxes to answer out loud.
 
+It ends with a link to its top and one to the role guide.
+
+## The role guide's template
+
+Each role has one section per term, `## <part>.<role> <name>`, and each section has, in this order:
+
+1. **What to know**: the short version.
+2. **Walkthroughs**: real code, then a table or list that explains it line by line. One action or one file each.
+3. **Change this line**: a folded question for each change, with what happens. Make the change on a copy, run
+   the tests, and write down what you saw. If nothing fails, say that too, and why.
+4. **Questions**: folded, as in the chapters.
+5. **Your files**: folded tables of every file the role answers for in that term: what it does, what uses it, and
+   what stops working without it. Each source file is in one list only.
+
+Headings are numbered (`### 1.3.2 Walkthrough 1: …`), so each has an address of its own. Every section starts
+with links to its parts, the next term and its chapters, and every part ends with **↑ Back**.
+
 ## Rules for writing it
 
 - **Every claim links to the file and lines it describes**, as
   `[file.js:12-20](../../../frontend/src/lib/file.js#L12-L20)`.
   - The role guide links to files and names the function instead. It covers the whole app, so line
     numbers there would go stale with almost every merge.
+- **Code in the guide is copied, not retyped.** Put `<!-- excerpt: backend/app/… -->` on the line above the code
+  block, with the file's path from the repository's root. The checker compares it with the file. Where lines are left
+  out, write `// …`. Code that isn't ours gets `<!-- example -->`.
 - **Never describe code that isn't there.** Planned work is called planned and named by its board task.
 - **Bullets, not prose to memorise.**
 - **Known bugs are stated plainly**, with their board task. Hiding one in a defense is worse than knowing it.
@@ -152,7 +186,8 @@ and has these sections, in this order:
   plain-text labels, white background) only for the overview pictures. Every box names something
   that exists in the code. In a Mermaid `sequenceDiagram`, a message can't contain `;` or `#`.
 - Check every link before committing:
-  `node .claude/skills/defense-update/scripts/check-links.mjs` (add `--print` to see the first line each link points to).
+  `node .claude/skills/defense-update/scripts/check-links.mjs` (add `--print` to see the first line each link points to). It checks that every
+  file, line and heading a link names is there, and that every excerpt is still in its file.
 - Check every Mermaid diagram renders: `npx -y @mermaid-js/mermaid-cli -i <chapter>.md -o <scratch>/out.md`
   (run on your own machine; never paste the diagrams into an online renderer).
 

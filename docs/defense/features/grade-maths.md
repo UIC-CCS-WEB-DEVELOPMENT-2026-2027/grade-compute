@@ -1,8 +1,16 @@
 # Grade maths (`frontend/src/lib/`)
 
-- Last checked against: `850689d8`
+- Last checked against: `d0605587`
 - Covers: `frontend/src/lib/grades.js`, `frontend/src/lib/gradeStatus.js`, `frontend/src/lib/ruleSettings.js`, `frontend/src/lib/rules.js`, `frontend/src/lib/sandbox.js`, `frontend/src/lib/history.js`, `frontend/src/lib/targets.js`, `frontend/src/lib/scores.js`, `frontend/src/lib/number.js`, `frontend/src/lib/format.js`, `frontend/src/lib/terms.js`, `frontend/src/lib/celebration.js`, `frontend/src/lib/subjects.js`, `frontend/src/lib/attendance.js`, `frontend/src/lib/passSummary.js`, `frontend/src/lib/review.js`, `backend/app/Support/RuleMath.php`, `backend/app/Support/RuleSettings.php`, `backend/app/Support/ScoreText.php`
 - Owner: see [README](../README.md#who-owns-what)
+
+**Role guide:** [1.4 Frontend, prelim](../role-guide.md#14-lead-frontend-developer) ·
+[1.1 Everyone, prelim](../role-guide.md#11-everyone) ·
+[1.2 PM, prelim](../role-guide.md#12-project-manager)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-how-one-grade-is-computed-worked-example) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
 
 Everyone needs this chapter: every screen shows a number that comes from here.
 
@@ -66,7 +74,7 @@ Tests sit next to each file in [lib/](../../../frontend/src/lib/) (`grades.test.
 ## 3. Trace: how one grade is computed (worked example)
 
 The seed student (`ysa@student.edu`) in IT101, Prelim, with the seed rule
-([SchoolClassSeeder.php:43-100](../../../backend/database/seeders/SchoolClassSeeder.php#L43-L100)):
+([SchoolClassSeeder.php:45-102](../../../backend/database/seeders/SchoolClassSeeder.php#L45-L102)):
 
 | Task | Criterion | Max | Official | Self-reported | Custom? |
 | --- | --- | --- | --- | --- | --- |
@@ -299,3 +307,5 @@ From `git log --follow` on each file (see [ai-log.md](../ai-log.md) for the meth
 - [ ] Say which scores count once a term is in review.
 - [ ] Explain what `splitCriterion` does to ids, and why.
 - [ ] Name the five sandbox statuses and when each happens ([sandbox.js:137-142](../../../frontend/src/lib/sandbox.js#L137-L142)).
+
+[↑ Back to the top](#grade-maths-frontendsrclib) · [Role guide: 1.4](../role-guide.md#14-lead-frontend-developer)
