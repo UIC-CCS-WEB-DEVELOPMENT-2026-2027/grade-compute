@@ -2231,7 +2231,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-243 · Role guide: the prelim in depth
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide-prelim
+- State: done in PR #438
 - Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`, `glossary.md`; new `database.md` and `testing.md`; the links back to the role guide at the top of every chapter); .claude/skills/defense-update/
 - Spec: none. Owner request, 2027-01-02: a page per role isn't enough to defend the code line by line. Still one document, by term and role (owner decision, 2026-12-31)
 - Done when:
@@ -2242,14 +2242,14 @@ owner makes its decisions during implementation.
 
 ### T-JM-244 · Role guide: the midterm in depth
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide-midterm
+- State: done in PR #439
 - Areas: the same as T-JM-243, without the two new chapters
 - Spec: none. Owner request, 2027-01-02. After T-JM-243, on top of its branch
 - Done when: each role's midterm section has what T-JM-243 gives the prelim (walkthroughs, questions, drills, files, links); what is refused or measured in it was tried on a test database; the checker finds nothing
 
 ### T-JM-245 · Role guide: the final in depth, and the study pack
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide-final
+- State: done in PR #440
 - Areas: the same as T-JM-243, without the two new chapters; docs/defense/export/
 - Spec: none. Owner request, 2027-01-02. After T-JM-244, on top of its branch
 - Done when: each role's final section has what T-JM-243 gives the prelim; every source file of the app is in exactly one role's list, and the checker can name any that isn't; the three PDFs and the three slide decks are made again from the guide
