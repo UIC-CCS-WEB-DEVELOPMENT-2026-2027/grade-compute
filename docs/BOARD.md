@@ -60,7 +60,7 @@ ones in TEAM_WORKFLOW.md §4.
 
 ### T-3 · A student downloads their grades as a CSV
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-grades-csv
+- State: done in PR #420
 - Areas: settings; shared (`frontend/src/lib/`); professor (`frontend/src/features/professor/lib/record.js`, one import); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/account.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: SPEC.md §2, AUDIT B13 (the CSV the old Help promised). Owner decision, 2027-01-02: for a student's own grades, in Settings, Account Actions; professors get Excel (T-JM-227). F14, F30, `spec/api.md` §6; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 2. After T-JM-222
 - Done when:
@@ -613,7 +613,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-223 · A whole class saves quickly
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_fix-record-save-speed
+- State: done in PR #421
 - Areas: backend-api (`ClassRecordController.php`, `backend/app/Support/OfficialScores.php` and their tests); tooling (a new `frontend/scripts/measure-record-save.mjs`); docs/LOAD_PERFORMANCE.md
 - Spec: none: what the API accepts and returns doesn't change. Owner decision, 2027-01-02. `docs/proposals/class-record-import-export-plan.md`, Task 3. Merged with no other API change waiting. A save of 60 students, 48 tasks and 42 dates makes about 8,100 queries, and the app stops waiting after 20 seconds. Needs the owner to run `qa:roster` on the QA site first
 - Done when:
@@ -1386,7 +1386,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-224 · Make a grading rule from a class record file
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-rule-from-file
+- State: done in PR #422
 - Areas: grade-rules; shared (a new `frontend/src/lib/spreadsheet/`, test files in `frontend/src/test/files/`); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); AGENTS.md §5; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §4 and §12, F10, F20, `spec/grading-rules.md` §4, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 4. After T-JM-222. No dependency: the browser opens the file with our own code. Never a real student's data in the repository
 - Done when:
@@ -1398,7 +1398,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-230 · Show where things are in a class record file
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-show-where-things-are
+- State: done in PR #423
 - Areas: grade-rules; a new `frontend/src/features/class-file/`; tooling (`frontend/e2e/professor.spec.js`); AGENTS.md §5; docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2027-01-02: a professor's file may have any layout. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 5. After T-JM-224, before T-JM-225
 - Done when:
@@ -1408,7 +1408,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-225 · Import tasks and scores from a class record file
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-import-scores
+- State: done in PR #424
 - Areas: professor; `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; docs/LOAD_PERFORMANCE.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 6. After T-JM-223 and T-JM-230. The API doesn't change
 - Done when:
@@ -1419,7 +1419,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-226 · Make the class's rule during an import
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-rule-during-import
+- State: done in PR #425
 - Areas: professor; grade-rules; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2027-01-02. `spec/roles/professor.md` §12; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 7. After T-JM-225
 - Done when:
@@ -1429,7 +1429,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-227 · Download the class record as an Excel file
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-download-excel
+- State: done in PR #426
 - Areas: professor; shared (`frontend/src/lib/spreadsheet/`); `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §11, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 8. After T-3 and T-JM-225
 - Done when:
@@ -1440,7 +1440,7 @@ spec, and adds React screens and the API endpoints behind them.
 
 ### T-JM-228 · Import attendance from a class record file
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_feat-import-attendance
+- State: done in PR #427
 - Areas: professor; `frontend/src/features/help/questions.js`; tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decisions, 2026-12-31 and 2027-01-02. `spec/roles/professor.md` §10, §12, F20, SPEC.md §2; the wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 9. After T-JM-225 and T-JM-227. The API doesn't change
 - Done when:
@@ -1761,7 +1761,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-222 · A grade of exactly a half rounds up
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_fix-half-rounds-up
+- State: done in PR #419
 - Areas: shared (`frontend/src/lib/ruleSettings.js` and its tests); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: owner decision, 2027-01-02. `spec/grading-rules.md` §4 already says half up; its new wording goes through the protocol first (LOCK-spec). `docs/proposals/class-record-import-export-plan.md`, Task 1. Found while testing the Excel export: under a rule that rounds, about one student in 300 gets one point less than the rule says, because the computer holds 83.5 as 83.49999999999999. Grades aren't stored, so the fix also changes the ones shown today, finalized ones too
 - Done when:
@@ -2060,7 +2060,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-229 · Docs and QA tasks after the import and export
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-after-import-export
+- State: done in PR #428
 - Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `proposals/` (this work's documents and `README.md`), `ai-context/`); CHANGELOG.md, README.md, `frontend/src/features/changelog/` and the version in `frontend/package.json` and its lock file; `backend/app/Support/Qa/Checkpoints.php` and `backend/tests/Feature/Qa/` (the new tasks' checkpoints)
 - Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 10. After T-JM-228. The defense guide isn't in it: it is updated once everything is merged
 - Done when: the checklist has every new flow, the QA testers have tasks with made-up files for each, What's new has the version, and the QA files pass their own tests
@@ -2258,5 +2258,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-222, T-3, T-JM-224 to T-JM-228 and T-JM-230 since 2027-01-02
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
