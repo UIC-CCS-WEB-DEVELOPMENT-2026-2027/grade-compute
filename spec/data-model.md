@@ -526,16 +526,18 @@ new numeric ids and hashed passwords:
 - the class `C101` as the professor's class (section `BSIT-2A`, `verified`, with a join code),
   using the professor's copy of the rule, with Ysa enrolled and today's tasks and official scores
 - a second, student-made subject of Ysa's, `GE101` (owner decision, CP3, 2026-11-29)
+- both classes are in the semester of the day the seed runs (T-JM-233, owner decision, 2027-01-02):
+  a professor's class in a past semester is closed to its students
 - a parent account (`parent@compugrade.edu`, `password123`) with an `approved` link to Ysa, and
   Ysa's guardian details matching it, to try the portal
 
 **The demo roster** (T-JM-89, owner decision, 2026-12-02): to try the class record with a full
 class, `php artisan app:demo-roster` adds to Prof. Maria Santos's account:
 
-- the class `CS301 Systems Analysis and Design`, section `BSCS-3A`, first semester 2026-2027,
-  3 units, `verified`, with a join code, using `Prof. Santos's College CO Rule`, her copy of the
-  template "College, outcomes-based (CO1–CO3)"; course outcomes CO1 to CO3 on its three outcome
-  criteria (passing mark 75, target 70%); attendance on, with the default counts
+- the class `CS301 Systems Analysis and Design`, section `BSCS-3A`, in the semester of the
+  day it is made, 3 units, `verified`, with a join code, using `Prof. Santos's College CO Rule`,
+  her copy of the template "College, outcomes-based (CO1–CO3)"; course outcomes CO1 to CO3 on its
+  three outcome criteria (passing mark 75, target 70%); attendance on, with the default counts
 - 40 made-up students from `backend/database/seeders/data/demo-roster.json` (some with two-word
   surnames, such as Dela Cruz, to try pasting by name), `student01@demo.test` to
   `student40@demo.test`, student numbers `DEMO-01` to `DEMO-40`, BS Computer Science, 3rd Year,
@@ -545,8 +547,8 @@ class, `php artisan app:demo-roster` adds to Prof. Maria Santos's account:
   TLA.4 to TLA.6 and AT.3 to AT.4 under CO2, TLA.7 to TLA.9 and AT.5 to AT.6 under CO3 (10 items
   each), and Prelim Exam (50 items), **with made-up official scores** for every student, the
   same on every run: about a quarter of the class below passing, and one or two students with
-  no score on each task; and six sessions with a few lates and absences, so both Active and
-  Consult show
+  no score on each task; and six sessions, on Tuesdays and Thursdays from the third week of the
+  class's semester, with a few lates and absences, so both Active and Consult show
 - **Midterm**: the same tasks (Midterm Exam for the exam) with no scores, to type into
 - **Finals**: no tasks, to try adding them
 

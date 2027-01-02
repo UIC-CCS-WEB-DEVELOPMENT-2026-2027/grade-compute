@@ -573,3 +573,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-02:** `spec/roles/professor.md` §12: making the class's rule from the file being imported, then going on with the import (T-JM-226, owner approved).
 - **2027-01-02:** §2, `spec/roles/professor.md` §11 and §12, F20 (`spec/features.md`): downloading the class record as an Excel file whose grades are formulas (T-JM-227, owner approved).
 - **2027-01-02:** §2, `spec/roles/professor.md` intro, §10 and §12, F20 (`spec/features.md`): importing attendance; §12 is built (T-JM-228, owner approved).
+- **2027-01-02:** §5 (`spec/data-model.md`): the demo classes are in the semester of the day they are seeded, and the demo roster's sessions follow it (T-JM-233, owner approved).
