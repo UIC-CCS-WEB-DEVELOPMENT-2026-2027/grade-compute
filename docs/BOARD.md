@@ -2101,7 +2101,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-232 · The team guides match the code again
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-team-guides
 - Areas: AGENTS.md §4 and §5; README.md; backend/README.md; docs/ (`DEVELOPER_GUIDE.md`, `AGENT_GUIDE.md`, `AI_WORKFLOW.md`, `TEAM_WORKFLOW.md` §4, `ai-context/`, `RED_TEAM_REVIEW.md`, `BACKUP_PLAN.md`, `LOAD_PERFORMANCE.md`, `AUDIT.md`, `project_details.md`)
 - Spec: none. `docs/proposals/role-guide.md` §4, B1 to B8 and C2 to C5. Facts only: no rule changes
 - Done when: every command, path, folder list, address and test count in these files matches `main`; the older reviews say at the top or beside the line what has changed since; every link works
