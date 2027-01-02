@@ -2091,7 +2091,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-231 · The Code Defense Guide by role
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide
 - Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`); docs/proposals/role-guide.md
 - Spec: none. Owner decision, 2026-12-31: one document, in three parts (Prelim, Midterm, Final), each with a section for PM, BE, FE and T. `docs/proposals/role-guide.md` §4, A1
 - Done when:
