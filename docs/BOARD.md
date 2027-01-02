@@ -621,6 +621,23 @@ T-JM-3 to T-JM-5, which follow in order.
   - if one took 5 seconds or more: first scores and marks are written many at a time, 40 students with 16 tasks and 14 dates take at most 100 queries, and the new time is under 5 seconds; if not, no code changes
   - `vendor/bin/pint --test` and `vendor/bin/pest` pass, with no existing test changed
 
+### T-JM-101 · Read caching with Cache::remember
+
+- State: todo
+- Areas: backend-api (the controllers of the reads chosen), backend-data (`backend/app/Models/`, to forget the cache when a record changes); backend tests
+- Spec: CC013.23 deliverables, BE 10 ("read caching (Cache::remember)"). Owner request, 2026-12-09. The cache store is already `database` (`render.yaml`, `.env.example`). Which reads are cached is decided with the owner before work starts: reads that many users make and that rarely change (for example the level templates and the subject list), never a student's own scores. No spec change, no behaviour change
+- Done when: the chosen reads use `Cache::remember` with a key per read (and per account where the answer depends on who asks); every write that changes what they return forgets that key, so no screen ever shows stale data; Pest tests show a second read doesn't query the database and that a write makes the next read fresh; `docs/defense/backend.md` says what is cached and why
+
+### T-JM-233 · The demo classes are in the current semester
+
+- State: todo
+- Areas: backend-data (`SchoolClassSeeder.php`, `DemoRosterSeeder.php`, and the comments in `DatabaseSeeder.php` and `UserSeeder.php`) and their tests; docs/BEHAVIOUR_CHECKLIST.md; docs/defense/role-guide.md; `spec/data-model.md` §5 (LOCK-data, LOCK-spec)
+- Spec: owner decision, 2027-01-02. `spec/data-model.md` §5, "Seed data"; the wording goes through the protocol first. IT101 and CS301 are fixed to the first semester of 2026-2027, so since 1 January a student can't enter a score in them. `docs/proposals/role-guide.md` §4, D1 and D2
+- Done when:
+  - a fresh seed puts IT101, GE101 and the demo roster in the semester of the day it runs, and the demo student can enter a score in IT101
+  - the seeders' comments name files that exist; tests cover a seed in each semester
+  - Pint, Pest and the end-to-end tests pass; the checklist and the role guide say how to bring the live site's IT101 along
+
 ## roles
 
 Each role's spec is written in full before the database design (T-JM-1); its workspace is built
@@ -1516,6 +1533,13 @@ owner makes its decisions during implementation.
 - Spec: `AGENTS.md` §7 (touch targets at least 44px on phone and tablet); WCAG 2.2 SC 2.5.8. Found in the role workflow's browser checks (T-JM-62, T-JM-63; 2026-12-02): Settings' line tabs are 39px tall on phones, and the tag checkboxes' touch area is 40 by 32 below 1024px. No spec change
 - Done when: Settings' section tabs and the rule editor's tag checkboxes (with their labels as the target) are at least 44 pixels tall on phone and tablet with the `tap:` sizes, as the professor's class page tabs already are; their look on desktop is unchanged; every screen touched checked at 375, 768, 1024 and 1440 with Easier reading off and on
 
+### T-JM-238 · A new accessibility audit of today's screens
+
+- State: todo
+- Areas: docs/ACCESSIBILITY_AUDIT.md
+- Spec: none. CC013.23 deliverables, FE 8 and T 5 (Week 9). `docs/proposals/role-guide.md` §4, C1. Read-only: a problem found becomes a task of its own, with T-JM-22 (page titles) and T-JM-82 (touch targets)
+- Done when: every screen of each role, Simple view included, was checked against WCAG 2.2 AA at 375, 768, 1024 and 1440 pixels and by keyboard; each finding has its criterion, screen, evidence and severity; the findings of 2026-11-28 say what fixed them
+
 ## shared
 
 ### T-14 · Gauge enhancements
@@ -2064,6 +2088,118 @@ owner makes its decisions during implementation.
 - Areas: docs/ (`BEHAVIOUR_CHECKLIST.md`, `qa/`, `proposals/` (this work's documents and `README.md`), `ai-context/`); CHANGELOG.md, README.md, `frontend/src/features/changelog/` and the version in `frontend/package.json` and its lock file; `backend/app/Support/Qa/Checkpoints.php` and `backend/tests/Feature/Qa/` (the new tasks' checkpoints)
 - Spec: none. `docs/proposals/class-record-import-export-plan.md`, Task 10. After T-JM-228. The defense guide isn't in it: it is updated once everything is merged
 - Done when: the checklist has every new flow, the QA testers have tasks with made-up files for each, What's new has the version, and the QA files pass their own tests
+
+### T-JM-231 · The Code Defense Guide by role
+
+- State: todo
+- Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`); docs/proposals/role-guide.md
+- Spec: none. Owner decision, 2026-12-31: one document, in three parts (Prelim, Midterm, Final), each with a section for PM, BE, FE and T. `docs/proposals/role-guide.md` §4, A1
+- Done when:
+  - the guide has what each defense needs by role, with questions, a demo script and what is still missing
+  - its counts, and what it says about grades, sign-in and security, match `main`; finalizing per term, consent and the emails to parents are in it
+  - the three demo scripts were run again on `main`; every link works and every diagram draws
+
+### T-JM-232 · The team guides match the code again
+
+- State: todo
+- Areas: AGENTS.md §4 and §5; README.md; backend/README.md; docs/ (`DEVELOPER_GUIDE.md`, `AGENT_GUIDE.md`, `AI_WORKFLOW.md`, `TEAM_WORKFLOW.md` §4, `ai-context/`, `RED_TEAM_REVIEW.md`, `BACKUP_PLAN.md`, `LOAD_PERFORMANCE.md`, `AUDIT.md`, `project_details.md`)
+- Spec: none. `docs/proposals/role-guide.md` §4, B1 to B8 and C2 to C5. Facts only: no rule changes
+- Done when: every command, path, folder list, address and test count in these files matches `main`; the older reviews say at the top or beside the line what has changed since; every link works
+
+### T-JM-234 · Defense chapters 1: what every request shares
+
+- State: todo
+- Areas: docs/defense/ (`architecture.md`, `backend.md`, `features/auth.md`, `features/parent.md`, `features/settings.md`, `README.md`, `ai-log.md`; `features/admin.md` is deleted)
+- Spec: none. `docs/proposals/role-guide.md` §4, A2 to A7. Owner decision, 2027-01-02: this goes ahead before the database backup of T-JM-221. After T-JM-231
+- Done when: the five chapters describe the code on `main`, with every line link read against its claim; the administrator's chapter is gone; the link checker finds nothing in them and every diagram draws
+
+### T-JM-235 · Defense chapters 2: the features
+
+- State: todo
+- Areas: docs/defense/features/ (`professor.md`, `subjects.md`, `grade-maths.md`, `grade-rules.md`, `term-records.md`, `sandbox.md`, `qa.md`, `history.md`, and the new `class-files.md` and `student-extras.md`); docs/defense/ (`glossary.md`, `README.md`, `ai-log.md`)
+- Spec: none. `docs/proposals/role-guide.md` §4, A8 to A17. After T-JM-234
+- Done when: the ten chapters and the glossary describe the code on `main`, with every line link read against its claim; no feature folder or controller is without a chapter; the worked grade example was run again; the link checker finds nothing and every diagram draws
+
+### T-JM-236 · Defense study pack from the role guide
+
+- State: todo
+- Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`, `diagrams/`, `export/`; `rehearsal/` is deleted); .claude/skills/defense-update/
+- Spec: none. `docs/proposals/role-guide.md` §4, A18 to A22. After T-JM-235, before Audit 1 (Week 5)
+- Done when: what the rehearsal files had and the role guide lacked is in the role guide; the skill and its scripts use the role guide; the overview pictures show today's roles and routes; the three PDFs and the three slide decks are made again from the guide
+
+### T-JM-237 · Finished plans move to the archive
+
+- State: todo
+- Areas: docs/proposals/, docs/archive/proposals/; the links to the files that move (among them comments in three front-end tests)
+- Spec: none. `docs/proposals/role-guide.md` §4, C6 and C7. A commit that moves files changes nothing else (`AGENTS.md` §8)
+- Done when: `docs/proposals/` holds only open work, its README lists every draft with where it is now, and no link or comment names an old place
+
+### T-JM-100 · API collection for contract testing (Bruno)
+
+- State: todo
+- Areas: a new `bruno/` folder at the repository root; `AGENTS.md` §4 (the Test row) and §5 (the folder)
+- Spec: CC013.23 deliverables, BE 7 and T 1 ("verify all endpoints via Postman / Bruno contract testing"). Owner request, 2026-12-09. Bruno keeps its collection as plain-text files in git; Postman instead if the owner prefers. Bruno is a desktop tool, not a project dependency. No spec change, no behaviour change
+- Done when:
+  - the collection has a request for every endpoint in `spec/api.md` §5, grouped as §5 groups them, each with checks on its status code and the shape of its answer, including the 401, 403, 404 and 422 cases `spec/api.md` §2 and §4 list
+  - it signs in the way the React app does (the CSRF cookie, then `POST /api/login`) with the seed accounts; if the tool can't carry the session cookie, the task stops and asks the owner
+  - one environment for the local API (`http://127.0.0.1:8000`) and one for the QA test site; no password or key is saved in the collection (they come from a git-ignored local file)
+  - the whole collection passes against a fresh `php artisan migrate:fresh --seed`; how to run it is written down next to it
+
+### T-JM-103 · Team Test Plan
+
+- State: todo
+- Areas: a new `docs/TEST_PLAN.md`
+- Spec: CC013.23 deliverables, T 1 ("draft the Team Test Plan") and T 2 (defects logged as GitHub Issues). Owner request, 2026-12-09. Describes the testing that exists; no code change
+- Done when: `docs/TEST_PLAN.md` gives the scope and the test levels (Vitest, Pest, Playwright, the API collection of T-JM-100, the QA test site in `docs/qa/`, manual checks in `docs/BEHAVIOUR_CHECKLIST.md`), the environments (local, CI, QA site, production), entry and exit rules for a release, how a defect is logged (a GitHub Issue with steps, expected and actual result, severity; then a board task), who does what by role, and the course weeks each part is due
+
+### T-JM-104 · Personas and user-journey test scripts
+
+- State: todo
+- Areas: a new `docs/PERSONAS.md`
+- Spec: CC013.23 deliverables, PM 3 ("target industrial sector user personas and core user-journey test scripts"). Owner request, 2026-12-09. Built from `SPEC.md`, `spec/roles/` and `docs/project_details.md`; no code change
+- Done when: one persona per role (student, professor, parent), each with goals, frustrations and the screens they use; one numbered journey script per persona's main job (for example a student checks what they need on the final), with steps, expected results and a pass/fail column, usable for the usability session (T-JM-106) and UAT (T-JM-109)
+
+### T-JM-106 · Campus usability test: kit, session and results
+
+- State: todo
+- Areas: a new `docs/usability/`
+- Spec: CC013.23 deliverables, PM 6, T 6 and FE 9 (task-based usability testing with 3–5 non-IT campus users, with empirical metrics, for AT2). Owner request, 2026-12-09. After T-JM-104. Testers use made-up data on the QA test site, never their real grades. Fixes found become tasks of their own
+- Done when: the kit has a plan, the tasks testers do (from T-JM-104's journeys), a consent note, and a results sheet with task success, time on task, errors and a System Usability Scale score; the session is held with 3–5 non-IT users and written up with the numbers, quotes and the problems found by severity; each problem is a GitHub Issue and a proposed board task
+
+### T-JM-107 · Midterm AT2 audit report
+
+- State: todo
+- Areas: a new `docs/AT2_AUDIT_REPORT.md`
+- Spec: CC013.23 deliverables, PM 7 ("Midterm AT2 Audit Report (WCAG 2.2, OWASP, Query Performance, Usability Metrics)"). Owner request, 2026-12-09. After T-JM-106 and T-JM-238. Read-only: the query measurements are taken with a script that isn't committed
+- Done when: one report with four parts: WCAG 2.2 (`docs/ACCESSIBILITY_AUDIT.md`, the audit of T-JM-238 and the PRs that fixed it, what is still open), OWASP (`docs/RED_TEAM_REVIEW.md`), query performance (the main endpoints' query counts and times on the seed data, any N+1 found, the indexes that serve them) and usability (T-JM-106's numbers); each part ends with what is still to do
+
+### T-JM-108 · AI prompt verification log
+
+- State: todo
+- Areas: a new `docs/AI_PROMPT_LOG.md`; `docs/defense/ai-log.md` (a link to it only)
+- Spec: CC013.23 deliverables, PM 10 ("AI Prompt Verification Log"). Owner request, 2026-12-09. `docs/defense/ai-log.md` counts AI-assisted commits but doesn't record prompts or how their output was checked. If the course gives a format, it is used instead of the one below
+- Done when: a table with one row per AI-assisted piece of work (by PR from now on, back-filled for the merged PRs by task): date, member, tool and model, what was asked, where the output went (PR or commit), how it was verified (tests, review, manual check) and what was changed after checking; how to add a row is written at the top
+
+### T-JM-109 · Production smoke test and cross-team UAT
+
+- State: todo
+- Areas: a new `docs/qa/SMOKE_TEST.md`; tooling (a new `.github/ISSUE_TEMPLATE/uat.yml`)
+- Spec: CC013.23 deliverables, T 10, PM 9 and FE 10 (production smoke testing, cross-team UAT through GitHub Issues, final regression). Owner request, 2026-12-09. Weeks 15–16
+- Done when: a short smoke checklist (each role signs in, its main screen loads, one save works, sign out), run on production after each deploy and dated; a UAT issue form other teams fill in (steps, expected, actual, screen width, browser); every UAT issue is answered and either fixed through a task or closed with a reason; the final regression run (CI green on `main`, the e2e suite and the smoke checklist) is recorded with its date
+
+### T-JM-110 · Final README and AT3 presentation deck
+
+- State: todo
+- Areas: `README.md`; a new `docs/at3/`
+- Spec: CC013.23 deliverables, PM 10 ("final technical README.md … and AT3 Presentation Deck"). Owner request, 2026-12-09. Near the end of the term, after the other checklist tasks
+- Done when: the README names each member's lead role and GitHub username (the signed role charter), links the live site, the QA site and the social media page, and covers setup, architecture, testing and CI, deployment and AI use (linking T-JM-108); the AT3 deck covers the problem, personas, a demo path, the architecture, security and accessibility work, testing and CI, deployment and lessons learned, and is saved or linked in `docs/at3/`
+
+### T-JM-111 · Social media product showcase
+
+- State: todo
+- Areas: none in the repository except the link in `README.md` (T-JM-110)
+- Spec: CC013.23 deliverables, PM 9 ("publish the Social Media Product Showcase (3 required posts + 60–90s functionality demo video)"). Owner request, 2026-12-09. Weeks 15–16. The demo uses the seed accounts, never real students' data
+- Done when: the team's page has three posts and a 60–90 second demo video of the main features, the page's link is on the role charter sheet and in the README
 
 ## redesign
 
