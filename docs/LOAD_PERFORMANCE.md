@@ -322,13 +322,14 @@ end-to-end test that types 100 scores 20 ms apart.
 student. `node scripts/measure-record-save.mjs` in `frontend/` measures it in about a minute. It signs in
 as a professor of the seed data, adds its own tasks ("Speed test 1" and so on) and dates (in 1999), times
 the save, and deletes only what it added. Set `SITE`, `EMAIL` and `PASSWORD` in the terminal first. It runs
-only against this computer and the QA test site, never production.
+only against this computer and the QA test site, never production. A 502 at the start means the site's API was
+asleep: open the site, wait until it answers, then run it again.
 
 **Results (2027-01-02, 40 students: 1,920 scores and 1,120 marks).**
 
 | Where | Before | After |
 | --- | --- | --- |
-| The QA test site | failed with a 500 after 30.3 s | measure it once this is merged |
+| The QA test site | failed with a 500 after 30.3 s | 7.0 to 7.8 s (three runs, after PR #421 went live) |
 | This computer, with SQLite | 4.1 to 4.8 s | 1.0 s |
 
 Smaller saves on the QA test site, before: 200 scores took 3.0 s, 400 scores and 200 marks 8.6 s, and 960
