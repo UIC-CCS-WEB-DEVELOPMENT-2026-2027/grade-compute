@@ -2242,7 +2242,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-244 · Role guide: the midterm in depth
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide-midterm
 - Areas: the same as T-JM-243, without the two new chapters
 - Spec: none. Owner request, 2027-01-02. After T-JM-243, on top of its branch
 - Done when: each role's midterm section has what T-JM-243 gives the prelim (walkthroughs, questions, drills, files, links); what is refused or measured in it was tried on a test database; the checker finds nothing
