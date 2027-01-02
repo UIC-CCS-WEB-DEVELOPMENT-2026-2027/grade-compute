@@ -6,23 +6,20 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { CheckSection } from "@/features/professor/import/components/CheckSection";
 import { describeTasks } from "@/features/professor/import/lib/describeMatch";
-import { formatList } from "@/lib/format";
+import { RuleOffer } from "@/features/professor/import/components/RuleOffer";
 
 // match: matchFile's. added: the ids of the ticked ones. countsEmpty: the class's
-// rule counts an empty task as 0. onAdd(ids, isAdded).
-export function ImportTasks({ match, added, countsEmpty, onAdd }) {
+// rule counts an empty task as 0. onAdd(ids, isAdded). ruleLock, making:
+// RuleOffer's.
+export function ImportTasks({ match, added, countsEmpty, onAdd, ruleLock, making }) {
     const id = useId();
-    const { summary, lists, noPlace, empty } = describeTasks(match, added);
+    const { summary, lists, noPlace, unclear, empty, hidden } = describeTasks(match, added);
     const ids = empty.map((task) => task.id);
     const isAll = ids.every((each) => added.includes(each));
     return (
         <CheckSection title="Tasks" summary={summary} lists={lists}>
-            {noPlace.length > 0 && (
-                <p className="m-0 type-small wrap-anywhere text-highlight-text">
-                    Your class&apos;s rule has no place for {formatList(noPlace)}, so{" "}
-                    {noPlace.length === 1 ? "it isn't" : "they aren't"} imported.
-                </p>
-            )}
+            <RuleOffer noPlace={noPlace} unclear={unclear} lock={ruleLock} making={making} />
+            {hidden && <p className="m-0 type-small text-foreground">{hidden}</p>}
             {empty.length > 0 && (
                 <fieldset className="m-0 flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-muted px-4 py-2">
                     <legend className="sr-only">Tasks with no scores yet</legend>

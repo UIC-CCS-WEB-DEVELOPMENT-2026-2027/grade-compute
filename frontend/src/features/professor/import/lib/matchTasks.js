@@ -28,8 +28,9 @@ function countEach(keys) {
 }
 
 // The file's tasks as they are matched. A name the sheet has twice makes every
-// task with those words a repeated one: AT1 and AT2 under each CO.
-function listTasks({ id, part }, readColumn) {
+// task with those words a repeated one: AT1 and AT2 under each CO. So does a name
+// in hidden, the keys of the class's tasks that the record doesn't show.
+function listTasks({ id, part }, readColumn, hidden) {
     const listed = part.tasks.map((task) => {
         const title = task.title.slice(0, MAX_TITLE).trim();
         const scores = readColumn(task.column);
@@ -48,9 +49,9 @@ function listTasks({ id, part }, readColumn) {
         };
     });
     const counts = countEach(listed.map(({ key }) => key));
-    const repeated = new Set(
-        listed.filter(({ key }) => counts.get(key) > 1).map(({ family }) => family),
-    );
+    const familiesOf = (isOne) => new Set(listed.filter(isOne).map(({ family }) => family));
+    const repeated = familiesOf(({ key }) => counts.get(key) > 1);
+    const taken = familiesOf(({ key }) => hidden.has(key));
     // Under CO 1, the TLAs and the ATs are two questions when it isn't clear where
     // they go. Essay and Journal under Written Works are one.
     const isApart = ({ path, letters }) => {
@@ -68,7 +69,8 @@ function listTasks({ id, part }, readColumn) {
             describePath(isApart(task) ? [...task.path, task.letters] : task.path) ||
             task.letters ||
             task.title,
-        isRepeated: repeated.has(task.family),
+        isRepeated: repeated.has(task.family) || taken.has(task.family),
+        isTaken: taken.has(task.family) && !repeated.has(task.family),
     }));
 }
 
@@ -91,7 +93,8 @@ function findDoubt(task, other, { rows, readCell, getSaved }) {
 
 // item: a part that is imported (matchTerms). It gives:
 //   tasks      [{ id, column, title, path, leaf, state, ref, name, maxScore,
-//              items, hasScores, isRenamed }]. state is
+//              items, hasScores, isRenamed, isTaken }]. isTaken: renamed
+//              because of a hidden task. state is
 //                "existing"  ref is the class's task
 //                "new"       name, leaf and maxScore are what it will have
 //                "empty"     a number of items but no scores: added when ticked
@@ -100,6 +103,9 @@ function findDoubt(task, other, { rows, readCell, getSaved }) {
 //                "left"      the professor left it out
 //                "blank"     nothing to import
 //              maxScore is null while it isn't known
+//   hidden     the names of the class's tasks in this term under a criterion its
+//              rule no longer has. They are never the file's: the record doesn't
+//              show or count them, and only their names are still taken
 //   conflicts  for getConflicts (matchFile.js)
 // leaves: getRuleLeaves'. recordTasks: the class's (getRecordTasks). rows: [{
 // entryId, row }], the students matched by name. getSaved(entryId, ref) and
@@ -107,9 +113,11 @@ function findDoubt(task, other, { rows, readCell, getSaved }) {
 // ids of the empty tasks the professor ticked.
 export function matchTasks(item, classData, { answers = {}, added = [] } = {}) {
     const { leaves, readCell, readColumn, getSaved, countSaved } = classData;
-    const inTerm = classData.recordTasks.filter((task) => task.term === item.term);
     const leafOf = new Map(leaves.map((leaf) => [leaf.id, leaf]));
-    const tasks = listTasks(item, readColumn);
+    const allInTerm = classData.recordTasks.filter((task) => task.term === item.term);
+    const inTerm = allInTerm.filter((task) => leafOf.has(task.criterionKey));
+    const hidden = allInTerm.filter((task) => !leafOf.has(task.criterionKey));
+    const tasks = listTasks(item, readColumn, new Set(hidden.map(({ title }) => titleKey(title))));
     const conflicts = [];
     const taken = new Set();
 
@@ -127,7 +135,11 @@ export function matchTasks(item, classData, { answers = {}, added = [] } = {}) {
             type: "place",
             title: task.title,
             detail: [describePath(task.path), item.name].filter(Boolean).join(", "),
-            text: `Your file uses this name more than once, so it was matched by its place. ${text}`,
+            text: `${
+                task.isTaken
+                    ? "Your class has this name under a criterion its rule no longer has"
+                    : "Your file uses this name more than once"
+            }, so it was matched by its place. ${text}`,
             suggested: other ? [toOption(other)] : [],
             others: free.map(toOption),
             answer: null,
@@ -136,7 +148,7 @@ export function matchTasks(item, classData, { answers = {}, added = [] } = {}) {
     const toOption = (each) => ({
         value: each.ref,
         name: each.title,
-        detail: describePath(leafOf.get(each.criterionKey)?.path ?? []),
+        detail: describePath(leafOf.get(each.criterionKey).path),
     });
 
     // A name that doesn't repeat finds one task, in whatever criterion it is.
@@ -152,7 +164,7 @@ export function matchTasks(item, classData, { answers = {}, added = [] } = {}) {
     // already has, or else by the group's headings.
     const homes = new Map();
     for (const { group, state, leaf } of tasks) {
-        if (state !== "existing" || !leaf) continue;
+        if (state !== "existing") continue;
         homes.set(group, homes.has(group) && homes.get(group) !== leaf ? null : leaf);
     }
     const open = tasks.filter((task) => !task.state);
@@ -251,7 +263,7 @@ export function matchTasks(item, classData, { answers = {}, added = [] } = {}) {
     }
 
     // What is left is new.
-    const titles = inTerm.map((each) => each.title);
+    const titles = allInTerm.map((each) => each.title);
     for (const task of tasks) {
         if (task.state) continue;
         if (!isWanted(task)) {
@@ -333,11 +345,13 @@ export function matchTasks(item, classData, { answers = {}, added = [] } = {}) {
                 task.isRepeated &&
                 ["existing", "new"].includes(task.state) &&
                 (task.other?.title ?? task.name) !== task.title,
+            isTaken: task.isTaken,
             savedMaxScore: task.other?.maxScore ?? null,
             maxScore: task.maxScore ?? null,
             items: task.items,
             hasScores: task.hasScores,
         })),
+        hidden: hidden.map(({ title }) => title),
         conflicts,
     };
 }

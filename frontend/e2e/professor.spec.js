@@ -501,6 +501,60 @@ test("a class record file goes into the class once its conflicts are resolved, a
     await expect(again.getByText("There is nothing new to import from this file.")).toBeVisible();
 });
 
+// A class with the wrong rule and nothing in it, and the Master's layout: its rule is
+// made from the file, used, and the same import goes on. The file is chosen once.
+test("a class gets its rule from the file being imported, then its tasks and scores", async ({
+    page,
+}) => {
+    const professor = createAccount("professor", "Prof. Right Rule");
+    const students = createStudents([
+        ...["Andrea Abad", "Ben Bautista", "Carlo Cruz", "Diana Dela Peña"],
+        ...["Elias Enriquez", "Faye Flores", "Gino Garcia", "Hazel Hernandez"],
+    ]);
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E310",
+        name: "Wrong Rule",
+        students,
+    });
+    await signInTo(page, professor, "/professor/classes");
+    await page.goto(`/professor/classes/${classId}?tab=scores&term=prelim`);
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Import from a file" }).click();
+    const dialog = page.getByRole("dialog", { name: /Import from a file/ });
+    await dialog.locator("input[type=file]").setInputFiles(`${TEST_FILES}masters.xlsx`);
+    await dialog.getByRole("combobox").selectOption({ label: "Prelim" });
+    await expect(dialog.getByText("0 of 7 Prelim grades match your file.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Make a rule from this file" }).click();
+
+    // Going back without a rule changes nothing.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("New rule");
+    await page.getByRole("link", { name: "Back to the import" }).click();
+    await expect(dialog.getByText("masters.xlsx")).toBeVisible();
+    await expect(dialog.getByRole("combobox")).toHaveValue("prelim");
+    await dialog.getByRole("button", { name: "Make a rule from this file" }).click();
+
+    await expect(page.getByText(/go on with your import into E2E310 BSIT-3C/)).toBeVisible();
+    await page.getByLabel("Rule name").fill("From my Master's sheet");
+    await page.getByRole("button", { name: "Create rule" }).click();
+    const question = page.getByRole("alertdialog");
+    await expect(question).toContainText("Use From my Master's sheet for E2E310 BSIT-3C?");
+    await question.getByRole("button", { name: "Use this rule" }).click();
+
+    await expect(question).toHaveCount(0);
+    await expect(dialog.getByText("masters.xlsx")).toBeVisible();
+    await expect(dialog.getByRole("combobox")).toHaveValue("prelim");
+    await expect(dialog.getByText("7 of 7 Prelim grades match your file.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Put in the class record" }).click();
+    await expect(page.getByText(/^Imported \d+ scores and 11 new tasks\./)).toBeVisible();
+    await page.getByRole("button", { name: /^Save \d+ changes$/ }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await page.reload();
+    const score = async () => shown(await cellIn(gridOf(page), "Ben Bautista", "TLA 1"));
+    await expect.poll(score).toMatch(/^\d+$/);
+    await page.goto(`/professor/classes/${classId}?tab=settings`);
+    await expect(page.getByText("From my Master's sheet").first()).toBeVisible();
+});
+
 test.describe("in a class of 60 (T-JM-200)", () => {
     const NAMES = Array.from(
         { length: 60 },

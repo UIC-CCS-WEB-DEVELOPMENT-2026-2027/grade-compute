@@ -6,12 +6,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ImportDialog } from "@/features/professor/import/components/ImportDialog";
+import { NO_CHOICES } from "@/features/professor/import/lib/matchFile";
 import { buildRuleMath, createTree } from "@/lib/rules";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser";
 import { makeImportClass } from "@/test/importClass";
 import { makeTermSheet } from "@/test/importFiles";
 import { makeSpreadsheetFile, openTestFile } from "@/test/spreadsheetFile";
+import { makeWorkbook } from "@/test/workbook";
 
 setupBrowserTests();
 
@@ -44,7 +46,13 @@ const TASKS = [
 const sheet = (name = "Prelim", rows = ROWS, groups = GROUPS) => makeTermSheet(name, groups, rows);
 const makeFile = (...sheets) => makeSpreadsheetFile("record.xlsx", sheets);
 
-function renderDialog({ former = [], reviewTerms = [], changes = [], ...classOptions } = {}) {
+function renderDialog({
+    former = [],
+    reviewTerms = [],
+    changes = [],
+    held = null,
+    ...classOptions
+} = {}) {
     fakeApi({
         "GET /classes/:id/former-students": () => ({
             data: { students: former, deletedAccounts: [] },
@@ -63,6 +71,7 @@ function renderDialog({ former = [], reviewTerms = [], changes = [], ...classOpt
             changes={changes}
             onImport={onImport}
             onClose={onClose}
+            held={held}
         />,
     );
     return { onImport, onClose };
@@ -105,6 +114,33 @@ describe("the file", () => {
         await choose(openTestFile("codes.xlsx"));
         expect(screen.getByRole("dialog", { name: /Show where things are/ })).toBeTruthy();
     });
+});
+
+// After making a rule from it (T-JM-226).
+it("goes on with an import as it was left, with what was shown and chosen", () => {
+    const { rows } = sheet("Scores");
+    renderDialog({
+        held: {
+            name: "record.xlsx",
+            workbook: makeWorkbook([{ name: "Scores", rows }]),
+            // Only the first student.
+            shown: {
+                Scores: {
+                    nameColumns: [1],
+                    firstRow: 4,
+                    lastRow: 4,
+                    itemsRow: 3,
+                    taskColumns: [2, 3, 4],
+                    gradeColumns: [],
+                },
+            },
+            choices: { ...NO_CHOICES, terms: { "Scores#0": "finals" } },
+        },
+    });
+    expect(title()).toContain("Check what was found");
+    expect(screen.getByText("record.xlsx")).toBeTruthy();
+    expect(screen.getByLabelText("Scores").value).toBe("finals");
+    expect(within(section("Students")).getByText("1 matched")).toBeTruthy();
 });
 
 describe("what was found", () => {

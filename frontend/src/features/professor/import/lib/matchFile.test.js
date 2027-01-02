@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildImport } from "@/features/professor/import/lib/buildImport";
 import { matchFile } from "@/features/professor/import/lib/matchFile";
 import { readRecords } from "@/features/professor/import/lib/readRecords";
+import { getRecordTasks } from "@/features/professor/lib/record";
+import { getRepeatedTitles } from "@/features/professor/lib/taskNames";
 import { buildRuleMath, createTree } from "@/lib/rules";
 import { STUDENTS as COLLEGE_STUDENTS, collegeSheets } from "@/test/classRecordFiles";
 import { makeImportClass, saveImport } from "@/test/importClass";
@@ -521,6 +523,88 @@ describe("the criteria", () => {
             "Week 2 noPlace Week 2",
         ]);
         expect(buildImport(match).counts.newTasks).toBe(3);
+    });
+});
+
+describe("tasks under a criterion the rule no longer has", () => {
+    const groups = [
+        [
+            "Quizzes",
+            [
+                ["Quiz 1", 10],
+                ["Quiz 2", 20],
+            ],
+        ],
+        ["Exam", [["Exam", 50]]],
+    ];
+    const classData = makeImportClass({
+        rule: SIMPLE,
+        students: STUDENTS,
+        tasks: [
+            { id: 1, title: "Quiz 1", term: "prelim", criterionKey: "AT", maxScore: 10 },
+            { id: 2, title: "Exam", term: "prelim", criterionKey: "gone", maxScore: 50 },
+            { id: 3, title: "Essay", term: "midterm", criterionKey: "gone", maxScore: 50 },
+        ],
+        scores: { "901:1": 4, "901:2": 30 },
+    });
+    const records = readSheets(makeSheet("Prelim", groups));
+
+    it("aren't the file's tasks, whose taken names go on from theirs", () => {
+        const match = matchFile(records, classData);
+        expect(match.conflicts).toEqual([]);
+        expect(namesOf(match)).toEqual([
+            "Quiz 1 new Quiz 2",
+            "Quiz 2 new Quiz 3",
+            "Exam new Exam 2",
+        ]);
+        expect(match.parts[0].tasks.map(({ isRenamed }) => isRenamed)).toEqual([true, true, true]);
+        expect(match.parts[0].hidden).toEqual(["Quiz 1", "Exam"]);
+        const { edits, counts } = buildImport(match);
+        expect(counts).toEqual({ scores: 15, newTasks: 3, changedTasks: 0 });
+        expect(getRepeatedTitles(getRecordTasks(classData.tasks, edits))).toEqual({});
+    });
+
+    it("are left alone when the file comes again, which finds its own", () => {
+        const { edits } = buildImport(matchFile(records, classData));
+        const again = matchFile(records, saveImport(classData, edits));
+        expect(again.conflicts).toEqual([]);
+        expect(buildImport(again).counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
+    });
+
+    it("aren't the reason when the file repeats the name itself", () => {
+        const other = makeImportClass({
+            rule: OUTCOMES,
+            students: STUDENTS,
+            tasks: [{ id: 1, title: "AT1", term: "prelim", criterionKey: "gone", maxScore: 10 }],
+        });
+        const match = matchFile(readSheets(makeSheet("Prelim", atsOf(1, 1))), other);
+        expect(namesOf(match)).toEqual(["AT1 new AT2", "AT1 new AT3"]);
+        expect(match.parts[0].tasks.map(({ isTaken }) => isTaken)).toEqual([false, false]);
+    });
+
+    it("don't rename a task whose name they don't have", () => {
+        const other = makeImportClass({
+            ...classData,
+            tasks: classData.tasks.filter(({ id }) => id === 2),
+            scores: {},
+            students: STUDENTS,
+        });
+        expect(namesOf(matchFile(records, other))).toEqual([
+            "Quiz 1 new Quiz 1",
+            "Quiz 2 new Quiz 2",
+            "Exam new Exam 2",
+        ]);
+    });
+
+    it("say so when the place of one with a taken name isn't sure", () => {
+        const { edits } = buildImport(matchFile(records, classData));
+        const saved = saveImport(classData, edits);
+        const longer = [["Quizzes", [["Quiz 1", 15], groups[0][1][1]]], groups[1]];
+        const match = matchFile(readSheets(makeSheet("Prelim", longer)), saved);
+        expect(waiting(match)).toContain("place Quiz 1");
+        expect(match.conflicts[0].text).toBe(
+            "Your class has this name under a criterion its rule no longer has, so it was matched by its place. It has 15 items in your file and 10 in your class.",
+        );
     });
 });
 

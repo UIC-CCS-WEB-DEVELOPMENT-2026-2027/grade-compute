@@ -19,7 +19,10 @@ const task = (id, state, more) => ({
     isRenamed: false,
     ...more,
 });
-const makeMatch = (...tasks) => ({ parts: [{ id: "a", name: "Prelim", tasks }] });
+const makeMatch = (...tasks) => ({
+    parts: [{ id: "a", name: "Prelim", tasks }],
+    conflicts: [],
+});
 const textsOf = (lists) =>
     Object.fromEntries(lists.map(({ title, items }) => [title, items.map(({ text }) => text)]));
 
@@ -51,6 +54,32 @@ test("tasks: what is there, new, renamed, waiting and left out", () => {
     expect(describeTasks(makeMatch()).summary).toBe("None to import");
 });
 
+test("tasks the record doesn't show are named, with what their names changed", () => {
+    const match = makeMatch(
+        task("AT1", "new", { name: "AT3", isRenamed: true, isTaken: true }),
+        task("AT2", "new", { name: "AT4", isRenamed: true, isTaken: true }),
+        task("Quiz 1", "new", { name: "Quiz 2", isRenamed: true }),
+    );
+    match.parts[0].hidden = ["AT1", "AT2"];
+    const { lists, hidden } = describeTasks(match);
+    expect(textsOf(lists)).toMatchObject({
+        "Renamed, because your file uses a name more than once": ["Quiz 1 under CO 1 → Quiz 2"],
+        "Renamed, because a task that isn't shown has the name": [
+            "AT1 under CO 1 → AT3",
+            "AT2 under CO 1 → AT4",
+        ],
+    });
+    expect(hidden).toBe(
+        "Your class has 2 tasks under criteria its rule no longer has: AT1 and AT2 in Prelim. They aren't shown or counted, and the import leaves them as they are.",
+    );
+    match.parts[0].hidden = ["AT1"];
+    expect(describeTasks(match).hidden).toBe(
+        "Your class has a task under a criterion its rule no longer has: AT1 in Prelim. It isn't shown or counted, and the import leaves it as it is.",
+    );
+    match.parts[0].hidden = [];
+    expect(describeTasks(match).hidden).toBe("");
+});
+
 test("tasks say their sheet when there are more", () => {
     const match = {
         parts: [
@@ -58,11 +87,26 @@ test("tasks say their sheet when there are more", () => {
             { id: "b", name: "Midterm", tasks: [task("Quiz 1", "new")] },
             { id: "c", name: "Finals" },
         ],
+        conflicts: [],
     };
     expect(textsOf(describeTasks(match).lists).New).toEqual([
         "Quiz 1, CO 1 › AT, 10 items (Prelim)",
         "Quiz 1, CO 1 › AT, 10 items (Midterm)",
     ]);
+});
+
+test("the groups whose criterion isn't clear, once each, until one is chosen", () => {
+    const group = (title, answer = null) => ({ type: "group", title, answer });
+    const match = {
+        ...makeMatch(),
+        conflicts: [
+            group("Recitation"),
+            group("Recitation"),
+            group("Essays", { action: "leave" }),
+            { type: "items", title: "Quiz 1", answer: null },
+        ],
+    };
+    expect(describeTasks(match).unclear).toEqual(["Recitation"]);
 });
 
 test("a ticked task stays in the list it was ticked in", () => {

@@ -24,7 +24,7 @@ import {
     useRef,
     useState,
 } from "react";
-import { useBlocker, useSearchParams } from "react-router-dom";
+import { useBlocker, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { LockIcon } from "lucide-react";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
@@ -41,6 +41,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassPartsMenu } from "@/features/professor/components/ClassPartsMenu";
+import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
 import { RecordBar } from "@/features/professor/components/RecordBar";
 import { RecordCorner } from "@/features/professor/components/RecordCorner";
 import { RecordDialogs } from "@/features/professor/components/RecordDialogs";
@@ -56,10 +57,12 @@ import { useRecordRows } from "@/features/professor/hooks/useRecordRows";
 import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
+import { getHeldImport, holdImport } from "@/features/professor/import/lib/pendingImport";
 import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
 import {
     CLOSED_MESSAGE,
     getReviewTerms,
+    sayCantChange,
     sayClosed,
     sayNothingSaved,
 } from "@/features/professor/lib/gradeStatus";
@@ -321,6 +324,7 @@ function focusSheet(sheetArea, barArea) {
 // terms. onUnsavedChange(counts): how many changes
 // aren't saved in each term (countChangesByTerm). onRefused(): a save was
 // refused because the class was finalized meanwhile; what was typed stays.
+// onClassChange(class): the class has another rule (an import, §12).
 export function ClassRecord(props) {
     const { schoolClass } = props;
     const [searchParams, setSearchParams] = useSearchParams();
@@ -395,9 +399,12 @@ function LoadedRecord({
     closedTerms = NONE,
     onUnsavedChange = () => {},
     onRefused = () => {},
+    onClassChange = () => {},
     questions,
 }) {
     const settings = schoolClass.attendance;
+    // "CS301 BSCS-3A"
+    const className = `${schoolClass.subjectCode} ${schoolClass.programSection}`;
     // Nothing on the shown sheet can be changed.
     const isSheetClosed = readOnly || closedTerms.includes(sheet);
     // What it says when something is tried on it.
@@ -479,14 +486,26 @@ function LoadedRecord({
     // the Save button's, set below once the record has loaded. An import that has
     // read its file asks by itself (§12).
     const unsaved = { count: 0 };
-    // Import from a file (§12), while any term can be changed.
-    const importing = useRecordImport(setStatus, () =>
-        focusSheet(sheetRef.current, barRef.current),
+    // Import from a file (§12), while any term can be changed. It waits in memory
+    // while the professor makes a rule from its file (T-JM-226), and goes on once the
+    // address says which one.
+    const location = useLocation();
+    const navigate = useNavigate();
+    const rulesPath = useRulesPath();
+    const [resumed] = useState(() => {
+        const held = getHeldImport(location.state?.importId);
+        return held ? { ...held, savedRule: location.state.rule ?? null } : null;
+    });
+    const importing = useRecordImport(
+        setStatus,
+        () => focusSheet(sheetRef.current, barRef.current),
+        resumed,
     );
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
             (unsaved.count > 0 || importing.hasFile) &&
-            currentLocation.pathname !== nextLocation.pathname,
+            currentLocation.pathname !== nextLocation.pathname &&
+            !nextLocation.state?.importId,
     );
     const isLeavingPage = blocker.state === "blocked";
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
@@ -772,6 +791,15 @@ function LoadedRecord({
             counts.changedTasks && plural(counts.changedTasks, "changed task"),
         ].filter(Boolean);
         setStatus(`Imported ${formatList(added)}. Check them, then save.`);
+    }
+
+    // Opens the rule editor with a rule from the import's file. The address of this
+    // page keeps which import it was, so the browser's Back button finds it too.
+    async function makeRule({ start, pending }) {
+        const path = `${location.pathname}${location.search}`;
+        const importId = holdImport({ ...pending, path, className });
+        await navigate(path, { replace: true, state: { importId } });
+        navigate(`${rulesPath}/new`, { state: { start, importId } });
     }
 
     // Says whether everything is saved.
@@ -2101,7 +2129,7 @@ function LoadedRecord({
             </p>
 
             <RecordDialogs
-                classLabel={`${subjectCode} ${programSection}`}
+                classLabel={className}
                 changeCount={isLeavingPage || dialog?.kind === "discard" ? changeCount : 0}
                 leaving={isLeavingPage && !importing.hasFile}
                 dialog={dialog}
@@ -2129,7 +2157,13 @@ function LoadedRecord({
                 <importing.ImportDialog
                     schoolClass={{
                         id: schoolClass.id,
+                        name: className,
+                        updatedAt: schoolClass.updatedAt,
                         rule,
+                        ruleLock: sayCantChange(
+                            terms.filter(({ key }) => closedTerms.includes(key)),
+                            "this class's rule can't be changed",
+                        ),
                         tasks: classTasks,
                         roster,
                         savedCells,
@@ -2144,6 +2178,9 @@ function LoadedRecord({
                     isLeavingPage={isLeavingPage}
                     onStay={act.stay}
                     onLeavePage={act.leave}
+                    held={importing.held}
+                    onMakeRule={makeRule}
+                    onClassChange={onClassChange}
                     finalFocus={() => sheetTarget(sheetRef.current, barRef.current) ?? true}
                 />
             )}
