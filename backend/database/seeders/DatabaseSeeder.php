@@ -6,9 +6,10 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 /**
- * The demo data, written fresh from frontend/src/services/db.json (spec/data-model.md §5,
- * "Seed data"). The seeders create models directly, not through factories, because
- * Faker is only installed for development.
+ * The demo data (spec/data-model.md §5, "Seed data"). The seeders' db.json is the data the
+ * app had before the API, kept for the front-end tests as frontend/src/test/seedDb.json.
+ * The seeders create models directly, not through factories, because Faker is only
+ * installed for development.
  */
 class DatabaseSeeder extends Seeder
 {

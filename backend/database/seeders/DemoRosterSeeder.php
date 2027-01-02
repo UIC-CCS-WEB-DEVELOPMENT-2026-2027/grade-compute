@@ -10,8 +10,10 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\ClassMembership;
 use App\Support\PrivacyConsent;
+use App\Support\Semesters;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -21,7 +23,7 @@ use RuntimeException;
  * Santos's laid out like the college sheet, with 40 made-up students, to try the
  * class record with a full class. The names, the Prelim scores and the marks are
  * in database/seeders/data/demo-roster.json (production has no Faker), so every
- * run gives the same data.
+ * run gives the same data. The class is in the semester of the day it is made.
  *
  * Run by `php artisan app:demo-roster` (docker/start.sh, on every start). It
  * only adds what is missing, so what someone typed stays. DatabaseSeeder never
@@ -35,9 +37,8 @@ class DemoRosterSeeder extends Seeder
 
     public const SECTION = 'BSCS-3A';
 
-    public const SEMESTER = 'first';
-
-    public const ACADEMIC_YEAR = '2026-2027';
+    /** The month each semester starts in (Semesters), to move the file's session dates. */
+    private const STARTS_IN = ['first' => 8, 'second' => 1, 'summer' => 6];
 
     /** Maria's copy of the college template, which the class uses. */
     public const RULE_NAME = "Prof. Santos's College CO Rule";
@@ -81,6 +82,7 @@ class DemoRosterSeeder extends Seeder
 
             $roster = self::roster();
             $tasks = self::prelimTasks($class)->keyBy('title');
+            $dates = self::sessionDates($class);
             $sessions = $class->sessions()->get()->keyBy(fn ($session) => $session->held_on->toDateString());
             $added = 0;
             foreach ($roster['students'] as $index => $entry) {
@@ -99,7 +101,7 @@ class DemoRosterSeeder extends Seeder
                         self::officialScore($tasks[$task['title']], $enrolment, $entry['scores'][$i], $professor);
                     }
                 }
-                foreach ($roster['sessions'] as $i => $heldOn) {
+                foreach ($dates as $i => $heldOn) {
                     $sessions->get($heldOn)?->marks()->create([
                         'enrolment_id' => $enrolment->id,
                         'status' => self::MARKS[$entry['marks'][$i]],
@@ -146,15 +148,37 @@ class DemoRosterSeeder extends Seeder
         User::where('email', 'like', '%@'.self::EMAIL_DOMAIN)->delete();
     }
 
+    /**
+     * The file's session dates, moved by whole weeks to the class's semester: they
+     * are in the third to fifth week of the first semester of 2026-2027. Worked out
+     * from the class, not from today, so a later run finds the same sessions.
+     *
+     * @return list<string>
+     */
+    private static function sessionDates(SchoolClass $class): array
+    {
+        $start = Carbon::create(
+            (int) $class->academic_year + ($class->semester === 'first' ? 0 : 1),
+            self::STARTS_IN[$class->semester],
+        );
+        $weeks = (int) round(Carbon::create(2026, 8)->diffInWeeks($start));
+
+        return array_map(
+            fn (string $heldOn) => Carbon::parse($heldOn)->addWeeks($weeks)->toDateString(),
+            self::roster()['sessions'],
+        );
+    }
+
     private static function makeClass(User $professor): SchoolClass
     {
+        ['semester' => $semester, 'academicYear' => $academicYear] = Semesters::current();
         $class = SchoolClass::create([
             'subject_id' => Subject::findOrCreateFor(self::SUBJECT['code'], self::SUBJECT['name'], $professor)->id,
             'professor_id' => $professor->id,
             'created_by' => $professor->id,
             'program_section' => self::SECTION,
-            'semester' => self::SEMESTER,
-            'academic_year' => self::ACADEMIC_YEAR,
+            'semester' => $semester,
+            'academic_year' => $academicYear,
             'units' => 3,
             'course_outcomes' => self::OUTCOMES,
             'attendance' => self::ATTENDANCE,
@@ -178,7 +202,7 @@ class DemoRosterSeeder extends Seeder
                 ]);
             }
         }
-        foreach ($roster['sessions'] as $heldOn) {
+        foreach (self::sessionDates($class) as $heldOn) {
             $class->sessions()->create(['held_on' => $heldOn, 'term' => 'prelim']);
         }
 

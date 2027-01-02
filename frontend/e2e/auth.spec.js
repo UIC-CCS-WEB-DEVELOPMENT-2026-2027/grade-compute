@@ -36,12 +36,9 @@ test.describe("the seed student", () => {
     test.use({ storageState: SESSIONS.seed });
 
     test("sees their official score locked (checklist H2)", async ({ page }) => {
-        // The seed classes are in the First Semester 2026–2027, a past one since
-        // January 2027, so it's chosen first: the lists open on the current semester.
+        // The seed classes are in the semester of the day they're made, which the
+        // lists open on.
         await page.goto("/student/subject");
-        await page
-            .getByLabel("View subjects by semester")
-            .selectOption({ label: "First Semester · 2026–2027" });
         await page.getByRole("link", { name: "Open IT101" }).click();
         await expect(page.getByText("18 / 20").first()).toBeVisible();
         await expect(page.getByText("Locked · Official").first()).toBeVisible();

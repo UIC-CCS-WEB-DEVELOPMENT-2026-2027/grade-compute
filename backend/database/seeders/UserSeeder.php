@@ -24,8 +24,8 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $student = $this->account('Ysa Ang', self::STUDENT_EMAIL, 'student');
-        // The student number, program and year level are Settings' defaults today
-        // (frontend/src/services/localAccountStore.js).
+        // The student number, program and year level are the ones Settings started with
+        // before the API.
         $student->profile()->create([
             'student_number' => '2026-0004',
             'program' => 'BS Information Technology',
