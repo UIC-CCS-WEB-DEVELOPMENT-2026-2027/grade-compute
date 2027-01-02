@@ -1,150 +1,161 @@
 # CompUGrade — Accessibility Audit (WCAG 2.2 AA)
 
-Task T-JM-12 (2026-11-28). A read-only review of all 14 screens against WCAG 2.2 level AA, and
-against the accessibility and responsive rules in `AGENTS.md` §7. **Nothing here is fixed.** Each
-fix becomes a task of its own once the owner approves it (§6). It is step 1 of
-`docs/archive/ACCESSIBILITY_PLAN.md` §4.
+Task T-JM-238 (2027-01-02). A read-only review of every screen of each role, Simple view included,
+against WCAG 2.2 level AA and the accessibility and responsive rules in `AGENTS.md` §7.
+**Nothing here is fixed.** Each fix becomes a task of its own once the owner approves it (§7).
 
-- **Code reviewed:** `main` at `fcb2906` (2026-11-28).
-- **Screens:** sign-in, Student Hub, My Subjects, Subject Detail (Prelim and Midterm), the
-  sandbox, Grade Rules, a rule, a new rule, and the five Settings sections: the 14 screens of
-  `npm run screenshots`, at 375, 768, 1024 and 1440 pixels wide, plus 320 for reflow.
-- **How:** the screenshots were looked at; a temporary Playwright script (not committed) measured
-  every screen at every width; the code behind each finding was read (§8).
-  - Results marked **(measured)** were measured in the browser.
-  - Results marked **(seen)** were confirmed in a screenshot.
+It replaces the audit of 2026-11-28 (T-JM-12), which covered the 14 screens of that time. What
+fixed its findings, AX1 to AX15, is in §6. New findings start at AX16.
+
+- **Code reviewed:** `main` at `850689d8` (2027-01-02).
+- **Screens:** 95 screens and states: signed out (13), student (29), Simple view (18), professor
+  (22), parent (12), and the screen of a student who waits for a parent's agreement (1). Also 37
+  dialogs and menus.
+- **Widths:** 375, 768, 1024 and 1440 pixels, plus 320 for reflow. 768 was checked as a touch
+  screen.
+- **How:** axe-core and temporary Playwright scripts (not committed) measured every screen at every
+  width, a keyboard walk tried the controls, screenshots were looked at, and the code behind each
+  finding was read (§9).
 - **Severity:**
-  - **High:** a keyboard or screen-reader user can't tell where they are on most screens.
-  - **Medium:** a WCAG AA criterion fails on some screens, or a group of users meets a real
+  - **High:** people can't do a screen's main work, or can't tell where they are on most screens.
+  - **Medium:** a WCAG A or AA criterion fails on some screens, or a group of users meets a real
     obstacle.
-  - **Low:** a best practice or a project rule (`AGENTS.md` §7), or a near miss.
+  - **Low:** a near miss, a best practice, or a project rule (`AGENTS.md` §7).
 
 ## 1. Summary
 
-CompUGrade does much of this well already: labelled forms with linked error messages, dialogs
-that handle focus, charts with text alternatives and a table view, and no information carried by
-colour alone (§7). What matters most:
+Most of the app meets AA. Of the 15 findings of 2026-11-28, 14 are fixed and one is open. No screen
+scrolls sideways at any width, every touch target is at least 44 pixels on phone and tablet, and
+every dialog takes, keeps and returns focus (§8). What matters most now:
 
-1. **The focus ring is almost invisible (AX1).** It is a pale, see-through blue, about 1.2 to
-   1.5:1 against the page, where 3:1 is needed. A keyboard user can barely see where they are on
-   any screen.
-2. **Some tab stops show no focus at all (AX2, AX3):** the Settings and sign-in tab panels, and the
-   grade-history charts.
-3. **Changing page loses the user (AX4, AX5).** Every page has the same title, focus is left on
-   the page body, and on a phone the new page can open part-way down.
-4. **Smaller AA failures:** the Settings account fields don't say what they're for (AX6), and
-   Subject Detail scrolls sideways at 320 pixels (AX7).
+1. **The class record can't be used at 200% zoom (AX16).** Its frozen heading rows fill the whole
+   sheet, so no student shows. The same happens on a phone out of full screen.
+2. **Every page has the same title (AX4, still open).** This is the one Level A failure on every
+   screen. Its task, T-JM-22, waits for the owner.
+3. **Focus is lost after some actions (AX17),** for example after Duplicate, New code and opening
+   the class record.
+4. **In Windows high contrast, focus is hard to see, or doesn't show at all (AX18).**
 
-## 2. Focus and keyboard
+| ID | Severity | Criterion | Finding |
+| --- | --- | --- | --- |
+| AX16 | High | 1.4.4, 2.4.11 | The class record shows no student at 200% zoom |
+| AX4 | Medium | 2.4.2 (A) | Every page is titled "CompUGrade" |
+| AX17 | Medium | 2.4.3 (A) | Focus is lost after six actions |
+| AX18 | Medium | 2.4.7, in high contrast | Little or no sign of focus and of the current page in Windows high contrast |
+| AX19 | Low | 1.4.3 | One label colour on the roster is 4.47:1 |
+| AX20 | Low | 4.1.2 (A) | Three names sit on elements that can't carry one |
+| AX21 | Low | Best practice | Missing level-one headings and landmarks, and empty table headings |
+| AX22 | Low | 2.1.2 (passes) | The way out of the class record by keyboard is hard to find |
+| AX23 | Low | 2.2.1 (A) | Two messages close by themselves |
 
-| ID | Criterion | Where | What a user meets | Proposed fix |
-| --- | --- | --- | --- | --- |
-| **AX1** High | 1.4.11 Non-text Contrast; 2.4.7 Focus Visible | The `--ring` and `--sidebar-ring` tokens (`frontend/src/index.css:112, 151`: `#4c8ce45c`, a 36% see-through blue), used at half strength by the shadcn components (`focus-visible:ring-ring/50`, for example `frontend/src/components/ui/button.jsx:10` and `input.jsx:13`). Inputs also swap their visible border (`--input`, 3.6:1) for the ring colour when focused | The focus ring measures **1.49:1** on a card, **1.46:1** on the page background and **1.47:1** on the yellow sidebar, and **1.21:1** at half strength **(measured)**. A focused input's edge gets *fainter*. Sighted keyboard users can barely follow their place on every screen | An opaque ring token with at least 3:1 against card, background and sidebar (for example `--primary`, `#406093`), used at full strength. Keep the input's border visible on focus. One token change in `index.css` (a rule file: inside its group) plus the `ring-ring/50` classes in `components/ui/` |
-| **AX2** High | 2.4.7 Focus Visible | `TabsContent` (`frontend/src/components/ui/tabs.jsx:66`: `outline-none`), on all five Settings sections and on the sign-in page's Log In and Create Account panels | Base UI makes each tab panel a tab stop (`tabindex="0"`), but it shows nothing when focused. Pressing Tab seems to do nothing for one press **(measured, seen)** | A visible focus ring on `TabsContent` (`focus-visible:ring-…` with AX1's token) |
-| **AX3** Medium | 2.4.7 Focus Visible; 4.1.2 Name, Role, Value | The grade-history charts (`frontend/src/components/history-chart/HistoryChart.jsx`) on the Student Hub, Subject Detail and the sandbox. Recharts' accessibility layer is on by default, which makes the chart a `role="application"` tab stop | The chart takes focus with no visible sign of it **(seen)**. A screen reader switches to application mode there. In the test, ArrowRight showed no tooltip, so the stop seems to do nothing for a keyboard user | Turn the layer off (`accessibilityLayer={false}`) and give the chart's wrapper `role="img"` with its existing label. The "Show as a table" view already gives keyboard users every point and an "Open task" button per row. Or keep the layer, with a visible focus ring, if the arrow keys do show the tooltip when checked by hand |
-| **AX4** Medium | 2.4.2 Page Titled | `frontend/index.html:6`. No screen sets its own title | Every screen's title is "CompuGrade" **(measured)**, so browser tabs, history and screen readers can't tell the pages apart. It's also spelled differently from the logo (CompUGrade) | A title per page, for example "Subject Detail: IT101 · CompUGrade". This is task T-JM-22 (with T-16, because the product name is branding) |
-| **AX5** Medium | 2.4.3 Focus Order | The declarative router (`frontend/src/app/App.jsx`, `<BrowserRouter>`), which has no `ScrollRestoration` and moves no focus | After following a link, focus stays on `<body>` and nothing tells a screen reader that the page changed **(measured)**. On a phone, going from My Subjects to Subject Detail kept the scroll position (130 pixels before and after), so the new page opened part-way down **(measured)** | On each route change: scroll to the top (except when `?task=` asks for a task), and move focus to the page's `h1` (`tabIndex={-1}`), so it is read out. One small component in `frontend/src/app/` (`App.jsx` is a rule file) |
-| **AX9** Low | 2.4.11 Focus Not Obscured (Minimum) | The sticky header (`frontend/src/components/layout/Header.jsx`) on phones, for example Settings' "Back" link | When "Back" takes focus, the browser scrolls it under the sticky header. The button's top is at 36 pixels and the header ends at 65 **(measured, seen)**, so only a sliver shows. AA requires it not to be *entirely* hidden, so this only just passes | `scroll-padding-top` on `html`, equal to the header's height (a token), so focused items stop below the header |
-| **AX11** Low | 4.1.2 Name, Role, Value; 2.4.3 Focus Order | The rule pie chart (`frontend/src/features/grade-rules/components/RulePieChart.jsx:23`), on a rule and on New rule | It has `accessibilityLayer={false}`, but Recharts' `Pie` still renders its own tab stop (`rootTabIndex`, default 0) with no name **(measured)**. A keyboard user meets one silent stop inside an image | `rootTabIndex={-1}` on `<Pie>` (Recharts 3.10). The wrapper's `role="img"` label already describes the chart |
+## 2. Zoom and small screens
 
-## 3. Forms
+| ID | Where | What a user meets | Proposed fix |
+| --- | --- | --- | --- |
+| **AX16** High. 1.4.4 Resize Text; 2.4.11 Focus Not Obscured (Minimum) | Class record, in a class whose rule has three rows of groups (CS301). The whole table heading is frozen (`frontend/src/features/professor/components/RecordHeadings.jsx:307`) | On a 1366 by 650 laptop window the sheet shows 12 students at 100% zoom, 2 at 150%, and **none at 200% and 400%** **(measured, seen)**. The frozen rows are as tall as the sheet, so scrolling doesn't help, and the chosen cell is out of sight. On a phone (375 by 700) out of full screen the same rows cover the focused cell **(measured)** | When the sheet is short, freeze only the Task row, or give the sheet a minimum height and let the page scroll. Check at 200% on a laptop and at 375 out of full screen |
 
-| ID | Criterion | Where | What a user meets | Proposed fix |
-| --- | --- | --- | --- | --- |
-| **AX6** Medium | 1.3.5 Identify Input Purpose | Settings, Account (`frontend/src/features/settings/components/AccountSection.jsx:14-20`, the input at line 102) | Full name, Email address and Username have no `autocomplete` **(measured)**, so browsers and assistive tools can't fill them in or show their purpose | `autocomplete="name"`, `"email"` and `"username"`. Student ID, program and year level have no standard purpose and stay as they are. Sign-in, register and the password change already set theirs (§7) |
-| **AX15** Low | 1.3.1 Info and Relationships | The score boxes in Current Term Records (`frontend/src/features/term-records/components/CurrentTermRecords.jsx:340-370`) and the sandbox's draft-score boxes (`frontend/src/features/sandbox/components/TargetGradeSandbox.jsx:680-700`) | A wrong score sets `aria-invalid`, and its message is announced in a separate `role="alert"`, but the box doesn't point to the message. Coming back to the box later, a screen reader says "invalid" without saying why | `aria-describedby` from the box to its message, as Add subject already does (`frontend/src/features/subjects/components/AddSubjectForm.jsx:119-120`) |
+Every other screen reflows at 320 pixels, which is what WCAG uses for a 1280-pixel screen at 400%.
 
-## 4. Layout, text and size
+## 3. Focus and keyboard
 
-| ID | Criterion | Where | What a user meets | Proposed fix |
-| --- | --- | --- | --- | --- |
-| **AX7** Medium | 1.4.10 Reflow | Subject Detail at 320 pixels: the "View Complete Official Grade Breakdown" button (`frontend/src/features/term-records/components/CurrentTermRecords.jsx:512-515`), which can't wrap (the button's `whitespace-nowrap`) | The page scrolls sideways by 16 pixels **(measured)**. 320 pixels is what WCAG uses for a 1280-pixel screen zoomed to 400%. Every other screen reflows at 320, and none scrolls sideways at 375 to 1440 | `whitespace-normal` on that trigger, so the label wraps. (A shorter label would also work, but it's a wording change) |
-| **AX10** Low | 2.5.8 Target Size (Minimum); `AGENTS.md` §7 (44 pixels on phone and tablet) | "Show password" (`frontend/src/pages/auth/LoginRegister.jsx:57`, 24 by 24), "Add a criterion" (`frontend/src/features/grade-rules/components/PillLevel.jsx:275`, 24 by 24), a criterion's percentage box on New rule (34 pixels wide), and the Notifications switches (32 pixels wide; their touch area is already 46 pixels tall, `tap:after:-inset-y-3.5`) **(measured at 375 and 768)** | Small targets are hard to hit with a finger or with shaky hands. All of these reach WCAG's 24 pixels, so AA passes; they miss the project's own 44 | The `tap:` sizes the other controls use (for example `tap:size-11` on the icon buttons, and a wider touch area on the switches) |
-| **AX12** Low | `AGENTS.md` §7 (the 12-pixel `caption` role is for chart axes, badges and eyebrow labels only) | The caption role on: table headers ("Status", "Score / Max", "You need"); a heading (the sandbox's criterion headings, `TargetGradeSandbox.jsx:632`); the sandbox result label ("Your result · To reach 90% in Prelim"); "Prelim expected" and "target reached"; the subject code in the subjects table; and the sign-in hero's preview card **(measured)** | 12-pixel text is harder to read, especially for low-vision and dyslexic readers (`docs/archive/ACCESSIBILITY_PLAN.md`). WCAG sets no minimum size, so this isn't an AA failure | `type-small` (14 pixels) for these, keeping `caption` for axes, badges and eyebrows |
-| **AX13** Low | 1.4.3 Contrast (Minimum) | Settings, Account Actions: "Sign out of your CompuGrade account." (`frontend/src/features/settings/components/AccountActionsSection.jsx:49`), `--muted-foreground` on the `bg-warning-soft` panel | **4.47:1** where 4.5:1 is needed **(measured)**: a near miss. Every other text on the 14 screens meets AA (§7) | `text-foreground` for the description on that panel, or a slightly darker muted colour there |
+| ID | Where | What a user meets | Proposed fix |
+| --- | --- | --- | --- |
+| **AX17** Medium. 2.4.3 Focus Order | Duplicate on a rule card (`frontend/src/features/grade-rules/components/RuleCard.jsx:85`), for students and professors; New code (`frontend/src/features/professor/components/JoinCodeCard.jsx:77`); Create a link (`frontend/src/features/settings/components/ParentLinkCode.jsx:149`); Password and Login Activity in Settings (`frontend/src/features/settings/components/SecuritySection.jsx:112, 118`); the Class record tab, which opens in full screen (`frontend/src/pages/professor/ProfessorClassDetail.jsx:142`) | After the action, focus is on the page body, and still is after 7 seconds (3 for the class record) **(measured)**. A keyboard user loses their place, and a screen reader says nothing about what changed. New code and Create a link are `disabled` while they save, which drops focus. Password, Login Activity and the tab are removed or hidden. Duplicate opens the copy's page, which first says "This rule isn't available" (`frontend/src/pages/student/RuleDetailPage.jsx:103`): focus goes to that heading, which is then replaced | Keep the button focusable while it saves: Base UI's `focusableWhenDisabled`, which no button uses today. Where the view changes, move focus to the new view's heading, and in the class record to the sheet. On a copied rule's page, show the loading state until the list of rules has the copy |
+| **AX18** Medium. 2.4.7 Focus Visible, in Windows high contrast. Not a strict AA failure, because the normal colours show focus | The focus ring is a shadow, which high contrast removes, and the outline is turned off: 39 uses of `outline-none` in `frontend/src/`, for example `frontend/src/components/ui/button.jsx:10` and `tabs.jsx:67` | These show **nothing** when focused **(measured)**: class cards, the chart's subject buttons, a new score's link, Back, All classes, Help & Resources, New rule, the tab panels of Settings, sign-in and a class, and the sign-in page's Student or Professor switch. Each main screen has 1 to 3 of them. Every other control shows only its thin border changing from one dark colour to another, which is hard to see **(seen)**. The sidebar's current page, the chosen Bar, Pie or Table, and a rule's bar colours don't show either **(seen)** | One rule in `frontend/src/index.css`: inside `@media (forced-colors: active)`, a 2-pixel `Highlight` outline on `:focus-visible`. Tried on six screens: every stop then shows focus **(measured)**. Swapping `outline-none` for `outline-hidden` isn't enough: that outline shows all the time. Add a border or an underline for "current" and "chosen", and keep a rule's bar colours with `forced-color-adjust` |
+| **AX22** Low. 2.1.2 No Keyboard Trap, which passes | Class record (`frontend/src/features/professor/components/RecordGrid.jsx:471`) | Tab goes cell by cell and leaves only after the last one. F6 leaves at once, but only the list of keyboard shortcuts says so (`RecordShortcutsHelp.jsx:20`) | A short hint for screen readers on the sheet, with `aria-describedby`: "Press F6 to leave the sheet" |
+| **AX23** Low. 2.2.1 Timing Adjustable | The celebration on Subject Detail closes after 6 seconds (`frontend/src/features/subjects/hooks/useSubjectDetail.js:97`). Settings' status messages go after 4 (`frontend/src/features/settings/hooks/useStatusWrites.js:13`) | A slow reader, or someone zoomed in, can miss them. What they say also shows on the page (the grade, the saved field), so nothing is lost | Leave them until the user closes them or does something else |
 
-## 5. Structure
+## 4. Names, headings and colour
 
-| ID | Criterion | Where | What a user meets | Proposed fix |
-| --- | --- | --- | --- | --- |
-| **AX8** Low | 1.3.1 Info and Relationships; 2.4.6 Headings and Labels | The header's greeting (`frontend/src/components/layout/Header.jsx:86`) is an `h1`, so every signed-in page has two ("Welcome back, Ysa!" and the page title). On the sandbox, the header's title is "Target Grade Sandbox", next to the subject's `h1` | Screen-reader users who jump to the first `h1` land on the greeting, not on the page **(measured)** | The greeting as a `p` with the same text role. One `h1` per page: the page's own title |
-| **AX14** Low | 1.3.1 Info and Relationships | Settings' row titles (`frontend/src/features/settings/components/SettingText.jsx:6`, `ProfileSection.jsx:57`, `SecuritySection.jsx:533`) are `h4` straight under an `h2`. The sandbox's step headings read "1Set your Prelim target" | Skipped levels make the heading list harder to follow. The step number runs into the text when read aloud **(measured)** | `h3` for those rows (the look stays, through the text role). For the steps, the number in its own `aria-hidden` element plus visually hidden "Step 1:", or a separator |
+| ID | Where | What a user meets | Proposed fix |
+| --- | --- | --- | --- |
+| **AX4** Medium. 2.4.2 Page Titled. Open since 2026-11-28 | `frontend/index.html:6`. No page sets its own title | Every screen's title is "CompUGrade" **(measured)**, so tabs, history and screen readers can't tell the pages apart | A title for each page. This is T-JM-22, which is `proposed` |
+| **AX19** Low. 1.4.3 Contrast (Minimum) | The "Final" label of a failing grade on the class's Students tab (`frontend/src/features/professor/components/OfficialGrades.jsx:16, 19`) | **4.47:1** where 4.5:1 is needed **(measured)**, on up to 40 cards in CS301. It is the pair of colours AX13 had: `--muted-foreground` on `--warning-soft` | `text-foreground`, or the class record's `--record-muted-foreground`, which is 5.34:1 on that colour |
+| **AX20** Low. 4.1.2 Name, Role, Value | `aria-label` on a plain `div`: the logo and the sidebar (`frontend/src/components/layout/Sidebar.jsx:78, 73`), and Subject Detail's grades (`frontend/src/pages/student/SubjectDetail.jsx:226`) | Screen readers may ignore the name. With the sidebar minimised, at 768, the logo then has no name at all **(measured)** | `role="img"` for the logo and `role="group"` for the grades. The sidebar takes the fix in AX21 |
+| **AX21** Low. Best practice | The sidebar; the sign-in, register and reset screens under 768 pixels (`frontend/src/pages/auth/LoginRegister.jsx:131, 135`); the class record in full screen; `frontend/src/features/subjects/components/EnrolledSubjectsTable.jsx:293` and the class record's "+" and computed headings | The logo, Settings, Help and Logout are outside every landmark. The sign-in screens on a phone and the class record in full screen have no level-one heading, because it is hidden there. Some table headings are empty **(measured)** | Make the sidebar an `aside` with its name. Hide those headings with `sr-only`, not `hidden`. Put hidden text in the empty table headings |
 
-Decorative separators ("•" at 3.64:1 and "·" at 1.13:1, on the Student Hub and Subject Detail)
-are exempt from contrast as decoration, but they're read aloud. `aria-hidden="true"` on them would
-stop that; it can go with AX14.
+## 5. Touch targets
 
-## 6. Proposed tasks (for the owner to approve)
+No target is under 44 pixels at 320, 375 and 768 on any screen, with a control's label counted as
+part of it **(measured)**. That includes the two places T-JM-82 names: Settings' tabs and the tag
+checkboxes in the rule editor. **T-JM-82 can be closed.**
 
-Grouped so each task stays inside a few areas. On `docs/BOARD.md` as T-JM-30 to T-JM-34, in this
-order (owner request, 2026-11-29); task 2's AX4 stays with T-JM-22, so T-JM-31 covers AX5.
+## 6. The findings of 2026-11-28
 
-| # | Task | Fixes | Areas | Needs |
-| --- | --- | --- | --- | --- |
-| 1 | A visible focus ring everywhere | AX1, AX2, AX3, AX11 | shared (`frontend/src/index.css` token), `components/ui/`, history, grade-rules | A token change: `index.css` is a rule file, so the token goes in its own small PR first |
-| 2 | Page titles, focus and scroll after navigating | AX4, AX5 | `frontend/src/app/` (`App.jsx` is a rule file), each page | AX4 is T-JM-22 (with T-16, branding). Check every screen at the four widths |
-| 3 | Form purposes and linked error messages | AX6, AX15 | settings, term-records, sandbox | Nothing beyond tests |
-| 4 | Layout fixes | AX7, AX9, AX10 | term-records, layout, auth, grade-rules, settings | A header-height token for AX9 |
-| 5 | Headings and small text | AX8, AX12, AX13, AX14 | layout, settings, sandbox, subjects, auth | Nothing the student would read differently, apart from sizes |
+Each was checked again in the app.
 
-## 7. What already meets AA
+| ID | Finding | Now |
+| --- | --- | --- |
+| AX1 | An almost invisible focus ring | Fixed by T-JM-30 (PRs #167, #168). The ring is opaque on every screen; on Windows high contrast see AX18 |
+| AX2 | Tab panels with no focus ring | Fixed by T-JM-30 |
+| AX3 | A silent tab stop on the history charts | Fixed by T-JM-30. The charts have no tab stop |
+| AX4 | The same title on every page | **Open.** T-JM-22 |
+| AX5 | Focus and scroll lost after changing page | Fixed by T-JM-31 (PR #174). Focus goes to the new page's heading, and the page opens at the top. Actions inside a page are AX17 |
+| AX6 | Account fields that don't say their purpose | Fixed by T-JM-32 (PR #169) |
+| AX7 | Subject Detail scrolls sideways at 320 | Fixed by T-JM-33 (PRs #170, #171) |
+| AX8 | Two level-one headings on a page | Fixed by T-JM-34 (PR #172). No page has more than one |
+| AX9 | "Back" scrolls under the header on a phone | Fixed by T-JM-33 |
+| AX10 | Small touch targets | Fixed by T-JM-33 (§5) |
+| AX11 | A silent tab stop on the rule pie chart | Fixed by T-JM-30 |
+| AX12 | 12-pixel text outside charts, badges and eyebrows | Fixed by T-JM-34 |
+| AX13 | 4.47:1 text in Account Actions | Fixed by T-JM-34. The same colours are back on the roster (AX19) |
+| AX14 | Skipped heading levels in Settings | Fixed by T-JM-34. No page skips a level |
+| AX15 | Score boxes that don't point to their error | Fixed by T-JM-32, in Current Term Records and in the sandbox |
 
-Checked and found fine, so it stays as it is:
+## 7. Proposed tasks (for the owner to approve)
 
-- **Language:** `<html lang="en">` (3.1.1).
-- **Sign-in errors:** an empty submit marks both fields `aria-invalid`, links each to its message
-  (`aria-describedby`), announces them (`role="alert"`) and moves focus to the first one **(measured)**
-  (3.3.1, 3.3.3, 4.1.3).
-- **`autocomplete` on sign-in, register and the password change:** `username`,
-  `current-password`, `name` and `new-password` (`LoginRegister.jsx:70, 274, 289`;
-  `SecuritySection.jsx:302`) (1.3.5). The register email field uses `username`, which is also a
-  valid purpose for a sign-in identifier.
-- **Signing in:** passwords can be pasted (nothing blocks it), and there is a show-password button
-  (3.3.8 Accessible Authentication).
-- **Dialogs:** opening Help moves focus into the dialog, which has a name; Escape closes it and
-  returns focus to the button **(measured)** (2.4.3).
-- **Contrast:** apart from AX13, every text on the 14 screens at every width meets 4.5:1 (3:1 for
-  large text) **(measured)**. Input borders (`--input`, 3.6:1) meet 3:1.
-- **No horizontal scroll** at 375, 768, 1024 and 1440 on any screen **(measured)**.
-- **Colour is never the only signal:** official and self-reported scores are labelled ("Locked ·
-  Official", "Self Reported"); the chart legend uses filled and hollow points and dashed lines;
-  rule criteria show their names and percentages (1.4.1) **(seen)**.
-- **Charts:** each has a descriptive label and a "Show as a table" view, whose rows have "Open
-  task" buttons, so clicking a point has a keyboard equivalent (1.1.1, 2.1.1).
-- **Dragging:** the pill editor's percentages can be typed (2.5.7 Dragging Movements).
-- **Sound:** the celebration's voice clip stops when its dialog closes (1.4.2 Audio Control).
-  Motion follows the device's reduced-motion setting (`docs/archive/ACCESSIBILITY_PLAN.md` §2).
-- **Names:** every button, link, switch and field has an accessible name, apart from AX11
-  **(measured)**. Base UI's hidden checkbox inputs are `aria-hidden` and out of the tab order.
-- **Landmarks:** every screen has one `main`; signed-in screens have the sidebar's `nav` and a
-  `header` (1.3.1).
-- **Status messages:** the sandbox's result and the rule pages' messages use live regions (4.1.3).
+In the order to do them. None is on `docs/BOARD.md` yet, except T-JM-22.
 
-## 8. How this was checked, and what wasn't
+| # | Task | Fixes | Areas |
+| --- | --- | --- | --- |
+| 1 | The class record at 200% zoom and on a phone, and its way out by keyboard | AX16, AX22 | professor |
+| 2 | T-JM-22, a title for every page | AX4 | `frontend/src/pages/`, with T-16 |
+| 3 | Focus stays after an action | AX17 | grade-rules, professor, settings |
+| 4 | Focus and current items in Windows high contrast | AX18 | `frontend/src/index.css` (a rule file), layout, grade-rules |
+| 5 | Names, headings, one colour and two messages | AX19, AX20, AX21, AX23 | layout, professor, subject-detail, subjects, auth, settings |
 
-- **Screenshots:** `npm run screenshots` (56 images: 14 screens at four widths), looked at for
-  clipping, overlap and colour use.
-- **A temporary Playwright script** (not committed) opened each screen at 320, 375, 768, 1024 and
-  1440 pixels with the seed data, signed in as `U1`. It recorded:
-  - sideways scroll, page titles, headings and landmarks
-  - text under 14 pixels
-  - the contrast of every text against its solid background, colours converted through a canvas,
-    so Tailwind's `oklch` values are compared correctly
-  - the size of every interactive element, and whether each has an accessible name
-  - every field's label and `autocomplete`
-  - a walk with the Tab key, comparing each element's focused and unfocused styles and checking
-    whether anything covered it
-  - WCAG 1.4.12's text spacing, applied with a style sheet
-  - focus and scroll after following a link, the sign-in errors, and the Help dialog's focus
-- **A second script** took close-ups of each flagged item to confirm it. Two flags turned out to be
-  false and aren't listed:
-  - The "Open menu" and "Minimize sidebar" buttons do show a ring (AX1's faint one).
-  - The tag checkboxes on New rule sit inside 44-pixel labels.
-- **Not checked, and worth doing by hand before the fixes:**
+## 8. What already meets AA
+
+- **Reflow and text spacing:** no sideways scroll at 320 to 1440, also with WCAG's text spacing, and
+  no cut text **(measured, seen)** (1.4.10, 1.4.12). Easier reading doesn't change that, on the 16
+  main screens tried.
+- **Contrast:** all text on a solid background, apart from AX19 **(measured)** (1.4.3).
+- **Focus ring:** every stop walked shows one in normal colours **(measured, seen)** (2.4.7).
+- **Dialogs and menus:** all 37 have a name, take focus, keep it inside, close with Escape and return
+  it. They fit at 320 pixels, and axe finds nothing inside them **(measured)**.
+- **Target size:** axe's 24-pixel rule passes everywhere (2.5.8), and so does the project's 44 (§5).
+- **Labels:** the visible label is part of the spoken name on the main screens of each role (2.5.3).
+- **Forms:** an empty Add subject marks each field, links it to its message and moves focus to the
+  first one (3.3.1). Email, name and password fields say their purpose (1.3.5).
+- **Signing in:** nothing blocks pasting a password or a code, and a code field says it is one
+  (3.3.8). Help is in the same place on every screen that has the sidebar (3.2.6).
+- **Dragging:** a criterion's percentage can be typed. A column has Fit to name and Reset width. A
+  fill has Fill down and Fill right (2.5.7).
+- **Motion and turning the phone:** animations follow the device's reduced-motion setting, and no
+  screen is locked to one orientation (1.3.4).
+
+## 9. How this was checked, and what wasn't
+
+- **The app:** `main` built and run with its own API and a new SQLite database, with the seed data
+  of T-JM-233. Extra accounts put a class in every state: open, under review and finalized terms, a
+  parent with and without students, a new student, and a student under 18.
+- **On every screen at every width:** axe-core 4.14.1, sideways scroll with and without WCAG's text
+  spacing, headings, landmarks, titles, text under 12 pixels, and field purposes. Target size at
+  320, 375 and 768.
+- **By keyboard, at 375 and 1440:** a walk with Tab on each screen, comparing each stop's styles with
+  and without focus. Long screens have more stops than the walk took. On six main screens of a
+  student and a professor, and on the sign-in page, pictures of each stop were compared as well, in
+  normal and in high-contrast colours, at 1440.
+- **Dialogs and menus:** at 320, 375 and 1440, except three that only one layout has.
+- **Screenshots:** the 375, 768 and 1440 pictures were all looked at. The 1024 ones were only
+  measured.
+- **Flags that turned out to be false,** so they aren't listed: a clipped target card on Subject
+  Detail (the extra text is for screen readers only), rule cards with no focus (the ring is around
+  the card), and class record cells with no focus (the chosen cell has a border).
+- **Not checked, and worth doing by hand:**
   - a real screen reader (NVDA on Windows, TalkBack on Android)
-  - the browser zoomed to 200%
-  - Windows' forced-colours (high contrast) mode
-  - dialogs other than Help (the rule dialogs, the remove-subject confirmation, the celebration)
-  - text on gradients or images, which the contrast check skips
-  - with text spacing applied, the script flagged the Subject Detail target box and the sandbox's
-    target label as possibly clipped. This wasn't confirmed in a screenshot
+  - a real Windows high-contrast session; Chromium's imitation of it was used
+  - browsers other than Chromium
+  - zoom at 200% on every screen; it was tried on the class record, and the 320 and 375 widths
+    stand in for it elsewhere
+  - text on gradients, which the contrast check skips
