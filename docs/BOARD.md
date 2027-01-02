@@ -630,7 +630,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-233 · The demo classes are in the current semester
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_fix-demo-semester
+- State: done in PR #436
 - Areas: backend-data (`SchoolClassSeeder.php`, `DemoRosterSeeder.php`, and the comments in `DatabaseSeeder.php` and `UserSeeder.php`) and their tests; docs/BEHAVIOUR_CHECKLIST.md; docs/defense/role-guide.md; `spec/data-model.md` §5 (LOCK-data, LOCK-spec)
 - Spec: owner decision, 2027-01-02. `spec/data-model.md` §5, "Seed data"; the wording goes through the protocol first. IT101 and CS301 are fixed to the first semester of 2026-2027, so since 1 January a student can't enter a score in them. `docs/proposals/role-guide.md` §4, D1 and D2
 - Done when:
@@ -1535,7 +1535,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-238 · A new accessibility audit of today's screens
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-accessibility-audit-2027
+- State: done in PR #430
 - Areas: docs/ACCESSIBILITY_AUDIT.md
 - Spec: none. CC013.23 deliverables, FE 8 and T 5 (Week 9). `docs/proposals/role-guide.md` §4, C1. Read-only: a problem found becomes a task of its own, with T-JM-22 (page titles) and T-JM-82 (touch targets)
 - Done when: every screen of each role, Simple view included, was checked against WCAG 2.2 AA at 375, 768, 1024 and 1440 pixels and by keyboard; each finding has its criterion, screen, evidence and severity; the findings of 2026-11-28 say what fixed them
@@ -2091,7 +2091,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-231 · The Code Defense Guide by role
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide
+- State: done in PR #431
 - Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`); docs/proposals/role-guide.md
 - Spec: none. Owner decision, 2026-12-31: one document, in three parts (Prelim, Midterm, Final), each with a section for PM, BE, FE and T. `docs/proposals/role-guide.md` §4, A1
 - Done when:
@@ -2101,35 +2101,35 @@ owner makes its decisions during implementation.
 
 ### T-JM-232 · The team guides match the code again
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-team-guides
+- State: done in PR #437
 - Areas: AGENTS.md §4 and §5; README.md; backend/README.md; docs/ (`DEVELOPER_GUIDE.md`, `AGENT_GUIDE.md`, `AI_WORKFLOW.md`, `TEAM_WORKFLOW.md` §4, `ai-context/`, `RED_TEAM_REVIEW.md`, `BACKUP_PLAN.md`, `LOAD_PERFORMANCE.md`, `AUDIT.md`, `project_details.md`)
 - Spec: none. `docs/proposals/role-guide.md` §4, B1 to B8 and C2 to C5. Facts only: no rule changes
 - Done when: every command, path, folder list, address and test count in these files matches `main`; the older reviews say at the top or beside the line what has changed since; every link works
 
 ### T-JM-234 · Defense chapters 1: what every request shares
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-defense-chapters-1
+- State: done in PR #432
 - Areas: docs/defense/ (`architecture.md`, `backend.md`, `features/auth.md`, `features/parent.md`, `features/settings.md`, `README.md`, `ai-log.md`; `features/admin.md` is deleted)
 - Spec: none. `docs/proposals/role-guide.md` §4, A2 to A7. Owner decision, 2027-01-02: this goes ahead before the database backup of T-JM-221. After T-JM-231
 - Done when: the five chapters describe the code on `main`, with every line link read against its claim; the administrator's chapter is gone; the link checker finds nothing in them and every diagram draws
 
 ### T-JM-235 · Defense chapters 2: the features
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-defense-chapters-2
+- State: done in PR #433
 - Areas: docs/defense/features/ (`professor.md`, `subjects.md`, `grade-maths.md`, `grade-rules.md`, `term-records.md`, `sandbox.md`, `qa.md`, `history.md`, and the new `class-files.md` and `student-extras.md`); docs/defense/ (`glossary.md`, `README.md`, `ai-log.md`)
 - Spec: none. `docs/proposals/role-guide.md` §4, A8 to A17. After T-JM-234
 - Done when: the ten chapters and the glossary describe the code on `main`, with every line link read against its claim; no feature folder or controller is without a chapter; the worked grade example was run again; the link checker finds nothing and every diagram draws
 
 ### T-JM-236 · Defense study pack from the role guide
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-study-pack-2027
+- State: done in PR #434
 - Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`, `diagrams/`, `export/`; `rehearsal/` is deleted); .claude/skills/defense-update/
 - Spec: none. `docs/proposals/role-guide.md` §4, A18 to A22. After T-JM-235, before Audit 1 (Week 5)
 - Done when: what the rehearsal files had and the role guide lacked is in the role guide; the skill and its scripts use the role guide; the overview pictures show today's roles and routes; the three PDFs and the three slide decks are made again from the guide
 
 ### T-JM-237 · Finished plans move to the archive
 
-- State: claimed by June-05 on 2027-01-02, branch Manla_docs-archive-proposals
+- State: done in PR #435
 - Areas: docs/proposals/, docs/archive/proposals/; the links to the files that move (among them comments in three front-end tests)
 - Spec: none. `docs/proposals/role-guide.md` §4, C6 and C7. A commit that moves files changes nothing else (`AGENTS.md` §8)
 - Done when: `docs/proposals/` holds only open work, its README lists every draft with where it is now, and no link or comment names an old place
@@ -2384,7 +2384,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: held by June-05 for T-JM-233 since 2027-01-02
+- State: free
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -2394,5 +2394,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: held by June-05 for T-JM-233 since 2027-01-02
+- State: free
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
