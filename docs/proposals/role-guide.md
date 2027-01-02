@@ -1,8 +1,9 @@
 # The Code Defense Guide by role, and the documents to bring up to date
 
 Plan, first written 2026-12-31, updated 2027-01-02 against `main` at `850689d8` (PR #429). The role
-guide is written: [role-guide.md](../defense/role-guide.md). **Everything in sections 5 to 7 waits for
-the owner.** This plan changes no app code and no spec.
+guide is written: [role-guide.md](../defense/role-guide.md). **The owner approved the whole plan on
+2027-01-02,** without waiting for the database backup. The tasks are on the board. A spec change still
+needs its own two approvals (`AGENTS.md` §2).
 
 ## 1. Where things stand
 
@@ -19,8 +20,8 @@ The four biggest problems:
    describes the removed administrator role. The link checker finds 43 problems in them.
 2. **The demo class is closed to the demo student.** IT101 ended with the first semester on 31 December,
    so Ysa can't enter a score in it at any audit (section 4, D1).
-3. **The role guide itself is two days and 226 commits old.** Nine facts need a fix (section 4, A1).
-4. **Ten course tasks have no board task,** so nobody can claim them (section 3).
+3. **The role guide itself was 226 commits old.** Its nine fixes are made (section 4, A1).
+4. **Ten course tasks had no board task.** They have one now (section 3).
 
 ## 2. What the guide is
 
@@ -37,8 +38,7 @@ The four biggest problems:
 ## 3. Where the 40 course tasks stand
 
 "Built" means the work exists. It says nothing about the signature, which every task still needs.
-T-JM-100 to T-JM-111 are drafts on `Manla_docs-board-checklist`. They were never merged, and the live
-board doesn't use those numbers.
+T-JM-100 to T-JM-111 were drafted in December. Ten of them are on the board since 2027-01-02.
 
 ### PM
 
@@ -124,7 +124,7 @@ missing. **Old** means a record of its day that doesn't say so. The last column 
 
 | # | File | Behind | State | What to do | Task |
 | --- | --- | --- | --- | --- | --- |
-| A1 | `role-guide.md` | 226 in all | Wrong in places | The nine fixes below this table | 231 |
+| A1 | `role-guide.md` | – | Done (T-JM-231) | The nine fixes below this table | 231 |
 | A2 | `architecture.md` | 66 | Wrong | Routes, folders, ER diagram. A write without the CSRF token isn't always a 419: Laravel 13 also accepts one the browser marks as same-origin | 234 |
 | A3 | `backend.md` | 76 | Wrong | The same 419 answer, every line link, the middleware and the emails | 234 |
 | A4 | `features/admin.md` | Role removed | Wrong | Delete. 30 of the 43 link problems are here | 234 |
@@ -194,6 +194,7 @@ All in task 232.
 | --- | --- | --- | --- | --- |
 | D1 | `SchoolClassSeeder.php`, `DemoRosterSeeder.php` | Wrong since 1 January | IT101 and CS301 are fixed to the first semester of 2026-2027, which closes them to students. Use the current semester instead. The tests' date is frozen in November, so they should keep their answers; the end-to-end tests use the real date and need a run | 233 |
 | D2 | `DatabaseSeeder.php`, `UserSeeder.php`, `SchoolClassSeeder.php` | Wrong comments | They name `db.json` and `localAccountStore.js`, which are gone | 233 |
+| D3 | `frontend/src/app/RequireRole.jsx` | Wrong comment | It says a new professor waits for approval. That step is gone | 233 |
 
 No other outdated code file was found. This looked for comments that name missing files, for the removed
 administrator role and for dates in the demo data. Old migrations and the tests that refuse the role still
@@ -217,10 +218,10 @@ Each row is one board task and one pull request. The numbers follow T-JM-230, th
 
 | Order | Task | What it does | Needs |
 | --- | --- | --- | --- |
-| 1 | **T-JM-231** The role guide | A1, then push this branch | The owner's word to push |
+| 1 | **T-JM-231** The role guide | A1, then push this branch | – |
 | 2 | **T-JM-232** Team guides and notes | B1 to B8, C2 to C5 | – |
 | 3 | **T-JM-233** Demo classes in the current semester | D1, D2, and the demo steps in the checklist and the role guide | LOCK-data, a spec change |
-| 4 | **T-JM-234** Chapters 1: what every request shares | A2 to A7 | The backup, or the owner's word (section 7) |
+| 4 | **T-JM-234** Chapters 1: what every request shares | A2 to A7 | After 231 |
 | 5 | **T-JM-235** Chapters 2: the features | A8 to A16 | After 234 |
 | 6 | **T-JM-236** Study pack | A18 to A22 | After 235; before Audit 1 in Week 5 |
 | 7 | **T-JM-237** Archive finished plans | C6, C7 | – |
@@ -248,15 +249,16 @@ Left out: T-JM-102, because the ruleset exists, and T-JM-105, because `RED_TEAM_
 Done, but the course allows Done only after the reviewer signs. Sending merged cards to Peer Review
 would fix that.
 
-## 7. For the owner to decide
+## 7. What the owner decided
 
-1. **Add the tasks to the board:** T-JM-231 to T-JM-238 and the ten course tasks.
-2. **The backup.** T-JM-221 says the database backup comes before the defense guide is updated. Task 234
-   waits for it, unless the owner says to go ahead.
-3. **The demo classes (233).** Recommended: the seeders use the current semester. The live site's IT101
-   isn't seeded again, so Maria changes its semester once, in Class settings.
+On 2027-01-02 the owner approved the plan as written ("go ahead with everything"):
+
+1. **The board:** T-JM-231 to T-JM-238 and the ten course tasks are added.
+2. **The backup:** the chapters don't wait for it. It stays on T-JM-221's list.
+3. **The demo classes (233):** the seeders use the current semester. The live site's IT101 isn't seeded
+   again, so Maria changes its semester once, in Class settings.
 4. **Deleting** `features/admin.md` and the three `rehearsal/` files. Git keeps them.
-5. **Pagination.** The sheet asks for it (BE 10, FE 9). Recommended: paginate one list that can grow,
-   the official score changes of a class. Not needed before Week 10.
-6. **Reviews.** PM 8 asks for code reviews. Requiring one approval is a setting on the ruleset, but then
-   no pull request merges until a teammate approves it. Recommended: turn it on by Week 14.
+5. **Pagination** (BE 10, FE 9): one list that can grow, the official score changes of a class, by
+   Week 10. It changes `spec/api.md` §7, so its exact wording comes to the owner first.
+6. **Reviews** (PM 8): one approval on each pull request, by Week 14. It is a setting on the ruleset. From
+   then on, no pull request merges until a teammate approves it.

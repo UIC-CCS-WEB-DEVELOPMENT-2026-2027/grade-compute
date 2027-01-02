@@ -58,6 +58,7 @@ Add a row whenever an AI tool writes or substantially changes code or docs you c
 
 | Date | Who | Tool | What it did | Files or PR | Checked by (how) |
 | --- | --- | --- | --- | --- | --- |
+| 2027-01-02 | Jun Mari Manla | Claude Code (Claude Opus 5.6) | Checked the role guide against `850689d8`: finalizing a term, consent, emails and the counts (T-JM-231) | `docs/defense/role-guide.md`, `docs/proposals/role-guide.md` | Links checked; diagrams drawn; the demo steps run again in a browser on a test database. Owner review: not yet |
 | 2026-12-31 | Jun Mari Manla | Claude Code (Claude Opus 5.6) | Wrote the guide for the three defenses, by role | `docs/defense/role-guide.md`, `docs/defense/README.md` | Links checked by `check-links.mjs`; diagrams drawn locally; the local demo steps run in a browser. Owner review: not yet |
 | 2026-12-03 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | Rewrote this guide for the API and the role workspaces, with diagrams, worked examples and self-quizzes (T-JM-91) | `docs/defense/` | Every link checked by `check-links.mjs`; every Mermaid diagram rendered; the worked examples run with the real functions |
 | 2026-12-02 | Jun Mari Manla | Claude Code (Claude Opus 5.5) | The class record, attendance and shortcuts; the demo roster (T-JM-86 to T-JM-90) | PRs up to #267 | CI (lint, tests, Pest, end-to-end); owner review |

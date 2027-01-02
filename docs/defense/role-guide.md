@@ -1,6 +1,6 @@
 # Codebase defense: prelim, midterm and final, by role
 
-- Last checked against: `579f8187`
+- Last checked against: `850689d8`
 - Covers: `frontend/src/`, `backend/app/`, `backend/routes/`, `backend/bootstrap/app.php`, `backend/database/`, `backend/tests/`, `frontend/e2e/`, `.github/workflows/ci.yml`, `render.yaml`, `frontend/vercel.json`
 
 What each of us has to know about our own code, in the order the course asks for it. Each part is
@@ -109,9 +109,13 @@ The rule is 70% Classwork (70% AT, 30% TLA) and 30% Exam. Multiplied through, AT
 | and Exam 80/100 | 90 × 0.49 + 45 × 0.21 + 80 × 0.30 | **77.55** |
 
 - **A criterion with no score is left out,** and the rest is divided by the weight that is left. An
-  exam nobody has taken doesn't count as zero.
+  exam nobody has taken doesn't count as zero, unless the professor's rule says "Empty tasks: counted
+  as zero".
 - **Official** uses only the professor's scores. **Expected** uses the official score where there is
   one, and the student's own where there isn't.
+- **Once the professor releases a term, only official scores count in it.** The student then sees one
+  grade for that term, not two ([2.3](#23-lead-backend-developer), "Finalizing a term").
+- **A rule may round the grade to a whole number.** An exact half goes up: 84.5 becomes 85.
 - The code: [grades.js](../../frontend/src/lib/grades.js) `calculateTermGrade`. More in
   [grade-maths.md](features/grade-maths.md).
 
@@ -159,7 +163,8 @@ You defend the **whole**: what the app is for, how its parts fit, and how the te
 - **The three roles and why they see different things.**
   - *Student*: their own subjects, private scores, targets.
   - *Professor*: their own classes and the official scores. Never a student's private scores.
-  - *Parent*: official grades only, and only after the student approves the link.
+  - *Parent*: official grades only, and only after the student approves the link. If the student also
+    agrees, a weekly email says that there are new scores.
 - **Why there are two kinds of score.** Official ones are locked, so a student can't change a
   record. Private ones let the student try things without anyone reading them as real.
 - **How the repository is laid out.** `frontend/` is React, `backend/` is Laravel, `docs/` is how we
@@ -232,11 +237,11 @@ You defend the **database and the API**: the tables, the models and the endpoint
 | --- | --- |
 | Artisan | `php artisan migrate:fresh --seed`, `route:list`, `db:show`, `tinker` |
 | `.env` and `config/` | `.env` holds this computer's settings and is never committed; `.env.example` lists the names |
-| Routes | [api.php](../../backend/routes/api.php), 99 routes. `php artisan route:list` shows them |
+| Routes | [api.php](../../backend/routes/api.php), 109 routes. `php artisan route:list` shows them |
 | Controllers | [Http/Controllers/](../../backend/app/Http/Controllers/). Kept short: one action, one job |
-| Models | [Models/](../../backend/app/Models/), 25 of them |
+| Models | [Models/](../../backend/app/Models/), 27 of them |
 | Start-up and logs | [app.php](../../backend/bootstrap/app.php), [AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php), `storage/logs/laravel.log` |
-| Migrations, seeders, factories | [database/](../../backend/database/): 44 migrations, 17 factories |
+| Migrations, seeders, factories | [database/](../../backend/database/): 54 migrations, 18 factories |
 
 **The tables that matter most**
 
@@ -268,7 +273,9 @@ erDiagram
 - **Eager loading:** `Enrolment::withRecord()` loads the class, rule, tasks and scores together
   ([Enrolment.php](../../backend/app/Models/Enrolment.php) `recordRelations`).
 - **Scopes:** `withEnded()` brings back the enrolments a student has left, which are hidden by default.
-- **`$fillable`** lists the only columns a request may fill.
+- **`$fillable`** lists the only columns a request may fill. One model has none on purpose:
+  [ClassTermGrade.php](../../backend/app/Models/ClassTermGrade.php), because only
+  [GradeStatus.php](../../backend/app/Support/GradeStatus.php) may write it.
 
 **An endpoint, top to bottom: Add subject**
 
@@ -302,8 +309,8 @@ erDiagram
 <summary><b>"What is the N+1 problem? Show me you don't have it."</b></summary>
 
 - One query for the list, then one more for each row
-- `withRecord()` loads everything up front. We measured it on 2026-12-31: 2 subjects take 10 queries,
-  and 10 subjects also take 10
+- `withRecord()` loads everything up front. We measured it on 2027-01-02: 2 subjects take 12 queries,
+  and 8 subjects also take 12
 - Outside production, `Model::preventLazyLoading` turns a forgotten one into an error
   ([AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php))
 </details>
@@ -501,31 +508,32 @@ npm run dev
 Open `http://localhost:5173`. All demo accounts use the password `password123`: `ysa@student.edu`,
 `maria@faculty.edu` and `parent@compugrade.edu`.
 
-> **Don't demo with IT101 from January on.** It belongs to the first semester, which ends on
-> 31 December. After that the student can only read it: "This semester has ended, so this subject
-> can't be changed." Add your own subject, as below.
+> **Don't demo with IT101.** It belongs to the first semester, which ended on 31 December, so the
+> student can only read it: "This semester has ended, so this subject can't be changed." Add your own
+> subject, as below. T-JM-233 moves the demo classes to the current semester.
 
 | # | Do | Say, and show in the Network tab |
 | --- | --- | --- |
 | 1 | Sign in as Ysa | The three tiers |
 | 2 | My Subjects, **+ Add subject**, then **Add Subject** with every field empty | "Please enter your subject code." The browser checks first |
 | 3 | Fill it in: DEMO101, Demo Subject, Prof. Demo, Standard IT Rule (70/30). Add Subject | **Create**: `POST /api/enrolments`, 201 |
-| 4 | Open DEMO101, **+ Add Custom Task**: Quiz 1, maximum 25 | A related record: `POST /api/enrolments/…/tasks`, 201 |
+| 4 | Open DEMO101, **+ Add Custom Task**: Quiz 1, max score 25, no score yet. Save | A related record: `POST /api/enrolments/…/tasks`, 201 |
 | 5 | Type 20 for Quiz 1, press Enter | **Update**: `PUT …/scores/…`, 200. The expected grade is 80% |
 | 6 | Change it to 25 | 100%. Then type 30: "Enter a score between 0 and 25." |
 | 7 | Reload the page | **Read**: the score is still 25, so it came from MySQL |
 | 8 | Show the row in MySQL Workbench, table `scores` | `student_reported_score` is 25 and `official_score` is empty |
 | 9 | Point at DEMO101 in the sidebar, press its remove button, then **Yes, remove it** | **Delete**: `DELETE /api/enrolments/…`, 204 |
 
-These steps were run in a browser on 2026-12-31, on a test database.
+These steps were run in a browser on 2027-01-02, on a test database. Step 8 was checked with a query,
+not in Workbench.
 
 ## 1.7 Still missing
 
 | Role | Missing | Say this if asked |
 | --- | --- | --- |
-| PM | Personas and user journeys (Week 3) | The roles and flows are in `SPEC.md`; the persona sheets aren't written |
-| BE | A Postman or Bruno collection (Week 4) | Every endpoint is described in `spec/api.md` and tested in Pest; the collection isn't made |
-| T | A written Test Plan (Week 4) | The tools and tests are there; the plan as a document isn't |
+| PM | Personas and user journeys (Week 3, T-JM-104) | The roles and flows are in `SPEC.md`; the persona sheets aren't written |
+| BE | A Bruno collection for the API (Week 4, T-JM-100) | Every endpoint is described in `spec/api.md` and tested in Pest; the collection isn't made |
+| T | A written Test Plan (Week 4, T-JM-103) | The tools and tests are there; the plan as a document isn't |
 | T | Defects logged as GitHub Issues (Week 5) | Tasks were tracked on our board; new defects go to Issues |
 
 ---
@@ -546,7 +554,7 @@ security, accessibility and usability, and speed.
 
 ```mermaid
 flowchart LR
-    R["Request"] --> C["Forged by<br/>another site?<br/>419"] --> A["Signed in?<br/>401"] --> T["Too many?<br/>429"] --> O["Right role?<br/>403"] --> P["Your record?<br/>404"] --> V["Valid?<br/>422"] --> K["Controller"]
+    R["Request"] --> C["Forged by<br/>another site?<br/>419"] --> A["Signed in?<br/>401"] --> N["Agreed to the<br/>Privacy Notice?<br/>403"] --> T["Too many?<br/>429"] --> O["Right role?<br/>403"] --> P["Your record?<br/>404"] --> V["Valid?<br/>422"] --> K["Controller"]
 ```
 
 What we saw when we tried each one on 2026-12-31:
@@ -560,6 +568,7 @@ What we saw when we tried each one on 2026-12-31:
 | A student | An enrolment that doesn't exist | **404** Not Found, exactly the same |
 | Anyone | A sixth wrong sign-in within a minute | **429** Too Many Attempts. |
 | Another site | A write, with the student's cookies | **419** CSRF token mismatch. |
+| A professor | A change to a finalized term (tried on 2027-01-02) | **403** Prelim is finalized. Reopen it to make changes. |
 
 ### Questions for everyone
 
@@ -599,8 +608,14 @@ what we accepted. You also own the AT2 report.
 - **What the security review found.** 17 findings, 15 fixed and 2 partly fixed, with what is left
   rated low risk. Two later reviews found three High problems, also fixed
   ([RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md)).
+- **What came after that review,** and so wasn't part of it: confirmed emails, a forgotten password,
+  consent, the weekly email, and class record files going in and out. Each has its own tests.
+- **Consent comes first** (Data Privacy Act). Nobody uses an account before they agree to the Privacy
+  Notice. For a student under 18, a parent or guardian agrees, from a link sent to their email.
+- **When a grade is final.** The professor releases a term, the students check it, then the professor
+  finalizes it. After that nobody can change it unless the professor reopens it with a reason.
 - **What the accessibility audit found,** and that it is older than the redesign
-  ([ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md)).
+  ([ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md)). A new one is T-JM-238.
 - **How a finding becomes a fix.** The finding, a task on the board, a branch, a test that fails
   without the fix, a pull request.
 - **The usability session,** once it is done: who took part, the tasks, and the numbers.
@@ -636,6 +651,15 @@ time, and the average rating** for each task. Use made-up names and scores, not 
 </details>
 
 <details>
+<summary><b>"What personal data do you keep, and who agreed to it?"</b></summary>
+
+- The Privacy Notice in the app (`/privacy`) lists it, and `spec/privacy-notice.md` is its source
+- The person agreed when they registered. For a student under 18, a parent or guardian did
+- They can take their data with them and delete the account in Settings. Only
+  students and parents can delete theirs there
+</details>
+
+<details>
 <summary><b>"How do you track a security fix?"</b></summary>
 
 - Each finding has an id (RT-1, RT-2 and so on), a board task and a pull request
@@ -664,6 +688,44 @@ API security exam is mostly yours.
 | Role | May this kind of user call this address? | `role:student` in [api.php](../../backend/routes/api.php), [EnsureUserHasRole.php](../../backend/app/Http/Middleware/EnsureUserHasRole.php) |
 | Policy | May this user touch this record? | [Policies/](../../backend/app/Policies/), such as [EnrolmentPolicy.php](../../backend/app/Policies/EnrolmentPolicy.php) |
 
+**Is the account ready to use?** [EnsureAccountIsUsable.php](../../backend/app/Http/Middleware/EnsureAccountIsUsable.php)
+runs on every signed-in route and refuses, in this order, with a 403:
+
+1. a deactivated account
+2. one that still has a temporary password
+3. one nobody agreed to the Privacy Notice for ([PrivacyConsent.php](../../backend/app/Support/PrivacyConsent.php))
+
+Each lets a few routes through, such as signing out. Actions that connect people, such as joining a
+class, also need a confirmed email
+([EnsureEmailIsConfirmed.php](../../backend/app/Http/Middleware/EnsureEmailIsConfirmed.php)).
+
+**Finalizing a term** ([GradeStatus.php](../../backend/app/Support/GradeStatus.php))
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Entering
+    Entering --> UnderReview: release
+    UnderReview --> Finalized: finalize
+    Finalized --> UnderReview: reopen, with a reason
+    Entering: Entering scores
+    UnderReview: Under review
+```
+
+- Each term moves on its own. The class's status sums up its terms, and nobody sets it.
+- `move()` locks the class's row, checks the term is where the professor thought it was (409 if another
+  tab moved it), and writes one history row.
+- It won't move forward while a student's question about a score hasn't been read (422).
+- A finalized term refuses every change to its tasks and scores (403).
+
+**Emails to people who never signed in**
+
+- **A parent's consent:** the link holds a random key. Only its hash is stored, it works for 14 days,
+  and it needs no account ([ParentConsent.php](../../backend/app/Support/ParentConsent.php)).
+- **The weekly email** needs three yeses: the student's, the parent's, and a site that can send email. At
+  most one every 7 days. It never has a name, a subject or a grade
+  ([WeeklyEmail.php](../../backend/app/Support/WeeklyEmail.php)).
+
 **How we stop a forged request**
 
 - Another site can make your browser send a request here, and the browser adds your cookie.
@@ -681,19 +743,19 @@ API security exam is mostly yours.
 | A03 Supply chain | `npm audit` and `composer audit` on every pull request | [ci.yml](../../.github/workflows/ci.yml) |
 | A04 Cryptographic failures | Passwords hashed with bcrypt; HTTPS | [User.php](../../backend/app/Models/User.php) `casts` |
 | A05 Injection | Eloquent sends values apart from the SQL; no raw SQL; React escapes text | any controller |
-| A06 Insecure design | An official score locks the student's; two people saving at once get a 409 | [OfficialScores.php](../../backend/app/Support/OfficialScores.php) |
-| A07 Authentication failures | Limits on tries, one message for both mistakes, new session id | [AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php) |
-| A08 Integrity failures | `$fillable` on every model; uploads checked by their content | [Score.php](../../backend/app/Models/Score.php) |
+| A06 Insecure design | An official score locks the student's; a finalized term is closed; two people saving at once get a 409 | [OfficialScores.php](../../backend/app/Support/OfficialScores.php) |
+| A07 Authentication failures | Limits on tries, one message for both mistakes, new session id, a code to confirm an email | [AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php) |
+| A08 Integrity failures | Only `$fillable` columns can be set; uploads checked by their content | [Score.php](../../backend/app/Models/Score.php) |
 | A09 Logging failures | Score changes and account commands are recorded. **No alerts are set up** | [ScoreChange.php](../../backend/app/Models/ScoreChange.php) |
 | A10 Exceptional conditions | Odd input gets a clean 4xx; a 500 says only "Server Error" | [app.php](../../backend/bootstrap/app.php) `withExceptions` |
 
 **Speed**
 
-- **Eager loading:** 10 queries for a student's subjects, whether they have 2 or 10.
+- **Eager loading:** 12 queries for a student's subjects, whether they have 2 or 8.
 - **Indexes:** a unique key is also an index. `unique(['task_id', 'enrolment_id'])` finds one score
   without reading the table. MySQL also indexes every foreign key.
 - **Caching:** the browser reuses an answer for 30 seconds
-  ([apiCache.js](../../frontend/src/services/apiCache.js)). The API doesn't use `Cache::remember` yet.
+  ([apiCache.js](../../frontend/src/services/apiCache.js)). The API doesn't use `Cache::remember` yet (T-JM-101).
 - **Pagination:** there is none. See the question below.
 
 ### Questions
@@ -710,6 +772,22 @@ API security exam is mostly yours.
 
 - Type `' OR 1=1 --` as a subject name. It is saved and shown as plain text
 - Eloquent sends the SQL and the values separately, so a value is never run as SQL
+</details>
+
+<details>
+<summary><b>"Two tabs are open. One finalizes the term while the other saves a score. What happens?"</b></summary>
+
+- Both need the class's row, and only one holds it at a time (`lockForUpdate`)
+- If the save is first, it is kept and then the term is finalized. If finalizing is first, the save gets
+  a 403 and nothing of it is kept
+</details>
+
+<details>
+<summary><b>"A parent's consent link leaks. What can someone do with it?"</b></summary>
+
+- Agree or refuse for that one student, for at most 14 days. It opens no account and shows no grades
+- The database has only the hash, so reading the table gives no working link
+- The key follows a `#` in the address, so no server or log sees it
 </details>
 
 <details>
@@ -767,8 +845,14 @@ screen reader.
 2. The API can't be reached: an error with "Try again".
 3. Not signed in: to the sign-in page, remembering where you were going.
 4. Must change a temporary password: only that form.
-5. Wrong role: to your own first page ([roles.js](../../frontend/src/app/roles.js)).
-6. Otherwise: the page.
+5. Nobody agreed to the Privacy Notice for this account: only the screen that asks.
+6. Wrong role: to your own first page ([roles.js](../../frontend/src/app/roles.js)).
+7. Otherwise: the page.
+
+**What a released term looks like.** [gradeStatus.js](../../frontend/src/lib/gradeStatus.js) turns the
+API's status into what each screen shows: "Under review" or "Finalized" on the term's button, one grade
+instead of two, no sandbox, and no box to type in once it is final. The screens ask it and never work
+it out themselves.
 
 **WCAG 2.2 AA, in our code**
 
@@ -849,6 +933,11 @@ fetch("/api/enrolments/999999", { headers: { Accept: "application/json" } }).the
 
 Sign out and run the first one again: 401.
 
+**Two more files to know.** [TermGradeStatusTest.php](../../backend/tests/Feature/Api/TermGradeStatusTest.php)
+moves a term through its three statuses and tries each change that must be refused.
+[PrivacyConsentTest.php](../../backend/tests/Feature/Api/PrivacyConsentTest.php) checks that an account
+without consent reaches nothing else.
+
 **The OWASP check** is written up in [RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md): the table of ten, each
 finding, and its status. Know one finding well: what was wrong, how it was found, the fix, and the
 test that now covers it.
@@ -902,29 +991,34 @@ Two browser windows, one of them private, so two people can be signed in at once
 | 1 | Nobody | Open `/student/dashboard` | Back to the sign-in page |
 | 2 | Professor (Maria) | Classes, **New class**: DEMO201, Demo Class, section BSIT-2A, Create class | The 8-character class code |
 | 3 | Student (Ysa) | My Subjects, **+ Add subject**, **Join with a class code**, the code, Find class, Join class | `POST /api/enrolments/join`, 201 |
-| 4 | Professor | Class record. Press **+** under AT, type 50, Enter. Type 45 in Ysa's cell. Save | `PUT /api/classes/…/record`, 200: an official score |
+| 4 | Professor | **Class record**. Press **+** under AT, type 50, Enter. Type 45 in Ysa's cell under AT 1, Enter. Save | `PUT /api/classes/…/record`, 200: an official score |
 | 5 | Student | Open DEMO201 | 90%, "Locked · Official", and no box to type in |
-| 6 | Student | Open `/professor/classes` | Back to the student's dashboard |
-| 7 | Student | Run the two Console lines from 2.5 | 403 and 404 |
-| 8 | Nobody | Sign in six times with a made-up email | "The email or password is incorrect.", then a limit |
-| 9 | Student | Move through a page with the keyboard only | The focus ring |
+| 6 | Professor | The class's name at the top left, **Final grades**, **Release Prelim for review**, then Release Prelim | `POST …/grades/prelim/release`, 200. The student's grade is now from official scores only |
+| 7 | Professor | **Finalize Prelim**, and again in the question | The student sees "Prelim is finalized, so it can't be changed." |
+| 8 | Student | Open `/professor/classes` | Back to the student's dashboard |
+| 9 | Student | Run the two Console lines from 2.5 | 403 and 404 |
+| 10 | Nobody | Sign in six times with a made-up email | "The email or password is incorrect.", then a limit |
+| 11 | Student | Move through a page with the keyboard only | The focus ring |
+
+- **The class record opens in full screen.** The class's name at the top left is its menu to the other
+  parts. The arrows at the top right leave full screen.
 
 - **If Ysa isn't in the class record yet,** wait half a minute and reload. The professor's screen
   reuses its last answer for up to 30 seconds.
-- **Use a made-up email in step 8.** The limit would otherwise lock a demo account for a while.
+- **Use a made-up email in step 10.** The limit would otherwise lock a demo account for a while.
 
-Steps 1 to 6 and the checks in 7 and 8 were run in a browser on 2026-12-31, on a test database. Step
-9 has to be practised by hand.
+Steps 1 to 10 were run in a browser on 2027-01-02, on a test database. Step 11 has to be practised by
+hand.
 
 ## 2.7 Still missing
 
 | Role | Missing | Say this if asked |
 | --- | --- | --- |
-| PM, T | The usability session and its numbers (Weeks 10–11) | Not done yet, or give the real results |
-| PM | The AT2 report (Week 11) | The security and accessibility parts exist as documents; speed and usability must be added |
-| BE | `Cache::remember` (Week 10) | The browser caches reads for 30 seconds; the API doesn't cache yet |
+| PM, T | The usability session and its numbers (Weeks 10–11, T-JM-106) | Not done yet, or give the real results |
+| PM | The AT2 report (Week 11, T-JM-107) | The security and accessibility parts exist as documents; speed and usability must be added |
+| BE | `Cache::remember` (Week 10, T-JM-101) | The browser caches reads for 30 seconds; the API doesn't cache yet |
 | BE, FE | Pagination (Weeks 10–11) | Every list is limited to one user's data; score changes would be first |
-| FE, T | A new accessibility audit (Week 9) | The audit is from 2026-11-28, before the redesign and the professor and parent screens |
+| FE, T | A new accessibility audit (Week 9, T-JM-238) | The audit is from 2026-11-28, before the redesign and the professor and parent screens |
 | FE | A title for each page (WCAG 2.4.2, Level A) | Known, T-JM-22 |
 
 ---
@@ -1066,7 +1160,9 @@ You defend **the API in production**.
 3. `php artisan migrate --force` applies new migrations.
 4. Adds the first data if the database has no accounts, then the demo class.
 5. Deletes old records and old password links.
-6. Starts Apache.
+6. Sends the weekly emails that are due, in the background, so the start doesn't wait for them. The free
+   plan has no scheduled jobs, so this runs when the server wakes up.
+7. Starts Apache.
 
 **Settings that matter** ([render.yaml](../../render.yaml))
 
@@ -1117,9 +1213,19 @@ without it.
 <summary><b>"Two professors save the same score at once. Who wins?"</b></summary>
 
 - The first. The second gets a 409 with the newer score, and nothing of theirs is saved
-- Each score is sent with the time it last changed, and the row is locked while the two are compared
+- The same goes for a task or an attendance mark that changed in another tab
+- Each score is sent with the time it last changed, and the class is locked while the two are compared
   ([ClassRecordController.php](../../backend/app/Http/Controllers/Professor/ClassRecordController.php),
   [OfficialScores.php](../../backend/app/Support/OfficialScores.php) `isStale`)
+</details>
+
+<details>
+<summary><b>"How long does it take to save a whole class?"</b></summary>
+
+- First scores are written up to 500 at a time with `upsert`, not one query each
+  ([OfficialScores.php](../../backend/app/Support/OfficialScores.php) `writeAll`)
+- [LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md) §8 has how it was measured and the times
+- A changed score still goes one at a time, because each one adds a row to the history
 </details>
 
 ## 3.4 Lead Frontend Developer
@@ -1185,7 +1291,7 @@ You defend **the automatic safety net** and the final checks.
 | Back end | audit, Pint, Pest | A broken endpoint or access rule |
 | End to end | Playwright against the API on a fresh database | Parts that work alone but not together |
 
-- On 2026-12-31 there were 1,635 Pest tests, 1,583 Vitest tests and 28 Playwright tests.
+- On 2027-01-02, CI ran 1,985 Pest tests, 2,791 Vitest tests and 58 Playwright tests.
 - **Playwright waits for things, not for time.** `expect(...).toBeVisible()` keeps looking until it
   appears or the time is up. Fixed waits make tests that fail at random.
 - **Tests find things as a user does:** by label and by role, such as `getByLabel("Subject code")`. That
@@ -1248,19 +1354,21 @@ On `https://grade-compute.vercel.app`. Open it a few minutes early so the API is
 | 4 | Steps 2 to 5 of [2.6](#26-demo-script) | Two roles, one record |
 | 5 | Sign in as the parent | Official grades only, read-only |
 | 6 | Reload `/student/subject` | The rewrite to `index.html` |
-| 7 | Remove what you added | Leave the live site clean |
+| 7 | Delete DEMO201, and remove what the student added | Leave the live site clean |
 
-**This script has not been run on the live site.** Practise it there once before the day.
+- **Don't finalize a term on the live site.** A class with a finalized term can't be deleted until the
+  term is reopened. Show steps 6 and 7 of [2.6](#26-demo-script) on your own computer.
+- **This script has not been run on the live site.** Practise it there once before the day.
 
 ## 3.7 Still missing
 
 | Role | Missing | Say this if asked |
 | --- | --- | --- |
 | PM | A required review on each pull request (Week 14) | The three checks are required; an approval isn't yet |
-| PM, T | Testing by another team (Weeks 15–16) | Not done yet, or give the real results |
-| PM | The posts, the video and the AT3 deck (Weeks 15–17) | Not made yet |
-| PM | The README and AI log brought up to date (Weeks 16–17) | Both exist; the AI log's counts are from 2026-12-03 |
-| T | The smoke test recorded on the live site (Weeks 15–16) | The steps are in 3.5 |
+| PM, T | Testing by another team (Weeks 15–16, T-JM-109) | Not done yet, or give the real results |
+| PM | The posts, the video and the AT3 deck (Weeks 15–17, T-JM-111 and T-JM-110) | Not made yet |
+| PM | The README and AI log for the final (Weeks 16–17, T-JM-110 and T-JM-108) | Both exist; they are updated once more at the end |
+| T | The smoke test recorded on the live site (Weeks 15–16, T-JM-109) | The steps are in 3.5 |
 | BE | Alerts when the live API fails | Errors are logged; nobody is told |
 
 "Still missing" is true for the commit at the top of this page. When something is finished, take its

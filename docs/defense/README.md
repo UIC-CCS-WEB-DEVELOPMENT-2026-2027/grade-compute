@@ -51,29 +51,30 @@ before each defense (Trigger B).
 ## Status
 
 > **The chapters are behind the code.** They were last checked on 2026-12-03 (`e4aa8de`), and the code
-> of every feature chapter has changed since. [role-guide.md](role-guide.md) was checked on 2026-12-31:
+> of every feature chapter has changed since. [role-guide.md](role-guide.md) was checked on 2027-01-02:
 > where the two differ, trust the role guide. `features/admin.md` describes a role that was removed.
+> T-JM-234 to T-JM-236 bring the rest up to date.
 
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |
-| [role-guide.md](role-guide.md) | The three defenses, by role | `579f8187` | New |
-| [architecture.md](architecture.md) | `app/`, `services/api*`, `auth.js`, the data hooks, configs, routes, migrations | `e4aa8de` | Up to date |
-| [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `e4aa8de` | New |
-| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `e4aa8de` | Up to date |
-| [features/auth.md](features/auth.md) | Sign-in, registration, `RequireRole`, `AuthController` | `e4aa8de` | Up to date |
-| [features/subjects.md](features/subjects.md) | Dashboard, My Subjects, Subject Detail, add, join, link | `e4aa8de` | Up to date |
-| [features/term-records.md](features/term-records.md) | Score entry, custom tasks | `e4aa8de` | Up to date |
-| [features/grade-rules.md](features/grade-rules.md) | The rule pages and editor, `RuleController` | `e4aa8de` | Up to date |
-| [features/sandbox.md](features/sandbox.md) | The sandbox, term plans | `e4aa8de` | Up to date |
-| [features/history.md](features/history.md) | Grade-history charts | `e4aa8de` | Up to date |
-| [features/settings.md](features/settings.md) | Settings, password, sessions, photo, guardians | `e4aa8de` | Up to date |
-| [features/professor.md](features/professor.md) | Classes, roster, the class record, attendance | `e4aa8de` | New |
-| [features/admin.md](features/admin.md) | Approvals, requests, accounts, the activity log | `e4aa8de` | New |
-| [features/parent.md](features/parent.md) | Parent links and the read-only portal | `e4aa8de` | New |
-| [features/qa.md](features/qa.md) | The QA test site and task panel | `e4aa8de` | New |
-| [rehearsal/prelim.md](rehearsal/prelim.md) | The local React + Laravel CRUD demo | `e4aa8de` | Up to date |
-| [rehearsal/midterm.md](rehearsal/midterm.md) | The API security exam and audit | `e4aa8de` | Up to date |
-| [rehearsal/final.md](rehearsal/final.md) | The cloud demo and code defense | `e4aa8de` | Up to date |
+| [role-guide.md](role-guide.md) | The three defenses, by role | `850689d8` | Up to date |
+| [architecture.md](architecture.md) | `app/`, `services/api*`, `auth.js`, the data hooks, configs, routes, migrations | `e4aa8de` | Behind |
+| [backend.md](backend.md) | Routes, middleware, Form Requests, policies, Resources, models, `Support/` | `e4aa8de` | Behind |
+| [features/grade-maths.md](features/grade-maths.md) | `lib/` grade maths, rule settings, the API's checks | `e4aa8de` | Behind |
+| [features/auth.md](features/auth.md) | Sign-in, registration, `RequireRole`, `AuthController` | `e4aa8de` | Behind |
+| [features/subjects.md](features/subjects.md) | Dashboard, My Subjects, Subject Detail, add, join, link | `e4aa8de` | Behind |
+| [features/term-records.md](features/term-records.md) | Score entry, custom tasks | `e4aa8de` | Behind |
+| [features/grade-rules.md](features/grade-rules.md) | The rule pages and editor, `RuleController` | `e4aa8de` | Behind |
+| [features/sandbox.md](features/sandbox.md) | The sandbox, term plans | `e4aa8de` | Behind |
+| [features/history.md](features/history.md) | Grade-history charts | `e4aa8de` | Behind |
+| [features/settings.md](features/settings.md) | Settings, password, sessions, photo, guardians | `e4aa8de` | Behind |
+| [features/professor.md](features/professor.md) | Classes, roster, the class record, attendance | `e4aa8de` | Behind |
+| [features/admin.md](features/admin.md) | Approvals, requests, accounts, the activity log | `e4aa8de` | Behind |
+| [features/parent.md](features/parent.md) | Parent links and the read-only portal | `e4aa8de` | Behind |
+| [features/qa.md](features/qa.md) | The QA test site and task panel | `e4aa8de` | Behind |
+| [rehearsal/prelim.md](rehearsal/prelim.md) | The local React + Laravel CRUD demo | `e4aa8de` | Behind |
+| [rehearsal/midterm.md](rehearsal/midterm.md) | The API security exam and audit | `e4aa8de` | Behind |
+| [rehearsal/final.md](rehearsal/final.md) | The cloud demo and code defense | `e4aa8de` | Behind |
 | [glossary.md](glossary.md), [ai-log.md](ai-log.md) | Terms; AI use | — | Up to date |
 
 "Last checked against" is the commit on `main` whose code the chapter was checked against. The
