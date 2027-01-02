@@ -2229,6 +2229,31 @@ owner makes its decisions during implementation.
 - Spec: CC013.23 deliverables, PM 9 ("publish the Social Media Product Showcase (3 required posts + 60–90s functionality demo video)"). Owner request, 2026-12-09. Weeks 15–16. The demo uses the seed accounts, never real students' data
 - Done when: the team's page has three posts and a 60–90 second demo video of the main features, the page's link is on the role charter sheet and in the README
 
+### T-JM-243 · Role guide: the prelim in depth
+
+- State: todo
+- Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`, `glossary.md`; new `database.md` and `testing.md`; the links back to the role guide at the top of every chapter); .claude/skills/defense-update/
+- Spec: none. Owner request, 2027-01-02: a page per role isn't enough to defend the code line by line. Still one document, by term and role (owner decision, 2026-12-31)
+- Done when:
+  - each role's prelim section has three walkthroughs of our real code, explained line by line (the PM has one from each of the other three roles), 12 to 15 questions, "change this line" drills, and the list of its prelim files: what each does, what uses it, and what breaks without it
+  - `database.md` explains the tables and the migrations; `testing.md` explains the Pest, Vitest and Playwright tests
+  - every section links to its role's contents, to the next part and back; each chapter links back to the role guide
+  - the checker also proves that every code excerpt is still in its file and that every link to a heading works, and it finds nothing
+
+### T-JM-244 · Role guide: the midterm in depth
+
+- State: todo
+- Areas: the same as T-JM-243, without the two new chapters
+- Spec: none. Owner request, 2027-01-02. After T-JM-243, on top of its branch
+- Done when: each role's midterm section has what T-JM-243 gives the prelim (walkthroughs, questions, drills, files, links); what is refused or measured in it was tried on a test database; the checker finds nothing
+
+### T-JM-245 · Role guide: the final in depth, and the study pack
+
+- State: todo
+- Areas: the same as T-JM-243, without the two new chapters; docs/defense/export/
+- Spec: none. Owner request, 2027-01-02. After T-JM-244, on top of its branch
+- Done when: each role's final section has what T-JM-243 gives the prelim; every source file of the app is in exactly one role's list, and the checker can name any that isn't; the three PDFs and the three slide decks are made again from the guide
+
 ## redesign
 
 The redesign and Simple view: design in `docs/proposals/ui-redesign.md`, steps in
