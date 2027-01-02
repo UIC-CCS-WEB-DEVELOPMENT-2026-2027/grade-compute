@@ -1,40 +1,69 @@
-# Sign-in and registration (`features/auth/`)
+# Sign-in, registration and consent (`features/auth/`, `features/privacy/`)
 
-- Last checked against: `e4aa8de`
-- Covers: `frontend/src/features/auth/`, `frontend/src/pages/auth/`, `frontend/src/services/auth.js`, `frontend/src/app/RequireRole.jsx`, `frontend/src/app/roles.js`, `backend/app/Http/Controllers/Auth/`, `backend/app/Http/Requests/Auth/`, `backend/app/Http/Middleware/EnsureAccountIsUsable.php`
+- Last checked against: `850689d8`
+- Covers: `frontend/src/features/auth/`, `frontend/src/features/privacy/`, `frontend/src/pages/auth/`, `frontend/src/pages/Consent.jsx`, `frontend/src/pages/Privacy.jsx`, `frontend/src/lib/consent.js`, `frontend/src/lib/linkToken.js`, `frontend/src/hooks/useLinkToken.js`, `frontend/src/services/auth.js`, `frontend/src/services/consent.js`, `frontend/src/app/RequireRole.jsx`, `frontend/src/app/roles.js`, `backend/app/Http/Controllers/Auth/`, `backend/app/Http/Requests/Auth/`, `backend/app/Http/Requests/Concerns/AsksForConsent.php`, `backend/app/Http/Middleware/EnsureAccountIsUsable.php`, `backend/app/Http/Middleware/EnsureEmailIsConfirmed.php`, `backend/app/Support/EmailCode.php`, `backend/app/Support/EmailConfirmation.php`, `backend/app/Support/PasswordReset.php`, `backend/app/Support/PrivacyConsent.php`, `backend/app/Support/ParentConsent.php`, `backend/app/Support/ProfessorVerification.php`, `backend/app/Support/KnownBrowser.php`
 - Owner: see [README](../README.md#who-owns-what)
 
 ## 1. What it does
 
-- The page at `/` has two tabs: **Log In** and **Create Account**.
-- Log in with an email and a password; register as a **Student**, **Professor** or **Parent**.
-  Administrators are made only by another administrator
-  ([accounts.js:11-13](../../../frontend/src/features/auth/lib/accounts.js#L11-L13)).
-- After signing in, each role lands on its own home, or on the page of theirs they were sent away
-  from ([roles.js:24-39](../../../frontend/src/app/roles.js#L24-L39)).
-- A **professor** waits for an administrator's approval: until then they see only "waiting for
-  approval". An account with a **temporary password** sees only a form to choose a new one.
-- Accounts live in the API's `users` table; the browser keeps only who is signed in.
+- The page at `/` has two tabs: **Log In** and **Create Account**. "Forgot password?" opens a form of
+  its own.
+- People register as a **Student**, **Professor** or **Parent**
+  ([accounts.js:17-18](../../../frontend/src/features/auth/lib/accounts.js#L17-L18)). There is no other role. The account is active at once.
+- Where the site can send emails, registering has **three steps**: the email, the 6-digit code sent to
+  it, and the rest. The code can be skipped; until the email is confirmed, the account can't do what
+  connects it to other people (join a class, link a parent, invite students)
+  ([EnsureEmailIsConfirmed.php:10-24](../../../backend/app/Http/Middleware/EnsureEmailIsConfirmed.php#L10-L24)).
+- **Nobody gets in without consent to the Privacy Notice.** Everyone ticks its box, but for a student
+  under 18 a **parent or guardian** agrees, from a link we email them
+  ([PrivacyConsent.php:8-12](../../../backend/app/Support/PrivacyConsent.php#L8-L12)).
+- A **professor** is verified by typing the school's professor code. It isn't required: without it,
+  students and parents see "Not verified" beside their name
+  ([ProfessorVerification.php:8-12](../../../backend/app/Support/ProfessorVerification.php#L8-L12)).
+- After signing in, each role lands on its own home, or on the page of theirs they were sent away from
+  ([roles.js:9-14](../../../frontend/src/app/roles.js#L9-L14), [roles.js:31-41](../../../frontend/src/app/roles.js#L31-L41)).
+
+```mermaid
+stateDiagram-v2
+    [*] --> given: 18 or older, a professor or a parent ticks the box
+    [*] --> waiting: a student under 18 gives a parent's email
+    waiting --> given: the parent agrees, from the link
+    waiting --> [*]: new account, the parent refuses or 14 days pass
+    waiting --> refused: account used before, the parent refuses
+    given --> refused: the parent takes it back
+    refused --> waiting: the student asks again
+    refused --> [*]: 30 days pass
+    given --> needed: the notice changes
+    needed --> given: agrees again
+    needed --> waiting: under 18, asks a parent
+```
+
+The four states are `PrivacyConsent`'s, worked out from what is stored, never stored themselves
+([PrivacyConsent.php:21-47](../../../backend/app/Support/PrivacyConsent.php#L21-L47)).
 
 ## 2. Where the code is
 
 | File | Role |
 | --- | --- |
-| [LoginRegister.jsx](../../../frontend/src/pages/auth/LoginRegister.jsx) | The page: tabs, fields, messages, the hero |
-| [useAuthForm.js](../../../frontend/src/features/auth/hooks/useAuthForm.js) | The form's state and the submit |
-| [accounts.js](../../../frontend/src/features/auth/lib/accounts.js) | The browser's field checks, in the API's words |
-| [PendingApproval.jsx](../../../frontend/src/features/auth/components/PendingApproval.jsx), [ChooseNewPassword.jsx](../../../frontend/src/features/auth/components/ChooseNewPassword.jsx) | What a pending professor and a temporary-password account see |
-| [auth.js](../../../frontend/src/services/auth.js) | `signIn`, `register`, `signOut`, and the session store |
+| [LoginRegister.jsx](../../../frontend/src/pages/auth/LoginRegister.jsx), [useAuthForm.js](../../../frontend/src/features/auth/hooks/useAuthForm.js) | The page; the form's state, steps and submit |
+| [accounts.js](../../../frontend/src/features/auth/lib/accounts.js), [consent.js](../../../frontend/src/lib/consent.js) | The browser's field checks, in the API's words |
+| [ForgotPassword.jsx](../../../frontend/src/features/auth/components/ForgotPassword.jsx), [ResetPassword.jsx](../../../frontend/src/pages/auth/ResetPassword.jsx) | Ask for a reset link; the page it opens |
+| [ChooseNewPassword.jsx](../../../frontend/src/features/auth/components/ChooseNewPassword.jsx), [ConsentFirst.jsx](../../../frontend/src/pages/auth/ConsentFirst.jsx) | All that an account with a temporary password, or without consent, sees |
+| [Consent.jsx](../../../frontend/src/pages/Consent.jsx), [Privacy.jsx](../../../frontend/src/pages/Privacy.jsx) | The parent's answer (no account needed); the notice |
+| [auth.js](../../../frontend/src/services/auth.js) | The calls, and the session store every screen reads |
 | [RequireRole.jsx](../../../frontend/src/app/RequireRole.jsx), [roles.js](../../../frontend/src/app/roles.js) | The route guard; each role's home and addresses |
 | [AuthController.php](../../../backend/app/Http/Controllers/Auth/AuthController.php) | `register`, `login`, `logout`, `show` |
-| [RegisterRequest.php](../../../backend/app/Http/Requests/Auth/RegisterRequest.php), [LoginRequest.php](../../../backend/app/Http/Requests/Auth/LoginRequest.php) | The API's checks and messages |
-| [EnsureAccountIsUsable.php](../../../backend/app/Http/Middleware/EnsureAccountIsUsable.php) | Blocks a pending, deactivated or temporary-password account |
+| [EmailCodeController.php](../../../backend/app/Http/Controllers/Auth/EmailCodeController.php), [EmailCode.php](../../../backend/app/Support/EmailCode.php) | The 6-digit codes |
+| [PasswordResetController.php](../../../backend/app/Http/Controllers/Auth/PasswordResetController.php), [PasswordReset.php](../../../backend/app/Support/PasswordReset.php) | The forgotten password |
+| [ConsentController.php](../../../backend/app/Http/Controllers/Auth/ConsentController.php), [PrivacyConsent.php](../../../backend/app/Support/PrivacyConsent.php), [ParentConsent.php](../../../backend/app/Support/ParentConsent.php) | Consent, a person's own and a parent's |
+| [VerificationController.php](../../../backend/app/Http/Controllers/Auth/VerificationController.php), [ProfessorVerification.php](../../../backend/app/Support/ProfessorVerification.php) | The professor code |
+| [EnsureAccountIsUsable.php](../../../backend/app/Http/Middleware/EnsureAccountIsUsable.php) | Stops a deactivated, temporary-password or no-consent account |
 
-Tests: [accounts.test.js](../../../frontend/src/features/auth/lib/accounts.test.js),
-[LoginRegister.test.jsx](../../../frontend/src/pages/auth/LoginRegister.test.jsx),
-[ChooseNewPassword.test.jsx](../../../frontend/src/features/auth/components/ChooseNewPassword.test.jsx),
-[auth.test.js](../../../frontend/src/services/auth.test.js),
-[AuthTest.php](../../../backend/tests/Feature/Api/AuthTest.php).
+Tests: [LoginRegister.test.jsx](../../../frontend/src/pages/auth/LoginRegister.test.jsx), [ResetPassword.test.jsx](../../../frontend/src/pages/auth/ResetPassword.test.jsx),
+[ConsentFirst.test.jsx](../../../frontend/src/pages/auth/ConsentFirst.test.jsx), [Consent.test.jsx](../../../frontend/src/pages/Consent.test.jsx),
+[accounts.test.js](../../../frontend/src/features/auth/lib/accounts.test.js), [auth.test.js](../../../frontend/src/services/auth.test.js); [AuthTest.php](../../../backend/tests/Feature/Api/AuthTest.php),
+[EmailConfirmationTest.php](../../../backend/tests/Feature/Api/EmailConfirmationTest.php), [PasswordResetTest.php](../../../backend/tests/Feature/Api/PasswordResetTest.php), [PrivacyConsentTest.php](../../../backend/tests/Feature/Api/PrivacyConsentTest.php),
+[ProfessorVerificationTest.php](../../../backend/tests/Feature/Api/ProfessorVerificationTest.php), [KnownBrowserTest.php](../../../backend/tests/Feature/Api/KnownBrowserTest.php).
 
 ## 3. Trace: a student logs in
 
@@ -49,139 +78,194 @@ sequenceDiagram
     P->>L: on open, wakeHost() asks for the CSRF cookie
     U->>P: email, password, Log In
     P->>F: handleSubmit(event)
-    F->>F: validateAuthFields(), not empty
+    F->>F: validateAuthFields(), neither is empty
     F->>A: signIn({ email, password })
-    A->>L: POST /api/login (throttle:login, 5 a minute)
-    L->>L: LoginRequest rules, then Auth::attempt()
+    A->>L: POST /api/login, from our own site only, throttle:login
+    L->>L: LoginRequest, hasAccount(), Auth::attempt()
     alt wrong email or password
         L-->>F: 422 "The email or password is incorrect."
         F->>P: shows it under the field
     else right
-        L->>L: deactivated is a 403, otherwise regenerate the session
+        L->>L: deactivated is a 403, otherwise a new session id
         L-->>A: 200 the user (UserResource)
-        A->>A: setSession(signedIn), screens re-render
+        A->>A: setSignedIn(user), every screen re-renders
         F->>P: navigate(the page asked for, or homeFor(user))
     end
 ```
 
-1. As soon as the page opens it calls `wakeHost()`, so a sleeping server starts waking while the
-   user types ([LoginRegister.jsx:135-138](../../../frontend/src/pages/auth/LoginRegister.jsx#L135-L138)).
+1. As the page opens it calls `wakeHost()`, so a sleeping server starts waking while the user types
+   ([LoginRegister.jsx:110-113](../../../frontend/src/pages/auth/LoginRegister.jsx#L110-L113), [api.js:118-124](../../../frontend/src/services/api.js#L118-L124)).
 2. The form has `noValidate`, so our own messages show instead of the browser's
-   ([LoginRegister.jsx:251-252](../../../frontend/src/pages/auth/LoginRegister.jsx#L251-L252)).
-3. [useAuthForm.js:89-101](../../../frontend/src/features/auth/hooks/useAuthForm.js#L89-L101): stop the
-   reload, ignore a second click while one is on its way, check the fields
-   ([accounts.js:24-55](../../../frontend/src/features/auth/lib/accounts.js#L24-L55)), focus the first bad field.
-4. [auth.js:79-84](../../../frontend/src/services/auth.js#L79-L84) `signIn` posts to
-   [api.php:45](../../../backend/routes/api.php#L45).
-5. [AuthController.php:66-85](../../../backend/app/Http/Controllers/Auth/AuthController.php#L66-L85):
-   `Auth::attempt` compares the password hash; a wrong email and a wrong password get the same
-   message (lines 70-74); a deactivated account is signed out again with a 403 (lines 77-80); the
-   session id is regenerated (line 82).
-6. [useAuthForm.js:103-121](../../../frontend/src/features/auth/hooks/useAuthForm.js#L103-L121): an
-   API field error goes under its field; otherwise go to the page asked for, if this role may open
-   it ([roles.js:31-39](../../../frontend/src/app/roles.js#L31-L39)), or to the role's home.
+   ([LoginRegister.jsx:263-268](../../../frontend/src/pages/auth/LoginRegister.jsx#L263-L268)).
+3. `handleSubmit` stops the reload, ignores a second click while one is on its way, checks the fields
+   and focuses the first bad one ([useAuthForm.js:201-225](../../../frontend/src/features/auth/hooks/useAuthForm.js#L201-L225)). Logging in only
+   checks that neither field is empty ([accounts.js:62-67](../../../frontend/src/features/auth/lib/accounts.js#L62-L67)).
+4. `signIn` posts to the API ([auth.js:131-138](../../../frontend/src/services/auth.js#L131-L138), [api.php:54](../../../backend/routes/api.php#L54)).
+5. `AuthController::login` ([AuthController.php:93-113](../../../backend/app/Http/Controllers/Auth/AuthController.php#L93-L113)):
+   - `hasAccount` looks for exactly this email. If there is none, it hashes something anyway, so the
+     answer takes as long (lines 115-128)
+   - `attempt` compares the password with the stored hash; either way a mistake gets the same 422
+   - a deactivated account is signed out again with a 403
+   - the session gets a new id, and the browser is remembered for this account
+6. An error goes under its field; otherwise the app opens the page that was asked for, if this role may
+   open it, or the role's home ([useAuthForm.js:227-245](../../../frontend/src/features/auth/hooks/useAuthForm.js#L227-L245)).
 
-**Registering** is the same path through
-[AuthController.php:33-59](../../../backend/app/Http/Controllers/Auth/AuthController.php#L33-L59):
-the user and their profile are made in one transaction; a professor starts `pending` (line 43);
-the new account is signed in at once.
+**Registering** ends in `AuthController::register`
+([AuthController.php:41-86](../../../backend/app/Http/Controllers/Auth/AuthController.php#L41-L86)). In **one transaction** it makes the user and
+their profile, marks the email confirmed if this browser confirmed it, and keeps the consent or asks the
+parent. If the parent's email can't be sent, nothing is saved. Then the new account is signed in.
 
-**Signing out**: [auth.js:100-108](../../../frontend/src/services/auth.js#L100-L108) posts
-`/api/logout` and counts the user as signed out even if the answer is lost, then the Sidebar goes
-to `/` ([Sidebar.jsx:651](../../../frontend/src/components/layout/Sidebar.jsx#L651)).
+**A forgotten password**: `ForgotPassword` posts the email
+([ForgotPassword.jsx:37-52](../../../frontend/src/features/auth/components/ForgotPassword.jsx#L37-L52)); the API answers the same whether or not there
+is an account, and sends the link **after** the answer ([PasswordReset.php:23-41](../../../backend/app/Support/PasswordReset.php#L23-L41)). The link
+opens `/reset-password`, which saves the new password and signs the account out everywhere
+([PasswordReset.php:61-93](../../../backend/app/Support/PasswordReset.php#L61-L93)).
+
+**Signing out**: `signOut` posts `/api/logout` and clears what the screens knew at once
+([auth.js:282-311](../../../frontend/src/services/auth.js#L282-L311)); the API ends the session and its CSRF token
+([UserSessions.php:45-56](../../../backend/app/Support/UserSessions.php#L45-L56)).
 
 ## 4. Decisions and why
 
-- **The same message for a wrong email and a wrong password**
-  ([AuthController.php:61-74](../../../backend/app/Http/Controllers/Auth/AuthController.php#L61-L74)).
-  - Why: the answer doesn't say whether an account exists.
-- **The browser checks first, in the API's words** ([accounts.js:1-3](../../../frontend/src/features/auth/lib/accounts.js#L1-L3)).
-  - Why: quick feedback without a round trip, and a message reads the same whichever side caught it.
-  - The API checks everything again ([RegisterRequest.php:35-61](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L35-L61)):
-    the browser's checks can be skipped.
-- **Password rules: 8 characters, an uppercase letter, a number, a special character**, the same
-  list on both sides ([accounts.js:4-9](../../../frontend/src/features/auth/lib/accounts.js#L4-L9),
-  [RegisterRequest.php:18-22](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L18-L22)).
-- **The way back after signing in is checked** ([roles.js:29-39](../../../frontend/src/app/roles.js#L29-L39)).
+- **The same answer for a wrong email and a wrong password, after the same work**
+  ([AuthController.php:88-101](../../../backend/app/Http/Controllers/Auth/AuthController.php#L88-L101)).
+  - Why: neither the message nor the time it takes shows whether an account exists. A forgotten
+    password follows the same rule ([PasswordReset.php:23-28](../../../backend/app/Support/PasswordReset.php#L23-L28)).
+- **The browser checks first, in the API's words** ([accounts.js:1-4](../../../frontend/src/features/auth/lib/accounts.js#L1-L4)).
+  - Why: a message reads the same whichever side caught it. The API checks everything again
+    ([RegisterRequest.php:50-62](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L50-L62)), because the browser's checks can be skipped.
+- **Passwords: at least 8 characters, an uppercase letter, a number and a special character, at most 72
+  bytes, and not a common one** ([RegisterRequest.php:130-163](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L130-L163)).
+  - Why 72: bcrypt reads no more ([RegisterRequest.php:36-37](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L36-L37)).
+- **Three sign-in limits, and a fourth for a known browser**
+  ([AppServiceProvider.php:61-93](../../../backend/app/Providers/AppServiceProvider.php#L61-L93)): 5 tries a minute for one email from one address, 20 in
+  15 minutes for one email, 100 wrong ones in 15 minutes from one address.
+  - Why only wrong ones count per address: a whole class can sign in behind one school address.
+  - A browser that signed in to this account before has its own limit, so a stranger's tries can't keep
+    its owner out ([KnownBrowser.php:11-18](../../../backend/app/Support/KnownBrowser.php#L11-L18)).
+- **Codes and links are stored only as a hash**: the email code with the app's key too, because six
+  digits are quickly tried one by one ([EmailCode.php:76-80](../../../backend/app/Support/EmailCode.php#L76-L80)); the parent's token
+  ([ParentConsent.php:48-57](../../../backend/app/Support/ParentConsent.php#L48-L57)).
+- **A code works for 15 minutes and 5 wrong tries.** Each try is counted **before** it is looked at, so
+  tries sent at the same moment can't pass the limit ([EmailCode.php:17-20](../../../backend/app/Support/EmailCode.php#L17-L20),
+  [EmailCode.php:37-64](../../../backend/app/Support/EmailCode.php#L37-L64)).
+- **What an emailed link holds follows a `#`** ([PasswordReset.php:112-119](../../../backend/app/Support/PasswordReset.php#L112-L119)).
+  - Why: browsers send nothing after `#` to a server, so no log has it. The page then takes it out of the
+    address ([ResetPassword.jsx:1-3](../../../frontend/src/pages/auth/ResetPassword.jsx#L1-L3), [ResetPassword.jsx:40-42](../../../frontend/src/pages/auth/ResetPassword.jsx#L40-L42)).
+- **A new account that a parent refuses is deleted at once; one used before is closed, and deleted 30
+  days later** ([ParentConsent.php:96-115](../../../backend/app/Support/ParentConsent.php#L96-L115)). Meanwhile its student can still download their
+  data, ask again, or delete it ([EnsureAccountIsUsable.php:22-23](../../../backend/app/Http/Middleware/EnsureAccountIsUsable.php#L22-L23)).
+- **The way back after signing in is checked** ([roles.js:31-41](../../../frontend/src/app/roles.js#L31-L41)).
   - Why: it may only lead to one of the role's own addresses on this site (no `//evil.com`).
-- **Professors wait for approval** ([AuthController.php:43](../../../backend/app/Http/Controllers/Auth/AuthController.php#L43),
-  [EnsureAccountIsUsable.php:30-32](../../../backend/app/Http/Middleware/EnsureAccountIsUsable.php#L30-L32)).
-  - Why: anyone can register, but only a real professor may write official scores.
-- **The session id is regenerated at sign-in** ([AuthController.php:82](../../../backend/app/Http/Controllers/Auth/AuthController.php#L82)).
-  - Why: stops session fixation (someone planting a session id before the user signs in).
-- **Sign-in is rate-limited: 5 tries a minute per email and address**
-  ([AppServiceProvider.php:35-36](../../../backend/app/Providers/AppServiceProvider.php#L35-L36)).
+- **Changing their name un-verifies a professor** ([ProfessorVerification.php:37-41](../../../backend/app/Support/ProfessorVerification.php#L37-L41)).
+  - Why: students know the professor by that name.
 
 ## 5. Likely questions
 
 <details>
 <summary><b>"How do you store and check passwords?"</b></summary>
 
-- Hashed (bcrypt) by the `hashed` cast on `User` ([User.php:78](../../../backend/app/Models/User.php#L78))
+- Hashed with bcrypt, by the `hashed` cast on `User` ([User.php:94](../../../backend/app/Models/User.php#L94))
 - `Auth::attempt` hashes the typed password and compares
-  ([AuthController.php:70](../../../backend/app/Http/Controllers/Auth/AuthController.php#L70))
-- Never sent back: hidden on the model, left out of `UserResource`
+  ([AuthController.php:97](../../../backend/app/Http/Controllers/Auth/AuthController.php#L97))
+- Never sent back: `UserResource` doesn't name it ([UserResource.php:23-51](../../../backend/app/Http/Resources/UserResource.php#L23-L51))
 </details>
 
 <details>
 <summary><b>"What stops someone guessing passwords?"</b></summary>
 
-- 5 sign-in attempts a minute per email and IP address, then 429
-- The same message whether the email exists or not
+- The limits in §4, then 429 with `Retry-After`
+- The same answer, in the same time, whether the email exists or not
+- The 20th try for one email is written in the activity log
+  ([AppServiceProvider.php:83-90](../../../backend/app/Providers/AppServiceProvider.php#L83-L90))
 </details>
 
 <details>
 <summary><b>"Where is the session kept?"</b></summary>
 
 - In Laravel's `sessions` table; the browser holds only an `HttpOnly` cookie with its id
-- The browser's own copy of "who is signed in" comes from `GET /api/user`
-  ([auth.js:38-75](../../../frontend/src/services/auth.js#L38-L75))
+- The app's own copy of "who is signed in" comes from `GET /api/user`
+  ([auth.js:85-129](../../../frontend/src/services/auth.js#L85-L129))
+- There is no "remember me" ([User.php:40-43](../../../backend/app/Models/User.php#L40-L43)), so ending a session always signs its browser
+  out
 </details>
 
 <details>
-<summary><b>"What happens if a professor signs in before approval?"</b></summary>
+<summary><b>"How do you prove an email belongs to the person?"</b></summary>
 
-- The sign-in works, but every API route except "who am I", password and sign-out answers 403
-  ([EnsureAccountIsUsable.php:17-32](../../../backend/app/Http/Middleware/EnsureAccountIsUsable.php#L17-L32))
-- The app shows only `PendingApproval` ([RequireRole.jsx:60](../../../frontend/src/app/RequireRole.jsx#L60))
+- A 6-digit code sent to it, typed back in the **same browser**: the code belongs to the browser's
+  session ([EmailCodeController.php:36-59](../../../backend/app/Http/Controllers/Auth/EmailCodeController.php#L36-L59),
+  [EmailCodeController.php:122-129](../../../backend/app/Http/Controllers/Auth/EmailCodeController.php#L122-L129))
+- Skipping is allowed, but the routes marked `confirmed` answer 403 until it is done
 </details>
 
 <details>
-<summary><b>"Why can't someone register as an administrator?"</b></summary>
+<summary><b>"What happens when a student is under 18?"</b></summary>
 
-- The API accepts only student, professor and parent
-  ([RegisterRequest.php:15-16](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L15-L16));
-  the browser's list is only for the form
+- They give a parent's or guardian's email, which can't be their own
+  ([AsksForConsent.php:25-40](../../../backend/app/Http/Requests/Concerns/AsksForConsent.php#L25-L40))
+- The account exists, but every route except a few answers 403 until the parent agrees
+  ([EnsureAccountIsUsable.php:19-43](../../../backend/app/Http/Middleware/EnsureAccountIsUsable.php#L19-L43))
+- The student's screen asks again every half a minute, so it opens by itself
+  ([ConsentWaiting.jsx:26-36](../../../frontend/src/features/privacy/components/ConsentWaiting.jsx#L26-L36))
+- The same link later takes the agreement back ([ParentalConsent.php:79-86](../../../backend/app/Models/ParentalConsent.php#L79-L86))
+</details>
+
+<details>
+<summary><b>"How do you stop anyone from calling themselves a professor?"</b></summary>
+
+- Anyone can register as one, but shows as "Not verified" until they type the school's code
+- The code is compared as a hash, in constant time, and one shorter than 12 characters counts as none
+  ([ProfessorVerification.php:15-29](../../../backend/app/Support/ProfessorVerification.php#L15-L29))
+- The email must be confirmed first ([RegisterRequest.php:104-110](../../../backend/app/Http/Requests/Auth/RegisterRequest.php#L104-L110)), and wrong
+  codes are limited to 20 a day ([AppServiceProvider.php:94-102](../../../backend/app/Providers/AppServiceProvider.php#L94-L102))
+</details>
+
+<details>
+<summary><b>"Is the route guard your security?"</b></summary>
+
+- No. `RequireRole` only decides what the screen shows ([RequireRole.jsx:43-76](../../../frontend/src/app/RequireRole.jsx#L43-L76))
+- The API checks every request itself ([backend.md](../backend.md) §3)
 </details>
 
 ## 6. Security and QA notes
 
+- **Only from our own site**: registering, signing in, codes, resets and a parent's answer refuse any
+  other origin with a 403 ([api.php:49-65](../../../backend/routes/api.php#L49-L65),
+  [EnsureFromOwnSite.php:10-26](../../../backend/app/Http/Middleware/EnsureFromOwnSite.php#L10-L26)).
 - **CSRF**: the first write fetches `/sanctum/csrf-cookie` ([architecture.md](../architecture.md) §5).
-- **Autocomplete hints** (`username`, `current-password`, `new-password`) let password managers
-  work ([LoginRegister.jsx:76](../../../frontend/src/pages/auth/LoginRegister.jsx#L76)).
-- **The route guard is not security**: the API refuses every request itself
-  ([backend.md](../backend.md) §3).
-- **Tests:** `AuthTest.php` covers register, login, logout, wrong passwords, deactivated and pending
-  accounts; `LoginRegister.test.jsx` the form's messages and redirects.
+- **A reset signs the account out everywhere**, ends the old link and tells the owner by email
+  ([PasswordReset.php:76-89](../../../backend/app/Support/PasswordReset.php#L76-L89)).
+- **Two tabs**: a tab that signs in tells the others, and one showing another account reads again who is
+  signed in ([auth.js:31-42](../../../frontend/src/services/auth.js#L31-L42)).
+- **Without an email key** the site asks for no code, offers no reset, and can't ask a parent
+  ([EmailConfirmation.php:16-25](../../../backend/app/Support/EmailConfirmation.php#L16-L25)). That is how it runs on a developer's computer.
+- **Tests** cover the messages, each limit, a reset link that works once and for 60 minutes, a code used
+  up by five wrong tries, the same work for an unknown email, and every consent state with its deletion
+  dates.
 
 ## 7. AI provenance
 
 | File | Commits | With a Claude trailer | First commit |
 | --- | --- | --- | --- |
-| `pages/auth/LoginRegister.jsx` | 36 | 19 | Jun Mari Manla, 2026-10-06 (LerasanReyian 15, Marco C. Liu 1) |
-| `features/auth/hooks/useAuthForm.js` | 4 | 4 | Jun Mari Manla, 2026-11-13 |
-| `features/auth/lib/accounts.js` | 4 | 4 | Jun Mari Manla, 2026-11-11 |
-| `ChooseNewPassword.jsx`, `PendingApproval.jsx` | 1 each | 1 each | Jun Mari Manla, 2026-12-02 |
-| `backend/.../AuthController.php` | 4 | 4 | Jun Mari Manla, 2026-11-30 |
-| `backend/.../RegisterRequest.php` | 2 | 2 | Jun Mari Manla, 2026-11-30 |
+| `pages/auth/LoginRegister.jsx` | 45 | 28 | Jun Mari Manla, 2026-10-06 (LerasanReyian 15, Marco C. Liu 1) |
+| `features/auth/hooks/useAuthForm.js` | 10 | 10 | Jun Mari Manla, 2026-11-13 |
+| `features/auth/lib/accounts.js` | 9 | 9 | Jun Mari Manla, 2026-11-11 |
+| `services/auth.js` | 15 | 15 | Jun Mari Manla, 2026-11-30 |
+| `ForgotPassword.jsx`, `ResetPassword.jsx`, `ConsentFirst.jsx` | 2, 1, 1 | all | Jun Mari Manla, 2026-12-30 and 2026-12-31 |
+| `backend/.../AuthController.php`, `RegisterRequest.php` | 13, 10 | all | Jun Mari Manla, 2026-11-30 |
+| `backend/.../EmailCode.php`, `PasswordReset.php`, `KnownBrowser.php` | 2, 2, 1 | all | Jun Mari Manla, 2026-12-26 to 2026-12-30 |
+| `backend/.../PrivacyConsent.php`, `ParentConsent.php`, `ProfessorVerification.php` | 2, 3, 1 | all | Jun Mari Manla, 2026-12-25 to 2026-12-31 |
 
 `LoginRegister.jsx` has commits by three people: each should know the parts they wrote.
 
 ## 8. Self-check
 
 - [ ] Give the log-in trace from the button to `navigate`, without notes.
-- [ ] Say why a wrong email and a wrong password get the same message.
+- [ ] Say why a wrong email and a wrong password get the same answer, and why `hasAccount` hashes
+      something when there is no account.
+- [ ] Name the sign-in limits and say why a known browser has its own.
 - [ ] Explain what `canOpen` stops.
-- [ ] Say what a pending professor can and can't do, and which file decides.
+- [ ] Draw the four consent states and say who moves an account from one to the next.
+- [ ] Say why a reset link's token follows a `#`.
 - [ ] Explain why the browser checks the password rules when the API checks them anyway.
-- [ ] Say what "regenerate the session" protects against.
