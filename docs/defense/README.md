@@ -49,9 +49,9 @@ before each defense (Trigger B).
 - **The PDF** has a cover, the contents, the role guide up to that term, then every chapter with its
   diagrams. The questions are numbered, with the answers at the chapter's end, and every code link opens
   the file on GitHub. It prints well.
-- **The deck** has what that defense asks and who defends what, the architecture, the main trace, the request
-  checks, the worked grade maths, the demo script, what is still missing, and quiz slides whose answer
-  appears on a click. It downloads as PowerPoint or PDF. The decks start private to the owner, who shares
+- **The deck** has what that defense asks and who defends what, each role's walkthroughs, the architecture, the
+  main trace, the request checks, the worked grade maths, the demo script, what is still missing, and quiz
+  slides and "change this line" drills whose answer appears on a click. It downloads as PowerPoint or PDF. The decks start private to the owner, who shares
   them with the team.
 
 ## Status
