@@ -1,13 +1,12 @@
 // The whole-course plan in words (F9, T-JM-193). plan: from getCoursePlan.
-import { formatGrade } from "./format.js";
+import { formatGrade, formatList } from "./format.js";
 
-const joinNames = (names) => new Intl.ListFormat("en").format(names);
 const labels = (terms) => terms.map((term) => term.label);
 
 // "96% in Finals" or "an average of 87.5% in Midterm and Finals".
 function describeNeeded(required, terms) {
     const average = terms.length > 1 ? "an average of " : "";
-    return `${average}${formatGrade(required)} in ${joinNames(labels(terms))}`;
+    return `${average}${formatGrade(required)} in ${formatList(labels(terms))}`;
 }
 
 // What a plan that is "required" needs: "96% in Finals", or with two terms left
@@ -21,7 +20,7 @@ export function describeNeeds({ required, terms }) {
     );
     if (!short.length) return needed;
     // A term that can't reach the average needs all it can still get.
-    const most = joinNames(short.map((term) => `${formatGrade(term.required)} in ${term.label}`));
+    const most = formatList(short.map((term) => `${formatGrade(term.required)} in ${term.label}`));
     return `${most}, the most you can still get there, and ${needed}`;
 }
 

@@ -507,6 +507,42 @@ export function createDefaultTree() {
     };
 }
 
+// Whole share units that add up to 10000, in proportion to the weights. The
+// units left over by rounding down go to the largest remainders.
+function shareOut(weights) {
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    const parts = weights.map((weight, index) => {
+        // 23.33 of 70 is held as 3332.9999999999995.
+        const exact = Math.round(((weight * TOTAL_SHARE) / total) * 1e6) / 1e6;
+        return { index, units: Math.floor(exact), remainder: exact % 1 };
+    });
+    let leftover = TOTAL_SHARE - parts.reduce((sum, part) => sum + part.units, 0);
+    [...parts]
+        .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
+        .forEach((part) => {
+            if (leftover > 0) {
+                part.units += 1;
+                leftover -= 1;
+            }
+        });
+    return parts.map((part) => part.units);
+}
+
+// A new tree from nested criteria, [{ name, weight, children }], with weights in
+// any unit: each level is shared out in proportion to them.
+export function createTree(criteria) {
+    const taken = { id: ROOT_ID, children: [] };
+    const toNodes = (list) => {
+        const shares = shareOut(list.map((item) => item.weight));
+        return list.map((item, index) => {
+            const node = { id: nextCriterionId(taken), name: item.name, share: shares[index] };
+            taken.children.push({ id: node.id });
+            return { ...node, children: item.children?.length ? toNodes(item.children) : [] };
+        });
+    };
+    return { id: ROOT_ID, name: "Grade", share: TOTAL_SHARE, children: toNodes(criteria) };
+}
+
 // Saved weights -> share units. Each level is forced to total exactly 10000
 // (the last criterion absorbs any rounding difference).
 function criteriaToNodes(criteria) {

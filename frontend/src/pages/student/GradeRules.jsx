@@ -8,6 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { RuleFileButton } from "@/features/grade-rules/components/RuleFileButton";
 import { RuleCard } from "@/features/grade-rules/components/RuleCard";
 import { DeleteRuleDialog } from "@/features/grade-rules/components/DeleteRuleDialog";
 import { LoadError } from "@/components/LoadError";
@@ -96,9 +97,12 @@ export function GradeRules() {
                         How each part of your work adds up to your grade.
                     </p>
                 </div>
-                <Link className={cn(buttonVariants(), "no-underline")} to={`${rulesPath}/new`}>
-                    + New rule
-                </Link>
+                <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:flex-col">
+                    {!isStudent && <RuleFileButton rules={rules} />}
+                    <Link className={cn(buttonVariants(), "no-underline")} to={`${rulesPath}/new`}>
+                        + New rule
+                    </Link>
+                </div>
             </header>
 
             <div className="flex flex-wrap items-center justify-between gap-3">

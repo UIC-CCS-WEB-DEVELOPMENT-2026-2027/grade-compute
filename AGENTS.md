@@ -103,7 +103,8 @@ frontend/         The React app. Run npm and npx commands here
       subjects/       enrolled-subjects table, add subject, Subject Detail's
                       useSubjectDetail and celebration
       term-records/   current term records
-      grade-rules/    pill editor, rule card and visuals, rule dialogs, useRuleEditor
+      grade-rules/    pill editor, rule card and visuals, rule dialogs, useRuleEditor,
+                      a rule from a class record file
       sandbox/        target grade sandbox
       history/        the Dashboard and Subject Detail history cards
       settings/       account settings sections, useGlobalSettings
@@ -125,7 +126,9 @@ frontend/         The React app. Run npm and npx commands here
     lib/            Pure logic and helpers, no React. Grade computation lives here
                     (grades, rules, sandbox, history, subjects, terms, targets,
                     scores, format, number, celebration, simpleView, email,
-                    consent, linkToken)
+                    consent, linkToken). lib/spreadsheet/ reads Excel files: the
+                    file itself, its formulas, and where a class record's
+                    students, tasks and grade are (spec/roles/professor.md §12)
                     DOM-only helpers (focusTask, cssColor) go in lib/dom/ or their feature
     services/       Calls to the API (api, apiErrors, apiCache, auth,
                     enrolments, rules, profile, semesters, consent, qa)

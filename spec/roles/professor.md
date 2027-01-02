@@ -2,8 +2,8 @@
 
 Part of the spec; `SPEC.md` lists every spec file. Changes only through the protocol in
 `AGENTS.md` §2, logged in `SPEC.md` §11. Built in the role workflow (T-JM-62 to T-JM-79), except
-§12 (Excel), which is `[PLANNED]`. §8–§12 add the settings and tools that match the grading
-sheets teachers use today (owner decision, 2026-12-01).
+the parts of §12 (Excel and Google Sheets files) marked `[PLANNED]`. §8–§12 add the settings and
+tools that match the grading sheets teachers use today (owner decision, 2026-12-01).
 
 The professor creates classes with their own computation rules, lets students in, creates the
 class's tasks and enters the official scores that students see as locked (F6, D1, D2). The
@@ -149,6 +149,8 @@ couldn't be loaded" with Try again.
 - The professor uses the same rules list and rule editor as students (F10), at
   `/professor/rules`, `/professor/rules/new` and `/professor/rules/:ruleId`. The rules there are
   the professor's own, plus the template rules to duplicate.
+- **Make a rule from a file**, beside **New rule** on the professor's Grade Rules page, makes one from an
+  Excel or Google Sheets class record (§12).
 - The impact warning lists the professor's classes that use the rule and the number of students
   in each: "Update this rule for every class?" ("This rule is used by &lt;n&gt; of your classes.
   Updating it recalculates their students' grades using the new rule:"), each class with "&lt;n&gt;
@@ -620,22 +622,85 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 - **Esc** closes an open menu or Find a student; otherwise stops editing; otherwise shrinks a block
   to its chosen cell; otherwise leaves full screen.
 
-## 12. Excel — `[PLANNED]`, on the back burner (owner decision, 2026-12-01)
+## 12. Excel and Google Sheets files — `[PARTIAL]`
 
-Not scheduled; it waits for the owner, together with the choice of library (PhpSpreadsheet is the
-recommended one, read on the server).
+A professor can start from the class record file they already have, and download one laid out the same way
+(owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
+(2026-12-01). Making a rule from a file is `[BUILT]` (T-JM-224). `[PLANNED]`, in this order:
 
-- **Export:** download the class record as an Excel file: one sheet per grading period plus a
-  summary, laid out like the professor's own sheet (raw scores, then the computed columns).
-- **Import a template:** upload an Excel class record; CompUGrade reads its sheets, headers,
-  merged cells, "number of items" row and formulas, recognises known layouts (the college sheets,
-  DepEd's class record) and otherwise infers the criteria, weights and conversion from the
-  formulas, then shows the rule, tasks and column order it found. Nothing is saved until the
-  professor confirms or corrects it. Colours and Excel formatting aren't copied.
-- **Import scores:** the same upload fills the grid's official scores for students already on the
-  roster, through the grid's checks.
-- Limits on the free host (512 MB, 0.1 CPU): files up to a few megabytes, one at a time; only
-  the sheets needed are read.
+- showing the app where things are, in a layout it can't read by itself (T-JM-230)
+- importing a file's tasks and scores into the class record, where the professor resolves every difference
+  (T-JM-225)
+- making the class's rule during an import (T-JM-226)
+- downloading the class record as an Excel file with formulas (T-JM-227)
+- importing attendance (T-JM-228)
+
+### Reading a file
+
+- **In the browser only.** Files are read and written by the app's own code on the professor's computer. A
+  file is never uploaded, and nothing from it is kept: the API gets only what the professor saves.
+- **Which files:** `.xlsx`, up to 5 MB, and up to 50 MB once opened. The first step says how to get one
+  from Google Sheets: "In Google Sheets, choose File, Download, Microsoft Excel (.xlsx)."
+- **Any layout with students in rows and scores in columns** (owner decision, 2027-01-02). The app works out
+  which is which from how the sheet is built, not from fixed places or exact words:
+  - **Students:** the rows that repeat the same formulas or hold a list of names. Headings such as "Name of
+    students", "Learners' names" or "Student" help, and so do last and first names in two columns. Lines
+    such as "Male" and "Female" aren't students.
+  - **Highest scores:** the row of numbers that the students' formulas divide by, or the row of numbers above
+    the students that no score goes over. Labels such as "Number of items", "Highest possible score" or
+    "Total points" help.
+  - **Tasks:** the columns where scores are typed. A task's criteria are the headings above it, then the
+    letters its name starts with (TLA, AT). A task headed only by a number or "Score" takes its group's name
+    ("Written Works 1").
+  - **The term's grade:** the formula that rests on every task.
+  - **Terms:** from the sheet's name or its headings (Prelim, Midterm, Finals, Term 1, First quarter). A
+    sheet with several terms side by side is read as one part per term.
+  - **Attendance:** columns of dates, or under a heading such as "Attendance".
+- **It never guesses in silence.** What it found is always shown before anything happens, and what it isn't
+  sure of is asked.
+- **Files are treated as untrusted:** no macro or link in them is run, and everything in them is shown as
+  plain text. Only the formulas needed to make a rule are worked out, by the app's own calculator.
+- **When a file can't be read,** nothing changes and the message says what to do:
+
+| The file | What it says |
+| --- | --- |
+| An old `.xls` | "This is an older Excel file. Open it and save it as .xlsx, then try again." |
+| Locked with a password | "This file is locked with a password. Remove the password, then try again." |
+| Not a spreadsheet, or damaged | "This file couldn't be opened. Check that it's an .xlsx file." |
+| Nothing that looks like a class record | "No class record was found in this file. It needs students in rows and scores in columns." |
+| Too big | "This file is too big. Remove pictures or extra sheets, then try again." |
+
+### Make a rule from a file — `[BUILT]` (T-JM-224)
+
+- **Where:** on the professor's Grade Rules page (§4). A file with no students in it works too.
+- **How:** the criteria come from the headings. The weights, the base, what an empty score counts as, the
+  rounding, and any conversion table, grade scale or descriptors come from putting made-up scores through the
+  file's own formulas, whatever they look like. Then 500 made-up students are graded both ways.
+- **What opens** is the rule editor (F10) with a new rule that isn't saved, and one of these lines on top:
+  - "Made from &lt;file&gt;. It gives the same grades as your file."
+  - "Made from &lt;file&gt;. It gives the same grades as your file for &lt;n&gt; of 500 made-up students. For
+    example, scores that give &lt;a&gt; in your file give &lt;b&gt; here. Check it before you save." (any
+    difference over 0.1, before rounding)
+  - "Made from &lt;file&gt;. Cell &lt;cell&gt; uses &lt;function&gt;, which CompUGrade can't read. The
+    criteria are filled in; type their weights."
+  - "Made from &lt;file&gt;. Its grades are typed, not calculated, so the weights come from its headings." When
+    the headings have no percentages: "… so type the weights." The check then uses the file's own students:
+    "It gives the grade in your file for &lt;n&gt; of &lt;n&gt; students."
+- **What CompUGrade does differently** is said, not hidden: a file that leaves out the lowest score, adds a
+  bonus, or works out the final grade in another way than the average of the terms: "Your file's final grade
+  isn't the average of its terms. CompUGrade averages them."
+- **What the file doesn't show,** such as a passing grade, starts at the usual setting, marked "Not in your
+  file. Check this."
+- **Names:** a criterion's name has at most 30 characters, so a longer heading becomes the part before its
+  first colon, bracket or dash, or its first 30 characters, marked "Shortened from your file."
+- **A rule that already fits:** if one of the professor's rules, or a template, gives the same grades, it
+  says "&lt;rule&gt; already gives the same grades as this file.", with **Open it** and **Make a new one**.
+- **More than one sheet:** when the term sheets don't give the same rule, it says "Your sheets are graded
+  differently. Which one should the rule follow?" and the professor chooses.
+- It never changes a saved rule or a class by itself.
+- **Limits:** weights are kept to 0.01%, so grades can differ from the file by less than 0.01. A file that
+  shares an unused criterion's weight among only some of the others differs from CompUGrade, which shares it
+  among all of them (`spec/grading-rules.md` §4), until each has a task.
 
 ## 13. Screens
 

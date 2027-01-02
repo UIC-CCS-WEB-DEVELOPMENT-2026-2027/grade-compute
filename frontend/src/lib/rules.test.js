@@ -17,6 +17,7 @@ import {
     canDeleteCriterion,
     canSplitCriterion,
     createDefaultTree,
+    createTree,
     createStandardTree,
     CRITERIA_COLOR_COUNT,
     DEFAULT_TAGS,
@@ -1300,3 +1301,29 @@ describe("rules that can't be read (T-JM-162)", () => {
 function savedLeaf(id, extra = {}) {
     return { id, name: id, weight: 1, children: [], ...extra };
 }
+
+describe("createTree", () => {
+    it("makes a tree from weights of any size, each level adding up to 100%", () => {
+        const tree = createTree([
+            {
+                name: "Classwork",
+                weight: 2,
+                children: [
+                    { name: "A", weight: 1, children: [] },
+                    { name: "B", weight: 1, children: [] },
+                    { name: "C", weight: 1, children: [] },
+                ],
+            },
+            { name: "Exam", weight: 1, children: [] },
+        ]);
+        expect(tree.children.map(({ name, share }) => [name, share])).toEqual([
+            ["Classwork", 6667],
+            ["Exam", 3333],
+        ]);
+        // The hundredth that is left goes to one of the three.
+        expect(tree.children[0].children.map(({ share }) => share)).toEqual([3334, 3333, 3333]);
+        const ids = [...tree.children, ...tree.children[0].children].map(({ id }) => id);
+        expect(new Set(ids).size).toBe(5);
+        expect(buildRuleMath(tree).ok).toBe(true);
+    });
+});
