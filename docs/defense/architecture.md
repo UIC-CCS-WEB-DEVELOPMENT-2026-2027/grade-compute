@@ -4,6 +4,15 @@
 - Covers: `frontend/src/app/`, `frontend/src/services/api.js`, `frontend/src/services/apiCache.js`, `frontend/src/services/apiErrors.js`, `frontend/src/services/auth.js`, `frontend/src/services/staleReads.js`, `frontend/src/hooks/useApiData.js`, `frontend/src/hooks/useApiAction.js`, `frontend/vite.config.js`, `frontend/vercel.json`, `backend/routes/api.php`, `backend/bootstrap/app.php`, `backend/database/migrations/`, `backend/docker/start.sh`, `.github/workflows/ci.yml`
 - Owner: everyone (see [README](README.md#who-owns-what))
 
+**Role guide:** [1.1 Everyone, prelim](role-guide.md#11-everyone) ·
+[1.2 PM, prelim](role-guide.md#12-project-manager) ·
+[2.1 Everyone, midterm](role-guide.md#21-everyone) ·
+[3.1 Everyone, final](role-guide.md#31-everyone)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-opening-the-app-then-saving-a-score) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 Everyone must be able to give this chapter's trace without notes. The back end's shared parts
 (middleware, Form Requests, policies, Resources) are in [backend.md](backend.md).
 
@@ -398,3 +407,5 @@ Method and limits: [ai-log.md](ai-log.md).
 - [ ] Say why `RequireRole` is not security, and what is.
 - [ ] Say what `X-Account-Id` is for.
 - [ ] Draw the tables from users to scores.
+
+[↑ Back to the top](#architecture) · [Role guide: 1.1](role-guide.md#11-everyone)

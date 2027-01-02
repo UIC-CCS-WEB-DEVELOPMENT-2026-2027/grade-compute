@@ -4,6 +4,13 @@
 - Covers: `frontend/src/features/settings/`, `frontend/src/pages/settings/`, `frontend/src/services/profile.js`, `frontend/src/hooks/useDisplayPreferences.js`, `backend/app/Http/Controllers/ProfileController.php`, `backend/app/Http/Controllers/ProfilePhotoController.php`, `backend/app/Http/Controllers/PasswordController.php`, `backend/app/Http/Controllers/SessionController.php`, `backend/app/Http/Controllers/AccountController.php`, `backend/app/Http/Controllers/GuardianController.php`, `backend/app/Http/Requests/Account/`, `backend/app/Http/Requests/Guardian/`, `backend/app/Http/Requests/Profile/`, `backend/app/Support/UserSessions.php`, `backend/app/Support/UserAgent.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [2.4 Frontend, midterm](../role-guide.md#24-lead-frontend-developer) ·
+[2.3 Backend, midterm](../role-guide.md#23-lead-backend-developer)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-changing-the-password) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 ## 1. What it does
 
 - **Every role** has Settings at `/settings`: Profile, Account (details and photo), Security (password and
@@ -180,3 +187,5 @@ sequenceDiagram
 - [ ] Explain why sessions are shown by a hash and not their id.
 - [ ] Say which roles may delete their own account, and which file says so.
 - [ ] Explain how Easier reading reaches a screen that isn't Settings.
+
+[↑ Back to the top](#settings-featuressettings) · [Role guide: 2.4](../role-guide.md#24-lead-frontend-developer)

@@ -4,6 +4,13 @@
 - Covers: `frontend/src/lib/spreadsheet/`, `frontend/src/lib/cellText.js`, `frontend/src/lib/criterionNames.js`, `frontend/src/features/class-file/`, `frontend/src/features/professor/import/`, `frontend/src/features/professor/export/`, `frontend/src/features/professor/hooks/useRecordImport.js`, `frontend/src/features/grade-rules/lib/`, `frontend/src/features/grade-rules/components/RuleFileDialog.jsx`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [3.4 Frontend, final](../role-guide.md#34-lead-frontend-developer) ·
+[3.5 Testing, final](../role-guide.md#35-lead-test-developer)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-from-a-file-to-saved-scores) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 The class record itself is in [professor.md](professor.md), the rule editor in
 [grade-rules.md](grade-rules.md), and the grade maths in [grade-maths.md](grade-maths.md).
 
@@ -249,3 +256,5 @@ break it on purpose, and watch what the app says.
 - [ ] Give the trace from choosing a file to saved scores, and say when something is first saved.
 - [ ] Name three things that make opening an unknown file safe.
 - [ ] Say why the import ends as unsaved changes.
+
+[↑ Back to the top](#excel-files-libspreadsheet-featuresclass-file) · [Role guide: 3.4](../role-guide.md#34-lead-frontend-developer)

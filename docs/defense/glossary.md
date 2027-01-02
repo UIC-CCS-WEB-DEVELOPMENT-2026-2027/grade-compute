@@ -81,6 +81,10 @@ Words you will hear in the defense, and where they live in our code.
 | **Eloquent / ORM** | One model class per table; queries as PHP with bound values (no raw SQL) | [Models/](../../backend/app/Models/) |
 | **Migration (database)** | PHP code that creates or changes a table (`php artisan migrate`) | [migrations/](../../backend/database/migrations/) |
 | **Seeder / factory** | Code that fills the database with starting data / with test data | [seeders/](../../backend/database/seeders/) |
+| **Primary key, foreign key** | A row's own number (`id`); a column that holds another row's number, and must be a real one | [database.md](database.md) §1 |
+| **Unique key** | The database refuses a second row with the same values, such as two scores for one task and student | [create_scores_table.php:25](../../backend/database/migrations/2026_11_29_170624_create_scores_table.php#L25) |
+| **Cascade, restrict, set null** | What happens to the rows that point at a deleted one: deleted too, the delete refused, or the column emptied | [database.md](database.md#31-what-goes-when-you-delete-something) |
+| **Upsert** | Add this row, or change it if it is already there, in one query | [OfficialScores.php:130](../../backend/app/Support/OfficialScores.php#L130) |
 | **Transaction** | Several writes that all happen or none do | [StudentSubjects.php:65](../../backend/app/Support/StudentSubjects.php#L65) |
 | **Row lock (`lockForUpdate`)** | Stops another save changing a row until this transaction ends | [OfficialScores.php:36-53](../../backend/app/Support/OfficialScores.php#L36-L53) |
 | **Optimistic locking** | Send the `updatedAt` you loaded; a newer one means 409 | [RuleController.php:81-86](../../backend/app/Http/Controllers/RuleController.php#L81-L86) |

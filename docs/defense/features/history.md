@@ -4,6 +4,12 @@
 - Covers: `frontend/src/features/history/`, `frontend/src/components/history-chart/`, `frontend/src/lib/history.js`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [1.4 Frontend, prelim](../role-guide.md#14-lead-frontend-developer)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-one-subjects-history-points) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 ## 1. What it does
 
 - **Subject Detail and the sandbox**: one line for one subject and term, showing how the term grade
@@ -132,3 +138,5 @@ flowchart LR
 - [ ] Say what the ghost grade shows.
 - [ ] Explain why "target reached" uses only the latest point.
 - [ ] Say what changes on the chart once the term is released.
+
+[↑ Back to the top](#grade-history-featureshistory) · [Role guide: 1.4](../role-guide.md#14-lead-frontend-developer)

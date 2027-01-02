@@ -4,6 +4,14 @@
 - Covers: `frontend/src/features/parent/`, `frontend/src/pages/parent/`, `frontend/src/pages/StopEmails.jsx`, `frontend/src/services/parent.js`, `frontend/src/lib/parentLink.js`, `frontend/src/lib/dom/keptLinkCode.js`, `backend/app/Http/Controllers/ParentLinkController.php`, `backend/app/Http/Controllers/ParentLinkCodeController.php`, `backend/app/Http/Controllers/Parent/`, `backend/app/Http/Requests/ParentLink/`, `backend/app/Http/Resources/ParentEnrolmentResource.php`, `backend/app/Http/Resources/ParentLinkResource.php`, `backend/app/Policies/ParentLinkPolicy.php`, `backend/app/Policies/ParentLinkCodePolicy.php`, `backend/app/Models/ParentLink.php`, `backend/app/Models/ParentLinkCode.php`, `backend/app/Support/WeeklyEmail.php`, `backend/app/Mail/WeeklyScoresMail.php`
 - Owner: see [README](../README.md#who-owns-what)
 
+**Role guide:** [2.3 Backend, midterm](../role-guide.md#23-lead-backend-developer) ·
+[2.4 Frontend, midterm](../role-guide.md#24-lead-frontend-developer) ·
+[2.2 PM, midterm](../role-guide.md#22-project-manager)
+
+**In this chapter:** [1 What it does](#1-what-it-does) · [2 Files](#2-where-the-code-is) · [3 Trace](#3-trace-from-the-students-link-to-the-childs-grades) ·
+[4 Decisions](#4-decisions-and-why) · [5 Questions](#5-likely-questions) · [6 Security and QA](#6-security-and-qa-notes) ·
+[7 AI](#7-ai-provenance) · [8 Self-check](#8-self-check)
+
 ## 1. What it does
 
 - A parent is **linked** to their child, then sees the child's **official** subjects, scores and grades,
@@ -208,3 +216,5 @@ student sees a notice above their subjects, and answers in Settings
 - [ ] Say what a parent sees and what is hidden, and which file decides.
 - [ ] Give the trace of a parent opening their child's subjects, with the 404 check.
 - [ ] Say why the weekly email has no grade in it.
+
+[↑ Back to the top](#parent-portal-featuresparent) · [Role guide: 2.3](../role-guide.md#23-lead-backend-developer)
