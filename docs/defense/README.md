@@ -57,9 +57,9 @@ before each defense (Trigger B).
 ## Status
 
 > **Every chapter was checked on 2027-01-02.** Some say `850689d8` and some `d0605587`: between those two, only
-> the demo data, its tests and documents changed. The role guide's prelim part has the walkthroughs, drills and
-> file lists; the midterm and the final get theirs in T-JM-244 and T-JM-245, and the PDFs and slides are
-> made again after that.
+> the demo data, its tests and documents changed. The role guide's prelim and midterm parts have the
+> walkthroughs, drills and file lists; the final gets its own in T-JM-245, and the PDFs and slides are made
+> again after that.
 
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |

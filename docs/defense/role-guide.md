@@ -33,7 +33,7 @@ Each section has the same parts. The links at its top jump to them, and **↑ Ba
 6. Then do the chapters you own, and the term's PDF and slides. The [README](README.md) has both lists.
 
 Each term builds on the one before, and the final asks about everything. The walkthroughs are in the
-prelim part so far; T-JM-244 and T-JM-245 add them for the midterm and the final.
+prelim and midterm parts so far; T-JM-245 adds them for the final.
 
 **In the defense**
 
@@ -2523,21 +2523,55 @@ Date of the defense: _not set yet_
 **Course weeks 7–11, Audit 2, and the API security exam.** Four subjects: signing in and access,
 security, accessibility and usability, and speed.
 
+**Go to your part:** [2.1 Everyone](#21-everyone) · [2.2 PM](#22-project-manager) ·
+[2.3 BE](#23-lead-backend-developer) · [2.4 FE](#24-lead-frontend-developer) ·
+[2.5 T](#25-lead-test-developer) · [2.6 Demo](#26-demo-script) · [2.7 Still missing](#27-still-missing)
+· [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
 ## 2.1 Everyone
 
-[Prelim: 1.1](#11-everyone) · [Final: 3.1](#31-everyone) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+**In this section:** [2.1.1 The two questions](#211-two-questions-the-api-asks-every-time) ·
+[2.1.2 The checks](#212-the-checks-a-request-passes) ·
+[2.1.3 What each check answers](#213-what-each-check-answers) ·
+[2.1.4 When a grade is final](#214-when-a-grade-is-final) ·
+[2.1.5 Questions](#215-questions-for-everyone)
+<br>**Other terms:** [1.1 Prelim](#11-everyone) · [3.1 Final](#31-everyone)
 
-### Two questions the API asks every time
+### 2.1.1 Two questions the API asks every time
 
 - **Authentication: who are you?** Answered by the sign-in cookie. No answer: **401**.
 - **Authorization: may you do this?** Answered by your role, then by the record. No: **403** or **404**.
 
-### The checks a request passes
+[↑ Back to 2.1](#21-everyone)
+
+### 2.1.2 The checks a request passes
 
 ```mermaid
-flowchart LR
-    R["Request"] --> C["Forged by<br/>another site?<br/>419"] --> A["Signed in?<br/>401"] --> N["Agreed to the<br/>Privacy Notice?<br/>403"] --> T["Too many?<br/>429"] --> O["Right role?<br/>403"] --> P["Your record?<br/>404"] --> V["Valid?<br/>422"] --> K["Controller"]
+flowchart TB
+    R["A student saves a score"] --> C["Forged by another site?<br/>419"]
+    C --> A["Signed in?<br/>401"]
+    A --> T["Too many requests?<br/>429"]
+    T --> S["Still the account this tab shows?<br/>409"]
+    S --> N["Account open, and the<br/>Privacy Notice agreed to?<br/>403"]
+    N --> O["Right role?<br/>403"]
+    O --> E["Does the record exist?<br/>404"]
+    E --> P["Yours?<br/>404, or 403 if you may only read it"]
+    P --> V["Valid?<br/>422"]
+    V --> K["Controller"]
 ```
+
+- **The order matters.** The cheap questions come first, and nothing looks up a record before we know who
+  asks. So someone of the wrong role gets the same answer whether or not the record exists.
+- **Where it is written:** the group in [api.php](../../backend/routes/api.php) names the checks, and
+  [app.php](../../backend/bootstrap/app.php) puts them in this order.
+- **Signing in** is checked too, without the questions about an account: our own site only (403), and a limit
+  on tries (429).
+- **On the live site** one more comes first: did it come through our own address? The API's own address answers
+  nobody else.
+
+[↑ Back to 2.1](#21-everyone) · The same request in React: [2.4.3](#243-walkthrough-2-the-guard-in-front-of-each-page)
+
+### 2.1.3 What each check answers
 
 What we saw when we tried each one on 2026-12-31:
 
@@ -2552,7 +2586,34 @@ What we saw when we tried each one on 2026-12-31:
 | Another site | A write, with the student's cookies | **419** CSRF token mismatch. |
 | A professor | A change to a finalized term (tried on 2027-01-02) | **403** Prelim is finalized. Reopen it to make changes. |
 
-### Questions for everyone
+[↑ Back to 2.1](#21-everyone)
+
+### 2.1.4 When a grade is final
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Entering
+    Entering --> UnderReview: release
+    UnderReview --> Finalized: finalize
+    Finalized --> UnderReview: reopen, with a reason
+    Entering: Entering scores
+    UnderReview: Under review
+```
+
+| The term is | The professor | The student sees |
+| --- | --- | --- |
+| **Entering scores** | Types scores | Official and expected grade, a target, the sandbox |
+| **Under review** | Answers questions, corrects scores | One official grade, and why it differs from their own. No target any more |
+| **Finalized** | Can only reopen it, with a reason | The final grade, and nothing to type in |
+
+- **Each term moves on its own.** Prelim can be final while Midterm is still being entered.
+- The class has a status too. It sums up its terms, and nobody sets it by hand.
+
+[↑ Back to 2.1](#21-everyone) · In code: [2.3.4](#234-walkthrough-3-finalizing-a-term) ·
+[2.2.3](#223-walkthrough-2-what-a-student-sees)
+
+### 2.1.5 Questions for everyone
 
 <details>
 <summary><b>"Why 404 and not 403 for someone else's record?"</b></summary>
@@ -2578,14 +2639,51 @@ What we saw when we tried each one on 2026-12-31:
 - It isn't hidden on the screen; it never leaves the API
 </details>
 
-## 2.2 Project Manager
+<details>
+<summary><b>"What is the difference between 401, 403, 404, 419, 422 and 429?"</b></summary>
 
-[Prelim: 1.2](#12-project-manager) · [Final: 3.2](#32-project-manager) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+- 401: we don't know who you are. 403: we know, and the answer is no
+- 404: it isn't there, or it isn't yours to know about
+- 419: the request didn't prove that it came from our own page
+- 422: you may do this, but what you typed isn't valid. 429: too many tries, wait
+</details>
+
+<details>
+<summary><b>"Who is the administrator?"</b></summary>
+
+- There isn't one. The role was removed on 2026-12-23: nobody can read everyone's grades from the app
+- What an administrator would do, such as closing an account or setting a temporary password, is a command on
+  the server. Each one writes a line in the activity log
+  ([AuditTrail.php](../../backend/app/Support/AuditTrail.php))
+</details>
+
+<details>
+<summary><b>"Anyone can register as a professor. Isn't that a hole?"</b></summary>
+
+- They reach nobody's data: a class starts empty, and each student joins it themselves, with the code or by
+  accepting an invitation
+- They show as "Not verified" until they type the code the school gives its professors
+- It is a risk we know and accepted. [RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md) lists it under "Still open"
+</details>
+
+[↑ Back to 2.1](#21-everyone) · [Next term: 3.1](#31-everyone) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 2.2 Project Manager
 
 You defend **the decisions about risk**: what could go wrong, what we checked, what we fixed, and
 what we accepted. You also own the AT2 report.
 
-### What to know
+**In this section:** [2.2.1 What to know](#221-what-to-know) ·
+Walkthroughs: [2.2.2 the consent gate](#222-walkthrough-1-the-consent-gate),
+[2.2.3 what a student sees](#223-walkthrough-2-what-a-student-sees),
+[2.2.4 a final term](#224-walkthrough-3-a-final-term-stays-final) ·
+[2.2.5 Change this line](#225-change-this-line) · [2.2.6 Questions](#226-questions) ·
+[2.2.7 The usability session and the AT2 report](#227-the-usability-session-and-the-at2-report) ·
+[2.2.8 Your files](#228-your-files)
+<br>**Other terms:** [1.2 Prelim](#12-project-manager) · [3.2 Final](#32-project-manager)
+<br>**Your chapters:** [architecture.md](architecture.md), and [parent.md](features/parent.md) as second
+
+### 2.2.1 What to know
 
 - **What we protect.** Grades and scores. The worst cases are a student reading or changing someone
   else's, and a parent or professor seeing private scores.
@@ -2597,34 +2695,192 @@ what we accepted. You also own the AT2 report.
 - **Consent comes first** (Data Privacy Act). Nobody uses an account before they agree to the Privacy
   Notice. For a student under 18, a parent or guardian agrees, from a link sent to their email.
 - **When a grade is final.** The professor releases a term, the students check it, then the professor
-  finalizes it. After that nobody can change it unless the professor reopens it with a reason.
-- **What the accessibility audit found,** and that it is older than the redesign
-  ([ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md)). A new one is T-JM-238.
+  finalizes it. After that nobody can change it unless the professor reopens it with a reason
+  ([2.1.4](#214-when-a-grade-is-final)).
+- **What the accessibility audit found.** All 95 screens were checked on 2027-01-02. Of the 15 findings of
+  the first audit, 14 are fixed. Of the 8 new ones the worst is that the class record shows no student at 200%
+  zoom. Each has a task ([ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md)).
+- **How fast it is.** On a computer each page we measured shows its main text within a second. On a slow
+  phone it takes 3 to 4.5 seconds, over the 2.5 we aim for. That was measured in November 2026, before the
+  API ([LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md)).
 - **How a finding becomes a fix.** The finding, a task on the board, a branch, a test that fails
   without the fix, a pull request.
 - **The usability session,** once it is done: who took part, the tasks, and the numbers.
 
-### The usability session
+[↑ Back to 2.2](#22-project-manager)
 
-Three to five campus users who are not IT students. Watch them; don't help.
+### 2.2.2 Walkthrough 1: the consent gate
 
-| Task to give | Done when | Write down |
-| --- | --- | --- |
-| "Add a subject you take this semester." | It shows in My Subjects | Finished or not, seconds, wrong turns |
-| "You got 20 out of 25 on Quiz 1. Record it." | The expected grade shows | the same |
-| "What do you need on the exam to get 85?" | They say the number | the same |
-| "Join your professor's class with this code." | The class is in the list | the same |
+*From the Backend Lead's code.* [EnsureAccountIsUsable.php](../../backend/app/Http/Middleware/EnsureAccountIsUsable.php)
+runs on every request of someone who is signed in. This is where consent is enforced:
 
-Afterwards ask one question: how easy was that, 1 to 5? Report **the share who finished, the middle
-time, and the average rating** for each task. Use made-up names and scores, not their real grades.
+<!-- excerpt: backend/app/Http/Middleware/EnsureAccountIsUsable.php -->
+```php
+public const ALWAYS_ALLOWED = ['user.show', 'user.password', 'logout'];
 
-### Questions
+/** The routes an account without consent may still call (SPEC.md §6). */
+public const WITHOUT_CONSENT = [...self::ALWAYS_ALLOWED, 'user.consent', 'user.export', 'user.destroy'];
+
+public function handle(Request $request, Closure $next): Response
+{
+    $user = $request->user();
+    // …
+    if ($user->status === 'deactivated') {
+        abort(403, 'This account is deactivated. Contact your school.');
+    }
+    if ($user->must_change_password && ! $request->routeIs(...self::ALWAYS_ALLOWED)) {
+        abort(403, 'Choose a new password to continue.');
+    }
+    if (! $request->routeIs(...self::WITHOUT_CONSENT) && ! PrivacyConsent::isGiven($user)) {
+        abort(403, 'Agree to the Privacy Notice to continue.');
+    }
+
+    return $next($request);
+}
+```
+
+1. **`WITHOUT_CONSENT`** is the whole list of what an account can do before anyone agreed: see who it is,
+   change its password, sign out, answer the question, download its data, and delete itself. Someone who
+   never agrees can still take their data and leave.
+2. **`$request->user()`** is the person the sign-in cookie belongs to.
+3. **`abort(403, …)`** stops here. The controller never runs, so there is nothing to forget in each screen.
+4. **`PrivacyConsent::isGiven($user)`** asks for a yes to *this version* of the notice. For a student under
+   18, it has to be a parent's or guardian's yes.
+5. **`return $next($request)`** means "go on to the next check".
+
+**Say it in one breath:** "One check in front of everything. Without a yes to the Privacy Notice, an account
+can only answer, take its data, or leave."
+
+[↑ Back to 2.2](#22-project-manager) · All the checks: [2.1.2](#212-the-checks-a-request-passes)
+
+### 2.2.3 Walkthrough 2: what a student sees
+
+*From the Frontend Lead's code.* [gradeStatus.js](../../frontend/src/lib/gradeStatus.js) turns the API's three
+words into what each screen shows:
+
+<!-- excerpt: frontend/src/lib/gradeStatus.js -->
+```js
+const STAGES = { under_review: "review", finalized: "final" };
+// …
+export function getGradeStage(enrolment, termKey) {
+    return STAGES[getTermGrade(enrolment, termKey).gradeStatus] ?? "entering";
+}
+// …
+export function showsExpected(enrolment, termKey) {
+    return getGradeStage(enrolment, termKey) === "entering";
+}
+// …
+export function getClosedMessage(enrolment, termKey) {
+    if (getGradeStage(enrolment) === "final") return SUBJECT_FINALIZED_MESSAGE;
+    if (termKey && getGradeStage(enrolment, termKey) === "final") {
+        const terms = getClassTerms(enrolment.class.gradingPeriods);
+        return `${getTermLabel(termKey, terms)} is finalized, so it can't be changed.`;
+    }
+    return enrolment?.canEdit === false ? SEMESTER_ENDED_MESSAGE : null;
+}
+```
+
+1. **`?? "entering"`**: a student's own subject has no status at all, so it counts as "entering", and stays
+   open.
+2. **`showsExpected`** is one question that many screens ask: is there still something to expect? Once the
+   professor releases the term, the answer is no, and the target and the sandbox go away.
+3. **`getClosedMessage`** answers with the reason, or `null` when the student can still change it. It asks
+   about the whole class first, then the term, then the semester: the biggest reason wins.
+4. **The words are the API's own.** If a screen is a minute old and the student saves anyway, the API refuses
+   with the same sentence.
+
+**Say it in one breath:** "The API says where the term is. This file says what that means for the student, in
+one place, so two screens can never disagree."
+
+[↑ Back to 2.2](#22-project-manager) · Deeper: [2.1.4](#214-when-a-grade-is-final)
+
+### 2.2.4 Walkthrough 3: a final term stays final
+
+*From the Test Lead's code.* [TermGradeStatusTest.php](../../backend/tests/Feature/Api/TermGradeStatusTest.php)
+tries all 18 ways a professor can change a term, after that term was finalized:
+
+<!-- excerpt: backend/tests/Feature/Api/TermGradeStatusTest.php -->
+```php
+it('refuses a write to a finalized term and changes nothing', function (Closure $write) {
+    $this->class->update(['attendance' => attendanceSettings()]);
+    termsAre(['prelim' => 'finalized', 'midterm' => 'entering', 'finals' => 'entering']);
+    [$method, $path, $body] = $write->call($this, 'prelim');
+    $before = termRows();
+
+    $this->actingAs($this->professor)->{$method.'Json'}('/api'.$path, $body)
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Prelim is finalized. Reopen it to make changes.')
+        ->assertJsonPath('terms', ['prelim']);
+
+    expect(termRows())->toBe($before);
+})->with('term writes');
+```
+
+1. **`->with('term writes')`** is a list higher up in the file: a new task, an official score, an attendance
+   mark, a reply, and so on. The test runs once for each, so this is 18 tests.
+2. **`termsAre([...])`** puts Prelim at finalized and leaves the other two open.
+3. **`$before = termRows()`** copies every row that could change, before the request.
+4. **`assertForbidden()`** is 403. The next line checks the words the professor reads.
+5. **`expect(termRows())->toBe($before)`** is the important one: the answer was no, *and* nothing was written.
+   An app can say no and still have saved half of it.
+6. The test after it, "allows the same write to an open term", sends the same 18 to Midterm. Without it, an API
+   that refuses everything would pass.
+
+**Say it in one breath:** "It finalizes Prelim, tries everything a professor can do to it, and checks that each
+one is refused and that not one row moved."
+
+[↑ Back to 2.2](#22-project-manager) · Deeper: [2.3.4](#234-walkthrough-3-finalizing-a-term)
+
+### 2.2.5 Change this line
+
+Each was tried on 2027-01-02, as in the [prelim](#125-change-this-line): changed, tested, and put back.
+
+<details>
+<summary><b>In EnsureAccountIsUsable, delete the consent check. What happens?</b></summary>
+
+- An account nobody agreed for can read and save everything through the API
+- Six tests fail, all in PrivacyConsentTest. One is "opens only the consent screen and what it offers"
+- React would still show only the consent screen. That is why we need both: the screen for people, the check for
+  everyone else
+</details>
+
+<details>
+<summary><b>In gradeStatus.js, forget <code>under_review</code>. What happens?</b></summary>
+
+- A released term looks as if scores were still being entered: a target, a sandbox, and two grades
+- 62 front-end tests fail. One is simply "reads under_review as review"
+- Nothing in the database is wrong. Only what we tell the student is
+</details>
+
+<details>
+<summary><b>Let a professor release a term with unread questions. What happens?</b></summary>
+
+- In `GradeStatus`, that is the line `ensureQuestionsAcknowledged`. Without it, a student who asked about a
+  score can see it become final without an answer
+- Three tests fail. One is "waits only for the questions on the term's own tasks"
+</details>
+
+[↑ Back to 2.2](#22-project-manager)
+
+### 2.2.6 Questions
 
 <details>
 <summary><b>"Which risk did you decide to accept, and why?"</b></summary>
 
 - Open "Still open" in [RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md) and pick one you can explain
 - Say how likely it is, how bad it would be, and what fixing it would cost
+- An easy one: anyone can register as a professor. They see nobody's data until a student joins their class,
+  and they show as "Not verified"
+</details>
+
+<details>
+<summary><b>"What was the worst thing your security review found?"</b></summary>
+
+- A student who left a class erased their official scores and the history of them. The professor's record was
+  gone. Now leaving only ends the access, and the class keeps the record
+- Another one: any professor could put a student in a class without asking. Now it is an invitation that the
+  student accepts
+- Both were fixed in PR #347, with tests
 </details>
 
 <details>
@@ -2644,30 +2900,154 @@ time, and the average rating** for each task. Use made-up names and scores, not 
 </details>
 
 <details>
+<summary><b>"What if a parent says no?"</b></summary>
+
+- A new account is deleted at once. Without any answer, it is deleted after 14 days
+- An account that was already in use closes, and is deleted 30 days later. Until then the student can download
+  their data or ask again
+</details>
+
+<details>
+<summary><b>"What if you change the Privacy Notice?"</b></summary>
+
+- It has a version number. A new version asks everyone again the next time they open the app
+- So we only raise it for a change that matters. Fixing a spelling mistake doesn't ask anyone
+</details>
+
+<details>
+<summary><b>"A professor finalized the wrong grade. Now what?"</b></summary>
+
+- They reopen the term and must give a reason. The students see the reason
+- Every move is a row in the history: who, when, from what, to what
+- We don't let anyone change a final grade silently, and that includes us
+</details>
+
+<details>
 <summary><b>"How do you track a security fix?"</b></summary>
 
 - Each finding has an id (RT-1, RT-2 and so on), a board task and a pull request
 - It isn't finished until a test covers it
 </details>
 
-## 2.3 Lead Backend Developer
+<details>
+<summary><b>"Is your app accessible?"</b></summary>
 
-[Prelim: 1.3](#13-lead-backend-developer) · [Final: 3.3](#33-lead-backend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+- Most of it meets WCAG 2.2 AA. We checked 95 screens at four widths with a tool and a keyboard
+- Not all of it: every page has the same title, and the class record can't be used at 200% zoom. Both have a
+  task
+- Saying exactly what isn't met is a better answer than "yes"
+</details>
+
+<details>
+<summary><b>"How do you know it is fast enough?"</b></summary>
+
+- We measured with Lighthouse, before and after. The sign-in page went from 757 KB to 264 KB
+- CI stops a pull request that makes the first load bigger than 680 kB
+- On a slow phone we still miss the goal of 2.5 seconds, and the report says so
+</details>
+
+<details>
+<summary><b>"Who decided that parents can't see everything?"</b></summary>
+
+- It follows from what private scores are for: trying things without being judged. If a parent could see them,
+  students would stop typing honest ones
+- The student decides about the official ones too: no link works before they say yes, and they can end it
+</details>
+
+<details>
+<summary><b>"How do you know the reviews were any good?"</b></summary>
+
+- The later reviewers didn't see the first one's results, and they did find more. That is why there were three
+- Each finding was tried for real on a copy, not only read in the code
+- What wasn't tested is written down too, such as the features that came later
+</details>
+
+[↑ Back to 2.2](#22-project-manager)
+
+### 2.2.7 The usability session and the AT2 report
+
+**The usability session** (T-JM-106). Three to five campus users who are not IT students. Watch them; don't
+help.
+
+| Task to give | Done when | Write down |
+| --- | --- | --- |
+| "Add a subject you take this semester." | It shows in My Subjects | Finished or not, seconds, wrong turns |
+| "You got 20 out of 25 on Quiz 1. Record it." | The expected grade shows | the same |
+| "What do you need on the exam to get 85?" | They say the number | the same |
+| "Join your professor's class with this code." | The class is in the list | the same |
+
+- Afterwards ask one question: how easy was that, 1 to 5?
+- Report **the share who finished, the middle time, and the average rating** for each task.
+- Use made-up names and scores on the QA site, not their real grades. Ask before you write anything down.
+
+**The AT2 report** (T-JM-107) has four parts. Two of them are mostly written:
+
+- [ ] **Accessibility:** from [ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md): what was found, what is
+  fixed, what is open.
+- [ ] **Security:** from [RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md): the OWASP table, the High findings and
+  their fixes, and what is still open.
+- [ ] **Speed:** the page times from [LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md), and the number of database
+  queries of the main addresses. The queries still have to be measured.
+- [ ] **Usability:** the numbers of the session.
+
+**Before Audit 2**
+
+- [ ] Each Lead can explain their three walkthroughs without notes.
+- [ ] Each row of [2.7](#27-still-missing) is finished, or someone has practised what to say about it.
+- [ ] The sheet has every signature of Weeks 7 to 11, each with what the reviewer saw.
+
+[↑ Back to 2.2](#22-project-manager)
+
+### 2.2.8 Your files
+
+<details>
+<summary>The PM's files for the midterm</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [RED_TEAM_REVIEW.md](../../docs/RED_TEAM_REVIEW.md) | The security test: 17 findings, the later reviews, the OWASP table, and what is still open | The security part of the AT2 report | "Is it secure?" has no answer but "we think so" |
+| [ACCESSIBILITY_AUDIT.md](../../docs/ACCESSIBILITY_AUDIT.md) | Every screen against WCAG 2.2 AA: what fails, where, and the fix proposed | T-JM-22 and T-JM-239 to T-JM-242 | Nobody knows who can't use the app |
+| [LOAD_PERFORMANCE.md](../../docs/LOAD_PERFORMANCE.md) | How fast pages load, before and after, and the limit CI checks | `check-bundle-size.mjs`, the speed part of the report | "It feels fast" |
+| [privacy-notice.md](../../spec/privacy-notice.md) | The Privacy Notice's words. A test compares the app with it | The app's `/privacy` page | The app could promise one thing and the spec another |
+| [professor.md](../../spec/roles/professor.md) | What a professor can do and see | Every professor task | Each screen decides for itself |
+| [parent.md](../../spec/roles/parent.md) | What a parent can see, and how a link starts and ends | Every parent task | The same |
+| [api.md](../../spec/api.md) | Every address: who may call it, what it takes, what it answers, and the limits | Both Leads, and the tests | The two halves of the app don't fit |
+| [TASKS.md](../../docs/qa/TASKS.md) | The tasks a tester does on the QA site, step by step | The QA panel | Testing is clicking around |
+| [SETUP.md](../../docs/qa/SETUP.md) | How the QA site is set up, and the checks to run on the live one | Whoever deploys | Nobody can build it again |
+
+</details>
+
+Deeper: [parent.md](features/parent.md) (what a parent may see), [auth.md](features/auth.md) (consent),
+[settings.md](features/settings.md).
+
+[↑ Back to 2.2](#22-project-manager) · [Next term: 3.2](#32-project-manager) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 2.3 Lead Backend Developer
 
 You defend **the locks**: sign-in, roles, policies, the OWASP list and the speed of the queries. The
 API security exam is mostly yours.
 
-### What to know
+**In this section:** [2.3.1 What to know](#231-what-to-know) ·
+Walkthroughs: [2.3.2 signing in](#232-walkthrough-1-signing-in),
+[2.3.3 two layers of access](#233-walkthrough-2-two-layers-of-access),
+[2.3.4 finalizing a term](#234-walkthrough-3-finalizing-a-term) ·
+[2.3.5 Change this line](#235-change-this-line) · [2.3.6 Questions](#236-questions) ·
+[2.3.7 Your files](#237-your-files)
+<br>**Other terms:** [1.3 Prelim](#13-lead-backend-developer) · [3.3 Final](#33-lead-backend-developer)
+<br>**Your chapters:** [auth.md](features/auth.md), [professor.md](features/professor.md),
+[parent.md](features/parent.md), [backend.md](backend.md) §3 and §5
+
+### 2.3.1 What to know
 
 **Signing in with Sanctum**
 
-1. [AuthController.php](../../backend/app/Http/Controllers/Auth/AuthController.php) `login` checks the
-   email and password. A wrong email and a wrong password give the same message.
-2. `session()->regenerate()` gives a new session id, so an id someone planted earlier is useless.
+1. `login` checks the email and password. A wrong email and a wrong password give the same message
+   ([2.3.2](#232-walkthrough-1-signing-in)).
+2. The session gets a new id, so an id someone planted earlier is useless.
 3. The browser gets a cookie that JavaScript can't read (`HttpOnly`).
 4. `auth:sanctum` in [api.php](../../backend/routes/api.php) checks that cookie on every later request.
 
-**Two layers of access**
+**Two layers of access** ([2.3.3](#233-walkthrough-2-two-layers-of-access))
 
 | Layer | Asks | Where |
 | --- | --- | --- |
@@ -2675,7 +3055,7 @@ API security exam is mostly yours.
 | Policy | May this user touch this record? | [Policies/](../../backend/app/Policies/), such as [EnrolmentPolicy.php](../../backend/app/Policies/EnrolmentPolicy.php) |
 
 **Is the account ready to use?** [EnsureAccountIsUsable.php](../../backend/app/Http/Middleware/EnsureAccountIsUsable.php)
-runs on every signed-in route and refuses, in this order, with a 403:
+runs on every signed-in route and refuses, in this order, with a 403 ([2.2.2](#222-walkthrough-1-the-consent-gate)):
 
 1. a deactivated account
 2. one that still has a temporary password
@@ -2684,25 +3064,6 @@ runs on every signed-in route and refuses, in this order, with a 403:
 Each lets a few routes through, such as signing out. Actions that connect people, such as joining a
 class, also need a confirmed email
 ([EnsureEmailIsConfirmed.php](../../backend/app/Http/Middleware/EnsureEmailIsConfirmed.php)).
-
-**Finalizing a term** ([GradeStatus.php](../../backend/app/Support/GradeStatus.php))
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Entering
-    Entering --> UnderReview: release
-    UnderReview --> Finalized: finalize
-    Finalized --> UnderReview: reopen, with a reason
-    Entering: Entering scores
-    UnderReview: Under review
-```
-
-- Each term moves on its own. The class's status sums up its terms, and nobody sets it.
-- `move()` locks the class's row, checks the term is where the professor thought it was (409 if another
-  tab moved it), and writes one history row.
-- It won't move forward while a student's question about a score hasn't been read (422).
-- A finalized term refuses every change to its tasks and scores (403).
 
 **Emails to people who never signed in**
 
@@ -2742,9 +3103,340 @@ stateDiagram-v2
   without reading the table. MySQL also indexes every foreign key.
 - **Caching:** the browser reuses an answer for 30 seconds
   ([apiCache.js](../../frontend/src/services/apiCache.js)). The API doesn't use `Cache::remember` yet (T-JM-101).
-- **Pagination:** there is none. See the question below.
+- **Pagination:** there is none. See [the question below](#236-questions).
 
-### Questions
+[↑ Back to 2.3](#23-lead-backend-developer)
+
+### 2.3.2 Walkthrough 1: signing in
+
+The request is `POST /api/login`. **First, the limit on tries.** The route says `throttle:login`, and
+[AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php) says what that means:
+
+<!-- excerpt: backend/app/Providers/AppServiceProvider.php -->
+```php
+RateLimiter::for('login', function (Request $request) {
+    $email = LoginRequest::asStored($request->input('email'));
+    // …
+    $browser = KnownBrowser::id($request, $email);
+    if ($browser !== null) {
+        return [
+            Limit::perMinute(5)->by('browser-minute|'.$browser),
+            Limit::perMinutes(15, 20)->by('browser|'.$browser),
+        ];
+    }
+
+    return [
+        // …
+        Limit::perMinutes(15, 100)->by('address|'.$request->ip())
+            ->after(fn (Response $response) => $response->getStatusCode() === 422),
+        // …
+        Limit::perMinute(5)->by('email-and-address|'.$email.'|'.$request->ip()),
+    ];
+});
+```
+
+1. **`asStored`** writes the email in small letters without spaces. Otherwise `Ysa@…` and `ysa@…` would each
+   get their own five tries.
+2. **`->by('…')`** is the name of the counter. Two requests with the same name share it.
+3. **`email-and-address`**: five a minute for this email from this address. That stops someone guessing one
+   password after another.
+4. **`address`**, with `after(…)`: 100 wrong tries in 15 minutes from one address. Only wrong ones count (a
+   422), because a whole class may sign in from the school's one address.
+5. The `…` between them hides a third: 20 in 15 minutes for one email, wherever they come from.
+6. **`KnownBrowser`**: a browser that signed in to this account before has its own counter. A stranger who keeps
+   typing your email uses up *their* tries, not yours.
+
+**Then the controller:** [AuthController.php](../../backend/app/Http/Controllers/Auth/AuthController.php).
+
+<!-- excerpt: backend/app/Http/Controllers/Auth/AuthController.php -->
+```php
+public function login(LoginRequest $request): UserResource
+{
+    $credentials = $request->safe()->only(['email', 'password']);
+
+    if (! $this->hasAccount($credentials['email']) || ! Auth::guard('web')->attempt($credentials)) {
+        throw ValidationException::withMessages([
+            'email' => 'The email or password is incorrect.',
+        ]);
+    }
+
+    $user = Auth::guard('web')->user();
+    if ($user->status === 'deactivated') {
+        Auth::guard('web')->logout();
+        abort(403, 'This account is deactivated. Contact your school.');
+    }
+
+    $request->session()->regenerate();
+    KnownBrowser::remember($request, $user->email);
+
+    return new UserResource($user);
+}
+// …
+private function hasAccount(string $email): bool
+{
+    if (User::where('email', $email)->first(['id', 'email'])?->email === $email) {
+        return true;
+    }
+    (new Timebox)->call(fn () => Hash::make(Str::random(16)), config('auth.timebox_duration', 200_000));
+
+    return false;
+}
+```
+
+7. **`attempt($credentials)`** finds the user, hashes the typed password and compares. We never see or store
+   the password itself. If it is right, the session now belongs to that user.
+8. **One message for both mistakes.** "No account uses this email" would tell a stranger who is a student here.
+9. **The `Timebox` line** makes an unknown email take as long as a wrong password. Without it, the faster answer
+   would say the same thing the message hides.
+10. **`deactivated`** is checked after the password. Only the owner learns that the account is closed.
+11. **`session()->regenerate()`** gives the session a new id. If someone had put an id of theirs in your browser
+    before you signed in, it is worth nothing now. This attack is called session fixation.
+12. **`UserResource`** picks what the browser may know. The password hash isn't in it.
+
+**Say it in one breath:** "The limit comes first. Then email and password are checked with one message and one
+speed for every mistake, the session gets a new id, and the browser gets a cookie it can't read."
+
+Library facts here: [authentication](https://laravel.com/docs/13.x/authentication#authenticating-users),
+[rate limiting](https://laravel.com/docs/13.x/routing#rate-limiting).
+
+[↑ Back to 2.3](#23-lead-backend-developer) · What React does with it: [2.4.2](#242-walkthrough-1-who-is-signed-in) ·
+Drills on this code: [2.3.5](#235-change-this-line)
+
+### 2.3.3 Walkthrough 2: two layers of access
+
+A student sends `PUT /api/enrolments/3/scores/5`. **Layer one, the role:**
+[EnsureUserHasRole.php](../../backend/app/Http/Middleware/EnsureUserHasRole.php).
+
+<!-- excerpt: backend/app/Http/Middleware/EnsureUserHasRole.php -->
+```php
+public function handle(Request $request, Closure $next, string ...$roles): Response
+{
+    if (! in_array($request->user()?->role, $roles, true)) {
+        abort(403, "You don't have access to this.");
+    }
+
+    return $next($request);
+}
+```
+
+1. **`string ...$roles`** is what the route wrote after the colon: `role:student,parent` gives
+   `['student', 'parent']`.
+2. **`in_array(…, true)`**: the `true` compares exactly, so nothing strange counts as equal.
+3. This layer knows nothing about enrolment 3. Every student passes it.
+
+**Layer two, the policy:** [EnrolmentPolicy.php](../../backend/app/Policies/EnrolmentPolicy.php). The Form
+Request asks it with `Gate::authorize('update', $enrolment)`, and Laravel finds this class by its name.
+
+<!-- excerpt: backend/app/Policies/EnrolmentPolicy.php -->
+```php
+public function update(User $user, Enrolment $enrolment): Response
+{
+    return $this->allowIf($this->isItsStudent($user, $enrolment), $this->visible($user, $enrolment));
+}
+// …
+public function writeOfficialScores(User $user, Enrolment $enrolment): Response
+{
+    return $this->allowIf($this->teaches($user, $enrolment->schoolClass), $this->visible($user, $enrolment));
+}
+// …
+private function isItsStudent(User $user, Enrolment $enrolment): bool
+{
+    return $user->role === 'student' && $this->is($user, $enrolment->student_id);
+}
+
+private function visible(User $user, Enrolment $enrolment): bool
+{
+    $class = $enrolment->schoolClass;
+
+    return $this->isItsStudent($user, $enrolment)
+        || $this->teaches($user, $class)
+        || ($this->isProfessorsClass($class) && $this->isLinkedParentOf($user, $enrolment->student_id));
+}
+```
+
+4. **Two methods, two people.** `update` is the student's part, `writeOfficialScores` is the professor's. The
+   same record, and neither can do the other's.
+5. **`visible`** is a list of three: its student, its professor, and a parent the student said yes to. Nobody
+   else.
+6. **`isProfessorsClass`** in the last line: a parent never sees a subject that the student added alone. It has
+   no official scores, only private ones.
+
+**How the answer is chosen:** [ChecksAccess.php](../../backend/app/Policies/Concerns/ChecksAccess.php), which
+all the policies share.
+
+<!-- excerpt: backend/app/Policies/Concerns/ChecksAccess.php -->
+```php
+protected function allowIf(bool $allowed, bool $visible): Response
+{
+    if ($allowed) {
+        return Response::allow();
+    }
+
+    return $visible ? $this->forbidden() : $this->hidden();
+}
+```
+
+7. **`forbidden()`** is 403: you can see this, but not change it. A professor who tries to change a student's
+   *private* score gets it.
+8. **`hidden()`** is 404: as far as you know, this doesn't exist. A classmate gets it.
+
+**Say it in one breath:** "The role says which addresses you may call. The policy says which records. Not yours
+is 404, yours to read but not to change is 403."
+
+Library facts here: [policies](https://laravel.com/docs/13.x/authorization#creating-policies),
+[middleware](https://laravel.com/docs/13.x/middleware#middleware-parameters).
+
+[↑ Back to 2.3](#23-lead-backend-developer) · How it is tested: [2.5.2](#252-walkthrough-1-the-table-of-who-may-do-what)
+
+### 2.3.4 Walkthrough 3: finalizing a term
+
+The three states are drawn in [2.1.4](#214-when-a-grade-is-final). Every move between them goes through one
+function in [GradeStatus.php](../../backend/app/Support/GradeStatus.php):
+
+<!-- excerpt: backend/app/Support/GradeStatus.php -->
+```php
+public static function finalize(SchoolClass $class, User $professor, string $term): void
+{
+    self::move($class, $professor, $term, 'under_review', 'finalized', ['finalized_at' => now()]);
+}
+// …
+private static function move(SchoolClass $class, User $professor, string $term, string $from, string $to, array $columns, ?string $reason = null): void
+{
+    DB::transaction(function () use ($class, $professor, $term, $from, $to, $columns, $reason) {
+        $stored = SchoolClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
+        if (! in_array($term, $stored->terms(), true)) {
+            throw ValidationException::withMessages(['term' => SchoolClass::TERM_NOT_SHOWN]);
+        }
+        // …
+        abort_if($stored->gradeStatusOf($term) !== $from, 409, self::MOVED);
+        if ($from !== 'finalized') {
+            self::ensureQuestionsAcknowledged($stored, $term);
+        }
+        self::writeTerm($stored, $term, ['status' => $to, ...$columns]);
+        self::summarize($stored);
+        $stored->gradeStatusChanges()->create([
+            'term' => $term,
+            'from_status' => $from,
+            'to_status' => $to,
+            'reason' => $reason,
+            'changed_by' => $professor->id,
+        ]);
+    });
+    $class->refresh();
+}
+```
+
+1. **`finalize` is one line.** `release` and `reopen` are too. All three call `move` with other words, so the
+   rules below can't be forgotten in one of them.
+2. **`lockForUpdate()`** reads the class and holds its row until the end. Someone who saves a score holds the same
+   row, so the two can't happen at once.
+3. **`$stored`, not `$class`.** `$class` was read before the lock. It may be a second old, and a second is enough.
+4. **`!== $from` gives 409.** The professor pressed Finalize on a screen that said "Under review". If another tab
+   already moved it, we stop and say so, instead of moving it twice.
+5. **`ensureQuestionsAcknowledged`** gives 422 while a student waits for an answer about a score. Not for
+   reopening: a reopened term has to be able to take the answer.
+6. **`summarize`** writes the class's own status from its terms: finalized only when all of them are.
+7. **`gradeStatusChanges()->create`** is the history. It is in the same transaction, so a move without a history
+   row can't exist.
+
+**Where a finalized term says no:** each save of the professor runs inside `GradeStatus::whileOpen(…)`, which
+takes the same lock and answers 403. There is a check before the controller too
+([EnsureGradesAreOpen.php](../../backend/app/Http/Middleware/EnsureGradesAreOpen.php)), but the one inside the
+lock is the one that counts.
+
+**Say it in one breath:** "One function moves a term. It locks the class, checks that the term is where the
+professor thinks it is, checks that no question waits, writes the status, and writes the history, all or nothing."
+
+Library facts here: [transactions](https://laravel.com/docs/13.x/database#database-transactions),
+[`lockForUpdate`](https://laravel.com/docs/13.x/queries#pessimistic-locking).
+
+[↑ Back to 2.3](#23-lead-backend-developer) · Its test: [2.2.4](#224-walkthrough-3-a-final-term-stays-final) ·
+Drills on this code: [2.3.5](#235-change-this-line)
+
+### 2.3.5 Change this line
+
+Each of these was tried on 2027-01-02: the line was changed, the API tests were run (1,268 of them), and the line
+was put back. Two of them break **no** test. Know why.
+
+<details>
+<summary><b>In login, say "No account uses this email." for an unknown email. What breaks?</b></summary>
+
+- Anyone can find out who has an account, one email at a time
+- One test fails: "gives one message for a wrong password and an unknown email"
+</details>
+
+<details>
+<summary><b>In login, delete <code>session()->regenerate()</code>. What breaks?</b></summary>
+
+- Nothing. Laravel's own `attempt()` already gives the session a new id when it signs someone in
+- We keep the line because it says out loud what must happen. If we ever sign in another way, it is still there
+</details>
+
+<details>
+<summary><b>Change 5 tries a minute to 500. What breaks?</b></summary>
+
+- Someone can try 500 passwords a minute for one email. The other limits would stop them at 20
+- Seven tests fail. One is "allows 5 tries a minute for one email from one address"
+</details>
+
+<details>
+<summary><b>In EnsureUserHasRole, let everyone through. What breaks?</b></summary>
+
+- A student can call the professor's addresses. The policies still protect each record, but lists and "create"
+  have no record to check: a student could make a class
+- 24 tests fail, in 14 files. One is "lets only the roles a route names call it"
+</details>
+
+<details>
+<summary><b>In EnrolmentPolicy, delete <code>$this->is($user, $enrolment->student_id)</code>. What breaks?</b></summary>
+
+- Any student can open and change any other student's subject. This is the worst bug this app could have
+- 12 API tests fail, and 8 rows of the policy table
+</details>
+
+<details>
+<summary><b>In ChecksAccess, answer 403 in <code>hidden()</code>. What breaks?</b></summary>
+
+- Nobody gets in, but by trying numbers anyone can learn which records exist
+- 42 API tests fail, and 195 of the 319 in the policy table
+</details>
+
+<details>
+<summary><b>In <code>move</code>, delete the line with <code>409</code>. What breaks?</b></summary>
+
+- A term could jump from "entering" straight to "finalized", and the students would never have checked it
+- 12 tests fail. One is "refuses a move of a term from any other status, and writes nothing"
+</details>
+
+<details>
+<summary><b>In <code>move</code>, delete <code>lockForUpdate()</code>. What breaks?</b></summary>
+
+- No test fails. Our tests use SQLite, which ignores that lock, and they send one request at a time
+- On the live database, a score saved at the same moment could slip into a term that was just finalized
+- What we did instead: the security review sent requests in parallel to a copy with the real kind of database.
+  Each race had exactly one winner
+</details>
+
+<details>
+<summary><b>In PasswordController, delete <code>signOutOthers</code>. What breaks?</b></summary>
+
+- You change your password because someone knows it, and they stay signed in
+- One test fails: "changes the password, clears mustChangePassword and signs out the other sessions"
+</details>
+
+<details>
+<summary><b>In RosterEntryResource, add the student's own score. What breaks?</b></summary>
+
+- The professor's browser gets every private score. Not showing it on the screen wouldn't help: it is in the
+  Network tab
+- Six tests fail. One is "lists the students with their official scores only"
+</details>
+
+[↑ Back to 2.3](#23-lead-backend-developer)
+
+### 2.3.6 Questions
+
+**Signing in**
 
 <details>
 <summary><b>"Why a session cookie and not a token in localStorage?"</b></summary>
@@ -2754,34 +3446,18 @@ stateDiagram-v2
 </details>
 
 <details>
-<summary><b>"Show me how SQL injection fails here."</b></summary>
+<summary><b>"What are your rate limits?"</b></summary>
 
-- Type `' OR 1=1 --` as a subject name. It is saved and shown as plain text
-- Eloquent sends the SQL and the values separately, so a value is never run as SQL
+- 60 requests a minute for each user on every route
+- Sign-in: 5 a minute for one email from one address, and 20 in 15 minutes for one email
+- The others are named in [AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php)
 </details>
 
 <details>
-<summary><b>"Two tabs are open. One finalizes the term while the other saves a score. What happens?"</b></summary>
+<summary><b>"I keep typing your email with a wrong password. Are you locked out now?"</b></summary>
 
-- Both need the class's row, and only one holds it at a time (`lockForUpdate`)
-- If the save is first, it is kept and then the term is finalized. If finalizing is first, the save gets
-  a 403 and nothing of it is kept
-</details>
-
-<details>
-<summary><b>"A parent's consent link leaks. What can someone do with it?"</b></summary>
-
-- Agree or refuse for that one student, for at most 14 days. It opens no account and shows no grades
-- The database has only the hash, so reading the table gives no working link
-- The key follows a `#` in the address, so no server or log sees it
-</details>
-
-<details>
-<summary><b>"What does the API trust from the browser?"</b></summary>
-
-- Nothing. Every write is checked again: who sends it, whose record it is, and the values
-- The grade is worked out in the browser, but from scores and a rule the API checked when they were saved.
-  A changed page shows a wrong grade only to the person who changed it
+- Not on a browser I signed in with before. It has a cookie that gives it its own limit
+- On a new browser, yes, for at most 15 minutes. After 20 tries the activity log has a line about it
 </details>
 
 <details>
@@ -2793,6 +3469,40 @@ stateDiagram-v2
 </details>
 
 <details>
+<summary><b>"Someone forgot their password. How do you know it is them?"</b></summary>
+
+- They can read the email of that account. The link holds a random key and works once, for 60 minutes
+- The page says the same whether or not an account uses the email
+- After the new password, every browser is signed out, and an email says that it changed
+  ([PasswordReset.php](../../backend/app/Support/PasswordReset.php))
+</details>
+
+<details>
+<summary><b>"A parent's consent link leaks. What can someone do with it?"</b></summary>
+
+- Agree or refuse for that one student, for at most 14 days. It opens no account and shows no grades
+- The database has only the hash, so reading the table gives no working link
+- The key follows a `#` in the address, so no server or log sees it
+</details>
+
+**Access and input**
+
+<details>
+<summary><b>"Show me how SQL injection fails here."</b></summary>
+
+- Type `' OR 1=1 --` as a subject name. It is saved and shown as plain text
+- Eloquent sends the SQL and the values separately, so a value is never run as SQL
+</details>
+
+<details>
+<summary><b>"What does the API trust from the browser?"</b></summary>
+
+- Nothing. Every write is checked again: who sends it, whose record it is, and the values
+- The grade is worked out in the browser, but from scores and a rule the API checked when they were saved.
+  A changed page shows a wrong grade only to the person who changed it
+</details>
+
+<details>
 <summary><b>"What is mass assignment?"</b></summary>
 
 - Sending extra fields, such as `role`, and hoping the model saves them
@@ -2800,12 +3510,31 @@ stateDiagram-v2
 </details>
 
 <details>
-<summary><b>"What are your rate limits?"</b></summary>
+<summary><b>"I rename a program to photo.jpg and send it as evidence. Then what?"</b></summary>
 
-- 60 requests a minute for each user on every route
-- Sign-in: 5 a minute for one email from one address, and 20 in 15 minutes for one email
-- The others are named in [AppServiceProvider.php](../../backend/app/Providers/AppServiceProvider.php)
+- It is refused. [EvidenceFile.php](../../backend/app/Support/EvidenceFile.php) reads the first bytes of the file,
+  not its name
+- Even a file that passes is never put in a folder the server could run. It is a column in the database, sent
+  back only to the two people who may see it
 </details>
+
+<details>
+<summary><b>"What does CORS do in your app?"</b></summary>
+
+- Our front end and API share one address, so we don't need to allow any other site, and
+  [cors.php](../../backend/config/cors.php) allows none. Another site's script can't read our answers
+- It doesn't stop a forged request from arriving. The CSRF check does that
+</details>
+
+<details>
+<summary><b>"Two tabs are open. One finalizes the term while the other saves a score. What happens?"</b></summary>
+
+- Both need the class's row, and only one holds it at a time (`lockForUpdate`)
+- If the save is first, it is kept and then the term is finalized. If finalizing is first, the save gets
+  a 403 and nothing of it is kept
+</details>
+
+**Speed**
 
 <details>
 <summary><b>"Where is your pagination?"</b></summary>
@@ -2824,18 +3553,212 @@ stateDiagram-v2
 - Without an index, `type` is `ALL`: the whole table
 </details>
 
-Deeper: [auth.md](features/auth.md), [backend.md](backend.md) §3 and §5.
+<details>
+<summary><b>"What would you cache in the API, and what never?"</b></summary>
+
+- The built-in grading rules and the list of subjects: many people read them and they rarely change (T-JM-101,
+  not built yet)
+- Never a student's scores. They change often, each person has their own, and an old one is a wrong one
+- The hard part is forgetting the cached answer when something changes. That has to be in every write
+</details>
+
+[↑ Back to 2.3](#23-lead-backend-developer)
+
+### 2.3.7 Your files
+
+Every back-end file the midterm is about. The prelim's are in [1.3.7](#137-your-files).
+
+<details>
+<summary>Signing in, passwords and sessions</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [AuthController.php](../../backend/app/Http/Controllers/Auth/AuthController.php) | Register, sign in, sign out, and "who am I". [2.3.2](#232-walkthrough-1-signing-in) | api | Nobody can sign in |
+| [LoginRequest.php](../../backend/app/Http/Requests/Auth/LoginRequest.php) | Is there an email and a password? It also writes an email in small letters, as we store it | AppServiceProvider, AsksForConsent, AuthController and 5 more | Strange input reaches the sign-in |
+| [RegisterRequest.php](../../backend/app/Http/Requests/Auth/RegisterRequest.php) | Every check of a new account, and `passwordRules`, which the other password forms use too | AsksForConsent, AuthController, ForgotPasswordRequest and 5 more | An account with an empty name, or the password "a" |
+| [CommonPasswords.php](../../backend/app/Support/CommonPasswords.php) | A list of very common passwords, also with letters swapped for signs | RegisterRequest | "Password123!" is accepted |
+| [EmailCodeController.php](../../backend/app/Http/Controllers/Auth/EmailCodeController.php) | Sends the 6-digit code that confirms an email, and checks it | AuthController, RegisterRequest, api | No email can be confirmed |
+| [SendRegistrationCodeRequest.php](../../backend/app/Http/Requests/Auth/SendRegistrationCodeRequest.php), [SendEmailCodeRequest.php](../../backend/app/Http/Requests/Auth/SendEmailCodeRequest.php), [CheckEmailCodeRequest.php](../../backend/app/Http/Requests/Auth/CheckEmailCodeRequest.php) | The input for those codes: before registering, for an account, and the code itself | EmailCodeController | Codes go to text that isn't an email |
+| [EmailCode.php](../../backend/app/Support/EmailCode.php) | Makes a code, keeps only its hash, and says whether a typed code is right | EmailCodeController, EmailCodeMail | The codes have nowhere to live |
+| [EmailConfirmation.php](../../backend/app/Support/EmailConfirmation.php) | Says whether an account's email is confirmed, or doesn't have to be | AsksForConsent, EmailCodeController, EnsureEmailIsConfirmed and 8 more | The `confirmed` check can't answer |
+| [PasswordResetController.php](../../backend/app/Http/Controllers/Auth/PasswordResetController.php) | A forgotten password: emails a link, then saves the new password | api | Someone who forgot their password is locked out |
+| [ForgotPasswordRequest.php](../../backend/app/Http/Requests/Auth/ForgotPasswordRequest.php), [ResetPasswordRequest.php](../../backend/app/Http/Requests/Auth/ResetPasswordRequest.php) | The email that asks, and what the link holds with the new password | PasswordResetController | A weak password gets in through the link |
+| [PasswordReset.php](../../backend/app/Support/PasswordReset.php) | Makes the link and uses it once. The answer is the same for an unknown email | AccountActions, PasswordController, PasswordResetController | The link can't be made |
+| [PasswordController.php](../../backend/app/Http/Controllers/PasswordController.php) | Changes the password of the signed-in user, and signs out their other browsers | api | A temporary password can never be replaced |
+| [UpdatePasswordRequest.php](../../backend/app/Http/Requests/Account/UpdatePasswordRequest.php) | The current password must be right, and the new one good enough | PasswordController | Someone at an open computer can take the account |
+| [SessionController.php](../../backend/app/Http/Controllers/SessionController.php) | The list "Login Activity" in Settings, and signing one browser out | api | A lost phone stays signed in |
+| [UserSessions.php](../../backend/app/Support/UserSessions.php) | Ends sessions: this one, the others, or all. Shows each one under a hash, never its real id | AccountActions, AccountController, AuthController and 6 more | Changing a password leaves the thief signed in |
+| [UserAgent.php](../../backend/app/Support/UserAgent.php) | Turns the browser's long name into "Chrome on Windows" | SessionResource | The list shows text nobody can read |
+| [SessionResource.php](../../backend/app/Http/Resources/SessionResource.php) | What the list shows of one session | SessionController | The list can't be sent |
+| [KnownBrowser.php](../../backend/app/Support/KnownBrowser.php) | A cookie that says "this browser signed in to this account before", so strangers' wrong tries can't lock its user out | AppServiceProvider, AuthController, EmailCodeController and 2 more | Anyone can keep you out by typing your email |
+| [UserResource.php](../../backend/app/Http/Resources/UserResource.php) | What the browser may know about the signed-in user. No password, no tokens | AuthController, ConsentController, EmailCodeController and 1 more | The whole row could be sent |
+| [VerificationController.php](../../backend/app/Http/Controllers/Auth/VerificationController.php) | A professor types the school's code to become verified | api | Every professor stays "Not verified" |
+| [VerifyProfessorRequest.php](../../backend/app/Http/Requests/Auth/VerifyProfessorRequest.php) | Checks that code | VerificationController | Any code works |
+| [ProfessorVerification.php](../../backend/app/Support/ProfessorVerification.php) | Compares the code with the one in the settings, and marks the account | AuthController, ProfileController, RegisterRequest and 4 more | Nobody can be verified |
+| [auth.php](../../backend/config/auth.php) | Which table and guard sign people in, and how long a reset link works | Laravel | Laravel uses its own defaults |
+| [sanctum.php](../../backend/config/sanctum.php) | Which sites get a session cookie (`SANCTUM_STATEFUL_DOMAINS`) | Sanctum | The React app is never seen as signed in |
+| [session.php](../../backend/config/session.php) | Where sessions are kept and how the cookie is set: `HttpOnly`, its lifetime, HTTPS only when hosted | Laravel | Laravel uses its own defaults |
+
+</details>
+
+<details>
+<summary>The checks before a controller</summary>
+
+The order in which they run is in [2.1.2](#212-the-checks-a-request-passes).
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [OnlyThroughVercel.php](../../backend/app/Http/Middleware/OnlyThroughVercel.php) | Hosted, answers only what came through our own site, and keeps the visitor's real address for the limits | app | The API's own address is open to anyone, and limits can be dodged |
+| [LimitRequestSize.php](../../backend/app/Http/Middleware/LimitRequestSize.php) | At most 5 MB, and at most 100,000 values | app, index | One request can use up the memory |
+| [CountTriesFirst.php](../../backend/app/Http/Middleware/CountTriesFirst.php) | Laravel's limit on tries, but it counts a try before letting it in | app | Tries sent at the same moment pass together |
+| [EnsureFromOwnSite.php](../../backend/app/Http/Middleware/EnsureFromOwnSite.php) | Sign-in and registration only from our own pages | api | Another site can send a sign-in |
+| [EnsureSameAccount.php](../../backend/app/Http/Middleware/EnsureSameAccount.php) | The tab says which account it shows; 409 if another one is signed in now | api, app | A score could be saved in the wrong account |
+| [EnsureAccountIsUsable.php](../../backend/app/Http/Middleware/EnsureAccountIsUsable.php) | Deactivated? Temporary password? Privacy Notice agreed? [2.2.2](#222-walkthrough-1-the-consent-gate) | app | An account nobody agreed for can be used |
+| [EnsureUserHasRole.php](../../backend/app/Http/Middleware/EnsureUserHasRole.php) | Is this role allowed here? [2.3.3](#233-walkthrough-2-two-layers-of-access) | app | A parent can call a professor's addresses |
+| [EnsureEmailIsConfirmed.php](../../backend/app/Http/Middleware/EnsureEmailIsConfirmed.php) | For what connects people: the email must be confirmed | app | Someone can register with your email and get your invitations |
+| [EnsureGradesAreOpen.php](../../backend/app/Http/Middleware/EnsureGradesAreOpen.php) | 403 for a professor's change to a finalized class or term | app | Less than you'd think: the controllers check again inside the lock |
+| [RefuseMalformedInput.php](../../backend/app/Http/Middleware/RefuseMalformedInput.php) | 422 for text the database can't hold | app | Broken text ends in a 500 |
+
+</details>
+
+<details>
+<summary>The policies</summary>
+
+Nothing imports a policy. Laravel finds `EnrolmentPolicy` for an `Enrolment` by its name.
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [ChecksAccess.php](../../backend/app/Policies/Concerns/ChecksAccess.php) | What the policies share: 403 or 404, and who teaches, studies or is linked. [2.3.3](#233-walkthrough-2-two-layers-of-access) | ComputationRulePolicy, EnrolmentPolicy, ParentLinkCodePolicy and 9 more | Each policy would answer in its own way |
+| [EnrolmentPolicy.php](../../backend/app/Policies/EnrolmentPolicy.php) | A student's subject: the student changes it; the professor and a linked parent read it | `Gate`, for each enrolment | Students can open each other's subjects |
+| [SchoolClassPolicy.php](../../backend/app/Policies/SchoolClassPolicy.php) | A class: its professor changes it, its students read it | `Gate`, for each class | A professor can change a colleague's class |
+| [TaskPolicy.php](../../backend/app/Policies/TaskPolicy.php) | A task: the professor's for everyone in the class, or a student's own | `Gate`, for each task | A student can delete the professor's task |
+| [ComputationRulePolicy.php](../../backend/app/Policies/ComputationRulePolicy.php) | A rule: its maker changes it; built-in rules can only be read and copied | `Gate`, for each rule | Anyone can change the built-in rule |
+| [ScoreChangePolicy.php](../../backend/app/Policies/ScoreChangePolicy.php), [ScoreQuestionPolicy.php](../../backend/app/Policies/ScoreQuestionPolicy.php), [ScoreQuestionFilePolicy.php](../../backend/app/Policies/ScoreQuestionFilePolicy.php) | The history of a score, a question about one and its photo: only that student and the professor | `Gate` | A classmate can read a question and its photo |
+| [ParentLinkPolicy.php](../../backend/app/Policies/ParentLinkPolicy.php), [ParentLinkCodePolicy.php](../../backend/app/Policies/ParentLinkCodePolicy.php), [StudentGuardianPolicy.php](../../backend/app/Policies/StudentGuardianPolicy.php) | Links to parents, the codes that make them, and guardians' details | `Gate` | Someone can approve their own link |
+| [UserPolicy.php](../../backend/app/Policies/UserPolicy.php), [ProfilePolicy.php](../../backend/app/Policies/ProfilePolicy.php), [SubjectPolicy.php](../../backend/app/Policies/SubjectPolicy.php) | Accounts, settings, and the list of subjects | `Gate` | Settings of other people can be read |
+
+</details>
+
+<details>
+<summary>Consent, the account and personal data</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [ConsentController.php](../../backend/app/Http/Controllers/Auth/ConsentController.php) | Saves the yes to the Privacy Notice: the user's own, or a parent's from the emailed link | api | Nobody can agree, so no new account opens |
+| [AsksForConsent.php](../../backend/app/Http/Requests/Concerns/AsksForConsent.php) | The questions about consent, the same when registering and later | RegisterRequest, StoreConsentRequest | The two forms could ask different things |
+| [StoreConsentRequest.php](../../backend/app/Http/Requests/Auth/StoreConsentRequest.php) | The user's own answer, for an account made before | ConsentController | Consent is saved without the age |
+| [ParentAnswerRequest.php](../../backend/app/Http/Requests/Auth/ParentAnswerRequest.php) | The parent's answer: the key from the link, and who they are | ConsentController | A consent with no name |
+| [PrivacyConsent.php](../../backend/app/Support/PrivacyConsent.php) | Whether an account has a yes, and for which version of the notice | AuthController, ConsentController, DemoRosterSeeder and 8 more | The consent gate can't answer |
+| [ParentConsent.php](../../backend/app/Support/ParentConsent.php) | Emails a parent or guardian, keeps the hash of the key, and saves the answer | AuthController, ConsentController | Students under 18 can never start |
+| [AccountController.php](../../backend/app/Http/Controllers/AccountController.php) | Download my data, and delete my account | api | The rights in the Privacy Notice don't work |
+| [DeleteAccountRequest.php](../../backend/app/Http/Requests/Account/DeleteAccountRequest.php) | Deleting needs the password | AccountController | Anyone at an open computer can delete the account |
+| [AccountActions.php](../../backend/app/Support/AccountActions.php) | What a server command may do to an account: deactivate, activate, set a temporary password | console.php | Support can't help someone who is locked out |
+| [AuditTrail.php](../../backend/app/Support/AuditTrail.php) | Writes the activity log: server commands, a professor's verification, and sign-ins that were blocked | AppServiceProvider, ProfessorVerification, console | Nobody can tell who changed an account |
+| [ProfileController.php](../../backend/app/Http/Controllers/ProfileController.php) | Reads and saves Settings | api | Settings are empty |
+| [UpdateProfileRequest.php](../../backend/app/Http/Requests/Profile/UpdateProfileRequest.php) | Checks each field of Settings | ParentAnswerRequest, ProfileController, RegisterRequest | A name of 10,000 letters |
+| [ProfilePhotoController.php](../../backend/app/Http/Controllers/ProfilePhotoController.php) | Saves, sends and deletes the photo | api | No photo |
+| [UpdateProfilePhotoRequest.php](../../backend/app/Http/Requests/Profile/UpdateProfilePhotoRequest.php) | A JPG, PNG or WebP of at most 300 KB, checked from its content | ProfilePhotoController | Any file can be stored as a "photo" |
+| [ProfileResource.php](../../backend/app/Http/Resources/ProfileResource.php) | What Settings shows | ProfileController, ProfilePhotoController | Settings can't be sent |
+
+</details>
+
+<details>
+<summary>A professor's class: students, tasks, scores and final grades</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [ClassController.php](../../backend/app/Http/Controllers/Professor/ClassController.php) | A professor's classes: list, create, edit, delete, and the class code | api | No classes |
+| [StoreClassRequest.php](../../backend/app/Http/Requests/Professor/StoreClassRequest.php), [UpdateClassRequest.php](../../backend/app/Http/Requests/Professor/UpdateClassRequest.php) | Check the class form, for a new class and for changes | ClassController | A class without a rule |
+| [ProfessorClassResource.php](../../backend/app/Http/Resources/ProfessorClassResource.php) | A class as its professor sees it | ClassController | The class can't be sent |
+| [RosterController.php](../../backend/app/Http/Controllers/Professor/RosterController.php) | The students of a class with their official scores; removing one; those who left | api | The Students tab is empty |
+| [RosterEntryResource.php](../../backend/app/Http/Resources/RosterEntryResource.php) | One student for the professor. The private score isn't in it, and that is the point | FormerStudentResource, RosterController | The class record has no rows |
+| [FormerStudentResource.php](../../backend/app/Http/Resources/FormerStudentResource.php) | A student who left, with what the class keeps of them | RosterController | Their records can't be read |
+| [ClassTaskController.php](../../backend/app/Http/Controllers/Professor/ClassTaskController.php) | Adds, edits and deletes the class's tasks | api | Nothing to give scores for |
+| [StoreClassTaskRequest.php](../../backend/app/Http/Requests/Professor/StoreClassTaskRequest.php), [UpdateClassTaskRequest.php](../../backend/app/Http/Requests/Professor/UpdateClassTaskRequest.php) | Check a task: name, maximum, a criterion of the rule | ClassTaskController, SaveClassRecordRequest | A task with a maximum of 0 |
+| [ClassTaskResource.php](../../backend/app/Http/Resources/ClassTaskResource.php) | A task as its professor edits it | ClassRecordController, ClassTaskController, ProfessorClassResource | The task can't be sent |
+| [TaskNames.php](../../backend/app/Support/TaskNames.php) | No two tasks with the same name in a term | SaveClassRecordRequest, StoreClassTaskRequest | Two columns called "Quiz 1" |
+| [ClassRecordController.php](../../backend/app/Http/Controllers/Professor/ClassRecordController.php) | The class record's one Save: tasks, scores and attendance, all or nothing | api | The class record can't be saved |
+| [SaveClassRecordRequest.php](../../backend/app/Http/Requests/Professor/SaveClassRecordRequest.php) | Checks everything in that save before any of it is written | ClassRecordController | Half of a bad save could be kept |
+| [OfficialScoreController.php](../../backend/app/Http/Controllers/Professor/OfficialScoreController.php) | Saves official scores only | api | Scores can't be sent without the whole record |
+| [SaveOfficialScoresRequest.php](../../backend/app/Http/Requests/Professor/SaveOfficialScoresRequest.php) | Up to 500 scores, each for this class's task and student | OfficialScoreController, SaveClassRecordRequest | A score for another class's student |
+| [OfficialScores.php](../../backend/app/Support/OfficialScores.php) | Writes official scores, keeps the history of each change, and refuses one that changed in another tab | AttendanceController, ClassMembership, ClassRecordController and 1 more | No official score can be saved |
+| [AttendanceController.php](../../backend/app/Http/Controllers/Professor/AttendanceController.php) | Sessions, and who was present, late or absent | ClassRecordController, SaveClassRecordRequest, api | No attendance |
+| [MarkConflicts.php](../../backend/app/Support/MarkConflicts.php) | The same "changed in another tab" check, for attendance | AttendanceController, ClassRecordController | One tab silently replaces the other's marks |
+| [GradeStatusController.php](../../backend/app/Http/Controllers/Professor/GradeStatusController.php) | Release, finalize and reopen a term. The work is in `GradeStatus`: [2.3.4](#234-walkthrough-3-finalizing-a-term) | api | Grades can never be final |
+| [ReleaseGradesRequest.php](../../backend/app/Http/Requests/Professor/ReleaseGradesRequest.php), [ReopenGradesRequest.php](../../backend/app/Http/Requests/Professor/ReopenGradesRequest.php) | The date to review until, and the reason for reopening | GradeStatusController | A term reopens and nobody knows why |
+
+</details>
+
+<details>
+<summary>Joining a class, questions about a score, and updates</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [JoinController.php](../../backend/app/Http/Controllers/JoinController.php) | Shows a class for its code, then joins it | api | The class code does nothing |
+| [JoinClass.php](../../backend/app/Support/JoinClass.php) | Joining, the same for a code and for an invitation | InvitationController, JoinController | Two ways to join could behave differently |
+| [JoinClassRequest.php](../../backend/app/Http/Requests/Enrolment/JoinClassRequest.php) | The code, and what happens to each of the student's own tasks | AcceptInvitationRequest, JoinController | Tasks get lost when a subject is linked |
+| [ClassMembership.php](../../backend/app/Support/ClassMembership.php) | Being in a class, and leaving it: the records are kept, the access ends | ClassLinker, DemoRosterSeeder, EnrolmentController and 2 more | Leaving would delete the scores |
+| [ClassLinker.php](../../backend/app/Support/ClassLinker.php) | Merges the student's own subject into the professor's class | HiddenTasks, JoinClass, JoinClassRequest | They would have the subject twice |
+| [TaskMatcher.php](../../backend/app/Support/TaskMatcher.php) | Which of their tasks is the professor's "Quiz 1"? | ClassLinker | Every task has to be matched by hand |
+| [HiddenTasks.php](../../backend/app/Support/HiddenTasks.php) | Their Midterm tasks when the class has only one period | EnrolmentController, PlaceHiddenTasksRequest | Those tasks count nowhere and can't be seen |
+| [PlaceHiddenTasksRequest.php](../../backend/app/Http/Requests/Enrolment/PlaceHiddenTasksRequest.php) | Where each of those tasks goes | EnrolmentController | A task moves to a term that isn't there |
+| [InvitationController.php](../../backend/app/Http/Controllers/Professor/InvitationController.php) | The professor invites by email. The answer never says who has an account | InvitationController, api | Students can only join by code |
+| [InviteStudentsRequest.php](../../backend/app/Http/Requests/Professor/InviteStudentsRequest.php) | Up to 100 emails at once | InvitationController | One bad email stops the whole list |
+| [InvitationController.php](../../backend/app/Http/Controllers/InvitationController.php) | The student's side: see, accept or decline | InvitationController, api | An invitation can't be answered |
+| [AcceptInvitationRequest.php](../../backend/app/Http/Requests/Enrolment/AcceptInvitationRequest.php) | Accepting takes the same answers as joining by code | InvitationController | Accepting skips those questions |
+| [ScoreQuestionController.php](../../backend/app/Http/Controllers/ScoreQuestionController.php) | A student asks about a score | api | "Ask about this score" fails |
+| [StoreScoreQuestionRequest.php](../../backend/app/Http/Requests/Enrolment/StoreScoreQuestionRequest.php) | The words, and up to three files | ScoreQuestionController | A question with nothing in it |
+| [EvidenceFile.php](../../backend/app/Support/EvidenceFile.php) | Is it really a JPG, PNG or PDF? It reads the first bytes, not the name | ScoreQuestionController, StoreScoreQuestionRequest | A program renamed to `.jpg` is stored |
+| [ScoreQuestionFileController.php](../../backend/app/Http/Controllers/ScoreQuestionFileController.php) | Sends one of those files to the two people who may see it | api | The professor can't open the photo |
+| [ClassQuestionController.php](../../backend/app/Http/Controllers/Professor/ClassQuestionController.php) | The professor's list: acknowledge and reply | api | Nobody answers, and no term can be released |
+| [ReplyToQuestionRequest.php](../../backend/app/Http/Requests/Professor/ReplyToQuestionRequest.php) | A reply needs words | ClassQuestionController | An empty reply |
+| [ScoreQuestionResource.php](../../backend/app/Http/Resources/ScoreQuestionResource.php) | A question for the student or the professor. The name is only in the professor's | ClassQuestionController, ScoreQuestionController | The question can't be sent |
+| [UpdateController.php](../../backend/app/Http/Controllers/UpdateController.php) | Recent Updates and the bell | api | The Dashboard's list is empty |
+| [StudentUpdates.php](../../backend/app/Support/StudentUpdates.php) | Works those updates out from the records, so nothing extra is stored | UpdateController | The same |
+
+</details>
+
+<details>
+<summary>Parents</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [GuardianController.php](../../backend/app/Http/Controllers/GuardianController.php) | The guardian details a student writes in Settings | api | A parent can't link by their details |
+| [StoreGuardianRequest.php](../../backend/app/Http/Requests/Guardian/StoreGuardianRequest.php), [UpdateGuardianRequest.php](../../backend/app/Http/Requests/Guardian/UpdateGuardianRequest.php) | Check those details | GuardianController | Details that can never match |
+| [GuardianResource.php](../../backend/app/Http/Resources/GuardianResource.php) | One guardian's details for the student | GuardianController | The list can't be sent |
+| [ParentLinkCodeController.php](../../backend/app/Http/Controllers/ParentLinkCodeController.php) | Makes the one-time code for a parent | api | "Create a link" fails |
+| [ParentLinkController.php](../../backend/app/Http/Controllers/ParentLinkController.php) | A parent asks; the student answers; either removes it | api | No parent sees anything |
+| [StoreParentLinkRequest.php](../../backend/app/Http/Requests/ParentLink/StoreParentLinkRequest.php) | The parent's request, by code or by details | ParentLinkController | A request for nobody |
+| [WeeklyEmailChoiceRequest.php](../../backend/app/Http/Requests/ParentLink/WeeklyEmailChoiceRequest.php) | The student's choice: grades only, or also the weekly email | ParentLinkCodeController, ParentLinkController | An email the student never agreed to |
+| [ParentLinkResource.php](../../backend/app/Http/Resources/ParentLinkResource.php) | A link, for the student or for the parent. Each sees different fields | ParentLinkController | The list can't be sent |
+| [StudentEnrolmentController.php](../../backend/app/Http/Controllers/Parent/StudentEnrolmentController.php) | A linked student's subjects, for the parent | api | The parent's page is empty |
+| [ParentEnrolmentResource.php](../../backend/app/Http/Resources/ParentEnrolmentResource.php) | Official scores only. No private scores, targets or plans | StudentEnrolmentController | The same |
+
+</details>
+
+Deeper: [auth.md](features/auth.md), [professor.md](features/professor.md), [parent.md](features/parent.md),
+[backend.md](backend.md) §3 and §5.
+
+[↑ Back to 2.3](#23-lead-backend-developer) · [Next term: 3.3](#33-lead-backend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
 
 ## 2.4 Lead Frontend Developer
-
-[Prelim: 1.4](#14-lead-frontend-developer) · [Final: 3.4](#34-lead-frontend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
 
 You defend **what each user sees**, and that **everyone can use it**, including with a keyboard or a
 screen reader.
 
-### What to know
+**In this section:** [2.4.1 What to know](#241-what-to-know) ·
+Walkthroughs: [2.4.2 who is signed in](#242-walkthrough-1-who-is-signed-in),
+[2.4.3 the guard](#243-walkthrough-2-the-guard-in-front-of-each-page),
+[2.4.4 without a mouse or a screen](#244-walkthrough-3-without-a-mouse-or-a-screen) ·
+[2.4.5 Change this line](#245-change-this-line) · [2.4.6 Questions](#246-questions) ·
+[2.4.7 Your files](#247-your-files)
+<br>**Other terms:** [1.4 Prelim](#14-lead-frontend-developer) · [3.4 Final](#34-lead-frontend-developer)
+<br>**Your chapters:** [settings.md](features/settings.md), and as second [auth.md](features/auth.md) and
+[professor.md](features/professor.md)
 
-**Who is signed in**
+### 2.4.1 What to know
+
+**Who is signed in** ([2.4.2](#242-walkthrough-1-who-is-signed-in))
 
 - [auth.js](../../frontend/src/services/auth.js) keeps the signed-in user in one small store.
   [useSession.js](../../frontend/src/hooks/useSession.js) lets any component read it.
@@ -2843,7 +3766,8 @@ screen reader.
   still there.
 - A 401 or 419 on any request clears the store and shows the sign-in page.
 
-**Protected routes: [RequireRole.jsx](../../frontend/src/app/RequireRole.jsx), in order**
+**Protected routes:** [RequireRole.jsx](../../frontend/src/app/RequireRole.jsx)
+([2.4.3](#243-walkthrough-2-the-guard-in-front-of-each-page)), in order
 
 1. Still asking the API: grey shapes. Never a flash of the wrong page.
 2. The API can't be reached: an error with "Try again".
@@ -2856,7 +3780,7 @@ screen reader.
 **What a released term looks like.** [gradeStatus.js](../../frontend/src/lib/gradeStatus.js) turns the
 API's status into what each screen shows: "Under review" or "Finalized" on the term's button, one grade
 instead of two, no sandbox, and no box to type in once it is final. The screens ask it and never work
-it out themselves.
+it out themselves ([2.2.3](#223-walkthrough-2-what-a-student-sees) explains it line by line).
 
 **WCAG 2.2 AA, in our code**
 
@@ -2866,12 +3790,343 @@ it out themselves.
 | Visible focus | One focus ring colour, at least 3:1 | `--ring` in [index.css](../../frontend/src/index.css) |
 | Focus after a page change | Focus moves to the new page's heading, so a screen reader reads it | [RouteChangeFocus.jsx](../../frontend/src/app/RouteChangeFocus.jsx) |
 | Names and labels | Every field has a label; an icon button has an `aria-label` | "Remove DEMO101 - …" in the sidebar |
-| Contrast | Colours come only from tokens checked for contrast | [index.css](../../frontend/src/index.css) |
+| Contrast | Colours come only from tokens checked for contrast. One label on the class's Students tab is just under (T-JM-242) | [index.css](../../frontend/src/index.css) |
 | Not by colour alone | A locked score has a lock and the words "Locked · Official" | [TermTaskRow.jsx](../../frontend/src/features/term-records/components/TermTaskRow.jsx) |
 | Charts | Each chart has a table with the same numbers | [history-chart/](../../frontend/src/components/history-chart/) |
+| **Zoom** | **Not met in one place:** the class record shows no student at 200% zoom | T-JM-239 |
 | **Page titles** | **Not met:** every page is titled "CompUGrade" | T-JM-22 |
 
-### Questions
+**Speed**
+
+- **Each page is its own file.** `lazy()` in [App.jsx](../../frontend/src/app/App.jsx) loads a page when someone
+  opens it. The sign-in page went from 757 KB to 264 KB.
+- **The chart library comes last.** The page's text shows first, and the chart's place is kept, so nothing jumps.
+- **The class record draws only what is in view:** about 490 cells instead of 8,479. A key shows in under 50 ms,
+  where it took 430.
+
+[↑ Back to 2.4](#24-lead-frontend-developer)
+
+### 2.4.2 Walkthrough 1: who is signed in
+
+One small store holds the answer, outside React: [auth.js](../../frontend/src/services/auth.js).
+
+<!-- excerpt: frontend/src/services/auth.js -->
+```js
+let session = { status: "loading", user: null, error: null, isSlow: false };
+// …
+const listeners = new Set();
+// …
+function setSession(next) {
+    // …
+    if (next.status === "signedIn") {
+        ownCache(next.user.id);
+        setAccount(next.user.id);
+    } else if (next.status === "signedOut") {
+        forgetCache();
+        setAccount(null);
+        saveWasRefused = false;
+    } else if (next.status === "signingOut") {
+        forgetCache();
+    }
+    session = next;
+    listeners.forEach((listener) => listener());
+}
+
+export function getSession() {
+    return session;
+}
+
+export function subscribeSession(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+```
+
+1. **`session`** is a plain variable. It starts at `"loading"`: we don't know yet who you are.
+2. **`setSession`** is the only place that changes it, so nothing can forget the two things that must happen with
+   it.
+3. **First thing: the cache.** `forgetCache()` throws away what was read for the last user. The next person on this
+   computer must not see their grades for even a moment. `ownCache(id)` checks it once more when someone signs in.
+4. **Second thing: tell everyone.** `listeners` are the components that show the user. Each one is called.
+5. **`subscribeSession` returns a function** that stops listening. React calls it when the component goes away.
+
+**A component reads it** with [useSession.js](../../frontend/src/hooks/useSession.js):
+
+<!-- excerpt: frontend/src/hooks/useSession.js -->
+```js
+export function useSession() {
+    const session = useSyncExternalStore(subscribeSession, getSession);
+
+    useEffect(() => {
+        loadSession();
+    }, []);
+
+    return session;
+}
+```
+
+6. **`useSyncExternalStore(subscribe, get)`** is React's own hook for a value that lives outside React. It reads the
+   value now, and draws again when a listener is called.
+7. **`useEffect(…, [])`** runs once, when the component first shows. `loadSession` asks `GET /api/user`, and only the
+   first one to ask sends a request.
+
+**Signing in, and a session that ends:**
+
+<!-- excerpt: frontend/src/services/auth.js -->
+```js
+export async function signIn({ email, password }) {
+    const response = await api.post("/login", { email, password }, { skipSessionRedirect: true });
+    const user = response.data.data;
+    setSignedIn(user);
+    return user;
+}
+// …
+onSessionExpired(() => setSession(SIGNED_OUT));
+```
+
+8. **The password goes to the API and nowhere else.** We keep the user that comes back: a name, a role, no token.
+   The cookie is the browser's business, and our code can't even read it.
+9. **`onSessionExpired`**: [api.js](../../frontend/src/services/api.js) calls this when any request gets a 401 or a
+   419. One line here, and every screen in the app reacts.
+10. **`skipSessionRedirect`** on the sign-in itself: a wrong password isn't a session that ended.
+
+**Say it in one breath:** "One variable outside React knows who you are. One function changes it, forgets the old
+user's data, and tells every component. Any request that gets a 401 ends up there."
+
+Library facts here: [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore).
+
+[↑ Back to 2.4](#24-lead-frontend-developer) · What the API does: [2.3.2](#232-walkthrough-1-signing-in) ·
+Drills on this code: [2.4.5](#245-change-this-line)
+
+### 2.4.3 Walkthrough 2: the guard in front of each page
+
+In [App.jsx](../../frontend/src/app/App.jsx) each signed-in page is wrapped: `<RequireRole roles={PROFESSOR}>`. This is
+the whole guard, [RequireRole.jsx](../../frontend/src/app/RequireRole.jsx):
+
+<!-- excerpt: frontend/src/app/RequireRole.jsx -->
+```jsx
+export function RequireRole({ roles, children }) {
+    const location = useLocation();
+    const session = useSession();
+    const user = session.user;
+
+    if (session.status === "loading") return <SessionLoading isSlow={session.isSlow} />;
+    // …
+    if (!user) {
+        return (
+            <Navigate to="/" replace state={{ from: `${location.pathname}${location.search}` }} />
+        );
+    }
+    if (user.mustChangePassword) return <ChooseNewPassword />;
+    if (isConsentMissing(user)) {
+        return (
+            <Suspense fallback={<PageLoading />}>
+                <ConsentFirst user={user} />
+            </Suspense>
+        );
+    }
+    if (!roles.includes(user.role)) return <Navigate to={homeFor(user)} replace />;
+    return <AppSidebarProvider>{children}</AppSidebarProvider>;
+}
+```
+
+1. **It reads from top to bottom, and the first `return` wins.** The page itself, `children`, is the last line.
+2. **`"loading"` first.** After a reload we don't know yet who you are. Without this line the next one would send a
+   signed-in user to the sign-in page for a moment.
+3. **`<Navigate>`** is a component that changes the address when it is drawn. `replace` takes the refused page out of
+   the history, so Back doesn't lead to it again.
+4. **`state={{ from: … }}`** remembers the page and its query. After signing in, you get back there.
+5. **Consent and the temporary password replace the page,** at the same address. Once it is done, the page you asked
+   for is simply there.
+6. **`Suspense`** shows grey shapes while the consent screen's file loads. Almost nobody needs that file, so it isn't
+   in the first download.
+7. **`homeFor(user)`** sends a wrong role to their own first page, not to an error: a student who opens
+   `/professor/classes` lands on their Dashboard.
+
+**The way back must be our own.** After signing in, `from` is checked by `canOpen` in
+[roles.js](../../frontend/src/app/roles.js):
+
+<!-- excerpt: frontend/src/app/roles.js -->
+```js
+export function canOpen(role, path) {
+    if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return false;
+    const pathname = path.split(/[?#]/)[0];
+    const area = AREAS[role];
+    return (
+        SHARED.includes(pathname) ||
+        (area !== undefined && (pathname === area || pathname.startsWith(`${area}/`)))
+    );
+}
+```
+
+8. **`startsWith("//")`** looks odd, and matters: a browser reads `//evil.com` as another website.
+9. **`${area}/`** with the slash: without it, `/parents-of-the-year` would count as the parent's.
+
+**Say it in one breath:** "One component wraps every signed-in page and asks seven questions in order. It only decides
+what is drawn. The API asks its own questions again."
+
+Library facts here: [`Navigate`](https://reactrouter.com/api/components/Navigate),
+[`Suspense`](https://react.dev/reference/react/Suspense).
+
+[↑ Back to 2.4](#24-lead-frontend-developer) · The API's checks: [2.1.2](#212-the-checks-a-request-passes) ·
+Its test: [2.5.4](#254-walkthrough-3-the-guard-in-react)
+
+### 2.4.4 Walkthrough 3: without a mouse or a screen
+
+**A page change you can hear.** In a normal website the browser loads a new page and a screen reader starts
+reading it. We only swap components, so nothing would be said.
+[RouteChangeFocus.jsx](../../frontend/src/app/RouteChangeFocus.jsx) fixes that for the whole app:
+
+<!-- excerpt: frontend/src/app/RouteChangeFocus.jsx -->
+```jsx
+function focusHeading(heading) {
+    if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+}
+
+export function RouteChangeFocus() {
+    const { pathname, search } = useLocation();
+    const previousPathname = useRef(pathname);
+
+    useEffect(() => {
+        if (previousPathname.current === pathname) return;
+        previousPathname.current = pathname;
+        if (new URLSearchParams(search).has("task")) return;
+
+        window.scrollTo(0, 0);
+        const heading = findHeading();
+        if (heading) {
+            focusHeading(heading);
+            return;
+        }
+        // …
+    }, [pathname, search]);
+
+    return null;
+}
+```
+
+1. **`tabindex="-1"`**: a heading can't take focus by itself. This allows it from code, without making it a stop for
+   Tab.
+2. **`heading.focus()`**: the screen reader now reads "My Subjects, heading". Tab goes on from there.
+3. **`useRef(pathname)`** keeps the last address between draws, without causing a new one. The same address means
+   nothing to do: changing the term only changes the query.
+4. **`[pathname, search]`**: the effect runs when one of them changes.
+5. **The `…`** waits for a page whose file is still loading, for at most three seconds.
+6. **`return null`**: it draws nothing. It is a component only because it needs hooks.
+
+**A score box you can hear.** From [TermTaskRow.jsx](../../frontend/src/features/term-records/components/TermTaskRow.jsx):
+
+<!-- excerpt: frontend/src/features/term-records/components/TermTaskRow.jsx -->
+```jsx
+<DraftInput
+    type="text"
+    inputMode="numeric"
+    min="0"
+    max={task.maxScore}
+    placeholder="Add Score"
+    aria-label={`Private score for ${displayName}`}
+    aria-invalid={isInvalid || isAbove}
+    aria-describedby={isAbove ? noteId : errorId}
+```
+
+7. **`inputMode="numeric"`** opens the number keys on a phone.
+8. **`aria-label`**: on the screen, the name of the task stands beside the box. A screen reader moves from box to
+   box and would only say "edit text". Now it says "Private score for Quiz 1".
+9. **`aria-invalid`** says that the value is wrong. A red border alone says it only to people who see red.
+10. **`aria-describedby`** holds the `id` of the message, so the reason is read with the box. The message itself has
+    `role="alert"`, so it is also read the moment it appears.
+
+**Say it in one breath:** "After a page change, focus goes to the new heading. Each box says what it is, whether it is
+wrong, and why."
+
+Library facts here: [`aria-describedby`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby),
+[`tabindex`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/tabindex).
+
+[↑ Back to 2.4](#24-lead-frontend-developer) · How the score is saved: [1.4.3](#143-walkthrough-2-a-typed-score-is-saved)
+
+### 2.4.5 Change this line
+
+Each of these was tried on 2027-01-02 on a copy of the code, and put back. We ran the tests of the folders that use the
+line.
+
+<details>
+<summary><b>In RequireRole, delete the line with <code>roles.includes</code>. What breaks?</b></summary>
+
+- A student can open `/professor/classes` and sees the page, empty, with an error: the API still answers 403
+- Five tests fail. One is "sends a student away from another role's page to their own"
+</details>
+
+<details>
+<summary><b>In RequireRole, delete the line with <code>"loading"</code>. What breaks?</b></summary>
+
+- Each reload sends you to the sign-in page for a moment, because `user` is still empty
+- One test fails: "shows the page's shape while the API is asked"
+</details>
+
+<details>
+<summary><b>In RequireRole, delete the consent part. What breaks?</b></summary>
+
+- The page opens, and every request on it gets a 403
+- 20 tests fail, in RequireRole.test.jsx and ConsentFirst.test.jsx
+</details>
+
+<details>
+<summary><b>In RequireRole, delete <code>state={{ from: … }}</code>. What breaks?</b></summary>
+
+- After signing in you land on your first page, not on the one you asked for. A link in a message is no use then
+- Two tests fail. One is "sends anyone not signed in to the login page, keeping the way back"
+</details>
+
+<details>
+<summary><b>Make <code>canOpen</code> always answer true. What breaks?</b></summary>
+
+- After signing in, you go wherever the page before said, even to another role's page
+- Seven tests fail. One is "never lets a role open another role's addresses"
+</details>
+
+<details>
+<summary><b>In auth.js, delete the <code>onSessionExpired</code> line. What breaks?</b></summary>
+
+- Your session ends, every save fails, and the page still looks signed in
+- Two tests fail. One is "signs the user out on another request's 401"
+</details>
+
+<details>
+<summary><b>In auth.js, delete <code>forgetCache()</code> under <code>"signedOut"</code>. What breaks?</b></summary>
+
+- No test fails. Pressing Log out passes through `"signingOut"` first, which also forgets, and that one is tested
+- It matters when a session ends by itself: then only this line forgets. There is a second net: when someone signs in,
+  `ownCache` throws away what another account read
+- A good answer to "is everything tested?": no, and here is one we know
+</details>
+
+<details>
+<summary><b>In the score box, delete <code>aria-label</code>. What breaks?</b></summary>
+
+- It looks exactly the same. A screen reader says "edit text" for every box
+- 32 tests fail, because our tests find the box by its name, as a screen reader does
+</details>
+
+<details>
+<summary><b>In RouteChangeFocus, delete <code>heading.focus(…)</code>. What breaks?</b></summary>
+
+- Nothing you can see. Someone who can't see the page isn't told that it changed
+- Two tests fail. One is "scrolls to the top and focuses the new page's heading"
+</details>
+
+<details>
+<summary><b>In gradeStatus.js, forget <code>under_review</code>. What breaks?</b></summary>
+
+- A released term shows a target and a sandbox for scores that are already in
+- 62 tests fail
+</details>
+
+[↑ Back to 2.4](#24-lead-frontend-developer)
+
+### 2.4.6 Questions
+
+**Signing in and roles**
 
 <details>
 <summary><b>"The slides use React Context for sign-in. Where is yours?"</b></summary>
@@ -2890,11 +4145,44 @@ it out themselves.
 </details>
 
 <details>
+<summary><b>"I can change the role in React DevTools. Am I a professor now?"</b></summary>
+
+- You see the professor's menu and empty pages. Every request still carries your own cookie, so the API answers 403
+- The guard is for people who take a wrong turn. The API is for people who try
+</details>
+
+<details>
 <summary><b>"You send people back to where they were going after they sign in. Could a link abuse that?"</b></summary>
 
 - No. `canOpen` in [roles.js](../../frontend/src/app/roles.js) allows only our own addresses, and only
   those of that role. Anything else goes to the role's first page
 </details>
+
+<details>
+<summary><b>"My session ends while I type a score. What happens?"</b></summary>
+
+- The save gets a 401, the store says "signed out", and the guard shows the sign-in page
+- After signing in, you are back on the same subject. What wasn't saved has to be typed again
+</details>
+
+<details>
+<summary><b>"Two tabs, and I sign in as someone else in one of them."</b></summary>
+
+- The tabs share one cookie, so the old tab would save into the wrong account
+- The tab that signs in tells the others (`BroadcastChannel`), and they show the new account
+- If that message is missed, each request names the account its tab shows (`X-Account-Id`), and the API answers 409 and
+  saves nothing
+</details>
+
+<details>
+<summary><b>"How would you add a page for professors only?"</b></summary>
+
+- A component in `pages/professor/`, and a route in `App.jsx` inside `<RequireRole roles={PROFESSOR}>`
+- An address in `api.php` inside the `role:professor` group, and a policy for the record. The page without these is only
+  a picture
+</details>
+
+**Accessibility**
 
 <details>
 <summary><b>"Show me your page works without a mouse."</b></summary>
@@ -2916,24 +4204,257 @@ it out themselves.
 - 4.5:1 for normal text, 3:1 for large text and for the edges of controls
 </details>
 
-Deeper: [auth.md](features/auth.md), [ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md).
+<details>
+<summary><b>"Where does your app fail WCAG?"</b></summary>
+
+- Every page has the same title (2.4.2). It is a Level A failure on every screen (T-JM-22)
+- The class record at 200% zoom shows only its headings, because they stay in place and fill the sheet (1.4.4, T-JM-239)
+- After a few actions focus is lost, for example after Duplicate on a rule (2.4.3, T-JM-240)
+- The rest is in [ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md), each with its task
+</details>
+
+<details>
+<summary><b>"How does a blind student read your history chart?"</b></summary>
+
+- As a table: each chart has one with the same numbers. The picture itself only says what it shows
+</details>
+
+<details>
+<summary><b>"Does shadcn make you accessible?"</b></summary>
+
+- It helps: its dialogs and menus keep focus inside, close with Esc and have the right roles
+- It can't name our buttons, pick our colours or put our headings in order. Our audit found mistakes in exactly those
+</details>
+
+**Speed**
+
+<details>
+<summary><b>"What did you do to load faster, and what did it give?"</b></summary>
+
+- Each page in its own file, and small font files. On a phone the main part of the sign-in page shows after 2.9 seconds
+  instead of 5.1
+- It still misses 2.5 seconds, and the signed-in pages take over 4. They wait for their own code to arrive
+</details>
+
+[↑ Back to 2.4](#24-lead-frontend-developer)
+
+### 2.4.7 Your files
+
+Every front-end file the midterm is about. The prelim's are in [1.4.8](#148-your-files).
+
+<details>
+<summary>Signing in</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [auth.js](../../frontend/src/services/auth.js) | The store that knows who is signed in, and every sign-in call. [2.4.2](#242-walkthrough-1-who-is-signed-in) | ChooseNewPassword, ConfirmEmailFirst, ConsentWaiting and 19 more | No screen knows who you are |
+| [LoginRegister.jsx](../../frontend/src/pages/auth/LoginRegister.jsx) | The sign-in page: Log In, Create Account, and the demo card beside them | App | Nobody can get in |
+| [useAuthForm.js](../../frontend/src/features/auth/hooks/useAuthForm.js) | The form's fields, errors and sending | LoginRegister | The buttons do nothing |
+| [accounts.js](../../frontend/src/features/auth/lib/accounts.js) | The checks before the API is asked, in the API's own words | ChooseNewPassword, LoginRegister, PasswordRequirements and 3 more | Every mistake needs a request |
+| [AuthTextField.jsx](../../frontend/src/features/auth/components/AuthTextField.jsx), [PasswordField.jsx](../../frontend/src/features/auth/components/PasswordField.jsx), [PasswordRequirements.jsx](../../frontend/src/features/auth/components/PasswordRequirements.jsx) | A labelled field, a password field with "show", and the list of what a password needs | The sign-in and reset pages | Each page builds its own fields |
+| [RegisterEmailStep.jsx](../../frontend/src/features/auth/components/RegisterEmailStep.jsx) | The first step of registering: your email gets a code | LoginRegister | The email can't be confirmed while registering |
+| [EmailCodeForm.jsx](../../frontend/src/components/EmailCodeForm.jsx) | The field for the 6-digit code, with Send again | ConfirmEmailFirst, LoginRegister | The code has nowhere to go |
+| [ConfirmEmailFirst.jsx](../../frontend/src/components/ConfirmEmailFirst.jsx) | Asks for the code before something that needs a confirmed email, such as joining a class | ClassInvitations, GlobalSettings, InviteStudentsCard and 3 more | The user only sees a 403 |
+| [ForgotPassword.jsx](../../frontend/src/features/auth/components/ForgotPassword.jsx) | "Forgot password?": asks for the email | LoginRegister | No way back in |
+| [ResetPassword.jsx](../../frontend/src/pages/auth/ResetPassword.jsx) | The page that link opens: choose a new password | App | The link leads nowhere |
+| [resetLink.js](../../frontend/src/features/auth/lib/resetLink.js) | Reads the email and the key after the `#` of that link | ResetPassword | The page doesn't know whose password it is |
+| [ChooseNewPassword.jsx](../../frontend/src/features/auth/components/ChooseNewPassword.jsx) | The only screen an account with a temporary password sees | RequireRole | The guard has nothing to show them |
+| [TryItHero.jsx](../../frontend/src/features/auth/components/TryItHero.jsx), [StudentTryIt.jsx](../../frontend/src/features/auth/components/StudentTryIt.jsx), [ProfessorTryIt.jsx](../../frontend/src/features/auth/components/ProfessorTryIt.jsx), [tryIt.js](../../frontend/src/features/auth/lib/tryIt.js) | The small demo on the sign-in page, for a student and for a professor, and its maths | LoginRegister | A visitor can't try anything first |
+| [ViewPreview.jsx](../../frontend/src/features/auth/components/ViewPreview.jsx), [ViewPicture.jsx](../../frontend/src/features/auth/components/ViewPicture.jsx) | What Simple and Standard view look like, while registering | LoginRegister | The choice is only words |
+| [RadioChoice.jsx](../../frontend/src/components/RadioChoice.jsx) | One choice in a row of them, a real radio button | ConsentFields, LoginRegister | The role can't be chosen with the arrow keys |
+| [useNeedsEmail.js](../../frontend/src/hooks/useNeedsEmail.js) | Does this user still have to confirm their email? | ConfirmEmailFirst, JoinCodeCard, NotificationsSection and 3 more | Each screen asks in its own way |
+| [useCanSendEmails.js](../../frontend/src/hooks/useCanSendEmails.js) | Can this site send emails at all? | GlobalSettings, useWeeklyEmailChoice | It offers emails that never come |
+| [email.js](../../frontend/src/lib/email.js) | Is this text an email? | ForgotPassword, accounts, consent and 1 more | The same |
+
+</details>
+
+<details>
+<summary>The Privacy Notice and consent</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [consent.js](../../frontend/src/services/consent.js) | The calls about consent | Consent, ParentConsentForm, useSaveConsent | No answer is saved |
+| [ConsentFirst.jsx](../../frontend/src/pages/auth/ConsentFirst.jsx) | The only screen until someone agreed: asks, waits, or says it was refused | RequireRole | The guard has nothing to show them |
+| [ConsentNeeded.jsx](../../frontend/src/features/privacy/components/ConsentNeeded.jsx), [ConsentWaiting.jsx](../../frontend/src/features/privacy/components/ConsentWaiting.jsx), [ConsentRefused.jsx](../../frontend/src/features/privacy/components/ConsentRefused.jsx) | Its three states | ConsentFirst | The same |
+| [ConsentForm.jsx](../../frontend/src/features/privacy/components/ConsentForm.jsx), [ConsentFields.jsx](../../frontend/src/features/privacy/components/ConsentFields.jsx) | The questions: are you 18, and do you agree? | The consent screens, Settings; LoginRegister uses the fields | Consent can't be given |
+| [ParentEmailForm.jsx](../../frontend/src/features/privacy/components/ParentEmailForm.jsx), [ParentEmailField.jsx](../../frontend/src/features/privacy/components/ParentEmailField.jsx) | The email of the parent or guardian who is asked | ConsentWaiting, ConsentRefused; ConsentFields uses the field | A wrong email can't be corrected |
+| [SubmitRow.jsx](../../frontend/src/features/privacy/components/SubmitRow.jsx) | The foot of those forms: the button, and what went wrong | ConsentForm, ParentConsentForm, ParentEmailForm | Each form writes its own |
+| [useSaveConsent.js](../../frontend/src/features/privacy/hooks/useSaveConsent.js) | Sends the answer, once | ConsentForm, ConsentWaiting, ParentEmailForm | The forms can't save |
+| [consent.js](../../frontend/src/lib/consent.js) | What is missing in the answers, and their names for the API | ConsentForm, ParentConsentForm, ParentEmailForm and 1 more | Empty answers are sent |
+| [Consent.jsx](../../frontend/src/pages/Consent.jsx) | The page a parent's emailed link opens, without an account | App | A parent can't agree |
+| [ParentConsentForm.jsx](../../frontend/src/features/privacy/components/ParentConsentForm.jsx), [RefuseConsentDialog.jsx](../../frontend/src/features/privacy/components/RefuseConsentDialog.jsx) | The parent's two answers; "no" is asked twice | Consent | The same |
+| [Privacy.jsx](../../frontend/src/pages/Privacy.jsx) | The whole Privacy Notice, open to everyone | App | Nobody can read what they agree to |
+| [PrivacyNotice.jsx](../../frontend/src/features/privacy/components/PrivacyNotice.jsx), [NoticeSummary.jsx](../../frontend/src/features/privacy/components/NoticeSummary.jsx), [NoticeText.jsx](../../frontend/src/features/privacy/components/NoticeText.jsx), [notice.js](../../frontend/src/features/privacy/lib/notice.js) | Its words and how they show. A test compares them with `spec/privacy-notice.md` | Privacy, Consent, ConsentForm | The app and the spec could say different things |
+| [PrivacySection.jsx](../../frontend/src/features/privacy/components/PrivacySection.jsx) | "Privacy" in Settings | GlobalSettings | The notice can't be found later |
+| [StopEmails.jsx](../../frontend/src/pages/StopEmails.jsx) | "Stop these emails", from the weekly email, without signing in | App | A parent can't stop them from the email |
+| [linkToken.js](../../frontend/src/lib/linkToken.js), [useLinkToken.js](../../frontend/src/hooks/useLinkToken.js) | The key after the `#` of an emailed link. It is taken out of the address at once | Consent, StopEmails | The key stays in the browser's history |
+
+</details>
+
+<details>
+<summary>Settings</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [GlobalSettings.jsx](../../frontend/src/pages/settings/GlobalSettings.jsx) | Settings, with its sections. Every role has it | App | No settings |
+| [useGlobalSettings.js](../../frontend/src/features/settings/hooks/useGlobalSettings.js) | What Settings keeps track of and does | GlobalSettings | The page can't save |
+| [useStatusWrites.js](../../frontend/src/features/settings/hooks/useStatusWrites.js) | One save at a time, with a line that says how it went | ConsentFirst, useGlobalSettings | Nobody knows if it saved |
+| [profile.js](../../frontend/src/services/profile.js) | The calls for the profile, the photo, the password, the sessions and the parents' links | ChooseNewPassword, GuardianDetails, Header and 17 more | The same |
+| [ProfileSection.jsx](../../frontend/src/features/settings/components/ProfileSection.jsx) | Your details, to read | GlobalSettings | That section is empty |
+| [AccountSection.jsx](../../frontend/src/features/settings/components/AccountSection.jsx) | Your name, section and photo, to change | GlobalSettings | The same |
+| [resizePhoto.js](../../frontend/src/features/settings/resizePhoto.js) | Makes a photo 256 by 256 before it is sent | useGlobalSettings | Phone photos are refused as too big |
+| [ChangeNameDialog.jsx](../../frontend/src/features/settings/components/ChangeNameDialog.jsx) | Warns a verified professor that a new name must be verified again | GlobalSettings | They lose it without knowing |
+| [SecuritySection.jsx](../../frontend/src/features/settings/components/SecuritySection.jsx) | Change the password; see and sign out other browsers | GlobalSettings | A lost phone stays signed in |
+| [VerificationSection.jsx](../../frontend/src/features/settings/components/VerificationSection.jsx) | Where a professor types the school's code | GlobalSettings | They stay "Not verified" |
+| [DisplaySection.jsx](../../frontend/src/features/settings/components/DisplaySection.jsx), [SettingSwitchRow.jsx](../../frontend/src/features/settings/components/SettingSwitchRow.jsx), [SettingText.jsx](../../frontend/src/features/settings/components/SettingText.jsx) | Easier reading and Simple view, as switches with a name and a line about each | GlobalSettings | Those views can't be turned on |
+| [useDisplayPreferences.js](../../frontend/src/hooks/useDisplayPreferences.js) | Those choices, saved on the account and copied in the browser, so the first screen is right | main, useAccountActions, useAuthForm and 2 more | The page jumps after it loads |
+| [NotificationsSection.jsx](../../frontend/src/features/settings/components/NotificationsSection.jsx) | A parent's switch for the weekly email | GlobalSettings | It can only be stopped from an email |
+| [GuardiansSection.jsx](../../frontend/src/features/settings/components/GuardiansSection.jsx) | "Parents and guardians", for a student: ParentLinks, ParentLinkCode and GuardianDetails are in it | GlobalSettings | No parent can be linked |
+| [GuardianDetails.jsx](../../frontend/src/features/settings/components/GuardianDetails.jsx) | The guardians' names and emails | GuardiansSection | A parent can't ask by their details |
+| [ParentLinkCode.jsx](../../frontend/src/features/settings/components/ParentLinkCode.jsx) | Makes the link for a parent | GuardiansSection | The easier way to link is gone |
+| [LinkQrCode.jsx](../../frontend/src/features/settings/components/LinkQrCode.jsx) | That link as a QR code. Loaded only when it is needed | ParentLinkCode | The link has to be typed |
+| [ParentLinks.jsx](../../frontend/src/features/settings/components/ParentLinks.jsx) | Who is linked, who asks; allow, refuse, remove | GuardiansSection | The student can't say no |
+| [WeeklyEmailChoice.jsx](../../frontend/src/features/settings/components/WeeklyEmailChoice.jsx), [useWeeklyEmailChoice.js](../../frontend/src/features/settings/hooks/useWeeklyEmailChoice.js), [WeeklyEmailSwitch.jsx](../../frontend/src/features/settings/components/WeeklyEmailSwitch.jsx) | "What can this parent get?", and changing it later | ParentLinkCode, ParentLinks | The student isn't asked about emails |
+| [ConfirmRemoveDialog.jsx](../../frontend/src/features/settings/components/ConfirmRemoveDialog.jsx) | "Are you sure?" before removing a parent | GuardianDetails, ParentLinks | One wrong click removes them |
+| [AccountActionsSection.jsx](../../frontend/src/features/settings/components/AccountActionsSection.jsx), [useAccountActions.js](../../frontend/src/features/settings/hooks/useAccountActions.js) | Download your data, delete the account, log out | GlobalSettings, ConsentFirst | The rights in the Privacy Notice have no button |
+| [gradesCsv.js](../../frontend/src/features/settings/lib/gradesCsv.js), [downloadFile.js](../../frontend/src/lib/dom/downloadFile.js) | A student's grades as a CSV file, and saving any file the page made | useAccountActions | No download |
+| [SettingsIcon.jsx](../../frontend/src/features/settings/components/SettingsIcon.jsx), [buttonStyles.js](../../frontend/src/features/settings/buttonStyles.js) | The icons and the button widths of Settings | The Settings sections | They look different from each other |
+
+</details>
+
+<details>
+<summary>A professor's classes and students</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [classes.js](../../frontend/src/services/classes.js) | The calls for classes, the roster, the class record and final grades | AttendanceSettingsCard, ClassGradingSettings, ClassRecord and 12 more | The professor's side is empty |
+| [invitations.js](../../frontend/src/services/invitations.js) | The calls for invitations, both sides | ClassInvitations, InvitationCard, InviteStudentsCard and 1 more | No invitations |
+| [ProfessorClasses.jsx](../../frontend/src/pages/professor/ProfessorClasses.jsx) | The professor's first page: classes by semester, and New class | App | They land on nothing |
+| [ClassList.jsx](../../frontend/src/features/professor/components/ClassList.jsx) | That list | ProfessorClasses | The same |
+| [ClassForm.jsx](../../frontend/src/features/professor/components/ClassForm.jsx), [classes.js](../../frontend/src/features/professor/lib/classes.js) | The class form, new or existing, and its checks | ProfessorClasses, ClassSettingsCard | No class can be made |
+| [ProfessorClassList.jsx](../../frontend/src/components/layout/ProfessorClassList.jsx) | The classes in the sidebar | RoleMenu | One more click to each class |
+| [ProfessorClassDetail.jsx](../../frontend/src/pages/professor/ProfessorClassDetail.jsx) | One class and its tabs | App | No class opens |
+| [JoinCodeCard.jsx](../../frontend/src/features/professor/components/JoinCodeCard.jsx), [InviteStudentsCard.jsx](../../frontend/src/features/professor/components/InviteStudentsCard.jsx), [WaitingInvitations.jsx](../../frontend/src/features/professor/components/WaitingInvitations.jsx), [invitations.js](../../frontend/src/features/professor/lib/invitations.js) | The class code; inviting by email; who hasn't answered yet | ProfessorClassDetail, ClassStudents | Students can't get in |
+| [ClassStudents.jsx](../../frontend/src/features/professor/components/ClassStudents.jsx), [RosterList.jsx](../../frontend/src/features/professor/components/RosterList.jsx), [OfficialGrades.jsx](../../frontend/src/features/professor/components/OfficialGrades.jsx), [roster.js](../../frontend/src/features/professor/lib/roster.js) | The Students tab: each student with their official grades | ProfessorClassDetail | No list of students |
+| [MissingTasksCard.jsx](../../frontend/src/features/professor/components/MissingTasksCard.jsx) | Who has no score for which task | ClassStudents | They have to look for the gaps |
+| [FormerStudents.jsx](../../frontend/src/features/professor/components/FormerStudents.jsx), [FormerStudentRecords.jsx](../../frontend/src/features/professor/components/FormerStudentRecords.jsx), [DeletedAccountsNote.jsx](../../frontend/src/features/professor/components/DeletedAccountsNote.jsx), [useFormerStudents.js](../../frontend/src/features/professor/hooks/useFormerStudents.js) | Who left, with the scores the class keeps | ClassStudents, FinalGradesTab | A student who left can't be looked up |
+| [ClassSettingsCard.jsx](../../frontend/src/features/professor/components/ClassSettingsCard.jsx), [ClassGradingSettings.jsx](../../frontend/src/features/professor/components/ClassGradingSettings.jsx), [AttendanceSettingsCard.jsx](../../frontend/src/features/professor/components/AttendanceSettingsCard.jsx), [DeleteClassCard.jsx](../../frontend/src/features/professor/components/DeleteClassCard.jsx) | The Class settings tab: details, periods and passing grade, attendance, delete | ProfessorClassDetail | Nothing can be changed after the class is made |
+| [ClassSettingsSummary.jsx](../../frontend/src/features/professor/components/ClassSettingsSummary.jsx), [FinalizedNotice.jsx](../../frontend/src/features/professor/components/FinalizedNotice.jsx), [ValueList.jsx](../../frontend/src/features/professor/components/ValueList.jsx) | The same settings to read only, once the class is final, and why | ProfessorClassDetail | Forms that always answer 403 |
+| [outcomes.js](../../frontend/src/features/professor/lib/outcomes.js) | Course outcomes, and how many students reached each | ClassGradingSettings, ClassSettingsSummary, RecordSummary and 1 more | No outcomes |
+| [hiddenTerms.js](../../frontend/src/features/professor/lib/hiddenTerms.js) | Scores in a term the class no longer shows | ClassGradingSettings, FinalGradesTab | They silently stop counting |
+| [attendance.js](../../frontend/src/lib/attendance.js) | From absences to Active, Consult or Drop | AttendanceCard, AttendanceSettingsCard, recordAttendance | No status |
+
+</details>
+
+<details>
+<summary>The class record</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [ClassRecord.jsx](../../frontend/src/features/professor/components/ClassRecord.jsx) | The class record: what was typed, what isn't saved yet, and the one Save. 2,220 lines, our longest component | ProfessorClassDetail | No scores for a whole class |
+| [record.js](../../frontend/src/features/professor/lib/record.js) | Its logic without React: the sheets, the changes, and what is sent | ClassRecord, ConflictStep, DownloadDialog and 25 more | The same |
+| [RecordGrid.jsx](../../frontend/src/features/professor/components/RecordGrid.jsx), [recordGrid.js](../../frontend/src/features/professor/lib/recordGrid.js) | The sheet: choose a cell, type, arrows, copy and paste, undo | ClassRecord | Only a mouse could use it |
+| [recordWindow.js](../../frontend/src/lib/recordWindow.js), [useRecordWindow.js](../../frontend/src/hooks/useRecordWindow.js) | Draws only the rows and columns in view | RecordGrid | A class of 200 is slow |
+| [RecordRow.jsx](../../frontend/src/features/professor/components/RecordRow.jsx), [RecordCell.jsx](../../frontend/src/features/professor/components/RecordCell.jsx), [RecordCellEditor.jsx](../../frontend/src/features/professor/components/RecordCellEditor.jsx), [RecordTip.jsx](../../frontend/src/features/professor/components/RecordTip.jsx), [recordCells.js](../../frontend/src/features/professor/lib/recordCells.js), [useRecordRows.js](../../frontend/src/features/professor/hooks/useRecordRows.js) | A row, a cell, its text box and its tooltip, and what each cell shows | RecordGrid | The sheet is empty |
+| [RecordHeadings.jsx](../../frontend/src/features/professor/components/RecordHeadings.jsx), [RecordFooter.jsx](../../frontend/src/features/professor/components/RecordFooter.jsx), [RecordColumnEdge.jsx](../../frontend/src/features/professor/components/RecordColumnEdge.jsx), [RecordCorner.jsx](../../frontend/src/features/professor/components/RecordCorner.jsx) | The headings, who passed, the edge that changes a width, and the corner | RecordGrid, ClassRecord | Columns without names |
+| [RecordBar.jsx](../../frontend/src/features/professor/components/RecordBar.jsx), [RecordBarToggle.jsx](../../frontend/src/features/professor/components/RecordBarToggle.jsx), [RecordToolButton.jsx](../../frontend/src/features/professor/components/RecordToolButton.jsx), [RecordSaveButton.jsx](../../frontend/src/features/professor/components/RecordSaveButton.jsx), [RecordStatusBar.jsx](../../frontend/src/features/professor/components/RecordStatusBar.jsx), [ClassPartsMenu.jsx](../../frontend/src/features/professor/components/ClassPartsMenu.jsx) | The bar above, the bar below, Save, and the class's menu in full screen | ClassRecord | No Save and no way out |
+| [RecordDialogs.jsx](../../frontend/src/features/professor/components/RecordDialogs.jsx), [TaskForm.jsx](../../frontend/src/features/professor/components/TaskForm.jsx) | What it asks: leave without saving? And a task's details | ClassRecord | Unsaved scores are lost by one click |
+| [RecordFind.jsx](../../frontend/src/features/professor/components/RecordFind.jsx), [useFindStudent.js](../../frontend/src/features/professor/hooks/useFindStudent.js), [recordFind.js](../../frontend/src/features/professor/lib/recordFind.js) | Find a student | ClassRecord | The browser's Find misses rows that aren't drawn |
+| [RecordSummary.jsx](../../frontend/src/features/professor/components/RecordSummary.jsx), [SummarySheet.jsx](../../frontend/src/features/professor/components/SummarySheet.jsx) | The Summary sheet: every term and the final grade | ClassRecord | No overview |
+| [recordAttendance.js](../../frontend/src/features/professor/lib/recordAttendance.js) | Attendance as columns of the sheet | ClassRecord, ConflictStep, FormerStudentRecords and 12 more | Attendance needs a page of its own |
+| [RecordShortcutsHelp.jsx](../../frontend/src/features/professor/components/RecordShortcutsHelp.jsx), [recordShortcuts.js](../../frontend/src/features/professor/lib/recordShortcuts.js) | The keyboard shortcuts, and what they do | ClassRecord, RecordBar | Nobody knows them |
+| [taskNames.js](../../frontend/src/features/professor/lib/taskNames.js), [passSummary.js](../../frontend/src/lib/passSummary.js) | No two tasks with one name; how many passed | record, ClassRecord | The API refuses the save and the sheet didn't warn |
+| [recordStyles.js](../../frontend/src/features/professor/lib/recordStyles.js), [recordWidths.js](../../frontend/src/features/professor/lib/recordWidths.js), [fittingWidth.js](../../frontend/src/features/professor/lib/fittingWidth.js), [useColumnWidths.js](../../frontend/src/features/professor/hooks/useColumnWidths.js), [useStoredChoice.js](../../frontend/src/features/professor/hooks/useStoredChoice.js), [useStoredSet.js](../../frontend/src/features/professor/hooks/useStoredSet.js) | How it looks, and what this browser remembers: widths, folded columns | ClassRecord and its parts | It starts from zero each time |
+| [useSheetDrag.js](../../frontend/src/features/professor/hooks/useSheetDrag.js), [useStableHandlers.js](../../frontend/src/features/professor/hooks/useStableHandlers.js) | Dragging over cells, and handlers that don't make every row draw again | RecordGrid, ClassRecord | Typing in a large class is slow |
+
+</details>
+
+<details>
+<summary>Final grades and questions about a score, for both sides</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [FinalGradesTab.jsx](../../frontend/src/features/professor/components/FinalGradesTab.jsx), [TermGradesCard.jsx](../../frontend/src/features/professor/components/TermGradesCard.jsx), [gradeStatus.js](../../frontend/src/features/professor/lib/gradeStatus.js) | The Final grades tab: where each term is, and its next step | ProfessorClassDetail | No term can be released |
+| [ReleaseGradesDialog.jsx](../../frontend/src/features/professor/components/ReleaseGradesDialog.jsx), [FinalizeGradesDialog.jsx](../../frontend/src/features/professor/components/FinalizeGradesDialog.jsx), [ReopenGradesDialog.jsx](../../frontend/src/features/professor/components/ReopenGradesDialog.jsx), [UnsavedNote.jsx](../../frontend/src/features/professor/components/UnsavedNote.jsx) | What each step does, said before it does it | FinalGradesTab | A term is locked by one click |
+| [QuestionsCard.jsx](../../frontend/src/features/professor/components/QuestionsCard.jsx) | The students' questions, to acknowledge and answer | FinalGradesTab | No term moves forward |
+| [questions.js](../../frontend/src/services/questions.js) | The calls for questions and their files | AskAboutScoreDialog, CurrentTermRecords, EvidenceFiles and 3 more | The same |
+| [AskAboutScoreDialog.jsx](../../frontend/src/features/term-records/components/AskAboutScoreDialog.jsx), [QuestionDialog.jsx](../../frontend/src/features/term-records/components/QuestionDialog.jsx), [shrinkEvidence.js](../../frontend/src/features/term-records/lib/shrinkEvidence.js) | Asking about a score, seeing the answer, and making a photo small enough to send | CurrentTermRecords, AskTeacher | A wrong score has no way to be told |
+| [ScoreQuestionText.jsx](../../frontend/src/components/ScoreQuestionText.jsx), [EvidenceFiles.jsx](../../frontend/src/components/EvidenceFiles.jsx), [questions.js](../../frontend/src/lib/questions.js), [downloadDataUrl.js](../../frontend/src/lib/dom/downloadDataUrl.js) | A question's words, files and status, the same for both sides | QuestionsCard, QuestionDialog | The two sides would read different things |
+| [FinalGradeSummary.jsx](../../frontend/src/features/subjects/components/FinalGradeSummary.jsx), [ReleasedGradeCard.jsx](../../frontend/src/features/subjects/components/ReleasedGradeCard.jsx), [CourseGradeCard.jsx](../../frontend/src/features/subjects/components/CourseGradeCard.jsx), [emptyTasks.js](../../frontend/src/features/subjects/lib/emptyTasks.js) | A released grade: the term's, the course's, and why it may be low | SubjectDetail | The student sees a target for a grade that is done |
+| [GradeStageBadge.jsx](../../frontend/src/components/GradeStageBadge.jsx) | "Under review" or "Finalized", in words | CourseGradeCard, LinkedStudentCard, OfficialSubjectView and 1 more | A parent takes a grade for final too early |
+| [GradeReviewPanel.jsx](../../frontend/src/features/subjects/components/GradeReviewPanel.jsx), [GapTable.jsx](../../frontend/src/features/subjects/components/GapTable.jsx), [review.js](../../frontend/src/lib/review.js) | Why the official grade differs from the student's own, task by task | SubjectDetail | They can only guess |
+| [ScoreChangeHistory.jsx](../../frontend/src/features/subjects/components/ScoreChangeHistory.jsx), [ScoreChangeItem.jsx](../../frontend/src/components/ScoreChangeItem.jsx) | Every change to an official score: old, new, who, when, why | SubjectDetail | A score changes and nobody says so |
+| [AttendanceCard.jsx](../../frontend/src/features/subjects/components/AttendanceCard.jsx) | The student's own absences | SimpleMore, SubjectDetail | They hear it too late |
+
+</details>
+
+<details>
+<summary>Joining a class, updates and menus</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [JoinClassForm.jsx](../../frontend/src/features/subjects/components/JoinClassForm.jsx), [useJoinClass.js](../../frontend/src/features/subjects/hooks/useJoinClass.js), [JoinButton.jsx](../../frontend/src/features/subjects/components/JoinButton.jsx) | Joining a class with its code | EnrolledSubjectsTable | The code has nowhere to go |
+| [FoundClass.jsx](../../frontend/src/features/subjects/components/FoundClass.jsx), [OwnSubjectQuestion.jsx](../../frontend/src/features/subjects/components/OwnSubjectQuestion.jsx), [LinkPreview.jsx](../../frontend/src/features/subjects/components/LinkPreview.jsx), [linkPreview.js](../../frontend/src/features/subjects/lib/linkPreview.js) | The class that was found, "do you already track it?", and what merging does | JoinClassForm, InvitationCard | They would have the subject twice |
+| [HiddenTasksCard.jsx](../../frontend/src/features/subjects/components/HiddenTasksCard.jsx), [HiddenTaskQuestion.jsx](../../frontend/src/features/subjects/components/HiddenTaskQuestion.jsx), [hiddenTasks.js](../../frontend/src/features/subjects/lib/hiddenTasks.js), [useFocusMissing.js](../../frontend/src/features/subjects/hooks/useFocusMissing.js) | Their own tasks in a term the class doesn't have: where should each go? | SubjectDetail, LinkPreview | Those tasks can't be seen |
+| [ClassInvitations.jsx](../../frontend/src/features/subjects/components/ClassInvitations.jsx), [InvitationCard.jsx](../../frontend/src/features/subjects/components/InvitationCard.jsx) | Invitations from professors | StudentDashboard, SubjectMenu | An invitation is never seen |
+| [ParentRequestNotices.jsx](../../frontend/src/features/subjects/components/ParentRequestNotices.jsx) | A parent is waiting for an answer | SimpleHome, SimpleSubjects, StudentDashboard and 1 more | The request waits in Settings |
+| [ProfessorContact.jsx](../../frontend/src/components/ProfessorContact.jsx), [NotVerifiedBadge.jsx](../../frontend/src/components/NotVerifiedBadge.jsx) | The professor's email, and "Not verified" | SubjectDetail, FoundClass | A made-up professor looks real |
+| [UpdatesBell.jsx](../../frontend/src/features/updates/components/UpdatesBell.jsx), [RecentUpdates.jsx](../../frontend/src/features/updates/components/RecentUpdates.jsx), [UpdateFeed.jsx](../../frontend/src/features/updates/components/UpdateFeed.jsx), [UpdateRow.jsx](../../frontend/src/features/updates/components/UpdateRow.jsx), [updateText.js](../../frontend/src/features/updates/lib/updateText.js), [useUpdates.js](../../frontend/src/features/updates/hooks/useUpdates.js), [updates.js](../../frontend/src/services/updates.js) | The bell and Recent Updates: what happened, in words, and where it leads | Header, StudentDashboard | A new score is found by chance |
+| [goalUpdate.js](../../frontend/src/features/updates/lib/goalUpdate.js), [useGoalSubjects.js](../../frontend/src/features/updates/hooks/useGoalSubjects.js), [useMovedTargets.js](../../frontend/src/features/updates/hooks/useMovedTargets.js), [useTargetMoves.js](../../frontend/src/features/updates/hooks/useTargetMoves.js) | When a term is final: what the goal for the course needs now | UpdatesBell, UpdateFeed | Later targets still count on the old grade |
+| [RoleMenu.jsx](../../frontend/src/components/layout/RoleMenu.jsx), [ProfileMenu.jsx](../../frontend/src/components/layout/ProfileMenu.jsx) | The sidebar of a professor or a parent, and the menu beside the name | Sidebar, Header | Only students have a menu |
+| [useTeacherWord.js](../../frontend/src/hooks/useTeacherWord.js) | "Teacher" in Simple view, "professor" in Standard | AskAboutScoreDialog, AttendanceCard, HiddenTaskQuestion and 10 more | The two views mix their words |
+| [focusTask.js](../../frontend/src/lib/dom/focusTask.js), [cssColor.js](../../frontend/src/lib/dom/cssColor.js) | Scrolls to a task and marks it; reads a colour token for a chart | The history charts, useSubjectDetail | "Show this task" leads to the top of the page |
+
+</details>
+
+<details>
+<summary>Parents</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [parent.js](../../frontend/src/services/parent.js) | The parent's calls | LinkStudentForm, LinkedStudentCard, ParentStudent and 1 more | The parent's side is empty |
+| [ParentStudents.jsx](../../frontend/src/pages/parent/ParentStudents.jsx) | The parent's first page: a card for each linked student | App | They land on nothing |
+| [LinkedStudentCard.jsx](../../frontend/src/features/parent/components/LinkedStudentCard.jsx), [NewScores.jsx](../../frontend/src/features/parent/components/NewScores.jsx) | One student: subjects, official grades, newest scores | ParentStudents | The same |
+| [LinkStudentForm.jsx](../../frontend/src/features/parent/components/LinkStudentForm.jsx), [linkRequest.js](../../frontend/src/features/parent/lib/linkRequest.js), [ParentRequests.jsx](../../frontend/src/features/parent/components/ParentRequests.jsx) | Asking to be linked, and where each request stands | ParentStudents | No student can be added |
+| [RemoveLinkDialog.jsx](../../frontend/src/features/parent/components/RemoveLinkDialog.jsx) | "Are you sure?" before removing a student | ParentStudents | One wrong click |
+| [OpenParentLink.jsx](../../frontend/src/pages/parent/OpenParentLink.jsx), [parentLink.js](../../frontend/src/lib/parentLink.js), [keptLinkCode.js](../../frontend/src/lib/dom/keptLinkCode.js) | The link a student sent: keeps its code while the parent registers | App, LinkStudentForm | They must type the code again |
+| [ParentStudent.jsx](../../frontend/src/pages/parent/ParentStudent.jsx) | One student's subjects, by semester | App | No subject opens |
+| [OfficialSubjectView.jsx](../../frontend/src/features/parent/components/OfficialSubjectView.jsx), [portal.js](../../frontend/src/features/parent/lib/portal.js) | One subject, read only, from official scores | ParentStudent | The same |
+| [HiddenGrades.jsx](../../frontend/src/features/parent/components/HiddenGrades.jsx) | Said while the student's account is deactivated | LinkedStudentCard, ParentStudent | An empty page with no reason |
+| [ParentStudentList.jsx](../../frontend/src/components/layout/ParentStudentList.jsx) | The students in the sidebar | RoleMenu | One more click to each |
+
+</details>
+
+Deeper: [auth.md](features/auth.md), [settings.md](features/settings.md), [professor.md](features/professor.md),
+[ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md).
+
+[↑ Back to 2.4](#24-lead-frontend-developer) · [Next term: 3.4](#34-lead-frontend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
 
 ## 2.5 Lead Test Developer
-
-[Prelim: 1.5](#15-lead-test-developer) · [Final: 3.5](#35-lead-test-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
 
 You defend **the proof**: that access is refused when it should be, that OWASP and WCAG were checked,
 and what real users did.
 
-### What to know
+**In this section:** [2.5.1 What to know](#251-what-to-know) ·
+Walkthroughs: [2.5.2 who may do what](#252-walkthrough-1-the-table-of-who-may-do-what),
+[2.5.3 the sign-in](#253-walkthrough-2-the-sign-in-gives-nothing-away),
+[2.5.4 the guard in React](#254-walkthrough-3-the-guard-in-react) ·
+[2.5.5 Change this line](#255-change-this-line) · [2.5.6 Questions](#256-questions) ·
+[2.5.7 Your files](#257-your-files)
+<br>**Other terms:** [1.5 Prelim](#15-lead-test-developer) · [3.5 Final](#35-lead-test-developer)
+<br>**Your chapters:** [testing.md](testing.md), [qa.md](features/qa.md)
+
+### 2.5.1 What to know
 
 **Access tests**
 
 - [PolicyMatrixTest.php](../../backend/tests/Feature/Policies/PolicyMatrixTest.php) is a table: six
   people (two students, two professors, two parents), every kind of record, every action, and the
-  answer each must get.
+  answer each must get ([2.5.2](#252-walkthrough-1-the-table-of-who-may-do-what)).
 - [AccessTest.php](../../backend/tests/Feature/Api/AccessTest.php) checks that a route answers only
   the roles it names.
+- [HiddenRecordsTest.php](../../backend/tests/Feature/Api/HiddenRecordsTest.php) goes through every route
+  that takes a record's id. A record you may not see must answer exactly like one that doesn't exist.
 - The course asks for Guest, Standard User and Admin. We have no Admin, so we test **guest, student,
   professor and parent**.
 
@@ -2953,11 +4474,16 @@ moves a term through its three statuses and tries each change that must be refus
 without consent reaches nothing else.
 
 **The OWASP check** is written up in [RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md): the table of ten, each
-finding, and its status. Know one finding well: what was wrong, how it was found, the fix, and the
-test that now covers it.
+finding, and its status. It used scripts of our own, ZAP (sends attacks to a running site), semgrep (reads
+the code for risky patterns), Gitleaks (looks for passwords in the history), and `npm audit` and
+`composer audit`. Know one finding well: what was wrong, how it was found, the fix, and the test that now
+covers it. [2.5.3](#253-walkthrough-2-the-sign-in-gives-nothing-away) has one ready.
 
-**The WCAG check** has two halves. A tool finds missing labels and low contrast. Only a person finds
-that the order of focus makes no sense. Do both.
+**The WCAG check** is in [ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md), done again on 2027-01-02 on every
+screen. It has two halves:
+
+- A tool, axe-core, finds missing labels and low contrast.
+- Only a person finds that the order of focus makes no sense. So each screen was also used with the keyboard alone.
 
 **Checking a fix**
 
@@ -2965,13 +4491,327 @@ that the order of focus makes no sense. Do both.
 2. Repeat it after the fix. It must fail now.
 3. Find the test that would catch it if it came back.
 
-### Questions
+[↑ Back to 2.5](#25-lead-test-developer)
+
+### 2.5.2 Walkthrough 1: the table of who may do what
+
+[PolicyMatrixTest.php](../../backend/tests/Feature/Policies/PolicyMatrixTest.php) tests every policy with one test
+and one table. First, who is in it:
+
+<!-- excerpt: backend/tests/Feature/Policies/PolicyMatrixTest.php -->
+```php
+const ACTORS = ['studentA', 'studentB', 'professorA', 'professorB', 'parentA', 'parentB'];
+```
+
+- Student A takes professor A's class. Parent A is linked to student A.
+- Parent B only asked to be, and nobody said yes.
+- Student B and professor B have nothing to do with any of them. They are the strangers.
+
+Then the table. Each row is an action, a record, and six answers in that order: **A** allowed, **3** refused with
+403, **4** refused with 404.
+
+<!-- excerpt: backend/tests/Feature/Policies/PolicyMatrixTest.php -->
+```php
+['view', 'professorEnrolment', 'A4A4A4'],
+['update', 'professorEnrolment', 'A43434'],
+['delete', 'professorEnrolment', 'A43434'],
+['writeOfficialScores', 'professorEnrolment', '34A434'],
+```
+
+1. **Read the second row aloud:** student A may change their own subject. Student B gets "not found". Professor A may
+   see it but not change it. Professor B: not found. Parent A may only look. Parent B: not found.
+2. **The last row** is the opposite: only professor A writes official scores. The student may see them, so the answer
+   is 403.
+3. **A 4 where you expect a 3** is on purpose: whoever may not see a record isn't told that it exists.
+
+**From rows to tests:**
+
+<!-- excerpt: backend/tests/Feature/Policies/PolicyMatrixTest.php -->
+```php
+foreach ($rows as [$ability, $record, $answers]) {
+    foreach (ACTORS as $i => $actor) {
+        $label = sprintf('%s %s by %s', $ability, class_basename($record), $actor);
+        yield $label => [$ability, $record, $actor, $answers[$i]];
+    }
+}
+```
+
+4. **Two loops:** each row times six people. `$answers[$i]` is the letter for this person.
+5. **`yield`** hands out one case at a time. Each becomes its own test with its own name, such as
+   "update professorEnrolment by studentB". A failure tells you exactly who and what.
+
+**The test itself:**
+
+<!-- excerpt: backend/tests/Feature/Policies/PolicyMatrixTest.php -->
+```php
+it('answers as SPEC.md §6 says', function (string $ability, string $record, string $actor, string $expected) {
+    $target = class_exists($record) ? $record : $this->world[$record];
+    $response = Gate::forUser($this->world[$actor])->inspect($ability, $target);
+
+    $answer = match (true) {
+        $response->allowed() => 'A',
+        $response->status() === 404 => '4',
+        default => '3',
+    };
+
+    expect($answer)->toBe($expected);
+})->with('policies');
+```
+
+6. **`$this->world`** holds the people and records, made before each test.
+7. **`class_exists`**: "create" has no record yet, so its row names a class instead.
+8. **`Gate::forUser(…)->inspect(…)`** asks Laravel's policies directly, without a request. That is why more than 300
+   cases take seconds. `inspect` gives the whole answer, not only yes or no, so we can see 403 or 404.
+
+**Say it in one breath:** "The spec has a table of who may do what. This is the same table, and the computer checks
+every cell of it."
+
+Library facts here: Laravel's [authorization](https://laravel.com/docs/13.x/authorization), Pest's
+[datasets](https://pestphp.com/docs/datasets).
+
+[↑ Back to 2.5](#25-lead-test-developer) · The code it tests: [2.3.3](#233-walkthrough-2-two-layers-of-access)
+
+### 2.5.3 Walkthrough 2: the sign-in gives nothing away
+
+Three tests in [AuthTest.php](../../backend/tests/Feature/Api/AuthTest.php). In each, an attacker tries to learn
+something.
+
+**Who has an account?**
+
+<!-- excerpt: backend/tests/Feature/Api/AuthTest.php -->
+```php
+it('gives one message for a wrong password and an unknown email', function (string $email, string $password) {
+    $this->postJson('/api/login', ['email' => $email, 'password' => $password])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.email.0', 'The email or password is incorrect.');
+    $this->assertGuest();
+})->with([
+    'a wrong password' => ['ana@student.edu', 'Wrong#123'],
+    'an unknown email' => ['nobody@student.edu', 'Maroon#123'],
+]);
+```
+
+1. **Two cases, one expected answer.** That both pass the same lines is the proof: nobody can tell them apart.
+2. **`assertGuest()`**: and nobody was signed in on the way.
+3. The next test in the file checks the time as well. An unknown email does as much work as a wrong password, so the
+   answer isn't faster.
+
+**What is the password?**
+
+<!-- excerpt: backend/tests/Feature/Api/AuthTest.php -->
+```php
+it('allows 5 tries a minute for one email from one address', function () {
+    foreach (range(1, 5) as $n) {
+        $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Wrong#123'])
+            ->assertUnprocessable();
+    }
+
+    $this->postJson('/api/login', ['email' => 'ana@student.edu', 'password' => 'Maroon#123'])
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After');
+    // Another email isn't held back by those tries.
+    $this->postJson('/api/login', ['email' => 'other@student.edu', 'password' => 'Wrong#123'])
+        ->assertUnprocessable();
+});
+```
+
+4. **Five tries get a normal 422.** A limit that stops people too early is also a bug.
+5. **The sixth has the right password,** and still gets a 429. That is the point: a limit that lets the right one
+   through would help the attacker.
+6. **`Retry-After`** is the header that says how many seconds to wait. Our form shows it.
+7. **The last request** checks that the limit is for that email, not for everyone.
+
+**A finding from the security review, and its test.** RT-8: a sign-in whose email was a *list* crashed the API with a
+500 and filled the log.
+
+<!-- excerpt: backend/tests/Feature/Api/AuthTest.php -->
+```php
+it('refuses an email that isn\'t text, and counts those tries too', function (mixed $email) {
+    foreach (range(1, 5) as $n) {
+        $this->postJson('/api/login', ['email' => $email, 'password' => 'Maroon#123'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrorFor('email');
+    }
+
+    $this->postJson('/api/login', ['email' => $email, 'password' => 'Maroon#123'])
+        ->assertTooManyRequests();
+    $this->assertGuest();
+})->with([
+    'a list' => [['ana@student.edu']],
+    'an object' => [['address' => 'ana@student.edu']],
+    'a list in a list' => [[['ana@student.edu']]],
+    'a number' => [12],
+]);
+```
+
+8. **The cause:** the limit made its key from the email and expected text. The form can only send text, but an attacker
+   doesn't use the form.
+9. **The fix** reads the email only when it is text. **This test** sends four other shapes and wants a polite 422.
+10. **"and counts those tries too"**: otherwise an odd shape would be a way around the limit.
+
+**Say it in one breath:** "We test what the attacker sees: the same words, the same time, a stop after five, and no
+crash on strange input."
+
+[↑ Back to 2.5](#25-lead-test-developer) · The code it tests: [2.3.2](#232-walkthrough-1-signing-in)
+
+### 2.5.4 Walkthrough 3: the guard in React
+
+[RequireRole.test.jsx](../../frontend/src/app/RequireRole.test.jsx) tests the guard of
+[2.4.3](#243-walkthrough-2-the-guard-in-front-of-each-page) without the real pages.
+
+<!-- excerpt: frontend/src/app/RequireRole.test.jsx -->
+```jsx
+function renderGuard(path) {
+    return render(
+        <MemoryRouter initialEntries={[path]}>
+            <Routes>
+                <Route path="/" element={<Where />} />
+                <Route path="/student/dashboard" element={guarded(["student"], "Student")} />
+                <Route path="/professor/classes" element={guarded(["professor"], "Professor")} />
+                <Route path="/parent" element={guarded(["parent"], "Parent")} />
+                <Route path="/settings" element={guarded(ROLES, "Settings")} />
+            </Routes>
+        </MemoryRouter>,
+    );
+}
+
+async function signInAs(user) {
+    fakeApi({ "GET /user": () => ({ data: { ...TEST_STUDENT, ...user } }) });
+    await loadSession({ force: true });
+}
+```
+
+1. **`MemoryRouter`** is a router without a browser. `initialEntries` is the address we pretend to type.
+2. **The pages are one line of text each.** This test is about the guard, so a mistake in a page can't break it.
+3. **`<Where />`** stands for the sign-in page. It prints its own address and the way back.
+4. **`signInAs`** makes the pretend API say who we are. `{ ...TEST_STUDENT, ...user }` is the test student with a few
+   fields changed.
+5. **`force: true`** asks again. The store is outside React and keeps the last user, and here that would be the one from
+   the test before.
+
+<!-- excerpt: frontend/src/app/RequireRole.test.jsx -->
+```jsx
+it.each([
+    ["professor", "/student/dashboard", "Professor"],
+    ["student", "/parent", "Student"],
+    ["parent", "/professor/classes", "Parent"],
+])("sends a %s away from another role's page to their own", async (role, path, name) => {
+    await signInAs({ role });
+    renderGuard(path);
+    expect(screen.getByText(`${name} page`)).toBeTruthy();
+});
+
+it("sends anyone not signed in to the login page, keeping the way back", async () => {
+    fakeApi({ "GET /user": () => ({ status: 401, data: {} }) });
+    await loadSession({ force: true });
+    renderGuard("/parent");
+    expect(screen.getByText("At /, back to /parent")).toBeTruthy();
+});
+```
+
+6. **`it.each`** is Vitest's dataset: one test, three roles. `%s` puts the role in the name.
+7. **Each role tries someone else's page and must land on its own.** Seeing its own page proves both: it didn't stay,
+   and it got somewhere useful.
+8. **"At /, back to /parent"** checks the address and the remembered page in one line.
+
+**What it doesn't prove:** that the API refuses too. This guard can be changed in the browser. The proof that counts is
+[2.5.2](#252-walkthrough-1-the-table-of-who-may-do-what).
+
+**Say it in one breath:** "A pretend API says who you are, a pretend address says where you want to go, and the test reads
+where you end up."
+
+Library facts here: [`it.each`](https://vitest.dev/api/#test-each),
+[`MemoryRouter`](https://reactrouter.com/api/declarative-routers/MemoryRouter).
+
+[↑ Back to 2.5](#25-lead-test-developer) · The code it tests: [2.4.3](#243-walkthrough-2-the-guard-in-front-of-each-page)
+
+### 2.5.5 Change this line
+
+All of these were tried on 2027-01-02, and everything was put back. In the first four we changed a *test*. In the others
+we changed the *app* and looked for the test that notices.
+
+<details>
+<summary><b>In the table, let student B change student A's subject: <code>'AA3434'</code>. What happens?</b></summary>
+
+- One test fails: "update professorEnrolment by studentB". The other 318 pass
+- The app is right and the table is wrong, and the name says which cell. That is what a good failure looks like
+</details>
+
+<details>
+<summary><b>In "allows 5 tries", change <code>range(1, 5)</code> to <code>range(1, 6)</code>. What happens?</b></summary>
+
+- It fails: "Expected response status code [422] but received 429"
+- So the limit is exactly 5. A test that only checked "blocked in the end" would also pass with a limit of 4
+</details>
+
+<details>
+<summary><b>In <code>signInAs</code>, delete <code>{ force: true }</code>. What happens?</b></summary>
+
+- 9 of the 14 tests fail. Each one still sees the first user who signed in
+- Tests must not remember each other
+</details>
+
+<details>
+<summary><b>Delete a row of the table. What happens?</b></summary>
+
+- Everything is green, with six tests fewer. Nothing warns you
+- So a missing row is found only by a person. Review compares the table with the policies
+</details>
+
+<details>
+<summary><b>The app forgets to check the role on an address. Which test notices?</b></summary>
+
+- 24 Pest tests, in 14 files. The first is in AccessTest
+- No Vitest test: they use a pretend API
+</details>
+
+<details>
+<summary><b>A professor's answer suddenly has the students' private scores in it. Which test notices?</b></summary>
+
+- Six Pest tests, because they check the exact fields of the answer
+- A test that only looked at the screen would miss it: the screen doesn't show it, but the Network tab does
+</details>
+
+<details>
+<summary><b>A score box loses its <code>aria-label</code>. Which test notices?</b></summary>
+
+- 32 Vitest tests. They find the box by its name, so a missing name breaks them
+- This is why we use `getByRole` and `getByLabelText`, not a CSS class
+</details>
+
+<details>
+<summary><b>The app stops locking the row when a term is finalized. Which test notices?</b></summary>
+
+- None. SQLite ignores that lock, and our tests send one request at a time
+- The security review tried it with parallel requests on a copy with the real kind of database. To keep that check,
+  CI would need a MySQL database
+</details>
+
+<details>
+<summary><b>The session ends by itself and the browser keeps the old answers. Which test notices?</b></summary>
+
+- None. We know it, and it belongs on the list of tests to write
+- Logging out with the button is tested. So is a second person signing in
+</details>
+
+[↑ Back to 2.5](#25-lead-test-developer)
+
+### 2.5.6 Questions
+
+**Access**
 
 <details>
 <summary><b>"When is it 401 and when is it 403?"</b></summary>
 
 - 401: we don't know who you are. Signing in may help
 - 403: we know who you are, and the answer is no. Signing in again won't help
+</details>
+
+<details>
+<summary><b>"Why is another student's record a 404 and not a 403?"</b></summary>
+
+- A 403 says "it exists, but not for you". Trying numbers would then show which records exist
+- HiddenRecordsTest compares the two answers on every route that takes an id. They must be the same, to the word
 </details>
 
 <details>
@@ -2997,6 +4837,55 @@ that the order of focus makes no sense. Do both.
 - A new policy method needs new rows, and review looks for them
 </details>
 
+**How we test hard things**
+
+<details>
+<summary><b>"A limit lasts a minute. Does your test wait a minute?"</b></summary>
+
+- No. `$this->travel(61)->seconds()` moves Laravel's clock, and the limit believes it
+- See [KnownBrowserTest.php](../../backend/tests/Feature/Api/KnownBrowserTest.php)
+</details>
+
+<details>
+<summary><b>"Your app sends emails. Do the tests send them?"</b></summary>
+
+- No. `Mail::fake()` catches them, and the test checks who would have got which email
+- That a real email arrives, and that its link works, was checked by hand
+</details>
+
+<details>
+<summary><b>"How do you test two people saving at the same moment?"</b></summary>
+
+- [TwoTabsTest.php](../../backend/tests/Feature/Api/TwoTabsTest.php) makes the other person's change in the middle of
+  our request, right after it read the row. The save must then notice it
+- It can't test the database's own lock. That was done on a copy with the real kind of database
+</details>
+
+**Security and accessibility checks**
+
+<details>
+<summary><b>"Which tools did you use for security, and what did they find?"</b></summary>
+
+- `npm audit` found a package with a known problem (RT-12). ZAP found no SQL injection
+- The most serious ones came from thinking like an attacker: getting around the sign-in limit (RT-1), or adding a
+  student without asking them (RT-3). No tool finds those
+</details>
+
+<details>
+<summary><b>"Is accessibility part of your automatic tests?"</b></summary>
+
+- Partly. Our component tests find things by role and name, so a button without a name fails
+- axe-core ran in the audit, not in CI. Contrast, zoom and the order of focus are checked only in an audit
+</details>
+
+<details>
+<summary><b>"The tool says zero errors. Is the page accessible?"</b></summary>
+
+- Not yet. A tool can see that a button has a name, not that the name makes sense
+- Our most serious finding is an example. At 200% zoom the class record shows no student: you see it at once when you
+  zoom in and look
+</details>
+
 <details>
 <summary><b>"Why test with people who aren't IT students?"</b></summary>
 
@@ -3004,9 +4893,64 @@ that the order of focus makes no sense. Do both.
 - Our real users are students, professors and parents
 </details>
 
+<details>
+<summary><b>"What would you test next?"</b></summary>
+
+- The two gaps in "Change this line": the old answers after a session ends, and the lock on a real MySQL
+- And the add-subject refresh of [1.5.5](#155-change-this-line), which only the browser test sees
+</details>
+
+[↑ Back to 2.5](#25-lead-test-developer)
+
+### 2.5.7 Your files
+
+The tests the midterm is about. The set-up and the prelim's are in [1.5.7](#157-your-files), and every test file has a line
+in [testing.md](testing.md).
+
+<details>
+<summary>The tests of the midterm</summary>
+
+| File | What it checks | Without it |
+| --- | --- | --- |
+| [PolicyMatrixTest.php](../../backend/tests/Feature/Policies/PolicyMatrixTest.php) | Six people, every record, every action: more than 300 tests. [2.5.2](#252-walkthrough-1-the-table-of-who-may-do-what) | A policy can be loosened unseen |
+| [AccessTest.php](../../backend/tests/Feature/Api/AccessTest.php) | Each route answers only its roles, and only a usable account | A route without its role check |
+| [HiddenRecordsTest.php](../../backend/tests/Feature/Api/HiddenRecordsTest.php) | Someone else's record answers exactly like one that doesn't exist | Record numbers can be tried one by one |
+| [AuthTest.php](../../backend/tests/Feature/Api/AuthTest.php) | Register, sign in, sign out, the limits. [2.5.3](#253-walkthrough-2-the-sign-in-gives-nothing-away) | Wrong tries without end |
+| [KnownBrowserTest.php](../../backend/tests/Feature/Api/KnownBrowserTest.php) | A browser you used before keeps its own limit | A stranger can keep you out |
+| [CountTriesFirstTest.php](../../backend/tests/Feature/CountTriesFirstTest.php), [VisitorAddressTest.php](../../backend/tests/Feature/Api/VisitorAddressTest.php) | Tries at the same moment, and whose address is counted | A limit that a script passes |
+| [EmailConfirmationTest.php](../../backend/tests/Feature/Api/EmailConfirmationTest.php), [PasswordResetTest.php](../../backend/tests/Feature/Api/PasswordResetTest.php) | The code for an email, and the link for a forgotten password | A link that works twice |
+| [PrivacyConsentTest.php](../../backend/tests/Feature/Api/PrivacyConsentTest.php) | Without a yes, nothing opens | The consent gate has a hole |
+| [AccountTest.php](../../backend/tests/Feature/Api/AccountTest.php) | Password, sessions, download and delete | Deleting leaves something behind |
+| [SameAccountTest.php](../../backend/tests/Feature/Api/SameAccountTest.php) | Two tabs, two accounts | A save in the wrong account |
+| [RequestLimitsTest.php](../../backend/tests/Feature/Api/RequestLimitsTest.php) | Requests that are too large | One request can stop the API |
+| [ProfessorClassesTest.php](../../backend/tests/Feature/Api/ProfessorClassesTest.php), [ProfessorClassSettingsTest.php](../../backend/tests/Feature/Api/ProfessorClassSettingsTest.php), [ProfessorRosterTest.php](../../backend/tests/Feature/Api/ProfessorRosterTest.php) | Classes, their settings and their students | A class could show its students' private scores |
+| [ProfessorScoresTest.php](../../backend/tests/Feature/Api/ProfessorScoresTest.php), [ClassRecordTest.php](../../backend/tests/Feature/Api/ClassRecordTest.php), [TaskNamesTest.php](../../backend/tests/Feature/Api/TaskNamesTest.php), [AttendanceTest.php](../../backend/tests/Feature/Api/AttendanceTest.php) | Official scores and attendance, one by one and all in one save | Half a save could stay |
+| [TwoTabsTest.php](../../backend/tests/Feature/Api/TwoTabsTest.php) | The same record changed at the same moment | The last one silently wins |
+| [GradeStatusTest.php](../../backend/tests/Feature/Api/GradeStatusTest.php), [TermGradeStatusTest.php](../../backend/tests/Feature/Api/TermGradeStatusTest.php) | Release, finalize, reopen; what a final term refuses. [2.2.4](#224-walkthrough-3-a-final-term-stays-final) | A final grade can change |
+| [ScoreQuestionsTest.php](../../backend/tests/Feature/Api/ScoreQuestionsTest.php), [UpdatesTest.php](../../backend/tests/Feature/Api/UpdatesTest.php) | Questions with photos; Recent Updates | A classmate could read a question |
+| [JoinTest.php](../../backend/tests/Feature/Api/JoinTest.php), [ClassInvitationsTest.php](../../backend/tests/Feature/Api/ClassInvitationsTest.php), [HiddenTasksTest.php](../../backend/tests/Feature/Api/HiddenTasksTest.php), [LeavingClassTest.php](../../backend/tests/Feature/Api/LeavingClassTest.php), [RuleAfterLeavingTest.php](../../backend/tests/Feature/Api/RuleAfterLeavingTest.php) | Getting into a class, and out of it, with your scores | Scores get lost on the way |
+| [ParentLinksTest.php](../../backend/tests/Feature/Api/ParentLinksTest.php), [ParentLinkRequestTest.php](../../backend/tests/Feature/Api/ParentLinkRequestTest.php), [ParentPortalTest.php](../../backend/tests/Feature/Api/ParentPortalTest.php), [PastSemesterTest.php](../../backend/tests/Feature/Api/PastSemesterTest.php) | Linking a parent, and what they may see | A parent sees private scores |
+| [ProfileTest.php](../../backend/tests/Feature/Api/ProfileTest.php), [ProfessorVerificationTest.php](../../backend/tests/Feature/Api/ProfessorVerificationTest.php) | Settings, and verified professors | Anyone is "verified" |
+| [RequireRole.test.jsx](../../frontend/src/app/RequireRole.test.jsx), [RequireStudent.test.jsx](../../frontend/src/app/RequireStudent.test.jsx), [roles.test.js](../../frontend/src/app/roles.test.js) | The guard: each role, no account, no consent. [2.5.4](#254-walkthrough-3-the-guard-in-react) | A page flashes before the sign-in |
+| [RouteChangeFocus.test.jsx](../../frontend/src/app/RouteChangeFocus.test.jsx) | Focus moves to the new page's heading | A screen reader says nothing |
+| [auth.test.js](../../frontend/src/services/auth.test.js) | The store: signing in and out, a session that ended, two tabs | The old user's data stays |
+| [gradeStatus.test.js](../../frontend/src/lib/gradeStatus.test.js) | What each status shows the student | A target for a final grade |
+| [auth.spec.js](../../frontend/e2e/auth.spec.js), [consent.spec.js](../../frontend/e2e/consent.spec.js), [account.spec.js](../../frontend/e2e/account.spec.js) | Signing in, consent and Settings in a real browser | The parts work, the whole doesn't |
+| [professor.spec.js](../../frontend/e2e/professor.spec.js), [parent.spec.js](../../frontend/e2e/parent.spec.js), [semesterEnd.spec.js](../../frontend/e2e/semesterEnd.spec.js), [updates.spec.js](../../frontend/e2e/updates.spec.js) | A professor, a parent, and a term from first score to final | The same |
+
+</details>
+
+Deeper: [testing.md](testing.md), [RED_TEAM_REVIEW.md](../RED_TEAM_REVIEW.md),
+[ACCESSIBILITY_AUDIT.md](../ACCESSIBILITY_AUDIT.md).
+
+[↑ Back to 2.5](#25-lead-test-developer) · [Next term: 3.5](#35-lead-test-developer) ·
+[↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
 ## 2.6 Demo script
 
-[Prelim: 1.6](#16-demo-script) · [Final: 3.6](#36-demo-script) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+**Use it with:** [2.1.2 The checks a request passes](#212-the-checks-a-request-passes) ·
+[2.1.4 When a grade is final](#214-when-a-grade-is-final) · [2.7 Still missing](#27-still-missing)
+<br>**Other terms:** [1.6 Prelim](#16-demo-script) · [3.6 Final](#36-demo-script)
 
 Two browser windows, one of them private, so two people can be signed in at once. Set up as in
 [1.6](#16-demo-script).
@@ -3022,7 +4966,7 @@ Two browser windows, one of them private, so two people can be signed in at once
 | 7 | Professor | The class's name at the top left, **Final grades**, **Release Prelim for review**, then Release Prelim | `POST …/grades/prelim/release`, 200. The student's grade is now from official scores only |
 | 8 | Professor | **Finalize Prelim**, and again in the question | The student sees "Prelim is finalized, so it can't be changed." |
 | 9 | Student | Open `/professor/classes` | Back to the student's dashboard |
-| 10 | Student | Run the two Console lines from 2.5 | 403 and 404 |
+| 10 | Student | Run the two Console lines from [2.5.1](#251-what-to-know) | 403 and 404 |
 | 11 | Nobody | Sign in six times with a made-up email | "The email or password is incorrect.", then a limit |
 | 12 | Student | Move through a page with the keyboard only | The focus ring |
 
@@ -3036,9 +4980,22 @@ Two browser windows, one of them private, so two people can be signed in at once
 Steps 1 to 11 were run in a browser on 2027-01-02, on a test database. Step 12 has to be practised by
 hand.
 
-## 2.7 Still missing
+Who explains which step:
 
-[Prelim: 1.7](#17-still-missing) · [Final: 3.7](#37-still-missing) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+| Steps | Who | Explained in |
+| --- | --- | --- |
+| 1 | FE | [2.4.3 The guard in front of each page](#243-walkthrough-2-the-guard-in-front-of-each-page) |
+| 2 and 3 | BE | [professor.md](features/professor.md), and the role check in [2.3.3](#233-walkthrough-2-two-layers-of-access) |
+| 4 to 6 | BE, then FE | [professor.md](features/professor.md), [2.2.3 What a student sees](#223-walkthrough-2-what-a-student-sees) |
+| 7 and 8 | PM, then BE | [2.2.4 A final term stays final](#224-walkthrough-3-a-final-term-stays-final), [2.3.4 Finalizing a term](#234-walkthrough-3-finalizing-a-term) |
+| 9 | FE | [2.4.3 The guard in front of each page](#243-walkthrough-2-the-guard-in-front-of-each-page) |
+| 10 | T | [2.5.2 The table of who may do what](#252-walkthrough-1-the-table-of-who-may-do-what) |
+| 11 | BE, then T | [2.3.2 Signing in](#232-walkthrough-1-signing-in), [2.5.3 The sign-in gives nothing away](#253-walkthrough-2-the-sign-in-gives-nothing-away) |
+| 12 | FE | [2.4.4 Without a mouse or a screen](#244-walkthrough-3-without-a-mouse-or-a-screen) |
+
+[↑ Back to 2.6](#26-demo-script) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 2.7 Still missing
 
 | Role | Missing | Say this if asked |
 | --- | --- | --- |
@@ -3046,8 +5003,10 @@ hand.
 | PM | The AT2 report (Week 11, T-JM-107) | The security and accessibility parts exist as documents; speed and usability must be added |
 | BE | `Cache::remember` (Week 10, T-JM-101) | The browser caches reads for 30 seconds; the API doesn't cache yet |
 | BE, FE | Pagination (Weeks 10–11) | Every list is limited to one user's data; score changes would be first |
-| FE, T | A new accessibility audit (Week 9, T-JM-238) | The audit is from 2026-11-28, before the redesign and the professor and parent screens |
+| FE | What the accessibility audit of 2027-01-02 found (T-JM-239 to T-JM-242) | We know each one, and each has a task. The biggest: the class record shows no student at 200% zoom (T-JM-239) |
 | FE | A title for each page (WCAG 2.4.2, Level A) | Known, T-JM-22 |
+
+[Next term: 3.7](#37-still-missing) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
 
 ---
 
