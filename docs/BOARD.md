@@ -2231,7 +2231,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-243 · Role guide: the prelim in depth
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-role-guide-prelim
 - Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`, `glossary.md`; new `database.md` and `testing.md`; the links back to the role guide at the top of every chapter); .claude/skills/defense-update/
 - Spec: none. Owner request, 2027-01-02: a page per role isn't enough to defend the code line by line. Still one document, by term and role (owner decision, 2026-12-31)
 - Done when:
