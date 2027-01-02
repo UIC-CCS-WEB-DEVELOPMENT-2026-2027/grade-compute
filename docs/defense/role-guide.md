@@ -32,8 +32,7 @@ Each section has the same parts. The links at its top jump to them, and **↑ Ba
    "Used by" names at most three of them.
 6. Then do the chapters you own, and the term's PDF and slides. The [README](README.md) has both lists.
 
-Each term builds on the one before, and the final asks about everything. The walkthroughs are in the
-prelim and midterm parts so far; T-JM-245 adds them for the final.
+Each term builds on the one before, and the final asks about everything.
 
 **In the defense**
 
@@ -1191,11 +1190,11 @@ file you don't know yet, open it beside the table and find the one function its 
 | [DatabaseSeeder.php](../../backend/database/seeders/DatabaseSeeder.php) | Calls the six below it in order | `db:seed` | `--seed` adds nothing |
 | [UserSeeder.php](../../backend/database/seeders/UserSeeder.php) | Ysa, Prof. Maria and the parent, password `password123` | DatabaseSeeder | No demo account |
 | [ComputationRuleSeeder.php](../../backend/database/seeders/ComputationRuleSeeder.php) | The Standard IT Rule (70/30), and Maria's copy of it | DatabaseSeeder | The demo class has no rule |
-| [LevelTemplateSeeder.php](../../backend/database/seeders/LevelTemplateSeeder.php) | Built-in rules for each school level | DatabaseSeeder | Only one built-in rule |
+| [LevelTemplateSeeder.php](../../backend/database/seeders/LevelTemplateSeeder.php), [level-templates.json](../../backend/database/seeders/data/level-templates.json) | Built-in rules for each school level. The rules are in the JSON file | DatabaseSeeder | Only one built-in rule |
 | [SubjectSeeder.php](../../backend/database/seeders/SubjectSeeder.php) | IT101 and GE101 | DatabaseSeeder | The demo class has no subject |
 | [SchoolClassSeeder.php](../../backend/database/seeders/SchoolClassSeeder.php) | The two classes, with Ysa's tasks and scores, in the semester of the day you seed | DatabaseSeeder | Ysa has no subjects |
 | [ParentLinkSeeder.php](../../backend/database/seeders/ParentLinkSeeder.php) | The parent's approved link to Ysa | DatabaseSeeder | The parent sees nobody |
-| [DemoRosterSeeder.php](../../backend/database/seeders/DemoRosterSeeder.php) | A class of 40 made-up students, for a full class record | `app:demo-roster` | No big class to show |
+| [DemoRosterSeeder.php](../../backend/database/seeders/DemoRosterSeeder.php), [demo-roster.json](../../backend/database/seeders/data/demo-roster.json) | A class of 40 made-up students, for a full class record. Their names and scores are in the JSON file | `app:demo-roster` | No big class to show |
 | [factories/](../../backend/database/factories/) | 18 files, one per model the tests make. Each gives a made-up row that is valid on its own | The Pest and browser tests | Every test would write out every column |
 
 </details>
@@ -1800,6 +1799,7 @@ file you don't know yet, open it beside the table: its first lines say what it i
 | File | What it does | Used by | Without it |
 | --- | --- | --- | --- |
 | [main.jsx](../../frontend/src/app/main.jsx) | Starts React in the page's one empty `div` | index.html | A white page |
+| [index.css](../../frontend/src/index.css) | The one stylesheet: colours, text sizes, control heights, and Tailwind itself | main | Plain text with no layout |
 | [App.jsx](../../frontend/src/app/App.jsx) | Every address and its page, each loaded only when opened | main | No address opens anything |
 | [roles.js](../../frontend/src/app/roles.js) | For each role: where it lands, and which addresses it may open | App, Changelog, GlobalSettings and 5 more | Nobody knows where to go after signing in |
 | [RequireRole.jsx](../../frontend/src/app/RequireRole.jsx) | Shows a page only to the roles it names; sends others away | App, RequireStudent | A signed-out visitor sees empty pages full of errors |
@@ -3685,6 +3685,7 @@ Nothing imports a policy. Laravel finds `EnrolmentPolicy` for an `Enrolment` by 
 | [AttendanceController.php](../../backend/app/Http/Controllers/Professor/AttendanceController.php) | Sessions, and who was present, late or absent | ClassRecordController, SaveClassRecordRequest, api | No attendance |
 | [MarkConflicts.php](../../backend/app/Support/MarkConflicts.php) | The same "changed in another tab" check, for attendance | AttendanceController, ClassRecordController | One tab silently replaces the other's marks |
 | [GradeStatusController.php](../../backend/app/Http/Controllers/Professor/GradeStatusController.php) | Release, finalize and reopen a term. The work is in `GradeStatus`: [2.3.4](#234-walkthrough-3-finalizing-a-term) | api | Grades can never be final |
+| [GradeStatus.php](../../backend/app/Support/GradeStatus.php) | The moves themselves, the row lock, and the "is this term still open?" every score change asks. [2.3.4](#234-walkthrough-3-finalizing-a-term) | GradeStatusController, EnsureGradesAreOpen, OfficialScoreController and 13 more | A finalized grade could still change |
 | [ReleaseGradesRequest.php](../../backend/app/Http/Requests/Professor/ReleaseGradesRequest.php), [ReopenGradesRequest.php](../../backend/app/Http/Requests/Professor/ReopenGradesRequest.php) | The date to review until, and the reason for reopening | GradeStatusController | A term reopens and nobody knows why |
 
 </details>
@@ -5017,11 +5018,20 @@ Date of the defense: _not set yet_
 **Course weeks 13–17, Audit 3.** A demo on the live site, then a one-on-one code defense. Everything
 in Parts 1 and 2 can be asked again.
 
+**Go to your part:** [3.1 Everyone](#31-everyone) · [3.2 PM](#32-project-manager) · [3.3 BE](#33-lead-backend-developer) ·
+[3.4 FE](#34-lead-frontend-developer) · [3.5 T](#35-lead-test-developer) · [3.6 Demo](#36-demo-script) ·
+[3.7 Still missing](#37-still-missing) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
 ## 3.1 Everyone
 
-[Prelim: 1.1](#11-everyone) · [Midterm: 2.1](#21-everyone) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+**In this section:** [3.1.1 From a merge to the live site](#311-from-a-merge-to-the-live-site) ·
+[3.1.2 Where it runs](#312-where-it-runs) ·
+[3.1.3 Before your one-on-one](#313-before-your-one-on-one) ·
+[3.1.4 Read a file you have never seen](#314-read-a-file-you-have-never-seen) ·
+[3.1.5 Questions](#315-questions-for-everyone)
+<br>**Other terms:** [1.1 Prelim](#11-everyone) · [2.1 Midterm](#21-everyone)
 
-### From a merge to the live site
+### 3.1.1 From a merge to the live site
 
 ```mermaid
 flowchart LR
@@ -5032,7 +5042,14 @@ flowchart LR
     R --> S["start.sh: migrate,<br/>then start Apache"]
 ```
 
-### Where it runs
+- **The checks** are explained line by line in [3.2.4](#324-walkthrough-3-the-checks-on-github), the start in
+  [3.3.2](#332-walkthrough-1-the-api-starts).
+- **The two halves don't finish together.** Vercel takes about a minute, and Render waits for the checks and then builds.
+  For a few minutes the new app talks to the old API, so each must still understand the other.
+
+[↑ Back to 3.1](#31-everyone)
+
+### 3.1.2 Where it runs
 
 ```mermaid
 flowchart LR
@@ -5044,12 +5061,26 @@ flowchart LR
 - **Same idea as on our computers.** Vercel's rewrite does online what Vite's proxy does locally.
 - **Only the settings differ.** The code is the same; secrets are in Render's settings, not in Git.
 
-### Before your one-on-one
+| | On your computer | Live |
+| --- | --- | --- |
+| The React app | `npm run dev`, from the source | Files built once, handed out by Vercel |
+| `/api` goes to | Port 8000, through Vite's proxy | Render, through Vercel's rewrite |
+| The database | MySQL in Laragon | TiDB Cloud |
+| Settings | `backend/.env` | Render's settings |
+| An error shows | The whole error, with code | "Server Error" |
+| Emails | Written in the log | Sent by Resend |
+
+[↑ Back to 3.1](#31-everyone)
+
+### 3.1.3 Before your one-on-one
 
 - [ ] The trace in [1.1](#11-everyone) and the checks in [2.1](#21-everyone), without notes.
-- [ ] Every section of your role, in all three parts.
+- [ ] Every section of your role, in all three parts. Explain each walkthrough with the code open and the
+      explanation covered.
 - [ ] Every chapter that has your role under "First" in the [README](README.md#who-owns-what): its
       decisions, its self-quiz and its self-check.
+- [ ] Your file lists: [PM](#328-your-files), [BE](#337-your-files), [FE](#347-your-files), [T](#357-your-files), and the
+      ones of the two terms before. Let someone else pick the file.
 - [ ] Every file your own commits touched:
 
 ```sh
@@ -5058,13 +5089,31 @@ git log --author="<your name>" --name-only --format="" | sort -u
 
 - [ ] For each one: what it does, what calls it, what it calls, and what breaks without it.
 
-### Questions for everyone
+[↑ Back to 3.1](#31-everyone)
+
+### 3.1.4 Read a file you have never seen
+
+In the one-on-one the panel opens a file. You can't know all of them by heart, and you don't have to. Do this, aloud:
+
+1. **Its folder.** `features/parent/components/` already says: React, a parent's screen, one piece of it.
+2. **The comment at the top.** Nearly every file of ours says there what it is for, and which part of the spec.
+3. **What it imports.** That is what it depends on.
+4. **What it exports.** That is what others use. Right-click, "Find all references", and you have who.
+5. **The one function with the same name as the file.** Read only that one, from top to bottom, and skip the small ones.
+6. **Its test.** The names of the tests are a list of what it promises.
+
+Then say: "It takes …, it gives …, … uses it, and without it …". Practise with three files a day from someone else's list.
+
+[↑ Back to 3.1](#31-everyone)
+
+### 3.1.5 Questions for everyone
 
 <details>
 <summary><b>"Change this line. What breaks?"</b></summary>
 
 - Say who calls it, then what they would get instead, then which test would fail
-- Try it on your computer while you study. It is the quickest way to learn a file
+- Try it on your computer while you study. It is the quickest way to learn a file. Each role's "Change this line" has
+  about thirty of them done
 </details>
 
 <details>
@@ -5086,7 +5135,7 @@ git log --author="<your name>" --name-only --format="" | sort -u
 <summary><b>"Where is the test for this?"</b></summary>
 
 - React: next to the file, `name.test.jsx`. Laravel: `backend/tests/Feature/`, named after the feature
-- Section 2 of each chapter lists them
+- Section 2 of each chapter lists them, and [testing.md](testing.md) has one line for each
 </details>
 
 <details>
@@ -5109,13 +5158,23 @@ git log --author="<your name>" --name-only --format="" | sort -u
 - Have one real answer of your own, with the reason. "Nothing" is a weak answer
 </details>
 
-## 3.2 Project Manager
+[↑ Back to 3.1](#31-everyone)
 
-[Prelim: 1.2](#12-project-manager) · [Midterm: 2.2](#22-project-manager) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+## 3.2 Project Manager
 
 You defend **the delivery**: how work was reviewed, tested, released and documented.
 
-### What to know
+**In this section:** [3.2.1 What to know](#321-what-to-know) ·
+Walkthroughs: [3.2.2 the plan for the server](#322-walkthrough-1-the-plan-for-the-server),
+[3.2.3 the front door](#323-walkthrough-2-the-front-door),
+[3.2.4 the checks](#324-walkthrough-3-the-checks-on-github) ·
+[3.2.5 Change this line](#325-change-this-line) · [3.2.6 Questions](#326-questions) ·
+[3.2.7 Before the final](#327-before-the-final) · [3.2.8 Your files](#328-your-files)
+<br>**Other terms:** [1.2 Prelim](#12-project-manager) · [2.2 Midterm](#22-project-manager)
+<br>**Your chapters:** [architecture.md](architecture.md), and as second [database.md](database.md),
+[student-extras.md](features/student-extras.md) and [qa.md](features/qa.md)
+
+### 3.2.1 What to know
 
 - **What stops a bad change from reaching `main`.** The branch accepts only pull requests, and the
   three checks must pass. Today it doesn't require another person's approval.
@@ -5123,19 +5182,227 @@ You defend **the delivery**: how work was reviewed, tested, released and documen
 - **How to undo one.** Revert the pull request on GitHub, and the old code goes out the same way. A
   migration needs more care: the database has already changed.
 - **The cost.** Everything is on free plans. The price is the slow first visit and small limits.
+- **Two sites.** The live one, and a test site with its own database, where testers can break things
+  ([qa.md](features/qa.md)).
 - **The documents you own:** the README, the AI log, this guide, and the AT3 deck.
 
-### Before the final
+[↑ Back to 3.2](#32-project-manager)
 
-- [ ] The live site works for all three roles, checked the same day.
-- [ ] The README's steps work on a computer that has never had the project.
-- [ ] Each member added their own rows to [ai-log.md](ai-log.md), and its counts are fresh.
-- [ ] The three posts and the 60–90 second video are published, with made-up student data only.
-- [ ] Every issue from the other team's testing is closed, or has a reason to stay open.
-- [ ] A copy of the live database exists and restoring it was tried once
-      ([BACKUP_PLAN.md](../BACKUP_PLAN.md)).
+### 3.2.2 Walkthrough 1: the plan for the server
 
-### Questions
+[render.yaml](../../render.yaml) tells Render how to run the API. It is in Git, so a change to the server is reviewed
+like any other change. The Lead Backend Developer explains the start itself ([3.3.2](#332-walkthrough-1-the-api-starts)).
+
+<!-- excerpt: render.yaml -->
+```yaml
+services:
+    - type: web
+      name: compugrade-api
+      runtime: docker
+      rootDir: backend
+      region: singapore
+      plan: free
+      # A commit on main deploys only once its CI checks have all passed.
+      autoDeployTrigger: checksPass
+      healthCheckPath: /up
+      envVars:
+```
+
+1. **`runtime: docker`, `rootDir: backend`**: build the image from `backend/Dockerfile`, and look at nothing else.
+2. **`region: singapore`**: near our users, and in the same place as the database. Each request asks the database several
+   times, so that distance counts more than the one to the visitor.
+3. **`plan: free`**: it costs nothing and sleeps without visitors.
+4. **`autoDeployTrigger: checksPass`**: a red check means no release, even if the change is already in `main`.
+5. **`healthCheckPath: /up`**: Render asks this address. Only when the new version answers does it get the visitors.
+
+**Settings, and secrets:**
+
+<!-- excerpt: render.yaml -->
+```yaml
+- key: APP_DEBUG
+  value: "false"
+# …
+- key: APP_KEY
+  sync: false
+# …
+- key: DB_PASSWORD
+  sync: false
+```
+
+6. **`value`** is for everyone to read. **`sync: false`** means: the name is here, the value is typed in Render's settings.
+   So the file shows that there is a password, and not which.
+7. **`APP_DEBUG` "false"**: with "true", an error page would show visitors our code and settings.
+
+**Say it in one breath:** "The server is described in a file. It is built only from code that passed the checks, and its
+secrets are not in the file."
+
+Facts about Render here: its [Blueprint reference](https://render.com/docs/blueprint-spec).
+
+[↑ Back to 3.2](#32-project-manager)
+
+### 3.2.3 Walkthrough 2: the front door
+
+[vercel.json](../../frontend/vercel.json) decides what happens to each address on our site. The Lead Frontend Developer
+explains what it serves ([3.4.1](#341-what-to-know)).
+
+<!-- excerpt: frontend/vercel.json -->
+```json
+"git": {
+    "deploymentEnabled": {
+        "*": false,
+        "main": true
+    }
+},
+```
+
+1. **Only `main` goes online.** Without this, Vercel would put every branch on an address of its own.
+
+<!-- excerpt: frontend/vercel.json -->
+```json
+{
+    "src": "/api/(.*)",
+    "dest": "https://compugrade-api.onrender.com/api/$1",
+    "transforms": [
+        {
+            "type": "request.headers",
+            "op": "set",
+            "target": {
+                "key": "x-origin-secret"
+            },
+            "args": "$ORIGIN_SECRET",
+            "env": ["ORIGIN_SECRET"]
+        }
+    ]
+},
+```
+
+2. **`src` to `dest`**: an address that starts with `/api/` is passed on to Render. `$1` is what stood in the brackets.
+3. **The browser never learns this.** For it, everything comes from one site, so the sign-in cookie works and no other site
+   has to be allowed.
+4. **`x-origin-secret`**: Vercel adds a secret to each request, and the API refuses requests without it. Render's address is
+   public, and this closes that way in.
+5. **`$ORIGIN_SECRET`** is a name again. The value is in Vercel's settings.
+
+<!-- excerpt: frontend/vercel.json -->
+```json
+{
+    "source": "/(.*)",
+    "destination": "/index.html"
+}
+```
+
+6. **Everything else** gets `index.html`. There is no file called `student/subject`; React reads the address and draws
+   the page. This rule must come last, because it matches everything.
+
+**Say it in one breath:** "One site outside, two inside. Requests for data go to the API with a secret stamp, and every
+other address gets the React app."
+
+Facts about Vercel here: its [project configuration](https://vercel.com/docs/project-configuration).
+
+[↑ Back to 3.2](#32-project-manager)
+
+### 3.2.4 Walkthrough 3: the checks on GitHub
+
+[ci.yml](../../.github/workflows/ci.yml) is what runs on every pull request. The Lead Test Developer explains the tests
+themselves ([3.5.1](#351-what-to-know)).
+
+<!-- excerpt: .github/workflows/ci.yml -->
+```yaml
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+```
+
+1. **Twice:** on the pull request, and again on `main` after the merge. Two changes that are fine alone can still break
+   each other.
+2. **`contents: read`**: these jobs run code from packages we didn't write. They may read our code and change nothing.
+
+<!-- excerpt: .github/workflows/ci.yml -->
+```yaml
+- name: Install dependencies
+  run: npm ci
+# …
+- name: Audit dependencies
+  run: npm audit --audit-level=high
+
+- name: Lint
+  run: npm run lint
+
+- name: Format check
+  run: npm run format:check
+
+- name: Build
+  run: npm run build
+# …
+- name: Performance budget
+  run: node scripts/check-bundle-size.mjs
+
+- name: Test
+  run: npm test
+```
+
+3. **`npm ci`** installs exactly what `package-lock.json` says, on an empty computer. So "it works on my computer" is
+   tested on one that isn't mine.
+4. **The steps run in this order, and the first red one stops the job.** The quick ones come first.
+5. **Audit:** is a package known to be unsafe? **Lint:** likely mistakes. **Format:** does it look like the rest?
+   **Build:** can it be packed? **Budget:** is the first page still small? **Test:** does it still do what we promised?
+
+**Say it in one breath:** "A robot with an empty computer installs, checks, builds and tests every change. If it can't,
+nobody merges."
+
+Facts about GitHub here: its [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+
+[↑ Back to 3.2](#32-project-manager)
+
+### 3.2.5 Change this line
+
+These files can't be tried without changing the live site, so most of these are what the services' own pages say. The ones we ran
+say so.
+
+<details>
+<summary><b>In render.yaml, change <code>checksPass</code> to <code>commit</code>. What breaks?</b></summary>
+
+- Nothing you see at once. Each merge goes live right away, also one whose tests fail on `main`
+</details>
+
+<details>
+<summary><b>In vercel.json, delete the last rule (<code>/index.html</code>). What breaks?</b></summary>
+
+- The first page still opens, and clicking through the app works: React changes the address by itself
+- A reload on `/student/subject`, or a link to it, is a 404. Mistakes like this are missed when people only click
+</details>
+
+<details>
+<summary><b>In vercel.json, write a wrong secret name. What breaks?</b></summary>
+
+- Every request for data gets a 403, "Open CompUGrade from its website.", and nobody can sign in
+- That is why a changed secret goes into Vercel first, and then into Render ([SETUP.md](../qa/SETUP.md))
+</details>
+
+<details>
+<summary><b>In start.sh, move <code>app:check-hosting</code> to second place. What breaks? (We ran this one.)</b></summary>
+
+- A Pest test fails: "is the first thing the hosted start runs". It reads the script itself
+- So even the start script has a test
+</details>
+
+<details>
+<summary><b>In App.jsx, load one page without <code>lazy()</code>. What breaks? (We ran this one.)</b></summary>
+
+- The app works and every test passes. The step "Performance budget" goes red: 916 kB for the first page, and 680 are
+  allowed
+- The page brought the chart library with it. That is why this check exists
+</details>
+
+[↑ Back to 3.2](#32-project-manager)
+
+### 3.2.6 Questions
+
+**Releases**
 
 <details>
 <summary><b>"Show me one feature from idea to live."</b></summary>
@@ -5151,6 +5418,30 @@ You defend **the delivery**: how work was reviewed, tested, released and documen
 </details>
 
 <details>
+<summary><b>"How do you know which version is live?"</b></summary>
+
+- The last merge on `main` with green checks. Render and Vercel each show the commit they run
+- "What's new" in the app has the versions in plain words, and [CHANGELOG.md](../../CHANGELOG.md) has them for developers
+</details>
+
+<details>
+<summary><b>"You merged a bug. Walk me through the next ten minutes."</b></summary>
+
+- How bad is it? If people can't work: revert the pull request. The checks run, and the old code is back
+- If it can wait: an issue with steps, a fix with a test that fails first, a pull request
+- Was there a migration? Then look at the data before reverting
+</details>
+
+<details>
+<summary><b>"What does your continuous deployment not check?"</b></summary>
+
+- Whether people understand the screen. Whether the live settings are right. Whether the live database took the change
+- That is why there is a smoke test after a release ([3.5.1](#351-what-to-know))
+</details>
+
+**Risk**
+
+<details>
 <summary><b>"The site is down during your demo. What now?"</b></summary>
 
 - Check whether it is only starting: wait a minute
@@ -5164,15 +5455,108 @@ You defend **the delivery**: how work was reviewed, tested, released and documen
 - What we keep about a person, and why, is in `spec/data-model.md`
 </details>
 
-## 3.3 Lead Backend Developer
+<details>
+<summary><b>"The live database is gone. What do you do?"</b></summary>
 
-[Prelim: 1.3](#13-lead-backend-developer) · [Midterm: 2.3](#23-lead-backend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+- TiDB keeps one copy a day, for one day. We restore that
+- Our own weekly copy is planned and not made yet, and nobody has tried a restore. Say it as it is
+  ([BACKUP_PLAN.md](../BACKUP_PLAN.md))
+</details>
+
+<details>
+<summary><b>"What if Render stops its free plan?"</b></summary>
+
+- The API is a Docker image, so any host that runs Docker can run it. TiDB speaks MySQL's language
+- What changes: the address in vercel.json, and the settings at the new host
+</details>
+
+<details>
+<summary><b>"Who can see the secrets?"</b></summary>
+
+- Whoever can open Render's and Vercel's settings. That is the owner. They are not in Git, and not in its history
+  (Gitleaks looked)
+- If one leaks: make a new one there and restart. No code changes
+</details>
+
+**The team**
+
+<details>
+<summary><b>"What was your biggest mistake in managing this?"</b></summary>
+
+- Have a real one, and what you changed after it. Two that the repository shows: releases that were skipped when two merges came
+  close together, and the live site going online before its first own backup
+</details>
+
+<details>
+<summary><b>"How did you use AI, as a team?"</b></summary>
+
+- Open [ai-log.md](ai-log.md). Each row has what was asked, and how it was checked
+- Agents follow the same rules as people ([AGENTS.md](../../AGENTS.md)): one task, a branch, the checks, and a person merges
+</details>
+
+<details>
+<summary><b>"What would you build next, and why that?"</b></summary>
+
+- Pick from the board, and give a reason a user would understand
+- A good order: what is unsafe, what keeps someone out, what many people asked for, what is nice
+</details>
+
+[↑ Back to 3.2](#32-project-manager)
+
+### 3.2.7 Before the final
+
+- [ ] The live site works for all three roles, checked the same day.
+- [ ] The README's steps work on a computer that has never had the project.
+- [ ] Each member added their own rows to [ai-log.md](ai-log.md), and its counts are fresh.
+- [ ] The three posts and the 60–90 second video are published, with made-up student data only.
+- [ ] Every issue from the other team's testing is closed, or has a reason to stay open.
+- [ ] A copy of the live database exists and restoring it was tried once
+      ([BACKUP_PLAN.md](../BACKUP_PLAN.md)).
+
+[↑ Back to 3.2](#32-project-manager)
+
+### 3.2.8 Your files
+
+The final's documents. The others are in [1.2.8](#128-your-files) and [2.2.8](#228-your-files).
+
+<details>
+<summary>Delivery</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [BACKUP_PLAN.md](../../docs/BACKUP_PLAN.md) | Copies of the live database: how often, where, and how to restore one | The owner | A lost database is lost |
+| [ai-log.md](../../docs/defense/ai-log.md) | What AI was used for, and how each piece was checked | The panel | "Did you use AI?" has no honest answer |
+| [AI_WORKFLOW.md](../../docs/AI_WORKFLOW.md) | How we work with AI agents | Every member who uses one | Agents and people step on each other |
+| [BEHAVIOUR_CHECKLIST.md](../../docs/BEHAVIOUR_CHECKLIST.md) | Everything the app does, to try by hand | The last check before the final | "Did we break something?" is a feeling |
+| [README.md](../../docs/qa/README.md) | How a task for testers is written down | `TaskList.php`, and who writes them | Tasks the test site can't read |
+| [COVERAGE.md](../../docs/qa/COVERAGE.md) | Which feature is tested by which task | Who plans the testing | A feature nobody ever tried |
+| [dependabot.yml](../../.github/dependabot.yml) | Looks for new versions of our packages every week | GitHub | We learn of an unsafe package too late |
+| [export/](export/) | The guide as PDFs, one for each term | The team, for studying on paper | Nothing to print |
+
+</details>
+
+Deeper: [architecture.md](architecture.md), [qa.md](features/qa.md).
+
+[↑ Back to 3.2](#32-project-manager) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 3.3 Lead Backend Developer
 
 You defend **the API in production**.
 
-### What to know
+**In this section:** [3.3.1 What to know](#331-what-to-know) ·
+Walkthroughs: [3.3.2 the API starts](#332-walkthrough-1-the-api-starts),
+[3.3.3 two people save at once](#333-walkthrough-2-two-people-save-at-once),
+[3.3.4 the weekly email](#334-walkthrough-3-the-weekly-email) ·
+[3.3.5 Change this line](#335-change-this-line) · [3.3.6 Questions](#336-questions) ·
+[3.3.7 Your files](#337-your-files)
+<br>**Other terms:** [1.3 Prelim](#13-lead-backend-developer) · [2.3 Midterm](#23-lead-backend-developer)
+<br>**Your chapters:** [backend.md](backend.md), [database.md](database.md), [auth.md](features/auth.md),
+[professor.md](features/professor.md), [parent.md](features/parent.md)
 
-**What happens each time the API starts** ([start.sh](../../backend/docker/start.sh))
+### 3.3.1 What to know
+
+**What happens each time the API starts** ([start.sh](../../backend/docker/start.sh),
+[3.3.2](#332-walkthrough-1-the-api-starts))
 
 1. Checks that the secret it shares with Vercel is set. If not, it stops, and Render keeps the old version.
 2. `php artisan optimize` stores the settings and routes ready to use.
@@ -5183,7 +5567,8 @@ You defend **the API in production**.
    plan has no scheduled jobs, so this runs when the server wakes up.
 7. Starts Apache.
 
-**Settings that matter** ([render.yaml](../../render.yaml))
+**Settings that matter** ([render.yaml](../../render.yaml), explained in
+[3.2.2](#322-walkthrough-1-the-plan-for-the-server))
 
 | Setting | Why |
 | --- | --- |
@@ -5194,11 +5579,280 @@ You defend **the API in production**.
 
 **Only our own site can reach the API.** Render's address is public, so Vercel adds a secret header
 and [OnlyThroughVercel.php](../../backend/app/Http/Middleware/OnlyThroughVercel.php) refuses requests
-without it.
+without it. It compares with `hash_equals`, which takes the same time for a nearly right secret as for a
+wrong one. Then it takes the visitor's own address from Vercel, so the limits count people and not Vercel.
 
 **TiDB Cloud** speaks MySQL's language, so Laravel uses the same driver and the same migrations.
 
-### Questions
+**A whole class in one save** ([OfficialScores.php](../../backend/app/Support/OfficialScores.php) `writeAll`).
+A class of 40 with 48 tasks is 1,920 scores. One query for each took longer than the 30 seconds the host allows, and the
+save failed. Now first scores go in up to 500 at a time with one query, and it takes about 7 seconds on the test site. A
+changed score still goes alone, because each one adds a row to the history.
+
+[↑ Back to 3.3](#33-lead-backend-developer)
+
+### 3.3.2 Walkthrough 1: the API starts
+
+[start.sh](../../backend/docker/start.sh) is the last line of the [Dockerfile](../../backend/Dockerfile), so it runs on every
+release *and* every time the free server wakes up. Everything in it must be safe to run again.
+
+<!-- excerpt: backend/docker/start.sh -->
+```sh
+set -e
+
+PORT="${PORT:-10000}"
+echo "Listen ${PORT}" > /etc/apache2/ports.conf
+export PORT
+
+artisan() {
+    runuser -u www-data -- php artisan "$@"
+}
+```
+
+1. **`set -e`**: stop at the first command that fails. The rest of the script trusts that what came before worked.
+2. **`${PORT:-10000}`**: Render says which port to use. Without one, 10000.
+3. **`artisan()`** is a small function, so the lines below read like the commands you know. `runuser -u www-data` runs them
+   as the user the web server runs as, not as root. `"$@"` is "everything that was written after it".
+
+<!-- excerpt: backend/docker/start.sh -->
+```sh
+artisan app:check-hosting
+artisan optimize
+artisan migrate --force
+artisan app:seed-if-empty
+# The demo data must never stop the API from starting.
+artisan app:demo-roster || echo "The demo roster could not be added; the API starts without it."
+artisan model:prune
+artisan auth:clear-resets
+(artisan app:email-parents || echo "The weekly emails could not be sent; the next start tries again.") &
+
+exec apache2-foreground
+```
+
+4. **`app:check-hosting` first.** It fails without the secret. Then `set -e` stops everything, before the database is touched.
+5. **`optimize`** stores the settings. From here on, a changed setting needs a restart.
+6. **`migrate --force`**: in production Laravel asks "are you sure?", and nobody is there to answer. Migrations that ran
+   already are skipped.
+7. **`seed-if-empty`** looks for an account first. So it fills a new database once, and never an existing one.
+8. **`|| echo "…"`**: "or else, say this". The line counts as a success, so a mistake in the demo data can't stop the site.
+   Look which lines have it and which don't: that is a decision.
+9. **`( … ) &`** runs in the background. Fifty emails take a while, and a visitor is waiting for the site.
+10. **`exec`** puts Apache in the place of the script. So when Render says "stop", Apache hears it.
+
+**Say it in one breath:** "Check the secret, prepare Laravel, update the database, tidy up, start Apache. If something
+important fails, it stops, and the old version stays online."
+
+Facts about Laravel here: [deployment](https://laravel.com/docs/13.x/deployment),
+[running migrations](https://laravel.com/docs/13.x/migrations#running-migrations).
+
+[↑ Back to 3.3](#33-lead-backend-developer) · Drills on this code: [3.3.5](#335-change-this-line)
+
+### 3.3.3 Walkthrough 2: two people save at once
+
+Maria has the class record open on a laptop and on a tablet. She changes Ysa's 45 to a 48 on the laptop. The tablet still shows
+the 45. There she types a 46 over it, and saves.
+
+**The idea:** the page sends back *when* each score was last changed, as it knew it. If that isn't true any more, the save
+is refused. This is called optimistic locking: nobody is kept out, and a clash is noticed.
+
+[OfficialScores.php](../../backend/app/Support/OfficialScores.php) asks the question:
+
+<!-- excerpt: backend/app/Support/OfficialScores.php -->
+```php
+public static function isStale(?Score $score, ?string $updatedAt): bool
+{
+    return $score?->officialChangedAt()?->toJSON() !== $updatedAt;
+}
+```
+
+1. **`?Score`**: there may be no score yet. Then both sides are `null`, which is equal, so nothing is stale.
+2. **`?->`** is "if there is one, go on; if not, `null`".
+3. **`!==`** compares the two times as text, to the last digit.
+4. **Only the *official* score counts.** The student's private score is in the same row. If that counted, a student typing would
+   stop the professor's save, and the professor would learn that they typed.
+
+[ClassRecordController.php](../../backend/app/Http/Controllers/Professor/ClassRecordController.php) uses it, inside one
+transaction:
+
+<!-- excerpt: backend/app/Http/Controllers/Professor/ClassRecordController.php -->
+```php
+$locked = OfficialScores::lockAll(array_values(array_filter($entries, fn ($entry) => is_int($entry['taskId']))));
+foreach ($entries as $entry) {
+    $score = is_int($entry['taskId']) ? $locked->get($entry['taskId'].':'.$entry['enrolmentId']) : null;
+    if (is_int($entry['taskId']) && OfficialScores::isStale($score, $entry['updatedAt'])) {
+        $conflicts['scores'][] = OfficialScores::cell($entry['taskId'], $entry['enrolmentId'], $score);
+    }
+    $cells[] = [$entry, $score];
+}
+// …
+if (array_filter($conflicts) !== []) {
+    // Nothing has been written: the record shows each newer task, score and mark.
+    return response()->json(['message' => OfficialScores::CHANGED, 'current' => $conflicts], 409);
+}
+```
+
+5. **`lockAll`** reads all the rows with one query and locks them until the save is done. Comparing without the lock would
+   leave a moment in which someone else could still write.
+6. **`is_int($entry['taskId'])`**: a task made in this same save has no number yet, and so no score that could be old.
+7. **It looks at every score before it answers.** The professor sees all the clashes at once, not one after another.
+8. **409 with `current`**: "no, and here is what it says now". The page shows the newer scores, and Maria decides.
+9. **Nothing was written,** because the check comes before the first write.
+
+**Say it in one breath:** "Each score comes with the time it was last changed. If the database has another time, we save nothing and send
+back what is there now."
+
+Facts about Laravel here: [pessimistic locking](https://laravel.com/docs/13.x/queries#pessimistic-locking), which is
+what `lockForUpdate` does.
+
+[↑ Back to 3.3](#33-lead-backend-developer) · The lock that protects a term: [2.3.4](#234-walkthrough-3-finalizing-a-term)
+
+### 3.3.4 Walkthrough 3: the weekly email
+
+[WeeklyEmail.php](../../backend/app/Support/WeeklyEmail.php) tells a parent that there are new scores. Two questions: who may
+get it, and how does nobody get it twice?
+
+**Who:**
+
+<!-- excerpt: backend/app/Support/WeeklyEmail.php -->
+```php
+public static function due(): Builder
+{
+    return Profile::query()
+        ->where('grade_notifications', true)
+        ->where(fn (Builder $profile) => $profile->whereNull('grades_emailed_at')
+            ->orWhere('grades_emailed_at', '<=', now()->subDays(self::EVERY_DAYS)))
+        ->whereHas('user', fn (Builder $parent) => $parent
+            ->where('role', 'parent')
+            ->where('status', 'active')
+            ->whereNotNull('email_verified_at')
+            ->tap(PrivacyConsent::whereGiven(...)))
+        ->whereIn('user_id', self::linksWithNews()->select('parent_links.parent_id'))
+        ->orderBy('grades_emailed_at')
+        ->orderBy('user_id');
+}
+```
+
+1. **It reads like a sentence:** parents who want it, who had none in 7 days, whose account is open, confirmed and has
+   consent, and who have news.
+2. **The `fn` around two conditions** puts brackets around the "or". Without them it would be "wants it and never had one, *or* had one
+   long ago", and the second half would forget the first.
+3. **`whereHas('user', …)`** asks about the row in another table.
+4. **`linksWithNews()`** is a second query inside this one. It holds the *student's* yes: only scores entered after they agreed
+   count.
+5. **`orderBy('grades_emailed_at')`**: whoever waited longest comes first. At most 50 go out in a day, so the order matters.
+
+**Once:**
+
+<!-- excerpt: backend/app/Support/WeeklyEmail.php -->
+```php
+// Marked before it is sent, and only by one run, so nobody gets it twice.
+if (! self::mark($profile, $last, $now)) {
+    $failed[] = $profile->user_id;
+
+    continue;
+}
+try {
+    Mail::to($profile->user->email)->send(new WeeklyScoresMail($profile->user));
+    $sent++;
+    $failuresInARow = 0;
+} catch (Throwable $e) {
+    report($e);
+    if (self::surelyNotSent($e)) {
+        self::mark($profile, $now, $last);
+    }
+```
+
+6. **Mark first, then send.** If the server stops in between, a parent misses one email. The other way round, they would get it
+   twice. We chose the smaller mistake.
+7. **`mark($profile, $last, $now)`** changes the time only if it is still `$last`. Two servers can start together;
+   only one of them changes the row, and the other goes on to the next parent.
+8. **`report($e)`** writes the error in the log, and the loop goes on. One wrong address must not stop forty-nine others.
+9. **`surelyNotSent`**: only when we know it didn't go out is the mark taken back. "No answer" isn't "no".
+
+**What is in it:** "There are new scores", and a link to sign in. No name, no subject, no grade. Email can be read on the
+way, or by whoever holds the phone.
+
+**Say it in one breath:** "Three people agreed to this email. It is marked before it is sent, so it can be missed once but never
+come twice, and it says nothing private."
+
+Facts about Laravel here: [mail](https://laravel.com/docs/13.x/mail),
+[`whereHas`](https://laravel.com/docs/13.x/eloquent-relationships#querying-relationship-existence).
+
+[↑ Back to 3.3](#33-lead-backend-developer) · Its chapter: [parent.md](features/parent.md)
+
+### 3.3.5 Change this line
+
+Each of these was tried on 2027-01-02 on a copy of the code, and put back. Two break **no** test. Know why.
+
+<details>
+<summary><b>In start.sh, delete <code>set -e</code>. What breaks?</b></summary>
+
+- A failed migration is ignored, Apache starts, and the new code works on an old database
+- One test fails, in [CheckHostingTest.php](../../backend/tests/Feature/CheckHostingTest.php). It looks for that line
+</details>
+
+<details>
+<summary><b>In start.sh, delete <code>|| echo …</code> after the demo class. What breaks?</b></summary>
+
+- No test fails, and nothing happens today
+- On the day the demo class can't be added, the whole site stays down, because of made-up students
+</details>
+
+<details>
+<summary><b>In OnlyThroughVercel, delete the part with <code>hash_equals</code>. What breaks?</b></summary>
+
+- Anyone can call Render's address directly and say they are any visitor they like, so the limits on tries mean nothing
+- 12 tests fail. One is "refuses a request that did not come through Vercel"
+</details>
+
+<details>
+<summary><b>Make <code>isStale</code> always answer false. What breaks?</b></summary>
+
+- The last one to save wins, in silence. A correction from the other tab is gone
+- 12 tests fail. One is "saves nothing when a task or a score was saved elsewhere, and answers both as they are now"
+</details>
+
+<details>
+<summary><b>In <code>writeAll</code>, send every score through <code>write()</code>. What breaks?</b></summary>
+
+- The result is the same, and much slower: one query for each score
+- One test fails: "takes at most 100 queries …". It counts queries, because nobody would notice in a small class
+</details>
+
+<details>
+<summary><b>In <code>write</code>, don't make the <code>ScoreChange</code>. What breaks?</b></summary>
+
+- A score changes and nobody can say when, from what, or why
+- 14 tests fail. One is "records each change to a saved score"
+</details>
+
+<details>
+<summary><b>In <code>due</code>, delete <code>where('grade_notifications', true)</code>. What breaks?</b></summary>
+
+- Parents who pressed "Stop these emails" still get them
+- Two tests fail. One is "works without signing in, twice too"
+</details>
+
+<details>
+<summary><b>In <code>linksWithNews</code>, delete <code>whereNotNull('…weekly_email_agreed_at')</code>. What breaks?</b></summary>
+
+- Nothing, and no test fails. A few lines below, the score's time must be later than the student's yes, and in SQL no time is
+  later than NULL
+- We keep the line because it says what we mean. Delete the other one, and a test fails at once
+</details>
+
+<details>
+<summary><b>In <code>parentOf</code>, don't check the signature. What breaks?</b></summary>
+
+- The link in the email is a number and a signature. Anyone could write another number and stop another parent's emails
+- Three tests fail, all "refuses a key that isn't right, and changes nobody"
+</details>
+
+[↑ Back to 3.3](#33-lead-backend-developer)
+
+### 3.3.6 Questions
+
+**Hosting**
 
 <details>
 <summary><b>"Why Docker?"</b></summary>
@@ -5208,11 +5862,25 @@ without it.
 </details>
 
 <details>
+<summary><b>"Why does the Dockerfile copy composer.json before the rest of the code?"</b></summary>
+
+- Docker keeps each finished step. If only our code changed, the packages don't have to be installed again
+- Copy everything first, and every small change installs everything
+</details>
+
+<details>
 <summary><b>"A migration fails in production. What happens?"</b></summary>
 
 - `set -e` stops the script, so Apache never starts and the health check fails
 - Render keeps the old version running. But a migration that got halfway may have changed a table,
   so check the database before trying again
+</details>
+
+<details>
+<summary><b>"Two servers start at the same moment. Do they both migrate?"</b></summary>
+
+- On our plan there is one. During a release, the old one is running and only the new one starts
+- With more servers we'd add Laravel's `--isolated`, which lets only one of them migrate
 </details>
 
 <details>
@@ -5226,7 +5894,24 @@ without it.
 <summary><b>"How do you read an error on the live site, with debug off?"</b></summary>
 
 - The visitor sees only "Server Error". The full error is in Render's log
+- Nobody is told by itself. That is still missing ([3.7](#37-still-missing))
 </details>
+
+<details>
+<summary><b>"Is the way to the database encrypted?"</b></summary>
+
+- Yes, TLS. `MYSQL_ATTR_SSL_CA` in render.yaml names the file that proves it is really TiDB
+</details>
+
+<details>
+<summary><b>"Your server sleeps. Who deletes the old data then?"</b></summary>
+
+- The start script. A server that sleeps has no clock, so the daily jobs run when it wakes
+- If nobody visits for a month, nothing is deleted for a month. On a paid plan Laravel's scheduler does it, and it is already
+  written in [console.php](../../backend/routes/console.php)
+</details>
+
+**Saving**
 
 <details>
 <summary><b>"Two professors save the same score at once. Who wins?"</b></summary>
@@ -5247,19 +5932,99 @@ without it.
 - A changed score still goes one at a time, because each one adds a row to the history
 </details>
 
-## 3.4 Lead Frontend Developer
+<details>
+<summary><b>"Show me the API doesn't trust the imported file."</b></summary>
 
-[Prelim: 1.4](#14-lead-frontend-developer) · [Midterm: 2.4](#24-lead-frontend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+- The API never sees the file. The browser reads it, and the scores arrive like typed ones
+- So each passes the same checks: the professor's class, the maximum, the term still open
+</details>
+
+**Emails**
+
+<details>
+<summary><b>"Your demo students have made-up addresses. Where do their emails go?"</b></summary>
+
+- [TestInbox.php](../../backend/app/Support/TestInbox.php) looks at each email as it leaves. One for a demo account goes to one real inbox
+  of ours, or nowhere
+- No feature has to think of it, and no stranger gets our tests
+</details>
+
+<details>
+<summary><b>"The email service is down. What happens?"</b></summary>
+
+- For a code or a link: the person is told at once that it couldn't be sent
+- For the weekly email: after three failures in a row it stops, and the next start tries again
+</details>
+
+[↑ Back to 3.3](#33-lead-backend-developer)
+
+### 3.3.7 Your files
+
+The files of the final. The others are in [1.3.7](#137-your-files) and [2.3.7](#237-your-files).
+
+<details>
+<summary>Hosting</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [render.yaml](../../render.yaml) | The API's plan for Render: where, which settings, when it deploys. [3.2.2](#322-walkthrough-1-the-plan-for-the-server) | Render, when it makes or updates the service | Someone sets it all up by hand, and nobody can check it |
+| [render.qa.yaml](../../render.qa.yaml) | The same for the test site, with its own database | Render, for the test site | Testers work on real accounts |
+| [Dockerfile](../../backend/Dockerfile) | How the image is built: PHP 8.6, Apache, our packages | Render builds it on each deploy | The API has nothing to run in |
+| [start.sh](../../backend/docker/start.sh) | What runs at every start. [3.3.2](#332-walkthrough-1-the-api-starts) | The image's start command | No migrations, and no Apache |
+| [apache.conf](../../backend/docker/apache.conf) | Apache: serve `public/`, send other paths to Laravel, hide versions | The Dockerfile | Every address but `/` is a 404 |
+| [php.ini](../../backend/docker/php.ini) | PHP: requests up to 6 MB, no file uploads, no version shown | The Dockerfile | PHP's own limits decide, with its own messages |
+| [console.php](../../backend/routes/console.php) | Our own commands, such as `app:check-hosting` and `app:email-parents`, and the daily clean-up | `php artisan`, `start.sh` | The start script fails at its first line |
+| [services.php](../../backend/config/services.php) | Settings of other services: Vercel's secret, Resend's key | `config('services.…')` | The API can't know Vercel's secret |
+| [.gitignore](../../backend/bootstrap/cache/.gitignore) | Keeps the folder in Git, without what Laravel writes in it | Git | `artisan optimize` has nowhere to write |
+
+</details>
+
+<details>
+<summary>Emails</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [WeeklyEmail.php](../../backend/app/Support/WeeklyEmail.php) | Who gets the weekly email, and sends it. [3.3.4](#334-walkthrough-3-the-weekly-email) | StopWeeklyEmailRequest, WeeklyScoresMail, console | Parents hear nothing, or too much |
+| [WeeklyScoresMail.php](../../backend/app/Mail/WeeklyScoresMail.php), [weekly-scores.blade.php](../../backend/resources/views/mail/weekly-scores.blade.php), [weekly-scores-text.blade.php](../../backend/resources/views/mail/weekly-scores-text.blade.php) | The weekly email's words: there are new scores, nothing more | WeeklyEmail | It has nothing to send |
+| [WeeklyEmailController.php](../../backend/app/Http/Controllers/Parent/WeeklyEmailController.php) | "Stop these emails", without signing in | api.php | The link in the email does nothing |
+| [StopWeeklyEmailRequest.php](../../backend/app/Http/Requests/ParentLink/StopWeeklyEmailRequest.php) | Checks the key in that link | WeeklyEmailController | Anyone could stop anyone's emails |
+| [EmailCodeMail.php](../../backend/app/Mail/EmailCodeMail.php), [email-code.blade.php](../../backend/resources/views/mail/email-code.blade.php), [email-code-text.blade.php](../../backend/resources/views/mail/email-code-text.blade.php) | The code that confirms an email | EmailCode | No email can be confirmed |
+| [ParentConsentMail.php](../../backend/app/Mail/ParentConsentMail.php), [parent-consent.blade.php](../../backend/resources/views/mail/parent-consent.blade.php), [parent-consent-text.blade.php](../../backend/resources/views/mail/parent-consent-text.blade.php) | Asks a parent to agree. It names nobody | ParentConsent | A student under 18 can't start |
+| [PasswordResetMail.php](../../backend/app/Mail/PasswordResetMail.php), [password-reset.blade.php](../../backend/resources/views/mail/password-reset.blade.php), [password-reset-text.blade.php](../../backend/resources/views/mail/password-reset-text.blade.php) | The link that sets a new password | PasswordReset | A forgotten password is a lost account |
+| [PasswordChangedMail.php](../../backend/app/Mail/PasswordChangedMail.php), [password-changed.blade.php](../../backend/resources/views/mail/password-changed.blade.php), [password-changed-text.blade.php](../../backend/resources/views/mail/password-changed-text.blade.php) | Says that the password changed | PasswordReset | The owner doesn't notice a stranger's change |
+| [layout.blade.php](../../backend/resources/views/mail/layout.blade.php) | The frame around every email | The emails' views | Each email repeats it |
+| [SendNow.php](../../backend/app/Support/SendNow.php) | Sends an email someone is waiting for, and tells them when it fails | EmailCode, ParentConsent | "Check your email", and nothing was sent |
+| [TestInbox.php](../../backend/app/Support/TestInbox.php) | Emails to demo accounts go to one real inbox, or nowhere | AppServiceProvider | Emails go to addresses that don't exist, or to a stranger's |
+| [mail.php](../../backend/config/mail.php) | How emails are sent, and from which address | Laravel's `Mail` | Nothing can be sent |
+
+</details>
+
+Deeper: [backend.md](backend.md), [database.md](database.md), [parent.md](features/parent.md).
+
+[↑ Back to 3.3](#33-lead-backend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 3.4 Lead Frontend Developer
 
 You defend **the app in production** and its polish.
 
-### What to know
+**In this section:** [3.4.1 What to know](#341-what-to-know) ·
+Walkthroughs: [3.4.2 a page that comes later](#342-walkthrough-1-a-page-that-comes-later),
+[3.4.3 an Excel file is read](#343-walkthrough-2-an-excel-file-is-read),
+[3.4.4 two views](#344-walkthrough-3-two-views-of-one-app) ·
+[3.4.5 Change this line](#345-change-this-line) · [3.4.6 Questions](#346-questions) ·
+[3.4.7 Your files](#347-your-files)
+<br>**Other terms:** [1.4 Prelim](#14-lead-frontend-developer) · [2.4 Midterm](#24-lead-frontend-developer)
+<br>**Your chapters:** [class-files.md](features/class-files.md), [student-extras.md](features/student-extras.md),
+[grade-rules.md](features/grade-rules.md), [history.md](features/history.md), and every other one you own
 
-- **What the build makes.** `npm run build` turns the source into a few small files in `dist/`. There
+### 3.4.1 What to know
+
+- **What the build makes.** `npm run build` turns the source into small files in `dist/`. There
   is no Node server: Vercel only hands out files.
-- **Each page is its own file,** loaded when needed. A check in CI fails if the first load grows past
-  its limit ([LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md)).
-- **[vercel.json](../../frontend/vercel.json)** does four jobs:
+- **Each page is its own file,** loaded when needed ([3.4.2](#342-walkthrough-1-a-page-that-comes-later)). A check in CI
+  fails if the first load grows past its limit ([LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md)).
+- **[vercel.json](../../frontend/vercel.json)** does four jobs ([3.2.3](#323-walkthrough-2-the-front-door) reads it line
+  by line):
   1. deploys only `main`
   2. sends `/api` and `/sanctum` to Render, and tells Vercel not to keep copies of the answers
   3. sends every other address to `index.html`, so a reload on `/student/subject` works
@@ -5268,7 +6033,305 @@ You defend **the app in production** and its polish.
   script from elsewhere doesn't run.
 - **HTTPS** comes from Vercel, with the certificate renewed by itself.
 
-### Questions
+**Excel files** ([class-files.md](features/class-files.md))
+
+- A professor can bring the class record they already have, make a rule from it, and download ours.
+- **The file never leaves the browser.** The API gets only what the professor saves.
+- **Any layout.** We look at how the sheet is built, not for certain words
+  ([3.4.3](#343-walkthrough-2-an-excel-file-is-read)). What we aren't sure of, we ask.
+- **The download has formulas,** not only numbers. Change a score in Excel, and the grade follows.
+
+**Simple view** ([student-extras.md](features/student-extras.md)): a second set of screens for a student who wants one grade
+and one next step. Same addresses, same data, same maths ([3.4.4](#344-walkthrough-3-two-views-of-one-app)).
+
+[↑ Back to 3.4](#34-lead-frontend-developer)
+
+### 3.4.2 Walkthrough 1: a page that comes later
+
+In [App.jsx](../../frontend/src/app/App.jsx) no page is imported in the normal way:
+
+<!-- excerpt: frontend/src/app/App.jsx -->
+```jsx
+const SubjectDetail = lazy(() =>
+    import("@/pages/student/SubjectDetail").then((m) => ({ default: m.SubjectDetail })),
+);
+```
+
+1. **`import("…")`** with brackets is a function. It fetches a file *when it is called*, and gives a promise. The build sees
+   it and puts the page in a file of its own.
+2. **`lazy(…)`** makes a component of that. React calls the function the first time it has to draw it.
+3. **`.then((m) => ({ default: … }))`**: `lazy` wants a default export, and our rule is named exports. This line
+   translates.
+
+**While it is on its way,** and when it never arrives:
+
+<!-- excerpt: frontend/src/app/App.jsx -->
+```jsx
+<RouteChangeFocus />
+<SignOutGate>
+    <Suspense fallback={<PageLoading />}>
+        <Outlet />
+    </Suspense>
+</SignOutGate>
+```
+
+4. **`<Outlet />`** is the place where the router puts the page of this address.
+5. **`<Suspense fallback>`**: if something inside isn't ready yet, draw this instead. `PageLoading` is the grey
+   shape of a page.
+6. **If the file can't be fetched,** `lazy` throws while drawing, and Suspense doesn't catch that. This one does,
+   [ErrorBoundary.jsx](../../frontend/src/components/ErrorBoundary.jsx):
+
+<!-- excerpt: frontend/src/components/ErrorBoundary.jsx -->
+```jsx
+export class ErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false };
+    }
+
+    static getDerivedStateFromError() {
+        return { hasError: true };
+    }
+
+    componentDidCatch(error, info) {
+        console.error("CompUGrade: a screen failed to render.", error, info.componentStack);
+    }
+
+    render() {
+        return this.state.hasError ? <ErrorScreen /> : this.props.children;
+    }
+}
+```
+
+7. **A class.** It is the only one in the app. React can catch a drawing error only with these two methods, and hooks have
+   nothing like them.
+8. **`getDerivedStateFromError`** runs when anything below throws. What it returns becomes the state.
+9. **`render`**: normally the children, which is the whole app. After an error, a page with "Reload".
+10. **When does this happen in real life?** After a release. Someone has the old app open and clicks on a page whose old
+    file is gone. Reload brings the new app, and everything fits again.
+
+**Say it in one breath:** "Each page is a file that is fetched on the first visit. Until it is there, grey shapes. If it
+never comes, a page that says Reload."
+
+Library facts here: [`lazy`](https://react.dev/reference/react/lazy),
+[error boundaries](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary).
+
+[↑ Back to 3.4](#34-lead-frontend-developer) · Drills on this code: [3.4.5](#345-change-this-line)
+
+### 3.4.3 Walkthrough 2: an Excel file is read
+
+The professor picks a file. [openFile.js](../../frontend/src/features/class-file/lib/openFile.js) is the door:
+
+<!-- excerpt: frontend/src/features/class-file/lib/openFile.js -->
+```js
+export async function openFile(file) {
+    if (file.size > MAX_FILE_BYTES) throw new FileProblem("big");
+    return readWorkbook(new Uint8Array(await file.arrayBuffer()));
+}
+```
+
+1. **`file`** is what the browser gives for a chosen file. We get its contents, and never its place on the disk.
+2. **`file.arrayBuffer()`** reads it into memory as bytes. There is no `axios` here: nothing is sent.
+
+**An `.xlsx` is a zip.** Rename one and look: it has XML files inside. So
+[zip.js](../../frontend/src/lib/spreadsheet/zip.js) unpacks it, and doesn't trust it:
+
+<!-- excerpt: frontend/src/lib/spreadsheet/zip.js -->
+```js
+let unpacked = 0;
+function count(size) {
+    unpacked += size;
+    if (unpacked > maxBytes) throw new FileProblem("big");
+}
+```
+
+3. **A zip bomb** is a small file that unpacks to gigabytes. This counts what really comes out, piece by piece, and stops at
+   50 MB. It doesn't believe the size the file claims.
+
+**Which rows are students?** Headings differ: "Name", "Learners' Names", or nothing.
+[repeatedRows.js](../../frontend/src/lib/spreadsheet/repeatedRows.js) looks at the formulas instead:
+
+| Cell | Formula | Described as |
+| --- | --- | --- |
+| F7 | `=B7/B$3` | `B[0]/B3` |
+| F8 | `=B8/B$3` | `B[0]/B3` |
+| F20 | `=AVERAGE(F7:F18)` | not about its own row |
+
+<!-- excerpt: frontend/src/lib/spreadsheet/repeatedRows.js -->
+```js
+if (!isElsewhere && Number(row) === ownRow) {
+    isForItsRow = true;
+    return `${column}[0]`;
+}
+return `${column}${row}`;
+```
+
+4. **A cell on the formula's own row** becomes `B[0]`: "column B, this row". So rows 7 and 8 say the same.
+5. **Any other cell** keeps its place, such as `B3`, where the highest score is.
+
+<!-- excerpt: frontend/src/lib/spreadsheet/repeatedRows.js -->
+```js
+const id = `${column}|${description}`;
+if (!groups.has(id)) groups.set(id, []);
+groups.get(id).push(row);
+```
+
+6. **A `Map`** collects the rows by column and description. Forty rows with the same formula in column F: those are the
+   students, whatever the heading says.
+7. **Without any formula,** [findStudents.js](../../frontend/src/lib/spreadsheet/findStudents.js) looks for the longest list of
+   names instead. And if two columns could be it, it says that it isn't sure, and the professor is asked.
+
+**Say it in one breath:** "The browser unpacks the file with a limit, reads it as text, and finds the students as the rows
+that repeat the same formulas. Nothing in the file is run, and nothing is uploaded."
+
+Library facts here: [`File`](https://developer.mozilla.org/en-US/docs/Web/API/File),
+[`DecompressionStream`](https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream).
+
+[↑ Back to 3.4](#34-lead-frontend-developer) · The whole way, to saved scores:
+[class-files.md §3](features/class-files.md#3-trace-from-a-file-to-saved-scores) · Its test:
+[3.5.3](#353-walkthrough-2-files-nobody-has-seen)
+
+### 3.4.4 Walkthrough 3: two views of one app
+
+A student can choose Simple view. The whole switch is [StudentView.jsx](../../frontend/src/app/StudentView.jsx):
+
+<!-- excerpt: frontend/src/app/StudentView.jsx -->
+```jsx
+export function StudentView({ standard, simple }) {
+    return useSimpleView() ? simple : standard;
+}
+```
+
+1. **`standard` and `simple` are pages,** given as props in App.jsx. Making an element doesn't draw it, so only the chosen one is
+   fetched and drawn.
+2. **Same address for both.** A link from a friend opens in your own view.
+
+Simple view shows *one* grade where Standard shows two. Which one? [simpleView.js](../../frontend/src/lib/simpleView.js):
+
+<!-- excerpt: frontend/src/lib/simpleView.js -->
+```js
+export function getShownGrade(enrolment, termKey = null) {
+    const { rule } = enrolment;
+    const isEntering = showsExpected(enrolment, termKey);
+    if (!isEntering || hasTeachersScore(enrolment, termKey)) {
+        const official = termKey
+            ? calculateOfficialGrade(enrolment, termKey, rule)
+            : calculateOfficialFinalGrade(enrolment, rule);
+        if (official !== null) return { grade: official, source: "teacher" };
+    }
+    if (isEntering) {
+        const mine = termKey
+            ? calculateUnofficialGrade(enrolment, termKey, rule)
+            : calculateUnofficialFinalGrade(enrolment, rule);
+        if (mine !== null) return { grade: mine, source: "mine" };
+    }
+    return { grade: null, source: null };
+}
+```
+
+3. **The teacher's grade first,** as soon as there is one teacher's score.
+4. **`hasTeachersScore`** looks unnecessary. It isn't: a rule can count empty tasks as 0. Then the official grade is 0 before
+   anyone marked anything, and a student would be told that they are failing.
+5. **Otherwise my own,** and only while scores are still being entered. A released term never shows a private grade.
+6. **`source`** goes along, because the screen must say whose grade this is.
+7. **`calculateOfficialGrade`** is the same function Standard uses ([1.4.5](#145-walkthrough-4-the-grade)). This file chooses a
+   grade and never works one out.
+
+**Say it in one breath:** "One component chooses the screen, one function chooses the grade, and the maths is shared. So the
+two views can't disagree about the teacher's grade."
+
+Library facts here: [conditional rendering](https://react.dev/learn/conditional-rendering).
+
+[↑ Back to 3.4](#34-lead-frontend-developer) · Its chapter: [student-extras.md](features/student-extras.md)
+
+### 3.4.5 Change this line
+
+Each of these was tried on 2027-01-02 on a copy of the code, and put back.
+
+<details>
+<summary><b>In App.jsx, import SubjectDetail without <code>lazy()</code>. What breaks?</b></summary>
+
+- Nothing on the screen, and every test passes
+- The first page downloads 916 kB instead of 642, because the chart library comes along. The size check in CI allows 680 and goes
+  red
+</details>
+
+<details>
+<summary><b>In ErrorBoundary, always return <code>this.props.children</code>. What breaks?</b></summary>
+
+- An error in one component leaves a white page, with no way out
+- Three tests fail. One is "shows the message and the two ways out instead of a blank page"
+</details>
+
+<details>
+<summary><b>In zip.js, delete the line that compares with <code>maxBytes</code>. What breaks?</b></summary>
+
+- A file made to do harm fills the memory, and the tab dies
+- One test fails: "stops unpacking a small file that swells"
+</details>
+
+<details>
+<summary><b>In xml.js, skip a <code>&lt;!DOCTYPE</code> instead of refusing it. What breaks?</b></summary>
+
+- A DOCTYPE can define words that stand for other words, ten times each, again and again. Our reader doesn't use them,
+  so refusing is a second lock
+- One test fails: "refuses a file that defines its own entities"
+</details>
+
+<details>
+<summary><b>In repeatedRows, find nothing. What breaks?</b></summary>
+
+- Less than you think: the list of names is found as well
+- One test fails: "finds the Master's layout, with a student whose name is missing". The formulas are there, the name isn't
+</details>
+
+<details>
+<summary><b>Match a close name by itself. What breaks?</b></summary>
+
+- "Dela Cruz, Ana" gets the scores of "Dela Cruz, Anna". It looks helpful until it is wrong, and then nobody notices
+- 11 tests fail. One is "a close name is suggested, never matched by itself"
+</details>
+
+<details>
+<summary><b>In gradeFormulas, don't round to 9 decimals. What breaks?</b></summary>
+
+- A computer can work out 74.99999999999999 where 75 is right. In Excel the student would fail, and in the app pass
+- One test fails: "don't fail a grade that computers work out a hair under the passing one"
+</details>
+
+<details>
+<summary><b>In gradeFormulas, leave out <code>ISNUMBER</code>. What breaks?</b></summary>
+
+- An empty score counts as 0 in Excel, and not in the app
+- 14 tests fail. They compare each formula's result with the app's grade
+</details>
+
+<details>
+<summary><b>In writeWorkbook, don't ask <code>isFormulaText</code>. What breaks?</b></summary>
+
+- A name such as `=1+1` turns into a formula when someone edits its cell in Excel. With a worse formula, that is an attack
+- Four tests fail. One is "keeps =1+1 a text, also once its cell is edited"
+</details>
+
+<details>
+<summary><b>In StudentView, always return <code>standard</code>. What breaks?</b></summary>
+
+- The choice in Settings does nothing
+- Three tests fail. One is "shows the view the student chose, and changes at once"
+</details>
+
+<details>
+<summary><b>In <code>getShownGrade</code>, forget <code>hasTeachersScore</code>. What breaks?</b></summary>
+
+- On the first day of class, a student reads "0%, needs help"
+- One test fails: "has no teacher's grade before the teacher's first score, with empty tasks as zero"
+</details>
+
+[↑ Back to 3.4](#34-lead-frontend-developer)
+
+### 3.4.6 Questions
+
+**The live app**
 
 <details>
 <summary><b>"Reloading /student/dashboard on a static host should be a 404. Why isn't it?"</b></summary>
@@ -5298,15 +6361,266 @@ You defend **the app in production** and its polish.
 - An old page and a new API must still understand each other for a while
 </details>
 
-## 3.5 Lead Test Developer
+<details>
+<summary><b>"Why do your files have names like index-WVxxk26n.js?"</b></summary>
 
-[Prelim: 1.5](#15-lead-test-developer) · [Midterm: 2.5](#25-lead-test-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+- The letters come from the contents. Change the file, and the name changes
+- So a browser may keep a file for a very long time, and still gets the new one after a release
+</details>
+
+<details>
+<summary><b>"Your policy allows 'unsafe-inline' for styles. Isn't that unsafe?"</b></summary>
+
+- It is weaker. React and our components set some styles directly on elements, and the policy would stop those
+- Scripts are the dangerous ones, and for them it isn't allowed
+</details>
+
+**Excel**
+
+<details>
+<summary><b>"Why didn't you use a library for Excel?"</b></summary>
+
+- Nothing new to download or keep safe, and we need the *formulas*, not only the numbers
+- The cost: the code for the format is ours to look after. Say that too
+</details>
+
+<details>
+<summary><b>"Do you run the formulas in the file? With eval?"</b></summary>
+
+- We work them out, and never run them. [parseFormula.js](../../frontend/src/lib/spreadsheet/parseFormula.js) makes a tree, and
+  [formulas.js](../../frontend/src/lib/spreadsheet/formulas.js) walks through it with our own list of functions
+- A function that isn't in the list stops it, and the professor is asked
+</details>
+
+<details>
+<summary><b>"How can a program find the weights in someone's sheet?"</b></summary>
+
+- It tries. Give every task full marks, take them away from one, work out the file's own formulas, and see how far the
+  grade drops
+- Then 500 made-up students are graded both ways, and the professor sees how many agree
+</details>
+
+<details>
+<summary><b>"The import finds two students with the same name. What happens?"</b></summary>
+
+- The professor is asked, and sees the email of each. Nothing is chosen in advance
+- Nothing is in the class until they have answered every question and pressed Save
+</details>
+
+**Simple view and the rest**
+
+<details>
+<summary><b>"Why a second set of screens and not one that is simple?"</b></summary>
+
+- A college student plans with weights and a sandbox. A younger one needs one number and one next step
+- The screens are two, and everything under them is one
+</details>
+
+<details>
+<summary><b>"You have only one theme. How hard would a dark one be?"</b></summary>
+
+- All colours are tokens in [index.css](../../frontend/src/index.css), so it is a second set of values there
+- The work is in checking the contrast of each pair, and the charts
+</details>
+
+<details>
+<summary><b>"Which part of the front end would you rewrite?"</b></summary>
+
+- Have your own. An honest one: [ClassRecord.jsx](../../frontend/src/features/professor/components/ClassRecord.jsx) is
+  very long, and does the keyboard, the edits and the saving in one file
+</details>
+
+[↑ Back to 3.4](#34-lead-frontend-developer)
+
+### 3.4.7 Your files
+
+The files of the final. The others are in [1.4.8](#148-your-files) and [2.4.7](#247-your-files).
+
+<details>
+<summary>The build and the small pages</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [vercel.json](../../frontend/vercel.json) | What Vercel does with each address. [3.2.3](#323-walkthrough-2-the-front-door) | Vercel | No API, and every reload is a 404 |
+| [vite.config.js](../../frontend/vite.config.js) | The development server's proxy, how the build is split, and the tests' setup | `npm run dev`, `build` and `test` | `/api` leads nowhere on your computer |
+| [package.json](../../frontend/package.json) | The packages and the commands | npm | Nothing can be installed |
+| [StudentView.jsx](../../frontend/src/app/StudentView.jsx) | One address, two screens: Standard or Simple. [3.4.4](#344-walkthrough-3-two-views-of-one-app) | App | Simple view never shows |
+| [useSimpleView.js](../../frontend/src/hooks/useSimpleView.js) | Is Simple view on? | AddTaskForm, AskAboutScoreDialog, InvitationCard and 6 more | Each screen asks in its own way |
+| [StandardGoal.jsx](../../frontend/src/app/StandardGoal.jsx) | `/student/goal` in Standard, which has no such page: to My Subjects | App | A link to My Goal ends at "Not found" |
+| [SimpleMenu.jsx](../../frontend/src/components/layout/SimpleMenu.jsx) | The menu in Simple view: Home, My Subjects, My Goal | Sidebar | Simple view keeps the long menu |
+| [simpleView.js](../../frontend/src/lib/simpleView.js) | Which one grade to show, and the one next step | GoalClosed, GoalQuestion, NextStep and 8 more | Two grades on a screen made to show one |
+| [SimpleHome.jsx](../../frontend/src/pages/student/simple/SimpleHome.jsx) | Home: one next step and the subjects | App | The first page of Simple view |
+| [SimpleSubjects.jsx](../../frontend/src/pages/student/simple/SimpleSubjects.jsx) | My Subjects as cards | App | No list of subjects |
+| [SimpleSubjectDetail.jsx](../../frontend/src/pages/student/simple/SimpleSubjectDetail.jsx) | One subject: the grade, my scores, More | App | No scores can be typed |
+| [SimpleGoalPick.jsx](../../frontend/src/pages/student/simple/SimpleGoalPick.jsx), [SimpleGoal.jsx](../../frontend/src/pages/student/simple/SimpleGoal.jsx) | My Goal: pick a subject, then a grade, then the answer | App | The student has no way to plan |
+| [Help.jsx](../../frontend/src/pages/Help.jsx) | The Help page, with a search | App | Questions have no answer in the app |
+| [SimpleHelp.jsx](../../frontend/src/pages/SimpleHelp.jsx) | The short Help page of Simple view | App | The long one shows |
+| [questions.js](../../frontend/src/features/help/questions.js) | Every question and answer, for each role | Help, SimpleHelp | Help is empty |
+| [HelpQuestion.jsx](../../frontend/src/features/help/components/HelpQuestion.jsx) | One question that opens | Help, SimpleHelp | Two pages build it twice |
+| [Changelog.jsx](../../frontend/src/pages/Changelog.jsx) | "What's new", open to everyone | App | Nobody sees what changed |
+| [releases.js](../../frontend/src/features/changelog/releases.js) | The versions and their changes, in plain words | Changelog | An empty page |
+| [ReleaseCard.jsx](../../frontend/src/features/changelog/components/ReleaseCard.jsx) | One version on that page | Changelog | Nothing is drawn |
+
+</details>
+
+<details>
+<summary>Simple view's cards</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [simpleText.js](../../frontend/src/features/simple-view/lib/simpleText.js) | Simple view's sentences | GoalAnswer, NextStepCard, SimpleCourseGrade and 5 more | Screens word the same thing differently |
+| [NextStepCard.jsx](../../frontend/src/features/simple-view/components/NextStepCard.jsx) | Home's one next step, with one button | SimpleHome | Home says nothing to do |
+| [SimpleSubjectCard.jsx](../../frontend/src/features/simple-view/components/SimpleSubjectCard.jsx) | A subject as a card | SimpleHome, SimpleSubjects | The list is empty |
+| [SimpleSubjectsLoading.jsx](../../frontend/src/features/simple-view/components/SimpleSubjectsLoading.jsx) | Its grey shape while loading | SimpleGoalPick, SimpleHome, SimpleSubjects | The page jumps |
+| [SimpleAddSubject.jsx](../../frontend/src/features/simple-view/components/SimpleAddSubject.jsx) | Add a subject: the class code first | SimpleSubjects | No subject can be added |
+| [SimpleAddByHand.jsx](../../frontend/src/features/simple-view/components/SimpleAddByHand.jsx) | "I don't have a code": a short form | SimpleAddSubject | A student whose teacher isn't here is stuck |
+| [SimpleGrade.jsx](../../frontend/src/features/simple-view/components/SimpleGrade.jsx) | The grade as one ring, with its status in words | SimpleSubjectDetail | No grade |
+| [SimpleCourseGrade.jsx](../../frontend/src/features/simple-view/components/SimpleCourseGrade.jsx) | The course's grade once a term is released | SimpleSubjectDetail | Only terms have a grade |
+| [SimpleGradeReview.jsx](../../frontend/src/features/simple-view/components/SimpleGradeReview.jsx) | A released term: what to check, or the final grade | SimpleSubjectDetail | A student can't check their grade |
+| [SimpleScores.jsx](../../frontend/src/features/simple-view/components/SimpleScores.jsx) | "My scores", by criterion | SimpleSubjectDetail | No tasks |
+| [SimpleScoreRow.jsx](../../frontend/src/features/simple-view/components/SimpleScoreRow.jsx) | One task: the teacher's score with a lock, or a box | SimpleScores | No score can be typed |
+| [SimpleMore.jsx](../../frontend/src/features/simple-view/components/SimpleMore.jsx) | What is folded away: own tasks, attendance, changes | SimpleSubjectDetail | Simple view loses features |
+| [AskTeacher.jsx](../../frontend/src/features/simple-view/components/AskTeacher.jsx) | "Ask my teacher" about a score | SimpleGradeReview, SimpleScores | No questions in Simple view |
+| [NeedsRule.jsx](../../frontend/src/features/simple-view/components/NeedsRule.jsx) | A subject whose grading rule is gone | SimpleGoal, SimpleSubjectDetail | A broken page |
+| [GoalQuestion.jsx](../../frontend/src/features/simple-view/components/GoalQuestion.jsx) | "What grade do you want?" | SimpleGoal | My Goal has no start |
+| [GoalAnswer.jsx](../../frontend/src/features/simple-view/components/GoalAnswer.jsx) | What the goal needs, in one sentence | SimpleGoal | My Goal has no answer |
+| [GoalClosed.jsx](../../frontend/src/features/simple-view/components/GoalClosed.jsx) | My Goal for a released term | SimpleGoal | It plans for scores that are in |
+| [GoalNotSaved.jsx](../../frontend/src/features/simple-view/components/GoalNotSaved.jsx) | The goal wasn't saved, with Try again | GoalAnswer, SimpleGoal | The student thinks it was |
+
+</details>
+
+<details>
+<summary>Reading an Excel file</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [openFile.js](../../frontend/src/features/class-file/lib/openFile.js) | Opens the chosen file in the browser. [3.4.3](#343-walkthrough-2-an-excel-file-is-read) | readRuleFile, useClassImport | No file can be read |
+| [zip.js](../../frontend/src/lib/spreadsheet/zip.js) | Opens a zip, which is what an .xlsx is, with a limit on what comes out | readWorkbook | A small file could fill the memory |
+| [xml.js](../../frontend/src/lib/spreadsheet/xml.js) | Reads the XML inside it | readWorkbook | The sheets stay unread |
+| [readWorkbook.js](../../frontend/src/lib/spreadsheet/readWorkbook.js) | The sheets, cells and formulas, as text and numbers | openFile | There is nothing to search |
+| [fileProblem.js](../../frontend/src/lib/spreadsheet/fileProblem.js) | Why a file can't be read, in words | RuleFileDialog, openFile, readWorkbook and 3 more | "Something went wrong" |
+| [viewSheet.js](../../frontend/src/lib/spreadsheet/viewSheet.js) | What each cell says, also in merged cells | SheetGrid, findClassRecord, sheetQuestions | Merged headings are lost |
+| [findClassRecord.js](../../frontend/src/lib/spreadsheet/findClassRecord.js) | Finds the class record in a sheet, whatever its layout | readRecords, readRules, ruleFromFile and 1 more | Only one layout could be read |
+| [findStudents.js](../../frontend/src/lib/spreadsheet/findStudents.js) | Which columns are names, which rows are students | findClassRecord | No students |
+| [repeatedRows.js](../../frontend/src/lib/spreadsheet/repeatedRows.js) | Rows that repeat the same formulas | findClassRecord | A sheet with a missing name is read wrong |
+| [findHeadings.js](../../frontend/src/lib/spreadsheet/findHeadings.js) | The names of tasks, and the groups above them | findClassRecord | Tasks without names |
+| [findGrade.js](../../frontend/src/lib/spreadsheet/findGrade.js) | Which formula is the grade, and what it rests on | findClassRecord, gradeSteps, readRecords | No weights can be found |
+| [labels.js](../../frontend/src/lib/spreadsheet/labels.js) | The words class records use, such as "No. of items" | findClassRecord, findGrade, findHeadings and 2 more | Less certain, but it still works |
+| [cells.js](../../frontend/src/lib/spreadsheet/cells.js) | A1 and 1:1, back and forth | SheetGrid, SheetItems, checkGrades and 21 more | Every file does it itself |
+| [formulas.js](../../frontend/src/lib/spreadsheet/formulas.js) | The calculator for the file's formulas | findGrade, gradeSteps, readRules and 2 more | A rule can't be worked out |
+| [parseFormula.js](../../frontend/src/lib/spreadsheet/parseFormula.js) | A formula's text as a tree | findGrade, formulas, gradeSteps and 1 more | The calculator can't read |
+| [formulaTokens.js](../../frontend/src/lib/spreadsheet/formulaTokens.js) | A formula's text in pieces | parseFormula, readWorkbook, repeatedRows | No tree |
+| [formulaFunctions.js](../../frontend/src/lib/spreadsheet/formulaFunctions.js) | SUM, AVERAGE, IF and the others it knows | formulas | Only + and - work |
+| [formulaValues.js](../../frontend/src/lib/spreadsheet/formulaValues.js) | What a cell can hold, and how values compare | findGrade, formulaFunctions, formulas and 4 more | "10" and 10 are different |
+| [criterionNames.js](../../frontend/src/lib/criterionNames.js) | "Quizzes" and "Quiz" are the same | conflicts, matchGroups, readRules | A new criterion for each spelling |
+| [SpreadsheetField.jsx](../../frontend/src/features/class-file/components/SpreadsheetField.jsx) | Where the professor chooses the file | ImportDialog, RuleFileDialog | No file |
+| [FileContents.jsx](../../frontend/src/features/class-file/components/FileContents.jsx) | What was found, sheet by sheet | RuleFileDialog | The professor can't check it |
+| [describeUnsure.js](../../frontend/src/features/class-file/lib/describeUnsure.js) | What the app isn't sure of, in words | FileContents, ImportSheets | It would guess in silence |
+| [SheetMapDialog.jsx](../../frontend/src/features/class-file/components/SheetMapDialog.jsx) | "Show where things are": the professor points | ImportDialog, RuleFileDialog | An odd layout can't be used at all |
+| [SheetGrid.jsx](../../frontend/src/features/class-file/components/SheetGrid.jsx) | The sheet on screen, to point at | SheetMapDialog | Nothing to point at |
+| [SheetItems.jsx](../../frontend/src/features/class-file/components/SheetItems.jsx) | The highest scores, when the file doesn't say | SheetMapDialog | Tasks without a maximum |
+| [useSheetQuestions.js](../../frontend/src/features/class-file/hooks/useSheetQuestions.js) | Its questions, one at a time | SheetMapDialog | All questions at once |
+| [sheetQuestions.js](../../frontend/src/features/class-file/lib/sheetQuestions.js) | What each question asks and marks | SheetMapDialog, readRuleFile, sheetColumns and 2 more | The dialog has no questions |
+| [sheetColumns.js](../../frontend/src/features/class-file/lib/sheetColumns.js) | Column widths and the cells in view | SheetGrid | A big sheet is slow |
+
+</details>
+
+<details>
+<summary>A rule from a file</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [RuleFileButton.jsx](../../frontend/src/features/grade-rules/components/RuleFileButton.jsx) | "Make a rule from a file" | GradeRules | The feature can't be found |
+| [RuleFileDialog.jsx](../../frontend/src/features/grade-rules/components/RuleFileDialog.jsx) | Choose the file, check it, open the editor | RuleFileButton | The button does nothing |
+| [RuleChoices.jsx](../../frontend/src/features/grade-rules/components/RuleChoices.jsx) | Which sheet counts, when they are graded differently | RuleChoiceDialog, RuleFileDialog | The app would pick one |
+| [SameRuleNote.jsx](../../frontend/src/features/grade-rules/components/SameRuleNote.jsx) | "You already have this rule" | RuleChoiceDialog, RuleFileDialog | Copies of the same rule |
+| [RuleFileNote.jsx](../../frontend/src/features/grade-rules/components/RuleFileNote.jsx) | On the new rule: where it came from, and if it gives the same grades | RuleDetailPage | The professor can't judge it |
+| [readRuleFile.js](../../frontend/src/features/grade-rules/lib/readRuleFile.js) | Loads all of this only when asked for | RuleFileDialog, useRuleFromImport | Everyone downloads it |
+| [readRules.js](../../frontend/src/features/grade-rules/lib/readRules.js) | The rules in a whole file | readRuleFile | Only one sheet |
+| [ruleFromFile.js](../../frontend/src/features/grade-rules/lib/ruleFromFile.js) | One rule from one class record, checked with made-up students | readRules | No rule |
+| [criteriaFromFile.js](../../frontend/src/features/grade-rules/lib/criteriaFromFile.js) | What each task is worth, by trying scores in the formulas | ruleFromFile | No weights |
+| [gradeSteps.js](../../frontend/src/features/grade-rules/lib/gradeSteps.js) | Rounding, tables and scales the file uses | ruleFromFile | The grades differ a little |
+| [ruleFileStart.js](../../frontend/src/features/grade-rules/lib/ruleFileStart.js) | What the editor starts from | readRuleFile | An empty editor |
+
+</details>
+
+<details>
+<summary>Import into a class</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [RecordImportQuestion.jsx](../../frontend/src/features/professor/components/RecordImportQuestion.jsx) | Save or discard what was typed, before an import | ClassRecord | Typed scores mix with imported ones |
+| [useRecordImport.js](../../frontend/src/features/professor/hooks/useRecordImport.js) | Opens the import, and loads its code only then | ClassRecord | Every professor downloads it |
+| [ImportDialog.jsx](../../frontend/src/features/professor/import/components/ImportDialog.jsx) | The import, step by step | useRecordImport | No import |
+| [useClassImport.js](../../frontend/src/features/professor/import/hooks/useClassImport.js) | The file, what was found, the choices so far | ImportDialog | Each step forgets the one before |
+| [readRecords.js](../../frontend/src/features/professor/import/lib/readRecords.js) | The class records in the file | useClassImport | Nothing to match |
+| [matchFile.js](../../frontend/src/features/professor/import/lib/matchFile.js) | The file beside the class: everything that fits or not | useClassImport | Nothing is matched |
+| [matchTerms.js](../../frontend/src/features/professor/import/lib/matchTerms.js) | Which sheet is which term | ImportSheets, matchFile | Midterm scores in the prelim |
+| [matchGroups.js](../../frontend/src/features/professor/import/lib/matchGroups.js) | Which group of tasks is which criterion | matchTasks | A quiz counts as an exam |
+| [matchTasks.js](../../frontend/src/features/professor/import/lib/matchTasks.js) | Which column is which task | conflictChoices, describeMatch, matchFile | Every import makes new tasks |
+| [matchStudents.js](../../frontend/src/features/professor/import/lib/matchStudents.js) | Which row is which student | matchFile | No scores can go in |
+| [closeNames.js](../../frontend/src/features/professor/import/lib/closeNames.js) | Names that are almost the same, only to suggest | matchStudents | The professor searches by hand |
+| [matchAttendance.js](../../frontend/src/features/professor/import/lib/matchAttendance.js) | Dates and marks beside the class's | conflictChoices, matchFile | No attendance |
+| [readMark.js](../../frontend/src/features/professor/import/lib/readMark.js) | What "P", "L" or "1" means | matchAttendance, matchFile | Marks can't be read |
+| [readScore.js](../../frontend/src/features/professor/import/lib/readScore.js) | A cell as a score, or not one | matchFile | "absent" becomes a score |
+| [conflicts.js](../../frontend/src/features/professor/import/lib/conflicts.js) | The conflicts, one after another | ConflictStep, ImportDialog, ImportReview and 1 more | The professor meets them all at once |
+| [conflictChoices.js](../../frontend/src/features/professor/import/lib/conflictChoices.js) | The choices of one conflict, in words | ConflictChoices, ConflictStep | A question without answers |
+| [scoreFacts.js](../../frontend/src/features/professor/import/lib/scoreFacts.js) | What to know before choosing a score: when, why, and the grade each gives | ImportDialog | A blind choice |
+| [checkGrades.js](../../frontend/src/features/professor/import/lib/checkGrades.js) | The file's grades beside ours | useClassImport | A wrong rule is noticed too late |
+| [buildImport.js](../../frontend/src/features/professor/import/lib/buildImport.js) | The result, as if it had been typed | ImportDialog, scoreFacts, useClassImport | Nothing reaches the class record |
+| [pendingImport.js](../../frontend/src/features/professor/import/lib/pendingImport.js) | Keeps the import while a rule is made | ClassRecord, RuleDetailPage, useRecordImport | Start again |
+| [useRuleFromImport.js](../../frontend/src/features/professor/import/hooks/useRuleFromImport.js) | Makes the class's rule from the same file | ImportDialog | Two separate jobs |
+| [describeMatch.js](../../frontend/src/features/professor/import/lib/describeMatch.js), [describeAttendance.js](../../frontend/src/features/professor/import/lib/describeAttendance.js), [joinCounts.js](../../frontend/src/features/professor/import/lib/joinCounts.js) | What was found, in words: "3 new, 8 renamed" | The import's first screen | Numbers without meaning |
+| [ImportCheck.jsx](../../frontend/src/features/professor/import/components/ImportCheck.jsx), [CheckSection.jsx](../../frontend/src/features/professor/import/components/CheckSection.jsx), [ImportSheets.jsx](../../frontend/src/features/professor/import/components/ImportSheets.jsx), [ImportTasks.jsx](../../frontend/src/features/professor/import/components/ImportTasks.jsx), [ImportAttendance.jsx](../../frontend/src/features/professor/import/components/ImportAttendance.jsx), [GradeCheck.jsx](../../frontend/src/features/professor/import/components/GradeCheck.jsx) | The first screen: everything found, before anything changes | ImportDialog | The professor signs blindly |
+| [ConflictStep.jsx](../../frontend/src/features/professor/import/components/ConflictStep.jsx), [ConflictChoices.jsx](../../frontend/src/features/professor/import/components/ConflictChoices.jsx) | One conflict, with nothing chosen in advance | ImportDialog | Conflicts can't be settled |
+| [ImportReview.jsx](../../frontend/src/features/professor/import/components/ImportReview.jsx) | The last screen: what was chosen, still to change | ImportDialog | No second look |
+| [ImportFooter.jsx](../../frontend/src/features/professor/import/components/ImportFooter.jsx) | The buttons, always in view | ConflictStep, ImportDialog | They scroll away |
+| [RuleOffer.jsx](../../frontend/src/features/professor/import/components/RuleOffer.jsx), [RuleChoiceDialog.jsx](../../frontend/src/features/professor/import/components/RuleChoiceDialog.jsx), [ImportRuleQuestion.jsx](../../frontend/src/features/professor/import/components/ImportRuleQuestion.jsx) | Making a rule in the middle of an import | ImportDialog, ImportTasks | Tasks without a place stop the import |
+
+</details>
+
+<details>
+<summary>Download as Excel</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [DownloadDialog.jsx](../../frontend/src/features/professor/export/components/DownloadDialog.jsx) | "Download as Excel": which sheets | ClassRecord | No download |
+| [makeRecordFile.js](../../frontend/src/features/professor/export/lib/makeRecordFile.js) | Makes the file, loaded only when asked for | DownloadDialog | The dialog has no file to give |
+| [buildRecordWorkbook.js](../../frontend/src/features/professor/export/lib/buildRecordWorkbook.js) | The sheets: each term, the Summary, the tables | makeRecordFile | An empty file |
+| [termSheet.js](../../frontend/src/features/professor/export/lib/termSheet.js) | A term's sheet, as the class record shows it | buildRecordWorkbook | No scores in the file |
+| [summarySheet.js](../../frontend/src/features/professor/export/lib/summarySheet.js) | Each term's grade and the final one | buildRecordWorkbook | No final grade |
+| [gradeTables.js](../../frontend/src/features/professor/export/lib/gradeTables.js) | The rule's tables, for the formulas to look in | buildRecordWorkbook | Scales don't work |
+| [gradeFormulas.js](../../frontend/src/features/professor/export/lib/gradeFormulas.js) | The grades as Excel formulas, equal to ours | summarySheet, termSheet | Dead numbers that don't follow a change |
+| [makeSheet.js](../../frontend/src/features/professor/export/lib/makeSheet.js) | A sheet, one cell at a time | gradeTables, summarySheet, termSheet | Three files do it themselves |
+| [writeWorkbook.js](../../frontend/src/lib/spreadsheet/writeWorkbook.js) | Writes the .xlsx | makeRecordFile | No file |
+| [writeZip.js](../../frontend/src/lib/spreadsheet/writeZip.js) | Packs it as a zip | writeWorkbook | Excel can't open it |
+| [cellText.js](../../frontend/src/lib/cellText.js) | Is this text a formula for Excel? | gradesCsv, record, writeWorkbook | A name such as `=1+1` runs as a formula |
+
+</details>
+
+Deeper: [class-files.md](features/class-files.md), [student-extras.md](features/student-extras.md),
+[LOAD_PERFORMANCE.md](../LOAD_PERFORMANCE.md).
+
+[↑ Back to 3.4](#34-lead-frontend-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 3.5 Lead Test Developer
 
 You defend **the automatic safety net** and the final checks.
 
-### What to know
+**In this section:** [3.5.1 What to know](#351-what-to-know) ·
+Walkthroughs: [3.5.2 a whole app for the tests](#352-walkthrough-1-a-whole-app-for-the-tests),
+[3.5.3 files nobody has seen](#353-walkthrough-2-files-nobody-has-seen),
+[3.5.4 the test site's tools](#354-walkthrough-3-the-test-sites-tools-stay-out) ·
+[3.5.5 Change this line](#355-change-this-line) · [3.5.6 Questions](#356-questions) ·
+[3.5.7 Your files](#357-your-files)
+<br>**Other terms:** [1.5 Prelim](#15-lead-test-developer) · [2.5 Midterm](#25-lead-test-developer)
+<br>**Your chapters:** [testing.md](testing.md), [qa.md](features/qa.md), and as second [backend.md](backend.md) and
+[class-files.md](features/class-files.md)
 
-**What runs on every pull request** ([ci.yml](../../.github/workflows/ci.yml))
+### 3.5.1 What to know
+
+**What runs on every pull request** ([ci.yml](../../.github/workflows/ci.yml), read line by line in
+[3.2.4](#324-walkthrough-3-the-checks-on-github))
 
 | Job | Runs | Stops |
 | --- | --- | --- |
@@ -5334,20 +6648,261 @@ You defend **the automatic safety net** and the final checks.
 **Regression** means something that worked has stopped. After each fix, run the whole set and not
 only the new test. The full list by hand is [BEHAVIOUR_CHECKLIST.md](../BEHAVIOUR_CHECKLIST.md).
 
-### Questions
+[↑ Back to 3.5](#35-lead-test-developer)
+
+### 3.5.2 Walkthrough 1: a whole app for the tests
+
+The browser tests need a built app, an API and a database with known data. And they must never touch ours.
+[playwright.config.js](../../frontend/playwright.config.js) starts all of it:
+
+<!-- excerpt: frontend/playwright.config.js -->
+```js
+webServer: [
+    {
+        command: "node e2e/startApi.js",
+        url: `http://127.0.0.1:${API_PORT}/up`,
+        reuseExistingServer: false,
+        timeout: 120_000,
+    },
+    {
+        command: "npm run build && node e2e/startApp.js",
+        url: `http://localhost:${APP_PORT}`,
+        reuseExistingServer: false,
+        timeout: 120_000,
+    },
+],
+```
+
+1. **`command` and `url`**: run this, and wait until that address answers. Only then do the tests begin.
+2. **`/up`** is the same health check Render uses.
+3. **`reuseExistingServer: false`**: if something already runs there, stop. It could be your own API, with your own data.
+4. **`npm run build`**: the tests use the built app, as visitors do, and not the development version.
+
+**Which database?** [ownApi.js](../../frontend/e2e/ownApi.js) says it once, for the API and for every command:
+
+<!-- excerpt: frontend/e2e/ownApi.js -->
+```js
+export const API_ENV = {
+    DB_CONNECTION: "sqlite",
+    DB_DATABASE: DATABASE,
+    DB_URL: "",
+    SANCTUM_STATEFUL_DOMAINS: `localhost:${APP_PORT}`,
+    // …
+    APP_CONFIG_CACHE: "bootstrap/cache/e2e-config.php",
+};
+```
+
+5. **These win over `.env`.** A real environment variable is stronger than the file, so `.env` may keep pointing at MySQL.
+
+**And it checks before it deletes.** From [startApi.js](../../frontend/e2e/startApi.js):
+
+<!-- excerpt: frontend/e2e/startApi.js -->
+```js
+const [driver, name] = JSON.parse(answer.trim().split(/\r?\n/).at(-1));
+if (driver !== "sqlite" || name !== DATABASE) {
+    throw new Error(
+        `Nothing was run: the API uses ${driver} ${name}, not the tests' own database.`,
+    );
+}
+artisan("migrate:fresh", "--seed", "--force");
+```
+
+6. **`answer`** comes from Laravel itself: "which database are you using right now?" It doesn't trust the settings above; it asks.
+7. **`migrate:fresh` drops every table.** That is why the question comes first. One wrong setting would empty your own database.
+
+**One more line of the config:** `workers: 1`. The tests run one after another, because the API allows each user 60 requests a
+minute, also in a test.
+
+**Say it in one breath:** "Playwright builds the app, starts an API on its own port with its own database, makes sure it is the
+right one, fills it with the demo data, and then opens a browser."
+
+Library facts here: Playwright's [web server](https://playwright.dev/docs/test-webserver).
+
+[↑ Back to 3.5](#35-lead-test-developer) · A test that uses it: [1.5.4](#154-walkthrough-3-a-browser-test)
+
+### 3.5.3 Walkthrough 2: files nobody has seen
+
+Professors' files all look different. We had two real layouts. How do you test the ones you have never seen? You let the
+computer make them up: [findClassRecord.layouts.test.js](../../frontend/src/lib/spreadsheet/findClassRecord.layouts.test.js).
+
+<!-- excerpt: frontend/src/lib/spreadsheet/findClassRecord.layouts.test.js -->
+```js
+const results = Array.from({ length: LAYOUTS }, (_, index) => {
+    const { sheets, truth, options } = makeRandomClassRecord(index + 1);
+    const workbook = makeWorkbook(sheets);
+    const found = findClassRecord(workbook, workbook.sheets[0]);
+    const unsure = new Set(found.parts.flatMap((part) => part.unsure));
+    const mistakes = findMistakes(found, truth, options);
+    return { seed: index + 1, options, found, unsure, mistakes };
+});
+```
+
+1. **`makeRandomClassRecord(index + 1)`** makes a sheet: names in one column or two, the highest scores above, below or
+   missing, merged headings or not. 200 of them.
+2. **`truth`** comes with it: where the names, tasks and grades really are. Whoever made the sheet knows.
+3. **`findClassRecord`** is the real code. It gets the sheet, and not the truth.
+4. **`findMistakes`** compares the two.
+
+<!-- excerpt: frontend/src/lib/spreadsheet/findClassRecord.layouts.test.js -->
+```js
+it("reads none wrong without saying so", () => {
+    const silent = results.filter(
+        ({ found, mistakes, unsure }) =>
+            found.parts.length > 0 && mistakes.some(([kind]) => !unsure.has(kind)),
+    );
+    expect(silent.map(({ seed, mistakes, options }) => ({ seed, mistakes, options }))).toEqual(
+        [],
+    );
+});
+```
+
+5. **Read the name of the test again.** It doesn't say "reads all of them right". It may be wrong, if it *says* that it isn't
+   sure, because then the professor is asked. Wrong in silence is what must never happen.
+6. **`toEqual([])`** and not `toHaveLength(0)`: when it fails, the message shows which seeds, what was wrong, and how the sheet
+   was built.
+
+**"Random" and still the same every time,** from [randomClassRecord.js](../../frontend/src/test/randomClassRecord.js):
+
+<!-- excerpt: frontend/src/test/randomClassRecord.js -->
+```js
+export function makeRandom(seed) {
+    let state = seed * 7919 + 17;
+    const next = () => {
+        state = (state * 1103515245 + 12345) % 2147483648;
+        return state / 2147483648;
+    };
+```
+
+7. **A seed** is a starting number. The same seed gives the same "random" numbers, so layout 57 is the same on every
+   computer and every day. With `Math.random()`, a failure could never be repeated.
+
+**Say it in one breath:** "The computer makes 200 class records and knows the right answer for each. Our code reads them. It may
+ask, but it may not be wrong in silence."
+
+[↑ Back to 3.5](#35-lead-test-developer) · The code it tests: [3.4.3](#343-walkthrough-2-an-excel-file-is-read)
+
+### 3.5.4 Walkthrough 3: the test site's tools stay out
+
+The test site has a panel and commands that change data. The live site is built from the same code. What keeps them out?
+
+**The guard,** [EnsureQaTester.php](../../backend/app/Http/Middleware/EnsureQaTester.php):
+
+<!-- excerpt: backend/app/Http/Middleware/EnsureQaTester.php -->
+```php
+public function handle(Request $request, Closure $next): Response
+{
+    if (! QaSite::enabled() || $request->user()?->qa_tester_id === null) {
+        abort(404);
+    }
+
+    return $next($request);
+}
+```
+
+1. **`QaSite::enabled()`** is one line in [QaSite.php](../../backend/app/Support/Qa/QaSite.php): not when `APP_ENV` is
+   `production`. Commands and seeders ask the same function.
+2. **404, not 403:** on the live site these addresses don't exist, as far as anyone can tell.
+
+**Its test,** in [QaTaskApiTest.php](../../backend/tests/Feature/Qa/QaTaskApiTest.php):
+
+<!-- excerpt: backend/tests/Feature/Qa/QaTaskApiTest.php -->
+```php
+it('answers 404 to every QA route in production, even for a tester', function (string $method, string $path) {
+    app()->detectEnvironment(fn () => 'production');
+    // In production the test request would also need a CSRF token; this checks the QA guard.
+    $this->withoutMiddleware(PreventRequestForgery::class);
+
+    $this->actingAs($this->student)->json($method, $path, ['feedback' => 'x', 'reason' => 'x'])->assertNotFound();
+
+    expect(QaAssignment::count())->toBe(0);
+})->with([
+```
+
+3. **`detectEnvironment`** tells Laravel, for this test only, that it is in production. That is how a situation you may never
+   try for real is tested.
+4. **`withoutMiddleware(…)`** switches off *one other* check. Without this, the request would fail for the wrong reason, and the
+   test would pass and prove nothing.
+5. **"even for a tester"**: `$this->student` is a tester's account. The strongest case is tried.
+6. **`count())->toBe(0)`**: it answered 404, *and* it did nothing.
+7. **The list after `with`** has all six addresses, so a new one must be added by hand.
+
+**In the browser as well:** the panel's code is in the build only when `VITE_QA_PANEL` is `true`, and only
+[the test site's vercel.json](../../qa-site/vercel.json) sets it.
+
+**Say it in one breath:** "One function says whether testing tools may run here. In production the addresses answer 404, and a test
+pretends to be in production to prove it."
+
+[↑ Back to 3.5](#35-lead-test-developer) · Its chapter: [qa.md](features/qa.md)
+
+### 3.5.5 Change this line
+
+All but the last were tried on 2027-01-02 on a copy of the code, and put back.
+
+<details>
+<summary><b>In the layout test, change 200 layouts to 1,000. What happens?</b></summary>
+
+- It still passes, and takes longer. We tried it once to be surer, and keep 200 so the tests stay quick
+</details>
+
+<details>
+<summary><b>In findStudents, always say "I'm sure". Which test notices?</b></summary>
+
+- One: "finds no class record in names beside a small table, or in a price list"
+- The 200 layouts don't: where they have that doubt, the reading is right anyway. A random test finds only what its
+  generator can make
+</details>
+
+<details>
+<summary><b>Let QA run in production. Which test notices?</b></summary>
+
+- 12 tests, in six files: the routes, each command and the seeder. Each asks in its own way
+</details>
+
+<details>
+<summary><b>Send the expected result to the panel. Which test notices?</b></summary>
+
+- Two. One is "never sends the expected result". A tester who knows the answer sees what they expect to see
+</details>
+
+<details>
+<summary><b>The download writes an empty score as 0. Which test notices?</b></summary>
+
+- 14 tests in [buildRecordWorkbook.test.js](../../frontend/src/features/professor/export/lib/buildRecordWorkbook.test.js). We can't
+  start Excel in CI, so [recalculate.js](../../frontend/src/test/recalculate.js) works out each formula and compares it with the
+  app's grade
+</details>
+
+<details>
+<summary><b>The weekly email forgets its limit of 50 a day. Which test notices?</b></summary>
+
+- One: "sends 50 in a day at most, those waiting longest first"
+- A person testing by hand would need 51 parents
+</details>
+
+<details>
+<summary><b>A page gets four times as big. Which test notices?</b></summary>
+
+- None of the tests. The size check after the build does, when the first page needs it
+- A page that loads by itself may grow to 500 kB before anything goes red
+</details>
+
+<details>
+<summary><b>In playwright.config.js, change <code>workers: 1</code> to 4. What happens? (We didn't run this one.)</b></summary>
+
+- Four browsers share the same few accounts, and the API allows 60 requests a minute for each user
+- Expect tests that get a 429, now and then. Those are the worst kind
+</details>
+
+[↑ Back to 3.5](#35-lead-test-developer)
+
+### 3.5.6 Questions
+
+**The automatic checks**
 
 <details>
 <summary><b>"Show me a check that stopped a bad change."</b></summary>
 
 - On GitHub, open Actions and find a red run on a pull request. Say what failed and what fixed it
-</details>
-
-<details>
-<summary><b>"Write me a test for this endpoint."</b></summary>
-
-- Arrange: `Enrolment::factory()->create()`. Act: `actingAs($student)->getJson(...)`. Assert:
-  `assertOk()` and the fields
-- Then the unhappy one: another student gets `assertNotFound()`. Practise both on paper
 </details>
 
 <details>
@@ -5361,15 +6916,157 @@ only the new test. The full list by hand is [BEHAVIOUR_CHECKLIST.md](../BEHAVIOU
 </details>
 
 <details>
+<summary><b>"Your config says retries: 1 in CI. Isn't that hiding such a test?"</b></summary>
+
+- It can. A test that passes the second time is marked "flaky" in the report, so it is still to be seen
+- On our computers it is 0, so we meet the problem ourselves
+</details>
+
+<details>
 <summary><b>"Why not test everything with Playwright?"</b></summary>
 
 - It is slow, and when it fails it doesn't say which part broke
 - Many small tests, fewer API tests, and a few browser tests for the main journeys
 </details>
 
+<details>
+<summary><b>"A browser test fails in CI and not on your computer. How do you find out why?"</b></summary>
+
+- The run keeps the report for 7 days (the last step of the job). Download it and open the trace: every click, with a picture and
+  the requests
+- Then the usual suspects: a slower computer, another time zone, an empty database
+</details>
+
+<details>
+<summary><b>"How much of the code do your tests cover?"</b></summary>
+
+- We don't measure a percentage. A line can run in a test that checks nothing
+- We break lines instead and see who notices. The ones nobody noticed are written down, in "Change this line"
+</details>
+
+**Write one now**
+
+<details>
+<summary><b>"Write me a test for this endpoint."</b></summary>
+
+- Arrange: `Enrolment::factory()->create()`. Act: `actingAs($student)->getJson(...)`. Assert:
+  `assertOk()` and the fields
+- Then the unhappy one: another student gets `assertNotFound()`. Practise both on paper
+</details>
+
+<details>
+<summary><b>"Write me one for this component."</b></summary>
+
+- `renderAs…` or `render(<X />)`, then `screen.getByRole("button", { name: "Save" })`, click it, and
+  `expect(await screen.findByText("Saved"))`
+- Find things by role and name. If you can't, the component has an accessibility problem
+</details>
+
+<details>
+<summary><b>"Here is a bug. What is the first thing you do?"</b></summary>
+
+- Repeat it. Then write a test that fails because of it
+- Fix the code until the test passes. Now it can't come back without someone knowing
+</details>
+
+**People**
+
+<details>
+<summary><b>"What can your testers find that your tests can't?"</b></summary>
+
+- That nobody sees the button, or reads the word as we meant it
+- So their tasks never name a button. The panel shows the steps only when they ask, and remembers that they did
+</details>
+
+<details>
+<summary><b>"A tester breaks their data halfway. What then?"</b></summary>
+
+- `php artisan qa:reset <tester> --from=QA-12` gives them the data as it must be when that task starts
+  ([Checkpoints.php](../../backend/app/Support/Qa/Checkpoints.php))
+</details>
+
+<details>
+<summary><b>"Another team reports 20 problems the day before the final. What do you fix?"</b></summary>
+
+- First: wrong grades, lost data, someone sees what they shouldn't. Then: someone can't go on
+- The rest gets an issue and a date. A risky fix on the last day is worse than a known small bug
+</details>
+
+[↑ Back to 3.5](#35-lead-test-developer)
+
+### 3.5.7 Your files
+
+The files of the final. The others are in [1.5.7](#157-your-files) and [2.5.7](#257-your-files).
+
+<details>
+<summary>The tests of the final</summary>
+
+| File | What it checks | Without it |
+| --- | --- | --- |
+| [CheckHostingTest.php](../../backend/tests/Feature/CheckHostingTest.php) | The API refuses to start without the secret, and checks that first. It reads `start.sh` itself | Anyone could reach the API past Vercel |
+| [WeeklyEmailTest.php](../../backend/tests/Feature/Api/WeeklyEmailTest.php) | Who gets the email, how often, and what it must not say | A grade in an email, or an email without a yes |
+| [TestInboxTest.php](../../backend/tests/Feature/TestInboxTest.php) | Emails of demo accounts go to one inbox | Real people get demo emails |
+| [SeedIfEmptyTest.php](../../backend/tests/Feature/SeedIfEmptyTest.php) | The first data goes in once, and only into an empty database | A restart could double the data |
+| [DemoRosterTest.php](../../backend/tests/Feature/DemoRosterTest.php) | The demo class, and that it can't stop the start | A demo mistake takes the site down |
+| [QaTaskApiTest.php](../../backend/tests/Feature/Qa/QaTaskApiTest.php) | The panel's requests, and 404 in production | Testing tools on the live site |
+| [QaCommandsTest.php](../../backend/tests/Feature/Qa/QaCommandsTest.php), [QaResetTest.php](../../backend/tests/Feature/Qa/QaResetTest.php), [QaRosterTest.php](../../backend/tests/Feature/Qa/QaRosterTest.php), [QaSeederTest.php](../../backend/tests/Feature/Qa/QaSeederTest.php), [QaAccountsTest.php](../../backend/tests/Feature/Qa/QaAccountsTest.php), [TaskListTest.php](../../backend/tests/Feature/Qa/TaskListTest.php) | The test site's commands, its data and its task list | A tester's data is wrong, and so is their report |
+| [findClassRecord.layouts.test.js](../../frontend/src/lib/spreadsheet/findClassRecord.layouts.test.js) | 200 random layouts: read right, or said to be unsure | A new layout is read wrong in silence |
+| [readWorkbook.test.js](../../frontend/src/lib/spreadsheet/readWorkbook.test.js) | Real, locked, old, broken and dangerous files | A bad file freezes the page |
+| [buildRecordWorkbook.test.js](../../frontend/src/features/professor/export/lib/buildRecordWorkbook.test.js) | The formulas we write give the app's own grades | The file and the app disagree |
+| [thereAndBack.test.js](../../frontend/src/features/professor/export/lib/thereAndBack.test.js) | Download, then import: nothing may change | A round trip loses a score |
+| [StudentView.test.jsx](../../frontend/src/app/StudentView.test.jsx) | The two views change at once | A reload would be needed |
+
+</details>
+
+<details>
+<summary>The test site</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [QaSite.php](../../backend/app/Support/Qa/QaSite.php) | QA runs only where it is allowed: never in production. [3.5.4](#354-walkthrough-3-the-test-sites-tools-stay-out) | Checkpoints, EmailConfirmation, EnsureQaTester and 7 more | Testing tools on real accounts |
+| [EnsureQaTester.php](../../backend/app/Http/Middleware/EnsureQaTester.php) | 404 for everyone who isn't a tester | api.php | Anyone finds the panel's addresses |
+| [QaTaskController.php](../../backend/app/Http/Controllers/QaTaskController.php) | The panel's requests | api.php | The panel has no tasks |
+| [FinishQaTaskRequest.php](../../backend/app/Http/Requests/Qa/FinishQaTaskRequest.php) | Done and Skip need the tester's words | QaTaskController | Answers without a reason |
+| [QaProgress.php](../../backend/app/Support/Qa/QaProgress.php) | One task at a time, in order | QaTaskController, console | Two tasks open at once |
+| [TaskList.php](../../backend/app/Support/Qa/TaskList.php) | Reads the list in TASKS.md, and refuses a badly written task | console.php | A mistake in the list reaches testers |
+| [TaskLoader.php](../../backend/app/Support/Qa/TaskLoader.php) | Puts the list in the database | console.php | The panel is empty |
+| [Checkpoints.php](../../backend/app/Support/Qa/Checkpoints.php) | A tester's data as it must be when a task starts | TaskList, console | A tester who breaks something is stuck |
+| [QaRoster.php](../../backend/app/Support/Qa/QaRoster.php) | 40 made-up students for a tester's class | Checkpoints, console | A full class can't be tested |
+| [QaSeeder.php](../../backend/database/seeders/QaSeeder.php) | The testers' names, from the `QA_TESTERS` setting. They make their own accounts | `db:seed --class=QaSeeder`, by hand | The panel knows no tester |
+| [QaTester.php](../../backend/app/Models/QaTester.php), [QaTask.php](../../backend/app/Models/QaTask.php), [QaAssignment.php](../../backend/app/Models/QaAssignment.php) | A tester, a task, and how it went | QaProgress and the controller | Nothing is remembered |
+| [qa.php](../../backend/config/qa.php) | Who the testers are, from `.env` | QaSite | Nobody is a tester |
+| [QaTaskPanel.jsx](../../frontend/src/features/qa/components/QaTaskPanel.jsx) | The panel in the header, in the test site's build only | Header | Testers don't know what to do |
+| [qa.js](../../frontend/src/services/qa.js) | The panel's calls | QaTaskPanel | The panel can't ask |
+| [vercel.json](../../qa-site/vercel.json), [README.md](../../qa-site/README.md) | The test site's own front end | Vercel, for the test site | Testers use the live site |
+
+</details>
+
+<details>
+<summary>Scripts and helpers</summary>
+
+| File | What it does | Used by | Without it |
+| --- | --- | --- | --- |
+| [check-bundle-size.mjs](../../frontend/scripts/check-bundle-size.mjs) | Fails when the first page grows past 680 kB | CI, after the build | The app gets slower bit by bit |
+| [class-record-speed.mjs](../../frontend/scripts/class-record-speed.mjs) | How fast the class record answers a key | By hand, before and after a change | "It feels slower" can't be proved |
+| [measure-record-save.mjs](../../frontend/scripts/measure-record-save.mjs) | How long saving a whole class takes on a site | By hand | The same for saving |
+| [screenshots.mjs](../../frontend/scripts/screenshots.mjs) | A picture of every screen at four sizes | `npm run screenshots` | Each screen is checked by hand |
+| [randomClassRecord.js](../../frontend/src/test/randomClassRecord.js) | Class records in layouts nobody made. [3.5.3](#353-walkthrough-2-files-nobody-has-seen) | The layout tests | Only the layouts we know are tested |
+| [workbook.js](../../frontend/src/test/workbook.js), [spreadsheetFile.js](../../frontend/src/test/spreadsheetFile.js), [zip.js](../../frontend/src/test/zip.js), [readTestFile.js](../../frontend/src/test/readTestFile.js) | Small Excel files, made inside a test | The tests of reading files | A real file for every case |
+| [classRecordFiles.js](../../frontend/src/test/classRecordFiles.js), [importFiles.js](../../frontend/src/test/importFiles.js), [importClass.js](../../frontend/src/test/importClass.js), [exportClass.js](../../frontend/src/test/exportClass.js) | Made-up classes and their sheets | The import's and export's tests | Each test builds its own |
+| [recalculate.js](../../frontend/src/test/recalculate.js) | What Excel would show, without Excel | buildRecordWorkbook.test.js | Nobody checks the formulas we write |
+| [college.xlsx](../../frontend/src/test/files/college.xlsx), [masters.xlsx](../../frontend/src/test/files/masters.xlsx), [google-sheets.xlsx](../../frontend/src/test/files/google-sheets.xlsx), [codes.xlsx](../../frontend/src/test/files/codes.xlsx) | Real files, saved by Excel and Google Sheets, with made-up students | The tests of reading files | We'd test only files we wrote ourselves |
+| [locked.xlsx](../../frontend/src/test/files/locked.xlsx), [old.xls](../../frontend/src/test/files/old.xls) | Files that must be refused: one with a password, one from before 2007 | readWorkbook.test.js | Nobody sees what a wrong file does |
+
+</details>
+
+Deeper: [testing.md](testing.md), [qa.md](features/qa.md), [class-files.md](features/class-files.md).
+
+[↑ Back to 3.5](#35-lead-test-developer) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
 ## 3.6 Demo script
 
-[Prelim: 1.6](#16-demo-script) · [Midterm: 2.6](#26-demo-script) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+**Use it with:** [3.1.2 Where it runs](#312-where-it-runs) · [3.7 Still missing](#37-still-missing)
+<br>**Other terms:** [1.6 Prelim](#16-demo-script) · [2.6 Midterm](#26-demo-script)
 
 On `https://grade-compute.vercel.app`. Open it a few minutes early so the API is awake.
 
@@ -5387,9 +7084,21 @@ On `https://grade-compute.vercel.app`. Open it a few minutes early so the API is
   term is reopened. Show steps 7 and 8 of [2.6](#26-demo-script) on your own computer.
 - **This script has not been run on the live site.** Practise it there once before the day.
 
-## 3.7 Still missing
+Who explains which step:
 
-[Prelim: 1.7](#17-still-missing) · [Midterm: 2.7](#27-still-missing) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+| Steps | Who | Explained in |
+| --- | --- | --- |
+| 1 | PM, then T | [3.2.4 The checks on GitHub](#324-walkthrough-3-the-checks-on-github), [3.5.1](#351-what-to-know) |
+| 2 | FE | [3.4.1](#341-what-to-know) |
+| 3 | BE, for the host | [3.3.2 The API starts](#332-walkthrough-1-the-api-starts); the rest as in [1.6](#16-demo-script) |
+| 4 | As in [2.6](#26-demo-script) | [2.6](#26-demo-script) |
+| 5 | BE | [parent.md](features/parent.md) |
+| 6 | PM or FE | [3.2.3 The front door](#323-walkthrough-2-the-front-door) |
+| 7 | BE | [professor.md](features/professor.md) |
+
+[↑ Back to 3.6](#36-demo-script) · [↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
+
+## 3.7 Still missing
 
 | Role | Missing | Say this if asked |
 | --- | --- | --- |
@@ -5397,9 +7106,11 @@ On `https://grade-compute.vercel.app`. Open it a few minutes early so the API is
 | PM, T | Testing by another team (Weeks 15–16, T-JM-109) | Not done yet, or give the real results |
 | PM | The posts, the video and the AT3 deck (Weeks 15–17, T-JM-111 and T-JM-110) | Not made yet |
 | PM | The README and AI log for the final (Weeks 16–17, T-JM-110 and T-JM-108) | Both exist; they are updated once more at the end |
-| T | The smoke test recorded on the live site (Weeks 15–16, T-JM-109) | The steps are in 3.5 |
+| T | The smoke test recorded on the live site (Weeks 15–16, T-JM-109) | The steps are in [3.5.1](#351-what-to-know) |
 | BE | Alerts when the live API fails | Errors are logged; nobody is told |
 | PM | Our own copy of the live database, and trying to restore it | The plan is written ([BACKUP_PLAN.md](../BACKUP_PLAN.md)). Until then there is only TiDB's own copy, kept for one day |
 
 "Still missing" is true for the commit at the top of this page. When something is finished, take its
 row out and add what it does to that role's section.
+
+[↑ All parts](#codebase-defense-prelim-midterm-and-final-by-role)
