@@ -5,6 +5,7 @@ import {
     describeStudents,
     describeTasks,
     describeWaiting,
+    isSameAsClass,
 } from "@/features/professor/import/lib/describeMatch";
 
 const leaf = { path: ["CO 1", "AT"] };
@@ -193,4 +194,30 @@ test("what waits, and what goes in", () => {
     );
     expect(describeResult({ scores: 1, newTasks: 0, changedTasks: 0 })).toBe("This adds 1 score.");
     expect(describeResult({ scores: 0, newTasks: 0, changedTasks: 0 })).toBe("");
+});
+
+test("a file is the same as the class only when nothing in either is missing or different", () => {
+    const quiz = { ...task("Quiz 1", "existing", { savedMaxScore: 10 }), ref: 7 };
+    const ana = { state: "matched", entry: { id: 1 }, rows: { a: 5 } };
+    const same = {
+        parts: [
+            { id: "a", state: "ready", tasks: [quiz, { ...task("Empty", "blank"), ref: null }] },
+        ],
+        students: [ana],
+        nameless: [],
+        cells: [{ state: "same" }],
+    };
+    const saved = { "1:7": { saved: 9 } };
+    const isSame = (changes, cells = saved) => isSameAsClass({ ...same, ...changes }, cells);
+    expect(isSame({})).toBe(true);
+    expect(isSame({ cells: [] }, { "1:7": { saved: null } })).toBe(true);
+
+    expect(isSame({ cells: [] })).toBe(false); // the class has a score the file hasn't
+    expect(isSame({ cells: [{ state: "new" }] })).toBe(false);
+    expect(isSame({ nameless: [9] })).toBe(false);
+    expect(isSame({ students: [ana, { state: "left", rows: { a: 6 } }] })).toBe(false);
+    const withPart = (more) => isSame({ parts: [{ ...same.parts[0], ...more }] });
+    expect(withPart({ state: "closed" })).toBe(false);
+    expect(withPart({ tasks: [{ ...quiz, state: "new" }] })).toBe(false);
+    expect(withPart({ tasks: [{ ...quiz, savedMaxScore: 20 }] })).toBe(false);
 });

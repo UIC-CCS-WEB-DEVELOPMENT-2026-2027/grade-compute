@@ -128,6 +128,13 @@ function skipHeadingRows(view, list, column) {
     return { ...list, first: headings.length ? headings.at(-1) + 1 : list.first };
 }
 
+// One name is a list only in a sheet that labels its rows as a class record does:
+// the names, and the number of items.
+function hasRecordLabels(view, column, firstRow) {
+    const texts = range(1, view.sheet.lastRow).map((row) => view.getText(row, column));
+    return texts.slice(0, firstRow - 1).some(isNamesLabel) && texts.some(isItemsLabel);
+}
+
 // Without repeated formulas: the best list of names on the sheet.
 function findListedStudents(view) {
     const lists = range(1, Math.min(view.sheet.lastColumn, 40)).flatMap((column) => {
@@ -136,7 +143,8 @@ function findListedStudents(view) {
         const list = skipHeadingRows(view, found, column);
         const rows = range(list.first, list.last);
         const names = countNames(view, column, rows);
-        if (names.count < 2 || names.different < names.count * MIN_DIFFERENT) return [];
+        if (names.count < 2 && !hasRecordLabels(view, column, list.first)) return [];
+        if (!names.count || names.different < names.count * MIN_DIFFERENT) return [];
         // Only a list beside numbers can be a class record's.
         const beside = rows.filter((row) => view.hasNumbers(row, column + 1)).length;
         return beside ? [{ column, rows, score: beside }] : [];

@@ -183,6 +183,12 @@ const QUESTIONS = {
         ],
         [
             "scores",
+            "download-record",
+            "Can I download my class record as an Excel file?",
+            "Yes. In the class record, choose the More menu (⋯), then Download as Excel. The file has a sheet for each term and a Summary, opens in Excel and Google Sheets, and its grades are formulas, so they change when you edit a score. It has your students' names and grades, so keep it somewhere safe. What you change in the file stays there until you bring it back with Import from a file.",
+        ],
+        [
+            "scores",
             "add-task",
             "How do I add a task?",
             "In the class record, choose the + column at the end of the task's group. Type its name and number of items, then choose Save.",

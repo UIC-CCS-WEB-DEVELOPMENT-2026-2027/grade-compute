@@ -256,10 +256,12 @@ export function createCalculator(workbook, sheet, inputs) {
                     if (OVER_A_RANGE.has(node.name)) return readPart(node.parts[0], at);
                     const work = FUNCTIONS.get(node.name);
                     if (!work) throw new UnknownFormula(node.name);
+                    const inside = node.name === "SUMPRODUCT" ? { ...at, isEach: true } : at;
                     return work(node.parts, {
-                        one: (part) => (part ? readOne(part, at) : null),
-                        many: (part) => readMany(part, at),
-                        table: (part) => readTable(part, at),
+                        one: (part) => (part ? readOne(part, inside) : null),
+                        each: (part, make) => readEach(part, inside, make),
+                        many: (part) => readMany(part, inside),
+                        table: (part) => readTable(part, inside),
                     });
                 }
             }
@@ -281,6 +283,16 @@ export function createCalculator(workbook, sheet, inputs) {
             // A formula over a whole range where one value belongs: better said
             // than guessed.
             throw new UnknownFormula();
+        }
+
+        // What make(value) gives for one value, or inside SUMPRODUCT, which works
+        // out whole ranges, for each of them.
+        function readEach(node, at, make) {
+            if (!node) return make(null);
+            const value = at.isEach ? readPart(node, at) : readOne(node, at);
+            return value instanceof Values
+                ? new Values(value.rows.map((row) => row.map(make)))
+                : make(value);
         }
 
         function readMany(node, at) {

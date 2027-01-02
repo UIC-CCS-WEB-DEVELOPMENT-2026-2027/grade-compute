@@ -5,6 +5,7 @@
 // with attendance. Each test makes its own professor (and
 // students) with testData.js, so none of them goes past the API's limits or
 // changes the seed data; the demo roster's test makes the demo class again first.
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { cellIn, gridOf, paste, signIn, signInTo, typeInto } from "./helpers.js";
 import {
@@ -553,6 +554,70 @@ test("a class gets its rule from the file being imported, then its tasks and sco
     await expect.poll(score).toMatch(/^\d+$/);
     await page.goto(`/professor/classes/${classId}?tab=settings`);
     await expect(page.getByText("From my Master's sheet").first()).toBeVisible();
+});
+
+// The file keeps what is saved, and the app reads it back as the class it came from.
+test("a class record is downloaded as Excel, and importing it back changes nothing", async ({
+    page,
+}) => {
+    const professor = createAccount("professor", "Prof. File Keeper");
+    const students = createStudents(["Ana Ñuñez", "Ben Bautista"]);
+    const [ana, ben] = students;
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E311",
+        name: "Downloaded Subject",
+        template: "College, outcomes-based (CO1–CO3)",
+        students,
+        tasks: [
+            ["prelim", "co1-tla", "TLA.1", 10, { [ana]: 9, [ben]: 7 }],
+            ["prelim", "exam", "=Prelim Exam", 60, { [ana]: 51 }],
+            ["midterm", "exam", "Midterm Exam", 50, { [ana]: 0, [ben]: 44 }],
+        ].map(([term, criterionKey, title, maxScore, scores]) => ({
+            term,
+            criterionKey,
+            title,
+            maxScore,
+            scores,
+        })),
+    });
+    await signInTo(page, professor, "/professor/classes");
+    await page.goto(`/professor/classes/${classId}?tab=scores&term=prelim`);
+    const score = await cellIn(gridOf(page), "Ben Bautista", "TLA.1");
+    const choose = async (item) => {
+        await page.getByRole("button", { name: "More" }).click();
+        await page.getByRole("menuitem", { name: item }).click();
+        return page.getByRole("dialog");
+    };
+
+    // What isn't saved yet is asked about, and goes along once it is saved.
+    await typeInto(page, score, "8");
+    const dialog = await choose("Download as Excel");
+    await expect(dialog.getByText("You have 1 unsaved change.")).toBeVisible();
+    await expect(dialog.locator(":focus")).toHaveCount(1); // not left on the menu
+    const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        dialog.getByRole("button", { name: "Save and download" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("E2E311 BSIT-3C Class Record.xlsx");
+    await expect(page.getByText("Downloaded E2E311 BSIT-3C Class Record.xlsx.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save 0 changes" })).toBeVisible();
+
+    const file = { name: "back.xlsx", mimeType: "", buffer: readFileSync(await download.path()) };
+    const back = await choose("Import from a file");
+    await back.locator("input[type=file]").setInputFiles(file);
+    await expect(back.getByText("2 matched")).toBeVisible();
+    await expect(back.getByText("Nothing to import: this file matches your class.")).toBeVisible();
+    await back.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Leave" }).click();
+
+    // A score given since is different from the file's.
+    await typeInto(page, score, "5");
+    await page.getByRole("button", { name: "Save 1 change" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    const changed = await choose("Import from a file");
+    await changed.locator("input[type=file]").setInputFiles(file);
+    await changed.getByRole("button", { name: "Resolve 1 conflict" }).click();
+    await expect(changed.getByText("Use 8")).toBeVisible();
 });
 
 test.describe("in a class of 60 (T-JM-200)", () => {

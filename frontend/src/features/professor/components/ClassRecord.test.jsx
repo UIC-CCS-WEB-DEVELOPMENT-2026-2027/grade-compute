@@ -9,8 +9,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
+import { downloadFile } from "@/lib/dom/downloadFile";
+import { readWorkbook } from "@/lib/spreadsheet/readWorkbook";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { makeTermSheet } from "@/test/importFiles";
@@ -19,6 +21,7 @@ import { ClassRecord } from "./ClassRecord";
 
 // jsdom can't measure text.
 vi.mock("@/features/professor/lib/fittingWidth", () => ({ getFittingWidth: vi.fn(() => 100) }));
+vi.mock("@/lib/dom/downloadFile", () => ({ downloadFile: vi.fn() }));
 
 setupBrowserTests();
 
@@ -2213,6 +2216,7 @@ describe("ClassRecord, a finalized term (T-JM-211)", () => {
             "Copy",
             "Select to here",
             "Import from a file",
+            "Download as Excel",
             "Discard changes",
             "Redo",
         ]);
@@ -2923,5 +2927,161 @@ describe("Import from a file (§12, T-JM-225)", () => {
         expect(said()).toContain("Some scores were changed elsewhere. Nothing was saved");
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("47");
         expect(textOf("Ben Dela Cruz", "Lab 2")).toBe("12");
+    });
+});
+
+describe("Download as Excel (§12, T-JM-227)", () => {
+    const TITLE = /Download the class record/;
+    const said = () => screen.getByRole("status", { name: "Sheet message" }).textContent;
+    beforeEach(() => downloadFile.mockReset());
+
+    async function openDownload() {
+        const more = screen.getByRole("button", { name: "More" });
+        act(() => more.focus());
+        fireEvent.click(more);
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Download as Excel" }));
+        return within(await screen.findByRole("dialog", { name: TITLE }));
+    }
+    // The file the browser was given: { name, sheets }.
+    async function pressAndRead(dialog, name) {
+        fireEvent.click(dialog.getByRole("button", { name }));
+        await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        const [bytes, fileName] = downloadFile.mock.calls[0];
+        return { name: fileName, sheets: (await readWorkbook(bytes)).sheets };
+    }
+    // A student's scores and grades in a sheet, without the name.
+    function rowOf(sheet, name) {
+        const cells = [...sheet.cells].map(([key, { value }]) => [...key.split(":"), value]);
+        const row = cells.find(([, , value]) => value === name)[0];
+        return cells
+            .filter(([of, , value]) => of === row && value !== name)
+            .map(([, , value]) => value);
+    }
+
+    it("gives the file, says its name, and the focus goes back to the sheet", async () => {
+        const server = renderRecord();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        const dialog = await openDownload();
+        expect(dialog.queryByText(/unsaved/)).toBeNull();
+        await waitFor(() =>
+            expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true),
+        );
+        const { name, sheets } = await pressAndRead(dialog, "Download");
+        expect(name).toBe("QA203 BSIT-2A Class Record.xlsx");
+        expect(sheets.map((sheet) => sheet.name)).toEqual([
+            "Prelim",
+            "Midterm",
+            "Finals",
+            "Summary",
+        ]);
+        expect(rowOf(sheets[0], "Ana Cruz")).toContain(45);
+        expect(said()).toBe("Downloaded QA203 BSIT-2A Class Record.xlsx.");
+        await waitFor(() => expect(document.activeElement).toBe(ana));
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+    });
+
+    it("gives only the sheet shown when asked, and asks nothing on the Summary", async () => {
+        renderRecord();
+        await findGrid();
+        let dialog = await openDownload();
+        fireEvent.click(dialog.getByRole("radio", { name: "Only Prelim" }));
+        const { sheets } = await pressAndRead(dialog, "Download");
+        expect(sheets.map((sheet) => sheet.name)).toEqual(["Prelim"]);
+
+        fireEvent.click(screen.getByRole("tab", { name: "Summary" }));
+        dialog = await openDownload();
+        expect(dialog.queryByRole("radio")).toBeNull();
+    });
+
+    it("has the attendance, and the Number of items row where the record has it", async () => {
+        renderRecord({
+            schoolClass: {
+                ...CLASS,
+                gradingPeriods: "whole-course",
+                attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+            },
+            routes: {
+                "GET /classes/:id/attendance": () => ({
+                    data: [
+                        { id: 7, term: "prelim", heldOn: "2026-08-18", marks: { 10: "absent" } },
+                    ],
+                }),
+            },
+        });
+        await findGrid("Whole course");
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: "Below the task names" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Download as Excel" })); // it stays open
+        const dialog = within(await screen.findByRole("dialog", { name: TITLE }));
+        // With one period there is nothing to choose.
+        expect(dialog.queryByRole("radio")).toBeNull();
+        const { sheets } = await pressAndRead(dialog, "Download");
+        expect(sheets.map((sheet) => sheet.name)).toEqual(["Whole course", "Summary"]);
+        const texts = [...sheets[0].cells.values()].map(({ value }) => value);
+        expect(texts).toContain("2026-08-18");
+        expect(rowOf(sheets[0], "Ana Cruz").slice(-3)).toEqual([1, 1, "Active"]);
+        expect(texts.indexOf("Lab 1")).toBeLessThan(texts.indexOf("Number of items"));
+    });
+
+    it("saves what was still being typed first, and the file has it", async () => {
+        const server = renderRecord({
+            routes: {
+                "PUT /classes/:id/record": ({ body }) => ({
+                    data: {
+                        tasks: [],
+                        scores: body.scores.map((score) => ({
+                            ...score,
+                            officialScore: Number(score.officialScore),
+                            updatedAt: "s99",
+                        })),
+                    },
+                }),
+            },
+        });
+        await findGrid();
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(ben, "3");
+        fireEvent.change(ben.querySelector("input"), { target: { value: "31" } });
+        const dialog = await openDownload();
+        expect(
+            dialog.getByText("You have 1 unsaved change. The file has only what is saved."),
+        ).toBeTruthy();
+        const { sheets } = await pressAndRead(dialog, "Save and download");
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(1);
+        expect(rowOf(sheets[0], "Ben Dela Cruz")).toContain(31);
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 0 changes");
+    });
+
+    it("leaves the unsaved changes out when asked, and keeps them in the record", async () => {
+        const server = renderRecord();
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "31");
+        const { sheets } = await pressAndRead(await openDownload(), "Download without them");
+        expect(rowOf(sheets[0], "Ben Dela Cruz")).not.toContain(31);
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("31");
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 1 change");
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+    });
+
+    it("gives no file when the save is refused, and the record says why", async () => {
+        renderRecord();
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "99");
+        const dialog = await openDownload();
+        await act(async () =>
+            fireEvent.click(dialog.getByRole("button", { name: "Save and download" })),
+        );
+        expect(said()).toContain("Fix the marked cells");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(downloadFile).not.toHaveBeenCalled();
+    });
+
+    it("also works when every term is finalized, where nothing can be imported", async () => {
+        renderRecord({ readOnly: true });
+        await findGrid();
+        const { sheets } = await pressAndRead(await openDownload(), "Download");
+        expect(sheets).toHaveLength(4);
     });
 });

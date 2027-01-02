@@ -112,11 +112,12 @@ const BarEnd = memo(function BarEnd({
     itemsRow,
     onItemsRow,
     onImport,
+    onDownload,
     shortcuts,
     fullScreen,
 }) {
     const hasDiscard = !readOnly || changeCount > 0;
-    // "find" or "import" when that is what was chosen in the menu.
+    // "find" or "file" when that is what was chosen in the menu.
     const chosen = useRef(null);
     return (
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
@@ -129,9 +130,6 @@ const BarEnd = memo(function BarEnd({
                             size="icon-sm"
                             aria-label="More"
                             title="More"
-                            // On the Summary sheet, with nothing to import, it has only what
-                            // a phone's row leaves out.
-                            className={cn(!cellTools && !onImport && "sm:hidden")}
                         />
                     }
                 >
@@ -140,12 +138,12 @@ const BarEnd = memo(function BarEnd({
                 <DropdownMenuContent
                     align="end"
                     className="w-auto"
-                    // Find a student opens its field, which the focus goes to, and
-                    // an import's dialog takes it by itself.
+                    // Find a student opens its field, which the focus goes to, and the
+                    // dialog of an import or a download takes it by itself.
                     finalFocus={() => {
                         const item = chosen.current;
                         chosen.current = null;
-                        if (item === "import") return false;
+                        if (item === "file") return false;
                         return (item === "find" && cellTools?.findRef.current) || true;
                     }}
                 >
@@ -202,19 +200,28 @@ const BarEnd = memo(function BarEnd({
                             </DropdownMenuItem>
                         </DropdownMenuGroup>
                     )}
-                    {onImport && (
-                        <DropdownMenuGroup>
+                    <DropdownMenuGroup>
+                        {onImport && (
                             <DropdownMenuItem
                                 onClick={() => {
-                                    chosen.current = "import";
+                                    chosen.current = "file";
                                     onImport();
                                 }}
                                 disabled={saving}
                             >
                                 Import from a file
                             </DropdownMenuItem>
-                        </DropdownMenuGroup>
-                    )}
+                        )}
+                        <DropdownMenuItem
+                            onClick={() => {
+                                chosen.current = "file";
+                                onDownload();
+                            }}
+                            disabled={saving}
+                        >
+                            Download as Excel
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
                     <DropdownMenuGroup className="sm:hidden">
                         {hasDiscard && (
                             <DropdownMenuItem
@@ -373,6 +380,7 @@ function BarCell({
 // canFind, findRef (Find a student's field), extendNext,
 // onFind, onSelectToHere, onCopy, onCut, onClear, onFillDown, onFillRight }. itemsRow ("above" | "below") and onItemsRow.
 // onImport: Import from a file (§12), or null when no term can be changed.
+// onDownload: Download as Excel (§12).
 // shortcuts: { open, onOpenChange }. fullScreen: { on, onToggle }. onToggle:
 // RecordBarToggle's.
 export function RecordBar({
@@ -397,6 +405,7 @@ export function RecordBar({
     onRedo,
     onItemsRow,
     onImport = null,
+    onDownload,
 }) {
     if (isHidden && !cell) return null;
     const shared = { changeCount, saving, readOnly, canRedo, onDiscard, onRedo };
@@ -437,6 +446,7 @@ export function RecordBar({
                     itemsRow={itemsRow}
                     onItemsRow={onItemsRow}
                     onImport={onImport}
+                    onDownload={onDownload}
                     shortcuts={shortcuts}
                     fullScreen={fullScreen}
                 />
