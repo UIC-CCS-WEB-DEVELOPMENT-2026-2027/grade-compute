@@ -163,7 +163,7 @@ describe("getGradeHistory", () => {
         expect(points[0].grade).toBeCloseTo(90, 10);
         expect(points[1].grade).toBeCloseTo(87, 10);
         expect(points[2].grade).toBeCloseTo(73, 10);
-        expect(points[3].grade).toBeCloseTo(77.66666666666669, 10);
+        expect(points[3].grade).toBeCloseTo(77.66666666666669, 9);
     });
 
     it("describes each point", () => {
@@ -191,8 +191,8 @@ describe("getGradeHistory", () => {
         expect(timed[1].ghostGrade).toBeCloseTo(81, 10);
 
         const untimed = getGradeHistory(makeMixedRecord(), rule, "prelim");
-        expect(untimed[3].grade).toBeCloseTo(77.66666666666669, 10);
-        expect(untimed[3].ghostGrade).toBeCloseTo(71.66666666666667, 10);
+        expect(untimed[3].grade).toBeCloseTo(77.66666666666669, 9);
+        expect(untimed[3].ghostGrade).toBeCloseTo(71.66666666666667, 9);
     });
 
     it("returns no points without a record or a rule, or for an empty term", () => {
@@ -279,8 +279,8 @@ describe("getPlanPoints", () => {
             criterionName: "Exam",
             percent: 84.04,
         });
-        expect(points[0].planGrade).toBeCloseTo(78.27266666666668, 10);
-        expect(points[1].planGrade).toBeCloseTo(80.00286666666668, 10);
+        expect(points[0].planGrade).toBeCloseTo(78.27266666666668, 9);
+        expect(points[1].planGrade).toBeCloseTo(80.00286666666668, 9);
     });
 
     it('"impossible": fills the remaining tasks with 100%', () => {
@@ -293,8 +293,8 @@ describe("getPlanPoints", () => {
         );
         expect(plan.status).toBe("impossible");
         expect(fillPercent).toBe(100);
-        expect(points[0].planGrade).toBeCloseTo(80.66666666666667, 10);
-        expect(points[1].planGrade).toBeCloseTo(86.46666666666667, 10);
+        expect(points[0].planGrade).toBeCloseTo(80.66666666666667, 9);
+        expect(points[1].planGrade).toBeCloseTo(86.46666666666667, 9);
     });
 
     it('"reached": fills the remaining tasks with the current term grade', () => {
@@ -306,9 +306,9 @@ describe("getPlanPoints", () => {
             4,
         );
         expect(plan.status).toBe("reached");
-        expect(fillPercent).toBeCloseTo(77.66666666666669, 10);
-        expect(points[0].planGrade).toBeCloseTo(77.31666666666668, 10);
-        expect(points[1].planGrade).toBeCloseTo(77.42166666666668, 10);
+        expect(fillPercent).toBeCloseTo(77.66666666666669, 9);
+        expect(points[0].planGrade).toBeCloseTo(77.31666666666668, 9);
+        expect(points[1].planGrade).toBeCloseTo(77.42166666666668, 9);
     });
 
     it("takes one task from each criterion in turn and puts criteria with an expected % last", () => {

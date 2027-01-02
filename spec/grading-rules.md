@@ -180,7 +180,10 @@ How the engine applies them (T-JM-63):
   the last row whose `min` it reaches. A conversion table's rows give the term grade (`grade`), a
   grade scale's what is shown beside the grade (`value`, up to 10 characters), and descriptors'
   the status's words (`label`, up to 30 characters).
-- **Rounding** is half up (84.5 becomes 85).
+- **Rounding** is half up (84.5 becomes 85). A computer can hold an exact 84.5 as 84.49999999999999, so
+  the initial grade and the mean of the term grades are first cleaned to 9 decimals. The conversion
+  table, the rounding, the grade scale, the descriptors and the passing grade all use the cleaned grade
+  (T-JM-222).
 - **Empty tasks counted as zero** count a professor's task with no official score as 0 in the
   official grade only. A student's own tasks never do, and the expected grade, the history and the
   sandbox keep treating empty tasks as still to come.

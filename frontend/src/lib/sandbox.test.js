@@ -210,9 +210,9 @@ describe("getSandboxPlan", () => {
             requiredSlots: 2,
         });
         expect(plan.requiredRaw).toBeCloseTo(84.03292181069959, 10);
-        expect(plan.projected).toBeCloseTo(80.00286666666668, 10);
-        expect(plan.best).toBeCloseTo(86.46666666666667, 10);
-        expect(plan.worst).toBeCloseTo(45.96666666666667, 10);
+        expect(plan.projected).toBeCloseTo(80.00286666666668, 9);
+        expect(plan.best).toBeCloseTo(86.46666666666667, 9);
+        expect(plan.worst).toBeCloseTo(45.96666666666667, 9);
     });
 
     it('status "impossible": even 100% on every remaining task is not enough', () => {
@@ -225,14 +225,14 @@ describe("getSandboxPlan", () => {
             requiredSlots: 2,
         });
         expect(plan.requiredRaw).toBeCloseTo(108.72427983539094, 10);
-        expect(plan.projected).toBeCloseTo(86.46666666666667, 10);
+        expect(plan.projected).toBeCloseTo(86.46666666666667, 9);
     });
 
     it('status "reached": the target is met even with 0% on the remaining tasks', () => {
         const plan = getSandboxPlan(makeMixedRecord(), rule, "prelim", 40);
         expect(plan).toMatchObject({ status: "reached", required: 0, requiredSlots: 2 });
         expect(plan.requiredRaw).toBeCloseTo(-14.73251028806585, 10);
-        expect(plan.projected).toBeCloseTo(45.96666666666667, 10);
+        expect(plan.projected).toBeCloseTo(45.96666666666667, 9);
     });
 
     it('status "complete": every open task has an expected %, so nothing uses the required value', () => {
@@ -247,7 +247,7 @@ describe("getSandboxPlan", () => {
             requiredSlots: 0,
         });
         // AT 76.67 x 0.49 + TLA (80 + 70) / 2 x 0.21 + Exam 80 x 0.30
-        expect(plan.projected).toBeCloseTo(77.31666666666668, 10);
+        expect(plan.projected).toBeCloseTo(77.31666666666668, 9);
         expect(plan.best).toBeCloseTo(plan.projected, 10);
         expect(plan.worst).toBeCloseTo(plan.projected, 10);
         expect(plan.criteria[1]).toMatchObject({
@@ -664,7 +664,7 @@ describe("getCoursePlan", () => {
         expect(planFor(grades, 75, { terms })).toMatchObject({ status: "required", required: 65 });
         const beyond = planFor(grades, 90, { terms });
         expect(beyond.status).toBe("impossible");
-        expect(beyond.best).toBeCloseTo(260 / 3, 10);
+        expect(beyond.best).toBeCloseTo(260 / 3, 9);
     });
 
     it("whole-number rounding needs half a point less than the goal", () => {

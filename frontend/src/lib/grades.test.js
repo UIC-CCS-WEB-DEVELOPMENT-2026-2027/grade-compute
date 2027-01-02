@@ -91,7 +91,7 @@ describe("the three task states", () => {
         // AT mean(90, 90, 50), TLA 80 (official wins over the 60 the student entered)
         expect(calculateUnofficialGrade(makeMixedRecord(), "prelim", rule)).toBeCloseTo(
             77.66666666666667,
-            10,
+            9,
         );
     });
 
@@ -242,7 +242,7 @@ describe("final grade", () => {
     it("uses each grade type for its own final grade", () => {
         const record = makeMixedRecord();
         expect(calculateOfficialFinalGrade(record, rule)).toBeCloseTo(87, 10);
-        expect(calculateUnofficialFinalGrade(record, rule)).toBeCloseTo(77.66666666666667, 10);
+        expect(calculateUnofficialFinalGrade(record, rule)).toBeCloseTo(77.66666666666667, 9);
     });
 
     it("is null when no term has a grade", () => {

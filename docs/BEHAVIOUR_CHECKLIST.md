@@ -171,6 +171,7 @@ Write **Pass** or **Fail** (with a note) next to each item.
 | G16 | Your own subject (GE101, with a task and a score added): "Change rule", then another rule | Each criterion with tasks starts on the new rule's criterion of the same name; for the others you choose one, or "Don't count these". A table shows each term's expected grade and the final one, now and with the new rule, and "1 task stops counting." shows if one does. Change rule without choosing: "Choose where these tasks go." |
 | G17 | Change rule, then open the dialog again | The scores are kept under the new criteria. Tasks that don't count are under "Not counted now" and can be moved back. Targets and draft scores stay; the sandbox's upcoming tasks and expected percentages start again. No celebration shows |
 | G18 | Change rule: Cancel. Then IT101 | Nothing changes. IT101 is a professor's class, so it has no Change rule button |
+| G19 | **(setup)** A class whose rule is TLA 30% and Exam 70%, with a base of 40, empty tasks counted as 0 and whole grades, and the scores 4 of 20 and 19 of 20 | The term's grade is 84, never 83, here, in the professor's class record and on the parent's page (the exact grade is 83.5) |
 
 ## H. Current Term Records (on Subject Detail)
 
