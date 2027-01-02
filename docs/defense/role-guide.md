@@ -529,9 +529,11 @@ npm run dev
 Open `http://localhost:5173`. All demo accounts use the password `password123`: `ysa@student.edu`,
 `maria@faculty.edu` and `parent@compugrade.edu`.
 
-> **Don't demo with IT101.** It belongs to the first semester, which ended on 31 December, so the
-> student can only read it: "This semester has ended, so this subject can't be changed." Add your own
-> subject, as below. T-JM-233 moves the demo classes to the current semester.
+> **IT101 is in the semester you seed in**, so on your computer Ysa can type a score in it. On the
+> live site it is still in the first semester, which ended on 31 December, and Ysa can only read it:
+> "This semester has ended, so this subject can't be changed." To move it, sign in as Maria, pick
+> First Semester 2026–2027 on **Classes**, open IT101, then **Class settings**, change Semester and
+> Academic year, and **Save changes**. The steps below add their own subject, so they work either way.
 
 | # | Do | Say, and show in the Network tab |
 | --- | --- | --- |

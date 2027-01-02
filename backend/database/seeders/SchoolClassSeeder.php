@@ -6,12 +6,13 @@ use App\Models\ComputationRule;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\Semesters;
 use Illuminate\Database\Seeder;
 
 /**
  * db.json's class `C101` as the professor's class, with Ysa enrolled and her prelim tasks
- * and scores, and Ysa's own GE101 class. db.json has no semester, and the app counts a
- * class without one as the first semester of the current academic year.
+ * and scores, and Ysa's own GE101 class. Both are in the semester of the day the seed
+ * runs: a professor's class in a past semester is closed to its students.
  */
 class SchoolClassSeeder extends Seeder
 {
@@ -26,13 +27,14 @@ class SchoolClassSeeder extends Seeder
 
     private function professorClass(User $professor, User $student): void
     {
+        ['semester' => $semester, 'academicYear' => $academicYear] = Semesters::current();
         $class = SchoolClass::create([
             'subject_id' => Subject::where('subject_code', 'IT101')->firstOrFail()->id,
             'professor_id' => $professor->id,
             'created_by' => $professor->id,
             'program_section' => 'BSIT-2A',
-            'semester' => 'first',
-            'academic_year' => '2026-2027',
+            'semester' => $semester,
+            'academic_year' => $academicYear,
             'units' => 3,
             'computation_rule_id' => ComputationRule::where('rule_name', ComputationRuleSeeder::PROFESSOR_RULE_NAME)
                 ->firstOrFail()->id,
@@ -102,14 +104,15 @@ class SchoolClassSeeder extends Seeder
 
     private function studentClass(User $student): void
     {
+        ['semester' => $semester, 'academicYear' => $academicYear] = Semesters::current();
         $class = SchoolClass::create([
             'subject_id' => Subject::where('subject_code', 'GE101')->firstOrFail()->id,
             'professor_id' => null,
             'professor_name' => 'Prof. John Doe',
             'created_by' => $student->id,
             'program_section' => 'BSIT-2B',
-            'semester' => 'first',
-            'academic_year' => '2026-2027',
+            'semester' => $semester,
+            'academic_year' => $academicYear,
             'units' => 3,
             'computation_rule_id' => ComputationRule::where('rule_name', ComputationRuleSeeder::TEMPLATE_NAME)
                 ->whereNull('user_id')
