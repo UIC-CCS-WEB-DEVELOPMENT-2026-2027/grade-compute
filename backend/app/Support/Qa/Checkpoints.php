@@ -76,6 +76,10 @@ class Checkpoints
         'short-course-goal',
         'news-class',
         'course-goal',
+        'goal-answered',
+        'file-rule',
+        'imported-scores',
+        'imported-attendance',
     ];
 
     /** The changes made by tasks with other roles: the roles each needs. */
@@ -95,6 +99,10 @@ class Checkpoints
         'finalized' => ['student', 'professor'],
         'news-class' => ['student', 'professor'],
         'course-goal' => ['student', 'professor'],
+        'goal-answered' => ['student', 'professor'],
+        'file-rule' => ['professor'],
+        'imported-scores' => ['student', 'professor'],
+        'imported-attendance' => ['student', 'professor'],
     ];
 
     /**
@@ -174,6 +182,35 @@ class Checkpoints
     /** QA-74: the student's goal for QA206, and the Midterm target that follows it, before and after Prelim is final. */
     public const COURSE_GOAL = ['goal' => 85, 'from' => 85, 'to' => 86.5];
 
+    /** QA-75: the Finals target the student typed, and what they changed it to. */
+    public const TYPED_TARGET = ['from' => 80, 'to' => 85];
+
+    /** QA-77: the professor's rule made from qa-class-record.xlsx. */
+    public const FILE_RULE_NAME = 'Skills Rule';
+
+    public const FILE_RULE_CRITERIA = [
+        ['quizzes', 'Quizzes', 0.2],
+        ['lab-exercises', 'Lab Exercises', 0.4],
+        ['term-exam', 'Term Exam', 0.4],
+    ];
+
+    /** What the file's formulas show beside the weights. */
+    public const FILE_RULE_SETTINGS = [
+        'emptyTasks' => 'zero',
+        'descriptors' => [['min' => 0, 'label' => 'Failed'], ['min' => 75, 'label' => 'Passed']],
+    ];
+
+    /** QA-79: the professor's class whose record comes from that file. */
+    public const FILE_SUBJECT = ['code' => 'QA207', 'name' => 'Information Management'];
+
+    /** QA-81: the file's dates, with the student's mark on each: term, date and mark. */
+    public const FILE_SESSIONS = [
+        ['prelim', '2027-01-05', 'absent'],
+        ['prelim', '2027-01-07', 'present'],
+        ['midterm', '2027-01-12', 'late'],
+        ['midterm', '2027-01-14', 'present'],
+    ];
+
     /**
      * The professor's tasks and the student's official scores, by stage: term,
      * criterion, title, maximum and score.
@@ -196,6 +233,20 @@ class Checkpoints
         ],
         'course-goal' => [
             ['prelim', 'exam', 'Prelim Exam', 100, 70],
+        ],
+        'goal-answered' => [
+            ['midterm', 'labs', 'Lab 2', 50, 45],
+            ['midterm', 'exam', 'Midterm Exam', 100, 85],
+        ],
+        'imported-scores' => [
+            ['prelim', 'quizzes', 'Quiz 1', 20, 17],
+            ['prelim', 'quizzes', 'Quiz 2', 20, 18],
+            ['prelim', 'lab-exercises', 'Exercise 1', 50, 44],
+            ['prelim', 'lab-exercises', 'Exercise 2', 50, 47],
+            ['prelim', 'term-exam', 'Prelim Exam', 60, 51],
+            ['midterm', 'quizzes', 'Quiz 3', 20, 16],
+            ['midterm', 'lab-exercises', 'Exercise 3', 50, 45],
+            ['midterm', 'term-exam', 'Midterm Exam', 60, 48],
         ],
     ];
 
@@ -360,6 +411,10 @@ class Checkpoints
             'parent-link' => self::parentLink($tester, $student),
             'news-class' => self::newsClass($tester, $student),
             'course-goal' => self::courseGoal($tester, $student),
+            'goal-answered' => self::goalAnswered($tester, $student),
+            'file-rule' => self::newProfessorRule(self::professor($tester), self::FILE_RULE_NAME, self::FILE_RULE_CRITERIA, self::FILE_RULE_SETTINGS),
+            'imported-scores' => self::importedScores($tester, $student),
+            'imported-attendance' => self::importedAttendance($tester),
             'drafts' => self::drafts($student),
             'professor-finals' => self::professorFinals($tester),
             'score-question' => self::scoreQuestion($tester),
@@ -599,9 +654,25 @@ class Checkpoints
     private static function professorClass(QaTester $tester, User $student): void
     {
         $professor = self::professor($tester);
-        $criteria = self::PROFESSOR_RULE_CRITERIA;
-        $rule = $professor->computationRules()->create([
-            'rule_name' => self::PROFESSOR_RULE_NAME,
+        $rule = self::newProfessorRule($professor, self::PROFESSOR_RULE_NAME, self::PROFESSOR_RULE_CRITERIA);
+        $class = self::newProfessorClass($professor, self::PROFILE['program_section'], $rule, SchoolClass::newJoinCode());
+        $class->enrolments()->create([
+            'student_id' => $student->id,
+            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
+        ]);
+        self::officialScores($tester, 'professor-class');
+    }
+
+    /**
+     * A rule of the professor's, saved from the editor.
+     *
+     * @param  list<array{string, string, float}>  $criteria  id, name and share of the grade
+     * @param  array<string, mixed>  $settings  those that aren't the defaults
+     */
+    private static function newProfessorRule(User $professor, string $name, array $criteria, array $settings = []): ComputationRule
+    {
+        return $professor->computationRules()->create([
+            'rule_name' => $name,
             'tags' => ['Undergraduate'],
             'schools' => ['University of the Immaculate Conception'],
             'criteria' => array_map(
@@ -610,14 +681,8 @@ class Checkpoints
             ),
             'effective_multipliers' => array_combine(array_column($criteria, 0), array_column($criteria, 2)),
             // A rule saved from the editor has every setting's default (T-JM-63).
-            'settings' => RuleSettings::normalize([]),
+            'settings' => RuleSettings::normalize($settings),
         ]);
-        $class = self::newProfessorClass($professor, self::PROFILE['program_section'], $rule, SchoolClass::newJoinCode());
-        $class->enrolments()->create([
-            'student_id' => $student->id,
-            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
-        ]);
-        self::officialScores($tester, 'professor-class');
     }
 
     /** QA-17: QA203 BSIT-2B, 3 units, Web Lab Rule, joining off, no students. */
@@ -804,6 +869,50 @@ class Checkpoints
         ]);
     }
 
+    /** QA-75: QA206's Midterm finalized, and the Finals target the student typed changed to what the goal needs. */
+    private static function goalAnswered(QaTester $tester, User $student): void
+    {
+        $code = self::NEWS_SUBJECT['code'];
+        $professor = self::professor($tester);
+        $class = self::professorClassOf($tester, self::PROFILE['program_section'], $code);
+        self::officialScores($tester, 'goal-answered', $code);
+        GradeStatus::release($class, $professor, null, 'midterm');
+        GradeStatus::finalize($class, $professor, 'midterm');
+        self::enrolment($student, $code)->termPlans()->create([
+            'term' => 'finals',
+            'sandbox_desired_final_grade' => self::TYPED_TARGET['to'],
+            'goal_change' => [
+                'changeId' => $class->gradeStatusChanges()->where('term', 'midterm')->where('to_status', 'finalized')->sole()->id,
+                ...self::TYPED_TARGET,
+                'answer' => 'changed',
+            ],
+        ]);
+    }
+
+    /** QA-79: QA207 BSIT-2A on Skills Rule, with the student in it and the file's tasks and scores. */
+    private static function importedScores(QaTester $tester, User $student): void
+    {
+        self::newProfessorClass(
+            self::professor($tester), self::PROFILE['program_section'], self::professorRule($tester, self::FILE_RULE_NAME), SchoolClass::newJoinCode(), self::FILE_SUBJECT,
+        )->enrolments()->create([
+            'student_id' => $student->id,
+            'desired_final_grade' => StudentSubjects::DEFAULT_TARGET,
+        ]);
+        self::officialScores($tester, 'imported-scores', self::FILE_SUBJECT['code']);
+    }
+
+    /** QA-81: QA207 takes attendance, with the file's dates and the student's marks. */
+    private static function importedAttendance(QaTester $tester): void
+    {
+        $class = self::professorClassOf($tester, self::PROFILE['program_section'], self::FILE_SUBJECT['code']);
+        $class->update(['attendance' => self::ATTENDANCE]);
+        $enrolment = $class->enrolments()->sole();
+        foreach (self::FILE_SESSIONS as [$term, $day, $status]) {
+            $class->sessions()->create(['held_on' => $day, 'term' => $term])
+                ->marks()->create(['enrolment_id' => $enrolment->id, 'status' => $status]);
+        }
+    }
+
     private static function lab3(QaTester $tester): Task
     {
         return self::professorClassOf($tester, self::PROFILE['program_section'])->tasks()->where('title', 'Lab 3')->sole();
@@ -857,8 +966,13 @@ class Checkpoints
 
     private static function webLabRule(QaTester $tester): ComputationRule
     {
-        return self::professor($tester)->computationRules()->where('rule_name', self::PROFESSOR_RULE_NAME)->first()
-            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no Web Lab Rule: it's made by an earlier task with the student and professor roles.");
+        return self::professorRule($tester, self::PROFESSOR_RULE_NAME);
+    }
+
+    private static function professorRule(QaTester $tester, string $name): ComputationRule
+    {
+        return self::professor($tester)->computationRules()->where('rule_name', $name)->first()
+            ?? throw new InvalidArgumentException("{$tester->lastname}'s professor has no {$name}: it's made by an earlier task with the student and professor roles.");
     }
 
     /** The professor's class for a section, of QA203 or another subject, which the professor's stages build on. */

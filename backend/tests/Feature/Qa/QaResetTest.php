@@ -505,6 +505,55 @@ it("finalizes QA206's Prelim and moves the Midterm target that follows the stude
         ->and($class->gradeStatusChanges()->whereKey($plan->goal_change['changeId'])->sole()->to_status)->toBe('finalized');
 });
 
+it("finalizes QA206's Midterm and keeps the Finals target the student chose", function () {
+    qaProfessorTester($this);
+
+    qaReset('reyes', 'goal-answered')->assertSuccessful();
+
+    $enrolment = qaEnrolment($this->student, 'QA206');
+    $class = $enrolment->schoolClass;
+    $plan = $enrolment->termPlans()->where('term', 'finals')->sole();
+    expect(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'finalized', 'entering'])
+        ->and(qaOfficialScores($class, 'midterm'))->toBe(['Lab 2' => [50, 45], 'Midterm Exam' => [100, 85]])
+        ->and((float) $plan->sandbox_desired_final_grade)->toBe(85.0)
+        ->and($plan->follows_goal)->toBeFalse()
+        ->and($plan->goal_change['from'])->toBe(80)
+        ->and($plan->goal_change['answer'])->toBe('changed')
+        ->and($class->gradeStatusChanges()->whereKey($plan->goal_change['changeId'])->sole()->term)->toBe('midterm');
+});
+
+it("adds the rule from the file, then QA207 with the file's scores, then its attendance", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'file-rule')->assertSuccessful();
+    $rule = $professor->computationRules()->where('rule_name', 'Skills Rule')->sole();
+    expect($rule->effective_multipliers)->toBe(['quizzes' => 0.2, 'lab-exercises' => 0.4, 'term-exam' => 0.4])
+        ->and($rule->settings['emptyTasks'])->toBe('zero')
+        ->and(qaCodes($this->student))->not->toContain('QA207');
+
+    qaReset('reyes', 'imported-scores')->assertSuccessful();
+    $class = qaEnrolment($this->student, 'QA207')->schoolClass;
+    expect($class->computationRule->rule_name)->toBe('Skills Rule')
+        ->and($class->attendance)->toBeNull()
+        ->and($class->sessions()->count())->toBe(0)
+        ->and(qaOfficialScores($class, 'prelim'))->toBe([
+            'Quiz 1' => [20, 17], 'Quiz 2' => [20, 18], 'Exercise 1' => [50, 44], 'Exercise 2' => [50, 47], 'Prelim Exam' => [60, 51],
+        ])
+        ->and(qaOfficialScores($class, 'midterm'))->toBe(['Quiz 3' => [20, 16], 'Exercise 3' => [50, 45], 'Midterm Exam' => [60, 48]]);
+
+    qaReset('reyes', 'imported-attendance')->assertSuccessful();
+    $class = qaEnrolment($this->student, 'QA207')->schoolClass;
+    $marks = $class->sessions()->with('marks')->orderBy('held_on')->get()
+        ->mapWithKeys(fn ($session) => [$session->held_on->toDateString() => [$session->term, $session->marks->sole()->status]]);
+    expect($class->attendance)->toBe(Checkpoints::ATTENDANCE)
+        ->and($marks->all())->toBe([
+            '2027-01-05' => ['prelim', 'absent'],
+            '2027-01-07' => ['prelim', 'present'],
+            '2027-01-12' => ['midterm', 'late'],
+            '2027-01-14' => ['midterm', 'present'],
+        ]);
+});
+
 it('builds the whole term for a tester who tests every role', function () {
     $this->tester->update(['roles' => ['student', 'professor', 'parent']]);
     $professor = qaAccount('reyes', 'professor');

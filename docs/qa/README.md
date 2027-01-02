@@ -11,6 +11,7 @@ account for every role they test.
 | [`TASKS.md`](TASKS.md) | The task list, `QA-1`, `QA-2`, … in the order of a real term (T-JM-46, T-JM-58) |
 | [`WRITING_TASKS.md`](WRITING_TASKS.md) | How to write a task: the template and the rules (T-JM-58) |
 | [`COVERAGE.md`](COVERAGE.md) | Every feature, workflow and control, and the tasks that use it (reviewer only) |
+| [`files/`](files/) | The three Excel files QA-77 to QA-82 use, with made-up students. Testers download them from GitHub; the tasks give the address |
 | `render.qa.yaml` (repository root) | The test site's API on Render |
 | `qa-site/` (repository root) | The test site's front end on Vercel |
 
@@ -97,6 +98,10 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `short-course-goal` | QA-61 | A Prelim target of 80 for QA205 |
 | `news-class` | QA-73 (role) | QA206 Mobile Development BSIT-2A, their professor's third class (3 units, Web Lab Rule, a join code), with the student in it and Lab 1 (50) in the Prelim, official 45 |
 | `course-goal` | QA-74 (role) | A goal of 85 for QA206, and the Midterm's sandbox target that follows it, moved from 85 to 86.5 when the Prelim became final: Prelim Exam (100) with the official 70, and the Prelim finalized |
+| `goal-answered` | QA-75 (role) | QA206's Midterm: Lab 2 (50) and Midterm Exam (100) with the official 45 and 85, and the Midterm finalized; the Finals target the student typed, changed from 80 to 85 |
+| `file-rule` | QA-77 (role) | The professor's "Skills Rule", made from `files/qa-class-record.xlsx`: Quizzes 20%, Lab Exercises 40%, Term Exam 40%, empty tasks as zero |
+| `imported-scores` | QA-79 (role) | QA207 Information Management BSIT-2A, their professor's fourth class (3 units, Skills Rule, a join code), with the student in it and the file's eight tasks and scores in the Prelim and Midterm |
+| `imported-attendance` | QA-81 (role) | QA207 taking attendance (1, 0.5, 3, 6), with the file's four dates in January 2027: the student absent, present, late and present |
 
 ## The task list's format
 

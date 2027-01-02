@@ -105,7 +105,7 @@ You can also register a new account from the sign-in page. Each student only see
 * **Subject Detail:** term tabs, gauges, Current Term Records (tasks by criterion, scores saved as you leave the box), the grade history, and the history of changes to your official scores. You can ask your professor about a score, with a photo or PDF. Once the professor releases a term's grades, it shows that term's official grade and what to check before it's final, and the final grade so far.
 * **Target Grade Sandbox:** set a target and expected scores, then see the exact score you need on each remaining task. Save a goal for the whole course, and each term's target can follow it as grades become final. Sandbox values are drafts and never change your real scores.
 * **Grade Rules:** rules shown as bar, pie or table thumbnails; the drag-and-type pill editor, the formula, duplicate and delete.
-* **Settings:** profile and photo, password, signed-in sessions, notifications, **Display** (Easier reading and Simple view), parents and guardians (link codes, guardian details, Allow or Decline a parent's request), download your data, and delete your account.
+* **Settings:** profile and photo, password, signed-in sessions, notifications, **Display** (Easier reading and Simple view), parents and guardians (link codes, guardian details, Allow or Decline a parent's request), download your data, or only your scores and grades for a spreadsheet, and delete your account.
 * **Simple view:** bigger text and simpler student screens for younger students or anyone who wants less on the screen, chosen in Settings or when registering. It has one next step on Home, plain words for grades, and My Goal in three steps. The grades are the same.
 
 **Everywhere**
@@ -115,7 +115,7 @@ You can also register a new account from the sign-in page. Each student only see
 
 ### Built: professors and parents
 Each role signs in to its own landing page and sidebar.
-* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), official score changes with their history, each term's grades, released for review and then finalized, students' questions about a score, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
+* **Professor workspace:** classes with join codes, a roster with each student's missing tasks, the class record (one sheet per term and a Summary sheet, with scores and attendance, spreadsheet shortcuts and paste from Excel or Google Sheets), Excel and Google Sheets files (make a rule from a class record file, import its tasks, scores and attendance, and download the class record with its grades as formulas), official score changes with their history, each term's grades, released for review and then finalized, students' questions about a score, grading periods and course outcomes, and their own grade rules. Professors can use it as soon as they register ([`spec/roles/professor.md`](spec/roles/professor.md)).
 * **Parent portal:** link a student with a code or with guardian details once the student agrees, then a read-only view of their official subjects and grades ([`spec/roles/parent.md`](spec/roles/parent.md)).
 
 **Public**
@@ -125,23 +125,35 @@ Each role signs in to its own landing page and sidebar.
 
 ## 📝 Changelog
 
-### [1.7.0] – 2027-01-01
-**Summary:** Students see what's new in their classes, from the bell on every screen, and a goal for
-the whole course keeps each term's target up to date.
+### [1.8.0] – 2027-01-02
+**Summary:** A professor can start from the class record they already keep in Excel or Google Sheets,
+and take CompUGrade's out as one; a student can download their grades for a spreadsheet.
 
 #### Added
-- Recent Updates shows what happened in a student's classes in the last 14 days: new, changed and
-  removed scores, each term's grades released, finalized or reopened, and answered questions. Each
-  one opens the subject at that task or term
-- The bell at the top opens the same updates on every screen, in Simple view too, with a dot when
-  something is new
-- The menu beside the name opens Settings and Help, and logs out
-- The sandbox's goal for the whole course is saved. A term's target that follows it changes when the
-  goal changes or a term's grade becomes final, and the update says what changed
-- A target the student typed is never changed without asking: the update offers the new one or
-  keeps theirs
+- Make a rule from a file: a professor's class record (`.xlsx`) becomes a grading rule, read from its
+  headings and formulas, with a check of whether both give the same grades. Nothing is saved before
+  the professor saves it
+- Import a file into the class record: its tasks and scores, in any layout with students in rows and
+  scores in columns. Everything that differs from the class is asked one at a time, with the grade
+  each answer gives, and nothing changes before Save
+- Show where things are: for a file CompUGrade can't read by itself, the professor points at the
+  names, the scores and the grade
+- When a file's tasks don't fit the class's rule, a rule can be made from the file on the way, and the
+  import goes on
+- Attendance comes in with the same file, for a class that takes it
+- Download the class record as an Excel file whose grades are formulas, so changing a score there
+  changes the grade. It can be imported again
+- A student downloads all their scores and grades as a CSV file for Excel or Google Sheets, in Settings
 
-Earlier versions (1.6.0 each term final on its own, 1.5.0 a new look and Simple view, 1.4.0 the end of a semester, 1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
+Files are read and made in the browser: they are never uploaded.
+
+#### Fixed
+- A grade of exactly a half always rounds up. About one student in 300 got one point less under a rule
+  that rounds
+- Saving many scores for a large class is much faster. On the test site such a save could fail after
+  30 seconds
+
+Earlier versions (1.7.0 what's new and a goal for the course, 1.6.0 each term final on its own, 1.5.0 a new look and Simple view, 1.4.0 the end of a semester, 1.3.0 merged tasks and no administrator, 1.2.0 the class record, 1.1.0 role workspaces, 1.0.0 going live, 0.1.x clean-up, 0.0.x the first build) are in [`CHANGELOG.md`](CHANGELOG.md). The app shows the same list for users at [`/changelog`](https://grade-compute.vercel.app/changelog).
 
 ---
 

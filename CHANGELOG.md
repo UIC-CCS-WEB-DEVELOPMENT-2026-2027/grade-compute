@@ -8,7 +8,37 @@ app went live with its back end. Items with no `(#n)` were committed straight to
 spec changes are logged in `SPEC.md` §11. The app shows the same list, in words for users, at
 [`/changelog`](https://grade-compute.vercel.app/changelog).
 
-## [1.7.0] – 2027-01-01
+## [1.8.0] – 2027-01-02
+**Summary:** A professor can start from the class record they already keep in Excel or Google Sheets,
+and take CompUGrade's out as one; a student can download their grades for a spreadsheet.
+
+#### Added
+- Make a rule from a file: a professor's class record (`.xlsx`) becomes a grading rule, read from its
+  headings and formulas, with a check of whether both give the same grades. Nothing is saved before
+  the professor saves it
+- Import a file into the class record: its tasks and scores, in any layout with students in rows and
+  scores in columns. Everything that differs from the class is asked one at a time, with the grade
+  each answer gives, and nothing changes before Save
+- Show where things are: for a file CompUGrade can't read by itself, the professor points at the
+  names, the scores and the grade
+- When a file's tasks don't fit the class's rule, a rule can be made from the file on the way, and the
+  import goes on
+- Attendance comes in with the same file, for a class that takes it
+- Download the class record as an Excel file whose grades are formulas, so changing a score there
+  changes the grade. It can be imported again
+- A student downloads all their scores and grades as a CSV file for Excel or Google Sheets, in Settings
+
+Files are read and made in the browser: they are never uploaded.
+
+#### Fixed
+- A grade of exactly a half always rounds up. About one student in 300 got one point less under a rule
+  that rounds
+- Saving many scores for a large class is much faster. On the test site such a save could fail after
+  30 seconds
+
+<details>
+<summary><b>[1.7.0] – 2027-01-01</b> — What's new, and a goal for the course</summary>
+
 **Summary:** Students see what's new in their classes, from the bell on every screen, and a goal for
 the whole course keeps each term's target up to date.
 
@@ -23,6 +53,8 @@ the whole course keeps each term's target up to date.
   goal changes or a term's grade becomes final, and the update says what changed (#405)
 - A target the student typed is never changed without asking: the update offers the new one or
   keeps theirs (#405)
+
+</details>
 
 <details>
 <summary><b>[1.6.0] – 2026-12-31</b> — Each term final on its own</summary>

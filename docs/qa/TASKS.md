@@ -17,6 +17,8 @@ The format is in [`README.md`](README.md), and how to write a task in
 - **Opens: the next day** means the task waits until the day after the tester finished the one
   before it, in Manila time, as a real term would.
 - **Expected result** is for the reviewer only. The panel never shows it.
+- QA-77 to QA-82 use the Excel files in [`files/`](files/), and need Excel or Google Sheets on a
+  computer. Their students are made up, except YOUR STUDENT, which the tester types over.
 - A tester may skip any task. A task whose roles a tester doesn't test yet is passed over until
   those roles are added.
 - QA-32, QA-33, QA-41 and QA-48 were removed with the administrator role (T-JM-117), and QA-42 with
@@ -1591,3 +1593,176 @@ Your student set the Finals target of QA206's plan to 80 without using the goal 
 ### Expected result (reviewer only)
 
 After 80 is typed, the plan says "You set this target yourself, so it won't change by itself. We'll ask you first if you need a different one." The final Midterm grade is 88% (Labs 90%, Exam 85%). The bell's first line is "Your Midterm grade in QA206 is final: 88%. To reach 85%, you now need 85% in Finals. Change your Finals target from 80% to 85%?", with "Change to 85%" and "Keep 80%". Until it is answered, the Finals target is still 80. After "Change to 85%" the question is replaced by "Your Finals target changed from 80% to 85%.", in the bell and on the Dashboard, and the plan's Finals target is 85, also after a reload. With "Keep 80%" it would say "You kept 80% for Finals." The Prelim's older update now says only "Your Prelim grade in QA206 is final: 82%." QA206's Finals are still open, and QA201, QA202, QA203 and QA205 are unchanged.
+
+## QA-76 · Your grades in a spreadsheet
+
+- Roles: student
+- Starts from: goal-answered
+- Opens: the next day
+
+### Goal
+
+Your student has a file with all their scores and grades, and it opens in Excel or Google Sheets. From the file alone, you know your student's score in QA201's Quiz 4 and the grade they expect in QA201's Finals.
+
+### Steps
+
+1. As your student, find where you can take a copy of your records with you.
+2. Save the copy made for spreadsheets, not the one with everything in your account.
+3. Open it in Excel or Google Sheets.
+4. Look for QA201's Quiz 4 and for QA201's Finals.
+
+### Expected result (reviewer only)
+
+"Download your grades", in Settings under Account Actions, saves compugrade-grades.csv and says "Your grades were downloaded." The first row names 14 columns, from Semester to Expected term grade; then there is one row for each task: 22 for a tester with only the student role (QA201 11, QA202 9, QA205 2), and 32 with QA203's six and QA206's four. Quiz 4's row: Midterm, Quizzes, added by You, Highest score 20, Your score 17, and an empty Official score. Each of QA201's three Finals rows says 79.2 under Expected term grade (Quizzes 80%, Activities 80%, Exam 78%), with Official term grade empty: QA201 is the student's own subject. QA206's rows say Professor, and have the score under Official score. A professor and a parent don't have this download. "Download account data" is the other one (QA-50).
+
+## QA-77 · A rule from your class record
+
+- Roles: professor
+- Starts from: goal-answered
+
+### Goal
+
+Your professor keeps a class record in a spreadsheet, qa-class-record.xlsx, and now has its grading rule in CompUGrade without typing the criteria: Quizzes 20%, Lab Exercises 40% and Term Exam 40%, saved as Skills Rule. You know whether CompUGrade gives the same grades as the file. The testers' files are at https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/tree/main/docs/qa/files
+
+### Steps
+
+1. Save qa-class-record.xlsx from the address in the goal on your computer, and look at it in Excel or Google Sheets: its headings, and the formulas of its grades.
+2. As your professor, find where you make grading rules, and make one from the file.
+3. Compare what CompUGrade found with the file: the terms, the tasks, the students and the percentages. Read what it says about the grades.
+4. Name the rule Skills Rule, and save it.
+
+### Expected result (reviewer only)
+
+"Make a rule from a file" on Grade Rules says under "Found in this file": "Prelim: 5 tasks, 4 students" and "Midterm: 3 tasks, 4 students". Continue opens the rule editor with "Made from qa-class-record.xlsx. It gives the same grades as your file.", Quizzes 20%, Lab Exercises 40% and Term Exam 40%, no score conversion, no rounding, a passing grade of 75, the words Failed from 0 and Passed from 75, and empty tasks counted as zero, because the file's formulas count them so. Nothing is saved before Create rule. Afterwards the professor's rules are Web Lab Rule, Web Lab Rule (50/50) and Skills Rule. The file never leaves the computer.
+
+## QA-78 · A class record only you understand
+
+- Roles: professor
+- Starts from: file-rule
+
+### Goal
+
+Your professor also has an old class record that nobody else could read, qa-own-codes.xlsx: its students are codes, M1 to M6, its headings are in Filipino, and its grades are typed. Una is 20% of the grade and out of 25, Ikalawa is 30% and out of 40, Ikatlo is 50% and out of 50, and Marka is the grade. You showed CompUGrade where everything is, and you know for how many of the six students it then gives the file's grade. In the end no new rule is saved.
+
+### Steps
+
+1. Save qa-own-codes.xlsx from the address in QA-77's goal: https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/tree/main/docs/qa/files
+2. As your professor, start a rule from this file, as you did with the other one.
+3. Answer what CompUGrade asks about the file, with what the goal says.
+4. Read what it says about the grades, then leave without saving the rule.
+
+### Expected result (reviewer only)
+
+"Show where things are" opens by itself and asks seven things, one at a time: which column has the names (A), the first student (M1) and the last (M6), the row of highest scores ("There isn't one"), the columns of scores (B to D, chosen already), the highest score of each (25, 40 and 50), and the grade's column (E). Each answer is marked on the sheet in colour and in words. Then "Talaan: 3 tasks, 6 students", and Continue opens the rule editor with Una 20%, Ikalawa 30% and Ikatlo 50% and "Made from qa-own-codes.xlsx. Its grades are typed, not calculated, so the weights come from its headings. It gives the grade in your file for 6 of 6 students." With other highest scores the count is lower. Leaving without Create rule adds no rule.
+
+## QA-79 · Bring your class record in
+
+- Roles: student, professor
+- Starts from: file-rule
+- Opens: the next day
+
+### Goal
+
+Your professor account teaches QA207 Information Management, section BSIT-2A, this semester, 3 units, graded by Skills Rule, and your student is in it. Your professor first saved Quiz 1 in the Prelim, under Quizzes with 20 items, with 15 for your student. Then you brought in qa-class-record.xlsx, in which you had typed your student's name over YOUR STUDENT, with one letter wrong. CompUGrade asked about everything that didn't match, you kept the file's score for Quiz 1, and every score is saved. Your student knows both grades, and what happened to Quiz 1.
+
+### Parts
+
+1. As your professor: make the class with Skills Rule, and find its code.
+2. As your student: join the class with its code. It isn't one of the subjects you already added.
+3. As your professor: save Quiz 1 with 15 for your student, then bring in the file, answer what it asks, and save.
+4. As your student: find your Prelim and Midterm grades in QA207, and what changed in Quiz 1.
+
+### Steps
+
+1. In your copy of qa-class-record.xlsx, type your student's name over YOUR STUDENT on the Prelim sheet, with one letter wrong, and save the file. In Google Sheets, download it as Microsoft Excel (.xlsx) afterwards.
+2. As your professor, make the class QA207 Information Management for section BSIT-2A, this semester, 3 units, with Skills Rule, and find its code.
+3. As your student, join the class with the code.
+4. As your professor, add Quiz 1 under Quizzes with 20 items to the class's Prelim, enter 15 for your student, and save.
+5. In the class record, look for a way to bring in a file, and give it your copy.
+6. Read what it found, then answer each question: the student is yours, and Quiz 1 is what the file says.
+7. Check the scores in the class record before you save them.
+8. As your student, open QA207 and read the grades of both terms and the changes your professor made.
+
+### Expected result (reviewer only)
+
+The preview chooses Prelim and Midterm for the two sheets and says "1 already in your class, 7 new" for the tasks, "3 haven't joined, 1 needs your choice" for the students, and "This file has attendance, but this class doesn't take it. Turn it on in Class settings to import it." (QA-81 does). The first conflict asks who the misspelled student is; nothing is chosen in advance. With a name that is much further off, the row counts as a student who hasn't joined, and nothing is asked. Once the student is known, Quiz 1 asks "Keep 15" ("Prelim grade stays 86.9%") or "Use 17" ("Prelim grade becomes 87.9%"). At the end: "All 2 resolved.", "1 of 1 Prelim grades match your file.", the same for Midterm, and "This adds 8 scores and 7 new tasks." After Put in the class record everything is an unsaved change, and one Undo takes it all back; students see nothing before Save. The Prelim grade is 87.9 (Quizzes 87.5%, Lab Exercises 91%, Term Exam 85%) and the Midterm grade 84 (80%, 90%, 80%). The student's Subject Detail lists "Changed from 15 to 17" under Official score changes. Ramos, Salazar and Tan are made up and not in the class, so their scores are left out.
+
+## QA-80 · Out to a spreadsheet and back
+
+- Roles: professor
+- Starts from: imported-scores
+
+### Goal
+
+Your professor has QA207's class record as an Excel file that works out the grades by itself. Brought back unchanged, it has nothing to add. Then you changed your student's Prelim Exam in the file from 51 to 54, and you know the new Prelim grade there and whether CompUGrade gets the same one. In the end you threw the change away, and QA207 is as it was.
+
+### Steps
+
+1. As your professor, open QA207's class record and take it out as an Excel file, with all terms.
+2. Bring the same file back in, and read what it says.
+3. Open the file in Excel or Google Sheets, and change your student's Prelim Exam to 54. What happens to the grade, and to the other sheets?
+4. Save the file as .xlsx, and bring it back in. Use the file's score.
+5. Compare the Prelim grade in the class record with the one in the file.
+6. Throw the change away instead of saving it.
+
+### Expected result (reviewer only)
+
+Download as Excel, in the class record's ⋯ menu, asks which sheets (all terms and the Summary, or only the term shown) and warns that the file has students' names and grades. It saves "QA207 BSIT-2A Class Record.xlsx". Unchanged, the import says "Nothing to import: this file matches your class." In the file, 54 makes the Term Exam 90% and the Prelim grade 89.9 (it was 87.9), and the Summary's Prelim grade follows; it opens without a repair message. Importing it asks one thing, Keep 51 or Use 54, with the Prelim grade each gives, 87.9% and 89.9%. After Put in the class record the sheet shows 89.9 and one unsaved change, and Discard changes brings 51 and 87.9 back. Students never saw 54.
+
+## QA-81 · Who was absent
+
+- Roles: student, professor
+- Starts from: imported-scores
+- Opens: the next day
+
+### Goal
+
+QA207 takes attendance now, with the usual counts: an absence counts 1 and a late 0.5, a student is asked to consult after 3 absences and dropped after 6. Your professor brought in the same copy of qa-class-record.xlsx once more; this time only its dates and marks were new, and they are saved. In your school, E means excused, and counts as present. Your student knows how many absences they have in QA207, and on which days.
+
+### Parts
+
+1. As your professor: turn attendance on for QA207, bring in the file, answer what it asks, and save.
+2. As your student: find your attendance in QA207.
+
+### Steps
+
+1. As your professor, turn attendance on for QA207, and keep the usual counts.
+2. In the class record, bring in your copy of qa-class-record.xlsx, the one with your student's name.
+3. Say again who the student is, then answer what E means.
+4. Check the dates and marks of both terms, then save.
+5. As your student, open QA207 and find your attendance.
+
+### Expected result (reviewer only)
+
+The preview says "8 already in your class" for the tasks, "Dates: 4 new" under Attendance, and asks about the misspelled student again: an answer is for one import. Then "What does E mean in this file?" with "1 cell has it, for" the student "on Jan 14.", and Present, Late, Absent or Leave these cells out. At the end: "This adds 4 dates and 4 attendance marks.", and no score. The marks are Absent on January 5, Present on January 7 (an empty cell on a day when somebody else has a mark), Late on January 12 and Present on January 14, 2027, so the Prelim has 1 absence and the Midterm 0.5. The student's QA207 shows "1.5 absences", Active, and the four days. No grade changes: 87.9 and 84. A class of a later school year also says to check the year in the file, and still imports the dates.
+
+## QA-82 · A file your rule doesn't fit
+
+- Roles: student, professor
+- Starts from: imported-attendance
+- Opens: the next day
+
+### Goal
+
+Your professor account also teaches QA208 Systems Analysis, section BSIT-2A, this semester, 3 units. You made the class with Web Lab Rule, and your student joined it. Then you brought in qa-case-record.xlsx, in which you had typed your student's name, spelled right, over YOUR STUDENT. The file is graded in another way than the class's rule, so on the way you made a new rule from it, Case Studies Rule, and the class uses that one now. The scores are saved, and your student's Prelim grade is the one in the file.
+
+### Parts
+
+1. As your professor: make the class with Web Lab Rule, and find its code.
+2. As your student: join the class with its code. It isn't one of the subjects you already added.
+3. As your professor: bring in the file, make the rule from it on the way, use it for the class, and save the scores.
+4. As your student: compare your Prelim grade in QA208 with the file's.
+
+### Steps
+
+1. Save qa-case-record.xlsx from https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/tree/main/docs/qa/files and type your student's name over YOUR STUDENT. In Google Sheets, download it as Microsoft Excel (.xlsx) afterwards.
+2. As your professor, make the class QA208 Systems Analysis for section BSIT-2A, this semester, 3 units, with Web Lab Rule, and find its code.
+3. As your student, join the class with the code.
+4. As your professor, bring the file into the class record. Read what it says about the class's rule.
+5. Make a rule from the file there, name it Case Studies Rule, and use it for the class.
+6. Check that the grades match your file, put the scores in, and save.
+7. As your student, open QA208 and read the Prelim grade.
+
+### Expected result (reviewer only)
+
+The preview says "It isn't clear where Participation and Case Studies go in your class's rule. You can choose that with the conflicts.", "0 of 1 Prelim grades match your file.", and offers Make a rule from this file. The rule editor opens with "Made from qa-case-record.xlsx. It gives the same grades as your file.": Participation 10%, Case Studies 50% and Term Exam 40%. After Create rule it asks "Use Case Studies Rule for QA208 BSIT-2A?", with "Your import goes on with the same file either way." Use this rule changes the class's rule at once; the import goes on without choosing the file again, now with "4 new" tasks, nothing to resolve, "1 of 1 Prelim grades match your file." and "This adds 4 scores and 4 new tasks." The Prelim grade is 81.8 (Participation 90%, Case Studies 80%, Term Exam 82%); the student's gauge shows 82%. With Keep the class's rule, the conflicts ask where the two groups' tasks go, and the grade differs from the file's. QA203, QA206 and QA207 keep their rules.
