@@ -1486,7 +1486,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-22 · A title for every page
 
-- State: proposed
+- State: todo
 - Areas: frontend/src/pages/; coordinate with T-16 (the page title is branding, AGENTS.md §3)
 - Spec: WCAG 2.2 SC 2.4.2 Page Titled (Level A); React's `<title>` docs (react.dev/reference/react-dom/components/title). Every screen today is titled "CompuGrade"
 - Done when: each page renders its own `<title>` (for example "Grade Rules · CompuGrade"), with only one `<title>` rendered at once, in a pattern agreed with the owner and T-16; a test checks the titles
@@ -1542,28 +1542,28 @@ owner makes its decisions during implementation.
 
 ### T-JM-239 · The class record at 200% zoom and on a phone
 
-- State: proposed
+- State: todo
 - Areas: professor (`RecordHeadings.jsx`, `SummarySheet.jsx`, `RecordGrid.jsx`, `ClassRecord.jsx` and their tests in `frontend/src/features/professor/`); tooling (`frontend/e2e/professor.spec.js`); docs/BEHAVIOUR_CHECKLIST.md; SPEC.md, spec/ (LOCK-spec)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX16 (High), AX22 (T-JM-238); WCAG 2.2 SC 1.4.4, 2.4.11. Owner request, 2027-01-02. `spec/roles/professor.md` §11 says the header rows stay in view and only the sheet scrolls, so the new rule for a short sheet goes through the protocol first (LOCK-spec). With three rows of groups (CS301) the frozen rows fill the sheet: no student shows at 200% zoom on a 1366 by 650 window, or beside the chosen cell on a phone out of full screen
 - Done when: in CS301 at 200% zoom on a 1366 by 650 window, and at 375 by 700 out of full screen, at least two students show under the headings and the chosen cell is never covered; at 400% every student can still be scrolled to; the Summary sheet does the same; a sheet tall enough for its headings looks and scrolls as today; the sheet tells a screen reader that F6 leaves it (`aria-describedby`); an end-to-end test covers the 200% case; checked at 375, 768, 1024 and 1440, in and out of full screen
 
 ### T-JM-240 · Focus stays after an action
 
-- State: proposed
+- State: todo
 - Areas: grade-rules (`RuleCard.jsx`, `frontend/src/pages/student/GradeRules.jsx`, `RuleDetailPage.jsx`); professor (`JoinCodeCard.jsx`, `frontend/src/pages/professor/ProfessorClassDetail.jsx`); settings (`ParentLinkCode.jsx`, `SecuritySection.jsx`); their tests; tooling (`frontend/e2e/`)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX17 (T-JM-238); WCAG 2.2 SC 2.4.3. Owner request, 2027-01-02. No spec change. Focus drops to the page body after Duplicate, New code, Create a link, Settings' Password and Login Activity, and opening the Class record tab. Duplicate also shows "This rule isn't available" for a moment, because the copy's page looks for it in the old list of rules (`RuleDetailPage.jsx:103`). Base UI's Button has `focusableWhenDisabled`
 - Done when: after New code and Create a link, focus is still on the button; Password and Login Activity move it to the heading of what opened; opening the class record moves it to the sheet; Duplicate never shows "This rule isn't available" for the copy, and focus goes to the copy's heading; a button that is saving still can't be pressed twice; tests cover each one
 
 ### T-JM-241 · Focus and current items in Windows high contrast
 
-- State: proposed
+- State: todo
 - Areas: shared (`frontend/src/index.css`, rule file); layout (`Sidebar.jsx`); grade-rules (the Bar, Pie or Table choice and the rule's bar)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX18 (T-JM-238); WCAG 2.2 SC 2.4.7. Owner request, 2027-01-02. No spec change. The focus ring is a shadow, which high contrast removes. The audit tried one rule on six screens and every stop then showed focus: inside `@media (forced-colors: active)`, a 2-pixel `Highlight` outline on `:focus-visible`. Swapping `outline-none` for `outline-hidden` doesn't fix it
 - Done when: in forced colours every control of every role's main screens shows a clear outline when focused; the sidebar's current page and the chosen Bar, Pie or Table can be told apart without colour; a rule's bar keeps its colours; nothing changes in normal colours; checked in Chromium's forced colours at 375 and 1440, and once by hand in a Windows contrast theme
 
 ### T-JM-242 · Names, headings, one colour and two messages
 
-- State: proposed
+- State: todo
 - Areas: layout (`Sidebar.jsx`); subject-detail (`SubjectDetail.jsx`, `useSubjectDetail.js`, `CelebrationDialog.jsx`); subjects (`EnrolledSubjectsTable.jsx`); auth (`LoginRegister.jsx`); professor (`OfficialGrades.jsx`, `RecordHeadings.jsx`, `frontend/src/pages/professor/ProfessorClassDetail.jsx`); settings (`useStatusWrites.js`); their tests; SPEC.md, spec/ (LOCK-spec)
 - Spec: docs/ACCESSIBILITY_AUDIT.md AX19, AX20, AX21, AX23 (T-JM-238); WCAG 2.2 SC 1.4.3, 4.1.2, 2.2.1. Owner request, 2027-01-02. `spec/grading-rules.md` §4 says the celebration runs for 6 seconds, so keeping its message open goes through the protocol first (LOCK-spec). After T-JM-239, which also changes `RecordHeadings.jsx`
 - Done when: the "Final" label of a failing grade on the roster meets 4.5:1; the sidebar is a landmark with its name, and the logo and Subject Detail's grades have names a screen reader reads; the sign-in, register and reset screens under 768 pixels and the class record in full screen have one level-one heading; no table heading is empty; the celebration's message and Settings' status messages stay until the user closes them or does something else; the look doesn't change apart from the one colour; axe finds none of these any more at 375, 768, 1024 and 1440
