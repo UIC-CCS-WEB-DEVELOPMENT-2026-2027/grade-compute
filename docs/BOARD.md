@@ -630,7 +630,7 @@ T-JM-3 to T-JM-5, which follow in order.
 
 ### T-JM-233 · The demo classes are in the current semester
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_fix-demo-semester
 - Areas: backend-data (`SchoolClassSeeder.php`, `DemoRosterSeeder.php`, and the comments in `DatabaseSeeder.php` and `UserSeeder.php`) and their tests; docs/BEHAVIOUR_CHECKLIST.md; docs/defense/role-guide.md; `spec/data-model.md` §5 (LOCK-data, LOCK-spec)
 - Spec: owner decision, 2027-01-02. `spec/data-model.md` §5, "Seed data"; the wording goes through the protocol first. IT101 and CS301 are fixed to the first semester of 2026-2027, so since 1 January a student can't enter a score in them. `docs/proposals/role-guide.md` §4, D1 and D2
 - Done when:
@@ -2384,7 +2384,7 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-data · Stored data shape
 
-- State: free
+- State: held by June-05 for T-JM-233 since 2027-01-02
 - Files: backend/database/migrations/, backend/database/seeders/
 
 ### LOCK-deps · Dependencies
@@ -2394,5 +2394,5 @@ is merged. See TEAM_WORKFLOW.md §5.
 
 ### LOCK-spec · SPEC.md, spec/
 
-- State: free
+- State: held by June-05 for T-JM-233 since 2027-01-02
 - Files: SPEC.md, spec/ (changes go through the protocol in AGENTS.md §2)
