@@ -2108,7 +2108,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-234 · Defense chapters 1: what every request shares
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-defense-chapters-1
 - Areas: docs/defense/ (`architecture.md`, `backend.md`, `features/auth.md`, `features/parent.md`, `features/settings.md`, `README.md`, `ai-log.md`; `features/admin.md` is deleted)
 - Spec: none. `docs/proposals/role-guide.md` §4, A2 to A7. Owner decision, 2027-01-02: this goes ahead before the database backup of T-JM-221. After T-JM-231
 - Done when: the five chapters describe the code on `main`, with every line link read against its claim; the administrator's chapter is gone; the link checker finds nothing in them and every diagram draws
