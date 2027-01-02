@@ -2122,7 +2122,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-236 · Defense study pack from the role guide
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-study-pack-2027
 - Areas: docs/defense/ (`role-guide.md`, `README.md`, `ai-log.md`, `diagrams/`, `export/`; `rehearsal/` is deleted); .claude/skills/defense-update/
 - Spec: none. `docs/proposals/role-guide.md` §4, A18 to A22. After T-JM-235, before Audit 1 (Week 5)
 - Done when: what the rehearsal files had and the role guide lacked is in the role guide; the skill and its scripts use the role guide; the overview pictures show today's roles and routes; the three PDFs and the three slide decks are made again from the guide
