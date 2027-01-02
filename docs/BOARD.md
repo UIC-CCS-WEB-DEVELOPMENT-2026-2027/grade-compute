@@ -2129,7 +2129,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-237 · Finished plans move to the archive
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-archive-proposals
 - Areas: docs/proposals/, docs/archive/proposals/; the links to the files that move (among them comments in three front-end tests)
 - Spec: none. `docs/proposals/role-guide.md` §4, C6 and C7. A commit that moves files changes nothing else (`AGENTS.md` §8)
 - Done when: `docs/proposals/` holds only open work, its README lists every draft with where it is now, and no link or comment names an old place
