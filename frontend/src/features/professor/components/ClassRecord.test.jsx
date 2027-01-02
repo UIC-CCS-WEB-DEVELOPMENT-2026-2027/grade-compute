@@ -15,7 +15,7 @@ import { downloadFile } from "@/lib/dom/downloadFile";
 import { readWorkbook } from "@/lib/spreadsheet/readWorkbook";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
-import { makeTermSheet } from "@/test/importFiles";
+import { addAttendance, makeTermSheet } from "@/test/importFiles";
 import { makeSpreadsheetFile } from "@/test/spreadsheetFile";
 import { ClassRecord } from "./ClassRecord";
 
@@ -2927,6 +2927,76 @@ describe("Import from a file (§12, T-JM-225)", () => {
         expect(said()).toContain("Some scores were changed elsewhere. Nothing was saved");
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("47");
         expect(textOf("Ben Dela Cruz", "Lab 2")).toBe("12");
+    });
+
+    it("puts the dates and marks in beside the saved ones, and saves each with what it was (T-JM-228)", async () => {
+        const sessions = [{ id: 7, term: "prelim", heldOn: "2026-08-17", marks: { 10: "late" } }];
+        const { server } = renderImport({
+            schoolClass: {
+                ...CLASS,
+                attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+            },
+            routes: {
+                ...routes,
+                "GET /classes/:id/attendance": () => ({ data: sessions }),
+                "PUT /classes/:id/record": (request) => ({
+                    data: { ...saved(request).data, sessions: [], marks: [] },
+                }),
+            },
+        });
+        await findGrid();
+        await importFile(
+            makeFile(
+                addAttendance(
+                    sheet("Prelim"),
+                    ["2026-08-17", "2026-08-19"],
+                    [
+                        [0.5, 1],
+                        [1, 0],
+                    ],
+                ),
+            ),
+        );
+        expect(said()).toBe(
+            "Imported 5 scores, 2 new tasks, 1 date, and 3 attendance marks. Check them, then save.",
+        );
+        expect(textOf("Ben Dela Cruz", "Aug 17")).toBe("1");
+        const added = grid().querySelector('[data-cell="10|session:session-3"]');
+        expect(added.textContent.replace(" Unsaved", "")).toBe("1");
+        expect(textOf("Ana Cruz", "Absences")).toBe("1.5");
+
+        await act(async () => fireEvent.click(saveButton()));
+        const [{ body }] = server.callsTo("PUT", "/classes/4/record");
+        expect(body.sessions).toEqual([{ key: "session-3", term: "prelim", heldOn: "2026-08-19" }]);
+        expect(body.marks).toEqual([
+            { sessionId: 7, enrolmentId: 11, status: "absent", was: null },
+            { sessionId: "session-3", enrolmentId: 10, status: "absent", was: null },
+            { sessionId: "session-3", enrolmentId: 11, status: "present", was: null },
+        ]);
+    });
+
+    it("compares the dates with the class's school year (T-JM-228)", async () => {
+        renderImport({
+            schoolClass: {
+                ...CLASS,
+                academicYear: "2026-2027",
+                attendance: { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 },
+            },
+            routes: { ...routes, "GET /classes/:id/attendance": () => ({ data: [] }) },
+        });
+        await findGrid();
+        await pressImport();
+        const dialog = await findDialog();
+        await act(async () => {
+            fireEvent.change(within(dialog).getByLabelText("Choose a file"), {
+                target: {
+                    files: [makeFile(addAttendance(sheet("Prelim"), ["2024-08-19"], [[1], [0]]))],
+                },
+            });
+        });
+        expect(
+            await within(dialog).findByText(/^Aug 19, 2024 isn't in this class's school year/),
+        ).toBeTruthy();
     });
 });
 

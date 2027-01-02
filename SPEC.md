@@ -97,9 +97,8 @@ each in `spec/roles/`):
   the professor's own rules, a roster with missing tasks, tasks, and official scores with their
   change history, class settings, course outcomes and attendance. Releasing and finalizing each
   term's grades (§15) and answering questions about a score (§16) are `[BUILT]`
-  (T-JM-120, T-JM-123). Files from Excel and Google Sheets are `[PARTIAL]` (§12): making a grading rule
-  from one, importing its tasks and scores, and downloading a class record are built; importing
-  attendance is `[PLANNED]`.
+  (T-JM-120, T-JM-123). Making a grading rule from an Excel or Google Sheets class record, importing one
+  and downloading one are `[BUILT]` too (§12; T-JM-224 to T-JM-228).
 - **Parent portal** (`spec/roles/parent.md`, built in T-JM-76 and T-JM-77): a read-only view of
   a linked student's official grades, once the student has agreed to the link.
 
@@ -573,3 +572,4 @@ None at the moment. The last one, what linking a student-made subject overwrites
 - **2027-01-02:** §2, `spec/roles/professor.md` §11 and §12: importing a class record file's tasks and scores, with a queue for everything that differs from the class and a check of the file's own grades (T-JM-225, owner approved).
 - **2027-01-02:** `spec/roles/professor.md` §12: making the class's rule from the file being imported, then going on with the import (T-JM-226, owner approved).
 - **2027-01-02:** §2, `spec/roles/professor.md` §11 and §12, F20 (`spec/features.md`): downloading the class record as an Excel file whose grades are formulas (T-JM-227, owner approved).
+- **2027-01-02:** §2, `spec/roles/professor.md` intro, §10 and §12, F20 (`spec/features.md`): importing attendance; §12 is built (T-JM-228, owner approved).

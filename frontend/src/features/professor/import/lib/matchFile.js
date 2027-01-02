@@ -1,12 +1,15 @@
 // Everything an import finds in a class record file, matched with the class
-// (spec/roles/professor.md §12, "Import tasks and scores"): terms, tasks,
-// students and scores, with a conflict wherever the professor must choose. Pure:
-// it is worked out again after every choice, as one answer decides the next.
+// (spec/roles/professor.md §12, "Import tasks and scores" and "Import attendance"):
+// terms, tasks, students, scores, dates and marks, with a conflict wherever the
+// professor must choose. Pure: it is worked out again after every choice, as one
+// answer decides the next.
 import { cellKey as recordCellKey } from "@/features/professor/lib/record";
 import { cellKey } from "@/lib/spreadsheet/cells";
+import { matchAttendance } from "./matchAttendance";
 import { matchStudents } from "./matchStudents";
 import { matchTasks } from "./matchTasks";
 import { matchTerms } from "./matchTerms";
+import { readMark } from "./readMark";
 import { describeScore, isWholeScore, readScore } from "./readScore";
 
 export const NO_CHOICES = { terms: {}, added: [], answers: {} };
@@ -75,7 +78,8 @@ function matchScore({ item, task, student, given, saved }, answers) {
 }
 
 // records: readRecords'. classData: { terms, closedTerms, leaves, recordTasks,
-// roster, former, savedCells }. choices: { terms, added, answers }, what the
+// roster, former, savedCells, attendance, sessions, savedMarks }, the last three as
+// matchAttendance takes them. choices: { terms, added, answers }, what the
 // professor chose so far. Returns:
 //   parts      matchTerms', the ones that are imported with their tasks
 //   unused     the names of the sheets nothing was found in
@@ -84,13 +88,16 @@ function matchScore({ item, task, student, given, saved }, answers) {
 //   cells      [{ id, term, taskId, ref, entryId, saved, score, state }]. state is
 //              "new", "same", "used", "typed", "kept", "left", and "different" or
 //              "unusable" while it waits for the professor
-//   conflicts  tasks, then students, then scores, resolved ones too: { id, kind,
-//              type, title, text, answer (null while it waits), … }
+//   attendance matchAttendance's
+//   conflicts  tasks, then students, scores, dates, values and marks, resolved ones
+//              too: { id, kind, type, title, text, answer (null while it waits), … }
 export function matchFile(records, classData, { terms, added, answers } = NO_CHOICES) {
     const { parts, unused } = matchTerms(records, classData, terms);
     const ready = parts.filter(({ state }) => state === "ready");
     const hasScores = ({ part, sheet }, row) =>
-        part.tasks.some(({ column }) => readScore(sheet.cells.get(cellKey(row, column))));
+        part.tasks.some(({ column }) => readScore(sheet.cells.get(cellKey(row, column)))) ||
+        (Boolean(classData.attendance) &&
+            part.dates.some(({ column }) => readMark(sheet.cells.get(cellKey(row, column)))));
     const people = matchStudents(ready, { ...classData, hasScores }, answers);
     const asked = new Set(people.conflicts.map(({ id }) => id));
     const matched = people.students.filter(({ state }) => state === "matched");
@@ -144,6 +151,12 @@ export function matchFile(records, classData, { terms, added, answers } = NO_CHO
         }
         return { ...item, tasks: found.tasks, hidden: found.hidden };
     });
+    const { attendance, conflicts: ofAttendance } = matchAttendance(
+        ready,
+        classData,
+        people.students,
+        answers,
+    );
     return {
         parts: withTasks,
         unused,
@@ -152,6 +165,7 @@ export function matchFile(records, classData, { terms, added, answers } = NO_CHO
             .filter(({ part }) => part.nameless.length)
             .map(({ name, part }) => ({ name, rows: part.nameless })),
         cells,
-        conflicts: [...conflicts.tasks, ...people.conflicts, ...conflicts.scores],
+        attendance,
+        conflicts: [...conflicts.tasks, ...people.conflicts, ...conflicts.scores, ...ofAttendance],
     };
 }

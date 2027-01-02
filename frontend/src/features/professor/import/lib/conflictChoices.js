@@ -1,6 +1,8 @@
 // The choices of one conflict, in words (spec/roles/professor.md §12,
 // "Conflicts"). None is chosen in advance and none looks recommended. Pure.
 import { plural } from "@/features/professor/lib/record";
+import { MARK_LABELS, NO_DATE } from "@/features/professor/lib/recordAttendance";
+import { isDay } from "./matchAttendance";
 import { toItems } from "./matchTasks";
 
 // The two that need more than a press: typing a number, and picking from a list.
@@ -17,12 +19,17 @@ const toPicks = (conflict, line) =>
     conflict.suggested.map(({ value, name, detail }) =>
         option("pick", name, [detail, line], value),
     );
-const typed = (title, hint) => ({ key: TYPED, title, lines: [hint].filter(Boolean) });
+const typed = (title, hint, input = "number") => ({
+    key: TYPED,
+    title,
+    lines: [hint].filter(Boolean),
+    input,
+});
 const other = (title, list) => (list.length ? [{ key: OTHER, title, lines: [], list }] : []);
 
 // facts: getScoreFacts', for a score that differs from the saved one. Returns
-// [{ key, title, lines, answer }]. The one to type in has the key TYPED and no
-// answer yet; the one with a list (of { value, name }) has the key OTHER.
+// [{ key, title, lines, answer }]. The one to type in has the key TYPED, no answer
+// yet, and input: "number" or "date"; the one with a list (of { value, name }) has the key OTHER.
 export function getChoices(conflict, facts = null) {
     const { saved, given } = conflict;
     switch (conflict.type) {
@@ -79,6 +86,27 @@ export function getChoices(conflict, facts = null) {
                 ...other("Another task of your class", conflict.others),
                 option("leave", "Leave it out", ["This task and its scores aren't imported."]),
             ];
+        case "date":
+            return [
+                typed("Choose the date", "", "date"),
+                option("leave", "Leave it out", ["This column isn't imported."]),
+            ];
+        case "value":
+            return [
+                ...Object.entries(MARK_LABELS).map(([status, label]) =>
+                    option("pick", label, [], status),
+                ),
+                option("leave", "Leave these cells out", ["They aren't imported."]),
+            ];
+        case "mark":
+            return [
+                option("keep", `Keep ${MARK_LABELS[saved]}`, ["The mark in CompUGrade"]),
+                option("use", `Use ${MARK_LABELS[given]}`, [
+                    conflict.isEmpty
+                        ? "The cell in your file is empty, which counts as Present."
+                        : "The mark in your file",
+                ]),
+            ];
         default:
             return [
                 ...toPicks(conflict),
@@ -108,6 +136,10 @@ export function toDraft(conflict, answer) {
 export function readDraft(conflict, choices, { key, text, other: picked }) {
     const choice = choices.find((each) => each.key === key);
     if (!choice) return { answer: null, error: null };
+    if (key === TYPED && conflict.type === "date") {
+        const error = isDay(text) ? (conflict.taken[text] ?? null) : NO_DATE;
+        return error ? { answer: null, error } : { answer: { action: "type", value: text }, error };
+    }
     if (key === TYPED) {
         const value = text.trim();
         const isRight =

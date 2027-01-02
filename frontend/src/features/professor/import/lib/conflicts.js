@@ -3,12 +3,20 @@
 // chosen, which ones are alike, and what was chosen. Pure functions over
 // matchFile's conflicts.
 import { plural } from "@/features/professor/lib/record";
+import { MARK_LABELS, formatSessionDate } from "@/features/professor/lib/recordAttendance";
 import { criterionNameKey } from "@/lib/criterionNames";
 import { formatList } from "@/lib/format";
 
 // The queue goes in this order, because each answer decides what comes next.
-const KINDS = ["tasks", "students", "scores"];
-export const KIND_LABELS = { tasks: "Tasks", students: "Students", scores: "Scores" };
+const KINDS = ["tasks", "students", "scores", "dates", "values", "marks"];
+export const KIND_LABELS = {
+    tasks: "Tasks",
+    students: "Students",
+    scores: "Scores",
+    dates: "Attendance dates",
+    values: "Attendance values",
+    marks: "Attendance marks",
+};
 
 const isWaiting = ({ answer }) => answer === null;
 export const getWaiting = (conflicts) => conflicts.filter(isWaiting);
@@ -93,6 +101,11 @@ export function askAlike({ type }, { action, value }, count) {
             ? `Keep the saved score for ${these}?`
             : `Use your file's score for ${these}?`;
     }
+    if (type === "mark") {
+        return action === "keep"
+            ? `Keep the saved mark for ${these}?`
+            : `Use your file's mark for ${these}?`;
+    }
     if (type === "items") {
         return action === "keep"
             ? `Keep your class's number of items for ${these}?`
@@ -112,9 +125,24 @@ function nameOf({ type, suggested = [], others = [] }, value) {
 // One line about a conflict and what an answer does with it, for the lists:
 // { title, text }.
 export function describeAnswered(conflict, { action, value }) {
-    const { type, title, taskName, detail, saved, given } = conflict;
-    const about = type === "score" || type === "badScore" ? `${title}, ${taskName}` : title;
-    const where = type === "student" || type === "place" || type === "group" ? ` (${detail})` : "";
+    const { type, title, taskName, detail, heldOn } = conflict;
+    const [saved, given] =
+        type === "mark"
+            ? [MARK_LABELS[conflict.saved], MARK_LABELS[conflict.given]]
+            : [conflict.saved, conflict.given];
+    if (type === "value") {
+        return { title, text: action === "leave" ? "Leave these cells out" : MARK_LABELS[value] };
+    }
+    if (type === "date" && action === "type") {
+        return { title: `${title} (${detail})`, text: formatSessionDate(value) };
+    }
+    const about =
+        type === "score" || type === "badScore"
+            ? `${title}, ${taskName}`
+            : type === "mark"
+              ? `${title}, ${formatSessionDate(heldOn)}`
+              : title;
+    const where = ["student", "place", "group", "date"].includes(type) ? ` (${detail})` : "";
     const texts = {
         keep: `Keep ${saved}, not ${given}`,
         use: `Use ${given}, not ${saved}`,
@@ -134,14 +162,19 @@ export function describeAnswered(conflict, { action, value }) {
 // 2 scores and matched 2 students." conflicts: with none waiting.
 export function describeChoices(conflicts) {
     const count = (test) => conflicts.filter(test).length;
-    const scores = (type, action) =>
+    const answered = (type, action) =>
         count((conflict) => conflict.type === type && conflict.answer.action === action);
-    const kept = scores("score", "keep");
-    const used = scores("score", "use");
-    const corrected = scores("badScore", "type");
-    const leftScores = scores("badScore", "leave");
-    const students = scores("student", "pick");
-    const leftStudents = scores("student", "leave");
+    const kept = answered("score", "keep");
+    const used = answered("score", "use");
+    const corrected = answered("badScore", "type");
+    const leftScores = answered("badScore", "leave");
+    const students = answered("student", "pick");
+    const leftStudents = answered("student", "leave");
+    const keptMarks = answered("mark", "keep");
+    const usedMarks = answered("mark", "use");
+    const dates = answered("date", "type");
+    const leftDates = answered("date", "leave");
+    const values = count(({ type }) => type === "value");
     const ofTasks = conflicts.filter(({ kind }) => kind === "tasks");
     const leftTasks = ofTasks
         .filter(({ answer }) => answer.action === "leave")
@@ -156,6 +189,11 @@ export function describeChoices(conflicts) {
         leftStudents && `left out ${plural(leftStudents, "row")}`,
         settled && `settled ${plural(settled, "question")} about tasks`,
         leftTasks && `left out ${plural(leftTasks, "task")}`,
+        keptMarks && `kept ${plural(keptMarks, "saved mark")}`,
+        usedMarks && `used ${plural(usedMarks, "mark")} from your file`,
+        dates && `chose ${plural(dates, "date")}`,
+        leftDates && `left out ${plural(leftDates, "date")}`,
+        values && `settled ${plural(values, "question")} about marks`,
     ].filter(Boolean);
     if (!parts.length) return "";
     const text = formatList(parts);

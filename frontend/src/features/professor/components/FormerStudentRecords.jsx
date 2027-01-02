@@ -9,10 +9,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { MARK_LABELS } from "@/features/professor/lib/recordAttendance";
 import { getOfficialScores } from "@/features/professor/lib/roster";
 import { formatDay } from "@/lib/format";
-
-const MARKS = { present: "Present", late: "Late", absent: "Absent" };
 
 function Section({ title, none, children }) {
     return (
@@ -87,7 +86,7 @@ export function FormerStudentRecords({ student, open, schoolClass, onClose }) {
                         rows={attendance.map((mark) => ({
                             key: mark.heldOn,
                             name: formatDay(mark.heldOn),
-                            value: MARKS[mark.status],
+                            value: MARK_LABELS[mark.status],
                         }))}
                     />
                 </Section>

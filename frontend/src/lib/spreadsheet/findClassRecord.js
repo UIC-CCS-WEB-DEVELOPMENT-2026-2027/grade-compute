@@ -17,6 +17,7 @@ import {
     cleanHeading,
     getLetters,
     isComputedLabel,
+    isDayText,
     isGradeLabel,
     isTaskLabel,
     readItemsInTitle,
@@ -27,6 +28,8 @@ import { getRepeatedRows } from "./repeatedRows.js";
 import { viewSheet } from "./viewSheet.js";
 
 const MAX_ITEMS = 1000;
+// What an attendance mark looks like when it isn't a number: "P", "x", "Late".
+const MARK = /^(?:.{1,2}|present|late|absent|excused)$/i;
 
 function range(from, to) {
     return Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
@@ -213,12 +216,20 @@ export function findClassRecord(workbook, sheet, answers = null) {
         const title = getTitle(column);
         return isTaskLabel(readItemsInTitle(title)?.title ?? title);
     };
+    // Attendance can be marked in letters, so a column of words is a date's too,
+    // under a day or when its words look like marks.
+    const isDateOfWords = (column, { day, text }) => {
+        const words = rows.filter((row) => view.isTypedText(row, column));
+        const marks = words.filter((row) => MARK.test(view.getCell(row, column).value.trim()));
+        return day !== null || isDayText(text) || marks.length > words.length / 2;
+    };
     const dated = new Map(
-        typed.flatMap((column) => {
+        columns.filter(isTyped).flatMap((column) => {
             const day = isDated(column, itemsRow)
                 ? readDay(view, headingRows, column, itemsRow)
                 : null;
-            return day && !shownTasks?.includes(column) ? [[column, day]] : [];
+            if (!day || shownTasks?.includes(column)) return [];
+            return typed.includes(column) || isDateOfWords(column, day) ? [[column, day]] : [];
         }),
     );
 

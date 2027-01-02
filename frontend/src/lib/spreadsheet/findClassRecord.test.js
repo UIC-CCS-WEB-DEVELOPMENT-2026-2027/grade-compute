@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { collegeSheets, mastersSheets, STUDENTS } from "@/test/classRecordFiles";
+import { addAttendance, makeTermSheet } from "@/test/importFiles";
 import { makeWorkbook } from "@/test/workbook";
 import { columnNumber } from "./cells";
 import { findClassRecord, findClassRecords } from "./findClassRecord";
@@ -78,7 +79,33 @@ describe("findClassRecord", () => {
         ]);
         expect(part.grade.title).toBe("Grade");
         // Under a heading "Date", with real dates in the row of highest scores.
-        expect(part.dates.map(({ day }) => day)).toEqual(["2026-08-17", "2026-08-19"]);
+        expect(part.dates.map(({ day }) => day)).toEqual(["2026-10-12", "2026-10-14"]);
+    });
+
+    it("finds the dates whose marks are letters, and no other column of words", () => {
+        const sheet = makeTermSheet(
+            "Prelim",
+            [["Quizzes", ["Quiz 1", "Quiz 2", "Quiz 3"].map((title) => [title, 10])]],
+            ["Santos, Ana", "Cruz, Ben", "Reyes, Carla", "Diaz, Dino"].map((name, index) => [
+                name,
+                [5 + index, 6, 7],
+            ]),
+        );
+        const headings = ["2026-08-17", "12/2", "Day 3", "Seat", "Date"];
+        const marks = [
+            ["P", "L", "present", "Front row", null],
+            ["A", null, "A", "By the door", null],
+            [null, "Excused today", "late", "Front row", null],
+            ["P", "Left at noon", "P", "Back row", null],
+        ];
+        const [part] = findIn([addAttendance(sheet, headings, marks)]).parts;
+        expect(part.dates.map(({ day, text }) => day ?? text)).toEqual([
+            "2026-08-17",
+            "12/2",
+            "Day 3",
+            "Date",
+        ]);
+        expect(part.tasks).toHaveLength(3);
     });
 
     it("finds the Master's layout, with a student whose name is missing", () => {

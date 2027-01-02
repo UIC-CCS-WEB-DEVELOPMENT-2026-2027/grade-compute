@@ -459,6 +459,9 @@ test("a class record file goes into the class once its conflicts are resolved, a
     const dialog = await importFile();
     await expect(dialog.getByText("6 matched, 1 hasn't joined, 1 needs your choice")).toBeVisible();
     await expect(dialog.getByText("6 of 6 Midterm grades match your file.")).toBeVisible();
+    await expect(
+        dialog.getByText(/This file has attendance, but this class doesn't take it\./),
+    ).toBeVisible();
     await dialog.getByRole("button", { name: "Resolve 2 conflicts" }).click();
 
     await expect(dialog.getByText("Students · Conflict 1 of 1 · 0 left after this")).toBeVisible();
@@ -500,6 +503,66 @@ test("a class record file goes into the class once its conflicts are resolved, a
     await again.getByText("Andrea Abadd").click();
     await again.getByRole("button", { name: "Next" }).click();
     await expect(again.getByText("There is nothing new to import from this file.")).toBeVisible();
+});
+
+// The college file's dates and marks (T-JM-228). In each term Carlo is absent on the
+// first date, and Elias is late on the second.
+test("the attendance of a class record is imported, and the students see their absences", async ({
+    page,
+    browser,
+}) => {
+    const professor = createAccount("professor", "Prof. Mark Importer");
+    const students = createStudents(["Carlo Cruz", "Elias Enriquez"]);
+    const [carlo] = students;
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E312",
+        name: "Attended Subject",
+        template: "College, outcomes-based (CO1–CO3)",
+        students,
+        sessions: [{ term: "prelim", heldOn: "2026-08-17", marks: { [carlo]: "late" } }],
+    });
+    await signInTo(page, professor, "/professor/classes");
+    const record = `/professor/classes/${classId}?tab=scores&term=prelim`;
+    await page.goto(record);
+    const markOf = (on, student, day) =>
+        cellIn(gridOf(on), student, day).then((cell) => shown(cell));
+    await expect.poll(() => markOf(page, "Carlo Cruz", "Aug 17")).toBe("0.5");
+
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Import from a file" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("input[type=file]").setInputFiles(`${TEST_FILES}college.xlsx`);
+    await expect(dialog.getByText("Dates: 5 new, 1 already in your class")).toBeVisible();
+    await expect(dialog.getByText("Marks: 11 new, 1 needs your choice")).toBeVisible();
+    await dialog.getByRole("button", { name: "Resolve 1 conflict" }).click();
+    await expect(dialog.getByText("Aug 17 (Prelim)")).toBeVisible();
+    await dialog.getByText("Use Absent").click();
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByRole("button", { name: "Put in the class record" }).click();
+    await expect(page.getByText(/5 dates, and 12 attendance marks\. Check them/)).toBeVisible();
+    await expect.poll(() => markOf(page, "Carlo Cruz", "Aug 17")).toBe("1");
+
+    // In another tab, somebody marks Carlo present before this is saved.
+    const other = await page.context().newPage();
+    await other.goto(record);
+    await typeInto(other, await cellIn(gridOf(other), "Carlo Cruz", "Aug 17"), "P");
+    await other.getByRole("button", { name: "Save 1 change" }).click();
+    await expect(other.getByText("Saved.")).toBeVisible();
+    await other.close();
+
+    await page.getByRole("button", { name: /^Save \d+ changes$/ }).click();
+    await expect(
+        page.getByText(/Some scores or attendance were changed elsewhere\. Nothing was saved/),
+    ).toBeVisible();
+    await expect.poll(() => markOf(page, "Carlo Cruz", "Aug 17")).toBe("0");
+    await page.getByRole("button", { name: /^Save \d+ changes$/ }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect.poll(() => markOf(page, "Elias Enriquez", "Aug 19")).toBe("0.5");
+
+    const theirs = await (await browser.newContext({ timezoneId: "Asia/Manila" })).newPage();
+    await signInTo(theirs, carlo, "/student/dashboard");
+    await theirs.getByRole("link", { name: "Open E2E312" }).click();
+    await expect(theirs.getByText("2 absences")).toBeVisible();
 });
 
 // A class with the wrong rule and nothing in it, and the Master's layout: its rule is

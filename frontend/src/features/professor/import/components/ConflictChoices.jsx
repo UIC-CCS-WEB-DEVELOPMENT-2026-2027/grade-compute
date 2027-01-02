@@ -9,7 +9,8 @@ import { OTHER, TYPED } from "@/features/professor/import/lib/conflictChoices";
 import { cn } from "@/lib/utils";
 
 // labelledBy: the id of the question. choices: getChoices'. draft: toDraft's.
-// error: what is wrong with a typed number or the list, or "". onChange(draft).
+// error: what is wrong with a typed number, a date or the list, or "".
+// onChange(draft).
 export function ConflictChoices({ labelledBy, choices, draft, error, onChange }) {
     const id = useId();
     const describedBy = error ? `${id}-error` : undefined;
@@ -21,7 +22,7 @@ export function ConflictChoices({ labelledBy, choices, draft, error, onChange })
                 onValueChange={(key) => onChange({ ...draft, key })}
                 className={cn(choices.length === 2 && "md:grid-cols-2")}
             >
-                {choices.map(({ key, title, lines, list }) => (
+                {choices.map(({ key, title, lines, list, input }) => (
                     <div
                         key={key}
                         className="flex flex-col gap-2 rounded-lg border border-input px-4 py-2.5 transition-colors hover:border-primary has-data-checked:border-primary has-data-checked:bg-secondary"
@@ -42,13 +43,14 @@ export function ConflictChoices({ labelledBy, choices, draft, error, onChange })
                                 aria-label={title}
                                 aria-describedby={describedBy}
                                 aria-invalid={Boolean(error) && draft.key === TYPED}
-                                inputMode="numeric"
+                                type={input === "date" ? "date" : "text"}
+                                inputMode={input === "date" ? undefined : "numeric"}
                                 autoComplete="off"
                                 value={draft.text}
                                 onChange={(event) =>
                                     onChange({ ...draft, key: TYPED, text: event.target.value })
                                 }
-                                className="ml-7 w-28 bg-card"
+                                className={cn("ml-7 bg-card", input === "date" ? "w-44" : "w-28")}
                             />
                         )}
                         {key === OTHER && (

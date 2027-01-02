@@ -8,11 +8,13 @@ import { isSameAsClass } from "@/features/professor/import/lib/describeMatch";
 import { matchFile } from "@/features/professor/import/lib/matchFile";
 import { readRecords } from "@/features/professor/import/lib/readRecords";
 import { EMPTY_EDITS, getRecordTasks, getSavedCells } from "@/features/professor/lib/record";
+import { getSavedMarks, getStudentAttendance } from "@/features/professor/lib/recordAttendance";
 import { getRuleLeaves } from "@/lib/rules";
 import { readWorkbook } from "@/lib/spreadsheet/readWorkbook";
 import { writeWorkbook } from "@/lib/spreadsheet/writeWorkbook";
 import { getClassTerms } from "@/lib/terms";
 import { makeExportClass, makeExportRule } from "@/test/exportClass";
+import { makeImportClass, saveImport } from "@/test/importClass";
 import { buildRecordWorkbook } from "./buildRecordWorkbook";
 
 const ATTENDANCE = { absentWeight: 1, lateWeight: 0.5, consultAfter: 3, dropAfter: 6 };
@@ -60,12 +62,15 @@ async function bringBack(saved, options) {
         savedAt: "2026-12-05T08:00:00Z",
     });
     const workbook = await readWorkbook(bytes);
-    const { rule, gradingPeriods } = saved.schoolClass;
+    const { rule, gradingPeriods, attendance } = saved.schoolClass;
     const classData = {
         rule,
         tasks: saved.tasks,
         roster: saved.roster,
         savedCells: saved.savedCells,
+        attendance,
+        sessions: saved.sessions,
+        savedMarks: saved.savedMarks,
         terms: getClassTerms(gradingPeriods),
         closedTerms: [],
         former: [],
@@ -83,6 +88,9 @@ describe("a downloaded class record, imported again", () => {
         ["a Master's rule", { rule: makeExportRule(MASTERS), gradingPeriods: "whole-course" }],
         ["a DepEd rule", { rule: makeExportRule(DEPED), gradingPeriods: "three-terms" }],
         ["attendance", { attendance: ATTENDANCE }],
+        ["its own counts", { attendance: { ...ATTENDANCE, absentWeight: 2, lateWeight: 1 } }],
+        ["a late that is an absence", { attendance: { ...ATTENDANCE, lateWeight: 1 } }],
+        ["a late that counts 0", { attendance: { ...ATTENDANCE, lateWeight: 0 } }],
         ["a term with no tasks", { emptyTerms: ["finals"] }],
         ["names that start with a sign", { names: ["=Cruz, Ana", "+Reyes, Ben", "@Santos, Cara"] }],
         ["the Number of items row below", {}, { itemsBelow: true }],
@@ -94,8 +102,14 @@ describe("a downloaded class record, imported again", () => {
                 options,
             );
             expect(match.conflicts).toEqual([]);
-            expect(result.counts).toEqual({ scores: 0, newTasks: 0, changedTasks: 0 });
-            expect(isSameAsClass(match, classData.savedCells)).toBe(true);
+            expect(result.counts).toEqual({
+                scores: 0,
+                newTasks: 0,
+                changedTasks: 0,
+                newSessions: 0,
+                marks: 0,
+            });
+            expect(isSameAsClass(match, classData)).toBe(true);
             for (const term of checkGrades(match, result.edits, classData).terms) {
                 expect(term.compared).toBeGreaterThan(10);
                 expect(term.same).toBe(term.compared);
@@ -113,7 +127,7 @@ describe("a downloaded class record, imported again", () => {
             });
             expect(match.students.map(({ state }) => state)).toEqual(["matched"]);
             expect(match.conflicts).toEqual([]);
-            expect(isSameAsClass(match, classData.savedCells)).toBe(true);
+            expect(isSameAsClass(match, classData)).toBe(true);
         }
     });
 
@@ -133,7 +147,53 @@ describe("a downloaded class record, imported again", () => {
         const { workbook, match, classData } = await bringBack(saved);
         expect(workbook.sheets[0].cells.get("2:1").value).toContain("not formulas");
         expect(match.conflicts).toEqual([]);
-        expect(isSameAsClass(match, classData.savedCells)).toBe(true);
+        expect(isSameAsClass(match, classData)).toBe(true);
+    });
+
+    it("leaves the students nobody marked unmarked, also when only absences were", async () => {
+        const saved = makeExportClass({ attendance: ATTENDANCE });
+        for (const session of saved.sessions) {
+            session.marks = Object.fromEntries(
+                Object.entries(session.marks).filter(([, status]) => status === "absent"),
+            );
+        }
+        const { match, classData, result } = await bringBack({
+            ...saved,
+            savedMarks: getSavedMarks(saved.sessions),
+        });
+        expect(match.conflicts).toEqual([]);
+        expect(result.counts.marks).toBe(0);
+        expect(isSameAsClass(match, classData)).toBe(true);
+    });
+
+    it("brings the absences of every student into a class without any", async () => {
+        const saved = makeExportClass({ attendance: ATTENDANCE, count: 30 });
+        const bytes = await writeWorkbook(buildRecordWorkbook(saved), {
+            savedAt: "2026-12-05T08:00:00Z",
+        });
+        const records = readRecords(await readWorkbook(bytes));
+        const empty = makeImportClass({
+            rule: saved.schoolClass.rule,
+            attendance: ATTENDANCE,
+            students: saved.roster.map(({ id, name }) => ({ id, name })),
+        });
+        const match = matchFile(records, empty);
+        const isOfMarks = ({ kind }) => ["dates", "values", "marks"].includes(kind);
+        expect(match.conflicts.filter(isOfMarks)).toEqual([]);
+        const after = saveImport(empty, buildImport(match).edits);
+        const absencesOf = ({ sessions, savedMarks }, student, term) =>
+            getStudentAttendance(
+                student,
+                sessions.filter((each) => each.term === term).map(({ id }) => ({ ref: id })),
+                EMPTY_EDITS,
+                savedMarks,
+                ATTENDANCE,
+            ).absences;
+        for (const { id } of saved.roster) {
+            for (const { key } of empty.terms) {
+                expect(absencesOf(after, id, key)).toBe(absencesOf(saved, id, key));
+            }
+        }
     });
 
     it("says it matches only when it does", async () => {
@@ -141,8 +201,8 @@ describe("a downloaded class record, imported again", () => {
         const isSame = async (change) => {
             const later = { ...saved, savedCells: { ...saved.savedCells } };
             change(later);
-            const { match } = await bringBack(saved);
-            return isSameAsClass(match, later.savedCells);
+            const { match, classData } = await bringBack(saved);
+            return isSameAsClass(match, { ...classData, savedCells: later.savedCells });
         };
         expect(await isSame(() => {})).toBe(true);
         // A score that is only in the class.

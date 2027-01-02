@@ -92,8 +92,9 @@ describe("findQuestions", () => {
         expect(found("professor")).toEqual([]);
     });
 
-    it("tells a professor how to take attendance", () => {
+    it("tells a professor how to take attendance, and that a file can bring it in (T-JM-228)", () => {
         expect(ids(findQuestions({ role: "professor", query: "attendance" }))).toEqual([
+            "professor-import-scores",
             "professor-take-attendance",
         ]);
     });

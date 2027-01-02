@@ -282,11 +282,20 @@ export function createProfessorRule(professorEmail) {
 // students enrolled (by email), and its tasks:
 // [{ term, criterionKey, title, maxScore, scores: { email: score } }], where a
 // scored task may also have the student's own in ownScores: { email: score }.
-// template: the name of a template rule to use instead of their own. Returns
+// template: the name of a template rule to use instead of their own. sessions: with
+// attendance taken, [{ term, heldOn, marks: { email: "late" } }], or null. Returns
 // { classId, joinCode }.
 export function createTeachingClass(
     professorEmail,
-    { code, name, section = "BSIT-3C", students = [], tasks = [], template = null },
+    {
+        code,
+        name,
+        section = "BSIT-3C",
+        students = [],
+        tasks = [],
+        template = null,
+        sessions = null,
+    },
 ) {
     const templatePhp = `$rule = App\\Models\\ComputationRule::whereNull('user_id')
         ->where('rule_name', ${php(template)})->firstOrFail();`;
@@ -305,6 +314,7 @@ export function createTeachingClass(
             'computation_rule_id' => $rule->id,
             'status' => 'verified',
             'join_code' => App\\Models\\SchoolClass::newJoinCode(),
+            'attendance' => ${sessions ? "['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6]" : "null"},
         ]);
         $enrolments = [];
         foreach (json_decode(${php(JSON.stringify(students))}, true) as $email) {
@@ -334,6 +344,12 @@ export function createTeachingClass(
                     'student_reported_score' => $own,
                     'student_scored_at' => $own === null ? null : now()->subDays(2),
                 ]);
+            }
+        }
+        foreach (json_decode(${php(JSON.stringify(sessions ?? []))}, true) as $data) {
+            $session = $class->sessions()->create(['term' => $data['term'], 'held_on' => $data['heldOn']]);
+            foreach ($data['marks'] as $email => $status) {
+                $session->marks()->create(['enrolment_id' => $enrolments[$email]->id, 'status' => $status]);
             }
         }
         echo json_encode(['classId' => $class->id, 'joinCode' => $class->join_code]);
