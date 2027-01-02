@@ -5,9 +5,13 @@
 //   node .claude/skills/defense-update/scripts/check-links.mjs --print  also print the first
 //                                                                       line each link points to
 //   node .claude/skills/defense-update/scripts/check-links.mjs <file>   check one chapter
+//   node .claude/skills/defense-update/scripts/check-links.mjs --unlisted
+//                                                                       check only that each of the
+//                                                                       app's files is in one role's
+//                                                                       "Your files" list
 //
 // For every Markdown link in docs/defense/ it checks that:
-// - the linked file exists (relative to the chapter);
+// - the linked file exists (relative to the chapter), with no slash too many;
 // - a line anchor (#L12 or #L12-L20) stays inside the file and the range is in order;
 // - a heading anchor (#13-lead-backend-developer) names a heading of the linked file.
 // For every block of php, js or jsx it checks that the line above says what it is:
@@ -103,12 +107,62 @@ export function excerptProblem(excerpt, source) {
     return null;
 }
 
+// The app's own code, which the role guide's "Your files" lists share out between the roles. Tests
+// have their own lists in testing.md, and pictures, fonts and sounds need none.
+const APP_CODE = [
+    /^frontend\/(src|scripts)\//,
+    /^backend\/(app|bootstrap|config|database|docker|resources|routes)\//,
+    /^backend\/Dockerfile$/,
+    /^qa-site\//,
+    /^render[^/]*\.yaml$/,
+];
+const NOT_APP_CODE = /\.test\.jsx?$|^frontend\/src\/assets\/|\/\.gitignore$/;
+
+const isAppCode = (path) =>
+    APP_CODE.some((pattern) => pattern.test(path)) && !NOT_APP_CODE.test(path);
+
+// Which of these files are in no "Your files" table of the role guide, and which are in more than
+// one place. A table's first column names the files; a folder there stands for everything in it.
+export function fileLists(text, files) {
+    const times = new Map();
+    let isList = false;
+    for (const line of text.split("\n")) {
+        if (/^#{1,6} /.test(line)) isList = / Your files$/.test(line.trim());
+        if (!isList || !line.startsWith("| ")) continue;
+        for (const [, path] of line.split(" | ")[0].matchAll(/\]\(\.\.\/\.\.\/([^)#]+)\)/g)) {
+            times.set(path, (times.get(path) ?? 0) + 1);
+        }
+    }
+    const folders = [...times.keys()].filter((path) => path.endsWith("/"));
+    return {
+        unlisted: files.filter(
+            (file) => !times.has(file) && !folders.some((folder) => file.startsWith(folder)),
+        ),
+        twice: [...times].filter(([, count]) => count > 1).map(([path]) => path),
+    };
+}
+
+function checkFileLists(repoRoot) {
+    const tracked = execFileSync("git", ["ls-files"], { cwd: repoRoot, encoding: "utf8" });
+    const files = tracked.split("\n").filter(isAppCode);
+    const guide = readFileSync(join(repoRoot, "docs", "defense", ROLE_GUIDE), "utf8");
+    const { unlisted, twice } = fileLists(guide.replaceAll("\r\n", "\n"), files);
+    unlisted.forEach((path) => console.error(`- in no role's list: ${path}`));
+    twice.forEach((path) => console.error(`- in more than one list: ${path}`));
+    if (unlisted.length || twice.length) process.exit(1);
+    console.log(`OK: each of the app's ${files.length} files is in exactly one role's list.`);
+}
+
 function main() {
     const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
         encoding: "utf8",
     }).trim();
     const guideRoot = join(repoRoot, "docs", "defense");
     const args = process.argv.slice(2);
+    if (args.includes("--unlisted")) {
+        checkFileLists(repoRoot);
+        return;
+    }
     const print = args.includes("--print");
     const only = args.filter((arg) => !arg.startsWith("--")).map((arg) => resolve(arg));
     const shownPath = (path) => relative(repoRoot, path).replaceAll("\\", "/");
@@ -180,6 +234,9 @@ function main() {
             problems.push(`${where}: missing file ${target}`);
             return;
         }
+        // Windows opens both, but GitHub doesn't.
+        if (pathPart.includes("//") || (pathPart.endsWith("/") && statSync(linked).isFile()))
+            problems.push(`${where}: a slash too many in ${target}`);
         if (!anchor) return;
         const range = /^L(\d+)(?:-L(\d+))?$/.exec(anchor);
         if (!range) {
