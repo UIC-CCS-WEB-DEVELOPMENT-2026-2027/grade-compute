@@ -138,6 +138,31 @@ describe("findClassRecord", () => {
         expect(part.unsure).toEqual(["items"]);
     });
 
+    it("finds a task with a highest score and no scores yet, with or without formulas", () => {
+        const rows = (toGrade) => [
+            ["Name", "Quiz 1", "Quiz 2", "Exam", "Grade"],
+            ["Highest score", 10, 20, 60],
+            ...STUDENTS.map((student, index) => [
+                student,
+                6 + (index % 4),
+                null,
+                30 + index * 3,
+                toGrade(index + 3, index),
+            ]),
+        ];
+        const titlesOf = (toGrade) =>
+            findIn([{ name: "Midterm", rows: rows(toGrade) }]).parts[0].tasks.map(
+                ({ title, items }) => [title, items],
+            );
+        const expected = [
+            ["Quiz 1", 10],
+            ["Quiz 2", 20],
+            ["Exam", 60],
+        ];
+        expect(titlesOf((row) => `=(B${row}/10+C${row}/20)/2*50+D${row}/60*50`)).toEqual(expected);
+        expect(titlesOf((_, index) => 75 + index)).toEqual(expected);
+    });
+
     it("keeps apart the numbers that the grade doesn't count", () => {
         const sheet = plainSheet({ items: ["Number of items", 10, 20, 60] });
         sheet.rows[0].push("Extra");

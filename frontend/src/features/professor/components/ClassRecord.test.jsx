@@ -4,7 +4,8 @@
 // first and typed into second, its rows and computed columns, adding a task
 // with its + column, one save for the whole record, refused cells with their
 // message outside the cell, a 409, discarding, the Summary sheet, the menus,
-// the bar and hiding it, the status bar, and where the Number of items row goes.
+// the bar and hiding it, the status bar, where the Number of items row goes, and
+// what an import from a file does in the record (§12).
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -12,6 +13,8 @@ import { describe, expect, it, vi } from "vitest";
 import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
 import { fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
+import { makeTermSheet } from "@/test/importFiles";
+import { makeSpreadsheetFile } from "@/test/spreadsheetFile";
 import { ClassRecord } from "./ClassRecord";
 
 // jsdom can't measure text.
@@ -84,10 +87,10 @@ function renderRecord({
                 element: <Record schoolClass={schoolClass} questions={[]} {...props} />,
             },
         ],
-        { initialEntries: [entry] },
+        { initialEntries: ["/professor/classes", entry], initialIndex: 1 },
     );
     render(<RouterProvider router={router} />);
-    return server;
+    return { ...server, router };
 }
 
 const saveButton = () => screen.getByRole("button", { name: /^Save \d+ changes?$/ });
@@ -2209,6 +2212,7 @@ describe("ClassRecord, a finalized term (T-JM-211)", () => {
             "Find a student",
             "Copy",
             "Select to here",
+            "Import from a file",
             "Discard changes",
             "Redo",
         ]);
@@ -2636,5 +2640,288 @@ describe("ClassRecord, a finalized term (T-JM-211)", () => {
         expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
         expect(said()).toBe(CLOSED);
         expect(saveButton().disabled).toBe(true);
+    });
+});
+
+describe("Import from a file (§12, T-JM-225)", () => {
+    const PUT_IN = "Put in the class record";
+    const QUIZ = { ...LAB, id: 2, term: "midterm", title: "Quiz 1", updatedAt: "t2" };
+    const TERMS_CLASS = { ...CLASS, tasks: [LAB, QUIZ] };
+    const said = () => screen.getByRole("status", { name: "Sheet message" }).textContent;
+    const saved = ({ body }) => ({
+        data: {
+            tasks: body.tasks.map((task, index) => ({ ...task, id: 50 + index, updatedAt: "t9" })),
+            scores: [],
+        },
+    });
+    const routes = {
+        "GET /classes/:id/former-students": () => ({
+            data: { students: [], deletedAccounts: [] },
+        }),
+        "PUT /classes/:id/record": saved,
+    };
+    // Lab 1, a new Lab 2 and an exam.
+    const sheet = (name, ana = [45, 18, 80], ben = [30, 12, 60]) =>
+        makeTermSheet(
+            name,
+            [
+                [
+                    "Labs",
+                    [
+                        ["Lab 1", 50],
+                        ["Lab 2", 20],
+                    ],
+                ],
+                ["Exam", [["Exam", 100]]],
+            ],
+            [
+                ["Cruz, Ana", ana],
+                ["Dela Cruz, Ben", ben],
+            ],
+        );
+    const makeFile = (...sheets) => makeSpreadsheetFile("record.xlsx", sheets);
+
+    // The record, with the terms that are finalized changeable while it shows.
+    function renderImport({ closed = [], ...options } = {}) {
+        let setClosed;
+        function Harness(props) {
+            const [closedTerms, set] = useState(closed);
+            setClosed = set;
+            return <ClassRecord {...props} closedTerms={closedTerms} />;
+        }
+        const server = renderRecord({
+            entry: "/professor/classes/4?tab=scores&term=prelim",
+            routes,
+            ...options,
+            Record: Harness,
+        });
+        return { server, close: (terms) => act(async () => setClosed(terms)) };
+    }
+
+    // A click moves the focus first, which ends what is typed in a cell.
+    async function pressImport() {
+        const more = screen.getByRole("button", { name: "More" });
+        act(() => more.focus());
+        fireEvent.click(more);
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Import from a file" }));
+    }
+    const findDialog = () => screen.findByRole("dialog", { name: /^Import from a file/ });
+
+    async function importFile(file) {
+        await pressImport();
+        const dialog = await findDialog();
+        await act(async () => {
+            fireEvent.change(within(dialog).getByLabelText("Choose a file"), {
+                target: { files: [file] },
+            });
+        });
+        fireEvent.click(await within(dialog).findByRole("button", { name: PUT_IN }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+
+    it("puts everything in as unsaved changes, and one Undo takes them all back", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        await importFile(makeFile(sheet("Prelim"), sheet("Midterm")));
+        expect(said()).toBe("Imported 11 scores and 5 new tasks. Check them, then save.");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("30");
+        expect(textOf("items", "Lab 2")).toBe("20");
+        expect(textOf("Ana Cruz", "Exam")).toBe("80");
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 16 changes");
+
+        fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 0 changes");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+        expect(saveButton().getAttribute("aria-label")).toBe("Save 16 changes");
+
+        await act(async () => fireEvent.click(saveButton()));
+        const [{ body }] = server.callsTo("PUT", "/classes/4/record");
+        expect(body.tasks.map(({ term, title }) => `${term} ${title}`)).toEqual([
+            "prelim Lab 2",
+            "prelim Exam",
+            "midterm Lab 1",
+            "midterm Lab 2",
+            "midterm Exam",
+        ]);
+        expect(body.scores).toHaveLength(11);
+    });
+
+    it("is offered on a record with no tasks", async () => {
+        renderImport({ schoolClass: { ...CLASS, tasks: [] }, roster: [] });
+        fireEvent.click(await screen.findByRole("button", { name: "Import from a file" }));
+        expect(await findDialog()).toBeTruthy();
+        cleanup();
+        renderImport();
+        await findGrid();
+        expect(screen.queryByRole("button", { name: "Import from a file" })).toBeNull();
+    });
+
+    it("isn't there when nothing can be changed", async () => {
+        renderImport({ closed: ["prelim", "midterm", "finals"], schoolClass: TERMS_CLASS });
+        await findGrid();
+        fireEvent.click(screen.getByRole("button", { name: "More" }));
+        const items = await screen.findAllByRole("menuitem");
+        expect(items.map((item) => item.textContent)).not.toContain("Import from a file");
+    });
+
+    it("asks to save or discard what isn't saved, also in a cell still being typed in", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        const ben = choose(cellOf("Ben Dela Cruz", "Lab 1"));
+        press(ben, "3");
+        fireEvent.change(ben.querySelector("input"), { target: { value: "31" } });
+        await pressImport();
+        const ask = () =>
+            screen.findByRole("alertdialog", { name: "Save or discard your changes first." });
+        expect(
+            within(await ask()).getByText("You have 1 unsaved change in this class record."),
+        ).toBeTruthy();
+        fireEvent.click(within(await ask()).getByRole("button", { name: "Cancel" }));
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("31");
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        await waitFor(() => expect(grid().contains(document.activeElement)).toBe(true));
+
+        await pressImport();
+        await act(async () =>
+            fireEvent.click(within(await ask()).getByRole("button", { name: "Save" })),
+        );
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(1);
+        expect(await findDialog()).toBeTruthy();
+    });
+
+    it("gives the focus to the import, and back to the sheet when nothing comes of it", async () => {
+        renderImport();
+        await findGrid();
+        const ana = choose(cellOf("Ana Cruz", "Lab 1"));
+        await pressImport();
+        const dialog = await findDialog();
+        await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+        fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(document.activeElement).toBe(ana));
+
+        enter("Ana Cruz", "Lab 1", "44");
+        await pressImport();
+        const question = await screen.findByRole("alertdialog");
+        fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(grid().contains(document.activeElement)).toBe(true));
+    });
+
+    it("asks before the browser's Back button leaves the import", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        await pressImport();
+        const dialog = await findDialog();
+        const goBack = () => act(async () => server.router.navigate(-1));
+        const path = () => server.router.state.location.pathname;
+        await act(async () => {
+            fireEvent.change(within(dialog).getByLabelText("Choose a file"), {
+                target: { files: [makeFile(sheet("Prelim"))] },
+            });
+        });
+        await within(dialog).findByRole("button", { name: PUT_IN });
+        await act(async () => {}); // the record has heard of the file
+        await goBack();
+        const ask = () => screen.findByRole("alertdialog", { name: "Leave the import?" });
+        expect(path()).toBe("/professor/classes/4");
+        fireEvent.click(within(await ask()).getByRole("button", { name: "Stay" }));
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+        expect(screen.getByRole("dialog")).toBeTruthy();
+
+        await goBack();
+        const leave = within(await ask()).getByRole("button", { name: "Leave" });
+        await act(async () => fireEvent.click(leave));
+        expect(path()).toBe("/professor/classes");
+    });
+
+    it("lets the Back button go when nothing is read, or the import is closed", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        await importFile(makeFile(sheet("Prelim")));
+        fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+        await act(async () => server.router.navigate(-1));
+        expect(server.router.state.location.pathname).toBe("/professor/classes");
+    });
+
+    it("discards them for the import when that is chosen", async () => {
+        const { server } = renderImport();
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "31");
+        await pressImport();
+        fireEvent.click(
+            within(await screen.findByRole("alertdialog")).getByRole("button", {
+                name: "Discard changes",
+            }),
+        );
+        expect(await findDialog()).toBeTruthy();
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("");
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+    });
+
+    it("stays in the record when the save is refused", async () => {
+        renderImport();
+        await findGrid();
+        enter("Ben Dela Cruz", "Lab 1", "51");
+        await pressImport();
+        await act(async () =>
+            fireEvent.click(
+                within(await screen.findByRole("alertdialog")).getByRole("button", {
+                    name: "Save",
+                }),
+            ),
+        );
+        expect(said()).toContain("Fix the marked cells");
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("goes into an open term from a finalized term's sheet, and shows it", async () => {
+        const { server } = renderImport({ closed: ["prelim"], schoolClass: TERMS_CLASS });
+        await findGrid();
+        await importFile(makeFile(sheet("Prelim", [44, 18, 80]), sheet("Midterm")));
+        expect(await findGrid("Midterm")).toBeTruthy();
+        expect(said()).toBe("Imported 6 scores and 3 new tasks. Check them, then save.");
+        await act(async () => fireEvent.click(saveButton()));
+        const [{ body }] = server.callsTo("PUT", "/classes/4/record");
+        expect(new Set(body.tasks.map(({ term }) => term))).toEqual(new Set(["midterm"]));
+        expect(body.scores.some(({ taskId }) => taskId === 1)).toBe(false);
+    });
+
+    it("leaves the record's own message when a term is finalized before it is saved", async () => {
+        const { server, close } = renderImport({ schoolClass: TERMS_CLASS });
+        await findGrid();
+        await importFile(makeFile(sheet("Prelim"), sheet("Midterm")));
+        await close(["prelim"]);
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toBe(
+            "Prelim is finalized, so nothing was saved. Discard its changes or reopen it, then save again.",
+        );
+        expect(server.callsTo("PUT", "/classes/4/record")).toHaveLength(0);
+        expect(screen.getByRole("button", { name: "Discard Prelim changes" })).toBeTruthy();
+    });
+
+    it("says when a score was changed elsewhere since, as for one that was typed", async () => {
+        renderImport({
+            routes: {
+                ...routes,
+                "PUT /classes/:id/record": () => ({
+                    status: 409,
+                    data: {
+                        message: "This was changed since you opened it.",
+                        current: {
+                            tasks: [],
+                            scores: [
+                                { taskId: 1, enrolmentId: 11, officialScore: 47, updatedAt: "s99" },
+                            ],
+                        },
+                    },
+                }),
+            },
+        });
+        await findGrid();
+        await importFile(makeFile(sheet("Prelim")));
+        await act(async () => fireEvent.click(saveButton()));
+        expect(said()).toContain("Some scores were changed elsewhere. Nothing was saved");
+        expect(textOf("Ben Dela Cruz", "Lab 1")).toBe("47");
+        expect(textOf("Ben Dela Cruz", "Lab 2")).toBe("12");
     });
 });

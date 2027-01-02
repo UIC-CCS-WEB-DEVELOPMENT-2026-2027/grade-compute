@@ -46,6 +46,12 @@ export function getFinalizedTerms(schoolClass) {
     );
 }
 
+// The keys of the terms under review.
+export const getReviewTerms = (schoolClass) =>
+    getClassTerms(schoolClass.gradingPeriods)
+        .map(({ key }) => key)
+        .filter((key) => getTermGrade({ class: schoolClass }, key).gradeStatus === "under_review");
+
 // "Prelim is finalized" or "Prelim and Midterm are finalized", as the API says it.
 export function describeFinalizedTerms(terms) {
     const names = terms.map(({ label }) => label).join(" and ");

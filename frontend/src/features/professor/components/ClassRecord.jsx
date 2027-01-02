@@ -29,6 +29,7 @@ import { LockIcon } from "lucide-react";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -45,16 +46,23 @@ import { RecordCorner } from "@/features/professor/components/RecordCorner";
 import { RecordDialogs } from "@/features/professor/components/RecordDialogs";
 import { RecordFind } from "@/features/professor/components/RecordFind";
 import { RecordGrid } from "@/features/professor/components/RecordGrid";
+import { RecordImportQuestion } from "@/features/professor/components/RecordImportQuestion";
 import { RecordStatusBar } from "@/features/professor/components/RecordStatusBar";
 import { RecordSummary } from "@/features/professor/components/RecordSummary";
 import { useColumnWidths } from "@/features/professor/hooks/useColumnWidths";
 import { useFindStudent } from "@/features/professor/hooks/useFindStudent";
+import { useRecordImport } from "@/features/professor/hooks/useRecordImport";
 import { useRecordRows } from "@/features/professor/hooks/useRecordRows";
 import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
 import { useStoredChoice } from "@/features/professor/hooks/useStoredChoice";
 import { useStoredSet } from "@/features/professor/hooks/useStoredSet";
 import { getFittingWidth } from "@/features/professor/lib/fittingWidth";
-import { CLOSED_MESSAGE, sayClosed, sayNothingSaved } from "@/features/professor/lib/gradeStatus";
+import {
+    CLOSED_MESSAGE,
+    getReviewTerms,
+    sayClosed,
+    sayNothingSaved,
+} from "@/features/professor/lib/gradeStatus";
 import {
     EMPTY_EDITS,
     addNewTask,
@@ -135,6 +143,7 @@ import {
 } from "@/features/professor/lib/recordAttendance";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useApiData } from "@/hooks/useApiData";
+import { formatList } from "@/lib/format";
 import { getPassSummary } from "@/lib/passSummary";
 import { getClassTerms } from "@/lib/terms";
 import { cn } from "@/lib/utils";
@@ -467,13 +476,22 @@ function LoadedRecord({
     }, [dirty]);
     // Leaving the class's page inside the app with unsaved changes asks first
     // (T-JM-95); a new ?tab= or ?term= on the same page doesn't. The count is
-    // the Save button's, set below once the record has loaded.
+    // the Save button's, set below once the record has loaded. An import that has
+    // read its file asks by itself (§12).
     const unsaved = { count: 0 };
+    // Import from a file (§12), while any term can be changed.
+    const importing = useRecordImport(setStatus, () =>
+        focusSheet(sheetRef.current, barRef.current),
+    );
     const blocker = useBlocker(
         ({ currentLocation, nextLocation }) =>
-            unsaved.count > 0 && currentLocation.pathname !== nextLocation.pathname,
+            (unsaved.count > 0 || importing.hasFile) &&
+            currentLocation.pathname !== nextLocation.pathname,
     );
+    const isLeavingPage = blocker.state === "blocked";
     const save = useApiAction((payload) => saveRecord(schoolClass.id, payload));
+    const canImport = !readOnly && terms.some(({ key }) => !closedTerms.includes(key));
+    const reviewTerms = useMemo(() => getReviewTerms(schoolClass), [schoolClass]);
 
     // What the sheets are made from, each part kept until what it's made from
     // changes, so typing a score works out only what that score changes.
@@ -737,10 +755,30 @@ function LoadedRecord({
         return sheetTarget(sheetRef.current, barRef.current) ?? true;
     }
 
+    // Import from a file: unsaved changes are saved or discarded first. One that was
+    // still being typed is among them, because leaving its cell keeps it.
+    const startImport = () => importing.start(changeCount > 0);
+
+    // What an import gives becomes unsaved changes, in one step for Undo. They can
+    // be for other terms than the sheet on the screen, so a closed one is no
+    // reason to refuse them.
+    function handleImport({ edits: imported, counts, terms: changed }) {
+        keep(imported);
+        importing.close();
+        if (!changed.includes(sheet)) onSheetChange(changed[0]);
+        const added = [
+            counts.scores && plural(counts.scores, "score"),
+            counts.newTasks && plural(counts.newTasks, "new task"),
+            counts.changedTasks && plural(counts.changedTasks, "changed task"),
+        ].filter(Boolean);
+        setStatus(`Imported ${formatList(added)}. Check them, then save.`);
+    }
+
+    // Says whether everything is saved.
     async function handleSave() {
         if (readOnly) {
             setStatus(CLOSED_MESSAGE);
-            return;
+            return false;
         }
         setStatus("");
         setRefusal(null);
@@ -748,7 +786,7 @@ function LoadedRecord({
         const closedChanges = blocked.filter(({ key }) => closedTerms.includes(key));
         if (closedChanges.length) {
             setStatus(sayNothingSaved(closedChanges));
-            return;
+            return false;
         }
         setAttempted(true);
         if (
@@ -760,7 +798,7 @@ function LoadedRecord({
             ].some((found) => Object.keys(found).length)
         ) {
             setStatus(FIX);
-            return;
+            return false;
         }
         const result = await save.run(payload);
         if (result.ok) {
@@ -781,9 +819,9 @@ function LoadedRecord({
             setAttempted(false);
             setReason("");
             setStatus("Saved.");
-            return;
+            return true;
         }
-        if (!result.error) return;
+        if (!result.error) return false;
         if (result.error.status === 403) {
             const { terms: names, message } = result.error;
             if (names) setRefusal({ terms: names, of: closedTerms });
@@ -791,7 +829,7 @@ function LoadedRecord({
                 names ? sayNothingSaved(terms.filter(({ key }) => names.includes(key))) : message,
             );
             onRefused();
-            return;
+            return false;
         }
         if (result.error.status === 409 && result.error.current) {
             const newerTasks = result.error.current.tasks ?? [];
@@ -835,7 +873,7 @@ function LoadedRecord({
                 ),
             });
             setStatus(Object.keys(newerMarks).length ? MARKS_CHANGED_ELSEWHERE : CHANGED_ELSEWHERE);
-            return;
+            return false;
         }
         const mapped = mapRecordErrors(payload, result.error.fieldErrors);
         const mappedAttendance = mapAttendanceErrors(payload, result.error.fieldErrors);
@@ -846,6 +884,7 @@ function LoadedRecord({
                 ? FIX
                 : (mapped.other[0] ?? result.error.message),
         );
+        return false;
     }
 
     const settingsOfRule = getRuleSettings(rule);
@@ -1728,6 +1767,7 @@ function LoadedRecord({
         setWidth,
         fitColumn,
         toggleFullScreen: () => onFullScreenChange(!fullScreen),
+        startImport,
         openPart: (part) => {
             if (cellEdit) commitEdit(null);
             onOpenPart(part);
@@ -1867,7 +1907,18 @@ function LoadedRecord({
                         onUndo={act.undo}
                         onRedo={act.redo}
                         onItemsRow={act.placeItemsRow}
+                        onImport={canImport ? act.startImport : null}
                     />
+                    {canImport && !recordTasks.length && (
+                        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2">
+                            <p className="m-0 type-small text-foreground">
+                                Do you have a class record in Excel or Google Sheets?
+                            </p>
+                            <Button variant="outline" size="sm" onClick={act.startImport}>
+                                Import from a file
+                            </Button>
+                        </div>
+                    )}
                     <div
                         className="record-names relative flex min-h-0 flex-1 flex-col"
                         style={
@@ -2051,10 +2102,8 @@ function LoadedRecord({
 
             <RecordDialogs
                 classLabel={`${subjectCode} ${programSection}`}
-                changeCount={
-                    blocker.state === "blocked" || dialog?.kind === "discard" ? changeCount : 0
-                }
-                leaving={blocker.state === "blocked"}
+                changeCount={isLeavingPage || dialog?.kind === "discard" ? changeCount : 0}
+                leaving={isLeavingPage && !importing.hasFile}
                 dialog={dialog}
                 onStay={act.stay}
                 onLeave={act.leave}
@@ -2066,6 +2115,38 @@ function LoadedRecord({
                 onDeleteTask={act.deleteTask}
                 onDeleteSession={act.deleteSession}
             />
+            {importing.isAsking && (
+                <RecordImportQuestion
+                    changeCount={changeCount}
+                    onSave={act.save}
+                    onDiscard={act.discard}
+                    onContinue={importing.open}
+                    onClose={importing.stopAsking}
+                    finalFocus={() => sheetTarget(sheetRef.current, barRef.current) ?? true}
+                />
+            )}
+            {importing.ImportDialog && (
+                <importing.ImportDialog
+                    schoolClass={{
+                        id: schoolClass.id,
+                        rule,
+                        tasks: classTasks,
+                        roster,
+                        savedCells,
+                        terms,
+                        closedTerms,
+                        reviewTerms,
+                    }}
+                    changes={changes}
+                    onImport={handleImport}
+                    onClose={importing.close}
+                    onFileChange={importing.setHasFile}
+                    isLeavingPage={isLeavingPage}
+                    onStay={act.stay}
+                    onLeavePage={act.leave}
+                    finalFocus={() => sheetTarget(sheetRef.current, barRef.current) ?? true}
+                />
+            )}
         </div>
     );
 }

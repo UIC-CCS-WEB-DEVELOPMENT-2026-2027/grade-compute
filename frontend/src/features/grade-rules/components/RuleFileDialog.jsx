@@ -13,7 +13,7 @@ import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
 import { formatList } from "@/lib/format";
 import { formatPercent } from "@/lib/rules";
 import { cn } from "@/lib/utils";
-import { FILE_MESSAGES, FileProblem } from "@/lib/spreadsheet/fileProblem";
+import { FILE_MESSAGES } from "@/lib/spreadsheet/fileProblem";
 import { describeApiError } from "@/services/apiErrors";
 import { FileContents } from "@/features/class-file/components/FileContents";
 import { RuleDialog } from "./RuleDialog";
@@ -97,10 +97,10 @@ export function RuleFileDialog({ rules, onClose }) {
             return;
         }
         try {
-            const workbook = await reader.readRuleFile(file);
+            const workbook = await reader.openFile(file);
             readRules({ fileName: file.name, workbook, reader }, {});
         } catch (problem) {
-            setError(FILE_MESSAGES[problem instanceof FileProblem ? problem.code : "damaged"]);
+            setError(reader.describeFileProblem(problem));
         }
         setIsReading(false);
     }

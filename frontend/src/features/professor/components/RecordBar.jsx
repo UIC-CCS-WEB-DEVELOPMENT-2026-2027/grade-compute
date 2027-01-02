@@ -111,11 +111,13 @@ const BarEnd = memo(function BarEnd({
     cellTools,
     itemsRow,
     onItemsRow,
+    onImport,
     shortcuts,
     fullScreen,
 }) {
     const hasDiscard = !readOnly || changeCount > 0;
-    const isFinding = useRef(false);
+    // "find" or "import" when that is what was chosen in the menu.
+    const chosen = useRef(null);
     return (
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
             <DropdownMenu>
@@ -127,8 +129,9 @@ const BarEnd = memo(function BarEnd({
                             size="icon-sm"
                             aria-label="More"
                             title="More"
-                            // On the Summary sheet it has only what a phone's row leaves out.
-                            className={cn(!cellTools && "sm:hidden")}
+                            // On the Summary sheet, with nothing to import, it has only what
+                            // a phone's row leaves out.
+                            className={cn(!cellTools && !onImport && "sm:hidden")}
                         />
                     }
                 >
@@ -137,18 +140,20 @@ const BarEnd = memo(function BarEnd({
                 <DropdownMenuContent
                     align="end"
                     className="w-auto"
-                    // Find a student opens its field, which the focus goes to.
+                    // Find a student opens its field, which the focus goes to, and
+                    // an import's dialog takes it by itself.
                     finalFocus={() => {
-                        const field = isFinding.current && cellTools?.findRef.current;
-                        isFinding.current = false;
-                        return field || true;
+                        const item = chosen.current;
+                        chosen.current = null;
+                        if (item === "import") return false;
+                        return (item === "find" && cellTools?.findRef.current) || true;
                     }}
                 >
                     {cellTools && (
                         <DropdownMenuGroup>
                             <DropdownMenuItem
                                 onClick={() => {
-                                    isFinding.current = true;
+                                    chosen.current = "find";
                                     cellTools.onFind();
                                 }}
                                 disabled={!cellTools.canFind}
@@ -194,6 +199,19 @@ const BarEnd = memo(function BarEnd({
                                 disabled={!cellTools.hasSelection}
                             >
                                 {cellTools.extendNext ? "Select to here (on)" : "Select to here"}
+                            </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                    )}
+                    {onImport && (
+                        <DropdownMenuGroup>
+                            <DropdownMenuItem
+                                onClick={() => {
+                                    chosen.current = "import";
+                                    onImport();
+                                }}
+                                disabled={saving}
+                            >
+                                Import from a file
                             </DropdownMenuItem>
                         </DropdownMenuGroup>
                     )}
@@ -354,6 +372,7 @@ function BarCell({
 // isClosed (nothing on the sheet can be changed), hasSelection, canFill,
 // canFind, findRef (Find a student's field), extendNext,
 // onFind, onSelectToHere, onCopy, onCut, onClear, onFillDown, onFillRight }. itemsRow ("above" | "below") and onItemsRow.
+// onImport: Import from a file (§12), or null when no term can be changed.
 // shortcuts: { open, onOpenChange }. fullScreen: { on, onToggle }. onToggle:
 // RecordBarToggle's.
 export function RecordBar({
@@ -377,6 +396,7 @@ export function RecordBar({
     onUndo,
     onRedo,
     onItemsRow,
+    onImport = null,
 }) {
     if (isHidden && !cell) return null;
     const shared = { changeCount, saving, readOnly, canRedo, onDiscard, onRedo };
@@ -416,6 +436,7 @@ export function RecordBar({
                     cellTools={cellTools}
                     itemsRow={itemsRow}
                     onItemsRow={onItemsRow}
+                    onImport={onImport}
                     shortcuts={shortcuts}
                     fullScreen={fullScreen}
                 />

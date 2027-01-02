@@ -113,6 +113,8 @@ frontend/         The React app. Run npm and npx commands here
       simple-view/    Simple view's cards and forms (F29)
       help/           the Help page's questions and answers (F30)
       privacy/        the Privacy Notice, the consent forms and screens (F31)
+      professor/      classes, rosters, the class record, final grades; import/ has
+                      a class record file's tasks and scores going into a class
       qa/             the QA task panel (test site only, F25)
       <feature>/    components/, hooks/, and logic for that feature
     components/

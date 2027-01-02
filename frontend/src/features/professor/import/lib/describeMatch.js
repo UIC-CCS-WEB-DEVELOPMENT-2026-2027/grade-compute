@@ -1,0 +1,176 @@
+// What an import found, in the words of its first screen
+// (spec/roles/professor.md §12, "Check what was found"). Pure functions.
+import { plural } from "@/features/professor/lib/record";
+import { formatList } from "@/lib/format";
+import { describePath } from "./matchTasks";
+
+const CHOSEN = new Set(["new", "used", "typed"]);
+
+// "3 new, 8 renamed", the counts of 0 left out.
+const joinCounts = (counts) =>
+    counts
+        .filter(([count]) => count > 0)
+        .map(([count, text]) => `${count} ${text}`)
+        .join(", ");
+
+// Every task of the sheets that are imported, with its sheet's name.
+const listTasks = (match) =>
+    match.parts.flatMap(({ id, name, tasks = [] }) =>
+        tasks.map((task) => ({ ...task, sheet: name, partId: id })),
+    );
+
+// { summary, lists: [{ title, items: [{ key, text }] }], noPlace, empty }.
+// noPlace: the names of the groups the rule has no place for. empty: the tasks
+// without scores yet, ticked ones too.
+export function describeTasks(match, added = []) {
+    const tasks = listTasks(match);
+    const inState = (state) => tasks.filter((task) => task.state === state);
+    const renamed = tasks.filter(({ isRenamed }) => isRenamed);
+    const hasSheets = match.parts.filter(({ tasks: found }) => found?.length).length > 1;
+    const inSheet = (text, { sheet }) => (hasSheets ? `${text} (${sheet})` : text);
+    const toItems = (list, describe) =>
+        list.map((task) => ({ key: task.id, text: inSheet(describe(task), task) }));
+    const waiting = inState("unclear");
+    const left = inState("left");
+    return {
+        summary:
+            joinCounts([
+                [inState("existing").length, "already in your class"],
+                [inState("new").length, "new"],
+                [renamed.length, "renamed"],
+                [waiting.length, waiting.length === 1 ? "needs your choice" : "need your choice"],
+                [left.length, "left out"],
+            ]) || "None to import",
+        lists: [
+            {
+                title: "New",
+                items: toItems(
+                    inState("new"),
+                    ({ name, leaf, maxScore }) =>
+                        `${name}, ${describePath(leaf.path)}${maxScore ? `, ${maxScore} items` : ""}`,
+                ),
+            },
+            {
+                title: "Renamed, because your file uses a name more than once",
+                items: toItems(
+                    renamed,
+                    ({ title, path, name }) =>
+                        `${title}${path.length ? ` under ${describePath(path)}` : ""} → ${name}`,
+                ),
+            },
+            {
+                title: "Already in your class",
+                items: toItems(inState("existing"), ({ name }) => name),
+            },
+            { title: "Left out", items: toItems(left, ({ title }) => title) },
+        ].filter(({ items }) => items.length),
+        noPlace: [
+            ...new Set(
+                inState("noPlace").map((task) =>
+                    inSheet(task.path.length ? describePath(task.path) : task.title, task),
+                ),
+            ),
+        ],
+        empty: tasks
+            .filter(({ id, state }) => state === "empty" || added.includes(id))
+            .map((task) => ({ id: task.id, name: inSheet(task.title, task) })),
+    };
+}
+
+// { summary, lists, nameless }. nameless: "Rows 48 and 49 in Prelim have scores
+// but no name.", or "".
+export function describeStudents({ students, nameless }) {
+    const inState = (state) => students.filter((student) => student.state === state);
+    const [matched, notJoined, left] = ["matched", "notJoined", "left"].map(inState);
+    const waiting = inState("unclear");
+    const skipped = inState("skipped");
+    const toItems = (list) => list.map(({ id, name }) => ({ key: id, text: name }));
+    return {
+        summary:
+            joinCounts([
+                [matched.length, "matched"],
+                [notJoined.length, notJoined.length === 1 ? "hasn't joined" : "haven't joined"],
+                [left.length, "no longer in this class"],
+                [waiting.length, waiting.length === 1 ? "needs your choice" : "need your choice"],
+                [skipped.length, "left out"],
+            ]) || "None in your file",
+        lists: [
+            { title: "Haven't joined", items: toItems(notJoined) },
+            { title: "No longer in this class", items: toItems(left) },
+            { title: "Left out", items: toItems(skipped) },
+            {
+                title: "Matched",
+                items: matched.map(({ id, name, entry }) => ({
+                    key: id,
+                    text: name === entry.name ? name : `${name} → ${entry.name}`,
+                })),
+            },
+        ].filter(({ items }) => items.length),
+        nameless: nameless
+            .map(({ name, rows }) => {
+                const one = rows.length === 1;
+                return `${one ? "Row" : "Rows"} ${formatList(rows.map(String))} in ${name} ${one ? "has" : "have"} scores but no name.`;
+            })
+            .join(" "),
+    };
+}
+
+// { summary, lists }: the scores that go in, by student.
+export function describeScores(match, { roster }) {
+    const count = (...states) => match.cells.filter(({ state }) => states.includes(state)).length;
+    const taken = match.cells.filter(({ state }) => CHOSEN.has(state));
+    const waiting = count("different", "unusable");
+    const sheets = match.parts.filter(({ tasks }) => tasks?.length);
+    const lists = sheets.map(({ id, name, tasks }) => {
+        const names = new Map(tasks.map((task) => [task.id, task.name]));
+        const byStudent = new Map();
+        for (const { entryId, taskId, score } of taken) {
+            if (!names.has(taskId)) continue;
+            const scores = byStudent.get(entryId) ?? [];
+            byStudent.set(entryId, [...scores, `${names.get(taskId)}: ${score}`]);
+        }
+        return {
+            title: sheets.length > 1 ? `New scores in ${name}` : "New scores",
+            items: roster
+                .filter((entry) => byStudent.has(entry.id))
+                .map((entry) => ({
+                    key: `${id} ${entry.id}`,
+                    text: `${entry.name}. ${byStudent.get(entry.id).join(", ")}`,
+                })),
+        };
+    });
+    return {
+        summary:
+            joinCounts([
+                [taken.length, "new"],
+                [count("same"), "the same as in your class"],
+                [waiting, waiting === 1 ? "needs your choice" : "need your choice"],
+                [count("kept", "left"), "not used"],
+            ]) || "None to import",
+        lists: lists.filter(({ items }) => items.length),
+    };
+}
+
+// "10 conflicts need your choice: 2 students and 8 scores."
+export function describeWaiting(waiting) {
+    const count = (kind) => waiting.filter((conflict) => conflict.kind === kind).length;
+    const words = { tasks: "task", students: "student", scores: "score" };
+    const kinds = Object.entries(words)
+        .filter(([kind]) => count(kind))
+        .map(([kind, word]) => plural(count(kind), word));
+    const needs = waiting.length === 1 ? "needs" : "need";
+    return `${plural(waiting.length, "conflict")} ${needs} your choice: ${formatList(kinds)}.`;
+}
+
+// "This adds 540 scores and 3 new tasks, and changes 1 task." counts: buildImport's.
+export function describeResult({ scores, newTasks, changedTasks }) {
+    const added = [
+        scores && plural(scores, "score"),
+        newTasks && plural(newTasks, "new task"),
+    ].filter(Boolean);
+    const parts = [
+        added.length && `adds ${formatList(added)}`,
+        changedTasks && `changes the number of items of ${plural(changedTasks, "task")}`,
+    ].filter(Boolean);
+    return parts.length ? `This ${formatList(parts)}.` : "";
+}

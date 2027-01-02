@@ -239,6 +239,24 @@ export function createGrader(workbook, view, rowFormulas, tasks, itemsRow) {
     };
 }
 
+// The columns after a grade that rest on it and on nothing else, such as the
+// rounded grade and the status, in the order they are worked out.
+export function findStepsAfter(workbook, sheet, rowFormulas, gradeColumn) {
+    const { row, formulas, typed, uses } = rowFormulas;
+    const gradeKey = cellKey(row, gradeColumn);
+    const calculator = createCalculator(workbook, sheet, [
+        ...typed.map((column) => cellKey(row, column)),
+        gradeKey,
+    ]);
+    const columns = [...formulas.keys()]
+        .filter((column) => {
+            const rests = calculator.restsOn(row, column);
+            return column !== gradeColumn && rests.size === 1 && rests.has(gradeKey);
+        })
+        .sort((a, b) => (uses.get(a).has(b) ? 1 : uses.get(b).has(a) ? -1 : a - b));
+    return { calculator, gradeKey, columns };
+}
+
 // The term's grade: the first formula that rests on every task and is 100, or
 // 1, for full marks. { column, isSure }, or null. columns: where it may be.
 export function findGradeColumn(workbook, view, rowFormulas, tasks, itemsRow, columns, getTitle) {

@@ -413,6 +413,94 @@ test("the demo roster's class takes 40 pasted scores in one save, and sums up it
     await expect(page.getByText("Saved.")).toBeVisible();
 });
 
+// The college layout as Excel saves it, into a class of 40 with seven of its eight
+// students, where one name is spelled another way and one score is different.
+test("a class record file goes into the class once its conflicts are resolved, and students see their scores", async ({
+    page,
+    browser,
+}) => {
+    const professor = createAccount("professor", "Prof. File Importer");
+    const others = Array.from({ length: 33 }, (_, index) => `Filler Student ${index + 1}`);
+    const names = [
+        ...["Andrea Abadd", "Ben Bautista", "Carlo Cruz", "Diana Dela Peña"],
+        ...["Elias Enriquez", "Faye Flores", "Gino Garcia"],
+        ...others,
+    ];
+    const students = createStudents(names);
+    const { classId } = createTeachingClass(professor, {
+        code: "E2E309",
+        name: "Imported Subject",
+        template: "College, outcomes-based (CO1–CO3)",
+        students,
+        tasks: [
+            {
+                term: "prelim",
+                criterionKey: "co1-tla",
+                title: "TLA.1",
+                maxScore: 10,
+                scores: { [students[1]]: 4 },
+            },
+        ],
+    });
+    await signInTo(page, professor, "/professor/classes");
+    await page.goto(`/professor/classes/${classId}?tab=scores&term=prelim`);
+    const prelim = gridOf(page);
+    const ben = () => cellIn(prelim, "Ben Bautista", "TLA.1");
+    await expect.poll(async () => shown(await ben())).toBe("4");
+
+    const importFile = async () => {
+        await page.getByRole("button", { name: "More" }).click();
+        await page.getByRole("menuitem", { name: "Import from a file" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.locator("input[type=file]").setInputFiles(`${TEST_FILES}college.xlsx`);
+        return dialog;
+    };
+    const dialog = await importFile();
+    await expect(dialog.getByText("6 matched, 1 hasn't joined, 1 needs your choice")).toBeVisible();
+    await expect(dialog.getByText("6 of 6 Midterm grades match your file.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Resolve 2 conflicts" }).click();
+
+    await expect(dialog.getByText("Students · Conflict 1 of 1 · 0 left after this")).toBeVisible();
+    await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+    await dialog.getByText("Andrea Abadd").click();
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await expect(dialog.getByText("Scores · Conflict 1 of 1 · 0 left after this")).toBeVisible();
+    await dialog.getByText("Use 9").click();
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await expect(
+        dialog.getByText("All 2 resolved. Used 1 score from your file and matched 1 student."),
+    ).toBeVisible();
+    for (const term of ["Prelim", "Midterm", "Finals"]) {
+        await expect(dialog.getByText(`7 of 7 ${term} grades match your file.`)).toBeVisible();
+    }
+    await dialog.getByRole("button", { name: "Put in the class record" }).click();
+    await expect(
+        page.getByText("Imported 282 scores and 44 new tasks. Check them, then save."),
+    ).toBeVisible();
+    await expect.poll(async () => shown(await ben())).toBe("9");
+
+    // One undo takes it all back, and redo puts it in again.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("button", { name: "Save 0 changes" })).toBeVisible();
+    await expect.poll(async () => shown(await ben())).toBe("4");
+    await page.getByRole("button", { name: "Redo" }).click();
+    await page.getByRole("button", { name: "Save 326 changes" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    const theirs = await (await browser.newContext({ timezoneId: "Asia/Manila" })).newPage();
+    await signInTo(theirs, students[1], "/student/dashboard");
+    await theirs.getByRole("link", { name: "Open E2E309" }).click();
+    await expect(theirs.getByText("9 / 10").first()).toBeVisible();
+
+    await page.reload();
+    await expect.poll(async () => shown(await ben())).toBe("9");
+    const again = await importFile();
+    await again.getByRole("button", { name: "Resolve 1 conflict" }).click();
+    await again.getByText("Andrea Abadd").click();
+    await again.getByRole("button", { name: "Next" }).click();
+    await expect(again.getByText("There is nothing new to import from this file.")).toBeVisible();
+});
+
 test.describe("in a class of 60 (T-JM-200)", () => {
     const NAMES = Array.from(
         { length: 60 },

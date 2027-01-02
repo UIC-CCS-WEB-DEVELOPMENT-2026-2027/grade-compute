@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     describeFinalizedTerms,
     getFinalizedTerms,
+    getReviewTerms,
     isTermFinalized,
     sayCantChange,
     sayClosed,
@@ -25,6 +26,13 @@ describe("a class's finalized terms (T-JM-211)", () => {
         ]);
         expect(isTermFinalized(mixed, "finals")).toBe(true);
         expect(isTermFinalized(mixed, "midterm")).toBe(false);
+    });
+
+    it("tells the ones under review apart", () => {
+        expect(getReviewTerms(mixed)).toEqual(["midterm"]);
+        expect(getReviewTerms(CLASS)).toEqual([]);
+        expect(getReviewTerms({ ...CLASS, gradeStatus: "under_review" })).toHaveLength(3);
+        expect(getReviewTerms({ ...mixed, gradingPeriods: "whole-course" })).toEqual([]);
     });
 
     it("leaves out a term the class doesn't show", () => {

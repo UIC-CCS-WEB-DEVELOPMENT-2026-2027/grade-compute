@@ -342,3 +342,20 @@ scores 9.8 s.
 - A change to a score that is already saved, and a score that is emptied, are still written one at a time,
   because each also adds a line to the score's history.
 - The app itself stops waiting after 20 seconds (`API_TIMEOUT_MS`), so a save has to finish before that.
+
+## 9. Importing a class record file (T-JM-225)
+
+**What is measured.** How long a professor waits after choosing a file until **Check what was found** shows,
+in a class of 40, with a file of three terms and 1,434 scores. Target: 2 seconds with the processor slowed 4
+times. It was measured by hand in the development app with SQLite, so there is no script for it.
+
+**Results (2027-01-02, on the same laptop as §7).**
+
+| Step | As it is | Slowed 4 times |
+| --- | --- | --- |
+| File chosen, until it can be checked | 0.11 s | 0.5 to 0.7 s |
+| **Put in the class record**, until the scores show | not measured | 1.0 s |
+| **Save** | 0.9 s | not measured |
+
+**Why it stays quick:** the code that reads files is loaded only when a professor opens it, and an import is
+put together in one pass and added to the record once, not one score at a time.

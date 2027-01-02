@@ -511,9 +511,9 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
   with a field that edits its value, and **Changes** for a score with a history (§5); then **⋯**,
   **Keyboard shortcuts** (also Ctrl+/, listing every key in this section) and **Full screen**. The
   **⋯** menu has **Copy**, **Clear**, **Fill down**, **Fill right**, **Select to here** (choose a
-  cell, press it, then choose the block's last cell), and where the Number of items row goes (§5).
-  Buttons without words have their name as a tooltip. On a phone the chosen cell and its field take
-  a second line, and **Discard changes** and **Redo** move into **⋯**.
+  cell, press it, then choose the block's last cell), **Import from a file** (§12), and where the
+  Number of items row goes (§5). Buttons without words have their name as a tooltip. On a phone the
+  chosen cell and its field take a second line, and **Discard changes** and **Redo** move into **⋯**.
 - **Hiding the bar** (owner decision, 2026-12-30): **⌃** at the bar's far left hides it, and **⌄**
   at the same spot, now the sheet's top-left corner beside "Student", shows it again; Ctrl+Shift+F
   does both, as in Google Sheets. While the bar is hidden, **Save** shows in that corner whenever
@@ -626,11 +626,9 @@ professor who used the Excel sheets; redesigned with the owner's decisions of 20
 
 A professor can start from the class record file they already have, and download one laid out the same way
 (owner decisions, 2026-12-31 and 2027-01-02). This replaces reading files on the server with PhpSpreadsheet
-(2026-12-01). Making a rule from a file (T-JM-224) and showing where things are (T-JM-230) are `[BUILT]`.
-`[PLANNED]`, in this order:
+(2026-12-01). Making a rule from a file (T-JM-224), showing where things are (T-JM-230) and importing tasks
+and scores (T-JM-225) are `[BUILT]`. `[PLANNED]`, in this order:
 
-- importing a file's tasks and scores into the class record, where the professor resolves every difference
-  (T-JM-225)
 - making the class's rule during an import (T-JM-226)
 - downloading the class record as an Excel file with formulas (T-JM-227)
 - importing attendance (T-JM-228)
@@ -717,6 +715,74 @@ found, and **Something wrong? Show where things are** opens it at any time befor
 - **Limits:** weights are kept to 0.01%, so grades can differ from the file by less than 0.01. A file that
   shares an unused criterion's weight among only some of the others differs from CompUGrade, which shares it
   among all of them (`spec/grading-rules.md` §4), until each has a task.
+
+### Import tasks and scores — `[BUILT]` (T-JM-225)
+
+**Import from a file** is in the class record's **⋯** menu, and on a record with no tasks. It works while
+any term can still be changed, in past semesters too. Nothing in the class changes until the professor
+presses Save.
+
+1. **Unsaved changes first:** with something unsaved in the record, "Save or discard your changes first.",
+   with **Save**, **Discard changes** and **Cancel**.
+2. **Choose the file.**
+3. **Check what was found:** each sheet and its term, which can be changed; the tasks already in the class,
+   new and renamed; the students matched, not joined yet ("haven't joined") and "No longer in this class"
+   (§3); rows with scores but no name; the new scores; and the grade check. **See all** opens each list.
+   - A sheet for a finalized term reads "Finalized, so it isn't imported." (§15). One for a term under
+     review adds "Students see each change to a score they already had."
+   - **Tasks with a number of items but no scores** are listed apart and left out unless the professor ticks
+     them. When the rule counts empty tasks as 0: "Tasks with no score count as 0, so adding these lowers
+     every student's grade until they have scores."
+   - A group of tasks the class's rule has no place for isn't imported, and the screen says so.
+   - With more than 100 new tasks: "One import can add up to 100 tasks. Import one term at a time."
+4. **Resolve the conflicts** (below).
+5. **Put in the class record** adds everything as unsaved changes, as if typed, in one step for Undo:
+   "Imported &lt;n&gt; scores and &lt;n&gt; new tasks. Check them, then save." Then the record's own checks,
+   Save, history and "changed since you opened it" apply (§5).
+
+**How things are matched**
+
+- **Sheets** by their term's name or heading; a file with one sheet goes to a class with one period. A sheet
+  whose term isn't clear asks, and so does a file with more terms than the class, such as four quarters.
+  Summary sheets are skipped.
+- **Tasks** by name, compared as §5 compares them. A name the file repeats (AT1 and AT2 under each CO) is
+  numbered on through the term in the sheet's order (AT1 to AT8), with each old and new name shown. On a
+  later import those are matched by their place in the criterion, not their number, and a new one takes the
+  next free name. A new task goes last in its criterion.
+- **Students** by name, as pasting by name does (§11). A close name is suggested, never matched by itself.
+  Students who haven't joined get no scores; importing the file again after they join adds only what is
+  missing.
+- **Scores:** an empty cell changes nothing, and never clears a score. One that is the same is skipped.
+- Nothing in the class is deleted, and a task that isn't in the file is left alone.
+
+**Conflicts.** The professor chooses for each one; nothing is chosen in advance, and no choice looks like
+the recommended one.
+
+| Kind | Conflict | Choices |
+| --- | --- | --- |
+| Tasks | A group whose criterion isn't clear | Choose the criterion, or Leave it out |
+| Tasks | A different number of items | Keep &lt;n&gt;, or Use &lt;n&gt;, with how many saved scores it affects |
+| Tasks | Scores with no number of items, or one that isn't a whole number | Type the number, or Leave it out |
+| Tasks | A repeated name whose place may be wrong: its number of items differs, or more than half of the scores both have | Choose the task, Add it as a new task, or Leave it out |
+| Students | A close name, or a name two students share | Choose the student, or Leave the row out |
+| Scores | A score that differs from the saved one | Keep &lt;n&gt;, or Use &lt;n&gt;, with the term grade each gives |
+| Scores | A score that isn't a whole number from 0 to the number of items, or a cell with an error | Type the score, or Leave it out |
+
+- They come one at a time, tasks, then students, then scores: "Scores · Conflict 3 of 8 · 5 left after
+  this". For a saved score it shows when it last changed and why, and when the file was last saved, if the
+  file says.
+- **Decide later** moves one to the end, and **Back** returns to the last one. **Do the same for the other
+  &lt;n&gt;** lists the ones of the same kind first, then asks once.
+- **Put in the class record** appears only when none is left, with what was chosen: "All 10 resolved. Kept 4
+  saved scores, used 2 from your file, corrected 2 and matched 2 students." Each can still be changed.
+- Leaving before that asks "Leave the import?" ("Nothing from the file has been added.", **Stay** or
+  **Leave**).
+
+**The grade check** compares the file's own term grades with the ones the class's rule gives, before and
+after the conflicts: "&lt;n&gt; of &lt;n&gt; Prelim grades match your file.", with each student whose grade
+differs by 0.1 or more. It is a warning only, and the file's grades are never saved. When empty scores are
+the only cause it says that once: "Your file counts empty scores as 0. This class's rule doesn't." A file
+with no term grades: "This file has no grades to compare."
 
 ## 13. Screens
 

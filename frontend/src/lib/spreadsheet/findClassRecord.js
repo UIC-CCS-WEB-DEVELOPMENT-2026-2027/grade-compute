@@ -270,7 +270,12 @@ export function findClassRecord(workbook, sheet, answers = null) {
                 (column) => rests.has(column) || readItems(view, itemsRow, column) !== null,
             );
         } else {
-            const scored = inPart.filter((column) => scoresIn(column).length);
+            // A task may have its highest score and no scores yet.
+            const scored = inPart.filter(
+                (column) =>
+                    scoresIn(column).length ||
+                    (readItems(view, itemsRow, column) !== null && hasTaskTitle(column)),
+            );
             taskColumns = [];
             const workedOut = [];
             for (const column of scored) {
