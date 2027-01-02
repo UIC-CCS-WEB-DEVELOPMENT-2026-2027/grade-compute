@@ -1,6 +1,6 @@
 ---
 name: defense-update
-description: Updates the Code Defense Guide in docs/defense/ against the code on main. Trigger A ("feature"), after a major feature is merged, updates the chapters whose Covers paths changed since their "Last checked against" commit and adds chapters for new feature folders. Trigger B ("defense prelim|midterm|final"), 1-2 weeks before a defense, re-checks every chapter and refreshes the matching rehearsal file. Use when someone asks to update, refresh or check the defense guide, or a defense is coming up.
+description: Updates the Code Defense Guide in docs/defense/ against the code on main. Trigger A ("feature"), after a major feature is merged, updates the chapters whose Covers paths changed since their "Last checked against" commit and adds chapters for new feature folders. Trigger B ("defense prelim|midterm|final"), 1-2 weeks before a defense, re-checks every chapter and refreshes that term's part of the role guide, the PDF and the slides. Use when someone asks to update, refresh or check the defense guide, or a defense is coming up.
 argument-hint: feature | defense <prelim|midterm|final>
 allowed-tools: Bash(git fetch *), Bash(git diff *), Bash(git log *), Bash(git rev-parse *), Bash(git status *), Bash(node .claude/skills/defense-update/scripts/check-links.mjs *), Bash(npx -y @mermaid-js/mermaid-cli *), Bash(python .claude/skills/defense-update/scripts/build-study-pack.py *), Bash(python .claude/skills/defense-update/scripts/make-decks.py *)
 ---
@@ -49,7 +49,10 @@ Arguments: `$ARGUMENTS`
    done
    ```
 
-   A chapter whose Covers paths didn't change stays as it is. Rehearsal files are left for Trigger B.
+   A chapter whose Covers paths didn't change stays as it is. `role-guide.md` covers the whole app, so
+   it is always on this list: update what the feature changed in it (a role's section, a demo step, a
+   count, a row of "Still missing") and leave the rest for Trigger B. It links to files and names the
+   function, with no line numbers.
 
 2. **Find what has no chapter.** List `frontend/src/features/*/` and `backend/app/Http/Controllers/`.
    The back end is split as the owner chose (2026-12-03): what every request shares (routes,
@@ -93,18 +96,21 @@ Arguments: `$ARGUMENTS`
 
 1. **Re-check every chapter**, changed or not. Do Trigger A step 3 for each one, reading every
    linked range and the claim beside it. Re-run the worked example (`features/grade-maths.md` §3,
-   used by `features/sandbox.md` and the rehearsal demo) against the seed data
+   used by `features/sandbox.md`, the role guide and the slides) against the seed data
    (`backend/database/seeders/ComputationRuleSeeder.php` and `SchoolClassSeeder.php`): write a small
    Node script in `frontend/` (deleted afterwards, never committed) that builds that record and rule,
    imports the `frontend/src/lib/` functions and prints the numbers. Fix any number that changed.
-2. **Refresh the rehearsal file** `docs/defense/rehearsal/<defense>.md`:
-   - "Where we stand": one row per requirement, from the merged code and the board's States.
-     "Not built" stays "Not built" until the code is on `main`
-   - the demo script: every step must work on `main`. Run it if you can start the app
-     (`npm run dev` in `frontend/`); otherwise ask the developer to run it and report back
-   - the question drill: add questions for features merged since the last defense, each pointing
-     to a chapter section
-   - the date line, if the owner gives it
+2. **Refresh that term's part of `docs/defense/role-guide.md`** (Part 1 prelim, Part 2 midterm,
+   Part 3 final):
+   - each role's "What to know" and questions: add what was merged since the last defense, in the
+     section of the role that defends it. Roles only, never a member's name
+   - "Still missing": compare it with the merged code and the board's States. Take a row out only
+     when the work is on `main`, and then add what it does to that role's section
+   - the demo script: every step must work on `main`. Run it in a browser against a throwaway SQLite
+     database, never the developer's own; otherwise ask the developer to run it and report back. Update
+     the line under it that says when it was run
+   - the counts (routes, migrations, models, tests) and the "Date of the defense" line, if the owner
+     gives the date
 3. **Make the study outputs fresh** (T-JM-92, owner decision 2026-12-03), from the guide you just
    checked; never edit either by hand:
    - **The PDF study pack:** `python .claude/skills/defense-update/scripts/build-study-pack.py <defense>`.
@@ -112,12 +118,13 @@ Arguments: `$ARGUMENTS`
      (`npm ci`, for Playwright's Chromium) and `npx` (Mermaid rendered on this machine). It writes
      `docs/defense/export/<defense>.pdf`; commit it with the refresh.
    - **The slide deck:** its address is at the top of `scripts/make-decks.py`. Change the slides'
-     words in that script to match every chapter you changed; re-render any diagram that changed
-     (a chapter's Mermaid block, a draw.io picture exported as PNG, or `deck-diagrams/*.mmd`) and
-     upload it to the deck, then put its new id in `IMAGES`. Run the script into a folder inside the
-     working folder (the upload and publish tools take files only from there), publish that
-     defense's deck as the Slides type's instructions say (`deck.json`, `deck.css` and the cover
-     first, then the slides), and delete the folder. Commit the script with the refresh.
+     words in that script to match the role guide and every chapter you changed, and set `CHECKED` to
+     `MAIN`. The slides are text and boxes only, with no pictures. Run the script into a folder inside
+     the working folder (the publish tool takes files only from there), compare the deck's files with
+     what the last committed script makes, and keep any edit a person made online. Publish that
+     defense's deck as the Slides type's instructions say (`deck.json`, `deck.css` and the cover first,
+     then the slides), remove the slides that are no longer used, look at the result, and delete the
+     folder. Commit the script with the refresh.
 4. **Per-member study list.** For each owner in the README's "Who owns what" (skip empty cells):
    their chapters, plus the files their commits touched since the last defense
    (`git log --author="<name>" --since=<date> --name-only --format="" origin/main | sort -u`).

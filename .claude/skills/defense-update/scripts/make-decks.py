@@ -8,12 +8,12 @@ The decks are artifacts made from the Slides type, private to the owner until sh
     midterm  84167fe7-4c58-4e89-95ce-c77a7b59be37  https://claude.ai/artifact/HK2T4fcTT883gCLq2ajGQe
     final    103b1e2c-3304-4070-8f1b-4cfb0659cb25  https://claude.ai/artifact/31FM2F8v1Brq2xS6F73YGt
 
-Every slide's words come from docs/defense/: when a chapter changes, change the slide here, never
-in the deck. IMAGES holds each deck's uploaded diagrams (/_blob ids): after re-rendering a diagram,
-upload it to each deck and put the new id here. The diagrams come from the chapters' Mermaid
-blocks, the draw.io pictures, and the slide-only versions in ../deck-diagrams/ (left to right, so
-they fit a 16:9 slide). The <out> folder must be inside the working folder for the upload and
-publish tools; publish deck.json, deck.css and the cover first, then the other slides.
+Every slide's words come from docs/defense/: when the guide changes, change the slide here, never
+in the deck. The role guide (role-guide.md) gives what each defense asks, who defends what, the demo
+script, "Still missing" and the questions for each role; the chapters give the rest. The slides are
+text and boxes only, with no pictures, so there is nothing else to keep up to date. The <out> folder
+must be inside the working folder for the publish tool; publish deck.json, deck.css and the cover
+first, then the other slides, and remove the slides that are no longer in deck.json's order.
 """
 import json
 import sys
@@ -23,25 +23,11 @@ from pathlib import Path
 OUT = Path(sys.argv[1])
 NOW = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-IMAGES = {
-    "prelim": dict(tiers="7a657c9b125c79f4d555eb19a96f1bc5", roles="89accb2ad2cc25c500bc4898771639da",
-                   er="f256367001a12c3dfab3ae61eeb77d9f", save="5c140a9514b8f27ed68f34e499461aa1",
-                   pipeline="cf898af7a7d43e847f4f49f381e2166b", threestate="e8d04fa1989c44b7e0f6727b4cd9c38a",
-                   sandbox="08e7a54ba027dca1ca819d26ee1016ba", professor="11112f27ff06691cbc51807662961284",
-                   parent="9a95c369e86f40f4acfa025035d6c64b"),
-    "midterm": dict(tiers="32e1a265e6f02830be3b41799df4d6a3", roles="f3e78ea7f1b72c940844539ee9bbb8ac",
-                    er="e0350f8826af72b7ade8619c16339b8b", save="fd03897cc9ccb2da6df0bb086040ec3f",
-                    pipeline="1ca358bb2cad5241615deff486f219ad", threestate="cb6e55bb483be7aa3c491ee74467c044",
-                    sandbox="7f551d07e7204c22e48481ce37bb9879", professor="a2dadfb14b5a717a339905db3f86805e",
-                    parent="9636443dfb4cefe5ae319ce00bf5e4d2"),
-    "final": dict(tiers="5d764904db3b1b239a827e66fa409d05", roles="4a3a0ab2a41d55ed0719f274f983e103",
-                  er="f3a24c88009a05de5043330248683025", save="df24c3d6a7dc77439a271d868b984485",
-                  pipeline="8bcaf7851bad76719287077312e41995", threestate="9b650b5350fcca29af193c87e90ab9c3",
-                  sandbox="730cd22bb9a1b56d71cfaf5baf546547", professor="d7a38fed2d7dd1c70c94afc016863014",
-                  parent="8938f70fe922d8906d8193ccaf7967d1", hosting="89c0e7450f0a3e401fcc43c0a88fb30d"),
-}
+# The commit on main the guide was last checked against (each chapter's "Last checked against").
+CHECKED = "850689d8"
 
 LABEL = {"prelim": "Prelim", "midterm": "Midterm", "final": "Final"}
+PART = {"prelim": 1, "midterm": 2, "final": 3}
 
 CSS = """section { padding: 128px 128px 160px; background: #F7F8FB; color: #2B3550; font-family: 'Inter', Arial, sans-serif; font-size: 32px; line-height: 1.35; display: flex; flex-direction: column; gap: 40px; counter-increment: page; }
 section.alt { background: #EEF2F8; }
@@ -61,19 +47,27 @@ section.accent .lead { color: #E8EEFF; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
 .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
 .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 32px; }
+.grid5 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 24px; }
 .card { background: #FCFDFF; border: 2px solid #D6DEEB; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 12px; }
 section.dark .card { background: #1E2D52; border-color: #33467A; }
 section.dark .card h3 { color: #F7F8FB; }
 .card .txt { font-size: 24px; color: #3A4660; }
 section.dark .card .txt { color: #BFD0EC; }
+.blue { border-top: 10px solid #1D4ED8; }
+.amber { border-top: 10px solid #B7791F; }
+.green { border-top: 10px solid #2F7D4F; }
+.rust { border-top: 10px solid #B33F0A; }
+.flow { display: flex; gap: 16px; align-items: stretch; }
+.flow .card { flex: 1 1 0; padding: 28px; }
+.arrow { font-size: 44px; color: #1D4ED8; align-self: center; }
 .code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: #1D4ED8; }
 .big { font-family: 'Khand', Arial, sans-serif; font-size: 120px; font-weight: 600; line-height: 1.0; color: #1D4ED8; }
 .bad { color: #B33F0A; }
-.fig { object-fit: contain; background: #FCFDFF; border-radius: 16px; align-self: center; }
 .row { display: flex; gap: 40px; align-items: center; }
 .col { display: flex; flex-direction: column; gap: 24px; }
 .list { font-size: 32px; color: #2B3550; display: flex; flex-direction: column; gap: 12px; }
 section.dark .list { color: #D9E2F2; }
+.steps { font-size: 28px; color: #2B3550; display: flex; flex-direction: column; gap: 10px; }
 table { font-size: 24px; color: #2B3550; width: 100%; }
 th { text-align: left; }
 .small { font-size: 24px; color: #4B5670; }
@@ -101,9 +95,6 @@ class Deck:
         self.slides = []
         self.sections = {}
 
-    def img(self, name):
-        return f"/_blob/{IMAGES[self.key][name]}"
-
     def foot(self):
         return (f'<div class="foot"><p>CompUGrade · Code Defense · {self.label}</p>'
                 f'<p class="pg"></p></div>')
@@ -124,13 +115,22 @@ def head(eyebrow, title, lead=None):
     return out + "</div>"
 
 
-def figure(deck, name, alt, width, height):
-    return (f'<img class="fig" src="{deck.img(name)}" alt="{esc(alt)}" '
-            f'style="width:{width}px; height:{height}px">')
+def card(title, text, color=""):
+    klass = f"card {color}".strip()
+    return f'<div class="{klass}"><h3>{title}</h3><p class="txt">{text}</p></div>'
 
 
-def card(title, text):
-    return f'<div class="card"><h3>{title}</h3><p class="txt">{text}</p></div>'
+def grid(columns, *cards):
+    return f'<div class="grid{columns}">{"".join(cards)}</div>'
+
+
+def flow(*cards):
+    """Cards in a row, with an arrow between each two."""
+    return '<div class="flow">' + '<p class="arrow">→</p>'.join(cards) + "</div>"
+
+
+def code(text):
+    return f'<span class="code">{text}</span>'
 
 
 def table(rows, widths=None):
@@ -146,149 +146,270 @@ def table(rows, widths=None):
     return "".join(out)
 
 
-def quiz(deck, sid, number, question, answers, source):
+def steps(*items):
+    return '<ol class="steps">' + "".join(f"<li>{item}</li>" for item in items) + "</ol>"
+
+
+def quiz(deck, sid, number, question, answers, source, who=None, section=None):
     items = "".join(f"<li>{a}</li>" for a in answers)
-    body = (f'<div class="head"><p class="eyebrow">SELF-QUIZ · Q{number}</p><h2>{question}</h2>'
+    eyebrow = f"SELF-QUIZ · Q{number}" + (f" · {who}" if who else "")
+    body = (f'<div class="head"><p class="eyebrow">{eyebrow}</p><h2>{question}</h2>'
             f'<p class="hint">Answer out loud, then click to check.</p></div>'
             f'<ul class="answer fragment">{items}</ul>'
             f'<p class="small">More: {source}</p>')
-    deck.add(sid, body, notes=f"Self-quiz {number}. The full answer, with code links: {source}.")
+    deck.add(sid, body, notes=f"Self-quiz {number}. The full answer, with code links: {source}.", section=section)
 
 
 # ---------------------------------------------------------------------------
-# What each defense asks, and its own slides
+# What each defense asks, who defends what, and its own slides (role-guide.md)
 # ---------------------------------------------------------------------------
 ASKS = {
-    "prelim": "A local React + Laravel CRUD demo: the app on port 5173 talks to the API on port 8000, which stores data in MySQL through migrations and Eloquent.",
-    "midterm": "An API security exam and the AT2 audit. Course outcome CO2 names WCAG 2.2, OWASP and Playwright.",
-    "final": "A cloud demo of the deployed app, and the one-on-one code defense: each student explains the code they submitted, line by line.",
+    "prelim": "The app works locally, end to end: React creates, reads, updates and deletes real rows in MySQL through our own Laravel API.",
+    "midterm": "Only the right people get in, and everyone can use it: Audit 2 and the API security exam.",
+    "final": "It is online, tested automatically, and each of us can explain it: a live demo, then a one-on-one code defense.",
+}
+
+WHO = {
+    "prelim": [
+        ("PM", "The whole: what the app is for, how its parts fit, and how the team’s work reaches main."),
+        ("Backend", "The database and the API: the tables, the models and the endpoints."),
+        ("Frontend", "The React app: how it is organised, how it moves between pages, and how it talks to the API."),
+        ("Test", "How we know it works: what is checked, with which tool, and what happens when it fails."),
+    ],
+    "midterm": [
+        ("PM", "The decisions about risk: what could go wrong, what we checked, fixed and accepted. Also the AT2 report."),
+        ("Backend", "The locks: sign-in, roles, policies, the OWASP list and the speed of the queries."),
+        ("Frontend", "What each user sees, and that everyone can use it, with a keyboard or a screen reader too."),
+        ("Test", "The proof: access is refused when it should be, OWASP and WCAG were checked, and what real users did."),
+    ],
+    "final": [
+        ("PM", "The delivery: how work was reviewed, tested, released and documented."),
+        ("Backend", "The API in production: the start script, the settings and the database."),
+        ("Frontend", "The app in production: the build, the rewrites and the security headers."),
+        ("Test", "The automatic safety net, and the final checks on the live site."),
+    ],
+}
+
+MISSING = {
+    "prelim": [
+        ("PM", "Personas and user journeys (Week 3)", "The roles and flows are in SPEC.md; the persona sheets aren’t written."),
+        ("Backend", "A Bruno collection for the API (Week 4)", "Every endpoint is in spec/api.md and tested in Pest; the collection isn’t made."),
+        ("Test", "A written Test Plan (Week 4)", "The tools and tests are there; the plan as a document isn’t."),
+        ("Test", "Defects logged as GitHub Issues (Week 5)", "Tasks were tracked on our board; new defects go to Issues."),
+    ],
+    "midterm": [
+        ("PM, Test", "The usability session and its numbers", "Not done yet, or give the real results."),
+        ("PM", "The AT2 report (Week 11)", "Security and accessibility exist as documents; speed and usability must be added."),
+        ("Backend", "Cache::remember (Week 10)", "The browser caches reads for 30 seconds; the API doesn’t cache yet."),
+        ("Backend, Frontend", "Pagination (Weeks 10–11)", "Every list is limited to one user’s data; score changes would be first."),
+        ("Frontend, Test", "A new accessibility audit (Week 9)", "The audit is from before the redesign and the professor and parent screens."),
+        ("Frontend", "A title for each page (WCAG 2.4.2)", "Known: every page is titled “CompUGrade”."),
+    ],
+    "final": [
+        ("PM", "A required review on each pull request", "The three checks are required; an approval isn’t yet."),
+        ("PM, Test", "Testing by another team (Weeks 15–16)", "Not done yet, or give the real results."),
+        ("PM", "The posts, the video and the AT3 deck", "Not made yet."),
+        ("PM", "The README and the AI log, final version", "Both exist; they are updated once more at the end."),
+        ("Test", "The smoke test, recorded on the live site", "The steps are in the role guide, 3.5."),
+        ("Backend", "Alerts when the live API fails", "Errors are logged; nobody is told."),
+        ("PM", "Our own copy of the live database, and a restore", "The plan is written. Until then there is only TiDB’s copy, kept for one day."),
+    ],
 }
 
 
 def specific_intro(deck):
     k = deck.key
+    source = f"Source: docs/defense/role-guide.md, Part {PART[k]}."
     if k == "prelim":
-        deck.add("asks", head("THE PRELIM", "A local React + Laravel CRUD demo") +
-                 '<div class="grid3">' +
-                 card("React · port 5173", "<span class='code'>npm run dev</span> in frontend/. Vite forwards /api and /sanctum to Laravel.") +
-                 card("Laravel · port 8000", "<span class='code'>php artisan serve</span> in backend/. 93 routes in routes/api.php.") +
-                 card("MySQL · webdev2", "Laragon. 32 migrations; <span class='code'>php artisan migrate:fresh --seed</span> loads the seed data.") +
-                 "</div>" +
-                 '<p class="lead">Everything the prelim asks for is built and on main.</p>',
-                 section="What this defense asks, and where we stand",
-                 notes="From the CC013.23 documents. Check against the syllabus. Source: docs/defense/rehearsal/prelim.md section 1 and 2.")
-        deck.add("crud", head("THE PRELIM", "CRUD, from the browser to the controller") +
-                 table([["", "Action", "Browser", "API"],
-                        ["Create", "Add a subject", "AddSubjectForm.jsx", "EnrolmentController@store"],
-                        ["Create", "Add a custom task", "CurrentTermRecords.jsx", "CustomTaskController@store"],
-                        ["Read", "The student’s subjects", "services/enrolments.js", "EnrolmentController@index"],
-                        ["Update", "Enter a score", "CurrentTermRecords.jsx", "ScoreController@update"],
-                        ["Update", "Edit a rule", "useRuleEditor.js", "RuleController@update"],
-                        ["Delete", "Remove a subject", "services/enrolments.js", "EnrolmentController@destroy"],
-                        ["Delete", "Delete a rule", "services/rules.js", "RuleController@destroy"]],
-                       ["12%", "26%", "30%", "32%"]),
-                 notes="Line links for each row: docs/defense/rehearsal/prelim.md, CRUD in the code.")
+        deck.add("asks", head("THE PRELIM", "The app works locally, end to end") +
+                 flow(card("React · port 5173", f"{code('npm run dev')} in frontend/. Vite forwards /api and /sanctum to Laravel.", "blue"),
+                      card("Laravel · port 8000", f"{code('php artisan serve')} in backend/. 109 routes in routes/api.php.", "green"),
+                      card("MySQL · webdev2", f"On Laragon. 54 migrations; {code('migrate:fresh --seed')} loads the first data.", "rust")) +
+                 '<p class="lead">Every screen reads the API. No mock JSON is left: the only file of that kind is for the tests.</p>'
+                 '<p class="lead">The browser sees one address, so the sign-in cookie works.</p>',
+                 section="What this defense asks, and who defends what", notes=source)
     elif k == "midterm":
-        deck.add("asks", head("THE MIDTERM", "An API security exam and the AT2 audit") +
-                 '<div class="grid3">' +
-                 card("API security exam", "Who may call what, and how the API refuses everything else.") +
-                 card("AT2 audit", "Its checklist isn’t in the repository yet. Add it to rehearsal/midterm.md when the professor gives it.") +
-                 card("CO2", "WCAG 2.2 (audited, T-JM-12), OWASP, and Playwright end-to-end tests for every role.") +
-                 "</div>" +
-                 '<p class="lead">The security exam is about the checks on the next slides: know each one and its status code.</p>',
-                 section="What this defense asks, and where we stand",
-                 notes="Source: docs/defense/rehearsal/midterm.md sections 1 and 2.")
+        deck.add("asks", head("THE MIDTERM", "Only the right people get in, and everyone can use it") +
+                 grid(2, card("Signing in and access", "Who are you? No answer: 401. May you do this? No: 403 or 404.", "blue"),
+                      card("Security", "The OWASP Top 10, the review that looked for holes, and what we did about each finding.", "rust"),
+                      card("Accessibility and usability", "WCAG 2.2 AA, and a session with three to five people who aren’t IT students.", "green"),
+                      card("Speed", "Eager loading, indexes, caching and pagination: what we have, and what is still missing.", "amber")) +
+                 '<p class="lead">The API security exam is about the checks every request passes. Know each one and its status code.</p>',
+                 section="What this defense asks, and who defends what", notes=source)
     else:
-        deck.add("asks", head("THE FINAL", "A cloud demo and the code defense") +
-                 figure(deck, "hosting", "Browser to Vercel, rewrites to Render, which reaches TiDB Cloud over TLS; GitHub merges deploy both", 1664, 306) +
-                 '<div class="grid3">' +
-                 card("Vercel", "grade-compute.vercel.app; only main deploys; /api and /sanctum rewritten to the API.") +
-                 card("Render", "compugrade-api in Docker, Singapore. Each start migrates, seeds an empty database, prunes, starts Apache.") +
-                 card("TiDB Cloud", "MySQL-compatible, over TLS. Secrets live only in Render’s settings.") +
-                 "</div>",
-                 section="What this defense asks, and where we stand",
-                 notes="Source: docs/defense/rehearsal/final.md section 2.")
+        deck.add("asks", head("THE FINAL", "It is online, and each of us can explain it") +
+                 flow(card("Browser", "grade-compute.vercel.app. It only ever talks to this one address."),
+                      card("Vercel", "The built React app. Passes /api and /sanctum on to the API.", "blue"),
+                      card("Render", "Laravel in Docker, in Singapore. The free plan sleeps after 15 quiet minutes.", "green"),
+                      card("TiDB Cloud", "MySQL-compatible, over an encrypted connection.", "rust")) +
+                 '<p class="lead">A demo on the live site, then a one-on-one code defense. Everything from the prelim and the midterm can be asked again.</p>'
+                 '<p class="lead">Only the settings differ from our computers. Secrets are in Render’s and Vercel’s settings, never in Git.</p>',
+                 section="What this defense asks, and who defends what", notes=source)
+    deck.add("who", head(f"THE {deck.label.upper()}", "Who defends what", "Everyone knows the whole story. Each role knows its own part without notes.") +
+             grid(4, *(card(name, text, color) for (name, text), color in zip(WHO[k], ["amber", "green", "blue", "rust"]))),
+             notes=f"One person per role. Each role’s section: docs/defense/role-guide.md, {PART[k]}.2 to {PART[k]}.5. A Support member studies “Everyone” and the section of the Lead they help.")
+    if k == "prelim":
+        deck.add("crud", head("THE PRELIM", "CRUD, from the screen to the controller") +
+                 table([["", "A user does", "Request", "Screen", "Controller"],
+                        ["Create", "Adds a subject", "POST /enrolments · 201", "AddSubjectForm.jsx", "EnrolmentController store"],
+                        ["Read", "Opens My Subjects", "GET /enrolments · 200", "SubjectMenu.jsx", "EnrolmentController index"],
+                        ["Update", "Changes a score", "PUT …/scores/{task} · 200", "useScoreSaver.js", "ScoreController update"],
+                        ["Delete", "Removes a subject", "DELETE …/{id} · 204", "RemoveSubjectDialog.jsx", "EnrolmentController destroy"]],
+                       ["10%", "18%", "26%", "22%", "24%"]) +
+                 '<p class="lead">Grade rules do all four as well: useRuleEditor.js in React, RuleController in Laravel.</p>',
+                 notes="Links for each row: docs/defense/role-guide.md, 1.1, The four words of CRUD.")
+    if k == "final":
+        deck.add("deploy", head("THE FINAL", "From a merge to the live site") +
+                 flow(card("Pull request", "The only way into main."),
+                      card("Three checks", "Front end, back end, end to end. All three must pass.", "amber"),
+                      card("Merge", "That is the release. There is no button to press."),
+                      card("Vercel, Render", "Vercel builds React. Render builds the API’s Docker image once the checks pass.", "blue")) +
+                 '<h3>Each time the API starts (start.sh)</h3>'
+                 '<p class="lead">Check the secret it shares with Vercel → store the settings → migrate → add the first data to an empty database → delete old records → send the weekly emails in the background → start Apache.</p>',
+                 notes="docs/defense/role-guide.md 3.1 and 3.3; backend/docker/start.sh.")
 
 
 def specific_outro(deck):
     k = deck.key
+    section = "The demo, and what is still missing"
     if k == "prelim":
         deck.add("demo", head("THE PRELIM", "Demo script") +
-                 '<ol class="list">'
-                 "<li>Start: migrate:fresh --seed, serve, npm run dev.</li>"
-                 "<li>Sign in as the seed student. IT101: official 90%, expected 90%.</li>"
-                 "<li>Open IT101, Prelim: AT 1 is locked (official 18/20).</li>"
-                 "<li>Type 45 in TLA 1: expected drops to 76.5%. Show the PUT.</li>"
-                 "<li>Sandbox, target 80: 88.17% on the exam.</li>"
-                 "<li>Duplicate the template rule, change the copy, save.</li>"
-                 "<li>Add a subject, remove it; show the rows in MySQL.</li>"
-                 "</ol>"
-                 '<p class="small">Check the date first: IT101 is first semester 2026-2027. From January 2027, add a fresh subject before the demo.</p>',
-                 section="The demo, and the questions to drill",
-                 notes="Seed accounts: backend/database/seeders/UserSeeder.php. Full script: docs/defense/rehearsal/prelim.md section 3.")
+                 steps("Sign in as Ysa. Say the three tiers.",
+                       "My Subjects, + Add subject, send it empty: the browser checks first.",
+                       "Fill it in: DEMO101. <b>Create</b>: POST, 201.",
+                       "Add a custom task, Quiz 1, max 25. Type 20: <b>Update</b>, 80%. Then 25: 100%. Then 30: refused.",
+                       "Reload. <b>Read</b>: the score is still 25, so it came from MySQL. Show the row in Workbench.",
+                       "Target grade sandbox, target 90: 80.4% needed on each remaining task.",
+                       "Grade Rules: duplicate the built-in rule, change the copy, delete it.",
+                       "Remove DEMO101. <b>Delete</b>: 204.") +
+                 '<p class="small">Don’t demo with IT101: its semester has ended, so the student can only read it.</p>',
+                 section=section,
+                 notes="The full script, with what to press and what each step shows: docs/defense/role-guide.md 1.6. Empty your local database first: php artisan migrate:fresh --seed.")
     elif k == "midterm":
-        deck.add("owasp", head("THE MIDTERM", "OWASP, answered from our code") +
-                 table([["Category", "Our answer"],
-                        ["Broken access control", "Role middleware, then a policy per record; 404 for what you can’t see. PolicyMatrixTest tries every role on every record."],
-                        ["Cryptographic failures", "Passwords hashed with bcrypt; session ids and link codes stored as SHA-256 hashes."],
-                        ["Injection", "Eloquent only, values bound; no raw SQL anywhere in backend/; React escapes output."],
-                        ["Authentication failures", "5 sign-ins a minute; the same message for a wrong email or password; session regenerated."],
-                        ["Security misconfiguration", "APP_DEBUG=false hosted; JSON errors; secrets only in Render; security headers on Vercel."],
-                        ["Logging and monitoring", "Every administrator action in the activity log, in the same transaction, kept two years."]],
-                       ["30%", "70%"]),
-                 section="The demo, and the questions to drill",
-                 notes="Source: docs/defense/rehearsal/midterm.md section 3, and backend.md section 6.")
-        deck.add("todo", head("THE MIDTERM", "Before the exam", "Two things the guide can’t do for you.") +
-                 '<div class="grid2">' +
-                 card("The AT2 checklist", "Get it from the professor, add it to rehearsal/midterm.md, and answer each item with a code link or a board task.") +
-                 card("Security audit (T-JM-44)", "Approved, not run yet: it runs only when the owner says. Decide whether it should run before the exam.") +
-                 "</div>",
-                 notes="Source: docs/defense/rehearsal/midterm.md section 4.")
+        deck.add("owasp", head("THE MIDTERM", "OWASP Top 10:2025, answered from our code") +
+                 table([["Risk", "What we do"],
+                        ["A01 Broken access control", "Role, then policy, on every record"],
+                        ["A02 Misconfiguration", "Debug off when hosted; security headers"],
+                        ["A03 Supply chain", "npm audit and composer audit on every pull request"],
+                        ["A04 Cryptographic failures", "Passwords hashed with bcrypt; HTTPS"],
+                        ["A05 Injection", "Eloquent sends values apart from the SQL; React escapes text"],
+                        ["A06 Insecure design", "An official score locks the student’s; a finalized term is closed"],
+                        ["A07 Authentication failures", "Limits on tries, one message for both mistakes, a new session id"],
+                        ["A08 Integrity failures", "Only $fillable columns can be set; uploads checked by their content"],
+                        ["A09 Logging failures", "Score changes and account commands are recorded. No alerts are set up"],
+                        ["A10 Exceptional conditions", "Odd input gets a clean 4xx; a 500 says only “Server Error”"]],
+                       ["32%", "68%"]),
+                 section=section,
+                 notes="The file to show for each row: docs/defense/role-guide.md 2.3. The findings: docs/RED_TEAM_REVIEW.md.")
+        deck.add("demo", head("THE MIDTERM", "Demo script") +
+                 steps("Nobody signed in: /student/dashboard goes back to the sign-in page.",
+                       "Maria makes DEMO201. Ysa joins with the class code.",
+                       "Maria saves 45 out of 50. Ysa sees 90%, “Locked · Official”, and no box to type in.",
+                       "Maria changes it to 48 with a reason. Ysa sees 45 → 48, the reason, who and when.",
+                       "Maria releases Prelim, then finalizes it. Ysa sees that it can’t be changed.",
+                       "Ysa opens /professor/classes: back to the student’s dashboard. Two Console lines: 403 and 404.",
+                       "Six wrong sign-ins with a made-up email: a limit.",
+                       "Move through a page with the keyboard only.") +
+                 '<p class="small">Two windows, one of them private, so two people can be signed in at once.</p>',
+                 notes="The full script: docs/defense/role-guide.md 2.6. The two Console lines are in 2.5.")
     else:
-        deck.add("demo", head("THE FINAL", "Cloud demo script") +
-                 '<ol class="list">'
-                 "<li>Open grade-compute.vercel.app a minute early: the free API host sleeps after about 15 minutes.</li>"
-                 "<li>Student: the prelim demo’s steps, on the deployed site.</li>"
-                 "<li>Professor: change a score in IT101’s class record, with a reason, and save.</li>"
-                 "<li>Student again: the new official score is locked, and listed under “Official score changes”.</li>"
-                 "<li>Administrator: the overview, a pending request, the activity log.</li>"
-                 "<li>Parent: the linked student’s official grades, nothing else.</li>"
-                 "</ol>",
-                 section="The demo, and the questions to drill",
-                 notes="Seed accounts: backend/database/seeders/UserSeeder.php. Source: docs/defense/rehearsal/final.md section 4.")
-        deck.add("backup", head("THE FINAL", "Not done yet: the first backup", "The backup plan exists, but the first own copy of the database and the restore test haven’t been done.") +
-                 '<div class="grid2">' +
-                 card("Why it matters", "The hosted database holds real accounts, and TiDB’s free plan keeps only one day of its own backups.") +
-                 card("What to do", "docs/BACKUP_PLAN.md sections 3 and 5: make the copy, then restore it once to prove it works.") +
-                 "</div>",
-                 cls="alt", notes="Source: docs/BACKUP_PLAN.md and rehearsal/final.md section 5.")
+        deck.add("demo", head("THE FINAL", "Demo script, on the live site") +
+                 steps("Open grade-compute.vercel.app a few minutes early, so the API is awake.",
+                       "The green checks on the last pull request: CI ran before the merge.",
+                       "The padlock in the address bar: HTTPS.",
+                       "The prelim’s student steps: the same app, now on TiDB Cloud.",
+                       "The midterm’s class: Maria saves a score, Ysa sees it locked.",
+                       "Sign in as the parent: official grades only, read-only.",
+                       "Reload /student/subject: it still works, because of the rewrite to index.html.",
+                       "Delete DEMO201 and what the student added.") +
+                 '<p class="small">Don’t finalize a term on the live site: a class with a finalized term can’t be deleted. Practise this once there before the day.</p>',
+                 section=section,
+                 notes="The full script: docs/defense/role-guide.md 3.6. It has not been run on the live site yet. If the site is down, run the local script in 1.6.")
+    deck.add("missing", head(f"THE {deck.label.upper()}", "Still missing, and what to say about it") +
+             table([["Role", "Missing", "Say this if asked"], *MISSING[k]], ["16%", "36%", "48%"]),
+             cls="alt",
+             notes=f"True for commit {CHECKED}. docs/defense/role-guide.md {PART[k]}.7. If something isn’t built, say so and say what we would do.")
 
+
+# One question for each role, from its section of role-guide.md.
+ROLE_QUIZ = {
+    "prelim": [
+        ("PM", "Why did you drop the Admin role?",
+         ["It was built, then removed on 2026-12-23 after the instructor suggested it",
+          "Its work moved: students own their subjects, professors own their classes, parents ask the student for a link",
+          "The API has no administrator routes left, and a test checks that"], "role-guide.md 1.2"),
+        ("BACKEND", "What is the N+1 problem? Show me you don’t have it.",
+         ["One query for the list, then one more for each row",
+          "withRecord() loads everything up front: 2 subjects take 12 queries, and 8 subjects also take 12",
+          "Outside production, preventLazyLoading turns a forgotten one into an error"], "role-guide.md 1.3"),
+        ("FRONTEND", "The form already checks the fields. Why check them again in Laravel?",
+         ["The browser’s check is for the user: fast and friendly",
+          "The API’s check is for safety: anyone can send a request without our form"], "role-guide.md 1.4"),
+        ("TEST", "What is the difference between your three kinds of test?",
+         ["Vitest: one function or component. Fast, and says exactly what broke",
+          "Pest: one request through the whole API",
+          "Playwright: what a user does, through everything. Slow, but it proves the parts fit"], "role-guide.md 1.5"),
+    ],
+    "midterm": [
+        ("PM", "What personal data do you keep, and who agreed to it?",
+         ["The Privacy Notice in the app (/privacy) lists it",
+          "The person agreed when they registered. For a student under 18, a parent or guardian did",
+          "They can take their data with them in Settings. Only students and parents can delete their account there"], "role-guide.md 2.2"),
+        ("BACKEND", "Why a session cookie and not a token in localStorage?",
+         ["Any script on the page can read localStorage. An HttpOnly cookie can’t be read by scripts",
+          "The cost: cookies are sent by themselves, so we need protection against forged requests"], "role-guide.md 2.3"),
+        ("FRONTEND", "What if I type /professor/classes as a student?",
+         ["You land on your own dashboard. Try it", "If you call the API behind it, you get a 403"], "role-guide.md 2.4"),
+        ("TEST", "When is it 401, and when is it 403?",
+         ["401: we don’t know who you are. Signing in may help",
+          "403: we know who you are, and the answer is no. Signing in again won’t help"], "role-guide.md 2.5"),
+    ],
+    "final": [
+        ("PM", "The site is down during your demo. What now?",
+         ["Check whether it is only starting: wait a minute",
+          "Then run the same demo locally with the prelim’s script. Have it ready"], "role-guide.md 3.2"),
+        ("BACKEND", "A migration fails in production. What happens?",
+         ["set -e stops the script, so Apache never starts and the health check fails",
+          "Render keeps the old version running",
+          "A migration that got halfway may have changed a table: check the database before trying again"], "role-guide.md 3.3"),
+        ("FRONTEND", "Reloading /student/dashboard on a static host should be a 404. Why isn’t it?",
+         ["That address isn’t a file. The rewrite answers with index.html",
+          "React Router reads the address and shows the page"], "role-guide.md 3.4"),
+        ("TEST", "A test fails sometimes and passes sometimes. What do you do?",
+         ["Don’t just run it again. Look at the trace Playwright kept",
+          "The usual causes: a fixed wait, shared data, a date, or a busy computer",
+          "Our Vitest tests freeze the date for that reason"], "role-guide.md 3.5"),
+    ],
+}
 
 EXTRA_QUIZ = {
     "prelim": [
         ("Show me the migration for the scores table.",
          ["database/migrations/…_create_scores_table.php", "task_id and enrolment_id with foreign keys; official_score, student_reported_score",
-          "unique(task_id, enrolment_id): one score row per task per student"], "architecture.md, the tables"),
+          "unique(task_id, enrolment_id): one score row per task per student"], "architecture.md §2, the tables"),
         ("What does a validation error return?",
-         ["422, with message and errors: one message per field", "The Form Request’s rules() produce it, before the controller runs",
+         ["422, with a message and errors: a message for each field", "The Form Request’s rules() produce it, before the controller runs",
           "The browser shows each message under its field (apiErrors.js)"], "backend.md §3"),
     ],
     "midterm": [
-        ("What is CSRF, and how does Sanctum stop it?",
-         ["Another site making your browser send a request with your cookie", "Sanctum sets an XSRF-TOKEN cookie; Axios copies it into the X-XSRF-TOKEN header",
-          "Another site can’t read the cookie, so it can’t send the header: 419"], "architecture.md §5"),
+        ("What is CSRF, and how do you stop it?",
+         ["Another site making your browser send a request here, with your cookie",
+          "Laravel 13 accepts a write if the browser marks it as coming from our own site, or if it carries the right CSRF token",
+          "Another site can do neither, so it gets a 419"], "role-guide.md 2.3, architecture.md §5"),
         ("How do you stop SQL injection?",
-         ["No raw SQL: Eloquent and the query builder send values as bound parameters",
-          "Number route parameters are checked as numbers (whereNumber)", "Searched on 2026-12-03: no DB::raw or whereRaw in backend/"], "backend.md §5"),
+         ["No raw SQL: Eloquent and the query builder send values apart from the SQL",
+          "Number route parameters are checked as numbers (whereNumber)",
+          "Searched on 2027-01-02: no DB::raw or whereRaw in backend/app, routes or database"], "backend.md §5"),
     ],
     "final": [
         ("How does it get from your laptop to the internet?",
-         ["Merge to main: Vercel builds frontend/, Render builds backend/Dockerfile",
-          "Each API start: optimize, migrate, seed an empty database, prune, Apache", "The browser calls /api on its own site; Vercel rewrites it to Render"],
-         "architecture.md §5, rehearsal/final.md"),
-        ("Did you use AI for this? What did you change?",
-         ["Answer honestly: 745 of the 881 commits on main carry a Claude trailer", "Name what you checked: tests, the trace, the policy",
-          "Then explain the code as if you wrote it by hand"], "ai-log.md"),
+         ["Merge to main: Vercel builds frontend/, and Render builds backend/Dockerfile once the checks pass",
+          "Each API start migrates, adds the first data to an empty database, and starts Apache",
+          "The browser calls /api on its own site; Vercel passes it on to Render"],
+         "role-guide.md 3.1, architecture.md §5"),
+        ("Did you use AI for this?",
+         ["Yes, for most of the current code: 1,306 of the 1,449 commits on main name Claude", "ai-log.md says where. Say so plainly",
+          "Then explain the code as if you wrote it by hand. That is what is graded"], "ai-log.md"),
     ],
 }
 
@@ -298,57 +419,94 @@ def build(key):
     d.add("cover",
           f'<p class="eyebrow">CC013.23 · CODE DEFENSE</p><h1>CompUGrade<br>{d.label} study deck</h1>'
           f'<p class="lead">{ASKS[key]}</p>'
-          '<p class="small">Made from docs/defense/ at commit e4aa8de. The PDF study pack and the guide hold every code link.</p>',
+          f'<p class="small">Made from docs/defense/, checked against commit {CHECKED}. The guide and the PDF study pack hold every code link.</p>',
           cls="dark", section="Cover and how to study",
           notes="This deck is made from the Code Defense Guide in docs/defense/. It is not edited by hand: the defense-update skill makes it again before each defense.")
     d.add("study", head("HOW TO STUDY", "Four steps for every topic") +
-          '<div class="grid4">' +
-          card("1 · Picture", "Look at the diagram until you can draw it.") +
-          card("2 · Trace", "Follow one action from the click to MySQL and back.") +
-          card("3 · Quiz", "Answer the question out loud, then click to check.") +
-          card("4 · Self-check", "No notes. Then open the code links in the guide.") +
-          "</div>" +
-          '<p class="lead">In the defense, answer in your own words: the bullets are things to know, not lines to memorise.</p>',
-          notes="Source: docs/defense/README.md, How to use it.")
+          grid(4, card("1 · Picture", "Look at the diagram in the guide until you can draw it."),
+               card("2 · Trace", "Follow one action from the click to MySQL and back."),
+               card("3 · Quiz", "Answer the question out loud, then click to check."),
+               card("4 · Self-check", "No notes. Then open the code links in the guide.")) +
+          '<p class="lead">In the defense, answer in your own words: the bullets are things to know, not lines to memorise.</p>'
+          '<p class="lead">If you don’t know, say which file you would open to find out, and open it.</p>',
+          notes="Source: docs/defense/README.md, How to use it, and the start of role-guide.md.")
     specific_intro(d)
     d.add("tiers", head("ARCHITECTURE", "Three tiers, as a restaurant") +
-          figure(d, "tiers", "Dining room React, waiter Axios, kitchen Laravel, pantry MySQL, with the main files of each", 1464, 580),
+          flow(card("Dining room", "<b>React.</b> Pages and features are what the user sees. lib/ works out the grade. Only services/ calls the API.", "blue"),
+               card("Waiter", "<b>Axios.</b> One instance, api.js. Carries the sign-in cookie. Retries a failed read once, a write never.", "amber"),
+               card("Kitchen", "<b>Laravel.</b> Routes, middleware, Form Request, controller, Resource. Decides who may be served.", "green"),
+               card("Pantry", "<b>MySQL.</b> Tables made only by migrations. Reached only through Eloquent.", "rust")) +
+          '<p class="lead">The grade is cooked in the dining room. The kitchen checks and stores the ingredients: rules, tasks and scores.</p>',
           section="The architecture everyone must know",
-          notes="The grade is cooked in the dining room (frontend/src/lib/); the kitchen checks and stores the ingredients. architecture.md section 1.")
-    d.add("roles", head("ARCHITECTURE", "Four roles, one app") +
-          figure(d, "roles", "Login, the RequireRole guard, then each role's home, pages and API group; Settings for every role", 940, 580),
-          notes="RequireRole decides which page shows; the API decides what data comes back. architecture.md section 2.")
+          notes="The full picture is in architecture.md section 1.")
+    d.add("roles", head("ARCHITECTURE", "Three roles, one app") +
+          grid(3, card("Student", "Their own subjects, private scores, targets and rules.<br><br>Starts at /student/dashboard", "blue"),
+               card("Professor", "Their own classes: the class record, attendance, final grades.<br><br>Starts at /professor/classes", "green"),
+               card("Parent", "A linked student’s official grades, and only to read.<br><br>Starts at /parent", "amber")) +
+          '<p class="lead">RequireRole decides which page shows: sign in first, then a new password if yours is temporary, then the Privacy Notice, then your own role’s pages.</p>'
+          '<p class="lead">The API decides what data comes back. Hiding a page protects nothing.</p>',
+          notes="Every page and API group by role: the picture in architecture.md section 2. RequireRole.jsx.")
     d.add("tables", head("ARCHITECTURE", "The core tables") +
-          figure(d, "er", "Entity diagram: users, school classes, enrolments, tasks, scores and their relations", 1536, 480) +
-          '<p class="small">Made only by migrations. A score row holds both the professor’s official score and the student’s own.</p>',
-          notes="The full diagram with the columns is in architecture.md section 2.")
+          table([["Table", "One row is", "Belongs to"],
+                 ["users", "A student, a professor or a parent", ""],
+                 ["school_classes", "One subject, taught to one section in one semester", "a subject, a rule, a professor"],
+                 ["enrolments", "One student in one class", "a student and a class"],
+                 ["tasks", "A quiz, an activity or an exam, in one term", "a class, or one enrolment if it is a custom task"],
+                 ["scores", "One task’s score for one student: official and private, side by side", "a task and an enrolment"],
+                 ["score_changes", "One change to an official score, with the reason", "a score"],
+                 ["class_term_grades", "Where a term is: entering, under review or finalized", "a class"],
+                 ["computation_rules", "A grading rule: the criteria and their percentages", "its owner, or nobody if built in"]],
+                ["20%", "46%", "34%"]),
+          notes="The full diagram with the columns is in architecture.md section 2. Tables are made only by migrations.")
     d.add("save", head("THE MAIN TRACE", "Saving a score, from the box to MySQL") +
-          figure(d, "save", "Sequence: the student types, CurrentTermRecords shows it, saveScore sends PUT, Laravel checks and saves, the answer comes back", 1050, 580),
+          table([["", "Where", "What happens"],
+                 ["1", "useScoreSaver.js", "Checks the score is 0 to the maximum, and shows it at once"],
+                 ["2", "services/enrolments.js", "saveScore() sends PUT /api/enrolments/12/scores/40"],
+                 ["3", "api.js", "Adds the cookie, the CSRF token and the account this tab shows"],
+                 ["4", "routes/api.php, middleware", "Signed in? Not too many requests? Account ready? A student?"],
+                 ["5", "UpdateScoreRequest", "Their own subject, and still open? Then: digits, 0 to the maximum"],
+                 ["6", "ScoreController", "Holds the class, checks again, refuses an official score, saves"],
+                 ["7", "EnrolmentResource", "Answers 200 with the task as JSON"],
+                 ["8", "notifyDataChanged()", "Open screens that show this subject read it again"]],
+                ["5%", "30%", "65%"]),
           cls="alt",
-          notes="Everyone gives this trace without notes. architecture.md section 3 and term-records.md section 3.")
-    steps = [("419", "CSRF header"), ("401", "Signed in"), ("429", "60 a minute"),
-             ("404", "Record exists"), ("403", "Account usable"), ("403", "Role allowed"),
-             ("404 / 403", "Policy"), ("422", "Validation"), ("200", "Controller")]
+          notes="Everyone gives this trace without notes. If the API says no, the old score comes back. architecture.md section 3 and term-records.md section 3.")
+    checks = [("419", "Forged by another site?"), ("401", "Signed in?"), ("429", "60 requests a minute"),
+              ("409", "The account this tab shows?"), ("403", "Active, real password, consent"),
+              ("403", "Right role?"), ("404", "Does the record exist?"), ("404 / 403", "Policy: may see it? may change it?"),
+              ("422", "Is the input valid?"), ("200", "The controller runs")]
     d.add("checks", head("THE BACK END", "Every request passes the same checks") +
-          '<div class="grid3">' +
-          "".join(f'<div class="card"><h3{" class=\"bad\"" if code != "200" else ""}>{code}</h3><p class="txt">{n + 1} · {name}</p></div>'
-                  for n, (code, name) in enumerate(steps)) +
-          "</div>",
+          '<div class="grid5">' +
+          "".join(f'<div class="card {"green" if c == "200" else "rust"}"><h3>{c}</h3><p class="txt">{n}. {name}</p></div>'
+                  for n, (c, name) in enumerate(checks, start=1)) +
+          "</div>"
+          '<p class="lead">In this order. Each card shows the status code you get when that check says no.</p>',
           section="The back end and the grade maths",
-          notes="In order: Sanctum (CSRF), auth:sanctum, throttle, route model binding, account, role, then the Form Request: authorize through the policy, then rules. backend.md section 3.")
+          notes="Sanctum (CSRF), auth:sanctum, throttle:api, the same-account check, account, role, route model binding, then the Form Request: authorize through the policy, then rules. Hosted, two come before all of these: it came through Vercel (403) and it is at most 5 MB (413). backend.md section 3.")
     d.add("mwp", head("THE BACK END", "Middleware, policy, Form Request") +
-          '<div class="grid3">' +
-          card("Middleware", "Checks about the user, for a whole group of routes: signed in, account usable, role.") +
-          card("Policy", "Checks about the user and one record: is this your enrolment? 404 if you may not see it, 403 if you may not change it.") +
-          card("Form Request", "authorize() calls the policy first, then rules() checks the input. Only then the controller runs.") +
-          "</div>",
+          grid(3, card("Middleware", "Checks about the user, for a whole group of routes: signed in, account ready, role."),
+               card("Policy", "Checks about the user and one record: is this your enrolment? 404 if you may not see it, 403 if you may not change it."),
+               card("Form Request", "authorize() asks the policy first, then rules() checks the input. Only then does the controller run.")) +
+          '<p class="lead">404 and not 403 for someone else’s record: a 403 would say that it exists.</p>',
           notes="backend.md sections 4 and 5.")
     d.add("pipeline", head("THE GRADE MATHS", "How a grade is computed") +
-          figure(d, "pipeline", "Task pick, task percentage, criterion mean, weighted term, rule settings, final mean", 1664, 238) +
-          '<p class="lead">Pure functions in frontend/src/lib/, with tests beside them. The API re-checks the rule and the scores before storing them.</p>',
+          flow(card("1 · Task", "Pick its score. Score ÷ maximum × 100.", "blue"),
+               card("2 · Criterion", "The average of its tasks.", "blue"),
+               card("3 · Term", "Each criterion × its weight, divided by the weights that have a grade.", "blue"),
+               card("4 · Rule", "The rule’s own table and rounding, if it has them.", "blue"),
+               card("5 · Final", "The average of the class’s terms that have a grade.", "blue")) +
+          '<p class="lead">Plain functions in frontend/src/lib/, with tests beside them. The API checks the rule and the scores again before it stores them.</p>'
+          '<p class="lead">A criterion with no score is left out. An exam nobody has taken doesn’t count as zero, unless the rule says so.</p>',
           notes="grade-maths.md section 1.")
-    d.add("threestate", head("THE GRADE MATHS", "The 3-state score pick") +
-          figure(d, "threestate", "Official grade skips custom tasks and uses only official scores; expected uses official, else self-reported", 1600, 553),
+    d.add("threestate", head("THE GRADE MATHS", "Which score counts") +
+          table([["The task has", "Official grade", "Expected grade"],
+                 ["An official score", "The official score", "The official score"],
+                 ["Only the student’s own score", "Left out", "The student’s own score"],
+                 ["No score", "Left out, or 0 if the rule says “Empty tasks: counted as zero”", "Left out"],
+                 ["It is a custom task the student added", "Left out", "The student’s own score"]],
+                ["34%", "36%", "30%"]) +
+          '<p class="lead">Once the professor releases a term, only official scores count in it, and the student sees one grade instead of two.</p>'
+          '<p class="lead">An own score above the task’s maximum never counts.</p>',
           notes="grades.js pickScore and countedTasks. grade-maths.md section 3.")
     d.add("example", head("WORKED EXAMPLE", "IT101, Prelim, the seed student") +
           '<div class="row"><div class="col" style="width:980px">' +
@@ -362,74 +520,91 @@ def build(key):
           '<div class="card"><p class="txt">Expected after the 45: (0.49×90 + 0.21×45) ÷ 0.70</p><p class="big">76.5%</p></div>'
           "</div></div>",
           cls="alt",
-          notes="These numbers come from running the real functions on the seed data. grade-maths.md section 3.")
-    d.add("sandbox", head("WORKED EXAMPLE", "The sandbox solves A + B × R = target") +
-          figure(d, "sandbox", "Scored tasks fixed, open tasks are slots, the term grade is a line in R, solve for R", 1350, 260) +
-          '<div class="grid3">' +
+          notes="These numbers come from running the real functions on the seed data, again on 2027-01-02. grade-maths.md section 3.")
+    d.add("sandbox", head("WORKED EXAMPLE", "The sandbox: what do I need on what is left?",
+                          "Scored tasks are fixed at A. What is left weighs B. Solve A + B × R = target for R.") +
+          '<div class="grid3">'
           '<div class="card"><p class="txt">Target 90: A = 44.1, B = 0.51</p><p class="big">90%</p></div>'
           '<div class="card"><p class="txt">After the 45: impossible, best 83.55%</p><p class="big bad">121.5%</p></div>'
           '<div class="card"><p class="txt">Target 80 after the 45, rounded up</p><p class="big">88.17%</p></div>'
-          "</div>",
+          "</div>"
+          '<p class="lead">Over 100: impossible, so it shows the best you can still get. 0 or less: you are already there.</p>',
           notes="sandbox.js getSandboxPlan. grade-maths.md section 3.")
     d.add("shares", '<p class="eyebrow">THE GRADE MATHS</p><h2>100% = 10000 share units</h2>'
           '<p class="lead">Rule percentages are integers, so siblings always add up to exactly 100%: 0.1 + 0.2 never drifts. Rounded children use the largest-remainder method.</p>',
           cls="accent", notes="rules.js TOTAL_SHARE and getEffectiveShares. grade-maths.md section 4.")
     d.add("professor", head("THE ROLES", "Professor: one save for the whole class record") +
-          figure(d, "professor", "Sequence: the professor saves, the API locks rows, answers 409 if anything changed, else writes tasks, scores and attendance", 1323, 560),
-          section="The other roles, and what protects the data",
-          notes="One transaction; lockForUpdate; 409 with the newer values; a score_changes row for every changed saved score. professor.md section 3.")
-    d.add("admin-parent", head("THE ROLES", "Administrator and parent") +
-          '<div class="row"><div class="col" style="width:1060px">' +
-          card("Administrator", "Approves professors, links student-made subjects, manages accounts. Every action writes the activity log in the same transaction; a decision already made answers 409.") +
-          card("Parent", "Sees a child’s official grades only after the student allows and an administrator approves. Never self-reported scores, custom tasks or plans.") +
-          "</div>" + figure(d, "parent", "Parent link states: waiting for student, pending, approved or rejected", 460, 568) + "</div>",
-          notes="admin.md and parent.md.")
+          flow(card("1 · Send", "Only what changed, each with the time it was last changed."),
+               card("2 · Lock", "One transaction holds the class, its tasks, scores and marks.", "amber"),
+               card("3 · Compare", "Anything newer in the database? 409 with the newer values, and nothing is written.", "rust"),
+               card("4 · Write", "Tasks, scores and attendance. Each changed score gets a history row with the reason.", "green")) +
+          '<p class="lead">Two professors save the same score at once: the first wins, and the second sees the newer score.</p>',
+          section="The roles, and what protects the data",
+          notes="ClassRecordController, OfficialScores, lockForUpdate. professor.md section 3.")
+    d.add("term", head("THE ROLES", "When a grade is final") +
+          flow(card("Entering scores", "The professor adds and changes scores. The student sees an official and an expected grade.", "blue"),
+               card("Under review", "Released. The student sees one grade, from official scores only, and can ask about a score.", "amber"),
+               card("Finalized", "Nobody can change its tasks or scores: 403.", "green")) +
+          '<p class="lead">Each term moves on its own. It won’t move forward while a question about a score hasn’t been read.</p>'
+          '<p class="lead">The professor can reopen a finalized term, but only with a reason, and the students see it.</p>',
+          notes="GradeStatus.php move(): locks the class, checks the term is where the professor thought it was (409), writes one history row. professor.md section 3, role-guide.md 2.3.")
+    d.add("parent", head("THE ROLES", "Parent: only after the student agrees") +
+          grid(2, card("With the student’s link or QR code", "The student makes it in Settings and shares it. The parent opens it, signs in, and is linked.", "blue"),
+               card("With the student’s details", "The parent asks. Nothing shows until the student allows it. The student can also decline.", "amber")) +
+          '<p class="lead">A parent sees official grades only. Never private scores, custom tasks, targets or plans: the API doesn’t send them.</p>'
+          '<p class="lead">Either of them can remove the link. The weekly email needs both to agree, and never has a name, a subject or a grade.</p>',
+          notes="ParentLinkController, StudentEnrolmentController, WeeklyEmail. parent.md sections 1 and 3.")
     d.add("security", head("SECURITY", "What protects the data") +
           table([["Threat", "Protection"],
                  ["Someone else’s grades", "A policy on every record: 404 if you may not see it"],
-                 ["Stolen password", "bcrypt hashes; 5 sign-ins a minute; same message for wrong email or password"],
-                 ["Forged request", "Sanctum’s XSRF-TOKEN cookie copied into a header (419 otherwise)"],
-                 ["Injection", "Eloquent with bound values; no raw SQL"],
-                 ["A student faking an official score", "Not in the request’s fields, and the controller refuses it (422)"],
-                 ["Two people saving at once", "updatedAt sent back; 409 with the newer values"]],
+                 ["A guessed password", "5 sign-ins a minute; the same message for a wrong email or password; hashed with bcrypt"],
+                 ["A forged request", "Our own site or the right CSRF token, else 419"],
+                 ["Injection", "Eloquent sends values apart from the SQL; no raw SQL"],
+                 ["A student faking an official score", "Only their own column is read, and an official score is refused (422)"],
+                 ["Two people saving at once", "The time of the last change is sent back; 409 with the newer values"],
+                 ["A grade changed after it was final", "A finalized term refuses every change (403)"],
+                 ["Personal data without permission", "A signed-in account opens only the consent screen until the Privacy Notice is agreed to"]],
                 ["34%", "66%"]),
-          notes="backend.md section 6 and rehearsal/midterm.md section 2.")
+          notes="backend.md section 6 and role-guide.md 2.3.")
     specific_outro(d)
     common = [
         ("Walk me through saving a score.",
-         ["Leave the box: saveTaskScore shows it at once, then saveScore sends PUT /api/enrolments/{id}/scores/{task}",
-          "auth:sanctum, throttle, account, role:student, then UpdateScoreRequest: the policy, then 0 to max",
-          "ScoreController saves; the JSON comes back; notifyDataChanged makes screens read again"],
-         "architecture.md §3, term-records.md §3"),
+         ["Enter: the screen checks it and shows it at once, then sends PUT /api/enrolments/{id}/scores/{task}",
+          "Signed in, role, then UpdateScoreRequest: the policy, then 0 to the maximum",
+          "ScoreController saves; the JSON comes back; the screens that show it read again"],
+         "role-guide.md 1.1, architecture.md §3"),
         ("Why 404 and not 403 for someone else’s record?",
-         ["Ids are numbers in a row: a 403 would say “this exists”", "404 says nothing, so nobody can count other people’s records",
-          "403 is only for a record you may see but not change (ChecksAccess)"], "backend.md §5"),
+         ["Ids are numbers in a row: a 403 would say “this exists”", "404 gives the same answer for “not yours” and “not there”",
+          "403 is for a record you may see but not change (ChecksAccess)"], "role-guide.md 2.1, backend.md §5"),
         ("How are passwords stored?",
          ["Hashed with bcrypt by the model’s hashed cast", "Never sent back: hidden on the model, left out of UserResource",
-          "Auth::attempt hashes the typed password and compares"], "auth.md §5"),
+          "Signing in hashes the typed password and compares"], "backend.md §5, auth.md §5"),
         ("What does “renormalised” mean?",
          ["Only criteria with a grade count", "Their weights are divided by the weights that counted",
           "So it is the grade so far, not missing work counted as 0"], "grade-maths.md §5"),
         ("What stops two professors overwriting each other’s scores?",
-         ["Each cell goes back with the updatedAt it was loaded with", "The API locks the rows (lockForUpdate) inside one transaction",
+         ["Each score is sent with the time it last changed", "The API locks the rows (lockForUpdate) inside one transaction",
           "Anything newer: 409 with the current values, and nothing is written"], "professor.md §5"),
         ("Can a parent see a student’s own scores?",
-         ["No. Only after an approved link, and only official scores", "ParentEnrolmentResource never sends self-reported scores, custom tasks, targets or plans",
+         ["No. Only after an approved link, and only official scores", "ParentEnrolmentResource never sends private scores, custom tasks, targets or plans",
           "Without an approved link the API answers 404"], "parent.md §5"),
     ] + EXTRA_QUIZ[key]
     for number, (question, answers, source) in enumerate(common, start=1):
-        quiz(d, f"quiz-{number}", number, question, answers, source)
-        if number == 1:
-            d.sections[f"s{len(d.sections) + 1}"] = {"description": "Self-quiz: answer out loud, then click", "start": "quiz-1"}
+        quiz(d, f"quiz-{number}", number, question, answers, source,
+             section="Self-quiz for everyone: answer out loud, then click" if number == 1 else None)
+    for number, (who, question, answers, source) in enumerate(ROLE_QUIZ[key], start=len(common) + 1):
+        quiz(d, f"quiz-{number}", number, question, answers, source, who,
+             section="One question for each role" if number == len(common) + 1 else None)
     d.add("check", head("BEFORE THE DEFENSE", "Self-check, without notes") +
           '<ul class="list">'
           "<li>Draw the three tiers and name the folder for each.</li>"
           "<li>Give the save-a-score trace, with every status code that could stop it.</li>"
           "<li>Compute the seed student’s expected Prelim grade after the 45 (76.5%).</li>"
+          "<li>Answer every question in your role’s section, in every part so far.</li>"
           "<li>Explain one decision in each chapter you own, and its reason.</li>"
-          "<li>Answer every question in your chapters’ self-quiz out loud.</li>"
+          "<li>Say what is still missing for your role, and what we would do.</li>"
           "</ul>"
-          '<p class="small">Then run /defense-update for this defense, and study the PDF study pack.</p>',
+          '<p class="small">Everything here is in docs/defense/: start with role-guide.md.</p>',
           cls="dark", section="Self-check before the defense",
           notes="Each chapter of docs/defense/ ends with its own self-check.")
     return d

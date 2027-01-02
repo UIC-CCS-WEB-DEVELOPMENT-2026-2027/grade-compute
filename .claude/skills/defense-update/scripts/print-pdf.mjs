@@ -19,7 +19,7 @@ if (!input || !output) {
 const requireFromFrontend = createRequire(
     new URL("../../../../frontend/package.json", import.meta.url),
 );
-const { chromium } = requireFromFrontend("playwright");
+const { chromium } = requireFromFrontend("@playwright/test");
 
 const escapeHtml = (text) =>
     text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);

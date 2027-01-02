@@ -27,8 +27,8 @@ explain one feature each, for when you need more.
    loud, then open it to check. Then do the self-check without notes and open the links to check.
 6. In the defense, **answer in your own words**. The answers are bullet points on purpose: they are
    things to know, not lines to memorise.
-7. 1–2 weeks before a defense, use its file in [rehearsal/](rehearsal/), and its slide deck and PDF
-   study pack (below).
+7. 1–2 weeks before a defense, run its demo script in [role-guide.md](role-guide.md), and study its
+   slide deck and PDF study pack (below).
 
 ## Study pack and slide decks
 
@@ -41,18 +41,19 @@ before each defense (Trigger B).
 | Midterm | [export/midterm.pdf](export/midterm.pdf) | [Midterm deck](https://claude.ai/artifact/HK2T4fcTT883gCLq2ajGQe) |
 | Final | [export/final.pdf](export/final.pdf) | [Final deck](https://claude.ai/artifact/31FM2F8v1Brq2xS6F73YGt) |
 
-- **The PDF** has a cover, the contents, that defense's rehearsal pages, then every chapter with
-  its diagrams; each chapter's self-quiz is numbered, with the answers at the chapter's end, and
-  every code link opens the exact lines on GitHub. It prints well.
-- **The deck** (28 slides) has the diagrams, the main trace, the request checks, the worked grade
-  maths, the roles, that defense's own slides, and quiz slides whose answer appears on a click. It
-  downloads as PowerPoint or PDF. The decks start private to the owner, who shares them with the team.
+- **The PDF** has a cover, the contents, the role guide up to that term, then every chapter with its
+  diagrams. The questions are numbered, with the answers at the chapter's end, and every code link opens
+  the file on GitHub. It prints well.
+- **The deck** has what that defense asks and who defends what, the architecture, the main trace, the request
+  checks, the worked grade maths, the demo script, what is still missing, and quiz slides whose answer
+  appears on a click. It downloads as PowerPoint or PDF. The decks start private to the owner, who shares
+  them with the team.
 
 ## Status
 
-> **Every chapter was checked against `850689d8` on 2027-01-02.** The rehearsal files were last checked on
-> 2026-12-03 (`e4aa8de`); [role-guide.md](role-guide.md) has replaced them, and T-JM-236 removes them.
-> The administrator's chapter is gone: that role was removed on 2026-12-23.
+> **Every chapter was checked against `850689d8` on 2027-01-02.** The three rehearsal files are gone: what
+> they had is in [role-guide.md](role-guide.md). So is the administrator's chapter, because that role was
+> removed on 2026-12-23.
 
 | Chapter | Covers (short) | Last checked against | Status |
 | --- | --- | --- | --- |
@@ -72,9 +73,6 @@ before each defense (Trigger B).
 | [features/parent.md](features/parent.md) | Parent links, the read-only portal, the weekly email | `850689d8` | Up to date |
 | [features/student-extras.md](features/student-extras.md) | Simple view, Recent Updates, Help, What's New | `850689d8` | Up to date |
 | [features/qa.md](features/qa.md) | The QA test site and task panel | `850689d8` | Up to date |
-| [rehearsal/prelim.md](rehearsal/prelim.md) | The local React + Laravel CRUD demo | `e4aa8de` | Behind |
-| [rehearsal/midterm.md](rehearsal/midterm.md) | The API security exam and audit | `e4aa8de` | Behind |
-| [rehearsal/final.md](rehearsal/final.md) | The cloud demo and code defense | `e4aa8de` | Behind |
 | [glossary.md](glossary.md), [ai-log.md](ai-log.md) | Terms; AI use | — | Up to date |
 
 "Last checked against" is the commit on `main` whose code the chapter was checked against. The
@@ -166,6 +164,7 @@ The Claude Code skill [`defense-update`](../../.claude/skills/defense-update/SKI
   whose "Covers" paths changed since their "Last checked against" commit, and adds a chapter for a
   new feature folder.
 - **Trigger B, a defense is 1–2 weeks away:** `/defense-update defense <prelim|midterm|final>`. It
-  re-checks every chapter and refreshes the matching rehearsal file.
+  re-checks every chapter, refreshes that term's part of the role guide, and makes the PDF and the slides
+  again.
 
 Without Claude Code, follow the same steps in the skill file by hand.
