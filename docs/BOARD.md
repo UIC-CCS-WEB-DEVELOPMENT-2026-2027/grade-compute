@@ -2115,7 +2115,7 @@ owner makes its decisions during implementation.
 
 ### T-JM-235 · Defense chapters 2: the features
 
-- State: todo
+- State: claimed by June-05 on 2027-01-02, branch Manla_docs-defense-chapters-2
 - Areas: docs/defense/features/ (`professor.md`, `subjects.md`, `grade-maths.md`, `grade-rules.md`, `term-records.md`, `sandbox.md`, `qa.md`, `history.md`, and the new `class-files.md` and `student-extras.md`); docs/defense/ (`glossary.md`, `README.md`, `ai-log.md`)
 - Spec: none. `docs/proposals/role-guide.md` §4, A8 to A17. After T-JM-234
 - Done when: the ten chapters and the glossary describe the code on `main`, with every line link read against its claim; no feature folder or controller is without a chapter; the worked grade example was run again; the link checker finds nothing and every diagram draws
