@@ -9,17 +9,19 @@ import { PageShell } from "@/components/layout/PageShell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PrivacySection } from "@/features/privacy/components/PrivacySection";
 import { AccountActionsSection } from "@/features/settings/components/AccountActionsSection";
 import { AccountSection } from "@/features/settings/components/AccountSection";
 import { ChangeNameDialog } from "@/features/settings/components/ChangeNameDialog";
 import { SecuritySection } from "@/features/settings/components/SecuritySection";
 import { SettingsIcon } from "@/features/settings/components/SettingsIcon";
-import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
 import { DisplaySection } from "@/features/settings/components/DisplaySection";
 import { GuardiansSection } from "@/features/settings/components/GuardiansSection";
+import { NotificationsSection } from "@/features/settings/components/NotificationsSection";
 import { ProfileSection } from "@/features/settings/components/ProfileSection";
 import { VerificationSection } from "@/features/settings/components/VerificationSection";
 import { useGlobalSettings } from "@/features/settings/hooks/useGlobalSettings";
+import { useCanSendEmails } from "@/hooks/useCanSendEmails";
 import { useSession } from "@/hooks/useSession";
 import { homeFor } from "@/app/roles";
 import { cn } from "@/lib/utils";
@@ -43,7 +45,7 @@ const SECTIONS = [
     {
         label: "Notifications",
         icon: "notifications",
-        description: "Choose which alerts and updates you want to receive.",
+        description: "Choose which emails you get.",
     },
     {
         label: "Display",
@@ -59,6 +61,11 @@ const SECTIONS = [
 
 export function GlobalSettings() {
     const { user } = useSession();
+    // Only a parent gets emails about grades, and only where the site can send them.
+    const canSendEmails = useCanSendEmails({ enabled: user?.role === "parent" });
+    const sections = SECTIONS.filter(
+        ({ label }) => label !== "Notifications" || canSendEmails === true,
+    );
     const {
         loading,
         isSlow,
@@ -66,6 +73,7 @@ export function GlobalSettings() {
         reload,
         busy,
         downloadData,
+        downloadGrades,
         showDeleteAccount,
         setShowDeleteAccount,
         deletePassword,
@@ -73,7 +81,8 @@ export function GlobalSettings() {
         deleteError,
         confirmDeleteAccount,
         activeSection,
-        setActiveSection,
+        chooseSection,
+        opensAtParents,
         profile,
         profileInitials,
         selectedImage,
@@ -86,8 +95,8 @@ export function GlobalSettings() {
         asksAboutName,
         setAsksAboutName,
         keepName,
-        notifications,
-        toggleNotification,
+        weeklyEmail,
+        toggleWeeklyEmail,
         easierReading,
         toggleEasierReading,
         simpleView,
@@ -144,10 +153,7 @@ export function GlobalSettings() {
                 return <SecuritySection security={security} />;
             case "Notifications":
                 return (
-                    <NotificationsSection
-                        notifications={notifications}
-                        onToggle={toggleNotification}
-                    />
+                    <NotificationsSection weeklyEmail={weeklyEmail} onToggle={toggleWeeklyEmail} />
                 );
             case "Display":
                 return (
@@ -168,6 +174,7 @@ export function GlobalSettings() {
                         onCancelLogout={() => setShowLogoutConfirm(false)}
                         onConfirmLogout={confirmLogout}
                         onDownload={downloadData}
+                        onDownloadGrades={user?.role === "student" ? downloadGrades : undefined}
                         busy={busy}
                         showDeleteAccount={showDeleteAccount}
                         onDeleteAccount={() => setShowDeleteAccount(true)}
@@ -216,14 +223,14 @@ export function GlobalSettings() {
                 <Tabs
                     orientation="vertical"
                     value={activeSection}
-                    onValueChange={setActiveSection}
+                    onValueChange={chooseSection}
                     className="@container flex-col gap-5 xl:flex-row xl:items-start"
                 >
                     <TabsList
                         aria-label="Global settings navigation"
                         className="grid w-full grid-cols-1 items-stretch gap-1 rounded-xl border border-border bg-card p-3 shadow-card @xs:grid-cols-2 @lg:grid-cols-3 reading-easier:@max-sm:grid-cols-1 simple-view:@max-sm:grid-cols-1 xl:sticky xl:top-5 xl:flex xl:w-60 xl:shrink-0"
                     >
-                        {SECTIONS.map(({ label, icon }) => (
+                        {sections.map(({ label, icon }) => (
                             <TabsTrigger
                                 key={label}
                                 value={label}
@@ -266,11 +273,14 @@ export function GlobalSettings() {
                         {activeSection === "Account" &&
                             user?.role === "student" &&
                             !loading &&
-                            !loadError && <GuardiansSection />}
+                            !loadError && <GuardiansSection opensHere={opensAtParents} />}
                         {activeSection === "Account" &&
                             user?.isVerified !== undefined &&
                             !loading &&
                             !loadError && <VerificationSection user={user} />}
+                        {activeSection === "Account" && user && !loading && !loadError && (
+                            <PrivacySection user={user} />
+                        )}
                         <ChangeNameDialog
                             open={asksAboutName}
                             onKeep={keepName}

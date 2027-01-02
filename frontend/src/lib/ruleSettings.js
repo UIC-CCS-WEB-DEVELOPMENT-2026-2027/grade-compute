@@ -58,23 +58,31 @@ export function convertPercent(settings, percent) {
     return (percent * (100 - base)) / 100 + base;
 }
 
+// A grade without the computer's own error: an exact 83.5 can be held as
+// 83.49999999999999, which would round down or miss its row (T-JM-222).
+export function cleanGrade(grade) {
+    return Math.round(grade * 1e9) / 1e9;
+}
+
 function round(settings, grade) {
     return settings.rounding === "whole" ? Math.round(grade) : grade;
 }
 
-// The term grade from its initial grade: the conversion table, then rounding.
+// The term grade from its initial grade: cleaned, then the conversion table,
+// then rounding.
 export function finishTermGrade(settings, initial) {
     if (initial === null) return null;
+    const grade = cleanGrade(initial);
     const converted =
         settings.conversion === "table"
-            ? (rowFor(settings.conversionTable, initial)?.grade ?? initial)
-            : initial;
+            ? (rowFor(settings.conversionTable, grade)?.grade ?? grade)
+            : grade;
     return round(settings, converted);
 }
 
-// The final grade from the mean of the term grades: rounding.
+// The final grade from the mean of the term grades: cleaned, then rounding.
 export function finishFinalGrade(settings, mean) {
-    return mean === null ? null : round(settings, mean);
+    return mean === null ? null : round(settings, cleanGrade(mean));
 }
 
 // The status of a grade: key "passing", "below" or "none", and its words

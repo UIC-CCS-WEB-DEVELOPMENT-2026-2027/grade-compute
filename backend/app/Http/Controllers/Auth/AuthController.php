@@ -9,6 +9,8 @@ use App\Http\Resources\UserResource;
 use App\Models\Profile;
 use App\Models\User;
 use App\Support\KnownBrowser;
+use App\Support\ParentConsent;
+use App\Support\PrivacyConsent;
 use App\Support\ProfessorVerification;
 use App\Support\UserSessions;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +35,8 @@ class AuthController extends Controller
 
     /**
      * POST /api/register: creates the account and its profile, then signs it in.
-     * It is active at once, for every role.
+     * It is active at once, for every role, but opens only with consent to the Privacy
+     * Notice: a student under 18 waits for a parent or guardian (T-JM-128).
      */
     public function register(RegisterRequest $request): JsonResponse
     {
@@ -58,6 +61,14 @@ class AuthController extends Controller
                 // Only real choices, as PATCH /api/profile keeps them.
                 'display_preferences' => array_filter($data['displayPreferences'] ?? []) ?: null,
             ]);
+            if ($data['isMinor'] ?? false) {
+                ParentConsent::ask($user, $data['parentEmail'], isNewAccount: true);
+            } else {
+                $user->forceFill([
+                    ...PrivacyConsent::agreement(),
+                    'is_minor' => $data['role'] === 'student' ? false : null,
+                ])->save();
+            }
             // RegisterRequest let only the right code through.
             if ($data['role'] === 'professor' && filled($data['professorCode'] ?? null)) {
                 ProfessorVerification::verify($user);

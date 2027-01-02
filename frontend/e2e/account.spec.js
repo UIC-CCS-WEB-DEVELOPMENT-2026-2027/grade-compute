@@ -1,7 +1,30 @@
 // Rules and Settings (F10, F14): duplicate a template, edit and delete the
-// copy, change the profile and keep it, and log out from Settings.
+// copy, change the profile and keep it, download the grades, and log out from Settings.
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { SESSIONS } from "./helpers.js";
+
+test.describe("the seed student's grades", () => {
+    test.use({ storageState: SESSIONS.seed });
+
+    test("are downloaded as a CSV file, one row for each task (T-3)", async ({ page }) => {
+        await page.goto("/settings");
+        await page.getByRole("tab", { name: "Account Actions" }).click();
+        const downloading = page.waitForEvent("download");
+        await page.getByRole("button", { name: "Download your grades" }).click();
+        const download = await downloading;
+        expect(download.suggestedFilename()).toBe("compugrade-grades.csv");
+        await expect(page.getByText("Your grades were downloaded.")).toBeVisible();
+
+        const text = await readFile(await download.path(), "utf8");
+        expect(text.startsWith("\uFEFFSemester,Academic year,Subject code")).toBe(true);
+        const task = text
+            .split("\r\n")
+            .find((line) => line.includes("IT101") && /AT 1\b/.test(line));
+        // Highest score, official score, no score of their own.
+        expect(task).toContain(",Professor,20,18,,");
+    });
+});
 
 test.use({ storageState: SESSIONS.account });
 

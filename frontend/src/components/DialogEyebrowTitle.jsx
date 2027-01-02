@@ -9,10 +9,15 @@ const DOT_TONES = {
     warning: "bg-warning",
 };
 
-// eyebrow: the label above the title. dot: "primary" | "warning".
-export function DialogEyebrowTitle({ eyebrow, dot = "primary", children }) {
+// eyebrow: the label above the title. dot: "primary" | "warning". ref: for a dialog
+// with steps, which moves the focus to each one's title.
+export function DialogEyebrowTitle({ eyebrow, dot = "primary", ref, children }) {
     return (
-        <DialogTitle className="m-0 flex flex-col gap-2 type-section-title text-foreground">
+        <DialogTitle
+            ref={ref}
+            tabIndex={ref ? -1 : undefined}
+            className="m-0 flex flex-col gap-2 type-section-title text-foreground outline-none"
+        >
             <span className="flex items-center gap-2 type-caption font-bold tracking-widest text-primary uppercase">
                 <span className={cn("size-2 shrink-0 rounded-full", DOT_TONES[dot])} />
                 {eyebrow}

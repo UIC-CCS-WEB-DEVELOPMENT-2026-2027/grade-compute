@@ -31,15 +31,27 @@ const AllSubjectsPlot = lazy(() =>
 
 const PLOT_HEIGHT = "h-80";
 
+// The term the chart starts on: the last one with a scored task in any
+// subject's line, or the first (F2). So it never starts on an empty chart
+// while another term has a line.
+function getStartingTerm(enrolments) {
+    const hasLine = ({ key }) =>
+        getCoursesHistory(enrolments, key).some((course) => course.points.length > 0);
+    return (TERMS.findLast(hasLine) ?? TERMS[0]).key;
+}
+
 // enrolments: this semester's (GET /api/enrolments); undefined while they
-// load, which shows the chart's shape. initialTerm: "prelim" etc.
+// load, which shows the chart's shape.
 // onAddSubject(): opens the add-subject form (the empty state's button).
-export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSubject }) {
+export function AllSubjectsHistory({ enrolments, onAddSubject }) {
     const navigate = useNavigate();
     const { plotRef, store, show, hide } = usePointHover();
     // What each dot needs to open and close the tooltip.
     const hover = { show, hide };
-    const [termKey, setTermKey] = useState(initialTerm);
+    // Until the student picks a term it follows the subjects: the first list can
+    // be an older one, kept to show while a newer one loads.
+    const [pickedTerm, setPickedTerm] = useState(null);
+    const termKey = pickedTerm ?? getStartingTerm(enrolments);
     const [hiddenIds, setHiddenIds] = useState(() => new Set());
     const termLabel = getTermLabel(termKey);
 
@@ -120,7 +132,7 @@ export function AllSubjectsHistory({ enrolments, initialTerm = "prelim", onAddSu
                 <SegmentedToggle
                     label="Term shown"
                     value={termKey}
-                    onChange={setTermKey}
+                    onChange={setPickedTerm}
                     options={TERMS.map((term) => ({ value: term.key, label: term.label }))}
                     className="bg-background"
                 />

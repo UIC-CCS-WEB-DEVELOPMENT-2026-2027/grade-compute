@@ -2,7 +2,14 @@
 // The student's subjects through the API (spec/api.md §5.3).
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "@/test/api";
-import { fetchMyAttendance, fetchScoreChanges, joinClass, previewJoin } from "./enrolments.js";
+import {
+    changeRule,
+    fetchMyAttendance,
+    fetchScoreChanges,
+    joinClass,
+    placeHiddenTasks,
+    previewJoin,
+} from "./enrolments.js";
 
 const PREVIEW = {
     classId: 7,
@@ -97,5 +104,29 @@ describe("fetchMyAttendance (T-JM-69)", () => {
         const attendance = { settings: null, sessions: [] };
         fakeApi({ "GET /enrolments/:id/attendance": () => ({ data: attendance }) });
         await expect(fetchMyAttendance(101)).resolves.toEqual(attendance);
+    });
+});
+
+describe("placeHiddenTasks (T-JM-147)", () => {
+    it("sends where each task goes, and reads the record", async () => {
+        const record = { id: 101, rule: null };
+        const server = fakeApi({ "POST /enrolments/:id/hidden-tasks": () => ({ data: record }) });
+        const outcomes = [{ ownTaskId: 4, action: "move", taskId: null }];
+
+        await expect(placeHiddenTasks(101, outcomes)).resolves.toEqual(record);
+        expect(server.callsTo("POST", "/enrolments/101/hidden-tasks")[0].body).toEqual({
+            outcomes,
+        });
+    });
+});
+
+describe("changeRule (T-JM-191)", () => {
+    it("sends the rule and where the tasks go, and reads the record", async () => {
+        const record = { id: 101, rule: null };
+        const server = fakeApi({ "PATCH /enrolments/:id/rule": () => ({ data: record }) });
+        const change = { computationRuleId: 9, moves: { AT: "ww", Exam: null } };
+
+        await expect(changeRule(101, change)).resolves.toEqual(record);
+        expect(server.callsTo("PATCH", "/enrolments/101/rule")[0].body).toEqual(change);
     });
 });

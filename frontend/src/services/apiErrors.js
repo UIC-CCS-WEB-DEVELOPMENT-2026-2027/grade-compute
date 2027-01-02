@@ -6,6 +6,10 @@ import axios from "axios";
 // one signed in (spec/api.md §6, T-JM-166).
 export const ACCOUNT_CHANGED = "Another account is signed in on this browser. Nothing was saved.";
 
+// The API's words for an account nobody agreed to the Privacy Notice for (F31,
+// T-JM-128): it opens only the screen that asks.
+export const CONSENT_NEEDED = "Agree to the Privacy Notice to continue.";
+
 const MESSAGES = {
     offline: "You're offline. Check your connection and try again.",
     unreachable: "CompUGrade can't be reached. Check your connection and try again.",
@@ -74,6 +78,8 @@ function messageFor(status, body, headers) {
 //   apiMessage   the API's own message, for a form whose 404 or 409 can mean
 //                more than one thing (T-JM-66), or null
 //   canRetry     whether "Try again" makes sense
+//   terms        only for a 403 that names the finalized terms it was refused
+//                for (T-JM-211)
 export function describeApiError(error) {
     if (!error || axios.isCancel(error)) return null;
 
@@ -110,5 +116,6 @@ export function describeApiError(error) {
         current: status === 409 ? (data?.current ?? null) : null,
         apiMessage: status < 500 ? (data?.message ?? null) : null,
         canRetry: status >= 500 || status === 429,
+        ...(status === 403 && data?.terms ? { terms: data.terms } : {}),
     };
 }

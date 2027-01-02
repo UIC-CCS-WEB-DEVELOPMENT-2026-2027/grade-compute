@@ -23,8 +23,9 @@ use Illuminate\Validation\ValidationException;
  * 2. A merged or paired task goes, and its score becomes the student's own score on
  *    the professor's task, unless it's more than that task's maximum.
  * 3. A kept task moves there as a custom task, with its score. Under a criterion
- *    the professor's rule lacks, or in a term the class doesn't show, it stays
- *    saved but doesn't count.
+ *    the professor's rule lacks it stays saved but doesn't count. A task in a term
+ *    the class doesn't show can't be kept there (T-JM-147): it moves to the class's
+ *    one period, is paired with a task in it, or is removed.
  * 4. A removed task is deleted with its score.
  * 5. Term targets carry over. Sandbox plans carry over for the criteria the
  *    professor's rule also has; draft scores are dropped, since they belonged to
@@ -50,9 +51,9 @@ class ClassLinker
             $ownClass = SchoolClass::whereKey($own->school_class_id)->lockForUpdate()->first() ?? throw self::changed();
             $ownTasks = self::ownTasks($own)->lockForUpdate()->get()->keyBy('id');
             $classTasks = self::classTasks($professorsClass)->lockForUpdate()->get()->keyBy('id');
-            self::checkOutcomes($outcomes, $ownTasks, $classTasks);
+            self::checkOutcomes($outcomes, $ownTasks, $classTasks, $professorsClass->terms());
 
-            $enrolment = ClassMembership::enter($professorsClass, $own->student()->firstOrFail(), $own->desired_final_grade);
+            $enrolment = ClassMembership::enter($professorsClass, $own->student()->firstOrFail(), $own->desired_final_grade, $own->course_goal);
 
             self::moveTasks($own, $enrolment, collect($outcomes), $classTasks);
             self::movePlans($own, $enrolment, $professorsClass->computationRule->leafIds());
@@ -137,7 +138,8 @@ class ClassLinker
     }
 
     /**
-     * One of the student's own subjects in the preview.
+     * One of the student's own subjects in the preview. countsIfKept: whether the
+     * task counts once it is the student's own in the class, kept or moved.
      *
      * @param  Collection<int, Task>  $classTasks
      * @return array<string, mixed>
@@ -162,8 +164,7 @@ class ClassLinker
                 'score' => $task->scores->first()?->student_reported_score,
                 'maxScore' => $task->max_score,
                 'matchId' => $matches[$task->id] ?? null,
-                'countsIfKept' => in_array($task->criterion_key, $leaves, true)
-                    && in_array($task->term, $professorsClass->terms(), true),
+                'countsIfKept' => in_array($task->criterion_key, $leaves, true),
             ])->all(),
         ];
     }
@@ -171,26 +172,35 @@ class ClassLinker
     /**
      * Refuses outcomes that aren't what the student could have chosen from the tasks
      * as they are now: every own task once, a matching task merged with its match,
-     * and any other paired with a task of the same term that nothing else takes.
+     * and any other paired with a task of the same term that nothing else takes. One
+     * in a term the class doesn't show isn't kept there, and pairs with a task in a
+     * term it does show.
      *
      * @param  list<array{ownTaskId: int, action: string, taskId?: int|null}>  $outcomes
      * @param  Collection<int, Task>  $ownTasks
      * @param  Collection<int, Task>  $classTasks
+     * @param  list<string>  $shownTerms
      */
-    private static function checkOutcomes(array $outcomes, Collection $ownTasks, Collection $classTasks): void
+    private static function checkOutcomes(array $outcomes, Collection $ownTasks, Collection $classTasks, array $shownTerms): void
     {
         $outcomes = collect($outcomes);
+        $matches = TaskMatcher::match($ownTasks, $classTasks);
+        $isHidden = fn (int $ownTaskId) => ! in_array($ownTasks->get($ownTaskId)?->term, $shownTerms, true);
         $pairs = $outcomes->where('action', 'pair')->pluck('taskId', 'ownTaskId');
 
         $everyTaskOnce = $outcomes->pluck('ownTaskId')->sort()->values()->all()
             === $ownTasks->keys()->sort()->values()->all();
-        $matchesMerged = collect(TaskMatcher::match($ownTasks, $classTasks))
+        $matchesMerged = collect($matches)
             ->every(fn (int $taskId, int $ownTaskId) => $pairs->get($ownTaskId) === $taskId);
         $pairsFit = $pairs->unique()->count() === $pairs->count()
             && $pairs->every(fn (?int $taskId, int $ownTaskId) => $classTasks->has($taskId)
-                && $classTasks->get($taskId)->term === $ownTasks->get($ownTaskId)?->term);
+                && ($isHidden($ownTaskId) && ! isset($matches[$ownTaskId])
+                    ? in_array($classTasks->get($taskId)->term, $shownTerms, true)
+                    : $classTasks->get($taskId)->term === $ownTasks->get($ownTaskId)?->term));
+        $staysFit = $outcomes->where('action', 'keep')->every(fn (array $outcome) => ! $isHidden($outcome['ownTaskId']))
+            && $outcomes->where('action', 'move')->every(fn (array $outcome) => $isHidden($outcome['ownTaskId']));
 
-        if (! $everyTaskOnce || ! $matchesMerged || ! $pairsFit) {
+        if (! $everyTaskOnce || ! $matchesMerged || ! $pairsFit || ! $staysFit) {
             throw self::changed();
         }
     }
@@ -207,32 +217,58 @@ class ClassLinker
      */
     private static function moveTasks(Enrolment $own, Enrolment $enrolment, Collection $outcomes, Collection $classTasks): void
     {
-        $kept = $outcomes->where('action', 'keep')->pluck('ownTaskId');
+        $kept = $outcomes->whereIn('action', ['keep', 'move'])->pluck('ownTaskId');
         Task::whereIn('id', $kept)->update([
             'school_class_id' => $enrolment->school_class_id,
             'enrolment_id' => $enrolment->id,
             'sequence_number' => null,
         ]);
         $own->scores()->whereIn('task_id', $kept)->update(['enrolment_id' => $enrolment->id]);
+        self::moveToShownTerm($enrolment->schoolClass, $outcomes);
 
-        $scores = $own->scores()->whereNotNull('student_reported_score')->get()->keyBy('task_id');
-        // Scores from before the student left the class, if they were in it.
-        $earlier = $enrolment->scores()->get()->keyBy('task_id');
+        // $enrolment's scores are from before the student left the class, if they were in it.
+        self::giveScores($outcomes, $own->scores()->get(), $enrolment, $classTasks);
+
+        // The merged, paired and removed tasks, with any score that didn't move.
+        Task::whereIn('id', $outcomes->whereNotIn('action', ['keep', 'move'])->pluck('ownTaskId'))->delete();
+    }
+
+    /**
+     * Puts the moved tasks in the class's one period. Only a class with one period
+     * hides terms.
+     *
+     * @param  Collection<int, array{ownTaskId: int, action: string, taskId?: int|null}>  $outcomes
+     */
+    public static function moveToShownTerm(SchoolClass $class, Collection $outcomes): void
+    {
+        Task::whereIn('id', $outcomes->where('action', 'move')->pluck('ownTaskId'))->update(['term' => $class->terms()[0]]);
+    }
+
+    /**
+     * Makes each paired task's score the student's own score on the professor's
+     * task, unless it's more than that task's maximum.
+     *
+     * @param  Collection<int, array{ownTaskId: int, action: string, taskId?: int|null}>  $outcomes
+     * @param  Collection<int, Score>  $ownScores  the scores of the student's own tasks
+     * @param  Enrolment  $enrolment  in the professor's class
+     * @param  Collection<int, Task>  $classTasks  by id
+     */
+    public static function giveScores(Collection $outcomes, Collection $ownScores, Enrolment $enrolment, Collection $classTasks): void
+    {
+        $scores = $ownScores->whereNotNull('student_reported_score')->keyBy('task_id');
+        $there = $enrolment->scores()->get()->keyBy('task_id');
         foreach ($outcomes->where('action', 'pair') as ['ownTaskId' => $ownTaskId, 'taskId' => $taskId]) {
             /** @var Score|null $score */
             $score = $scores->get($ownTaskId);
             if ($score === null || $score->student_reported_score > $classTasks->get($taskId)->max_score) {
                 continue;
             }
-            if ($earlier->has($taskId)) {
-                $earlier->get($taskId)->update($score->only(['student_reported_score', 'student_scored_at']));
+            if ($there->has($taskId)) {
+                $there->get($taskId)->update($score->only(['student_reported_score', 'student_scored_at']));
             } else {
                 $score->update(['task_id' => $taskId, 'enrolment_id' => $enrolment->id]);
             }
         }
-
-        // The merged, paired and removed tasks, with any score that didn't move.
-        Task::whereIn('id', $outcomes->where('action', '!=', 'keep')->pluck('ownTaskId'))->delete();
     }
 
     /**

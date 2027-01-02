@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * A class's final grades (spec/api.md §5.10, spec/roles/professor.md §15): where
- * they are, what is still missing, and the professor's three moves. Each answers
- * the class's grades as they are after it.
+ * they are, what is still missing, and the professor's three moves of one term.
+ * Each answers the class's grades as they are after it.
  */
 class GradeStatusController extends Controller
 {
@@ -27,42 +27,44 @@ class GradeStatusController extends Controller
         return $this->answer($class);
     }
 
-    /** POST /api/classes/{class}/grades/release */
-    public function release(ReleaseGradesRequest $request, SchoolClass $class): JsonResponse
+    /** POST /api/classes/{class}/grades/{term}/release */
+    public function release(ReleaseGradesRequest $request, SchoolClass $class, string $term): JsonResponse
     {
-        GradeStatus::release($class, $request->user(), $request->validated('reviewUntil'));
+        GradeStatus::release($class, $request->user(), $request->validated('reviewUntil'), $term);
 
         return $this->answer($class);
     }
 
-    /** POST /api/classes/{class}/grades/finalize */
-    public function finalize(Request $request, SchoolClass $class): JsonResponse
+    /** POST /api/classes/{class}/grades/{term}/finalize */
+    public function finalize(Request $request, SchoolClass $class, string $term): JsonResponse
     {
         Gate::authorize('update', $class);
-        GradeStatus::finalize($class, $request->user());
+        GradeStatus::finalize($class, $request->user(), $term);
 
         return $this->answer($class);
     }
 
-    /** POST /api/classes/{class}/grades/reopen */
-    public function reopen(ReopenGradesRequest $request, SchoolClass $class): JsonResponse
+    /** POST /api/classes/{class}/grades/{term}/reopen */
+    public function reopen(ReopenGradesRequest $request, SchoolClass $class, string $term): JsonResponse
     {
-        GradeStatus::reopen($class, $request->user(), $request->validated('reason'));
+        GradeStatus::reopen($class, $request->user(), $request->validated('reason'), $term);
 
         return $this->answer($class);
     }
 
     private function answer(SchoolClass $class): JsonResponse
     {
-        $class->load(['computationRule', 'gradeStatusChanges.changer']);
+        $class->load(['computationRule', 'termGrades', 'gradeStatusChanges.changer']);
+        $missing = GradeStatus::missingScores($class);
 
         return response()->json(['data' => [
             'status' => $class->grade_status,
             'releasedAt' => $class->released_at?->toJSON(),
             'reviewUntil' => $class->review_until?->toDateString(),
             'finalizedAt' => $class->finalized_at?->toJSON(),
-            'missingScores' => GradeStatus::missingScores($class),
+            'missingScores' => $missing,
             'history' => $class->gradeStatusChanges->map(fn (GradeStatusChange $change) => [
+                'term' => $change->term,
                 'from' => $change->from_status,
                 'to' => $change->to_status,
                 'reason' => $change->reason,
@@ -71,6 +73,15 @@ class GradeStatusController extends Controller
             ])->values(),
             'unacknowledgedQuestions' => GradeStatus::unacknowledgedQuestions($class),
             'unansweredQuestions' => GradeStatus::unansweredQuestions($class),
+            'terms' => array_map(fn (string $term) => [
+                'term' => $term,
+                'status' => $class->gradeStatusOf($term),
+                ...$class->termDates($term),
+                'missingScores' => array_values(array_filter($missing, fn (array $task) => $task['term'] === $term)),
+                'hasScores' => GradeStatus::hasScores($class, $term),
+                'unacknowledgedQuestions' => GradeStatus::unacknowledgedQuestions($class, $term),
+                'unansweredQuestions' => GradeStatus::unansweredQuestions($class, $term),
+            ], $class->terms()),
         ]]);
     }
 }

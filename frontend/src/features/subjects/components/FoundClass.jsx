@@ -94,6 +94,7 @@ export function FoundClass({ joining, titleRef }) {
                     found={found}
                     ownSubject={linked}
                     outcomes={joining.outcomes}
+                    missingRequest={joining.missingRequest}
                     onChange={joining.chooseOutcome}
                 />
             )}

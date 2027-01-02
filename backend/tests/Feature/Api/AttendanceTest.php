@@ -10,6 +10,7 @@ use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\ClassMembership;
+use App\Support\OfficialScores;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -61,6 +62,25 @@ it('adds sessions on dates, once each, marks students and clears a mark', functi
 
     expect(AttendanceMark::count())->toBe(0);
     $this->deleteJson("/api/class-sessions/{$session['id']}")->assertNoContent();
+});
+
+it('answers 409 for a mark changed elsewhere, and saves none of them', function () {
+    turnAttendanceOn();
+    $session = $this->class->sessions()->create(['held_on' => '2026-11-10', 'term' => 'prelim']);
+    $session->marks()->create(['enrolment_id' => $this->enrolment->id, 'status' => 'late']);
+    $other = Enrolment::factory()->create(['school_class_id' => $this->class->id]);
+    $save = fn (?string $was) => $this->putJson("/api/class-sessions/{$session->id}/marks", ['marks' => [
+        ['enrolmentId' => $other->id, 'status' => 'present', 'was' => null],
+        ['enrolmentId' => $this->enrolment->id, 'status' => 'absent', 'was' => $was],
+    ]]);
+
+    $save('present')->assertConflict()
+        ->assertJsonPath('message', OfficialScores::CHANGED)
+        ->assertJsonPath('current.marks', [['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => 'late']]);
+    expect(AttendanceMark::sole()->status)->toBe('late');
+
+    $save('late')->assertOk()->assertJsonPath("data.marks.{$this->enrolment->id}", 'absent');
+    expect(AttendanceMark::count())->toBe(2);
 });
 
 it("refuses a student who isn't in the class, and other professors", function () {

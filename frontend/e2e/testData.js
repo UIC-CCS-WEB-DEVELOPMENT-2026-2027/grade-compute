@@ -80,6 +80,51 @@ export function createStudent(name) {
     return email;
 }
 
+// Many new students at once, as createStudent makes one. Returns their emails, in
+// the names' order.
+export function createStudents(names) {
+    const students = names.map((name) => ({
+        name,
+        email: newEmail(name.toLowerCase().replace(/\W+/g, "-")),
+    }));
+    runPhp(`
+        $password = Illuminate\\Support\\Facades\\Hash::make(${php(PASSWORD)});
+        foreach (json_decode(${php(JSON.stringify(students))}, true) as $student) {
+            $user = App\\Models\\User::factory()->create([...$student, 'password' => $password]);
+            $user->profile()->create([
+                'program_section' => App\\Http\\Controllers\\Auth\\AuthController::NEW_STUDENT_SECTION,
+            ]);
+        }
+        echo json_encode(['ok' => true]);
+    `);
+    return students.map(({ email }) => email);
+}
+
+// A student whose account is from before the Privacy Notice (F31). Returns their email.
+export function createStudentWithoutConsent(name) {
+    const email = createStudent(name);
+    runPhp(`
+        App\\Models\\User::where('email', ${php(email)})->firstOrFail()
+            ->forceFill(['privacy_accepted_at' => null, 'privacy_notice_version' => null])->save();
+        echo json_encode(['ok' => true]);
+    `);
+    return email;
+}
+
+// Asks a parent to agree for the student, as choosing "Under 18" does (F31), and
+// returns the emailed link's path. The API has no email key here, so the form can't.
+export function askParentToAgree(studentEmail, parentEmail) {
+    const { url } = runPhp(`
+        Illuminate\\Support\\Facades\\Mail::fake();
+        $student = App\\Models\\User::where('email', ${php(studentEmail)})->firstOrFail();
+        App\\Support\\ParentConsent::ask($student, ${php(parentEmail)});
+        $mail = Illuminate\\Support\\Facades\\Mail::sent(App\\Mail\\ParentConsentMail::class)->first();
+        echo json_encode(['url' => $mail->url]);
+    `);
+    const { pathname, hash } = new URL(url);
+    return pathname + hash;
+}
+
 // PHP that adds Prelim tasks ([title, maxScore, score], in $rows) under the
 // first criterion of $rule to $class: the professor's, or with $enrolment the
 // student's own, with their self-reported scores.
@@ -237,13 +282,26 @@ export function createProfessorRule(professorEmail) {
 // students enrolled (by email), and its tasks:
 // [{ term, criterionKey, title, maxScore, scores: { email: score } }], where a
 // scored task may also have the student's own in ownScores: { email: score }.
-// Returns { classId, joinCode }.
+// template: the name of a template rule to use instead of their own. sessions: with
+// attendance taken, [{ term, heldOn, marks: { email: "late" } }], or null. Returns
+// { classId, joinCode }.
 export function createTeachingClass(
     professorEmail,
-    { code, name, section = "BSIT-3C", students = [], tasks = [] },
+    {
+        code,
+        name,
+        section = "BSIT-3C",
+        students = [],
+        tasks = [],
+        template = null,
+        sessions = null,
+    },
 ) {
+    const templatePhp = `$rule = App\\Models\\ComputationRule::whereNull('user_id')
+        ->where('rule_name', ${php(template)})->firstOrFail();`;
     return runPhp(`
         ${labRulePhp(professorEmail)}
+        ${template ? templatePhp : ""}
         $now = App\\Support\\Semesters::current();
         $class = App\\Models\\SchoolClass::create([
             'subject_id' => App\\Models\\Subject::findOrCreateFor(${php(code)}, ${php(name)}, $professor)->id,
@@ -256,6 +314,7 @@ export function createTeachingClass(
             'computation_rule_id' => $rule->id,
             'status' => 'verified',
             'join_code' => App\\Models\\SchoolClass::newJoinCode(),
+            'attendance' => ${sessions ? "['absentWeight' => 1, 'lateWeight' => 0.5, 'consultAfter' => 3, 'dropAfter' => 6]" : "null"},
         ]);
         $enrolments = [];
         foreach (json_decode(${php(JSON.stringify(students))}, true) as $email) {
@@ -287,7 +346,27 @@ export function createTeachingClass(
                 ]);
             }
         }
+        foreach (json_decode(${php(JSON.stringify(sessions ?? []))}, true) as $data) {
+            $session = $class->sessions()->create(['term' => $data['term'], 'held_on' => $data['heldOn']]);
+            foreach ($data['marks'] as $email => $status) {
+                $session->marks()->create(['enrolment_id' => $enrolments[$email]->id, 'status' => $status]);
+            }
+        }
         echo json_encode(['classId' => $class->id, 'joinCode' => $class->join_code]);
+    `);
+}
+
+// Releases these terms of the professor's class, and with finalize finalizes
+// them too, for a test whose point comes after that.
+export function releaseTerms(classId, professorEmail, terms, { finalize = false } = {}) {
+    runPhp(`
+        $class = App\\Models\\SchoolClass::findOrFail(${Number(classId)});
+        $professor = App\\Models\\User::where('email', ${php(professorEmail)})->firstOrFail();
+        foreach (json_decode(${php(JSON.stringify(terms))}, true) as $term) {
+            App\\Support\\GradeStatus::release($class, $professor, null, $term);
+            ${finalize ? "App\\Support\\GradeStatus::finalize($class, $professor, $term);" : ""}
+        }
+        echo json_encode(['ok' => true]);
     `);
 }
 
@@ -340,7 +419,7 @@ export function createGuardianDetails(studentEmail, { name, email, number }) {
     `);
 }
 
-// The student's link code (spec/roles/parent.md §2), as "Create a link code"
+// The student's link code (spec/roles/parent.md §2), as "Create a link"
 // makes it. Returns { code }.
 export function createLinkCode(studentEmail) {
     return runPhp(`

@@ -230,8 +230,8 @@ describe("ParentStudent (T-JM-77)", () => {
         });
 
         it.each([
-            ["under_review", "Under review", "Final"],
-            ["finalized", "Final", "Under review"],
+            ["under_review", "Under review", "Finalized"],
+            ["finalized", "Finalized", "Under review"],
         ])("says so for a grade that is %s", async (status, badge, other) => {
             await renderAt("/parent/students/3", released(status));
             const item = (await screen.findByText("QA203 Web Development")).closest("li");
@@ -239,19 +239,116 @@ describe("ParentStudent (T-JM-77)", () => {
             expect(within(item).queryByText(other)).toBeNull();
         });
 
-        it("says so on the subject's final grade, not on its term grade", async () => {
+        // An answer without termGrades: every term takes the class's status.
+        it("says so on the subject's final grade and on its term grade", async () => {
             await renderAt("/parent/students/3?subject=7", released("under_review"));
-            const tile = (await screen.findByText("Final grade")).parentElement;
-            expect(within(tile).getByText("Under review")).toBeTruthy();
-            expect(screen.getAllByText("Under review")).toHaveLength(1);
+            for (const label of ["Final grade", "Prelim grade"]) {
+                const tile = (await screen.findByText(label)).parentElement;
+                expect(within(tile).getByText("Under review")).toBeTruthy();
+            }
         });
 
         it("says nothing while scores are being entered", async () => {
             await renderAt("/parent/students/3", released("entering"));
             await screen.findByText("QA203 Web Development");
             expect(screen.queryByText("Under review")).toBeNull();
-            expect(screen.queryByText("Final")).toBeNull();
+            expect(screen.queryByText("Finalized")).toBeNull();
         });
+    });
+
+    describe("each term's own status (F27, T-JM-210)", () => {
+        // The class's status is the summary of its terms', as the API keeps it.
+        const terms = (gradeStatus, [prelim, midterm, finals], extra = {}) => ({
+            "GET /parent/students/:id/enrolments": () => ({
+                data: [
+                    {
+                        ...SUBJECT,
+                        class: {
+                            ...SUBJECT.class,
+                            gradeStatus,
+                            termGrades: {
+                                prelim: { gradeStatus: prelim },
+                                midterm: { gradeStatus: midterm },
+                                finals: { gradeStatus: finals },
+                            },
+                            ...extra,
+                        },
+                    },
+                ],
+            }),
+        });
+        const tile = async (label) => within((await screen.findByText(label)).parentElement);
+        const BADGES = /^(Under review|Finalized)$/;
+
+        it("says on a term's grade whether that term is final", async () => {
+            await renderAt(
+                "/parent/students/3?subject=7",
+                terms("entering", ["finalized", "under_review", "entering"]),
+            );
+
+            expect((await tile("Prelim grade")).getByText("Finalized")).toBeTruthy();
+            expect((await tile("Grade so far")).queryByText(BADGES)).toBeNull();
+
+            fireEvent.click(screen.getByRole("button", { name: "Midterm" }));
+            expect((await tile("Midterm grade")).getByText("Under review")).toBeTruthy();
+            expect(screen.queryByText("Finalized")).toBeNull();
+
+            fireEvent.click(screen.getByRole("button", { name: "Finals" }));
+            await screen.findByText("Finals grade");
+            expect(screen.queryByText(BADGES)).toBeNull();
+            expect(screen.getByText("Grade so far")).toBeTruthy();
+        });
+
+        it("calls the course's grade final once every term is released", async () => {
+            await renderAt(
+                "/parent/students/3?subject=7",
+                terms("under_review", ["finalized", "under_review", "under_review"]),
+            );
+
+            expect((await tile("Final grade")).getByText("Under review")).toBeTruthy();
+            expect((await tile("Prelim grade")).getByText("Finalized")).toBeTruthy();
+            expect(screen.queryByText("Grade so far")).toBeNull();
+        });
+
+        it("names no term's status in a class with one period", async () => {
+            await renderAt(
+                "/parent/students/3?subject=7",
+                terms("finalized", ["finalized", "entering", "entering"], {
+                    gradingPeriods: "whole-course",
+                }),
+            );
+
+            expect((await tile("Final grade")).getByText("Finalized")).toBeTruthy();
+            expect((await tile("Whole course grade")).queryByText(BADGES)).toBeNull();
+        });
+
+        // The API leaves these out for a parent; the screen must not show them either.
+        it.each(["/parent/students/3", "/parent/students/3?subject=7"])(
+            "shows no reason, review date or question on %s",
+            async (path) => {
+                const reason = "The exam's bonus item was left out.";
+                const reopened = { at: "2026-11-10T02:00:00.000000Z", reason };
+                const leaked = { reopened, reviewUntil: "2026-11-18", releasedAt: reopened.at };
+                const routes = terms(
+                    "under_review",
+                    ["under_review", "under_review", "finalized"],
+                    {
+                        ...leaked,
+                        termGrades: {
+                            prelim: { gradeStatus: "under_review", ...leaked },
+                            midterm: { gradeStatus: "under_review" },
+                            finals: { gradeStatus: "finalized", finalizedAt: reopened.at },
+                        },
+                    },
+                );
+                await renderAt(path, routes);
+                await screen.findByText("Final grade");
+
+                expect(document.body.textContent).not.toMatch(
+                    /bonus item|reopened|Check before|question|Nov(ember)? (10|18)/i,
+                );
+            },
+        );
     });
 
     describe("the grade so far (T-JM-194)", () => {

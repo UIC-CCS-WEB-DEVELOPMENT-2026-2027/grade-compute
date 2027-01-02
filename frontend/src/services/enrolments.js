@@ -25,8 +25,8 @@ export async function addSubject(values) {
 
 // GET /api/classes/join/{code}: the professor's class a join code opens
 // (subjectCode, subjectName, professorName, programSection, semester,
-// academicYear, ruleName) with its tasks, and ownSubjects: the student's own
-// subjects this semester, each with the reason it may be the same class
+// academicYear, ruleName, gradingPeriods) with its tasks, and ownSubjects: the
+// student's own subjects this semester, each with the reason it may be the same class
 // ("code", "title" or null) and which of its tasks match (spec/api.md §5.3).
 // 5 a minute (§3).
 export async function previewJoin(code, { signal } = {}) {
@@ -74,6 +74,25 @@ export async function fetchMyAttendance(enrolmentId, { signal } = {}) {
     return response.data.data;
 }
 
+// PATCH /api/enrolments/{id}/rule, Change rule (F7): the student's own subject
+// moves to another rule. change: computationRuleId, and moves, the new
+// criterion's id or null (not counted) for each criterion that has tasks.
+// Returns the enrolment. The rules' lists of subjects change too.
+export async function changeRule(id, change) {
+    const response = await api.patch(`/enrolments/${id}/rule`, change);
+    notifyDataChanged();
+    return withReadableRule(response.data.data);
+}
+
+// POST /api/enrolments/{id}/hidden-tasks (F7): where the student's own tasks in a
+// term the class doesn't show go. outcomes: [{ ownTaskId, action, taskId }], one
+// for each. Returns the enrolment.
+export async function placeHiddenTasks(id, outcomes) {
+    const response = await api.post(`/enrolments/${id}/hidden-tasks`, { outcomes });
+    notifyDataChanged(records(id));
+    return withReadableRule(response.data.data);
+}
+
 // What a change to one of the student's subjects shows on: the subject, and
 // the lists of subjects.
 const records = (enrolmentId) => [["enrolment", enrolmentId], ["enrolments"]];
@@ -96,9 +115,17 @@ export async function addCustomTask(enrolmentId, values) {
     return response.data.data;
 }
 
+// PATCH /api/enrolments/{id}: the final grade the student wants for the course
+// (F9, T-JM-214).
+export async function saveCourseGoal(enrolmentId, courseGoal) {
+    await api.patch(`/enrolments/${enrolmentId}`, { courseGoal });
+    notifyDataChanged(records(enrolmentId));
+}
+
 // PATCH /api/enrolments/{id}/terms/{term}: any of desiredFinalGrade,
-// sandboxDesiredFinalGrade, criteria and draftScores for one term. Only the
-// fields sent change. Returns the term plan.
+// sandboxDesiredFinalGrade, followsGoal, goalChange, criteria and draftScores
+// for one term. Only the fields sent change, but a sandbox target sent without
+// followsGoal stops following the course goal. Returns the term plan.
 export async function updateTermPlan(enrolmentId, term, fields) {
     const response = await api.patch(`/enrolments/${enrolmentId}/terms/${term}`, fields);
     notifyDataChanged(records(enrolmentId));

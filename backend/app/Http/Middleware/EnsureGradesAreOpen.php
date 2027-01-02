@@ -11,27 +11,30 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A finalized class refuses every change by its professor (spec/api.md §5.10):
- * reading it stays possible. Anyone else goes on to the policy, which answers
- * 404, so a finalized class doesn't show that it exists.
+ * A finalized class refuses every change by its professor (spec/api.md §5.10),
+ * and a finalized term every change to its tasks and sessions: reading them stays
+ * possible. Anyone else goes on to the policy, which answers 404, so a finalized
+ * class doesn't show that it exists.
  */
 class EnsureGradesAreOpen
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $class = $request->isMethodSafe() ? null : self::classOf($request);
-        if ($class?->isFinalized() && (int) $class->professor_id === (int) $request->user()?->id) {
-            abort(403, GradeStatus::CLOSED);
+        $record = $request->isMethodSafe() ? null
+            : $request->route('class') ?? $request->route('task') ?? $request->route('session');
+        $class = self::classOf($record);
+        if ($class !== null && (int) $class->professor_id === (int) $request->user()?->id) {
+            // A student's own task is left to the controller, which answers 404.
+            $ofTerm = $record instanceof ClassSession || ($record instanceof Task && $record->enrolment_id === null);
+            GradeStatus::refuseFinalized($class, $ofTerm ? [$record->term] : []);
         }
 
         return $next($request);
     }
 
-    /** The class the route is about, through its task or session if need be. */
-    private static function classOf(Request $request): ?SchoolClass
+    /** The class the route's record is in. */
+    private static function classOf(mixed $record): ?SchoolClass
     {
-        $record = $request->route('class') ?? $request->route('task') ?? $request->route('session');
-
         return match (true) {
             $record instanceof SchoolClass => $record,
             $record instanceof Task, $record instanceof ClassSession => $record->schoolClass,

@@ -16,6 +16,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A professor's classes (spec/api.md §5.6, spec/roles/professor.md §2): list
@@ -36,7 +37,7 @@ class ClassController extends Controller
         $classes = $request->user()->taughtClasses()
             ->where('semester', $request->validated('semester') ?? $current['semester'])
             ->where('academic_year', $request->validated('academicYear') ?? $current['academicYear'])
-            ->with(['subject', 'computationRule'])
+            ->with(['subject', 'computationRule', 'termGrades', 'reopenings'])
             ->withCount('enrolments')
             ->get()
             ->sortBy(fn (SchoolClass $class) => [$class->subject->subject_code, $class->program_section])
@@ -89,7 +90,7 @@ class ClassController extends Controller
             if ($class->updated_at?->toJSON() !== $request->validated('updatedAt')) {
                 return response()->json([
                     'message' => self::CHANGED,
-                    'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule'])->loadCount('enrolments')))->resolve($request),
+                    'current' => (new ProfessorClassResource($class->load(['subject', 'computationRule', 'termGrades', 'reopenings'])->loadCount('enrolments')))->resolve($request),
                 ], 409);
             }
             $data = $request->validated();
@@ -117,7 +118,17 @@ class ClassController extends Controller
                     $request->user(),
                 )->id;
             }
+            self::ensureSettingsOpen($class, $changes);
+            // Other grading periods show other terms: each keeps its own status, and
+            // the class's is summed up again.
+            $periodsChange = isset($changes['grading_periods']) && $changes['grading_periods'] !== $class->grading_periods;
+            if ($periodsChange) {
+                GradeStatus::settleTerms($class);
+            }
             $class->update($changes);
+            if ($periodsChange) {
+                GradeStatus::summarize($class);
+            }
 
             return $this->answer($class->refresh());
         });
@@ -129,6 +140,13 @@ class ClassController extends Controller
         Gate::authorize('delete', $class);
 
         return GradeStatus::whileOpen($class, function () use ($class) {
+            // Before the students: a class with a finalized term can't go even when empty.
+            $finalized = $class->finalizedTerms();
+            if ($finalized !== []) {
+                throw ValidationException::withMessages([
+                    'class' => GradeStatus::sayFinalized($class, $finalized, ", so this class can't be deleted. Reopen :them first."),
+                ]);
+            }
             if ($class->enrolments()->exists()) {
                 return response()->json(['message' => self::STILL_HAS_STUDENTS, 'errors' => ['class' => [self::STILL_HAS_STUDENTS]]], 422);
             }
@@ -154,6 +172,40 @@ class ClassController extends Controller
         GradeStatus::whileOpen($class, fn () => $class->update(['join_code' => null]));
 
         return response()->noContent();
+    }
+
+    /**
+     * Refuses the settings a finalized term's grade depends on: its rule and grading
+     * periods, and its attendance settings once it has a session. Only a change is
+     * refused, so a form that sends the same value back still saves.
+     *
+     * @param  array<string, mixed>  $changes  the columns the request sets
+     *
+     * @throws ValidationException
+     */
+    private static function ensureSettingsOpen(SchoolClass $class, array $changes): void
+    {
+        $finalized = $class->finalizedTerms();
+        if ($finalized === []) {
+            return;
+        }
+        $errors = [];
+        if (isset($changes['computation_rule_id']) && (int) $changes['computation_rule_id'] !== (int) $class->computation_rule_id) {
+            $errors['computationRuleId'] = GradeStatus::sayFinalized($class, $finalized, ", so this class's rule can't be changed. Reopen :them first.");
+        }
+        if (isset($changes['grading_periods']) && $changes['grading_periods'] !== $class->grading_periods) {
+            $errors['gradingPeriods'] = GradeStatus::sayFinalized($class, $finalized, ", so the grading periods can't be changed. Reopen :them first.");
+        }
+        // Compared by value: the order of the keys means nothing.
+        if (array_key_exists('attendance', $changes) && $changes['attendance'] != $class->attendance) {
+            $held = $class->sessions()->whereIn('term', $finalized)->pluck('term')->all();
+            if ($held !== []) {
+                $errors['attendance'] = GradeStatus::sayFinalized($class, array_values(array_intersect($finalized, $held)), ", so the attendance settings can't be changed. Reopen :them first.");
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /**
@@ -199,7 +251,7 @@ class ClassController extends Controller
 
     private function answer(SchoolClass $class, int $status = 200): JsonResponse
     {
-        $class->load(['subject', 'computationRule', 'tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')
+        $class->load(['subject', 'computationRule', 'termGrades', 'reopenings', 'tasks' => fn ($tasks) => $tasks->whereNull('enrolment_id')
             ->orderBy('term')->orderBy('criterion_key')->orderBy('sequence_number')]);
 
         return (new ProfessorClassResource($class->loadCount('enrolments')))

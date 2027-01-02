@@ -124,12 +124,31 @@ describe("SimpleHome", () => {
                     4,
                     "Ethics",
                     { maxScore: 10, officialScore: 9 },
-                    { class: { gradeStatus: "under_review" } },
+                    { class: { gradeStatus: "under_review", gradingPeriods: "whole-course" } },
                 ),
             ],
             "Check your grade in Ethics.",
             "Open Ethics",
             "/student/subject/4",
+        ],
+        [
+            "a term under review",
+            [
+                subject(
+                    4,
+                    "Ethics",
+                    { maxScore: 10, officialScore: 9 },
+                    {
+                        class: {
+                            gradeStatus: "entering",
+                            termGrades: { midterm: { gradeStatus: "under_review" } },
+                        },
+                    },
+                ),
+            ],
+            "Check your Midterm grade in Ethics.",
+            "Open Ethics",
+            "/student/subject/4?term=midterm",
         ],
         [
             "a grade below passing",

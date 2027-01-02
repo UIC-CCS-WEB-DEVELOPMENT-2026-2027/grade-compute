@@ -43,7 +43,10 @@ Every endpoint goes through these checks, in order:
 1. **Signed in** (`auth:sanctum`), except the guest endpoints in §5.1. Otherwise 401.
 2. **Account status:** an account that `mustChangePassword` can call only
    `GET /api/user`, `PUT /api/user/password` and `POST /api/logout`; anything else gets 403 with
-   "Choose a new password to continue." A `deactivated` account can't sign in.
+   "Choose a new password to continue." A `deactivated` account can't sign in. An account without
+   consent (`SPEC.md` §6) can call only `GET /api/user`, `POST /api/logout`,
+   `POST /api/user/consent`, `GET /api/user/export`, `DELETE /api/user` and `PUT /api/user/password`;
+   anything else gets 403 with "Agree to the Privacy Notice to continue."
 3. **Role:** each endpoint below names the roles that may call it. Another role gets 403.
 4. **Confirmed email** (T-JM-177): the endpoints that connect an account to other people need one;
    without it, 403 with "Confirm your email to do this." They are `POST /api/user/verification`,
@@ -72,6 +75,9 @@ Too many requests answer 429 with a `Retry-After` header.
 | 5 wrong tries per code (T-JM-177) | `POST /api/register/email-code/check`, `POST /api/user/email-code/check` |
 | 3 every 15 minutes and 10 a day per email, and 10 a minute and 50 a day per IP address, whether or not an account exists (T-JM-125) | `POST /api/forgot-password` |
 | 10 a minute per IP address (T-JM-125) | `POST /api/reset-password` |
+| 3 every 15 minutes and 10 a day, per account and per parent's email, and 50 a day per IP address (T-JM-128) | the emails to a parent or guardian |
+| 10 a minute per IP address (T-JM-128) | every `/api/consent` endpoint |
+| 10 a minute per IP address (T-JM-196) | `POST /api/parent-emails/stop` |
 | 5 a minute per user | `PUT /api/user/password`, `POST /api/parent-links`, `GET /api/classes/join/{code}`, `POST /api/enrolments/join` |
 | 10 a minute per user, and 500 invitations a day | `POST /api/classes/{id}/invitations` (T-JM-161) |
 | 5 a minute and 20 a day per user | `POST /api/user/verification` (T-JM-171) |
@@ -123,7 +129,7 @@ are caught before a request is sent.
 | --- | --- | --- | --- | --- |
 | `GET /sanctum/csrf-cookie` | anyone | — | 204, sets `XSRF-TOKEN` | — |
 | `GET /up` | anyone | — | 200 (Laravel's health check) | — |
-| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171) | 201, the user, `active` and signed in | 422: F1's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
+| `POST /api/register` | guest | `name`, `email`, `password`, `passwordConfirmation`, `role` (`student`, `professor` or `parent`); `displayPreferences`, optional, as in §5.2 (T-JM-142); `professorCode`, optional, for a professor (T-JM-171); `privacyAccepted`, `isMinor` (students) and `parentEmail` (a student under 18) (T-JM-128) | 201, the user, `active` and signed in | 422: F1's and F31's messages; the role message becomes "Choose Student, Professor or Parent."; `professorCode`: "This professor code isn't right. Check it, or leave it empty.", or "Confirm your email first. You can add this code later in Settings." (T-JM-177) |
 | `GET /api/register/options` | anyone | — | `{professorCode, emailCode}`: whether the site has a professor code (T-JM-171), and whether it confirms emails (T-JM-177) | — |
 | `POST /api/register/email-code` | guest | `email` | `{email, confirmed}`: a code was sent, or `confirmed` when the email needs none (T-JM-177) | 404 when the site sends no emails; 422: F1's email messages; 503 (§4) |
 | `POST /api/register/email-code/check` | the browser that asked for the code | `code` | `{email, confirmed: true}`. The session remembers it, and `POST /api/register` with that email makes a confirmed account (T-JM-177) | 404 as above; 422: F1's code messages |
@@ -133,7 +139,11 @@ are caught before a request is sent.
 | `POST /api/forgot-password` | guest | `email` | `{email}`, whether or not an account uses it, before the link is sent (T-JM-125) | 404 when the site sends no emails; 422: "Email is required.", "Enter a valid email address." |
 | `POST /api/reset-password` | guest | `email`, `token`, `password`, `passwordConfirmation` | 204. Every session of the account is signed out, `mustChangePassword` is cleared and the email is confirmed (T-JM-125) | 422: `token`: "This link has expired or was already used."; F1's password rules |
 | `POST /api/logout` | signed in | — | 204 | — |
-| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code) | — |
+| `GET /api/user` | signed in, any status | — | the user: `id`, `name`, `email`, `emailConfirmed` (true when nothing waits for it, T-JM-177), `role`, `status`, `mustChangePassword`, `hasPhoto`, and for a professor `isVerified` and `canVerify` (the site has a code). Also `consent` (`given`, `needed`, `waiting` or `refused`), `isMinor` and, while it waits, `parentEmail` and `consentUntil`. While it waits or after a refusal, also `deletedOn`, if a day is set for deleting the account (T-JM-128) | — |
+| `POST /api/user/consent` | signed in | `privacyAccepted`, `isMinor` (students), `parentEmail` (a student under 18) | the user. For a student under 18, the link was sent (T-JM-128) | 409: "You can use CompUGrade already.", "Your parent or guardian has to agree first." or "This account is about to be deleted."; 422: F31's messages; 503 (§4) |
+| `POST /api/consent/check` | anyone | `token` | the student's name, and when a parent or guardian agreed, if they did (T-JM-128) | 422: "This link doesn't work any more. Ask the student to send a new one." |
+| `POST /api/consent/agree` | anyone | `token`, `name`, `relationship`, `accepted` | 204 (T-JM-128) | 422: the same, "Full name is required.", "Relationship is required." and the box's message |
+| `POST /api/consent/refuse` | anyone | `token` | 204. Also takes an agreement back (T-JM-128) | 422: the same |
 | `POST /api/user/verification` | professor | `professorCode` | the user, now verified (T-JM-171) | 404 when the site has no code; 422: "This professor code isn't right." |
 | `GET /api/semesters/current` | signed in | — | `semester`, `academicYear`, worked out in Manila time | — |
 
@@ -164,13 +174,15 @@ are caught before a request is sent.
 | `GET /api/enrolments` | student | `semester`, `academicYear` (default: the current ones) | the student's enrolments, each as a full record in the shape `frontend/src/lib/` reads today (`grades.{term}.{criterionKey}` holds the task list, each task with its `officialScore` and `studentReportedScore`; `targetGradeSandbox` holds the targets and term plans) with its class (subject code and name, professor, section, semester, units, grading periods, `isProfessorsClass`) and rule | — |
 | `GET /api/enrolments/{id}` | its student | — | one record | 404 |
 | `POST /api/enrolments` | student | `subjectCode`, `subjectName`, `professorName`, `programSection`, `computationRuleId` | 201. A student-made class in the current semester (3 units, target 90) and its enrolment (F4) | 422: "You already have a subject with that code this semester." (the check is per semester and academic year, so a retake is allowed); a rule the student can't use |
-| `GET /api/classes/join/{code}` | student | — | the professor's class: subject, professor, section, semester, rule name; its `tasks`, each `{id, term, title, criterionName, maxScore}`; and `ownSubjects`, the student's own subjects in the same semester, each `{enrolmentId, subjectCode, subjectName, reason, ruleFrom, draftScoresDropped, tasks}`, where `reason` is `code`, `title` or null (`spec/roles/professor.md` §6) and each task is `{id, term, title, score, maxScore, matchId, countsIfKept}`, `matchId` being the professor's task it matches, or null | 404: "This code isn't valid. Ask your professor for a new one." (also when the professor's account is deactivated); 403: "Your professor removed you from this class. Ask them to let you back in."; 409: "You're already in this class." The answer also has `semesterEnded` and `wasInClass` (T-JM-161) |
-| `POST /api/enrolments/join` | student | `joinCode`; to link, also `linkEnrolmentId` and `outcomes`, one per task of the student's own subject: `{ownTaskId, action, taskId}`, `action` being `pair` (with the professor's `taskId`), `keep` or `remove` | 201, the new record | 404, 409 as above; 422: "Confirm the link to join this class." when a same-code subject exists and `linkEnrolmentId` is missing; 422 (`outcomes`): "The tasks changed since you opened this. Look at the link again." when the outcomes don't fit both classes' tasks as they are now |
+| `GET /api/classes/join/{code}` | student | — | the professor's class: subject, professor, section, semester, rule name, `gradingPeriods`; its `tasks`, each `{id, term, title, criterionName, maxScore}`; and `ownSubjects`, the student's own subjects in the same semester, each `{enrolmentId, subjectCode, subjectName, reason, ruleFrom, draftScoresDropped, tasks}`, where `reason` is `code`, `title` or null (`spec/roles/professor.md` §6) and each task is `{id, term, title, score, maxScore, matchId, countsIfKept}`, `matchId` being the professor's task it matches, or null | 404: "This code isn't valid. Ask your professor for a new one." (also when the professor's account is deactivated); 403: "Your professor removed you from this class. Ask them to let you back in."; 409: "You're already in this class." The answer also has `semesterEnded` and `wasInClass` (T-JM-161) |
+| `POST /api/enrolments/join` | student | `joinCode`; to link, also `linkEnrolmentId` and `outcomes`, one per task of the student's own subject: `{ownTaskId, action, taskId}`, `action` being `pair` (with the professor's `taskId`), `keep`, `remove` or, only for a task in a term the class doesn't show, `move`. Such a task can't be kept. | 201, the new record | 404, 409 as above; 422: "Confirm the link to join this class." when a same-code subject exists and `linkEnrolmentId` is missing; 422 (`outcomes`): "The tasks changed since you opened this. Look at the link again." when the outcomes don't fit both classes' tasks as they are now |
 | `DELETE /api/enrolments/{id}` | its student | — | 204 (F5). A student-made class with no other student goes too. In a professor's class the enrolment is ended, not deleted, and joining again answers the same enrolment (T-JM-161) | 404 |
 | `GET /api/invitations` | student | — | the invitations waiting for the student's email, newest first, each `{id, subjectCode, subjectName, professorName, professorEmail, programSection, semester, academicYear, sentAt}`. None from a finalized class or a deactivated professor | — |
 | `GET /api/invitations/{id}` | the invited student | — | the class, as `GET /api/classes/join/{code}` answers it | 404; 409 as above |
 | `POST /api/invitations/{id}/accept` | the invited student | `linkEnrolmentId` and `outcomes`, as in `POST /api/enrolments/join` | 201, the record; the invitation is deleted | as `POST /api/enrolments/join` |
 | `POST /api/invitations/{id}/decline` | the invited student | — | 204. The professor's list doesn't change | 404 |
+| `GET /api/updates` | student | — | `{updates: [{kind, at, enrolmentId, subjectCode, gradingPeriods, term, tasks: [{id, title, score, maxScore}], from, to}], unseen}`: the last 14 days in the student's professors' classes, newest first, at most 30. `kind` is `new_scores`, `changed_score`, `released`, `finalized`, `reopened` or `answered`. `term` is null for a move of the whole class. A `finalized` one has `courseFinal`: whether the class's last term became final with it. Every move has its `changeId` | — |
+| `POST /api/updates/seen` | student | — | 204. The updates so far count as seen | — |
 
 An enrolment that has ended (T-JM-161) is in no answer of the API, except the class's former
 students (§5.6).
@@ -186,10 +198,12 @@ changes.
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/enrolments/{id}/tasks` | its student | `term`, `criterionKey`, `title`, `maxScore` | 201, the custom task | 422: "Please enter a whole-number maximum score greater than zero."; a `criterionKey` that isn't a leaf of the class's rule |
+| `POST /api/enrolments/{id}/hidden-tasks` | its student | `outcomes`, one for each of the student's own tasks in a term the class doesn't show: `{ownTaskId, action, taskId}`, `action` being `move`, `pair` or `remove` | the record, all are saved or none | 403 when the subject is closed (§5.10); 422 (`outcomes`): "The tasks changed since you opened this. Look at them again." |
 | `GET /api/enrolments/{id}/score-changes` | its student | — | the history of the official scores in this enrolment: each change's task, old and new score, who made it, when, and the reason | 404 |
 | `PUT /api/enrolments/{id}/scores/{taskId}` | its student | `studentReportedScore`: a whole number as digits in text, or null or "" to clear | the score, with `studentScoredAt` set as `withStudentScore` does today | 422: the score-entry messages (`spec/grading-rules.md` §4); "This task has an official score." |
-| `PATCH /api/enrolments/{id}` | its student | `desiredFinalGrade` | the record | 422: "Enter a target grade from 0 to 100." |
-| `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168) | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
+| `PATCH /api/enrolments/{id}` | its student | any of `desiredFinalGrade`, `courseGoal` | the record | 422: "Enter a target grade from 0 to 100."; "Enter a final grade from 0 to 100." |
+| `PATCH /api/enrolments/{id}/rule` | its student | `computationRuleId`; `moves`: `{criterionKey: newCriterionKey or null}`, one for each criterion that has tasks (null: not counted) | the record. The rule and the tasks change together or not at all (T-JM-191) | 403: "Your professor chooses this class's rule."; 403 when the subject is closed (§5.10); 422: a rule the student can't use; 422 (`moves`): "The tasks changed since you opened this. Look at the change again." |
+| `PATCH /api/enrolments/{id}/terms/{term}` | its student | any of `desiredFinalGrade`, `sandboxDesiredFinalGrade` (it turns `followsGoal` off unless that is sent too), `followsGoal`, `goalChange`, `criteria` (`{leafId: {upcoming, expected}}`), `draftScores` (`{taskId: text}`) | the term plan. Only the fields sent change. In `criteria`, only the leaves of the class's rule are kept (T-JM-168). A `goalChange` whose `answer` is `followed` is saved only while the target still follows the goal and is still its `from`; otherwise the plan comes back unchanged | 422: targets 0–100; `upcoming` a whole number 0–20; `expected` 0–100 or null; draft scores only for this enrolment's tasks |
 | `GET /api/enrolments/{id}/attendance` | its student | — | `{settings, sessions: [{heldOn, status}]}`; `settings` null and no sessions when the class doesn't take attendance (T-JM-69) | 404 |
 
 ### 5.5 Rules (F10)
@@ -238,12 +252,12 @@ it." and `current`, the class now. Another professor's class is a 404 on every r
 | `PATCH /api/tasks/{id}` | its class's professor | any of `title`, `description`, `maxScore`, and `updatedAt` | the task | 409; 422: "Some scores are higher than this maximum." (official scores of students in the class only, T-JM-165, T-JM-175) |
 | `DELETE /api/tasks/{id}` | its class's professor | — | 204, with its scores | 404 |
 | `PUT /api/classes/{id}/official-scores` | its professor | `entries`: up to 500 of `{taskId, enrolmentId, officialScore, updatedAt, reason}`, where `officialScore` is digits as text or null, `updatedAt` is the score's as loaded (the roster's `scoreUpdatedAt`, null for none) and `reason` is optional (up to 200 characters) | 200, the saved cells, each `{taskId, enrolmentId, officialScore, updatedAt}`. All entries are saved in one transaction, or none, and each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with `current`, each entry's cell as it is now, when its official score changed since it was loaded (the student's own score doesn't count); 422 with `errors["entries.3.officialScore"]`: "Enter a score between 0 and &lt;max&gt;." or "This score is not in this class." |
-| `PUT /api/classes/{id}/record` | its professor | `tasks`: new and changed tasks, each `{id, key, term, criterionKey, title, description, maxScore, updatedAt}` (`id` and `updatedAt` null and a browser-made `key` for a new one; `description` optional, up to 255 characters, null or empty to clear); `deletedTasks`: saved tasks to delete with their scores, each `{id, updatedAt}`, up to one per task of the class (an id that isn't the class's, such as one deleted elsewhere, is skipped); `scores`: `{taskId, enrolmentId, officialScore, updatedAt}` as in `official-scores`, where `taskId` may be a new task's `key`, with no fixed limit: up to one per student and task of the class, the save's new tasks included, so a whole sheet saves at once (owner decision, 2026-12-03); `sessions`: new sessions, each `{key, term, heldOn}`; `deletedSessions`: saved sessions to delete with their marks, each `{id}`, up to one per session of the class (an id that isn't the class's is skipped); `marks`: `{sessionId, enrolmentId, status}`, where `sessionId` may be a new session's `key`, up to one per student and session of the class, the save's new sessions included; `reason` (optional, up to 200 characters) | 200: the saved tasks (each new one with its `key`), scores, sessions and marks, and the ids in `deletedTasks` and `deletedSessions` that were deleted. Everything is saved in one transaction, or nothing: the deletions first, so a new session may take a deleted session's date; a deleted task's scores and their `score_changes` go with it; each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with `current: {tasks, scores}`, each changed or deleted task and each changed score as it is now; 422 with errors by path (`tasks.2.maxScore`, `tasks.3.description`, `scores.3.officialScore`, `sessions.0.heldOn`, `sessions.1.key`, `marks.4.status`, `marks.5.sessionId`, `marks.6.enrolmentId`) in the words of `spec/roles/professor.md` §5 and §10 ("Give each new session its own key.", "This session is not in this class.", "This student is not in this class.", "Use 255 characters or fewer."), "This task is deleted in this save." under `tasks.N.id` or `scores.N.taskId` for a task `deletedTasks` also has, "This session is deleted in this save." under `marks.N.sessionId`, under `scores` "There are more scores than this class's sheet holds.", under `marks` "There are more marks than this class's sheet holds.", under `deletedTasks` "There are more tasks to delete than this class has.", under `deletedSessions` "There are more sessions to delete than this class has.", under a repeated entry "This task is in this save twice.", "This score is in this save twice." or "This mark is in this save twice." (T-JM-163), and "Turn attendance on in Class settings first." under `sessions` (or `deletedSessions`, or `marks` when the save has neither) while attendance is off |
+| `PUT /api/classes/{id}/record` | its professor | `tasks`: new and changed tasks, each `{id, key, term, criterionKey, title, description, maxScore, updatedAt}` (`id` and `updatedAt` null and a browser-made `key` for a new one; `description` optional, up to 255 characters, null or empty to clear); `deletedTasks`: saved tasks to delete with their scores, each `{id, updatedAt}`, up to one per task of the class (an id that isn't the class's, such as one deleted elsewhere, is skipped); `scores`: `{taskId, enrolmentId, officialScore, updatedAt}` as in `official-scores`, where `taskId` may be a new task's `key`, with no fixed limit: up to one per student and task of the class, the save's new tasks included, so a whole sheet saves at once (owner decision, 2026-12-03); `sessions`: new sessions, each `{key, term, heldOn}`; `deletedSessions`: saved sessions to delete with their marks, each `{id}`, up to one per session of the class (an id that isn't the class's is skipped); `marks`: `{sessionId, enrolmentId, status}`, where `sessionId` may be a new session's `key`, up to one per student and session of the class, the save's new sessions included; each mark also takes `was`, its status when the page loaded, or null; a mark that is now neither `was` nor the new status is a 409, with the newer marks in `current.marks`; a mark sent without `was` isn't checked, for pages opened before the update; `reason` (optional, up to 200 characters) | 200: the saved tasks (each new one with its `key`), scores, sessions and marks, and the ids in `deletedTasks` and `deletedSessions` that were deleted. Everything is saved in one transaction, or nothing: the deletions first, so a new session may take a deleted session's date; a deleted task's scores and their `score_changes` go with it; each change to a saved score writes a `score_changes` row in the same transaction (`spec/roles/professor.md` §5) | 409 with `current: {tasks, scores}`, each changed or deleted task and each changed score as it is now; 422 with errors by path (`tasks.2.maxScore`, `tasks.3.description`, `scores.3.officialScore`, `sessions.0.heldOn`, `sessions.1.key`, `marks.4.status`, `marks.5.sessionId`, `marks.6.enrolmentId`) in the words of `spec/roles/professor.md` §5 and §10 ("Give each new session its own key.", "This session is not in this class.", "This student is not in this class.", "Use 255 characters or fewer."), "This task is deleted in this save." under `tasks.N.id` or `scores.N.taskId` for a task `deletedTasks` also has, "This session is deleted in this save." under `marks.N.sessionId`, under `scores` "There are more scores than this class's sheet holds.", under `marks` "There are more marks than this class's sheet holds.", under `deletedTasks` "There are more tasks to delete than this class has.", under `deletedSessions` "There are more sessions to delete than this class has.", under a repeated entry "This task is in this save twice.", "This score is in this save twice." or "This mark is in this save twice." (T-JM-163), and "Turn attendance on in Class settings first." under `sessions` (or `deletedSessions`, or `marks` when the save has neither) while attendance is off |
 | `GET /api/classes/{id}/score-changes` | its professor | `taskId`, `enrolmentId` (optional filters) | the history of the class's official score changes, newest first: `taskId`, `taskTitle`, `enrolmentId`, `studentName`, `oldScore`, `newScore`, `changedBy`, `changedAt`, `reason` | 404 for another professor's class |
 | `GET /api/classes/{id}/attendance` | its professor | — | the sessions, oldest first, each `{id, term, heldOn, marks: {enrolmentId: status}}` | 404 |
 | `POST /api/classes/{id}/sessions` | its professor | `heldOn` (`YYYY-MM-DD`), `term` (one of the class's terms) | 201, the session | 422: "Choose the date of the session.", "This class already has a session on that date.", "Choose one of the class's terms." or "Turn attendance on in Class settings first." |
 | `DELETE /api/class-sessions/{id}` | its class's professor | — | 204, with its marks | 404 |
-| `PUT /api/class-sessions/{id}/marks` | its class's professor | `marks`: up to 500 of `{enrolmentId, status}`, `status` `present`, `late`, `absent` or null to clear | the session, all marks saved in one transaction | 422: "This student is not in this class.", "Choose present, late or absent." |
+| `PUT /api/class-sessions/{id}/marks` | its class's professor | `marks`: up to 500 of `{enrolmentId, status}`, `status` `present`, `late`, `absent` or null to clear; each mark also takes `was`, its status when the page loaded, or null; a mark that is now neither `was` nor the new status is a 409, with the newer marks in `current.marks`; a mark sent without `was` isn't checked, for pages opened before the update | the session, all marks saved in one transaction | 422: "This student is not in this class.", "Choose present, late or absent." |
 
 A class also has `scoredTasks`, how many tasks of each term have an official score, for example
 `{prelim: 3, midterm: 2, finals: 0}` (T-JM-164). A new task in a term the class doesn't show is a 422:
@@ -265,11 +279,13 @@ as `spec/roles/professor.md` §5 does.
 
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
-| `POST /api/parent-link-codes` | student | — | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | — |
-| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `approved`, `rejected`) and, when rejected, its note, if any: for a student, the parents' names and emails; for a parent, an approved link's student with `id`, name and section, and for any other request only `typedStudentNumber`, or null for one made before T-JM-169 | — |
+| `POST /api/parent-link-codes` | student | `weeklyEmail` (boolean, required where the site can send emails, T-JM-196) | 201, `code` and `expiresAt`. The code is shown once and replaces any earlier one | 422: "Choose what this parent can get." |
+| `GET /api/parent-links` | student, parent | — | the user's links and requests, each with its `status` (`waiting_for_student`, `approved`, `rejected`) and, when rejected, its note, if any: for a student, the parents' names and emails; for a parent, an approved link's student with `id`, name and section, and for any other request only `typedStudentNumber`, or null for one made before T-JM-169. An approved link also has `weeklyEmail`, for both sides (T-JM-196) | — |
 | `POST /api/parent-links` | parent | `relationship`, `method`, and that method's fields (`spec/roles/parent.md` §2): `code`: `code`; `details`: `studentNumber`, `name`, `email`. Another method's fields are ignored | `code`: 201, the link, `approved`; the code stops working. `details`: 201, the request, `waiting_for_student`. A student is matched among active students by their student number and a guardian detail with the same name (ignoring case) and email. A request the student declined is replaced only by a `code` link; one rejected when the school's approval step was removed is replaced by any new request (T-JM-169) | 422: "Choose how to link." (`method`); the field messages of `spec/roles/parent.md` §2; 422 (`code`): "This code isn't valid. Ask the student for a new one." (wrong, expired or used); 422 (`details`): "These details don't match a student's guardian details. Ask the student to check their Settings."; 409: "You're already linked to this student, or waiting for them to confirm."; `details`, 409: "This student didn't approve your request. Ask them for a link code." (T-JM-169); 429 after five a minute |
-| `POST /api/parent-links/{id}/allow` | the link's student | — | the link, now `approved` | 404; 409 if it isn't waiting for the student |
+| `POST /api/parent-links/{id}/allow` | the link's student | `weeklyEmail`, as for a link code (T-JM-196) | the link, now `approved` | 404; 409 if it isn't waiting for the student; 422: "Choose what this parent can get." |
 | `POST /api/parent-links/{id}/decline` | the link's student | — | the request, now `rejected` | 404; 409 as above |
+| `PATCH /api/parent-links/{id}` (T-JM-196) | the link's student | `weeklyEmail` | the link | 404; 409 if it isn't approved |
+| `POST /api/parent-emails/stop` (T-JM-196) | anyone | `token`, from the email | 204 | 422: "This link doesn't work. Turn the emails off in Settings." |
 | `DELETE /api/parent-links/{id}` | the link's student or parent | — | 204, the link or the waiting request removed | 404; 403 for a request the student declined (T-JM-169) |
 | `GET /api/parent/students/{studentId}/enrolments` | a parent with an approved link to the student | `semester`, `academicYear` (the current semester by default) | the student's enrolments in professors' classes that semester, official data only: `id`, `class` (`id`, `subjectCode`, `subjectName`, `professorName`, `programSection`, `semester`, `academicYear`, `units`, `gradingPeriods`), `rule` (`ruleName`, `criteria`, `effectiveMultipliers`, `settings`) and `grades` (by term and criterion, the class's tasks: `id`, `type`, `sequenceNumber`, `title`, `maxScore`, `officialScore`, `officialScoredAt`). No custom tasks, self-reported scores, targets or term plans (`spec/roles/parent.md`) | 404 if not linked, or the link isn't approved; 403: "This student's account is deactivated, so their grades aren't shown." (T-JM-161); 422: "Choose first, second or summer." or "Write the academic year as 2026-2027." |
 
@@ -301,35 +317,52 @@ sent.
 ### 5.10 Final grades, past semesters and questions — `[BUILT]` (T-JM-120, T-JM-121, T-JM-123)
 
 **Final grades** (`spec/roles/professor.md` §15). Each of these answers the class's grades: `{status,
-releasedAt, reviewUntil, finalizedAt, missingScores: [{taskId, title, term, count}], history: [{from,
-to, reason, changedBy, changedAt}], unacknowledgedQuestions, unansweredQuestions}`, `status` being
-`entering`, `under_review` or `finalized`.
+releasedAt, reviewUntil, finalizedAt, missingScores: [{taskId, title, term, count}], history: [{term,
+from, to, reason, changedBy, changedAt}], unacknowledgedQuestions, unansweredQuestions, terms: [{term,
+status, releasedAt, reviewUntil, finalizedAt, missingScores, hasScores, unacknowledgedQuestions,
+unansweredQuestions}]}`. `status` is `entering`, `under_review` or `finalized`. `terms` has the terms
+the class shows, in order; the fields outside it are about the class as a whole. `hasScores` is false
+when nobody has an official score that counts in the term. A `term` in `history` is null for a move of
+the whole class.
 
 | Method and path | Who | Accepts | Errors |
 | --- | --- | --- | --- |
 | `GET /api/classes/{id}/grades` | its professor | — | 404 |
-| `POST /api/classes/{id}/grades/release` | its professor | `reviewUntil` (`YYYY-MM-DD`, optional) | 409: "This class's grades have already moved on."; 422: "Choose today or a later date."; 422 (`questions`): "Acknowledge 2 questions from your students first." |
-| `POST /api/classes/{id}/grades/finalize` | its professor | — | 409 and 422 (`questions`) as above |
-| `POST /api/classes/{id}/grades/reopen` | its professor | `reason` (1 to 200 characters) | 409 as above; 422 |
+| `POST /api/classes/{id}/grades/{term}/release` | its professor | `reviewUntil` (`YYYY-MM-DD`, optional) | 409: "This class's grades have already moved on."; 422: "Choose today or a later date."; 422 (`term`): "Choose one of the class's terms."; 422 (`questions`): "Acknowledge 2 questions from your students first.", about that term's questions |
+| `POST /api/classes/{id}/grades/{term}/finalize` | its professor | — | 409 and 422 (`term`, `questions`) as above |
+| `POST /api/classes/{id}/grades/{term}/reopen` | its professor | `reason` (1 to 200 characters) | 409 and 422 (`term`) as above; 422 |
 
-- **A finalized class refuses every other write by its professor** in §5.6 with 403 "The grades of
-  this class are finalized. Reopen them to make changes.", and changes nothing. A save already on its
-  way when the class is finalized is refused too.
+- **A finalized term refuses every write by its professor** in §5.6 to its tasks, official scores,
+  sessions, marks and questions, with 403 "Prelim is finalized. Reopen it to make changes." and
+  `terms`, the finalized ones among those the write touches (`["prelim"]`). Nothing is changed, also
+  when the write touches other terms. A save already on its way when the term is finalized is refused
+  too.
+- **Once every term is finalized**, every write by its professor in §5.6 is refused with 403 "The
+  grades of this class are finalized. Reopen them to make changes."
+- **While any term is finalized**, `PATCH /api/classes/{id}` answers 422 when it changes the rule or
+  the grading periods, and when it changes the attendance settings while a finalized term has a
+  session. `DELETE /api/classes/{id}` answers 422 too. The words are in `spec/roles/professor.md` §15.
+  The same value sent again isn't a change.
 - `POST /api/enrolments/join` and `POST /api/invitations/{id}/accept` answer 403 "The grades of this
   class are finalized, so it can't be joined."
 - `PUT` and `DELETE /api/rules/{id}` answer 422 "A finalized class uses this rule. Duplicate it to make
-  changes." A rule has `isLocked`, and a professor's class has `gradeStatus`.
+  changes." from the first finalized term of a class that uses it. A rule has `isLocked`, and a
+  professor's class has `gradeStatus` and `termGrades` (below).
 
 **What the student and the parent read**
 
 - An enrolment (§5.3) has `canEdit`, and its `class` has `gradeStatus`, `releasedAt`, `reviewUntil`,
-  `finalizedAt` and `reopened` (`{at, reason}` of the last reopening, or null). A parent's enrolment
-  (§5.7) has the class's `gradeStatus` only.
+  `finalizedAt` and `reopened` (`{at, reason}` of the last reopening, or null) for the class as a
+  whole, and `termGrades`, the same five for each term the class shows: `{prelim: {gradeStatus,
+  releasedAt, reviewUntil, finalizedAt, reopened}, …}`. A parent's enrolment (§5.7) has `gradeStatus`,
+  and `termGrades` with each term's `gradeStatus` only.
+- `canEdit` is about the subject: false once every term is finalized or the semester has passed.
 - `GET /api/enrolments/semesters` (student): `[{semester, academicYear, isCurrent}]`, the current one
   first, then the others the student has subjects in, newest first.
 - With `canEdit` false, the student's writes in §5.4, and `DELETE /api/enrolments/{id}`, answer 403:
   "This semester has ended, so this subject can't be changed." or "The grades of this subject are
-  finalized, so it can't be changed."
+  finalized, so it can't be changed." With `canEdit` true, a write to a score, a custom task or a
+  term's plan in a finalized term answers 403 "Prelim is finalized, so it can't be changed."
 
 **Questions about a score** (F28, `spec/roles/professor.md` §16). A question is `{id, taskId,
 enrolmentId, studentName (for the professor only), details, includedScore, status, reply, repliedAt,
@@ -338,10 +371,10 @@ createdAt, files: [{id, name, type, size}]}`, `status` being `sent`, `seen`, `an
 | Method and path | Who | Accepts | Returns | Errors |
 | --- | --- | --- | --- | --- |
 | `GET /api/enrolments/{id}/questions` | its student | — | their questions, newest first | 404 |
-| `POST /api/enrolments/{id}/tasks/{taskId}/questions` | its student | `details` (1 to 1000 characters), `includeScore`, `files`: up to 3 of `{name, dataUrl}` | 201, the question | 403 once finalized; 404 for a custom task, the student's own subject or another class's task; 409: "You already have a question about this score."; 422: "Use a JPG, PNG or PDF of up to 1 MB." (the file's content is checked, not only its name), "Use a photo of up to 4096 pixels on each side." or "Your evidence files have reached 20 MB. Send this question without a file." (T-JM-168) |
+| `POST /api/enrolments/{id}/tasks/{taskId}/questions` | its student | `details` (1 to 1000 characters), `includeScore`, `files`: up to 3 of `{name, dataUrl}` | 201, the question | 403 once the task's term is finalized; 404 for a custom task, the student's own subject or another class's task; 409: "You already have a question about this score."; 422: "Use a JPG, PNG or PDF of up to 1 MB." (the file's content is checked, not only its name), "Use a photo of up to 4096 pixels on each side." or "Your evidence files have reached 20 MB. Send this question without a file." (T-JM-168) |
 | `GET /api/classes/{id}/questions` | its professor | — | the class's questions, those not acknowledged first | 404 |
-| `POST /api/score-questions/{id}/acknowledge` | the class's professor | — | the question; the first time is kept | 403 once finalized; 404 |
-| `POST /api/score-questions/{id}/reply` | the class's professor | `reply` (1 to 1000 characters) | the question, acknowledged too | 403 once finalized; 404; 409 "You already replied to this question." with `current`, the question as it is now; 422 |
+| `POST /api/score-questions/{id}/acknowledge` | the class's professor | — | the question; the first time is kept | 403 once the task's term is finalized; 404 |
+| `POST /api/score-questions/{id}/reply` | the class's professor | `reply` (1 to 1000 characters) | the question, acknowledged too | 403 once the task's term is finalized; 404; 409 "You already replied to this question." with `current`, the question as it is now; 422 |
 | `GET /api/score-question-files/{id}` | the student who asked, the class's professor | — | `{name, dataUrl}` | 404 for anyone else |
 
 ## 6. How the React app calls the API
@@ -385,7 +418,7 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
   again**.
 - **The sandbox saves together.** It changes on every keystroke, so its changes are sent in one
   `PATCH .../terms/{term}` 600 ms after the last one, and anything still waiting is sent when the
-  page closes.
+  page closes. A new goal for the course is sent at the same time, in `PATCH enrolments/{id}`.
 - **Network errors can be retried.**
   - Reads (`GET`) are retried automatically, once, after a network error or a 502, 503 or 504.
   - Writes are never retried automatically, because a write that reached the server and lost its
@@ -410,10 +443,11 @@ All of this lives in `frontend/src/services/`; no component calls Axios itself.
 | Confirm your email (F1) | — | `user/email-code`, `user/email-code/check` |
 | Student Hub, My Subjects (F2, F3) | `enrolments`, `enrolments/semesters`, `semesters/current`, `profile`, `rules` (Add subject), `classes/join/{code}` | `enrolments` (Add subject, join) |
 | Sidebar (F5, F13) | `enrolments` | `DELETE enrolments/{id}` |
-| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}` |
-| Sandbox (F9) | `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` |
+| Recent Updates, the bell (F2a, F13) | `updates`, `enrolments` | `updates/seen`, `PATCH enrolments/{id}/terms/{term}` |
+| Subject Detail, Current Term Records (F7, F8) | `enrolments/{id}`, `enrolments/{id}/attendance`, `enrolments/{id}/score-changes`, `enrolments/{id}/questions`, `score-question-files/{id}`, `rules` | `scores/{taskId}`, `tasks`, `tasks/{taskId}/questions`, `PATCH enrolments/{id}/terms/{term}`, `PATCH enrolments/{id}/rule` |
+| Sandbox (F9) | `enrolments/{id}`, `updates` | `PATCH enrolments/{id}` (`courseGoal` only), `PATCH enrolments/{id}/terms/{term}` |
 | Rules (F10) | `rules`, `enrolments` | `POST`, `PUT`, `DELETE rules`, `rules/{id}/duplicate` |
-| Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
+| Settings (F14) | `profile`, `profile/photo`, `sessions`, `guardians`, `parent-links`; for Download your grades, `enrolments/semesters` and each semester's `enrolments` | `profile`, `profile/photo`, `user/password`, `sessions`, `guardians`, `parent-link-codes`, `parent-links/{id}/allow`, `parent-links/{id}/decline`, `DELETE parent-links/{id}`, `user/export`, `DELETE user` |
 | Simple view's Home, My Subjects and Subject Detail (F29) | as the Standard screens at the same addresses; attendance and score changes only once More is open | as the Standard screens |
 | My Goal (F29) | `enrolments`, `enrolments/{id}` | `PATCH enrolments/{id}/terms/{term}` (`desiredFinalGrade` only) |
 

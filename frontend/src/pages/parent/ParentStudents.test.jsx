@@ -4,10 +4,11 @@
 // and a card per linked student with their official subjects.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { RequireRole } from "@/app/RequireRole";
+import { getKeptLinkCode, keepLinkCode } from "@/lib/dom/keptLinkCode";
 import { loadSession } from "@/services/auth";
-import { TEST_STUDENT, fakeApi } from "@/test/api";
+import { TEST_PROFILE, TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 import { ParentStudents } from "./ParentStudents";
 
@@ -102,7 +103,73 @@ async function send(button = "Send request") {
     });
 }
 
+afterEach(() => sessionStorage.clear());
+
 describe("ParentStudents (T-JM-76, T-JM-77)", () => {
+    describe("from a student's link (T-JM-195)", () => {
+        const INVALID = "This code isn't valid. Ask the student for a new one.";
+
+        it("has the code filled in and starts at the relationship", async () => {
+            keepLinkCode("K7M2QX9P");
+            await renderPage();
+            expect(field("Link code").value).toBe("K7M2QX9P");
+            await waitFor(() => expect(document.activeElement).toBe(field("Relationship")));
+        });
+
+        it("sends the code and then forgets it", async () => {
+            keepLinkCode("K7M2QX9P");
+            const server = await renderPage({
+                "POST /parent-links": () => ({ status: 201, data: { data: link(5, "approved") } }),
+            });
+            type("Relationship", "Mother");
+            await send("Link student");
+            expect(await screen.findByText(/^Linked\./)).toBeTruthy();
+            expect(server.callsTo("POST", "/parent-links")[0].body).toEqual({
+                method: "code",
+                relationship: "Mother",
+                code: "K7M2QX9P",
+            });
+            expect(field("Link code").value).toBe("");
+            expect(getKeptLinkCode()).toBe("");
+        });
+
+        it("doesn't bring back a code the API refused", async () => {
+            keepLinkCode("K7M2QX9P");
+            await renderPage({
+                "POST /parent-links": () => ({
+                    status: 422,
+                    data: { message: INVALID, errors: { code: [INVALID] } },
+                }),
+            });
+            type("Relationship", "Mother");
+            await send("Link student");
+            expect(await screen.findByText(INVALID)).toBeTruthy();
+            expect(getKeptLinkCode()).toBe("");
+        });
+
+        it("keeps the code when the API doesn't answer", async () => {
+            keepLinkCode("K7M2QX9P");
+            await renderPage({ "POST /parent-links": () => ({ status: 500, data: {} }) });
+            type("Relationship", "Mother");
+            await send("Link student");
+            expect(await screen.findByRole("alert")).toBeTruthy();
+            expect(getKeptLinkCode()).toBe("K7M2QX9P");
+        });
+
+        it("forgets the code once the parent types another", async () => {
+            keepLinkCode("K7M2QX9P");
+            await renderPage();
+            type("Link code", "ABCD2345");
+            expect(getKeptLinkCode()).toBe("");
+        });
+
+        it("leaves the keyboard where it was without a link", async () => {
+            await renderPage();
+            await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+            expect(document.activeElement).toBe(document.body);
+        });
+    });
+
     it("starts with a link code, and links at once with it", async () => {
         const server = await renderPage({
             "POST /parent-links": () => ({ status: 201, data: { data: link(4, "approved") } }),
@@ -112,7 +179,11 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         expect(screen.getByRole("radio", { name: "Link code" }).getAttribute("aria-checked")).toBe(
             "true",
         );
-        expect(screen.getByText(/Ask the student to create a link code/)).toBeTruthy();
+        expect(
+            screen.getByText(
+                "Ask the student to create a link in their CompUGrade settings. Open it, or type its code here.",
+            ),
+        ).toBeTruthy();
         expect(screen.queryByLabelText("Student number")).toBeNull();
 
         await send("Link student");
@@ -132,6 +203,42 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
             screen.getByText("Linked. You can now follow this student's official grades."),
         ).toBeTruthy();
         expect(field("Link code").value).toBe("");
+    });
+
+    describe("the weekly email (T-JM-196)", () => {
+        const EMAILS =
+            "We'll email you once a week when there are new scores. You can turn this off in Settings.";
+
+        async function linkWith(weeklyEmail, routes = {}) {
+            await renderPage({
+                "POST /parent-links": () => ({
+                    status: 201,
+                    data: { data: link(4, "approved", { weeklyEmail }) },
+                }),
+                ...routes,
+            });
+            type("Relationship", "Mother");
+            type("Link code", "ABCD2345");
+            await send("Link student");
+            expect(await screen.findByText(/^Linked\./)).toBeTruthy();
+        }
+
+        it("is told when the student chose it", async () => {
+            await linkWith(true);
+            expect(screen.getByText(/^Linked\./).textContent).toContain(EMAILS);
+        });
+
+        it("isn't when the student chose grades only", async () => {
+            await linkWith(false);
+            expect(screen.queryByText(/once a week/)).toBeNull();
+        });
+
+        it("isn't when the parent has turned these emails off", async () => {
+            await linkWith(true, {
+                "GET /profile": () => ({ data: { ...TEST_PROFILE, gradeNotifications: false } }),
+            });
+            expect(screen.queryByText(/once a week/)).toBeNull();
+        });
     });
 
     it("keeps the relationship and clears the errors when the way changes", async () => {
@@ -318,8 +425,31 @@ describe("ParentStudents (T-JM-76, T-JM-77)", () => {
         const row = (code) => screen.getByText(code).closest("li");
         await screen.findByText("QA203");
         expect(within(row("QA204")).getByText("Under review")).toBeTruthy();
-        expect(within(row("QA205")).getByText("Final")).toBeTruthy();
-        expect(within(row("QA203")).queryByText(/^(Under review|Final)$/)).toBeNull();
+        expect(within(row("QA205")).getByText("Finalized")).toBeTruthy();
+        expect(within(row("QA203")).queryByText(/^(Under review|Finalized)$/)).toBeNull();
+    });
+
+    it("marks a subject only once every term is released (F27)", async () => {
+        const released = {
+            ...SUBJECT,
+            class: {
+                ...SUBJECT.class,
+                gradeStatus: "entering",
+                termGrades: {
+                    prelim: { gradeStatus: "finalized" },
+                    midterm: { gradeStatus: "under_review" },
+                    finals: { gradeStatus: "entering" },
+                },
+            },
+        };
+        await renderPage({
+            "GET /parent-links": () => ({ data: [link(1, "approved")] }),
+            "GET /parent/students/:id/enrolments": () => ({ data: [released] }),
+        });
+
+        const row = within((await screen.findByText("Web Development")).closest("li"));
+        expect(row.getByText("Grade so far")).toBeTruthy();
+        expect(row.queryByText(/^(Under review|Finalized)$/)).toBeNull();
     });
 
     describe("the card's subjects and new scores (T-JM-194)", () => {

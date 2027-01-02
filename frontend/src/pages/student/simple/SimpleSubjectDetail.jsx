@@ -1,6 +1,6 @@
-// A subject in Simple view (F29), /student/subject/:subjectId: the grade with
-// my goal, or the final grade to check, then my scores, and the rest under
-// More.
+// A subject in Simple view (F29), /student/subject/:subjectId: the term's grade
+// with my goal, or once released its grade to check, the course's grade, then
+// my scores, and the rest under More.
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LockIcon, TargetIcon } from "lucide-react";
@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NeedsRule } from "@/features/simple-view/components/NeedsRule";
+import { SimpleCourseGrade } from "@/features/simple-view/components/SimpleCourseGrade";
 import { SimpleGrade } from "@/features/simple-view/components/SimpleGrade";
 import { SimpleGradeReview } from "@/features/simple-view/components/SimpleGradeReview";
 import { SimpleMore } from "@/features/simple-view/components/SimpleMore";
@@ -24,8 +25,10 @@ import { SimpleScores } from "@/features/simple-view/components/SimpleScores";
 import { CELEBRATION_WORDS } from "@/features/simple-view/lib/simpleText";
 import { useScoreSaver } from "@/features/term-records/hooks/useScoreSaver";
 import { CelebrationDialog } from "@/features/subjects/components/CelebrationDialog";
+import { HiddenTasksCard } from "@/features/subjects/components/HiddenTasksCard";
 import { useSubjectDetail } from "@/features/subjects/hooks/useSubjectDetail";
 import { useApiData } from "@/hooks/useApiData";
+import { getTermStages } from "@/lib/gradeStatus";
 import { getRuleLeaves } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { fetchMyQuestions } from "@/services/questions";
@@ -54,6 +57,8 @@ function Subject({ detail }) {
     const { enrolment, setEnrolment, handleRefused, terms, termKey } = detail;
     const { class: schoolClass, rule } = enrolment;
     const criteria = getRuleLeaves(rule);
+    // With one period nothing names the term or says its status on its button.
+    const termLabel = terms.length > 1 ? detail.term : null;
     const questionsRead = useApiData(
         schoolClass.isProfessorsClass ? ["questions", enrolment.id] : null,
         (signal) => fetchMyQuestions(enrolment.id, { signal }),
@@ -106,21 +111,36 @@ function Subject({ detail }) {
                     <AlertDescription>{detail.closedMessage}</AlertDescription>
                 </Alert>
             )}
-            {detail.isReleased && rule && (
-                <SimpleGradeReview {...shared} terms={terms} questions={questionsRead.data} />
-            )}
+            <HiddenTasksCard
+                enrolment={enrolment}
+                terms={terms}
+                onSaved={setEnrolment}
+                onRefused={handleRefused}
+            />
             {terms.length > 1 && rule && (
                 <TermNavigation
                     termKey={termKey}
                     terms={terms}
+                    stages={getTermStages(enrolment, terms)}
                     onTermChange={detail.setTermKey}
                     className="mb-0"
                 />
             )}
             {!rule && <NeedsRule enrolment={enrolment} />}
+            {detail.isReleased && rule && (
+                <SimpleGradeReview
+                    // Each term's own, with its dialogs.
+                    key={termKey}
+                    {...shared}
+                    termKey={termKey}
+                    termLabel={termLabel}
+                    questions={questionsRead.data}
+                />
+            )}
             {!detail.isReleased && rule && (
                 <SimpleGrade enrolment={enrolment} termKey={termKey} goal={detail.targetGrade} />
             )}
+            {rule && <SimpleCourseGrade enrolment={enrolment} terms={terms} />}
             {questionsRead.error && !questionsRead.data && (
                 <p role="alert" className="m-0 type-body text-destructive">
                     Your questions to your teacher couldn&apos;t be loaded.{" "}
@@ -136,6 +156,7 @@ function Subject({ detail }) {
                         key={termKey}
                         {...shared}
                         termKey={termKey}
+                        termLabel={termLabel}
                         criteria={criteria}
                         saver={saver}
                         questions={questionsRead.data}
@@ -143,7 +164,9 @@ function Subject({ detail }) {
                     />
                     <SimpleMore
                         {...changes}
+                        termLabel={termLabel}
                         criteria={criteria}
+                        saver={saver}
                         open={showsMore}
                         onOpenChange={setShowsMore}
                         isAdding={isAdding}

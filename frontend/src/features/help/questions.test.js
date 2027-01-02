@@ -41,12 +41,18 @@ describe("the questions", () => {
         expect(new Set(ids(HELP_QUESTIONS)).size).toBe(HELP_QUESTIONS.length);
     });
 
-    it("never promise an export or handing in work, which the app doesn't have", () => {
+    it("never promise handing in work, which the app doesn't have", () => {
         for (const { id, answer } of HELP_QUESTIONS) {
             expect(answer, id).not.toMatch(
-                /csv|export your gradebook|submit(ting)? (your )?(work|assignment)/i,
+                /export your gradebook|submit(ting)? (your )?(work|assignment)/i,
             );
         }
+    });
+
+    it("tell only a student about the CSV of their grades (T-3)", () => {
+        const aboutCsv = HELP_QUESTIONS.filter(({ answer }) => /csv/i.test(answer));
+        expect(ids(aboutCsv)).toEqual(["student-download-grades"]);
+        expect(aboutCsv[0].answer).toContain("Download your grades");
     });
 });
 
@@ -75,8 +81,20 @@ describe("findQuestions", () => {
         expect(both).toEqual(byQuery.filter((item) => item.topic === "account"));
     });
 
-    it("tells a professor how to take attendance", () => {
+    it.each(ROLES)("tells a %s where the Privacy Notice is (F31)", (role) => {
+        expect(ids(findQuestions({ role, query: "privacy notice" }))).toEqual([`${role}-privacy`]);
+    });
+
+    it("tells a student and a parent about the weekly email (T-JM-196)", () => {
+        const found = (role) => ids(findQuestions({ role, query: "weekly email" }));
+        expect(found("student")).toEqual(["student-parents"]);
+        expect(found("parent")).toEqual(["parent-weekly-email"]);
+        expect(found("professor")).toEqual([]);
+    });
+
+    it("tells a professor how to take attendance, and that a file can bring it in (T-JM-228)", () => {
         expect(ids(findQuestions({ role: "professor", query: "attendance" }))).toEqual([
+            "professor-import-scores",
             "professor-take-attendance",
         ]);
     });

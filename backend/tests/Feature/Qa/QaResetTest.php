@@ -167,9 +167,10 @@ function qaProfessorTester(object $test): User
 }
 
 /** The professor's QA203 class for a section. */
-function qaProfessorClass(User $professor, string $section): SchoolClass
+function qaProfessorClass(User $professor, string $section, string $code = 'QA203'): SchoolClass
 {
     return SchoolClass::where('professor_id', $professor->id)->where('program_section', $section)
+        ->whereRelation('subject', 'subject_code', $code)
         ->with(['subject', 'computationRule'])->sole();
 }
 
@@ -357,17 +358,49 @@ it('asks about Lab 3 with a photo, and the professor has read it', function () {
         ->and($question->files->sole()->only('name', 'type'))->toBe(['name' => 'lab-3.png', 'type' => 'image/png']);
 });
 
-it('puts the grades under review with a week to check them', function () {
+/** Each term's status, and the history: the term, where it went and how many days ago. */
+function qaGradeMoves(SchoolClass $class): array
+{
+    return [
+        array_column($class->termGradeAnswers(), 'gradeStatus'),
+        $class->gradeStatusChanges()->reorder('id')->get()
+            ->map(fn ($change) => [$change->term, $change->to_status, (int) $change->created_at->diffInDays(now())])->all(),
+    ];
+}
+
+it('puts Finals under review since yesterday, after Prelim and Midterm were finalized', function () {
     $professor = qaProfessorTester($this);
+    $this->freezeSecond();
 
     qaReset('reyes', 'under-review')->assertSuccessful();
 
     $class = qaProfessorClass($professor, 'BSIT-2A');
-    expect($class->grade_status)->toBe('under_review')
+    expect(qaGradeMoves($class))->toBe([
+        ['finalized', 'finalized', 'under_review'],
+        [
+            ['prelim', 'under_review', 5], ['prelim', 'finalized', 4],
+            ['midterm', 'under_review', 3], ['midterm', 'finalized', 2],
+            ['finals', 'under_review', 1],
+        ],
+    ])
+        ->and($class->grade_status)->toBe('under_review')
+        ->and($class->released_at->equalTo(now()->subDay()))->toBeTrue()
+        ->and($class->termGrade('midterm')['finalized_at']->equalTo(now()->subDays(2)))->toBeTrue()
         ->and($class->review_until->toDateString())->toBe(now('Asia/Manila')->addWeek()->toDateString())
         ->and($class->finalized_at)->toBeNull()
-        ->and($class->gradeStatusChanges()->sole()->only('from_status', 'to_status', 'changed_by'))
-        ->toBe(['from_status' => 'entering', 'to_status' => 'under_review', 'changed_by' => $professor->id]);
+        ->and($class->gradeStatusChanges->pluck('changed_by')->unique()->all())->toBe([$professor->id])
+        // Lab 1 was corrected while Prelim was still open, not after it was final.
+        ->and(ScoreChange::sole()->created_at->lessThan($class->termGrade('prelim')['released_at']))->toBeTrue();
+
+    // Midterm's sessions were held before it was released.
+    $released = $class->termGrade('midterm')['released_at']->setTimezone('Asia/Manila')->toDateString();
+    expect($class->sessions()->where('term', 'midterm')->get()->map(fn ($session) => $session->held_on->toDateString() < $released)->all())
+        ->toBe([true, true]);
+
+    // The question about Lab 3 was asked and read before Finals was released.
+    $question = qaQuestion($class);
+    expect($question->created_at->lessThan($class->released_at))->toBeTrue()
+        ->and($question->acknowledged_at->lessThan($class->released_at))->toBeTrue();
 });
 
 it('finalizes the grades after Lab 3 is corrected and the question answered', function () {
@@ -378,13 +411,14 @@ it('finalizes the grades after Lab 3 is corrected and the question answered', fu
     $class = qaProfessorClass($professor, 'BSIT-2A');
     $change = ScoreChange::whereHas('score.task', fn ($task) => $task->where('title', 'Lab 3'))->sole();
     expect($class->grade_status)->toBe('finalized')
+        ->and(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'finalized', 'finalized'])
         ->and(qaOfficialScores($class, 'finals'))->toBe(['Lab 3' => [50, 43], 'Final Exam' => [100, 84]])
         ->and($change->only('old_score', 'new_score', 'reason'))->toBe(['old_score' => 40, 'new_score' => 43, 'reason' => 'Counted again'])
         // The student's grade review lists it as changed since the release.
         ->and($change->created_at->greaterThan($class->released_at))->toBeTrue()
         ->and(qaQuestion($class)->status())->toBe('answered')
         ->and(qaQuestion($class)->reply)->toBe("You're right, it's 43. I corrected it.")
-        ->and($class->gradeStatusChanges()->count())->toBe(2);
+        ->and($class->gradeStatusChanges()->count())->toBe(6);
 });
 
 it('starts again from an earlier checkpoint after the grades were finalized', function () {
@@ -397,6 +431,16 @@ it('starts again from an earlier checkpoint after the grades were finalized', fu
     expect($class->grade_status)->toBe('entering')
         ->and($class->tasks()->where('term', 'finals')->count())->toBe(0)
         ->and(ScoreQuestion::whereIn('task_id', $class->tasks()->select('id'))->count())->toBe(0);
+});
+
+it("keeps the professor's class finalized in the stages after it", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'short-course-goal')->assertSuccessful();
+
+    $class = qaProfessorClass($professor, 'BSIT-2A');
+    expect(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'finalized', 'finalized'])
+        ->and(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA203', 'QA205']);
 });
 
 it("leaves out the end of the professor's class for a tester who tests only the student", function () {
@@ -425,6 +469,89 @@ it('adds the short course, its scores and its goal after the term, one change at
     expect((float) $course->termPlans()->where('term', 'prelim')->sole()->desired_final_grade)->toBe(80.0)
         // The sandbox's draft of the finals is still there to go back to.
         ->and(array_values(qaEnrolment($this->student, 'QA201')->termPlans()->where('term', 'finals')->sole()->draft_scores))->toBe(['20']);
+});
+
+it("adds QA206 after the term, with the student in it and Lab 1's official score", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'news-class')->assertSuccessful();
+
+    $class = qaEnrolment($this->student, 'QA206')->schoolClass;
+    expect(qaCodes($this->student))->toBe(['QA201', 'QA202', 'QA203', 'QA205', 'QA206'])
+        ->and($class->professor_id)->toBe($professor->id)
+        ->and($class->computationRule->rule_name)->toBe('Web Lab Rule')
+        ->and($class->join_code)->not->toBeNull()
+        ->and($class->grade_status)->toBe('entering')
+        ->and(qaOfficialScores($class, 'prelim'))->toBe(['Lab 1' => [50, 45]])
+        // QA203 keeps its own end.
+        ->and(qaProfessorClass($professor, 'BSIT-2A')->grade_status)->toBe('finalized');
+});
+
+it("finalizes QA206's Prelim and moves the Midterm target that follows the student's goal", function () {
+    qaProfessorTester($this);
+
+    qaReset('reyes', 'course-goal')->assertSuccessful();
+
+    $enrolment = qaEnrolment($this->student, 'QA206');
+    $class = $enrolment->schoolClass;
+    $plan = $enrolment->termPlans()->sole();
+    expect(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'entering', 'entering'])
+        ->and(qaOfficialScores($class, 'prelim'))->toBe(['Lab 1' => [50, 45], 'Prelim Exam' => [100, 70]])
+        ->and((float) $enrolment->course_goal)->toBe(85.0)
+        ->and($plan->term)->toBe('midterm')
+        ->and((float) $plan->sandbox_desired_final_grade)->toBe(86.5)
+        ->and($plan->follows_goal)->toBeTrue()
+        ->and($plan->goal_change['answer'])->toBe('followed')
+        ->and($class->gradeStatusChanges()->whereKey($plan->goal_change['changeId'])->sole()->to_status)->toBe('finalized');
+});
+
+it("finalizes QA206's Midterm and keeps the Finals target the student chose", function () {
+    qaProfessorTester($this);
+
+    qaReset('reyes', 'goal-answered')->assertSuccessful();
+
+    $enrolment = qaEnrolment($this->student, 'QA206');
+    $class = $enrolment->schoolClass;
+    $plan = $enrolment->termPlans()->where('term', 'finals')->sole();
+    expect(array_column($class->termGradeAnswers(), 'gradeStatus'))->toBe(['finalized', 'finalized', 'entering'])
+        ->and(qaOfficialScores($class, 'midterm'))->toBe(['Lab 2' => [50, 45], 'Midterm Exam' => [100, 85]])
+        ->and((float) $plan->sandbox_desired_final_grade)->toBe(85.0)
+        ->and($plan->follows_goal)->toBeFalse()
+        ->and($plan->goal_change['from'])->toBe(80)
+        ->and($plan->goal_change['answer'])->toBe('changed')
+        ->and($class->gradeStatusChanges()->whereKey($plan->goal_change['changeId'])->sole()->term)->toBe('midterm');
+});
+
+it("adds the rule from the file, then QA207 with the file's scores, then its attendance", function () {
+    $professor = qaProfessorTester($this);
+
+    qaReset('reyes', 'file-rule')->assertSuccessful();
+    $rule = $professor->computationRules()->where('rule_name', 'Skills Rule')->sole();
+    expect($rule->effective_multipliers)->toBe(['quizzes' => 0.2, 'lab-exercises' => 0.4, 'term-exam' => 0.4])
+        ->and($rule->settings['emptyTasks'])->toBe('zero')
+        ->and(qaCodes($this->student))->not->toContain('QA207');
+
+    qaReset('reyes', 'imported-scores')->assertSuccessful();
+    $class = qaEnrolment($this->student, 'QA207')->schoolClass;
+    expect($class->computationRule->rule_name)->toBe('Skills Rule')
+        ->and($class->attendance)->toBeNull()
+        ->and($class->sessions()->count())->toBe(0)
+        ->and(qaOfficialScores($class, 'prelim'))->toBe([
+            'Quiz 1' => [20, 17], 'Quiz 2' => [20, 18], 'Exercise 1' => [50, 44], 'Exercise 2' => [50, 47], 'Prelim Exam' => [60, 51],
+        ])
+        ->and(qaOfficialScores($class, 'midterm'))->toBe(['Quiz 3' => [20, 16], 'Exercise 3' => [50, 45], 'Midterm Exam' => [60, 48]]);
+
+    qaReset('reyes', 'imported-attendance')->assertSuccessful();
+    $class = qaEnrolment($this->student, 'QA207')->schoolClass;
+    $marks = $class->sessions()->with('marks')->orderBy('held_on')->get()
+        ->mapWithKeys(fn ($session) => [$session->held_on->toDateString() => [$session->term, $session->marks->sole()->status]]);
+    expect($class->attendance)->toBe(Checkpoints::ATTENDANCE)
+        ->and($marks->all())->toBe([
+            '2027-01-05' => ['prelim', 'absent'],
+            '2027-01-07' => ['prelim', 'present'],
+            '2027-01-12' => ['midterm', 'late'],
+            '2027-01-14' => ['midterm', 'present'],
+        ]);
 });
 
 it('builds the whole term for a tester who tests every role', function () {

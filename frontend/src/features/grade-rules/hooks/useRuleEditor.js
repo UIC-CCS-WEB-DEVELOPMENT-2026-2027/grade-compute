@@ -4,9 +4,11 @@
 // impact dialog for rules that subjects use, or for copies), save as new,
 // duplicate, discard, and the tag and school edits.
 //
-// rule: the rule from GET /api/rules, or null for a new rule. rules: every
+// rule: the rule from GET /api/rules, or null for a new rule. start: what a new
+// rule from a file starts from (startFromFile), or nothing. rules: every
 // rule the student can use (names must not repeat). enrolments: the
 // student's current subjects, for the tasks a change would stop counting.
+// onCreated(rule): where a new rule goes once it is saved, instead of its page.
 // A save sends the updatedAt the rule was loaded with; if someone changed it
 // since (409), the editor shows the newer rule instead.
 import { useEffect, useState } from "react";
@@ -56,15 +58,23 @@ function toEditorErrors(fieldErrors) {
     return errors;
 }
 
-export function useRuleEditor({ rule, rules, enrolments }) {
+export function useRuleEditor({ rule, rules, enrolments, start = null, onCreated }) {
     const rulesPath = useRulesPath();
     const navigate = useNavigate();
     const location = useLocation();
     const isNew = rule === null;
 
-    const [details, setDetails] = useState(() => detailsOf(rule));
-    const [tree, setTree] = useState(() => (rule ? ruleToTree(rule) : createDefaultTree()));
-    const [saved, setSaved] = useState(() => JSON.stringify({ details: detailsOf(rule), tree }));
+    const [details, setDetails] = useState(() => ({
+        ...detailsOf(rule),
+        ...(start && { settings: start.settings }),
+    }));
+    const [tree, setTree] = useState(
+        () => start?.tree ?? (rule ? ruleToTree(rule) : createDefaultTree()),
+    );
+    // A rule from a file is already something to save.
+    const [saved, setSaved] = useState(() =>
+        start ? "" : JSON.stringify({ details: detailsOf(rule), tree }),
+    );
     // The updatedAt the next save sends: the rule as this editor last loaded it.
     const [loadedAt, setLoadedAt] = useState(rule?.updatedAt ?? null);
     const [schoolInput, setSchoolInput] = useState("");
@@ -115,6 +125,10 @@ export function useRuleEditor({ rule, rules, enrolments }) {
         const result = await save.run(() => createRule(fields));
         if (!result.ok) {
             showFailure(result.error);
+            return;
+        }
+        if (onCreated) {
+            onCreated(result.data);
             return;
         }
         navigate(`${rulesPath}/${result.data.id}`, {

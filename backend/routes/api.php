@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\EmailCodeController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\Parent\StudentEnrolmentController;
+use App\Http\Controllers\Parent\WeeklyEmailController;
 use App\Http\Controllers\ParentLinkCodeController;
 use App\Http\Controllers\ParentLinkController;
 use App\Http\Controllers\PasswordController;
@@ -34,6 +36,7 @@ use App\Http\Controllers\ScoreQuestionFileController;
 use App\Http\Controllers\SemesterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TermPlanController;
+use App\Http\Controllers\UpdateController;
 use App\Http\Middleware\EnsureFromOwnSite;
 use App\Http\Middleware\EnsureQaTester;
 use App\Http\Middleware\EnsureSameAccount;
@@ -51,16 +54,26 @@ Route::middleware(EnsureFromOwnSite::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:forgot-password');
     Route::post('/reset-password', [PasswordResetController::class, 'save'])->middleware('throttle:reset-password');
+    // A parent's or guardian's answer, from the link they got by email (T-JM-128)
+    Route::middleware('throttle:parent-consent')->group(function () {
+        Route::post('/consent/check', [ConsentController::class, 'check']);
+        Route::post('/consent/agree', [ConsentController::class, 'agreeAsParent'])->name('consent.agree');
+        Route::post('/consent/refuse', [ConsentController::class, 'refuseAsParent']);
+    });
+    // "Stop these emails", from a parent's weekly email (§5.7, T-JM-196)
+    Route::post('/parent-emails/stop', [WeeklyEmailController::class, 'stop'])->middleware('throttle:stop-emails');
 });
 
 Route::get('/register/options', [VerificationController::class, 'options']);
 
 // Signed in, as the account the tab shows (EnsureSameAccount) and with a usable
 // account (spec/api.md §2). An account that must change its password can only reach
-// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names.
+// the routes EnsureAccountIsUsable::ALWAYS_ALLOWED names, and one without consent
+// those of WITHOUT_CONSENT.
 Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/user', [AuthController::class, 'show'])->name('user.show');
+    Route::post('/user/consent', [ConsentController::class, 'store'])->name('user.consent');
     Route::post('/user/verification', [VerificationController::class, 'store'])
         ->middleware(['role:professor', 'confirmed', 'throttle:professor-code']);
     Route::post('/user/email-code', [EmailCodeController::class, 'send'])
@@ -80,9 +93,9 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     Route::get('/sessions', [SessionController::class, 'index']);
     Route::delete('/sessions', [SessionController::class, 'destroyOthers']);
     Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
-    Route::get('/user/export', [AccountController::class, 'export']);
+    Route::get('/user/export', [AccountController::class, 'export'])->name('user.export');
     Route::delete('/user', [AccountController::class, 'destroy'])
-        ->middleware(['role:student,parent', 'throttle:password']);
+        ->name('user.destroy')->middleware(['role:student,parent', 'throttle:password']);
 
     // Settings: guardian details and the student's side of parent links (§5.2, §5.7)
     Route::middleware('role:student')->group(function () {
@@ -93,6 +106,7 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::post('/parent-link-codes', [ParentLinkCodeController::class, 'store'])->middleware('confirmed');
         Route::post('/parent-links/{parentLink}/allow', [ParentLinkController::class, 'allow'])
             ->middleware('confirmed')->whereNumber('parentLink');
+        Route::patch('/parent-links/{parentLink}', [ParentLinkController::class, 'update'])->whereNumber('parentLink');
         Route::post('/parent-links/{parentLink}/decline', [ParentLinkController::class, 'decline'])->whereNumber('parentLink');
     });
     Route::post('/parent-links', [ParentLinkController::class, 'store'])
@@ -117,6 +131,10 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
         Route::get('/classes/join/{code}', [JoinController::class, 'preview'])->middleware(['confirmed', 'throttle:join']);
         Route::post('/enrolments/join', [JoinController::class, 'join'])->middleware(['confirmed', 'throttle:join-class']);
 
+        // Recent Updates and the bell (§5.3)
+        Route::get('/updates', [UpdateController::class, 'index']);
+        Route::post('/updates/seen', [UpdateController::class, 'seen']);
+
         // The invitations a student got from professors (§5.3)
         Route::middleware('confirmed')->group(function () {
             Route::get('/invitations', [InvitationController::class, 'index']);
@@ -127,7 +145,9 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
 
         // Tasks, scores, targets and the sandbox (§5.4)
         Route::patch('/enrolments/{enrolment}', [EnrolmentController::class, 'update'])->whereNumber('enrolment');
+        Route::patch('/enrolments/{enrolment}/rule', [EnrolmentController::class, 'changeRule'])->whereNumber('enrolment');
         Route::post('/enrolments/{enrolment}/tasks', [CustomTaskController::class, 'store'])->whereNumber('enrolment');
+        Route::post('/enrolments/{enrolment}/hidden-tasks', [EnrolmentController::class, 'placeHiddenTasks'])->whereNumber('enrolment');
         Route::get('/enrolments/{enrolment}/score-changes', [ScoreChangeController::class, 'index'])->whereNumber('enrolment');
         Route::get('/enrolments/{enrolment}/attendance', [AttendanceController::class, 'mine'])->whereNumber('enrolment');
         Route::put('/enrolments/{enrolment}/scores/{task}', [ScoreController::class, 'update'])->whereNumber(['enrolment', 'task']);
@@ -157,9 +177,9 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     // A class's final grades (§5.10): the moves themselves work on a finalized class
     Route::middleware('role:professor')->prefix('classes/{class}/grades')->whereNumber('class')->group(function () {
         Route::get('/', [GradeStatusController::class, 'show']);
-        Route::post('/release', [GradeStatusController::class, 'release']);
-        Route::post('/finalize', [GradeStatusController::class, 'finalize']);
-        Route::post('/reopen', [GradeStatusController::class, 'reopen']);
+        Route::post('/{term}/release', [GradeStatusController::class, 'release'])->whereIn('term', Task::TERMS);
+        Route::post('/{term}/finalize', [GradeStatusController::class, 'finalize'])->whereIn('term', Task::TERMS);
+        Route::post('/{term}/reopen', [GradeStatusController::class, 'reopen'])->whereIn('term', Task::TERMS);
     });
 
     // The questions a class's students sent (§5.10). GradeStatus refuses an answer once finalized
@@ -170,7 +190,8 @@ Route::middleware(['auth:sanctum', EnsureSameAccount::class, 'account'])->group(
     });
 
     // Professors' classes, join codes, rosters, tasks and official scores (§5.6).
-    // Every write is refused once the class's grades are finalized (grades.open).
+    // Every write is refused once the class's grades are finalized (grades.open),
+    // and a change to a finalized term's tasks and sessions too.
     Route::middleware(['role:professor', 'grades.open'])->group(function () {
         Route::get('/classes', [ClassController::class, 'index']);
         Route::post('/classes', [ClassController::class, 'store'])->middleware('confirmed');

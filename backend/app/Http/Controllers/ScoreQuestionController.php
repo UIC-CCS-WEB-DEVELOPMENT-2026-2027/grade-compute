@@ -8,7 +8,6 @@ use App\Models\Enrolment;
 use App\Models\ScoreQuestionFile;
 use App\Models\Task;
 use App\Support\EvidenceFile;
-use App\Support\GradeStatus;
 use App\Support\StudentEdits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -43,7 +42,7 @@ class ScoreQuestionController extends Controller
     {
         $question = DB::transaction(function () use ($request, $enrolment, $task) {
             $request->user()->hold();
-            GradeStatus::ensureOpen($enrolment->schoolClass, StudentEdits::FINALIZED);
+            StudentEdits::ensureNotFinalized($enrolment, $task->term);
             $hasOpenQuestion = $enrolment->scoreQuestions()
                 ->where('task_id', $task->id)->whereNull('replied_at')->exists();
             abort_if($hasOpenQuestion, 409, self::ALREADY_ASKED);

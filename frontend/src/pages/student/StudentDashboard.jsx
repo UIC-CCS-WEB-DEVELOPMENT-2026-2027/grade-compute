@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { EmptyState } from "@/components/EmptyState";
 import { LoadError } from "@/components/LoadError";
 import { ServerStartingNotice } from "@/components/ServerStartingNotice";
 import { PageShell } from "@/components/layout/PageShell";
@@ -7,7 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
+import { NextStep } from "@/features/subjects/components/NextStep";
+import { ParentRequestNotices } from "@/features/subjects/components/ParentRequestNotices";
 import { AllSubjectsHistory } from "@/features/history/components/AllSubjectsHistory";
+import { RecentUpdates } from "@/features/updates/components/RecentUpdates";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolments } from "@/services/enrolments";
@@ -27,8 +29,10 @@ export function StudentDashboard() {
     const enrolments = enrolmentsRead.data;
     const semester = semesterRead.data;
     const subjects = enrolments && getEnrolledSubjects(enrolments);
-    // Raised by the empty grade history's "Add subject" to open the table's form.
+    // Raised by the next step's and the empty grade history's "Add subject" to
+    // open the table's form.
     const [addRequest, setAddRequest] = useState(0);
+    const requestAdd = () => setAddRequest((count) => count + 1);
 
     return (
         <PageShell>
@@ -65,6 +69,7 @@ export function StudentDashboard() {
             <ServerStartingNotice show={enrolmentsRead.isSlow} className="m-0 mb-4" />
 
             <ClassInvitations className="mb-8" />
+            <ParentRequestNotices className="mb-8" />
 
             {enrolmentsRead.error && !enrolments ? (
                 <LoadError
@@ -74,11 +79,18 @@ export function StudentDashboard() {
                 />
             ) : (
                 <>
+                    {/* --- YOUR NEXT STEP --- */}
+                    {enrolments && (
+                        <NextStep
+                            enrolments={enrolments}
+                            subjects={subjects}
+                            onAddSubject={requestAdd}
+                            className="mb-8"
+                        />
+                    )}
+
                     {/* --- GRADE HISTORY (all subjects, one term) --- */}
-                    <AllSubjectsHistory
-                        enrolments={enrolments}
-                        onAddSubject={() => setAddRequest((count) => count + 1)}
-                    />
+                    <AllSubjectsHistory enrolments={enrolments} onAddSubject={requestAdd} />
 
                     {/* --- ENROLLED SUBJECTS TABLE SECTION --- */}
                     <EnrolledSubjectsTable
@@ -95,19 +107,7 @@ export function StudentDashboard() {
                 </>
             )}
 
-            {/* --- RECENT UPDATES SECTION --- no feed yet (F2a); T-1 builds the real one. */}
-            <div className="mt-10">
-                <div className="mb-5">
-                    <h2 className="m-0 type-section-title text-foreground">Recent Updates</h2>
-                    <p className="mt-1.5 type-small text-muted-foreground">
-                        The latest from your professors.
-                    </p>
-                </div>
-                <EmptyState
-                    title="No updates yet"
-                    description="Your professors' posted grades will show here."
-                />
-            </div>
+            <RecentUpdates className="mt-10" />
         </PageShell>
     );
 }

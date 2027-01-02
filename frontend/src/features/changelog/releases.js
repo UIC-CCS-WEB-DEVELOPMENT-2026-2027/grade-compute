@@ -6,6 +6,111 @@
 // changes: the categories of Keep a Changelog that the version uses, in order.
 export const RELEASES = [
     {
+        version: "1.8.0",
+        date: "2027-01-02",
+        summary:
+            "Professors can bring in the class record they already keep in Excel or Google Sheets, and take it out again. Students can download their grades for a spreadsheet.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Make a rule from a file: choose your class record (.xlsx), and we fill in its criteria and weights, and tell you if it gives the same grades as your file.",
+                    "Import from a file, in the class record: bring in its tasks and scores. We show what we found and ask about everything that differs from your class, one at a time. Nothing changes until you save.",
+                    "If we can't read your file by ourselves, show us where the names, scores and grades are.",
+                    "If your file is graded in another way than your class, make a rule from it on the way.",
+                    "Attendance comes in with the same file, if your class takes it.",
+                    "Download as Excel: your class record as a file that works out the grades by itself. You can change it there and import it again.",
+                    "Students: download your scores and grades for Excel or Google Sheets, in Settings.",
+                    "Your files are read on your own device and are never uploaded.",
+                ],
+            ],
+            [
+                "Fixed",
+                [
+                    "A grade that falls exactly on a half always rounds up.",
+                    "Saving many scores for a large class at once is much faster.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "1.7.0",
+        date: "2027-01-01",
+        summary:
+            "See what's new in your classes from the bell on every screen, and let each term's target follow your goal for the course.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Recent Updates shows what happened in your classes in the last 14 days: new and changed scores, grades to check, final grades, and answers to your questions. Open one to go straight to it.",
+                    "The bell at the top has the same updates on every screen, with a dot when something is new.",
+                    "The menu beside your name opens Settings and Help, and logs you out.",
+                    "The Target Grade Sandbox saves your goal for the whole course. A term's target can follow it: when a term's grade becomes final, the target changes by itself and we tell you.",
+                    "If you typed a target yourself, we ask before we change it.",
+                ],
+            ],
+        ],
+    },
+    {
+        version: "1.6.0",
+        date: "2026-12-31",
+        summary:
+            "Each term is made final on its own, you can reset a forgotten password, and everyone agrees to a Privacy Notice.",
+        changes: [
+            [
+                "Added",
+                [
+                    "Each term (Prelim, Midterm and Finals, or your class's own) is released, finalized and reopened on its own, in any order. The final grade is the average of the terms, and is final once every term is.",
+                    "A Privacy Notice that everyone agrees to. For a student under 18, a parent or guardian agrees.",
+                    "Confirm your email with a 6-digit code. You can skip it, but joining classes, inviting students, making classes and linking a parent wait until you do.",
+                    "Forgot your password? Get a link by email to choose a new one.",
+                    "Students and parents see a professor's email, with \"Not verified\" until the professor enters the school's code.",
+                    "Students accept an invitation before they join a class, and can leave one without losing their records. Professors see who left and can let them join again.",
+                    "Share a parent link as a QR code, a link or a code. A parent's request shows at the top of your subjects.",
+                    "Parents can get one email a week about new scores, if the student agrees, and can stop it from the email.",
+                    "Parents see \"Grade so far\" until every term's grades are released, and the new scores on each student's card.",
+                    "The Dashboard shows your next step.",
+                    "The Target Grade Sandbox can plan a final grade for the whole course.",
+                    "Move a subject you added to another grade rule, and choose where its tasks count.",
+                    "Add a task together with its score, and add the next one right away.",
+                    "When you create a student account, see what the Standard and Simple views look like.",
+                    "In the class record: hide the toolbar, drag to fill, cut, find a student, and change column widths.",
+                ],
+            ],
+            [
+                "Changed",
+                [
+                    "Once a term is released, it counts your professor's scores only and its sandbox closes. A finalized term can't be changed.",
+                    "A term your class doesn't use no longer counts in the final grade.",
+                    "In a professor's class, two of the class's tasks in a term can't have the same name.",
+                    "Adding your first subject asks you to choose its grade rule.",
+                    "A subject opens on the last term that has a score.",
+                    "The class record stays fast with a large class, and looks plainer.",
+                    "A parent links with a code from the student or with the student's guardian details.",
+                ],
+            ],
+            [
+                "Removed",
+                [
+                    "Notification switches in Settings that did nothing.",
+                    "Linking a student by name and student number.",
+                ],
+            ],
+            [
+                "Fixed",
+                [
+                    "An official score can't be higher than its task's highest score. If yours is higher than a lowered one, it stays but doesn't count until you change it.",
+                    "Grade rules are checked before they're saved, and a rule that can't be read says what to do.",
+                    "A score typed just before you open the sandbox, or while a subject is loading, is no longer missed.",
+                    "In the class record: a typed score is no longer lost when you press another cell, the chosen cell shows its border, and a few crashes and keyboard problems are gone.",
+                    "Passwords that start or end with a space work.",
+                    "Your downloaded account data matches what you see on screen.",
+                    "Signing in, passwords and links are safer, and private information stays more private.",
+                ],
+            ],
+        ],
+    },
+    {
         version: "1.5.0",
         date: "2026-12-24",
         summary:

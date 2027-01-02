@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
     DEFAULT_RULE_SETTINGS,
+    cleanGrade,
     convertPercent,
     finishFinalGrade,
     finishTermGrade,
@@ -82,6 +83,36 @@ describe("finishTermGrade and finishFinalGrade", () => {
         expect(finishTermGrade(settings, 84.5)).toBe(85);
         expect(finishTermGrade(settings, 84.49)).toBe(84);
         expect(finishFinalGrade(settings, 79.5)).toBe(80);
+    });
+});
+
+// T-JM-222: what a computer holds can be a hair under the exact grade.
+describe("a grade the computer holds as slightly less", () => {
+    it("is cleaned to 9 decimals", () => {
+        expect(cleanGrade(83.49999999999999)).toBe(83.5);
+        expect(cleanGrade(74.99999999999999)).toBe(75);
+        expect(cleanGrade(83.15)).toBe(83.15);
+        expect(cleanGrade(200 / 3)).toBe(66.666666667);
+    });
+
+    it("rounds up, reaches its row of the conversion table, and passes", () => {
+        const whole = { ...DEFAULT_RULE_SETTINGS, rounding: "whole" };
+        expect(finishTermGrade(whole, 83.49999999999999)).toBe(84);
+        expect(finishFinalGrade(whole, 79.49999999999999)).toBe(80);
+        const table = { ...DEFAULT_RULE_SETTINGS, conversion: "table", conversionTable: TABLE };
+        expect(finishTermGrade(table, 69.99999999999999)).toBe(80);
+        for (const finish of [finishTermGrade, finishFinalGrade]) {
+            const grade = finish(DEFAULT_RULE_SETTINGS, 74.99999999999999);
+            expect(getGradeStatus(DEFAULT_RULE_SETTINGS, grade).key).toBe("passing");
+        }
+    });
+
+    it("doesn't lift a grade that is really under the line", () => {
+        const whole = { ...DEFAULT_RULE_SETTINGS, rounding: "whole" };
+        expect(finishTermGrade(whole, 83.4999)).toBe(83);
+        expect(
+            getGradeStatus(DEFAULT_RULE_SETTINGS, finishTermGrade(DEFAULT_RULE_SETTINGS, 74.9999)),
+        ).toEqual({ key: "below", label: "Below passing" });
     });
 });
 

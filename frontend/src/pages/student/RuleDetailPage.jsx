@@ -1,12 +1,13 @@
 // View/edit page for one grade computation rule, and the "New rule" page.
 // Routes: /student/rules/new and /student/rules/:ruleId, and the same under
 // /professor/rules for a professor (T-JM-70).
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { XIcon } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
 import { PageShell } from "@/components/layout/PageShell";
 import { PillEditor } from "@/features/grade-rules/components/PillEditor";
+import { RuleFileNote } from "@/features/grade-rules/components/RuleFileNote";
 import { RuleFormula } from "@/features/grade-rules/components/RuleFormula";
 import { RulePieChart } from "@/features/grade-rules/components/RulePieChart";
 import { RuleHierarchyTable } from "@/features/grade-rules/components/RuleHierarchyTable";
@@ -42,6 +43,7 @@ import { useApiData } from "@/hooks/useApiData";
 import { useRuleEditor } from "@/features/grade-rules/hooks/useRuleEditor";
 import { fetchEnrolments } from "@/services/enrolments";
 import { useRulesPath } from "@/features/grade-rules/hooks/useRulesPath";
+import { getHeldImport } from "@/features/professor/import/lib/pendingImport";
 import { fetchRules } from "@/services/rules";
 
 // The page's three sections (Details, Criteria, Breakdown) inside one card.
@@ -64,6 +66,7 @@ const BREAKDOWN_VIEWS = [
 // rule, so its state always starts from that rule.
 export function RuleDetailPage({ isNew = false }) {
     const { ruleId } = useParams();
+    const location = useLocation();
     const rulesRead = useApiData(["rules"], (signal) => fetchRules({ signal }));
     const rulesPath = useRulesPath();
     const isStudent = rulesPath === "/student/rules";
@@ -124,13 +127,18 @@ export function RuleDetailPage({ isNew = false }) {
             rule={rule}
             rules={rules}
             enrolments={enrolments}
+            start={isNew ? location.state?.start : null}
+            held={getHeldImport(location.state?.importId)}
         />
     );
 }
 
-function RuleDetail({ rule: loadedRule, rules, enrolments }) {
+// start: a new rule worked out from a class record file (startFromFile), or nothing.
+// held: the import it is made for (T-JM-226), which saving or leaving goes back to.
+function RuleDetail({ rule: loadedRule, rules, enrolments, start, held }) {
     const rulesPath = useRulesPath();
     const isProfessor = rulesPath === "/professor/rules";
+    const navigateTo = useNavigate();
     const {
         navigate,
         isNew,
@@ -170,7 +178,19 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
         handleTreeChange,
         setSetting,
         subjectCount,
-    } = useRuleEditor({ rule: loadedRule, rules, enrolments });
+    } = useRuleEditor({
+        rule: loadedRule,
+        rules,
+        enrolments,
+        start,
+        onCreated:
+            held &&
+            (({ id, ruleName }) =>
+                navigateTo(held.path, {
+                    replace: true,
+                    state: { importId: held.id, rule: { id, ruleName } },
+                })),
+    });
 
     // A rule a finalized class uses can only be duplicated (T-JM-120).
     const isLocked = canEdit && Boolean(rule?.isLocked);
@@ -181,7 +201,13 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
         <PageShell showFooter={false}>
             <div className="flex flex-col gap-7">
                 <div>
-                    <BackLink to={rulesPath}>All rules</BackLink>
+                    {held ? (
+                        <BackLink to={held.path} state={{ importId: held.id }}>
+                            Back to the import
+                        </BackLink>
+                    ) : (
+                        <BackLink to={rulesPath}>All rules</BackLink>
+                    )}
                 </div>
 
                 <header className="flex flex-wrap items-end justify-between gap-4">
@@ -191,7 +217,9 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                         </h1>
                         <p className="m-0 mt-1.5 type-body text-muted-foreground">
                             {isNew
-                                ? "Split the grade into criteria, then save the rule to use it for your subjects."
+                                ? held
+                                    ? `Check the rule, then create it to go on with your import into ${held.className}.`
+                                    : "Split the grade into criteria, then save the rule to use it for your subjects."
                                 : subjectCount === 0
                                   ? "Not used by any subject yet."
                                   : `Used by ${usage.classes.map((item) => item.subjectCode).join(", ")}.`}
@@ -229,6 +257,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                               : "Your professor's rule. Duplicate it to make your own version."}
                     </p>
                 )}
+                {start && <RuleFileNote lines={start.lines} isSure={start.isSure} />}
                 <ServerStartingNotice show={savingSlow} className="m-0 empty:hidden" />
                 {status && !hasEdits && (
                     <Alert
@@ -425,6 +454,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                                 tree={tree}
                                 onChange={handleTreeChange}
                                 structureLocked={false}
+                                shortened={start?.shortened}
                             />
                         ) : (
                             <RuleHierarchyTable tree={tree} />
@@ -454,6 +484,7 @@ function RuleDetail({ rule: loadedRule, rules, enrolments }) {
                             onChange={setSetting}
                             errors={errors}
                             disabled={saving}
+                            notInFile={start?.notInFile}
                         />
                     </section>
 

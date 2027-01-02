@@ -11,13 +11,13 @@ import {
     toTaskList,
 } from "./grades.js";
 import { formatGrade } from "./format.js";
-import { getClosedMessage, getGradeStage, showsExpected } from "./gradeStatus.js";
+import { canPlan, getClosedMessage, getGradeStage, showsExpected } from "./gradeStatus.js";
 import { taskLabel } from "./history.js";
 import { getGradeStatus, getRuleSettings } from "./ruleSettings.js";
 import { toNumber } from "./number.js";
 import { getSandboxPlan, requiredScore, withoutPlanSettings } from "./sandbox.js";
 import { countedOwnScore } from "./scores.js";
-import { getClassTermKeys } from "./terms.js";
+import { getClassTerms, getClassTermKeys } from "./terms.js";
 
 // A grade as Simple view writes it: "72.4%".
 export function showGrade(grade) {
@@ -34,11 +34,11 @@ function hasTeachersScore(enrolment, termKey) {
 
 // The grade to show, for a term or (without termKey) the final grade so far:
 // the teacher's, or with none the one with the student's own scores, but never
-// that once the final grades are released.
+// that once the term (or without termKey every term) is released.
 // Returns { grade, source: "teacher" | "mine" | null }.
 export function getShownGrade(enrolment, termKey = null) {
     const { rule } = enrolment;
-    const isEntering = showsExpected(enrolment);
+    const isEntering = showsExpected(enrolment, termKey);
     if (!isEntering || hasTeachersScore(enrolment, termKey)) {
         const official = termKey
             ? calculateOfficialGrade(enrolment, termKey, rule)
@@ -56,24 +56,32 @@ export function getShownGrade(enrolment, termKey = null) {
 
 // A term's grade with the student's own scores, for the small line beside the
 // teacher's grade: null when it reads the same, when it is the grade shown
-// already, or once the final grades are released.
+// already, or once the term is released.
 export function getMyOtherGrade(enrolment, termKey) {
     const { grade, source } = getShownGrade(enrolment, termKey);
-    if (source !== "teacher" || !showsExpected(enrolment)) return null;
+    if (source !== "teacher" || !showsExpected(enrolment, termKey)) return null;
     const mine = calculateUnofficialGrade(enrolment, termKey, enrolment.rule);
     return mine === null || showGrade(mine) === showGrade(grade) ? null : mine;
+}
+
+// Whether a term has a score of either kind.
+function hasScore(enrolment, termKey) {
+    return Object.values(enrolment.grades?.[termKey] ?? {})
+        .flatMap(toTaskList)
+        .some((task) => toNumber(task.officialScore) !== null || countedOwnScore(task) !== null);
 }
 
 // The term a subject opens on: the last one with a score of either kind, or
 // the first. terms: the class's (getClassTerms).
 export function getLatestTermKey(enrolment, terms) {
-    const hasScore = ({ key }) =>
-        Object.values(enrolment.grades?.[key] ?? {})
-            .flatMap(toTaskList)
-            .some(
-                (task) => toNumber(task.officialScore) !== null || countedOwnScore(task) !== null,
-            );
-    return (terms.findLast(hasScore) ?? terms[0]).key;
+    return (terms.findLast(({ key }) => hasScore(enrolment, key)) ?? terms[0]).key;
+}
+
+// The term the sandbox and My Goal open on: the same, among the terms whose
+// sandbox is open. With none open, the subject's own.
+export function getPlanTermKey(enrolment, terms) {
+    const open = terms.filter(({ key }) => canPlan(enrolment, key));
+    return getLatestTermKey(enrolment, open.length ? open : terms);
 }
 
 // The status of the grade shown: key "passing", "below" or "none", and the
@@ -92,24 +100,49 @@ function toStep(kind, enrolment = null) {
     };
 }
 
-// The one thing to do next on Home, the first that applies (F29). enrolments:
-// the current semester's.
-export function getNextStep(enrolments) {
+// How getNextStep reads a subject, as { grade, status }: by the grade Simple
+// view shows, or by its row in Standard's subjects table (getEnrolledSubjects),
+// whose status follows the expected grade, and the final one once released.
+function readShown(enrolment) {
+    return { grade: getShownGrade(enrolment).grade, status: getShownStatus(enrolment).key };
+}
+
+export function readTableRows(rows) {
+    const byId = new Map(rows.map((row) => [row.enrolmentId, row]));
+    return ({ id }) => {
+        const { stage, expectedGrade, officialGrade, status } = byId.get(id);
+        return { grade: stage === "entering" ? expectedGrade : officialGrade, status };
+    };
+}
+
+// The step to check a subject's grade, for the latest of its terms under review
+// (termLabel is null with one grading period), or null when none is.
+function toReviewStep(enrolment) {
+    const terms = getClassTerms(enrolment.class.gradingPeriods);
+    const term = terms.findLast(({ key }) => getGradeStage(enrolment, key) === "review");
+    if (!term) return null;
+    const termLabel = terms.length > 1 ? term.label : null;
+    return { ...toStep("checkGrade", enrolment), termKey: term.key, termLabel };
+}
+
+// The one thing to do next, the first that applies: on Simple view's Home (F29)
+// and Standard's Dashboard (F2). enrolments: the current semester's.
+export function getNextStep(enrolments, read = readShown) {
     if (enrolments.length === 0) return toStep("addSubject");
 
-    const review = enrolments.find((item) => getGradeStage(item) === "review");
-    if (review) return toStep("checkGrade", review);
+    const review = enrolments.map(toReviewStep).find(Boolean);
+    if (review) return review;
 
     const open = enrolments.filter((item) => getClosedMessage(item) === null);
     const [lowest] = open
-        .filter((item) => getShownStatus(item).key === "below")
-        .sort((a, b) => getShownGrade(a).grade - getShownGrade(b).grade);
+        .filter((item) => read(item).status === "below")
+        .sort((a, b) => read(a).grade - read(b).grade);
     if (lowest) return toStep("needsHelp", lowest);
 
     // Nothing can be typed in a closed subject, or in one whose rule can't be
     // read, so only another one asks.
     const scorable = open.find((item) => !item.ruleProblem);
-    if (scorable && enrolments.every((item) => getShownGrade(item).grade === null)) {
+    if (scorable && enrolments.every((item) => read(item).grade === null)) {
         return toStep("addScore", scorable);
     }
     return toStep(open.length === 0 ? "done" : "planGoal");

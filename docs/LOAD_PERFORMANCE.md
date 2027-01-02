@@ -282,3 +282,81 @@ the two columns, not these figures with §4's.
 Both pages are still over 2.5 s on a phone. What's left is the page's own code arriving in a chain
 (the entry script, then the page, then its shared chunks) before React can draw anything; the
 API (T-JM-6) will change what the pages load, so it's worth measuring again then.
+
+## 7. The class record in a large class (T-JM-200)
+
+**What is measured.** How long the page takes to show what a key did, in the class record of a class with
+60 students and 60 tasks in one term, with the processor slowed 4 times. `node
+scripts/class-record-speed.mjs` in `frontend/` measures it in about a minute. It builds the app, makes up
+the class itself (so it needs no API and saves nothing), and fails when half of the keys take longer than
+the target.
+
+**Results (2026-12-31, on a laptop with a 13th-generation Intel Core i5-1334U).** Half of the keys show
+within:
+
+| Key | Target | Before | After, over 5 runs |
+| --- | --- | --- | --- |
+| Arrow keys | 50 ms | 432 ms | 24 to 48 ms |
+| A digit | 50 ms | 424 ms | 16 to 40 ms |
+| Enter | 100 ms | not measured | 32 to 80 ms |
+
+The same code varies up to two times between runs, because the laptop slows its processor down as it warms
+up. Measure on a quiet computer that is plugged in, and twice before believing a slow result.
+
+"Before" is `main` at `579f818`. It could only be measured once: in the next two runs the page crashed or
+stopped answering while scores were typed. That hasn't happened with the new sheet, here or in the
+end-to-end test that types 100 scores 20 ms apart.
+
+**What made it slow, and what changed:**
+
+- Every cell was on the page: 8,479 cells for this class. Now only the ones in view and a few beyond them
+  are, about 490.
+- Each key drew every row again. Now a student's row is drawn again only when something it shows changes.
+- Each key also drew the toolbar and the dialogs again and worked out the Summary sheet, open or not. Now
+  they wait until something of theirs changes.
+- The footer counts every student, so it follows just after the typed score instead of holding it up.
+
+## 8. Saving a whole class at once (T-JM-223)
+
+**What is measured.** How long one save takes that fills a whole class: 48 tasks and 28 dates for every
+student. `node scripts/measure-record-save.mjs` in `frontend/` measures it in about a minute. It signs in
+as a professor of the seed data, adds its own tasks ("Speed test 1" and so on) and dates (in 1999), times
+the save, and deletes only what it added. Set `SITE`, `EMAIL` and `PASSWORD` in the terminal first. It runs
+only against this computer and the QA test site, never production. A 502 at the start means the site's API was
+asleep: open the site, wait until it answers, then run it again.
+
+**Results (2027-01-02, 40 students: 1,920 scores and 1,120 marks).**
+
+| Where | Before | After |
+| --- | --- | --- |
+| The QA test site | failed with a 500 after 30.3 s | 7.0 to 7.8 s (three runs, after PR #421 went live) |
+| This computer, with SQLite | 4.1 to 4.8 s | 1.0 s |
+
+Smaller saves on the QA test site, before: 200 scores took 3.0 s, 400 scores and 200 marks 8.6 s, and 960
+scores 9.8 s.
+
+**What made it slow, and what changed:**
+
+- Every score and every mark was its own query, or two: 1,841 for 640 scores and 560 marks. Each takes about 10 ms
+  from the host to its database, and the host stops a request after 30 seconds. Now first scores and marks
+  are written many rows at a time, in under 100 queries.
+- A change to a score that is already saved, and a score that is emptied, are still written one at a time,
+  because each also adds a line to the score's history.
+- The app itself stops waiting after 20 seconds (`API_TIMEOUT_MS`), so a save has to finish before that.
+
+## 9. Importing a class record file (T-JM-225)
+
+**What is measured.** How long a professor waits after choosing a file until **Check what was found** shows,
+in a class of 40, with a file of three terms and 1,434 scores. Target: 2 seconds with the processor slowed 4
+times. It was measured by hand in the development app with SQLite, so there is no script for it.
+
+**Results (2027-01-02, on the same laptop as §7).**
+
+| Step | As it is | Slowed 4 times |
+| --- | --- | --- |
+| File chosen, until it can be checked | 0.11 s | 0.5 to 0.7 s |
+| **Put in the class record**, until the scores show | not measured | 1.0 s |
+| **Save** | 0.9 s | not measured |
+
+**Why it stays quick:** the code that reads files is loaded only when a professor opens it, and an import is
+put together in one pass and added to the record once, not one score at a time.

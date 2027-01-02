@@ -1,7 +1,12 @@
 // Characterization tests for subjects.js: the student's enrolled subjects and
 // the rule the Add Subject form starts on, from the API's enrolments.
 import { describe, expect, it } from "vitest";
-import { makeApiEnrolments, makeApiRules, withGradeStatus } from "@/test/apiFixtures.js";
+import {
+    makeApiEnrolments,
+    makeApiRules,
+    makeTermsEnrolment,
+    withGradeStatus,
+} from "@/test/apiFixtures.js";
 import { makeTask } from "@/test/fixtures.js";
 import {
     getEnrolledSubjects,
@@ -132,5 +137,34 @@ describe("getInitialRuleId", () => {
         expect(getInitialRuleId([], makeApiRules())).toBeNull();
         expect(getInitialRuleId([], [])).toBeNull();
         expect(getInitialRuleId(undefined, undefined)).toBeNull();
+    });
+});
+
+describe("a class with a released term", () => {
+    // Passing at 87: the expected grade passes and the official one doesn't.
+    function rowFor(statuses) {
+        const enrolment = makeTermsEnrolment(statuses);
+        const rule = { ...enrolment.rule, settings: { passingGrade: 87 } };
+        return getEnrolledSubjects([{ ...enrolment, rule }])[0];
+    }
+
+    it("keeps the expected grade until every term is released", () => {
+        const row = rowFor();
+        expect(row.expectedGrade).toBeCloseTo(87.7333, 3);
+        expect(row.officialGrade).toBeCloseTo(86.5333, 3);
+        expect(row).toMatchObject({ stage: "entering", canPlan: true, status: "passing" });
+
+        const released = rowFor({
+            prelim: "finalized",
+            midterm: "under_review",
+            finals: "under_review",
+        });
+        expect(released.officialGrade).toBeCloseTo(86.5333, 3);
+        expect(released).toMatchObject({
+            expectedGrade: null,
+            stage: "review",
+            canPlan: false,
+            status: "below",
+        });
     });
 });

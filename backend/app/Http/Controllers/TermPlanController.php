@@ -13,13 +13,14 @@ use Illuminate\Http\JsonResponse;
  * targets and sandbox settings. Only the fields sent change, as the browser's
  * updateSandboxSettings does (frontend/src/lib/sandbox.js): a criterion's
  * `upcoming` and `expected` merge into what's saved, and a draft score sent as
- * null is removed.
+ * null is removed. A new sandbox target stops following the goal for the course
+ * unless followsGoal is sent with it (T-JM-214).
  */
 class TermPlanController extends Controller
 {
     public function update(UpdateTermPlanRequest $request, Enrolment $enrolment, string $term): JsonResponse
     {
-        $plan = StudentEdits::whileOpen($enrolment, fn () => self::save($request, $enrolment, $term));
+        $plan = StudentEdits::whileOpen($enrolment, fn () => self::save($request, $enrolment, $term), $term);
 
         return response()->json(['data' => self::plan($plan)]);
     }
@@ -29,11 +30,20 @@ class TermPlanController extends Controller
         $data = $request->validated();
         /** @var TermPlan $plan */
         $plan = $enrolment->termPlans()->firstOrNew(['term' => $term]);
+        if (self::cameTooLate($plan, $data['goalChange'] ?? null)) {
+            return $plan;
+        }
 
         foreach (['desiredFinalGrade' => 'desired_final_grade', 'sandboxDesiredFinalGrade' => 'sandbox_desired_final_grade'] as $field => $column) {
             if (array_key_exists($field, $data)) {
                 $plan->{$column} = $data[$field];
             }
+        }
+        if (array_key_exists('sandboxDesiredFinalGrade', $data) || array_key_exists('followsGoal', $data)) {
+            $plan->follows_goal = (bool) ($data['followsGoal'] ?? false);
+        }
+        if (array_key_exists('goalChange', $data)) {
+            $plan->goal_change = $data['goalChange'];
         }
         if (array_key_exists('criteria', $data)) {
             $criteria = $plan->criteria ?? [];
@@ -61,6 +71,22 @@ class TermPlanController extends Controller
     }
 
     /**
+     * Whether a final term would move a target that isn't what the browser read
+     * any more: the student typed one or changed the goal since, or another tab
+     * moved it first.
+     *
+     * @param  array<string, mixed>|null  $change
+     */
+    private static function cameTooLate(TermPlan $plan, ?array $change): bool
+    {
+        return $change !== null && $change['answer'] === 'followed' && (
+            ! $plan->follows_goal
+            || (float) $plan->sandbox_desired_final_grade !== (float) $change['from']
+            || ($plan->goal_change['changeId'] ?? null) === (int) $change['changeId']
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function plan(TermPlan $plan): array
@@ -69,6 +95,8 @@ class TermPlanController extends Controller
             'term' => $plan->term,
             'desiredFinalGrade' => $plan->desired_final_grade === null ? null : $plan->desired_final_grade + 0,
             'sandboxDesiredFinalGrade' => $plan->sandbox_desired_final_grade === null ? null : $plan->sandbox_desired_final_grade + 0,
+            'followsGoal' => (bool) $plan->follows_goal,
+            'goalChange' => $plan->goal_change,
             'criteria' => $plan->criteria,
             'draftScores' => $plan->draft_scores,
         ];

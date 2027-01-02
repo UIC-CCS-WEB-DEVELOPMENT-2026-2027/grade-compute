@@ -19,7 +19,8 @@ export const CELEBRATION_WORDS = {
     expected: "Your grade with your scores reached your goal!",
 };
 
-// Where the points between the two final grades come from (GapTable).
+// Where the points between a term's two grades, with my scores and the
+// teacher's, come from (GapTable).
 export const GAP_WORDS = {
     own: "Grade with my scores",
     differences: "Scores my teacher and I don't agree on",
@@ -29,7 +30,7 @@ export const GAP_WORDS = {
 };
 
 // Home's next step (getNextStep): what it says, and its one button.
-export function getNextStepText({ kind, enrolmentId, subjectName }) {
+export function getNextStepText({ kind, enrolmentId, subjectName, termKey, termLabel }) {
     const open = { button: `Open ${subjectName}`, to: `/student/subject/${enrolmentId}` };
     switch (kind) {
         case "addSubject":
@@ -39,7 +40,13 @@ export function getNextStepText({ kind, enrolmentId, subjectName }) {
                 to: "/student/subject?add=subject",
             };
         case "checkGrade":
-            return { title: `Check your grade in ${subjectName}.`, ...open };
+            // With one period the step names no term.
+            if (!termLabel) return { title: `Check your grade in ${subjectName}.`, ...open };
+            return {
+                title: `Check your ${termLabel} grade in ${subjectName}.`,
+                ...open,
+                to: `${open.to}?term=${termKey}`,
+            };
         case "needsHelp":
             return { title: `${subjectName} needs a little help.`, ...open };
         case "addScore":

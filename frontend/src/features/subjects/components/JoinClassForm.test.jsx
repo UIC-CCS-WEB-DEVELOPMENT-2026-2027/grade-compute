@@ -19,6 +19,7 @@ const PREVIEW = {
     semester: "first",
     academicYear: "2026-2027",
     ruleName: "Lecture rule",
+    gradingPeriods: "prelim-midterm-finals",
     tasks: [
         { id: 91, term: "prelim", title: "Quiz 1", criterionName: "Quizzes", maxScore: 20 },
         { id: 92, term: "prelim", title: "Seatwork", criterionName: "Quizzes", maxScore: 20 },
@@ -156,6 +157,104 @@ describe("JoinClassForm", () => {
                 { ownTaskId: 3, action: "remove", taskId: null },
             ],
         });
+    });
+
+    it.each([
+        ["three-terms", "prelim", "Term 1", "Prelim"],
+        ["three-terms", "finals", "Term 3", "Finals"],
+        ["whole-course", "prelim", "Whole course", "Prelim"],
+        ["whole-course", "midterm", "Midterm", "Midterm"],
+        ["prelim-midterm-finals", "midterm", "Midterm", "Midterm"],
+    ])(
+        "names terms as the class does, and the student's own as theirs (%s, %s)",
+        async (gradingPeriods, term, classTerm, ownTerm) => {
+            const inTerm = (task) => ({ ...task, term });
+            const own = { ...OWN, tasks: OWN.tasks.map(inTerm) };
+            renderForm({
+                "GET /classes/join/:code": () => ({
+                    data: {
+                        ...PREVIEW,
+                        gradingPeriods,
+                        tasks: PREVIEW.tasks.map(inTerm),
+                        ownSubjects: [own],
+                    },
+                }),
+            });
+
+            findClass();
+
+            const link = await screen.findByRole("region", { name: /^Link IT102 to/ });
+            expect(
+                within(link).getByText(`→ Prof. Maria Santos's Quiz 1 (${classTerm})`),
+            ).toBeTruthy();
+            expect(link.textContent).toContain(`Activity · 22/25 (${ownTerm})`);
+        },
+    );
+
+    it("asks where tasks in a term the class doesn't show go, before it links (T-JM-147)", async () => {
+        const own = {
+            ...OWN,
+            tasks: OWN.tasks.map((task) =>
+                task.title === "Quiz 1" ? task : { ...task, term: "midterm" },
+            ),
+        };
+        const { server, onJoined } = renderForm({
+            "GET /classes/join/:code": () => ({
+                data: { ...PREVIEW, gradingPeriods: "whole-course", ownSubjects: [own] },
+            }),
+            "POST /enrolments/join": () => ({ status: 201, data: { data: { id: 56 } } }),
+        });
+        const ask = (name) =>
+            within(
+                screen.getByRole("radiogroup", {
+                    name: new RegExp(
+                        `^${name}.*This class has one grading period. Where should this task go\\?$`,
+                    ),
+                }),
+            );
+        const join = () => fireEvent.click(screen.getByRole("button", { name: "Link and join" }));
+
+        findClass();
+        await screen.findByRole("region", { name: /^Link IT102 to/ });
+        screen
+            .getAllByRole("radio")
+            .forEach((radio) => expect(radio.getAttribute("aria-checked")).toBe("false"));
+
+        join();
+        expect(screen.getByText("Choose where each task goes first.")).toBeTruthy();
+        expect(document.activeElement).toBe(
+            ask("Activity").getByRole("radio", { name: /^Move it to Whole course/ }),
+        );
+        expect(server.callsTo("POST", "/enrolments/join")).toHaveLength(0);
+
+        fireEvent.click(ask("Activity").getByRole("radio", { name: /^It's the same as/ }));
+        const select = screen.getByLabelText("Your professor's task");
+        // Quiz 1 is merged, so one is left, and it is chosen.
+        expect(select.value).toBe("92");
+        expect(
+            screen.getByText(
+                "Your score (22) is more than this task's 20, so it won't carry over.",
+            ),
+        ).toBeTruthy();
+        fireEvent.click(ask("Activity").getByRole("radio", { name: /^Move it to Whole course/ }));
+        expect(
+            screen.getByText("It stays your own task, and your score moves with it."),
+        ).toBeTruthy();
+        join();
+        expect(document.activeElement.closest('[role="radiogroup"]').textContent).not.toContain(
+            "your score moves",
+        );
+
+        fireEvent.click(ask("Lab").getByRole("radio", { name: /^Remove it/ }));
+        expect(screen.queryByText("Choose where each task goes first.")).toBeNull();
+        join();
+
+        await vi.waitFor(() => expect(onJoined).toHaveBeenCalled());
+        expect(server.callsTo("POST", "/enrolments/join")[0].body.outcomes).toEqual([
+            { ownTaskId: 1, action: "pair", taskId: 91 },
+            { ownTaskId: 2, action: "move", taskId: null },
+            { ownTaskId: 3, action: "remove", taskId: null },
+        ]);
     });
 
     it("suggests a same-title subject, and joins without it when the student says no", async () => {

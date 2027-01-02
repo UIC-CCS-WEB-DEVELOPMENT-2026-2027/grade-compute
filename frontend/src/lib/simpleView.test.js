@@ -1,5 +1,7 @@
 // The grade, status and next step Simple view shows (F29).
 import { describe, expect, it } from "vitest";
+import { makeApiEnrolments, makeTermsEnrolment, withGradeStatus } from "@/test/apiFixtures.js";
+import { makeTask } from "@/test/fixtures.js";
 import { calculateUnofficialGrade } from "./grades.js";
 import {
     getGoalAnswer,
@@ -9,7 +11,10 @@ import {
     getNextStep,
     getShownGrade,
     getShownStatus,
+    readTableRows,
+    getPlanTermKey,
 } from "./simpleView.js";
+import { getEnrolledSubjects } from "./subjects.js";
 import { getClassTerms } from "./terms.js";
 
 const DESCRIPTORS = [
@@ -125,7 +130,11 @@ describe("getNextStep", () => {
 
     it("sends the student to check a grade under review, before one that needs help", () => {
         const waiting = review();
-        expect(getNextStep([below(), waiting])).toEqual(step("checkGrade", waiting));
+        expect(getNextStep([below(), waiting])).toEqual({
+            ...step("checkGrade", waiting),
+            termKey: "finals",
+            termLabel: "Finals",
+        });
     });
 
     it("picks the lowest grade below passing", () => {
@@ -338,5 +347,103 @@ describe("getGoalAnswer", () => {
             }
         }
         expect(checked).toBeGreaterThan(1);
+    });
+});
+
+// The Standard Dashboard's card reads the subjects table, so both agree (F2,
+// T-JM-190).
+describe("getNextStep for the subjects table", () => {
+    const nextStep = (enrolments) =>
+        getNextStep(enrolments, readTableRows(getEnrolledSubjects(enrolments)));
+
+    it("goes by the expected grade, not the teacher's alone", () => {
+        // The teacher's 72 is below passing; with the student's own it is 81.
+        const lifted = subject({ prelim: [official(72), mine(90)] });
+        expect(getNextStep([lifted]).kind).toBe("needsHelp");
+        expect(nextStep([lifted]).kind).toBe("planGoal");
+
+        const lowered = subject({ prelim: [official(80), mine(50)] });
+        expect(getNextStep([lowered]).kind).toBe("planGoal");
+        expect(nextStep([lowered])).toMatchObject({ kind: "needsHelp", enrolmentId: lowered.id });
+    });
+
+    it("picks the lowest expected grade", () => {
+        const teachersLowest = subject({ prelim: [official(60), mine(80)] });
+        const lowest = subject({ prelim: [official(70), mine(50)] });
+        expect(nextStep([teachersLowest, lowest]).enrolmentId).toBe(lowest.id);
+    });
+
+    it("keeps Simple view's order for the rest", () => {
+        const empty = () => subject();
+        const review = subject({ prelim: [official(60)], status: "under_review" });
+        const closed = subject({ prelim: [official(60)], status: "finalized", canEdit: false });
+        const first = empty();
+        expect(nextStep([]).kind).toBe("addSubject");
+        expect(nextStep([subject({ prelim: [mine(50)] }), review])).toMatchObject({
+            kind: "checkGrade",
+            enrolmentId: review.id,
+        });
+        expect(nextStep([first, empty()])).toMatchObject({
+            kind: "addScore",
+            enrolmentId: first.id,
+        });
+        expect(nextStep([closed]).kind).toBe("done");
+        // A final grade is a score, so another subject isn't the "first" one.
+        expect(nextStep([closed, empty()]).kind).toBe("planGoal");
+    });
+});
+
+describe("Simple view a term at a time", () => {
+    const record = makeTermsEnrolment();
+    const terms = getClassTerms();
+    const none = { Labs: [], Exam: [] };
+
+    it("shows the teacher's grade of a released term, without the student's own", () => {
+        expect(getShownGrade(record, "prelim").source).toBe("teacher");
+        expect(getShownGrade(record, "prelim").grade).toBeCloseTo(86.4);
+        expect(getMyOtherGrade(record, "prelim")).toBeNull();
+        expect(getMyOtherGrade(record, "finals")).toBeCloseTo(85.2);
+        const late = makeTermsEnrolment(undefined, {
+            prelim: { Labs: [makeTask("p1", 100, null, 90)], Exam: [] },
+        });
+        expect(getShownGrade(late, "prelim")).toEqual({ grade: null, source: null });
+    });
+
+    it("plans the last open term with a score", () => {
+        expect(getPlanTermKey(record, terms)).toBe("finals");
+        const nothingSince = makeTermsEnrolment(
+            { prelim: "finalized" },
+            { midterm: none, finals: none },
+        );
+        expect(getPlanTermKey(nothingSince, terms)).toBe("midterm");
+        const midtermScored = makeTermsEnrolment({ prelim: "finalized" }, { finals: none });
+        expect(getPlanTermKey(midtermScored, terms)).toBe("midterm");
+        expect(getPlanTermKey({ ...record, canEdit: false }, terms)).toBe("finals");
+        const closed = makeTermsEnrolment(
+            { prelim: "finalized", midterm: "finalized", finals: "finalized" },
+            { finals: none },
+        );
+        expect(getPlanTermKey(closed, terms)).toBe("midterm");
+    });
+
+    it("sends the student to the term under review", () => {
+        expect(getNextStep([record])).toEqual({
+            kind: "checkGrade",
+            enrolmentId: record.id,
+            subjectName: record.class.subjectName,
+            termKey: "midterm",
+            termLabel: "Midterm",
+        });
+    });
+
+    it("names the latest of several, and no term in a one-period class", () => {
+        const two = makeTermsEnrolment({ prelim: "under_review", midterm: "under_review" });
+        expect(getNextStep([two])).toMatchObject({ termKey: "midterm" });
+        const [enrolment] = makeApiEnrolments();
+        const whole = withGradeStatus(
+            { ...enrolment, class: { ...enrolment.class, gradingPeriods: "whole-course" } },
+            "under_review",
+        );
+        expect(getNextStep([whole])).toMatchObject({ termKey: "prelim", termLabel: null });
     });
 });

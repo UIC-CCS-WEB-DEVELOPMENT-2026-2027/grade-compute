@@ -16,7 +16,10 @@ use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\OfficialScores;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -452,6 +455,44 @@ describe('attendance in the same save (T-JM-87)', function () {
         expect(AttendanceMark::sole()->status)->toBe('late');
     });
 
+    it('answers 409 for a mark changed, cleared or added elsewhere, and saves nothing', function (?string $was, ?string $now, ?string $new) {
+        $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+        if ($now !== null) {
+            $session->marks()->create(['enrolment_id' => $this->enrolment->id, 'status' => $now]);
+        }
+        $mark = ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => $new, 'was' => $was];
+
+        saveRecord(['marks' => [$mark], 'tasks' => [newRecordTask('new-1')]])
+            ->assertConflict()
+            ->assertJsonPath('message', OfficialScores::CHANGED)
+            ->assertJsonPath('current', ['tasks' => [], 'scores' => [], 'marks' => [
+                ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id, 'status' => $now],
+            ]]);
+        expect(AttendanceMark::first()?->status)->toBe($now)->and(Task::count())->toBe(1);
+
+        // Saved again from what it is now.
+        saveRecord(['marks' => [[...$mark, 'was' => $now]]])->assertOk();
+        expect(AttendanceMark::first()?->status)->toBe($new);
+    })->with([
+        'changed' => ['present', 'late', 'absent'],
+        'changed, then cleared here' => ['present', 'late', null],
+        'cleared' => ['present', null, 'absent'],
+        'added' => [null, 'late', 'absent'],
+    ]);
+
+    it('takes a mark that is already what was typed, and one sent without what it was', function () {
+        $session = $this->class->sessions()->create(['held_on' => '2026-08-18', 'term' => 'prelim']);
+        $session->marks()->create(['enrolment_id' => $this->enrolment->id, 'status' => 'late']);
+        $mark = ['sessionId' => $session->id, 'enrolmentId' => $this->enrolment->id];
+
+        saveRecord(['marks' => [[...$mark, 'status' => 'late', 'was' => 'present']]])->assertOk();
+        expect(AttendanceMark::sole()->status)->toBe('late');
+        saveRecord(['marks' => [[...$mark, 'status' => 'absent']]])->assertOk();
+        expect(AttendanceMark::sole()->status)->toBe('absent');
+        saveRecord(['marks' => [[...$mark, 'status' => 'late', 'was' => 'tardy']]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['marks.0.was' => 'Choose present, late or absent.']);
+    });
+
     it('saves tasks, scores, sessions and marks together, or none of them', function () {
         saveRecord([
             'tasks' => [newRecordTask('new-1')],
@@ -515,5 +556,139 @@ describe('attendance in the same save (T-JM-87)', function () {
         saveRecord(['sessions' => [['key' => 's-1', 'term' => 'prelim', 'heldOn' => '2026-08-18']]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['sessions' => 'Turn attendance on in Class settings first.']);
+    });
+});
+
+// T-JM-223: on the hosted database each query is a network trip, so a whole class
+// (an imported file) is written many rows at a time.
+describe('a whole class in one save (T-JM-223)', function () {
+    beforeEach(function () {
+        $this->class->update(['attendance' => ['present' => 0, 'late' => 0.5, 'absent' => 1, 'limit' => null]]);
+        $this->enrolments = Enrolment::factory()->count(39)->create(['school_class_id' => $this->class->id])
+            ->push($this->enrolment);
+        $tasks = collect(range(1, 16))->map(fn ($n) => newRecordTask("new-$n", ['title' => 'Quiz '.$n, 'maxScore' => 20]));
+        $sessions = collect(range(1, 14))->map(fn ($n) => ['key' => "s-$n", 'term' => 'prelim', 'heldOn' => sprintf('2026-08-%02d', $n)]);
+        $this->save = [
+            'tasks' => $tasks->all(),
+            'scores' => $tasks->flatMap(fn ($task, $column) => $this->enrolments->map(fn ($enrolment, $row) => [
+                'taskId' => $task['key'], 'enrolmentId' => $enrolment->id, 'officialScore' => (string) (($column + $row) % 21), 'updatedAt' => null,
+            ]))->all(),
+            'sessions' => $sessions->all(),
+            'marks' => $sessions->flatMap(fn ($session, $column) => $this->enrolments->map(fn ($enrolment, $row) => [
+                'sessionId' => $session['key'], 'enrolmentId' => $enrolment->id,
+                'status' => AttendanceMark::STATUSES[($column + $row) % 3], 'was' => null,
+            ]))->all(),
+        ];
+    });
+
+    it('takes at most 100 queries, and answers every score and mark as they were sent', function () {
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries) {
+            $queries++;
+        });
+        $answer = saveRecord($this->save)->assertOk()->json('data');
+
+        expect($queries)->toBeLessThanOrEqual(100)
+            ->and(Score::count())->toBe(640)
+            ->and(AttendanceMark::count())->toBe(560);
+        $ids = collect($answer['tasks'])->pluck('id', 'key');
+        foreach ($this->save['scores'] as $index => $sent) {
+            expect($answer['scores'][$index])->toBe([
+                'taskId' => $ids[$sent['taskId']], 'enrolmentId' => $sent['enrolmentId'],
+                'officialScore' => (int) $sent['officialScore'], 'updatedAt' => now()->startOfSecond()->toJSON(),
+            ]);
+        }
+        $stored = Score::all();
+        expect($stored->every(fn (Score $score) => $score->official_scored_by === $this->professor->id
+            && $score->official_scored_at->equalTo(now()->startOfSecond())
+            && $score->created_at->equalTo(now()->startOfSecond())
+            && $score->updated_at->equalTo(now()->startOfSecond())))->toBeTrue();
+        $sessionIds = collect($answer['sessions'])->pluck('id', 'key');
+        foreach ($this->save['marks'] as $index => $sent) {
+            expect($answer['marks'][$index])->toBe([
+                'sessionId' => $sessionIds[$sent['sessionId']], 'enrolmentId' => $sent['enrolmentId'], 'status' => $sent['status'],
+            ]);
+        }
+
+        // Loaded again, nothing differs from what the save answered.
+        $roster = $this->getJson('/api/classes/'.$this->class->id.'/students')->assertOk()->json('data');
+        $loaded = collect($roster)->flatMap(fn ($entry) => collect($entry['grades']['prelim']['labs'])
+            ->mapWithKeys(fn ($task) => [$task['id'].':'.$entry['id'] => [$task['officialScore'], $task['scoreUpdatedAt']]]));
+        foreach ($answer['scores'] as $cell) {
+            expect($loaded[$cell['taskId'].':'.$cell['enrolmentId']])->toBe([$cell['officialScore'], $cell['updatedAt']]);
+        }
+    });
+
+    it('numbers the new tasks on from the last one of each criterion and term', function () {
+        $tasks = [
+            newRecordTask('a', ['title' => 'A']), newRecordTask('b', ['title' => 'B', 'criterionKey' => 'exam']),
+            newRecordTask('c', ['title' => 'C']), newRecordTask('d', ['title' => 'D', 'term' => 'midterm']),
+        ];
+        saveRecord(['tasks' => $tasks])->assertOk();
+        expect(Task::whereIn('title', ['A', 'B', 'C', 'D'])->orderBy('title')->pluck('sequence_number')->all())->toBe([2, 1, 3, 1]);
+    });
+
+    it('keeps the student’s own score and its time when the official one joins it', function () {
+        $this->travel(-2)->days();
+        $own = Score::factory()->create([
+            'task_id' => $this->lab->id, 'enrolment_id' => $this->enrolment->id,
+            'student_reported_score' => 41, 'student_scored_at' => now(),
+        ]);
+        $this->travelBack();
+
+        saveRecord(['scores' => [recordCell($this->lab->id, '45')]])->assertOk();
+        $own = [$own->id, $own->created_at->toJSON(), $own->student_scored_at->toJSON()];
+        $score = Score::sole();
+        expect([$score->id, $score->created_at->toJSON(), $score->student_scored_at->toJSON()])->toBe($own)
+            ->and([$score->student_reported_score, $score->official_score])->toBe([41, 45])
+            ->and(ScoreChange::count())->toBe(0);
+    });
+
+    it('records only the changes to saved scores, in the same save as first ones', function () {
+        saveRecord(['scores' => [recordCell($this->lab->id, '30')]])->assertOk();
+        $others = $this->enrolments->take(3);
+        $answer = saveRecord(['reason' => 'Checked again', 'scores' => [
+            recordCell($this->lab->id, '10', $others[0]), recordCell($this->lab->id, '35'),
+            recordCell($this->lab->id, '11', $others[1]), recordCell($this->lab->id, '', $others[2]),
+        ]])->assertOk()->json('data.scores');
+
+        expect(array_column($answer, 'officialScore'))->toBe([10, 35, 11, null])
+            ->and(array_column($answer, 'enrolmentId'))->toBe([$others[0]->id, $this->enrolment->id, $others[1]->id, $others[2]->id])
+            ->and($answer[3]['updatedAt'])->toBeNull()
+            ->and(ScoreChange::sole()->only(['old_score', 'new_score', 'reason']))->toBe(['old_score' => 30, 'new_score' => 35, 'reason' => 'Checked again'])
+            ->and(Score::count())->toBe(3);
+    });
+
+    it('enters a score again after it was cleared, and answers when it last changed', function () {
+        saveRecord(['scores' => [recordCell($this->lab->id, '30')]])->assertOk();
+        $this->travel(1)->minutes();
+        saveRecord(['scores' => [recordCell($this->lab->id, '')]])->assertOk();
+        $this->travel(1)->minutes();
+        $cell = saveRecord(['scores' => [recordCell($this->lab->id, '33')]])->assertOk()->json('data.scores.0');
+
+        expect($cell['officialScore'])->toBe(33)
+            ->and($cell['updatedAt'])->toBe(now()->startOfSecond()->toJSON())
+            ->and(ScoreChange::count())->toBe(1);
+    });
+
+    it('changes and clears saved marks beside new ones', function () {
+        $session = ClassSession::create(['school_class_id' => $this->class->id, 'held_on' => '2026-07-01', 'term' => 'prelim']);
+        foreach ($this->enrolments->take(2) as $enrolment) {
+            AttendanceMark::create(['class_session_id' => $session->id, 'enrolment_id' => $enrolment->id, 'status' => 'late']);
+        }
+        $mark = fn (int $row, ?string $status) => ['sessionId' => $session->id, 'enrolmentId' => $this->enrolments[$row]->id, 'status' => $status];
+        saveRecord(['marks' => [$mark(0, 'absent'), $mark(1, null), $mark(2, 'present'), $mark(3, null)]])->assertOk();
+
+        expect(AttendanceMark::orderBy('enrolment_id')->pluck('status', 'enrolment_id')->all())
+            ->toBe([$this->enrolments[0]->id => 'absent', $this->enrolments[2]->id => 'present']);
+    });
+
+    it('writes nothing when the save stops halfway', function () {
+        DB::listen(function (QueryExecuted $query) {
+            throw_if(str_contains($query->sql, 'into "attendance_marks"'), RuntimeException::class, 'stopped');
+        });
+        saveRecord($this->save)->assertServerError();
+
+        expect([Score::count(), AttendanceMark::count(), ClassSession::count(), Task::where('title', 'like', 'Quiz%')->count()])->toBe([0, 0, 0, 0]);
     });
 });

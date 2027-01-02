@@ -34,7 +34,7 @@ class JoinClassRequest extends FormRequest
             'linkEnrolmentId' => ['sometimes', 'nullable', 'integer'],
             'outcomes' => [$this->filled('linkEnrolmentId') ? 'present' : 'exclude', 'array', 'max:500'],
             'outcomes.*.ownTaskId' => ['required', 'integer:strict'],
-            'outcomes.*.action' => ['required', 'in:pair,keep,remove'],
+            'outcomes.*.action' => ['required', 'in:pair,keep,move,remove'],
             'outcomes.*.taskId' => ['nullable', 'required_if:outcomes.*.action,pair', 'integer:strict'],
         ];
     }

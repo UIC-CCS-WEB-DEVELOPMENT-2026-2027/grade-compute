@@ -1,16 +1,17 @@
 // End-to-end tests (T-JM-23): the built app in a real browser against the
 // Laravel API. Run from frontend/ with `npx playwright test`.
 //
-// Locally it starts (or reuses) the API on port 8000 and serves the build on
-// port 5199, which backend/.env's SANCTUM_STATEFUL_DOMAINS lists. The tests
-// register their own students, and make the records the app can't make yet
-// (a professor's class, a proposed link, score changes, a parent's request)
-// with `php artisan tinker` (e2e/testData.js). Those are added to your local
-// database; the seed data is only read, never changed. In CI the API runs on a fresh SQLite database with its seed data
-// (.github/workflows/ci.yml).
+// Each run has an API and a database of its own (T-JM-98, e2e/ownApi.js): a SQLite
+// file made again with the seed data, and ports nothing else uses. Your own database
+// is never read or written, and an API that is already running isn't used. The tests
+// register their own students, make the records they start from with
+// `php artisan tinker` (e2e/testData.js), drive each role's flows through the app,
+// and only read the seed data.
 import { defineConfig, devices } from "@playwright/test";
+import { API_ENV, API_PORT, APP_PORT } from "./e2e/ownApi.js";
 
-const PORT = 5199;
+// For the artisan commands the tests run too, so they reach the same database.
+Object.assign(process.env, API_ENV);
 
 export default defineConfig({
     testDir: "e2e",
@@ -19,9 +20,13 @@ export default defineConfig({
     workers: 1,
     fullyParallel: false,
     retries: process.env.CI ? 1 : 0,
+    // Twice Playwright's own: the API that `artisan serve` runs is slow on a
+    // developer's computer, where the longest flows come close to its 30 seconds.
+    timeout: 60_000,
+    expect: { timeout: 10_000 },
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
     use: {
-        baseURL: `http://localhost:${PORT}`,
+        baseURL: `http://localhost:${APP_PORT}`,
         locale: "en-US",
         timezoneId: "Asia/Manila",
         trace: "retain-on-failure",
@@ -37,16 +42,15 @@ export default defineConfig({
     ],
     webServer: [
         {
-            command: "php artisan serve --port=8000",
-            cwd: "../backend",
-            url: "http://127.0.0.1:8000/up",
-            reuseExistingServer: !process.env.CI,
-            timeout: 60_000,
+            command: "node e2e/startApi.js",
+            url: `http://127.0.0.1:${API_PORT}/up`,
+            reuseExistingServer: false,
+            timeout: 120_000,
         },
         {
-            command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-            url: `http://localhost:${PORT}`,
-            reuseExistingServer: !process.env.CI,
+            command: "npm run build && node e2e/startApp.js",
+            url: `http://localhost:${APP_PORT}`,
+            reuseExistingServer: false,
             timeout: 120_000,
         },
     ],

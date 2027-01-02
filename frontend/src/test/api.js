@@ -14,8 +14,9 @@
 // return NETWORK_ERROR (no answer). A route that isn't listed answers 404.
 // Unless they're listed, the CSRF cookie answers, GET /user is the
 // seed student signed in (TEST_STUDENT), GET /profile is their profile,
+// the site has no professor code and can't send emails,
 // POST /logout signs out, nobody has asked about a score, and there are no
-// invitations and no former students.
+// updates, no invitations and no former students.
 import axios from "axios";
 import { api } from "@/services/api";
 
@@ -30,6 +31,8 @@ export const TEST_STUDENT = {
     role: "student",
     status: "active",
     mustChangePassword: false,
+    consent: "given",
+    isMinor: false,
     hasPhoto: false,
 };
 
@@ -53,8 +56,10 @@ const DEFAULT_ROUTES = {
     "GET /sanctum/csrf-cookie": () => ({ status: 204 }),
     "GET /user": () => ({ data: TEST_STUDENT }),
     "GET /profile": () => ({ data: TEST_PROFILE }),
+    "GET /register/options": () => ({ data: { professorCode: false, emailCode: false } }),
     "POST /logout": () => ({ status: 204 }),
     "GET /invitations": () => ({ data: [] }),
+    "GET /updates": () => ({ data: { updates: [], unseen: 0 } }),
     "GET /classes/:id/invitations": () => ({ data: [] }),
     "GET /classes/:id/former-students": () => ({ data: { students: [], deletedAccounts: [] } }),
     "GET /enrolments/:id/questions": () => ({ data: [] }),

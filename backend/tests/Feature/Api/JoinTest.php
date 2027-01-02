@@ -122,6 +122,7 @@ describe('GET /api/classes/join/{code}', function () {
             ->assertJsonPath('data.subjectCode', 'IT101')
             ->assertJsonPath('data.professorName', 'Prof. Maria Santos')
             ->assertJsonPath('data.ruleName', 'Standard IT Rule')
+            ->assertJsonPath('data.gradingPeriods', 'prelim-midterm-finals')
             ->assertJsonPath('data.tasks', [[
                 'id' => $this->classTask->id, 'term' => 'prelim', 'title' => 'AT 1',
                 'criterionName' => 'AT', 'maxScore' => 20,
@@ -151,16 +152,23 @@ describe('GET /api/classes/join/{code}', function () {
             ]]);
     });
 
-    it("says a task in a term the class doesn't show won't count if it's kept (T-JM-164)", function () {
+    it('says which grading periods the class has (T-JM-149)', function (string $periods) {
+        $this->class->update(['grading_periods' => $periods]);
+
+        $this->actingAs($this->student)->getJson('/api/classes/join/ABCD2345')
+            ->assertOk()
+            ->assertJsonPath('data.gradingPeriods', $periods);
+    })->with(['three-terms', 'whole-course']);
+
+    it('says whether a task counts in the class, also one it would move to its one period (T-JM-147)', function (string $periods) {
         $own = ownSubject($this->student, $this->subject);
         Task::where('enrolment_id', $own->id)->update(['term' => 'midterm']);
-        $counts = fn () => $this->actingAs($this->student)->getJson('/api/classes/join/ABCD2345')->assertOk()
-            ->json('data.ownSubjects.0.tasks.*.countsIfKept');
-        expect($counts())->toBe([true, false]);
+        $this->class->update(['grading_periods' => $periods]);
 
-        $this->class->update(['grading_periods' => 'whole-course']);
-        expect($counts())->toBe([false, false]);
-    });
+        $this->actingAs($this->student)->getJson('/api/classes/join/ABCD2345')
+            ->assertOk()
+            ->assertJsonPath('data.ownSubjects.0.tasks.*.countsIfKept', [true, false]);
+    })->with(['prelim-midterm-finals', 'whole-course']);
 
     it('suggests an own subject by code, then by title, and lists the others', function () {
         $other = ownSubject($this->student, Subject::factory()->create(['subject_code' => 'GE1', 'subject_name' => 'Ethics']));

@@ -7,12 +7,15 @@
 // says why), "signingOut" or "signOutFailed" (the user may still be signed in).
 // isSlow: no answer after 5 seconds. wasRefused: the account changed because the
 // API refused a save from this tab, so the user is told (T-JM-166).
+import { forgetLinkCode } from "@/lib/dom/keptLinkCode";
 import {
     SLOW_AFTER_MS,
     api,
     notifyDataChanged,
     onAccountChanged,
+    onConsentNeeded,
     onSessionExpired,
+    sendWithNewToken,
     setAccount,
 } from "@/services/api";
 import { forgetCache, ownCache } from "@/services/apiCache";
@@ -137,6 +140,7 @@ export async function signIn({ email, password }) {
 // POST /api/register: creates the account and signs it in. Returns the user.
 // displayPreferences: how the screens look ({ view: "simple" }), if chosen.
 // professorCode: the school's code, if a professor typed one (T-JM-171).
+// isMinor, parentEmail, privacyAccepted: consent (lib/consent's toConsentFields).
 export async function register({
     name,
     email,
@@ -145,6 +149,9 @@ export async function register({
     role,
     displayPreferences,
     professorCode,
+    isMinor,
+    parentEmail,
+    privacyAccepted,
 }) {
     const response = await api.post(
         "/register",
@@ -156,6 +163,9 @@ export async function register({
             role,
             displayPreferences,
             professorCode,
+            isMinor,
+            parentEmail,
+            privacyAccepted,
         },
         { skipSessionRedirect: true },
     );
@@ -230,6 +240,37 @@ export function updateUser(changes) {
     if (session.user) setSession({ ...session, user: { ...session.user, ...changes } });
 }
 
+// The user as the API returns them now, in place of what the screens knew.
+export function replaceUser(user) {
+    if (session.user?.id === user.id) setSession({ ...session, user });
+}
+
+// Whether the API answers nothing else until the account agrees to the Privacy
+// Notice (F31). An older API, during a deploy, says nothing about consent.
+export function isConsentMissing(user) {
+    return Boolean(user.consent) && user.consent !== "given";
+}
+
+let refreshing = null;
+
+// Asks again who is signed in, with the screen as it is: something changed
+// elsewhere, for example a parent agreed (F31). A failure changes nothing, but a
+// 401 signs out.
+export function refreshUser() {
+    const known = session.user;
+    refreshing ??= api
+        .get("/user")
+        .then(
+            // Not over what this tab saved meanwhile.
+            ({ data }) => session.user === known && replaceUser(data.data),
+            () => {},
+        )
+        .finally(() => {
+            refreshing = null;
+        });
+    return refreshing;
+}
+
 // POST /api/user/verification: a professor who types the school's professor code
 // is verified at once (T-JM-171).
 export async function verifyProfessor(professorCode) {
@@ -244,6 +285,8 @@ export async function verifyProfessor(professorCode) {
 // again to try again, or shows the other account that is signed in by now.
 export async function signOut() {
     stopLoading();
+    // The next person on this computer mustn't get the code of a student's link.
+    forgetLinkCode();
     setSession({ status: "signingOut", user: null, error: null, isSlow: false });
     // Something else may take over meanwhile (onAccountChanged).
     const isStill = () => session.status === "signingOut";
@@ -255,11 +298,7 @@ export async function signOut() {
             if (error.response?.status !== 401) throw error;
         });
     try {
-        // A 419 only says that the CSRF token expired: once more, with a new one.
-        await send().catch((error) => {
-            if (error.response?.status !== 419) throw error;
-            return send();
-        });
+        await sendWithNewToken(send);
         if (!isStill()) return false;
         setSession(SIGNED_OUT);
         return true;
@@ -279,6 +318,11 @@ export function dismissRefusal() {
 // A 401 or 419 from any other request: the session has ended, so the guard
 // (RequireStudent) sends the user to sign in and back.
 onSessionExpired(() => setSession(SIGNED_OUT));
+
+// Not when the screen says so already: asking again would change nothing.
+onConsentNeeded(() => {
+    if (session.user && !isConsentMissing(session.user)) refreshUser();
+});
 
 // The API refused a request because another account is signed in by now: this
 // tab shows that one.

@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Enrolment\ChangeRuleRequest;
 use App\Http\Requests\Enrolment\ListEnrolmentsRequest;
+use App\Http\Requests\Enrolment\PlaceHiddenTasksRequest;
 use App\Http\Requests\Enrolment\StoreEnrolmentRequest;
 use App\Http\Requests\Enrolment\UpdateTargetRequest;
 use App\Http\Resources\EnrolmentResource;
 use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Support\ClassMembership;
+use App\Support\HiddenTasks;
+use App\Support\RuleChange;
 use App\Support\RuleCopies;
 use App\Support\Semesters;
 use App\Support\StudentEdits;
@@ -85,11 +89,36 @@ class EnrolmentController extends Controller
     }
 
     /**
-     * PATCH /api/enrolments/{enrolment}: the record's target grade.
+     * PATCH /api/enrolments/{enrolment}: the record's target grade, the goal for
+     * the course, or both.
      */
     public function update(UpdateTargetRequest $request, Enrolment $enrolment): EnrolmentResource
     {
-        StudentEdits::whileOpen($enrolment, fn () => $enrolment->update(['desired_final_grade' => $request->validated('desiredFinalGrade')]));
+        $columns = ['desiredFinalGrade' => 'desired_final_grade', 'courseGoal' => 'course_goal'];
+        $changes = collect($request->validated())->mapWithKeys(fn ($value, $field) => [$columns[$field] => $value])->all();
+        StudentEdits::whileOpen($enrolment, fn () => $enrolment->update($changes));
+
+        return new EnrolmentResource($enrolment->loadRecord());
+    }
+
+    /**
+     * PATCH /api/enrolments/{enrolment}/rule, Change rule (F7): the student's own
+     * subject and its tasks move to another rule (RuleChange).
+     */
+    public function changeRule(ChangeRuleRequest $request, Enrolment $enrolment): EnrolmentResource
+    {
+        RuleChange::apply($enrolment, $request->user(), (int) $request->validated('computationRuleId'), $request->validated('moves'));
+
+        return new EnrolmentResource($enrolment->loadRecord());
+    }
+
+    /**
+     * POST /api/enrolments/{enrolment}/hidden-tasks (F7): where the student's own
+     * tasks in a term the class doesn't show go (HiddenTasks).
+     */
+    public function placeHiddenTasks(PlaceHiddenTasksRequest $request, Enrolment $enrolment): EnrolmentResource
+    {
+        HiddenTasks::place($enrolment, $request->validated('outcomes'));
 
         return new EnrolmentResource($enrolment->loadRecord());
     }

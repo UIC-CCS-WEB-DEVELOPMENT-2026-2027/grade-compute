@@ -26,7 +26,7 @@ class CustomTaskController extends Controller
             'description' => null,
             'max_score' => $data['maxScore'],
             'created_by' => $request->user()->id,
-        ]));
+        ]), $data['term']);
 
         return response()->json(['data' => EnrolmentResource::task($task, null)], 201);
     }

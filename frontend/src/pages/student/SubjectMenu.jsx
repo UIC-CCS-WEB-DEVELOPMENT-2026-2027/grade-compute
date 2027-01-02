@@ -7,6 +7,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClassInvitations } from "@/features/subjects/components/ClassInvitations";
 import { EnrolledSubjectsTable } from "@/features/subjects/components/EnrolledSubjectsTable";
+import { ParentRequestNotices } from "@/features/subjects/components/ParentRequestNotices";
 import { getEnrolledSubjects } from "@/lib/subjects";
 import { useApiData } from "@/hooks/useApiData";
 import { fetchEnrolments } from "@/services/enrolments";
@@ -106,6 +107,7 @@ export function SubjectMenu() {
             <ServerStartingNotice show={enrolmentsRead.isSlow} className="m-0 mb-4" />
 
             <ClassInvitations onJoined={(enrolment) => chooseSemester(enrolment.class)} />
+            <ParentRequestNotices className="mb-8" />
 
             {enrolmentsRead.error && !enrolments ? (
                 <LoadError

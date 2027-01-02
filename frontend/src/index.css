@@ -135,12 +135,11 @@
     --highlight-soft: #fff7d9;
     --highlight-strong: #e9c936;
     --success: #36754a;
-    /* The class record's sheet (spec/roles/professor.md §11, T-JM-96). Every
-       text pair on them is at least 4.5:1, the overlays included
-       (docs/archive/proposals/class-record-redesign.md §4). */
-    --record-band: #3c64a10a; /* every second student row: primary at 4%, over the cell's own tint */
-    --record-attendance: #ebf5ee; /* the attendance block's tint */
-    --record-muted-foreground: #526075; /* muted text on every sheet tint (4.74:1 at the least) */
+    /* The class record's sheet (spec/roles/professor.md §11, T-JM-200). Every
+       text pair on it is at least 4.5:1, the overlay included. */
+    --record-calm: #fafbfd; /* the computed columns: a fainter grey than the headings' */
+    --record-selected: #3c64a11a; /* over the cells of a selected block: primary at 10% */
+    --record-muted-foreground: #526075; /* muted text on every sheet tint */
 
     /* Backgrounds & Neutrals */
     --background: #f2f5f9; /* Light grayish-blue for the app background */
@@ -309,8 +308,7 @@
     --color-official: var(--official);
     --color-self-reported: var(--self-reported);
     --color-self-reported-foreground: var(--self-reported-foreground);
-    --color-record-band: var(--record-band);
-    --color-record-attendance: var(--record-attendance);
+    --color-record-calm: var(--record-calm);
     --color-record-muted-foreground: var(--record-muted-foreground);
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
@@ -345,11 +343,9 @@
     /* The bar on the left of the row being edited (sandbox criteria and
        draft rows), and of the current page in the sidebar. */
     --shadow-row-active: inset 3px 0 0 var(--primary);
-    /* Overlays on a class record cell, drawn over its own background: the
-       chosen cell's row and column (highlight-strong at 14%, like Excel's
-       Focus Cell), and a selected block (primary at 10%). */
-    --shadow-record-cross: inset 0 0 0 100vmax #e9c93624;
-    --shadow-record-selected: inset 0 0 0 100vmax #3c64a11a;
+    /* A selected block in the class record: --record-selected over each
+       cell's own background. */
+    --shadow-record-selected: inset 0 0 0 100vmax var(--record-selected);
 
     /* One size per control (docs/archive/TASKS.md 4.3): h-control, size-control,
        and the 44px touch size for phones and tablets (Phase 8). */
@@ -533,11 +529,27 @@
     }
 }
 
-/* A banded row of the class record's sheet: --record-band laid over the
-   cell's own background colour (white, computed or attendance), so the band
-   shows on every tint. */
-@utility record-band {
-    background-image: linear-gradient(var(--record-band), var(--record-band));
+/* The room of the class record's rows that aren't drawn, --record-gap of them
+   (T-JM-200). */
+@utility record-gap {
+    height: calc(var(--spacing-record-row) * var(--record-gap, 0));
+}
+
+/* How wide the names of a class record's term sheet are (T-JM-203): 144px on
+   phones and 208px from sm, or what the professor dragged them to, never over 60%
+   of the screen. What lies over the names is as wide less 4px on each side, and
+   what stays beside them starts 8px past them. */
+@utility record-names {
+    --record-names-start: calc(var(--spacing) * 36);
+    --record-names: max(
+        calc(var(--spacing) * 36),
+        min(var(--record-names-chosen, var(--record-names-start)), 60vw)
+    );
+    --record-names-inside: calc(var(--record-names) - var(--spacing) * 2);
+    --record-names-past: calc(var(--record-names) + var(--spacing) * 2);
+    @media (width >= 40rem) {
+        --record-names-start: calc(var(--spacing) * 52);
+    }
 }
 
 /* Text roles (AGENTS.md section 7, docs/archive/TASKS.md 4.2). Each role sets its

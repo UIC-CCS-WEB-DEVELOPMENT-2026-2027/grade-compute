@@ -97,6 +97,10 @@ Give each tester:
 - the test site's address, `https://grade-compute-qa-site.vercel.app`
 - their email for each role, `<lastname>.<role>@qa.test`, to register with (made-up details;
   any password they like)
+- for QA-77 to QA-82, the Excel files in
+  `https://github.com/UIC-CCS-WEB-DEVELOPMENT-2026-2027/grade-compute/tree/main/docs/qa/files`
+  (the tasks give this address too), and a computer with Excel or a Google account for Google
+  Sheets
 
 ## 6. Load the tasks (T-JM-51)
 

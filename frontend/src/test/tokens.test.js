@@ -22,8 +22,8 @@ function readColor(name) {
     return [...channels, alpha ? parseInt(alpha, 16) / 255 : 1];
 }
 
-// Colours listed from the top down, laid over each other: "record-band over
-// record-attendance". The lowest one is opaque.
+// Colours listed from the top down, laid over each other: "record-selected
+// over muted". The lowest one is opaque.
 function layColors(names) {
     return names
         .split(" over ")
@@ -63,10 +63,13 @@ const TEXT_PAIRS = [
     ["highlight-text", "highlight-soft"],
     ["warning-foreground", "warning"],
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`criteria-${n}-on`, `criteria-${n}`]),
+    // The class record's sheet: its cells, headings and computed columns, each
+    // also in a selected block, and the chosen cell's name and heading.
     ...pair(
         ["foreground", "record-muted-foreground"],
-        ["record-attendance", "record-band over record-attendance"],
+        ["card", "muted", "record-calm"].flatMap((name) => [name, `record-selected over ${name}`]),
     ),
+    ...pair(["foreground"], ["border", "record-selected over border"]),
 ];
 
 describe("design tokens", () => {
@@ -95,7 +98,8 @@ describe("design tokens", () => {
             destructive: "#a84d42",
             "color-criteria-3": "#5594e8",
             "color-criteria-3-on": "#202638",
-            "record-band": "#3c64a10a",
+            "record-calm": "#fafbfd",
+            "record-selected": "#3c64a11a",
         };
         expect(Object.fromEntries(Object.keys(expected).map((key) => [key, tokens[key]]))).toEqual(
             expected,

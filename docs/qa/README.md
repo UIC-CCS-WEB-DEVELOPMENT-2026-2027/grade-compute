@@ -11,6 +11,7 @@ account for every role they test.
 | [`TASKS.md`](TASKS.md) | The task list, `QA-1`, `QA-2`, … in the order of a real term (T-JM-46, T-JM-58) |
 | [`WRITING_TASKS.md`](WRITING_TASKS.md) | How to write a task: the template and the rules (T-JM-58) |
 | [`COVERAGE.md`](COVERAGE.md) | Every feature, workflow and control, and the tasks that use it (reviewer only) |
+| [`files/`](files/) | The three Excel files QA-77 to QA-82 use, with made-up students. Testers download them from GitHub; the tasks give the address |
 | `render.qa.yaml` (repository root) | The test site's API on Render |
 | `qa-site/` (repository root) | The test site's front end on Vercel |
 
@@ -45,7 +46,7 @@ change made by a task with other roles (marked "role" below) is part of the term
 who test all of that task's roles, and their professor's classes and rules are rebuilt with it: the others never got the task, so their checkpoints leave it
 out. A task names the last checkpoint before it, a role one included, so restoring it gives every
 tester the term as far as they got. Account settings that no later task
-depends on (the photo, the password, notifications, Easier reading) aren't part of any checkpoint
+depends on (the photo, the password, Easier reading) aren't part of any checkpoint
 and stay as they are. Neither is Simple view: each task that needs it says to turn it on first.
 
 The class-record tasks that need a full class (marked "needs qa:roster" in `COVERAGE.md`) use 40
@@ -90,11 +91,17 @@ The checkpoints, in order (`backend/app/Support/Qa/Checkpoints.php`):
 | `finals` | QA-45 | Both Final Exams |
 | `professor-finals` | QA-53 (role) | QA203 BSIT-2A's Finals tasks Lab 3 (50) and Final Exam (100), with the student's official 40 and 84, and their own 43 for Lab 3 |
 | `score-question` | QA-54 (role) | The student's question about Lab 3, with their 43 and a photo (a blank one), acknowledged by the professor |
-| `under-review` | QA-55 (role) | QA203 BSIT-2A's grades under review since yesterday, to be checked within a week |
-| `finalized` | QA-56 (role) | Lab 3 corrected from 40 to 43 with its reason, the question answered, the grades finalized |
+| `under-review` | QA-55 (role) | QA203 BSIT-2A's Prelim and Midterm finalized, and its Finals under review since yesterday, to be checked within a week |
+| `finalized` | QA-56 (role) | Lab 3 corrected from 40 to 43 with its reason, the question answered, the Finals finalized, so every term is |
 | `short-course` | QA-59 | QA205 Basic First Aid (Ms. Dina Flores, the template), BSIT-2A |
 | `short-course-work` | QA-60 | QA205's Worksheet 1, 15/20, and Practice 1, 9/10, in the Prelim |
 | `short-course-goal` | QA-61 | A Prelim target of 80 for QA205 |
+| `news-class` | QA-73 (role) | QA206 Mobile Development BSIT-2A, their professor's third class (3 units, Web Lab Rule, a join code), with the student in it and Lab 1 (50) in the Prelim, official 45 |
+| `course-goal` | QA-74 (role) | A goal of 85 for QA206, and the Midterm's sandbox target that follows it, moved from 85 to 86.5 when the Prelim became final: Prelim Exam (100) with the official 70, and the Prelim finalized |
+| `goal-answered` | QA-75 (role) | QA206's Midterm: Lab 2 (50) and Midterm Exam (100) with the official 45 and 85, and the Midterm finalized; the Finals target the student typed, changed from 80 to 85 |
+| `file-rule` | QA-77 (role) | The professor's "Skills Rule", made from `files/qa-class-record.xlsx`: Quizzes 20%, Lab Exercises 40%, Term Exam 40%, empty tasks as zero |
+| `imported-scores` | QA-79 (role) | QA207 Information Management BSIT-2A, their professor's fourth class (3 units, Skills Rule, a join code), with the student in it and the file's eight tasks and scores in the Prelim and Midterm |
+| `imported-attendance` | QA-81 (role) | QA207 taking attendance (1, 0.5, 3, 6), with the file's four dates in January 2027: the student absent, present, late and present |
 
 ## The task list's format
 

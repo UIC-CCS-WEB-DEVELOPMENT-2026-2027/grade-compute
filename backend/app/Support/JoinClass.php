@@ -54,6 +54,7 @@ class JoinClass
             'semesterEnded' => Semesters::isPast($class->semester, $class->academic_year),
             'wasInClass' => ClassMembership::former($class, $student->id) !== null,
             'ruleName' => $class->computationRule->rule_name,
+            'gradingPeriods' => $class->grading_periods,
             ...ClassLinker::preview($student->id, $class),
         ];
     }

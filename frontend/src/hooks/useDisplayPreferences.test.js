@@ -11,7 +11,8 @@ import {
     startDisplayPreferences,
     useDisplayPreferences,
 } from "@/hooks/useDisplayPreferences";
-import { loadSession, signOut } from "@/services/auth";
+import { CONSENT_NEEDED } from "@/services/apiErrors";
+import { loadSession, signOut, updateUser } from "@/services/auth";
 import { TEST_PROFILE, TEST_STUDENT, fakeApi } from "@/test/api";
 import { setupBrowserTests } from "@/test/browser.js";
 
@@ -115,6 +116,40 @@ describe("the account's choice", () => {
         stop = startDisplayPreferences();
         await waitFor(() => expect(server.callsTo("GET", "/profile")).toHaveLength(1));
         expect(root.dataset.reading).toBe("easier");
+    });
+});
+
+// The API keeps the profile back until the account agrees to the Privacy Notice (F31).
+describe("an account that hasn't agreed yet", () => {
+    const account = (consent) => ({ data: { ...TEST_STUDENT, consent } });
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    it.each(["needed", "waiting", "refused"])(
+        "doesn't ask for the profile, or again who is signed in, when %s",
+        async (consent) => {
+            const server = fakeApi({
+                // Later than the refusal, as over a network: each used to start the other.
+                "GET /user": async () => {
+                    await wait(5);
+                    return account(consent);
+                },
+                "GET /profile": () => ({ status: 403, data: { message: CONSENT_NEEDED } }),
+            });
+            await loadSession({ force: true });
+            stop = startDisplayPreferences();
+            await wait(50);
+            expect(server.callsTo("GET", "/profile")).toHaveLength(0);
+            expect(server.callsTo("GET", "/user")).toHaveLength(1);
+        },
+    );
+
+    it("applies the account's choice once it agrees", async () => {
+        serveProfile({ reading: "easier" }, { "GET /user": () => account("waiting") });
+        await loadSession({ force: true });
+        stop = startDisplayPreferences();
+        expect(root.hasAttribute("data-reading")).toBe(false);
+        updateUser({ consent: "given" });
+        await waitFor(() => expect(root.dataset.reading).toBe("easier"));
     });
 });
 

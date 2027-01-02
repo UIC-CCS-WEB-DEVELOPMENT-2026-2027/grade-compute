@@ -10,35 +10,41 @@ import {
     NativeSelectOption,
 } from "@/components/ui/native-select";
 import { useTeacherWord } from "@/hooks/useTeacherWord";
-import { TERM_LABELS } from "@/lib/terms";
-import { getLinkEffects, getPairOptions, getPairWarning } from "../lib/linkPreview";
-
-function formatScore(task) {
-    return task.score === null ? "no score" : `${task.score}/${task.maxScore}`;
-}
+import { TERM_LABELS, getClassTerms } from "@/lib/terms";
+import { useFocusMissing } from "../hooks/useFocusMissing";
+import {
+    formatOwnScore,
+    getLinkEffects,
+    getPairOptions,
+    getPairWarning,
+    isUnanswered,
+    needsPlace,
+} from "../lib/linkPreview";
+import { HiddenTaskQuestion } from "./HiddenTaskQuestion";
 
 function Heading({ children }) {
     return <h4 className="m-0 type-small font-semibold text-foreground">{children}</h4>;
 }
 
-function MergedTask({ ownTask, task, professorName }) {
+// termLabel: the class's own name for the task's term (spec/roles/professor.md §8).
+function MergedTask({ ownTask, task, termLabel, professorName }) {
     return (
         <li className="flex flex-col wrap-anywhere">
             <span className="text-foreground">
-                {ownTask.title} · {formatScore(ownTask)}
+                {ownTask.title} · {formatOwnScore(ownTask)}
             </span>
             <span className="text-muted-foreground">
-                → {professorName}&apos;s {task.title} ({TERM_LABELS[task.term]})
+                → {professorName}&apos;s {task.title} ({termLabel})
             </span>
         </li>
     );
 }
 
-// One task with no match, and what happens to it.
-function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
+// One task with no match, and what happens to it. options: the professor's
+// tasks it can be paired with.
+function UnmatchedTask({ ownTask, options, outcome, onChange }) {
     const id = useId();
-    const { action, taskId } = outcomes[ownTask.id];
-    const options = getPairOptions(tasks, outcomes, ownTask);
+    const { action, taskId } = outcome;
     const paired = options.find((task) => task.id === taskId);
     const note =
         action === "remove"
@@ -59,7 +65,7 @@ function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
         <li>
             <Field className="gap-1.5">
                 <FieldLabel htmlFor={id} className="font-normal wrap-anywhere">
-                    {ownTask.title} · {formatScore(ownTask)} ({TERM_LABELS[ownTask.term]})
+                    {ownTask.title} · {formatOwnScore(ownTask)} ({TERM_LABELS[ownTask.term]})
                 </FieldLabel>
                 <NativeSelect
                     id={id}
@@ -88,16 +94,23 @@ function UnmatchedTask({ ownTask, tasks, outcomes, onChange }) {
 
 // found: the join preview. ownSubject: the student's subject to link, one of
 // its ownSubjects. outcomes: what happens to each of its tasks
-// (lib/linkPreview.js). onChange(ownTaskId, outcome): the student chose.
-export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
+// (lib/linkPreview.js). missingRequest: raised each time the student tries to
+// link with a task still unanswered (0: not yet). onChange(ownTaskId, outcome):
+// the student chose.
+export function LinkPreview({ found, ownSubject, outcomes, missingRequest, onChange }) {
     const id = useId();
+    const sectionRef = useFocusMissing(missingRequest);
     const teacherWord = useTeacherWord();
+    const terms = getClassTerms(found.gradingPeriods);
+    // A task in a term the class no longer shows keeps its stored name.
+    const nameTerm = (key) => terms.find((term) => term.key === key)?.label ?? TERM_LABELS[key];
     const tasksById = new Map(found.tasks.map((task) => [task.id, task]));
     const merged = ownSubject.tasks.filter((task) => task.matchId !== null);
     const unmatched = ownSubject.tasks.filter((task) => task.matchId === null);
 
     return (
         <section
+            ref={sectionRef}
             aria-labelledby={`${id}-title`}
             className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 type-small"
         >
@@ -108,14 +121,18 @@ export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
                 <div className="flex flex-col gap-1.5">
                     <Heading>Merged ({merged.length})</Heading>
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                        {merged.map((ownTask) => (
-                            <MergedTask
-                                key={ownTask.id}
-                                ownTask={ownTask}
-                                task={tasksById.get(ownTask.matchId)}
-                                professorName={found.professorName}
-                            />
-                        ))}
+                        {merged.map((ownTask) => {
+                            const task = tasksById.get(ownTask.matchId);
+                            return (
+                                <MergedTask
+                                    key={ownTask.id}
+                                    ownTask={ownTask}
+                                    task={task}
+                                    termLabel={nameTerm(task.term)}
+                                    professorName={found.professorName}
+                                />
+                            );
+                        })}
                     </ul>
                 </div>
             )}
@@ -126,15 +143,39 @@ export function LinkPreview({ found, ownSubject, outcomes, onChange }) {
                         Choose what happens to each of these tasks and your score for it.
                     </p>
                     <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                        {unmatched.map((ownTask) => (
-                            <UnmatchedTask
-                                key={ownTask.id}
-                                ownTask={ownTask}
-                                tasks={found.tasks}
-                                outcomes={outcomes}
-                                onChange={onChange}
-                            />
-                        ))}
+                        {unmatched.map((ownTask) => {
+                            const outcome = outcomes[ownTask.id];
+                            const options = getPairOptions(found.tasks, outcomes, ownTask, terms);
+                            if (!needsPlace(ownTask, terms)) {
+                                return (
+                                    <UnmatchedTask
+                                        key={ownTask.id}
+                                        ownTask={ownTask}
+                                        options={options}
+                                        outcome={outcome}
+                                        onChange={onChange}
+                                    />
+                                );
+                            }
+                            return (
+                                <li key={ownTask.id} className="py-2">
+                                    <HiddenTaskQuestion
+                                        ownTask={ownTask}
+                                        options={options}
+                                        outcome={outcome}
+                                        isMissing={missingRequest > 0 && isUnanswered(outcome)}
+                                        onChange={(next) => onChange(ownTask.id, next)}
+                                    >
+                                        <strong className="font-semibold">{ownTask.title}</strong> ·{" "}
+                                        {formatOwnScore(ownTask)} ({TERM_LABELS[ownTask.term]})
+                                        <span className="mt-1 block">
+                                            This class has one grading period. Where should this
+                                            task go?
+                                        </span>
+                                    </HiddenTaskQuestion>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
             )}
