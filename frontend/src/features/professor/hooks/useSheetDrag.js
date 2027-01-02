@@ -4,7 +4,7 @@
 // it's past the edge.
 import { useCallback, useEffect, useRef } from "react";
 import { useStableHandlers } from "@/features/professor/hooks/useStableHandlers";
-import { dragScrollSpeed, getOvershoot } from "@/features/professor/lib/recordWindow";
+import { dragScrollSpeed, getOvershoot } from "@/lib/recordWindow";
 
 const FRAME = 1000 / 60;
 

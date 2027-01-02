@@ -94,6 +94,50 @@ test("a rule is made from a class record file, checked and saved", async ({ page
     await expect(page.getByText("Made from college.xlsx")).toHaveCount(0);
 });
 
+test("a file the app can't read by itself asks where things are, and a rule comes out of it", async ({
+    page,
+}) => {
+    await signInProfessor(page, "Prof. Odd Layout");
+    await page.getByRole("link", { name: "Grade Rules" }).click();
+    await page.getByRole("button", { name: "Make a rule from a file" }).click();
+    // Two sheets with codes for names, headings in Filipino and no formulas.
+    await page.locator("input[type=file]").setInputFiles(`${TEST_FILES}codes.xlsx`);
+
+    const map = page.getByRole("dialog", { name: /Show where things are/ });
+    await expect(map.getByRole("heading")).toContainText("Which column has the students' names?");
+    await expect(map.getByLabel("Sheet")).toHaveValue("Una");
+    await map.getByRole("gridcell", { name: "M1", exact: true }).click();
+    await expect(map.getByRole("status")).toHaveText("Column A");
+    await map.getByRole("button", { name: "Next" }).click();
+    await expect(map.getByRole("status")).toHaveText("Row 2: M1");
+    await map.getByRole("button", { name: "Next" }).click();
+    await expect(map.getByRole("status")).toHaveText("Row 13: M12");
+    await map.getByRole("button", { name: "Next" }).click();
+    await map.getByRole("button", { name: "There isn't one" }).click();
+    await expect(map.getByRole("status")).toHaveText("Columns B to D");
+    await map.getByRole("button", { name: "Next" }).click();
+    await map.getByRole("button", { name: "Use 100 for every task" }).click();
+    await map.getByLabel("Ikatlo").fill("50");
+    await map.getByRole("button", { name: "Next" }).click();
+    // By keyboard: the cell after the last score is the grade.
+    await page.keyboard.press("Enter");
+    await expect(map.getByRole("status")).toHaveText("Column E");
+    await map.getByRole("button", { name: "Next" }).click();
+    await expect(map.getByRole("heading")).toContainText("Use this for Ikalawa too?");
+    await map.getByRole("button", { name: "Use it there too" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Una: 3 tasks, 12 students")).toBeVisible();
+    await expect(dialog.getByText("Ikalawa: 3 tasks, 12 students")).toBeVisible();
+    await dialog.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Rule name").fill("From an odd sheet");
+    await page.getByRole("button", { name: "Create rule" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("From an odd sheet");
+    for (const criterion of ["Una", "Ikalawa", "Ikatlo"]) {
+        await expect(page.getByText(criterion).first()).toBeVisible();
+    }
+});
+
 test("a student invited by email joins, shows missing tasks, and is removed until allowed back", async ({
     page,
     browser,

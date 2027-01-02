@@ -12,7 +12,7 @@ import { loadSession } from "@/services/auth";
 import { TEST_STUDENT, fakeApi } from "@/test/api";
 import { makeApiRules } from "@/test/apiFixtures";
 import { setupBrowserTests } from "@/test/browser";
-import { STUDENTS, mastersSheets } from "@/test/classRecordFiles";
+import { STUDENTS, makeCodeRows, mastersSheets } from "@/test/classRecordFiles";
 import { makeSpreadsheetFile, openTestFile } from "@/test/spreadsheetFile";
 
 setupBrowserTests();
@@ -107,7 +107,7 @@ describe("Make a rule from a file", () => {
         [
             "a file without a class record",
             makeSpreadsheetFile("notes.xlsx", [{ name: "Notes", rows: [["Nothing here"]] }]),
-            "No class record was found in this file. It needs students in rows and scores in columns.",
+            "We couldn't find the students and scores in this file.",
         ],
         [
             "a file that is too big",
@@ -119,9 +119,12 @@ describe("Make a rule from a file", () => {
         await choose(file);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toBe(message);
-        const input = screen.getByLabelText("Choose a file");
+        const input = screen.getByLabelText(/^Choose (a|another) file$/);
         expect(input.getAttribute("aria-describedby").split(" ")).toContain(alert.id);
         expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+        // There is nothing to show in any of these, also once everything has loaded.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+        expect(screen.queryByRole("grid")).toBeNull();
     });
 
     it("shows what it found, then opens a new rule that isn't saved", async () => {
@@ -287,6 +290,53 @@ describe("Make a rule from a file", () => {
             "The criteria in this file couldn't be worked out from its headings. Choose New rule to make the rule yourself.",
         );
         expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    });
+
+    it("asks where things are when nothing is found, and makes the rule from that", async () => {
+        await renderRules();
+        const rows = makeCodeRows(12);
+        await choose(makeSpreadsheetFile("codes.xlsx", [{ name: "Una", rows }]));
+        const map = await screen.findByRole("dialog", { name: /Which column has/ });
+        fireEvent.click(within(map).getByRole("button", { name: "Close" }));
+
+        // Closed without an answer: it says so, and can be opened again.
+        expect((await screen.findByRole("alert")).textContent).toBe(
+            "We couldn't find the students and scores in this file.",
+        );
+        expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+        await waitFor(() =>
+            expect(document.activeElement.textContent).toBe("Show where things are"),
+        );
+        press("Show where things are");
+        fireEvent.click(await screen.findByRole("gridcell", { name: "M1" }));
+        for (let count = 0; count < 3; count += 1) press("Next");
+        press("There isn't one");
+        press("Next");
+        press("Use 100 for every task");
+        press("Next");
+        fireEvent.click(screen.getByRole("gridcell", { name: "80" }));
+        press("Next");
+
+        expect(await screen.findByText(/3 tasks, 12 students/)).toBeTruthy();
+        expect(screen.queryByRole("alert")).toBeNull();
+        press("Continue");
+        await screen.findByRole("heading", { level: 1, name: "New rule" });
+        for (const name of ["Una", "Ikalawa", "Ikatlo"]) {
+            expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+        }
+    });
+
+    it("lets the professor correct what was found", async () => {
+        await renderRules();
+        await choose(makeSpreadsheetFile("record.xlsx", [makeSheet("Prelim", 40)]));
+        expect(await screen.findByText(/3 tasks, 8 students/)).toBeTruthy();
+        press("Something wrong? Show where things are");
+        await screen.findByRole("dialog", { name: /Which column has/ });
+        press("Next");
+        press("Next");
+        fireEvent.click(screen.getByRole("gridcell", { name: STUDENTS[5] }));
+        for (let count = 0; count < 4; count += 1) press("Next");
+        expect(await screen.findByText(/3 tasks, 6 students/)).toBeTruthy();
     });
 
     it("reads another file in place of the first", async () => {

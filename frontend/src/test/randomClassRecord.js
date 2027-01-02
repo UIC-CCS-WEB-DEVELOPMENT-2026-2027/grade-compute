@@ -39,7 +39,7 @@ export function makeRandom(seed) {
 }
 
 // One layout: { sheets, truth, options }. truth: { parts: [{ term, tasks:
-// [{ column, items }], gradeColumn }], studentRows, names }.
+// [{ column, items }], gradeColumn }], nameColumns, studentRows, names }.
 export function makeRandomClassRecord(seed) {
     const random = makeRandom(seed);
     const options = {
@@ -314,6 +314,13 @@ export function makeRandomClassRecord(seed) {
             { name: "Record", rows, merges },
             { name: "List", rows: list },
         ],
-        truth: { parts, studentRows, names, itemsRow, dateColumns },
+        truth: {
+            nameColumns: options.names === "two" ? [nameColumn, nameColumn + 1] : [nameColumn],
+            parts,
+            studentRows,
+            names,
+            itemsRow,
+            dateColumns,
+        },
     };
 }

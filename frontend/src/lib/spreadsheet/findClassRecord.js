@@ -131,16 +131,20 @@ function looksWorkedOut(view, column, before, rows) {
 //   percents      [{ name, percent }], the headings that give a percentage
 //   unsure        what the professor should look at: "names", "items", "tasks",
 //                 "grade"
-// missing says what wasn't found: "students" or "tasks". answers: what the
-// professor showed (Show where things are): { nameColumns, firstRow, lastRow,
-// itemsRow, taskColumns, gradeColumn, items: { [column]: number } }.
+// missing says what wasn't found: "students" or "tasks", and place where the
+// students are, also without tasks: { nameColumns, firstRow, lastRow, itemsRow },
+// or null. answers: what the professor showed (Show where things are), which
+// always wins: { nameColumns, firstRow, lastRow, itemsRow, taskColumns,
+// gradeColumns, items: { [column]: number } }. What isn't in it is looked for.
+// itemsRow null and gradeColumns [] say there is none.
 export function findClassRecord(workbook, sheet, answers = null) {
     const view = viewSheet(sheet);
     const repeated = getRepeatedRows(sheet);
     const place = findStudentRows(view, repeated, answers);
-    if (!place) return { parts: [], missing: ["students"] };
+    if (!place) return { parts: [], missing: ["students"], place: null };
     const { nameColumns } = place;
-    while (!answers && place.first < place.last && hasItemsLabel(view, place.first)) {
+    const shownTasks = answers?.taskColumns ?? null;
+    while (!answers?.firstRow && place.first < place.last && hasItemsLabel(view, place.first)) {
         place.first += 1;
     }
     const { first, last } = place;
@@ -181,7 +185,7 @@ export function findClassRecord(workbook, sheet, answers = null) {
         readItems(view, itemsRow, column) === null;
     let itemsRow = answers?.itemsRow ?? null;
     let isItemsSure = true;
-    if (!answers) {
+    if (answers?.itemsRow === undefined) {
         itemsRow = findItemsRow(
             view,
             rowFormulas,
@@ -214,7 +218,7 @@ export function findClassRecord(workbook, sheet, answers = null) {
             const day = isDated(column, itemsRow)
                 ? readDay(view, headingRows, column, itemsRow)
                 : null;
-            return day && !answers?.taskColumns.includes(column) ? [[column, day]] : [];
+            return day && !shownTasks?.includes(column) ? [[column, day]] : [];
         }),
     );
 
@@ -247,17 +251,15 @@ export function findClassRecord(workbook, sheet, answers = null) {
 
         let taskColumns;
         let grade = null;
-        let isGradeSure = true;
+        let isGradeSure;
         let isTasksSure = true;
-        if (answers) {
-            taskColumns = answers.taskColumns.filter((at) => at >= left && at <= right);
-            if (answers.gradeColumn !== null) grade = { column: answers.gradeColumn };
-        } else if (hasFormulas) {
+        const inPlace = (columns) => columns.filter((at) => at >= left && at <= right);
+        if (hasFormulas) {
             grade = findGradeColumn(
                 workbook,
                 view,
                 rowFormulas,
-                counted.map(withItems),
+                (shownTasks ? inPlace(shownTasks) : counted).map(withItems),
                 itemsRow,
                 calculated,
                 getTitle,
@@ -283,11 +285,20 @@ export function findClassRecord(workbook, sheet, answers = null) {
             isTasksSure = taskColumns.every(hasTaskTitle);
             isGradeSure = Boolean(graded) || !workedOut.length;
             // A list with a number or two beside it isn't a class record.
-            if (!isItemsSure && taskColumns.length < 3 && !grade) taskColumns = [];
+            if (!answers && !isItemsSure && taskColumns.length < 3 && !grade) taskColumns = [];
             // Nor is one where hardly anyone has a number, such as a table of
             // grades that happens to stand beside the names.
             const most = Math.max(...taskColumns.map((column) => scoresIn(column).length), 0);
-            if (most < rows.length / 3) taskColumns = [];
+            if (!answers && most < rows.length / 3) taskColumns = [];
+        }
+        if (shownTasks) {
+            taskColumns = inPlace(shownTasks);
+            isTasksSure = true;
+        }
+        if (answers?.gradeColumns) {
+            const [column] = inPlace(answers.gradeColumns);
+            grade = column ? { column } : null;
+            isGradeSure = true;
         }
         if (!taskColumns.length) return [];
 
@@ -323,7 +334,8 @@ export function findClassRecord(workbook, sheet, answers = null) {
         if (itemsRow === null ? used.some((task) => task.items === null) : !isItemsSure) {
             unsure.push("items");
         }
-        if (!isTasksSure || used.some((task) => !task.hasOwnName && !task.groups.length)) {
+        const isNameless = (task) => !task.hasOwnName && !task.groups.length;
+        if (!isTasksSure || (!shownTasks && used.some(isNameless))) {
             unsure.push("tasks");
         }
         if (!isGradeSure) unsure.push("grade");
@@ -366,11 +378,15 @@ export function findClassRecord(workbook, sheet, answers = null) {
             },
         ];
     });
-    return { parts, missing: parts.length ? [] : ["tasks"] };
+    return {
+        parts,
+        missing: parts.length ? [] : ["tasks"],
+        place: { nameColumns, firstRow: first, lastRow: last, itemsRow },
+    };
 }
 
 // Every class record in a file, hidden sheets left out:
-// [{ sheet, parts, missing }]. answers: { [sheet name]: the sheet's answers }.
+// [{ sheet, parts, missing, place }]. answers: { [sheet name]: the sheet's answers }.
 export function findClassRecords(workbook, answers = {}) {
     return workbook.sheets
         .filter((sheet) => !sheet.isHidden)

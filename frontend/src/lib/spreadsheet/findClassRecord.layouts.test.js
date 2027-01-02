@@ -70,6 +70,44 @@ describe("findClassRecord, in layouts nobody has seen", () => {
         );
     });
 
+    // Each one it couldn't read by itself can be finished in Show where things
+    // are (T-JM-230). Only the headings are still read from the sheet.
+    it("reads the rest right once the professor has shown where things are", () => {
+        const asked = results.filter(
+            ({ found, mistakes, unsure }) => !found.parts.length || mistakes.length || unsure.size,
+        );
+        const wrong = asked.flatMap(({ seed }) => {
+            const { sheets, truth } = makeRandomClassRecord(seed);
+            const workbook = makeWorkbook(sheets);
+            const tasks = truth.parts.flatMap((part) => part.tasks);
+            const answers = {
+                nameColumns: truth.nameColumns,
+                firstRow: truth.studentRows[0],
+                lastRow: truth.studentRows.at(-1),
+                itemsRow: null,
+                taskColumns: tasks.map(({ column }) => column),
+                gradeColumns: truth.parts.map(({ gradeColumn }) => gradeColumn),
+                items: Object.fromEntries(tasks.map(({ column, items }) => [column, items])),
+            };
+            const { parts } = findClassRecord(workbook, workbook.sheets[0], answers);
+            const seen = {
+                rows: parts[0].students.map(({ row }) => row),
+                tasks: parts.flatMap((part) => part.tasks.map((task) => [task.column, task.items])),
+                grades: parts.map(({ grade }) => grade.column),
+                unsure: parts.flatMap(({ unsure }) => unsure),
+            };
+            const real = {
+                rows: truth.studentRows,
+                tasks: tasks.map(({ column, items }) => [column, items]),
+                grades: answers.gradeColumns,
+                unsure: [],
+            };
+            return sameList(seen, real) ? [] : [{ seed, seen, real }];
+        });
+        expect(asked.length).toBeGreaterThan(5);
+        expect(wrong).toEqual([]);
+    });
+
     it("reads nearly all of them without having to ask", () => {
         const sure = results.filter(
             ({ found, mistakes, unsure }) =>

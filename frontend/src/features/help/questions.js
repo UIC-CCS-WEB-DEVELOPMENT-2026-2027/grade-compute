@@ -143,7 +143,7 @@ const QUESTIONS = {
             "classes",
             "rule-from-file",
             "Can I make a grading rule from my own Excel or Google Sheets class record?",
-            "Yes. On Grade Rules, choose Make a rule from a file. CompUGrade works out the criteria, weights and settings from your sheet and says whether they give the same grades. Nothing is saved until you choose Create rule. In Google Sheets, first choose File, Download, Microsoft Excel (.xlsx). The file stays on your computer.",
+            "Yes. On Grade Rules, choose Make a rule from a file. CompUGrade works out the criteria, weights and settings from your sheet and says whether they give the same grades. If it can't find something in your sheet, it asks you to show where it is. Nothing is saved until you choose Create rule. In Google Sheets, first choose File, Download, Microsoft Excel (.xlsx). The file stays on your computer.",
         ],
         [
             "classes",

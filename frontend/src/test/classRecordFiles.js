@@ -217,3 +217,18 @@ export function mastersSheets() {
         },
     ];
 }
+
+// --- A layout nothing is found in ------------------------------------------
+
+// Students by code instead of by name, headings in Filipino, and typed grades
+// without a formula. files/codes.xlsx has two of these sheets, for 12 students.
+export const makeCodeRows = (count = 5) => [
+    ["Mag-aaral", "Una 20%", "Ikalawa 30%", "Ikatlo 50%", "Marka"],
+    ...Array.from({ length: count }, (_, index) => [
+        `M${index + 1}`,
+        6 + index,
+        12 + index,
+        30,
+        80 + index,
+    ]),
+];
