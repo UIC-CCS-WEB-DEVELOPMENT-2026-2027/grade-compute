@@ -11,6 +11,7 @@ use App\Models\Task;
 use App\Support\GradeStatus;
 use App\Support\MarkConflicts;
 use App\Support\OfficialScores;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -40,21 +41,28 @@ class ClassRecordController extends Controller
         foreach ($sessions as $session) {
             $created = $class->sessions()->create(['held_on' => $session['heldOn'], 'term' => $session['term']]);
             $ids[$session['key']] = $created->id;
-            $saved[] = [...AttendanceController::session($created->load('marks')), 'key' => $session['key']];
+            // It was made just now, so it has no marks to read.
+            $created->setRelation('marks', new Collection);
+            $saved[] = [...AttendanceController::session($created), 'key' => $session['key']];
         }
         $answered = [];
+        $rows = [];
+        $cleared = [];
         foreach ($marks as $mark) {
             $sessionId = is_int($mark['sessionId']) ? $mark['sessionId'] : $ids[$mark['sessionId']];
-            $query = AttendanceMark::where('class_session_id', $sessionId)->where('enrolment_id', $mark['enrolmentId']);
             if ($mark['status'] === null) {
-                $query->delete();
+                $cleared[$sessionId][] = $mark['enrolmentId'];
             } else {
-                AttendanceMark::updateOrCreate(
-                    ['class_session_id' => $sessionId, 'enrolment_id' => $mark['enrolmentId']],
-                    ['status' => $mark['status']],
-                );
+                $rows[] = ['class_session_id' => $sessionId, 'enrolment_id' => $mark['enrolmentId'], 'status' => $mark['status']];
             }
             $answered[] = ['sessionId' => $sessionId, 'enrolmentId' => $mark['enrolmentId'], 'status' => $mark['status']];
+        }
+        foreach ($cleared as $sessionId => $enrolmentIds) {
+            AttendanceMark::where('class_session_id', $sessionId)->whereIn('enrolment_id', $enrolmentIds)->delete();
+        }
+        // Many marks in one query, as the first scores are (T-JM-223).
+        foreach (array_chunk($rows, OfficialScores::ROWS_AT_ONCE) as $group) {
+            AttendanceMark::upsert($group, ['class_session_id', 'enrolment_id'], ['status']);
         }
 
         return [$saved, $answered];
@@ -143,17 +151,21 @@ class ClassRecordController extends Controller
 
             $saved = [];
             $ids = [];
+            // The last number of each term's criterion, read once for all the new tasks.
+            $lastNumbers = $class->tasks()->whereNull('enrolment_id')->get(['term', 'criterion_key', 'sequence_number'])
+                ->groupBy(['term', 'criterion_key'])
+                ->map(fn ($criteria) => $criteria->map->max('sequence_number')->all())->all();
             foreach ($tasks as $task) {
                 if ($task['id'] !== null) {
                     continue;
                 }
+                $number = ((int) ($lastNumbers[$task['term']][$task['criterionKey']] ?? 0)) + 1;
+                $lastNumbers[$task['term']][$task['criterionKey']] = $number;
                 $created = $class->tasks()->create([
                     'enrolment_id' => null,
                     'term' => $task['term'],
                     'criterion_key' => $task['criterionKey'],
-                    'sequence_number' => ((int) $class->tasks()->whereNull('enrolment_id')
-                        ->where('term', $task['term'])->where('criterion_key', $task['criterionKey'])
-                        ->max('sequence_number')) + 1,
+                    'sequence_number' => $number,
                     'title' => $task['title'],
                     'description' => $task['description'] ?? null,
                     'max_score' => $task['maxScore'],
@@ -169,11 +181,10 @@ class ClassRecordController extends Controller
                 $saved[] = [...(new ClassTaskResource($stored))->resolve($request), 'key' => null];
             }
 
-            $scores = [];
-            foreach ($cells as [$entry, $score]) {
-                $taskId = is_int($entry['taskId']) ? $entry['taskId'] : $ids[$entry['taskId']];
-                $scores[] = OfficialScores::write($taskId, $entry['enrolmentId'], $score, $entry['officialScore'], $professor, $reason);
-            }
+            $scores = OfficialScores::writeAll(array_map(fn (array $cell) => [
+                is_int($cell[0]['taskId']) ? $cell[0]['taskId'] : $ids[$cell[0]['taskId']],
+                $cell[0]['enrolmentId'], $cell[1], $cell[0]['officialScore'],
+            ], $cells), $professor, $reason);
 
             [$sessions, $savedMarks] = self::attendance($class, $request->validated('sessions', []), $marks);
 

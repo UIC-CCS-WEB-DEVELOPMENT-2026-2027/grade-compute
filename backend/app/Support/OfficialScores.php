@@ -8,6 +8,7 @@ use App\Models\Score;
 use App\Models\ScoreChange;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 
 /**
  * Writing official scores (spec/roles/professor.md §5): the saves of
@@ -19,6 +20,12 @@ use Illuminate\Database\Eloquent\Collection;
 class OfficialScores
 {
     public const CHANGED = 'This was changed since you opened it.';
+
+    /** What a first official score sets; the student's own score in the same row stays. */
+    private const OFFICIAL_COLUMNS = ['official_score', 'official_scored_at', 'official_scored_by'];
+
+    /** Rows one query writes: well under what a database takes, and a whole class in a few. */
+    public const ROWS_AT_ONCE = 500;
 
     /** A cell's score row, locked until the save's transaction ends; null when it has none. */
     public static function lock(int $taskId, int $enrolmentId): ?Score
@@ -63,8 +70,7 @@ class OfficialScores
      */
     public static function write(int $taskId, int $enrolmentId, ?Score $score, ?string $text, User $professor, ?string $reason): array
     {
-        $text = trim((string) $text);
-        $new = $text === '' ? null : (int) $text;
+        $new = self::number($text);
         $score ??= new Score(['task_id' => $taskId, 'enrolment_id' => $enrolmentId]);
         $old = $score->official_score;
         if ($old !== $new) {
@@ -93,6 +99,41 @@ class OfficialScores
     }
 
     /**
+     * Saves many cells as write() does, and returns them in the same order. First
+     * scores have no history, so they are written many at a time: a whole class is a
+     * few queries, not one for each score (T-JM-223).
+     *
+     * @param  list<array{0: int, 1: int, 2: Score|null, 3: string|null}>  $cells  write()'s first four arguments
+     * @return list<array{taskId: int, enrolmentId: int, officialScore: int|null, updatedAt: string|null}>
+     */
+    public static function writeAll(array $cells, User $professor, ?string $reason): array
+    {
+        $answers = [];
+        $firstScores = [];
+        foreach ($cells as [$taskId, $enrolmentId, $score, $text]) {
+            $new = self::number($text);
+            if ($new === null || $score?->official_score !== null) {
+                $answers[] = self::write($taskId, $enrolmentId, $score, $text, $professor, $reason);
+
+                continue;
+            }
+            // The row may be there already, with the student's own score or a cleared one.
+            if ($score === null) {
+                $score = new Score(['task_id' => $taskId, 'enrolment_id' => $enrolmentId]);
+                $score->last_change_at = null;
+            }
+            $score->fill(['official_score' => $new, 'official_scored_at' => now(), 'official_scored_by' => $professor->id]);
+            $firstScores[] = Arr::only($score->getAttributes(), ['task_id', 'enrolment_id', ...self::OFFICIAL_COLUMNS]);
+            $answers[] = self::cell($taskId, $enrolmentId, $score);
+        }
+        foreach (array_chunk($firstScores, self::ROWS_AT_ONCE) as $rows) {
+            Score::upsert($rows, ['task_id', 'enrolment_id'], self::OFFICIAL_COLUMNS);
+        }
+
+        return $answers;
+    }
+
+    /**
      * Clears the official scores above their task's maximum of a student who joins
      * the class again (spec/roles/professor.md §3, T-JM-175): the professor lowered
      * it while they were away. The history keeps each one, as the professor's change.
@@ -118,6 +159,14 @@ class OfficialScores
             'officialScore' => $score?->official_score,
             'updatedAt' => $score?->officialChangedAt()?->toJSON(),
         ];
+    }
+
+    /** A typed score; null when nothing is typed. */
+    private static function number(?string $text): ?int
+    {
+        $text = trim((string) $text);
+
+        return $text === '' ? null : (int) $text;
     }
 
     private static function reason(?string $reason): ?string
